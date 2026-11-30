@@ -106,6 +106,13 @@
       "when": 1795155038876,
       "tag": "0014_opera_action",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796069081393,
+      "tag": "0015_roster_activity_and_restart",
+      "breakpoints": true
     }
   ]
 }
