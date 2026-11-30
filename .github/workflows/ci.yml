@@ -83,6 +83,11 @@ jobs:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
         run: supabase/replay/replay.sh
 
+      - name: Roster activity and restart regression
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/roster-adventures.test.sql
+
       - name: Life roll persistence regression
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres

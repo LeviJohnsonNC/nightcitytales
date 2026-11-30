@@ -12,7 +12,13 @@
  * campaign whose home write fails is still a playable campaign at the default
  * start rather than a failed creation.
  */
-import { startCampaign, updateCampaign, upsertCampaignPlace, type Character } from "@/lib/backend";
+import {
+  startCampaign,
+  updateCampaign,
+  upsertCampaignPlace,
+  type Character,
+  type PlaceUpsert,
+} from "@/lib/backend";
 import { getPlace, recordVisit, startingState } from "@/engine";
 
 /** "<handle or name> in Night City". */
@@ -46,29 +52,30 @@ export type StartCampaignOptions = {
  */
 const KNOWS_IT_LIKE_HOME = 6;
 
-/**
- * Put the character in their own home, and let them know it.
- *
- * Best-effort by design: a campaign that starts is worth more than a campaign
- * that starts in the right place, so a failure here is swallowed and the
- * campaign opens at the default start.
- */
-async function moveIn(campaignId: string, homePlaceKey: string): Promise<void> {
-  if (!getPlace(homePlaceKey)) return;
-  await updateCampaign(campaignId, {
-    location_key: homePlaceKey,
-    known_places: [homePlaceKey],
-  });
-  let state = startingState(homePlaceKey);
+/** The engine's starting condition and the visits a resident starts with. */
+export function startingHome(placeKey: string | null): PlaceUpsert | null {
+  if (!placeKey || !getPlace(placeKey)) return null;
+  let state = startingState(placeKey);
   for (let i = 0; i < KNOWS_IT_LIKE_HOME; i += 1) state = recordVisit(state, 1);
-  await upsertCampaignPlace(campaignId, {
+  return {
     placeKey: state.placeKey,
     dials: state.dials,
     flags: state.flags,
     visits: state.visits,
     firstVisitDay: state.firstVisitDay,
     lastVisitDay: state.lastVisitDay,
+  };
+}
+
+/** A failed home write still leaves an ordinary new campaign playable. */
+async function moveIn(campaignId: string, homePlaceKey: string): Promise<void> {
+  const plan = startingHome(homePlaceKey);
+  if (!plan) return;
+  await updateCampaign(campaignId, {
+    location_key: plan.placeKey,
+    known_places: [plan.placeKey],
   });
+  await upsertCampaignPlace(campaignId, plan);
 }
 
 /** Begin a playthrough for a saved character. Returns the new campaign id. */

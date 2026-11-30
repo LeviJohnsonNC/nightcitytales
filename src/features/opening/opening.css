@@ -219,6 +219,10 @@
     inset 0 0 14px -9px rgba(var(--sign), 0.5);
 }
 
+.open-sign[data-quick="true"] {
+  animation: none;
+}
+
 @keyframes open-flicker {
   0% {
     opacity: 0;

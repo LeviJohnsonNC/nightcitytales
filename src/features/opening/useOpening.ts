@@ -14,14 +14,20 @@
  */
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { OpeningChoice } from "@/engine";
+import { openingChoiceList, OPENING_FALLBACK, type OpeningChoice } from "@/engine";
 import { chooseOpening, generateOpening, loadOpeningBundle } from "./openingOps";
 
 /** How long the scene takes to fall away when a door is taken. */
 const EXIT_MS = 750;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function useOpening(campaignId: string) {
+const quickOpening = {
+  title: "Night one",
+  paragraphs: [],
+  doors: openingChoiceList().map((choice) => ({ choice, ...OPENING_FALLBACK[choice] })),
+};
+
+export function useOpening(campaignId: string, quick = false) {
   const queryClient = useQueryClient();
 
   const bundle = useQuery({
@@ -33,7 +39,7 @@ export function useOpening(campaignId: string) {
   const opening = useQuery({
     queryKey: ["opening", campaignId],
     queryFn: () => generateOpening(bundle.data!),
-    enabled: bundle.data !== undefined,
+    enabled: !quick && bundle.data !== undefined,
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
@@ -47,7 +53,7 @@ export function useOpening(campaignId: string) {
       if (!bundle.data) throw new Error("The campaign is still loading.");
       // The scene pulls back into the dark while the door is applied; the next
       // screen must not arrive before that has been seen.
-      await Promise.all([chooseOpening(bundle.data, choice), pause(EXIT_MS)]);
+      await Promise.all([chooseOpening(bundle.data, choice), quick ? undefined : pause(EXIT_MS)]);
     },
     onSuccess: async () => {
       // The phase may have moved and the situations certainly have, so
@@ -58,14 +64,15 @@ export function useOpening(campaignId: string) {
   });
 
   const retry = useCallback(() => {
-    void opening.refetch();
-  }, [opening]);
+    if (bundle.error) void bundle.refetch();
+    else if (!quick) void opening.refetch();
+  }, [bundle, opening, quick]);
 
   return {
-    opening: opening.data ?? null,
+    opening: quick ? (bundle.data ? quickOpening : null) : (opening.data ?? null),
     /** True while there is nothing to show yet and nothing to report. */
-    writing: bundle.isPending || (opening.isFetching && !opening.data),
-    error: (bundle.error ?? opening.error) as Error | null,
+    writing: bundle.isPending || (!quick && opening.isFetching && !opening.data),
+    error: (bundle.error ?? (quick ? null : opening.error)) as Error | null,
     retry,
     choose: (choice: OpeningChoice) => choose.mutate(choice),
     choosing: choose.isPending,

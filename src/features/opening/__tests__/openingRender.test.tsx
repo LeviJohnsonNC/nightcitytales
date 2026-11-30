@@ -125,6 +125,15 @@ describe("while the city is deciding", () => {
   });
 });
 
+it("shows four actionable choices immediately on a playtest restart", () => {
+  state.opening = { ...opening, paragraphs: [] };
+  const html = renderToStaticMarkup(<OpeningScreen campaignId="c1" quick />);
+  expect(html.match(/data-lit="yes"/g)).toHaveLength(4);
+  expect(html.match(/data-quick="true"/g)).toHaveLength(4);
+  expect(html).not.toContain("Population");
+  expect(html).not.toContain("open-arrive");
+});
+
 describe("when the night does not come through", () => {
   it("offers a retry rather than a lesser opening", () => {
     state.opening = null;

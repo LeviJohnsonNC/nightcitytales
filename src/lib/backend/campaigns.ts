@@ -114,17 +114,6 @@ export async function startCampaign(payload: StartCampaignPayload): Promise<stri
   return data;
 }
 
-/**
- * Wipe every playthrough a character has: campaigns, and through them vitals,
- * inventory, NPCs, factions, flags, mission progress, encounters and the event
- * ledger, all of which cascade off the campaign row. The character sheet itself
- * is untouched — starting again snapshots it fresh.
- */
-export async function resetAdventureForCharacter(characterId: string): Promise<void> {
-  const { error } = await backendClient.from("campaigns").delete().eq("character_id", characterId);
-  if (error) throw new Error(error.message);
-}
-
 /** One of a campaign's NPCs by the stable key the GM refers to them by. */
 /** Every person this campaign remembers, in the order they were written. */
 export async function listCampaignNpcs(campaignId: string): Promise<CampaignNpc[]> {
