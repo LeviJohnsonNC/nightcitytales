@@ -42,7 +42,7 @@ export function DraftCharacterCard() {
           {roleName ? <span className="text-text-muted"> · {roleName}</span> : null}
         </p>
         <p className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
-          Step {String(def.index).padStart(2, "0")} · {def.title}
+          {def.title}
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export function DraftCharacterCard() {
         to="/create"
         className="shrink-0 border border-accent/60 px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-accent transition-colors hover:bg-accent/15 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        Resume Creation
+        Finish character
       </Link>
     </section>
   );

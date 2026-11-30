@@ -161,3 +161,7 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261119010000_opera_action.sql` — pending deployment. Apply before the Opera
   opening pilot is released. Commits the authored move, elapsed time, and
   history together, and recognizes a retry of a committed move.
+
+- `20261130010000_roster_activity_and_restart.sql` — pending deployment. Apply
+  to enable recent roster activity, past adventures, and atomic first-night
+  restarts. The roster uses a basic read until the database exposes the RPC.

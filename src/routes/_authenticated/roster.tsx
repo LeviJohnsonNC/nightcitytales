@@ -44,7 +44,7 @@ function RosterPage() {
         className="fixed inset-x-0 bottom-0 z-0 h-1/2 bg-[linear-gradient(to_top,var(--color-ground),transparent)]"
       />
 
-      <main className="relative z-10 mx-auto max-w-[1400px] space-y-10 px-6 py-14 lg:px-10">
+      <main className="relative z-10 mx-auto max-w-5xl space-y-5 px-4 py-6 sm:space-y-6 sm:px-6 sm:py-9">
         <RosterHeader />
         <RosterList userId={user.id} />
       </main>

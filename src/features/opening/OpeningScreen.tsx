@@ -64,6 +64,7 @@ function Door({
   taken,
   busy,
   onChoose,
+  quick,
 }: {
   door: OpeningDoor;
   index: number;
@@ -72,6 +73,7 @@ function Door({
   taken: OpeningChoice | null;
   busy: boolean;
   onChoose: (choice: OpeningChoice) => void;
+  quick: boolean;
 }) {
   const isTaken = taken === door.choice;
   const passed = taken !== null && !isTaken;
@@ -83,6 +85,7 @@ function Door({
       onClick={() => onChoose(door.choice)}
       data-hue={SIGN_HUES[index % SIGN_HUES.length]}
       data-lit={lit ? "yes" : "no"}
+      data-quick={quick || undefined}
       className={`open-sign flex min-h-24 w-full flex-col items-start gap-1 p-4 text-left disabled:cursor-default ${
         isTaken ? "open-sign-taken" : ""
       } ${passed ? "open-sign-passed" : ""}`}
@@ -157,7 +160,13 @@ function useTyping(paragraphs: string[], reduced: boolean) {
 }
 
 /** The prose and the doors: the screen the descent lands on. */
-export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) {
+export function OpeningStage({
+  open,
+  quick = false,
+}: {
+  open: ReturnType<typeof useOpening>;
+  quick?: boolean;
+}) {
   const { opening, choose, choosing } = open;
   /** The door being applied, so it can stay lit while the writes land. */
   const takenRef = useRef<OpeningChoice | null>(null);
@@ -165,16 +174,16 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
   const facts = useMemo(() => (open.bundle ? buildDescentFacts(open.bundle) : null), [open.bundle]);
   const paragraphs = opening?.paragraphs ?? [];
   const typing = useTyping(paragraphs, reduced);
-  const lit = typing.done;
+  const lit = quick || typing.done;
 
   // Each sign catches with a small buzz as it comes on.
   useEffect(() => {
-    if (!lit || reduced || !opening) return;
+    if (quick || !lit || reduced || !opening) return;
     const timers = opening.doors.map((_, i) =>
       window.setTimeout(() => liveDescentAudio()?.sign(), SIGN_START_MS + i * SIGN_STEP_MS),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [lit, reduced, opening]);
+  }, [lit, reduced, opening, quick]);
 
   // Taking a door: a breath of rain, then the storm and the scene go together.
   // Latched, so the storm cannot come back in the moment between the door being
@@ -199,7 +208,7 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
   useEffect(() => {
     if (!opening || choosing) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === " " || event.key === "Enter") {
         typing.skip();
         return;
@@ -221,44 +230,50 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
 
   const body = () => {
     if (open.error) return <Failed message={open.error.message} onRetry={open.retry} />;
-    if (!opening) return null;
+    if (!opening) return quick ? <p role="status">Loading the opening choices…</p> : null;
     const taken = choosing ? takenRef.current : null;
 
     return (
       <>
         <header className="space-y-3">
           <Standfirst character={open.character} />
-          <h1 className="open-slam text-3xl font-bold leading-tight tracking-tight text-glow-pink sm:text-5xl">
+          <h1
+            className={`${quick ? "" : "open-slam"} text-3xl font-bold leading-tight tracking-tight text-glow-pink sm:text-5xl`}
+          >
             {opening.title}
           </h1>
-          <div
-            className="open-rule h-px bg-accent/60"
-            style={{ animationDelay: "700ms" }}
-            aria-hidden
-          />
+          {!quick && (
+            <div
+              className="open-rule h-px bg-accent/60"
+              style={{ animationDelay: "700ms" }}
+              aria-hidden
+            />
+          )}
         </header>
 
-        <article
-          className="open-glass space-y-5 p-5 sm:p-7"
-          onClick={typing.skip}
-          title={lit ? undefined : "Click to show it all"}
-        >
-          {opening.paragraphs.map((paragraph, i) => {
-            const shown = typing.counts[i] ?? 0;
-            return (
-              <p key={i} className="max-w-[62ch] text-base leading-relaxed sm:text-lg">
-                {/* Screen readers get the whole paragraph; the typing is for eyes. */}
-                <span className="sr-only">{paragraph}</span>
-                <span aria-hidden>
-                  {paragraph.slice(0, shown)}
-                  <span className="opacity-0">{paragraph.slice(shown)}</span>
-                </span>
-              </p>
-            );
-          })}
-        </article>
+        {!quick && (
+          <article
+            className="open-glass space-y-5 p-5 sm:p-7"
+            onClick={typing.skip}
+            title={lit ? undefined : "Click to show it all"}
+          >
+            {opening.paragraphs.map((paragraph, i) => {
+              const shown = typing.counts[i] ?? 0;
+              return (
+                <p key={i} className="max-w-[62ch] text-base leading-relaxed sm:text-lg">
+                  {/* Screen readers get the whole paragraph; the typing is for eyes. */}
+                  <span className="sr-only">{paragraph}</span>
+                  <span aria-hidden>
+                    {paragraph.slice(0, shown)}
+                    <span className="opacity-0">{paragraph.slice(shown)}</span>
+                  </span>
+                </p>
+              );
+            })}
+          </article>
+        )}
 
-        <section className={`space-y-3 open-doors ${lit ? "open-doors-on" : ""}`}>
+        <section className={`space-y-3 ${quick ? "" : `open-doors ${lit ? "open-doors-on" : ""}`}`}>
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-accent">
             What do you do first?
           </p>
@@ -271,6 +286,7 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
                 lit={lit}
                 taken={taken}
                 busy={choosing}
+                quick={quick}
                 onChoose={(choice) => {
                   takenRef.current = choice;
                   choose(choice);
@@ -291,9 +307,9 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#06040f]">
-      <LandingBackdrop facts={facts} leaving={leaving} />
+      {!quick && <LandingBackdrop facts={facts} leaving={leaving} />}
       <div
-        className={`open-arrive relative mx-auto flex max-w-3xl flex-col gap-8 px-5 py-12 sm:py-16 ${choosing ? "open-exit" : ""}`}
+        className={`relative mx-auto flex max-w-3xl flex-col gap-8 px-5 py-12 sm:py-16 ${quick ? "" : choosing ? "open-arrive open-exit" : "open-arrive"}`}
       >
         {body()}
       </div>
@@ -305,8 +321,14 @@ export function OpeningStage({ open }: { open: ReturnType<typeof useOpening> }) 
  * The first screen of a campaign: the descent while the night is written, then
  * the night itself.
  */
-export function OpeningScreen({ campaignId }: { campaignId: string }) {
-  const open = useOpening(campaignId);
+export function OpeningScreen({
+  campaignId,
+  quick = false,
+}: {
+  campaignId: string;
+  quick?: boolean;
+}) {
+  const open = useOpening(campaignId, quick);
   /** The descent has handed over: from here on the screen is the prose. */
   const [landed, setLanded] = useState(false);
   const descentFacts = useMemo(
@@ -316,7 +338,7 @@ export function OpeningScreen({ campaignId }: { campaignId: string }) {
 
   // The ten seconds the night takes to write belong to the descent. An error
   // ends it at once, because there is nothing left to wait for.
-  if (!open.error && !landed) {
+  if (!quick && !open.error && !landed) {
     return (
       <Descent
         facts={descentFacts}
@@ -325,5 +347,5 @@ export function OpeningScreen({ campaignId }: { campaignId: string }) {
       />
     );
   }
-  return <OpeningStage open={open} />;
+  return <OpeningStage open={open} quick={quick} />;
 }

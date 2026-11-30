@@ -1,13 +1,13 @@
 import { SceneContact } from "@/features/scenes/SceneContact";
 import { campaignScreen } from "@/features/play/campaignScreen";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { LifeScreen } from "@/features/life/LifeScreen";
 import { OpeningScreen } from "@/features/opening/OpeningScreen";
 import { Descent } from "@/features/opening/descent/Descent";
 import { descentArmed } from "@/features/opening/descent/descentClock";
-import { needsOpening } from "@/features/opening/openingOps";
+import { needsOpening, QUICK_OPENING_FLAG } from "@/features/opening/openingOps";
 import { useGameMusic } from "@/features/music/useGameMusic";
 import { getCampaign, getActiveEncounter, listCampaignFlags } from "@/lib/backend";
 import { phaseOf } from "@/engine";
@@ -37,10 +37,12 @@ function PlayPage() {
     queryFn: async () => {
       const full = await getCampaign(id);
       if (!full) throw new Error("Campaign not found.");
+      if (full.campaign.status === "abandoned") return { status: "abandoned" } as const;
       const flags = await listCampaignFlags(id);
       return {
         phase: phaseOf((full.campaign as { phase?: unknown }).phase),
         opening: needsOpening(full.campaign, flags),
+        quickOpening: flags.some((flag) => flag.flag === QUICK_OPENING_FLAG),
         combat: Boolean(await getActiveEncounter(id)),
         status: full.campaign.status,
         location: full.campaign.location_key,
@@ -58,10 +60,24 @@ function PlayPage() {
     );
   }
   if (error) return <p className="p-8 text-sm text-destructive">{(error as Error).message}</p>;
+  if (data.phase === undefined) {
+    return (
+      <main className="mx-auto max-w-xl space-y-3 p-6">
+        <h1 className="font-display text-2xl font-bold">Adventure archived</h1>
+        <p className="text-text-muted">
+          You can find this run under Past adventures on your roster.
+        </p>
+        <Link to="/roster" className="font-semibold text-cool underline">
+          Back to roster
+        </Link>
+      </main>
+    );
+  }
   // An active fight temporarily owns the screen. Otherwise the original
   // campaign phase (or its cold opening) resumes; combat never changes phase.
   const screen = campaignScreen(data);
-  if (screen === "opening") return <OpeningScreen campaignId={id} />;
+  if (screen === "opening")
+    return <OpeningScreen key={id} campaignId={id} quick={data.quickOpening} />;
   const sceneControls =
     !data.combat && data.status === "active" ? (
       <SceneContact campaignId={id} location={data.location} phase={data.phase} />

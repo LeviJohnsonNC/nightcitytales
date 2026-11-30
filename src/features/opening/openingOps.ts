@@ -52,6 +52,7 @@ import type { Opening } from "./openingResponse";
  * applied.
  */
 export const OPENING_FLAG = "opening_choice";
+export const QUICK_OPENING_FLAG = "opening_quick";
 
 export type OpeningBundle = {
   campaign: Campaign;

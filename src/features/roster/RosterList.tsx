@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,12 +18,17 @@ import { draftPayload, useChargenStore, type ChargenState } from "@/features/cha
 import {
   deleteCharacter,
   getCharacter,
+  getCharacterHome,
   listRoster,
-  resetAdventureForCharacter,
+  restartAdventureAtOpening,
   saveDraft,
   type Json,
   type RosterEntry,
 } from "@/lib/backend";
+import { startingHome } from "@/features/campaign/newCampaign";
+import { disarmDescent } from "@/features/opening/descent/descentClock";
+import { AdventureHistory } from "./AdventureHistory";
+import { ROSTER_RECAP_EVENTS } from "./rosterActivity";
 import { draftStateFromCharacter } from "./characterState";
 import { startOrResumeAdventure } from "@/features/play/startAdventure";
 import { CharacterCard } from "./CharacterCard";
@@ -80,75 +85,107 @@ function EmptyRoster() {
   );
 }
 
-export function RosterList({ userId: _userId }: { userId: string }) {
+export function RosterList({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [pendingDelete, setPendingDelete] = useState<RosterEntry | null>(null);
-  const [pendingReset, setPendingReset] = useState<RosterEntry | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pendingRestart, setPendingRestart] = useState<RosterEntry | null>(null);
+  const [history, setHistory] = useState<RosterEntry | null>(null);
 
-  const { data, isPending, error } = useQuery({ queryKey: ["roster"], queryFn: listRoster });
-
-  // One character is selected by default: the one most recently returned to.
-  useEffect(() => {
-    if (!selectedId && data?.[0]) setSelectedId(data[0].id);
-  }, [data, selectedId]);
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ["roster", userId],
+    queryFn: () => listRoster(ROSTER_RECAP_EVENTS),
+  });
 
   const start = useMutation({
-    mutationFn: (entry: RosterEntry) => startOrResumeAdventure(entry),
+    mutationFn: (entry: RosterEntry) =>
+      startOrResumeAdventure({ id: entry.character_id, name: entry.name, handle: entry.handle }),
     onSuccess: (campaignId) => navigate({ to: "/play/$id", params: { id: campaignId } }),
   });
 
-  const reset = useMutation({
-    mutationFn: (id: string) => resetAdventureForCharacter(id),
-    onSuccess: () => {
-      setPendingReset(null);
-      void queryClient.invalidateQueries({ queryKey: ["roster"] });
-      void queryClient.invalidateQueries({ queryKey: ["campaign"] });
+  const restart = useMutation({
+    mutationFn: async (entry: RosterEntry) => {
+      if (!entry.campaign_id) throw new Error("This character has no active adventure.");
+      const home = await getCharacterHome(entry.character_id);
+      if (!home.readable) throw new Error("Your saved home could not be read. Try again.");
+      return restartAdventureAtOpening(
+        entry.character_id,
+        entry.campaign_id,
+        startingHome(home.placeKey),
+      );
+    },
+    onSuccess: async (campaignId, entry) => {
+      disarmDescent();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["roster"] }),
+        queryClient.invalidateQueries({ queryKey: ["campaign-phase", entry.campaign_id] }),
+        queryClient.invalidateQueries({ queryKey: ["campaign-phase", campaignId] }),
+      ]);
+      setPendingRestart(null);
+      await navigate({ to: "/play/$id", params: { id: campaignId } });
     },
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => deleteCharacter(id),
+    mutationFn: deleteCharacter,
     onSuccess: () => {
       setPendingDelete(null);
       void queryClient.invalidateQueries({ queryKey: ["roster"] });
     },
   });
 
-  if (isPending) return <p className="text-sm text-text-muted">Loading roster…</p>;
-  if (error) return <p className="text-sm text-destructive">{error.message}</p>;
-
   return (
-    <div className="space-y-8">
-      <DraftCharacterCard />
-
-      {reset.error && <p className="text-sm text-destructive">{(reset.error as Error).message}</p>}
+    <div className="space-y-4">
       {remove.error && (
-        <p className="text-sm text-destructive">{(remove.error as Error).message}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {remove.error.message}
+        </p>
       )}
-      {start.error && <p className="text-sm text-destructive">{(start.error as Error).message}</p>}
+      {start.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {start.error.message}
+        </p>
+      )}
 
-      {data.length === 0 ? (
-        <EmptyRoster />
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {data.map((entry, index) => (
+      {isPending ? (
+        <p role="status" className="text-sm text-text-muted">
+          Loading roster…
+        </p>
+      ) : null}
+      {error && !data ? (
+        <div className="space-y-2 rounded-sm border border-hairline bg-surface p-4">
+          <p role="alert" className="text-sm text-text">
+            Couldn’t load your roster. Try again.
+          </p>
+          <Button type="button" variant="outline" onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {data?.length === 0 && <EmptyRoster />}
+      {data && data.length > 0 && (
+        <div className="grid gap-2.5">
+          {data.map((entry) => (
             <CharacterCard
-              key={entry.id}
+              key={entry.character_id}
               entry={entry}
-              index={index}
-              selected={selectedId === entry.id}
-              onSelect={() => setSelectedId(entry.id)}
               onStart={() => start.mutate(entry)}
-              starting={start.isPending && start.variables?.id === entry.id}
-              resetting={reset.isPending && reset.variables === entry.id}
-              onReset={() => setPendingReset(entry)}
-              onDelete={() => setPendingDelete(entry)}
+              busy={start.isPending || restart.isPending || remove.isPending}
+              starting={start.isPending && start.variables?.character_id === entry.character_id}
+              onRestart={() => {
+                restart.reset();
+                setPendingRestart(entry);
+              }}
+              onHistory={() => setHistory(entry)}
+              onDelete={() => {
+                remove.reset();
+                setPendingDelete(entry);
+              }}
             />
           ))}
         </div>
       )}
+      <DraftCharacterCard />
 
       <AlertDialog
         open={pendingDelete !== null}
@@ -158,47 +195,59 @@ export function RosterList({ userId: _userId }: { userId: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {pendingDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingDelete?.name} and every STAT, Skill, gear and Lifepath record attached to them
-              are removed for good. This cannot be undone.
+              This permanently removes {pendingDelete?.name}&apos;s character sheet and every
+              adventure.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep them</AlertDialogCancel>
+            <AlertDialogCancel>Keep character</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => pendingDelete && remove.mutate(pendingDelete.id)}
+              onClick={() => pendingDelete && remove.mutate(pendingDelete.character_id)}
               disabled={remove.isPending}
             >
-              {remove.isPending ? "Deleting…" : `Delete ${pendingDelete?.name ?? ""}`}
+              Delete character
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog
-        open={pendingReset !== null}
-        onOpenChange={(open) => !open && setPendingReset(null)}
+        open={pendingRestart !== null}
+        onOpenChange={(open) => {
+          if (!open && !restart.isPending) setPendingRestart(null);
+        }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onEscapeKeyDown={(event) => {
+            if (restart.isPending) event.preventDefault();
+          }}
+        >
           <AlertDialogHeader>
-            <AlertDialogTitle>Reset {pendingReset?.name}&apos;s adventure?</AlertDialogTitle>
+            <AlertDialogTitle>Restart {pendingRestart?.name}&apos;s adventure?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every playthrough this character has — the job in progress, live HP and Humanity,
-              money earned, loot, contacts, encounters and the whole session log — is wiped. The
-              character sheet itself is untouched, and the next Start Adventure begins clean from
-              it. This cannot be undone.
+              You&apos;ll go straight to the four opening choices. If you&apos;ve already started
+              playing, that run moves to Past adventures and your first night starts from your saved
+              character sheet.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {restart.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {restart.error.message}
+            </p>
+          )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep playing</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => pendingReset && reset.mutate(pendingReset.id)}
-              disabled={reset.isPending}
+            <AlertDialogCancel disabled={restart.isPending}>Cancel</AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={restart.isPending}
+              onClick={() => pendingRestart && restart.mutate(pendingRestart)}
             >
-              {reset.isPending ? "Resetting…" : "Yes, reset the adventure"}
-            </AlertDialogAction>
+              {restart.isPending ? "Opening choices…" : "Restart at opening choices"}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AdventureHistory entry={history} onClose={() => setHistory(null)} />
     </div>
   );
 }
