@@ -225,8 +225,9 @@ export function RosterList({ userId }: { userId: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Restart {pendingRestart?.name}&apos;s adventure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This archives the current run and starts a fresh first night from the saved character
-              sheet. You&apos;ll go straight to the four opening choices.
+              You&apos;ll go straight to the four opening choices. If you&apos;ve already started
+              playing, that run moves to Past adventures and your first night starts from your saved
+              character sheet.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {restart.error && (
