@@ -1261,10 +1261,6 @@ export type Database = {
     }
     Functions: {
       award_improvement_points: { Args: { payload: Json }; Returns: number }
-      can_append_campaign_event: {
-        Args: { target_campaign_id: string }
-        Returns: boolean
-      }
       close_aftermath: { Args: { payload: Json }; Returns: undefined }
       commit_chat_inventory: { Args: { payload: Json }; Returns: Json }
       commit_neighborhood_action: { Args: { payload: Json }; Returns: Json }
@@ -1276,39 +1272,6 @@ export type Database = {
       owns_encounter: { Args: { _encounter_id: string }; Returns: boolean }
       read_campaign_scene: { Args: { payload: Json }; Returns: Json }
       record_life_check: { Args: { payload: Json }; Returns: boolean }
-      restart_adventure_at_opening: {
-        Args: {
-          expected_campaign_id: string
-          home_plan?: Json
-          target_character_id: string
-        }
-        Returns: string
-      }
-      roster_adventures: {
-        Args: { history_character_id?: string; recap_types: string[] }
-        Returns: {
-          campaign_id: string
-          campaign_status: string
-          character_id: string
-          day: number
-          handle: string
-          has_history: boolean
-          home_key: string
-          hook_title: string
-          in_combat: boolean
-          location_key: string
-          name: string
-          opening_pending: boolean
-          phase: string
-          played_at: string
-          portrait_id: string
-          portrait_path: string
-          recent_events: Json
-          role: string
-          started_at: string
-          wound_state: string
-        }[]
-      }
       save_character: { Args: { payload: Json }; Returns: string }
       save_encounter_state: { Args: { payload: Json }; Returns: undefined }
       settle_investigation: { Args: { payload: Json }; Returns: Json }
