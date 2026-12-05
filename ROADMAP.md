@@ -1356,6 +1356,10 @@ One authored delivery Job enters the standard combat screen from the fixer's
 wire. Three generated warehouse floor plans support a live guard, the manifest
 rack, a loading exit and a saved result that determines the delivery fee.
 Shoot and movement previews give hit odds from the actual attack calculation.
+The rack controls preview the closest pickup square and, when distinct, a pickup
+square screened from the guard's current position. The move preview says whether
+that step reaches the rack and leaves an Action for pickup. All six openings are
+available in [Scene Review for playtesting](docs/warehouse-manifest-playtest.md).
 The pickup ledger migration is pending deployment. Staging play and uncoached
 desktop and phone playtests are the acceptance gates for further combat content.
 

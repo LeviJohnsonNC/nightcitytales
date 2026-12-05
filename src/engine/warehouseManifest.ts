@@ -1,6 +1,14 @@
 import type { Arena, Point, Rect } from "./battlefield";
 import type { CoverDamage } from "./cover";
-import { blockedTiles, pathTo, reachableTiles, tileKey, tileOf, centreOf } from "./grid";
+import {
+  blockedTiles,
+  pathTo,
+  reachableTiles,
+  tileKey,
+  tileOf,
+  centreOf,
+  type ReachField,
+} from "./grid";
 import { shotObstacles } from "./cover";
 
 export type ManifestLayout = {
@@ -8,6 +16,57 @@ export type ManifestLayout = {
   pickup: Point[];
   exit: Point[];
 };
+
+/** Compare pickup squares from the current board. Visibility describes the endpoint only. */
+export function manifestRoutes(input: {
+  arena: Arena;
+  layout: ManifestLayout;
+  cover: CoverDamage;
+  from: Point;
+  occupied: Point[];
+  hostiles: Point[];
+  moveField: ReachField;
+}) {
+  const { arena, layout, cover, hostiles, moveField } = input;
+  const field = reachableTiles({
+    arena,
+    cover,
+    from: tileOf(arena, input.from),
+    occupied: input.occupied,
+    allowance: Infinity,
+  });
+  const destinations = (points: Point[]) =>
+    points
+      .flatMap((point) => field.get(tileKey(tileOf(arena, point))) ?? [])
+      .sort((a, b) => a.cost - b.cost);
+  const pickup = destinations(layout.pickup);
+  const closest = pickup[0];
+  const screened =
+    hostiles.length > 0 && closest && closest.cost > 0
+      ? pickup.find(({ tile }) =>
+          hostiles.every((at) => shotObstacles(arena, at, centreOf(tile), cover).length > 0),
+        )
+      : undefined;
+  const approach = (goal: typeof closest) => {
+    if (!goal) return null;
+    const path = pathTo(field, goal.tile) ?? [];
+    const next = path
+      .slice(1)
+      .filter((tile) => moveField.has(tileKey(tile)))
+      .at(-1);
+    return {
+      cost: goal.cost,
+      next,
+      destination: centreOf(goal.tile),
+      arrivesThisMove: moveField.has(tileKey(goal.tile)),
+    };
+  };
+  return {
+    pickup: approach(closest),
+    screened: screened !== closest ? approach(screened) : null,
+    exit: approach(destinations(layout.exit)[0]),
+  };
+}
 export type ManifestOutcome = "delivered" | "withdrew" | "defeated";
 export type ManifestCommand = "pickup" | "extract" | "withdraw" | "finish";
 
@@ -107,7 +166,7 @@ export function manifestAction(
   if (input.taken) return "You already have the manifest.";
   if (!input.layout.pickup.some((p) => samePoint(p, input.at)))
     return "Move beside the manifest rack first.";
-  return input.actionReady ? null : "Picking up the manifest costs one Action.";
+  return input.actionReady ? null : "Action spent. Picking up the manifest costs one Action.";
 }
 
 /** Score legal destinations by sight and walking distance to the spot the guard is protecting. */

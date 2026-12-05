@@ -31,6 +31,7 @@ export function CombatReadout({
   spotTile,
   route,
   spotSquares,
+  objectiveAtDestination,
   sheltered,
   futureShot,
   target,
@@ -66,6 +67,7 @@ export function CombatReadout({
   spotTile: Tile | null;
   route: RoutePreview | null;
   spotSquares: number | undefined;
+  objectiveAtDestination: string | null;
   sheltered: Set<string> | null;
   futureShot: ShotPreview | null;
   target: BoardActor | undefined;
@@ -159,6 +161,7 @@ export function CombatReadout({
                 ? route.reason
                 : "Select a square."}
           </p>
+          {objectiveAtDestination && <p>{objectiveAtDestination}</p>}
           {futureShot && target && (
             <p className="combat-future">
               {target.actor.name}
