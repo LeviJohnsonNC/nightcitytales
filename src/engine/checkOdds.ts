@@ -17,11 +17,16 @@ import { OPPOSED_CHECK_TIE_GOES_TO } from "./rulesData";
  * The die and its critical die are a hundred equally likely pairs; a natural
  * 10 adds the second die, a natural 1 subtracts it, neither chains.
  */
-function totalsOf(base: number): Map<number, number> {
+function totalsOf(base: number, ignoreCriticalFailure = false): Map<number, number> {
   const totals = new Map<number, number>();
   for (let die = 1; die <= 10; die += 1) {
     for (let crit = 1; crit <= 10; crit += 1) {
-      const total = die === 10 ? base + 10 + crit : die === 1 ? base + 1 - crit : base + die;
+      const total =
+        die === 10
+          ? base + 10 + crit
+          : die === 1 && !ignoreCriticalFailure
+            ? base + 1 - crit
+            : base + die;
       totals.set(total, (totals.get(total) ?? 0) + 1);
     }
   }
@@ -37,9 +42,14 @@ function totalsOf(base: number): Map<number, number> {
  * The Counter's range card once quoted a shot at the Skill Check's odds, ten
  * points too kind whenever a face could land on the DV.
  */
-export function checkOdds(base: number, dv: number, tie: "actor" | "defender" = "actor"): number {
+export function checkOdds(
+  base: number,
+  dv: number,
+  tie: "actor" | "defender" = "actor",
+  ignoreCriticalFailure = false,
+): number {
   let hits = 0;
-  for (const [total, weight] of totalsOf(base)) {
+  for (const [total, weight] of totalsOf(base, ignoreCriticalFailure)) {
     if (tie === "actor" ? meetsDV(total, dv) : total > dv) hits += weight;
   }
   return hits / 100;

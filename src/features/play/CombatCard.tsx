@@ -26,7 +26,14 @@
  */
 import { useMemo, useState } from "react";
 import { LuckStepper } from "./LuckStepper";
-import type { CapabilitySnapshot, PerformAttackResult } from "@/engine";
+import {
+  attackModifiers,
+  attackPercent,
+  luckModifier,
+  type CapabilitySnapshot,
+  type Combatant,
+  type PerformAttackResult,
+} from "@/engine";
 import { DiceRoll } from "@/features/chargen/DiceRoll";
 import { DamageDice } from "@/features/dice/DamageDice";
 import { RollMath } from "@/features/dice/RollMath";
@@ -42,14 +49,16 @@ import { attackOption, type AttackOption, type PendingAttack } from "./attackPro
  * in it because it is live — the stepper changes this line as it moves, which
  * is what makes dedicating a point feel like a decision rather than a setting.
  */
-function formulaLine(option: AttackOption, woundPenalty: number, luck: number): string {
+function formulaLine(option: AttackOption, attacker: Combatant, luck: number): string {
   const parts = [
     "1d10",
     `+ ${option.statLabel} ${option.statValue}`,
     `+ ${option.skillLabel} ${option.skillValue}`,
   ];
-  if (woundPenalty !== 0) parts.push(`− Wound ${Math.abs(woundPenalty)}`);
-  if (luck > 0) parts.push(`+ Luck ${luck}`);
+  const spend = luckModifier(luck);
+  for (const { label, value } of attackModifiers(attacker, spend ? [spend] : [])) {
+    parts.push(`${value < 0 ? "−" : "+"} ${label} ${Math.abs(value)}`);
+  }
   return `${parts.join(" ")}  vs  DV ${option.dv}`;
 }
 
@@ -100,6 +109,16 @@ export function CombatCard({
     options.find((o) => o.gap === null) ??
     options[0] ??
     null;
+  const spend = luckModifier(luck);
+  const odds =
+    chosen && !chosen.gap && chosen.dv !== null
+      ? attackPercent(
+          pending.attacker,
+          chosen.statValue + chosen.skillValue,
+          chosen.dv,
+          spend ? [spend] : [],
+        )
+      : null;
   const blocked = chosen?.gap ?? null;
   // Exactly the rule the picker used: a weapon with no gap can be rolled. NOT
   // "has a printed DV" — melee has none, and the day the opposed roll it
@@ -140,7 +159,7 @@ export function CombatCard({
               A weapon that cannot make it says so in the gate's own words. */}
           {pending.blockedBy && (
             <p className="text-xs text-destructive">
-              No shot: {pending.blockedBy} is in the way. Move, or take it apart.
+              No shot: {pending.blockedBy} is in the way. Move to find another angle.
             </p>
           )}
           {blocked && <p className="text-xs text-destructive">{blocked}</p>}
@@ -154,7 +173,8 @@ export function CombatCard({
               resolved as an opposed roll, so there is no "vs DV" to write. */}
           {chosen && chosen.dv !== null && (
             <p className="num font-mono text-[11px] text-muted-foreground">
-              {formulaLine(chosen, pending.woundPenalty, luck)}
+              {formulaLine(chosen, pending.attacker, luck)}
+              {odds !== null && ` · ${odds}% to hit`}
             </p>
           )}
 

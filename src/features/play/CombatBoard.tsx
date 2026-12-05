@@ -1,3 +1,6 @@
+import { ManifestControls } from "./combatBoard/ManifestControls";
+import { manifestActions } from "./manifestCombat";
+import { pathTo, reachableTiles, type ManifestCommand } from "@/engine";
 import { composedUnitMetrics, intersectionActionCamera } from "./courtyard/courtyardPresentation";
 import { battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
@@ -68,6 +71,10 @@ type Props = {
   onEndTurn?: () => void;
   onReload?: (weaponId: string) => void;
   onAttack?: (targetId: string, weaponId: string) => void;
+  shotChance?: (weaponId: string, dv: number) => number | null;
+  onManifest?: (command: ManifestCommand) => void;
+  manifestError?: string | undefined;
+  onDismissManifestError?: () => void;
   weaponId: string | null;
   onWeaponId: (id: string) => void;
   dice?: ReactNode;
@@ -105,6 +112,10 @@ export function CombatBoard({
   onEndTurn,
   onReload,
   onAttack,
+  shotChance,
+  onManifest,
+  manifestError,
+  onDismissManifestError,
   weaponId,
   onWeaponId,
   dice,
@@ -146,6 +157,7 @@ export function CombatBoard({
   const revealActivity = controlledRevealActivity ?? localRevealActivity;
   const setRevealActivity = onRevealActivityChange ?? setLocalRevealActivity;
   const [intent, setIntent] = useState<Interaction>(IDLE);
+  const [manifestHint, setManifestHint] = useState("");
   const [inspected, setInspected] = useState<string | null>(null);
   /**
    * Who the readout is about, resolved before the early return so the firing
@@ -157,7 +169,8 @@ export function CombatBoard({
    */
   const assessedId =
     readTarget(interactionOf(intent, !!dice)) ??
-    Object.values(live?.state.combatants ?? {}).find((c) => !c.isPlayer && !c.defeated)?.id ??
+    Object.values(live?.state.combatants ?? {}).find((c) => c.side === "hostile" && !c.defeated)
+      ?.id ??
     null;
   const weaponForField = weaponId;
   const boardRef = useRef<SVGSVGElement | null>(null);
@@ -373,6 +386,11 @@ export function CombatBoard({
     capability && route?.ok
       ? { ...capability, targets: targetCapabilities(live, route.position) }
       : null;
+  const oddsLabel = (preview: ReturnType<typeof previewAttack>) => {
+    const dv = preview.dv;
+    const odds = weapon && dv !== null && !preview.gap ? shotChance?.(weapon.itemId, dv) : null;
+    return odds == null ? `DV ${dv ?? "—"}` : `${odds}% to hit · DV ${dv}`;
+  };
   const futureShot =
     there && target && weapon ? previewAttack(there, target.actor.id, weapon.itemId) : null;
   const reload =
@@ -450,8 +468,68 @@ export function CombatBoard({
    * lands here, and it refuses while a command is running, so nothing can be
    * committed twice by an event arriving through two paths.
    */
+  const manifest = manifestActions(live, canCommit, remaining?.action === true);
+  const rack = manifest && cover.find((entry) => entry.piece.id === manifest.layout.rackId);
+  const rackLabelAt = rack && project({ x: rack.piece.rect.x + 1, y: rack.piece.rect.y + 1 });
+  const loadingLabelAt =
+    manifest && project(manifest.layout.exit[Math.floor(manifest.layout.exit.length / 2)]!);
+  const previewManifestRoute = (kind: "pickup" | "exit") => {
+    if (!manifest || !moveField || !canMove || !canCommit) {
+      setManifestHint(
+        kind === "pickup" && manifest
+          ? (manifest.refusal("pickup") ?? "")
+          : "Wait until you can move.",
+      );
+      return;
+    }
+    const origin = tileOf(arena, manifest.at);
+    const field = reachableTiles({
+      arena,
+      cover: live.cover,
+      from: origin,
+      allowance: 1000,
+      occupied: actors
+        .filter(({ actor }) => !actor.isPlayer && !actor.defeated)
+        .map(({ data }) => data.position),
+    });
+    const candidates = manifest.layout[kind]
+      .map((point) => field.get(tileKey(tileOf(arena, point))))
+      .filter((tile) => tile !== undefined)
+      .sort((a, b) => a.cost - b.cost);
+    const path = candidates[0] ? pathTo(field, candidates[0].tile) : null;
+    const next = path
+      ?.slice(1)
+      .filter((tile) => moveField.has(tileKey(tile)))
+      .at(-1);
+    if (!next) {
+      setManifestHint(
+        kind === "pickup"
+          ? (manifest.refusal("pickup") ?? "You are beside the rack.")
+          : path?.length === 1
+            ? "You are at the loading exit."
+            : "There is no open route to the loading exit.",
+      );
+      return;
+    }
+    setManifestHint("");
+    setCamera(
+      intersectionActionCamera(
+        arena,
+        [
+          manifest.at,
+          centreOf(next),
+          ...actors
+            .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
+            .map(({ data }) => data.position),
+        ],
+        boardSize,
+      ),
+    );
+    dispatch({ kind: "click-tile", tile: next });
+  };
   const confirmMove = () => {
     if (!canCommit || !route?.ok || interaction.type !== "move-preview" || !onMoveTo) return;
+    setManifestHint("");
     onMoveTo(route.position);
     dispatch({ kind: "moved" });
   };
@@ -474,7 +552,10 @@ export function CombatBoard({
     // A second click on the square already previewed is the commit. Checked
     // before dispatching, because the reducer treats it as a no-op.
     if (sameSquare(tile)) confirmMove();
-    else dispatch({ kind: "click-tile", tile });
+    else {
+      setManifestHint("");
+      dispatch({ kind: "click-tile", tile });
+    }
   };
   const clickUnit = (id: string) => {
     if (interaction.type === "target-selected" && interaction.targetId === id) confirmShot();
@@ -525,7 +606,7 @@ export function CombatBoard({
                   : ["Targeting", "Click them again, or press Enter, to shoot"]
                 : interaction.type === "target-hover"
                   ? ["Targeting", "Click to lock this target"]
-                  : ["Movement", "Hover a square to preview · click to lock it in"];
+                  : ["Movement", "Select a square to preview the route"];
   /**
    * The lit ground, described once for whichever renderer is drawing it.
    *
@@ -600,13 +681,21 @@ export function CombatBoard({
           title: "Can't move here",
           lines: [route?.reason ?? "No route to that square."],
         };
-      const cover = spotTile && sheltered?.has(tileKey(spotTile)) ? "Out of their line" : "Exposed";
+      const watchers = there?.targets
+        .filter(
+          (reading) =>
+            reading.perceivable &&
+            live.state.combatants[reading.id]?.side === "hostile" &&
+            !reading.defeated,
+        )
+        .map((reading) => reading.name);
+      const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [`${spotSquares ?? "—"} Move · ${route.moved} m`, cover];
       if (futureShot && target)
         lines.push(
           futureShot.gap
             ? `No shot at ${target.actor.name} from here`
-            : `Shot from here · DV ${futureShot.dv}`,
+            : `From here · ${oddsLabel(futureShot)}`,
         );
       return {
         tone: "move",
@@ -642,7 +731,7 @@ export function CombatBoard({
     return {
       tone: "shoot",
       title: "Shoot",
-      lines: [weapon.name, `DV ${shot?.dv ?? "—"} · ${shot?.distance ?? "—"} m`],
+      lines: [weapon.name, shot ? `${oddsLabel(shot)} · ${shot.distance} m` : "Select a target"],
       ...(lockedId !== aimed.actor.id
         ? { hint: "Click to lock the target" }
         : canCommit
@@ -655,7 +744,7 @@ export function CombatBoard({
     setCamera(null);
   };
   const offscreenActors =
-    arena.environment?.recipe === "intersection"
+    arena.environment?.recipe === "intersection" || arena.environment?.manifest
       ? actors.filter(({ actor, data }) => {
           if (actor.defeated) return false;
           const p = toScreen(project(data.position));
@@ -699,6 +788,22 @@ export function CombatBoard({
         playerPortrait={playerPortrait}
         live={live}
       />
+      {manifest && (
+        <ManifestControls
+          taken={manifest.taken}
+          pickup={!manifest.refusal("pickup")}
+          atExit={!manifest.refusal(manifest.taken ? "extract" : "withdraw")}
+          finish={!manifest.refusal("finish")}
+          busy={busy || !!dice}
+          onCommand={onManifest}
+          onRoute={previewManifestRoute}
+          error={manifestError || manifestHint || undefined}
+          onDismiss={() => {
+            setManifestHint("");
+            onDismissManifestError?.();
+          }}
+        />
+      )}
       <div className={`combat-main ${showReadout ? "has-readout" : ""}`}>
         <div className={`combat-stage tool-${tool}`}>
           <ScenicFeed
@@ -857,13 +962,49 @@ export function CombatBoard({
             {/* The line of the shot. Amber and solid when it exists, red and
                 broken when it does not — the dash carries the meaning as well
                 as the colour, so it survives being colour-blind or dimmed. */}
-            {player && aimed && (
+            {manifest && (
+              <g pointerEvents="none" className="combat-manifest-map" aria-hidden="true">
+                {[
+                  ...(!manifest.taken
+                    ? manifest.layout.pickup.map((point) => ({ point, kind: "rack" }))
+                    : []),
+                  ...manifest.layout.exit.map((point) => ({ point, kind: "exit" })),
+                ].map(({ point, kind }) => (
+                  <polygon
+                    key={`${kind}-${point.x}-${point.y}`}
+                    className={`is-${kind}`}
+                    points={points(squareCorners(tileOf(arena, point)).map(project))}
+                  />
+                ))}
+                {!manifest.taken && rackLabelAt && (
+                  <text
+                    x={rackLabelAt.x}
+                    y={rackLabelAt.y - scenicUnitTop - 8 * ui}
+                    textAnchor="middle"
+                    style={{ fontSize: 13 * ui }}
+                  >
+                    Manifest rack
+                  </text>
+                )}
+                {loadingLabelAt && (
+                  <text
+                    x={loadingLabelAt.x}
+                    y={loadingLabelAt.y - 7 * ui}
+                    textAnchor="middle"
+                    style={{ fontSize: 13 * ui }}
+                  >
+                    Loading exit
+                  </text>
+                )}
+              </g>
+            )}
+            {player && (route?.ok ? futureShot && target : shot && aimed) && (
               <line
-                className={`combat-los ${shot?.gap ? "is-blocked" : "is-clear"}`}
-                x1={project(player.data.position).x}
-                y1={project(player.data.position).y - 15}
-                x2={project(aimed.data.position).x}
-                y2={project(aimed.data.position).y - 15}
+                className={`combat-los ${(route?.ok ? futureShot : shot)?.gap ? "is-blocked" : "is-clear"}`}
+                x1={project(route?.ok ? route.position : player.data.position).x}
+                y1={project(route?.ok ? route.position : player.data.position).y - 15}
+                x2={project((route?.ok ? target : aimed)!.data.position).x}
+                y2={project((route?.ok ? target : aimed)!.data.position).y - 15}
                 pointerEvents="none"
               />
             )}

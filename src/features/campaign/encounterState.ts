@@ -101,7 +101,10 @@ function liveFrom(full: FullEncounter): LiveEncounter {
     );
   return {
     id: full.encounter.id,
-    state: stateFromRows(full),
+    state: {
+      ...stateFromRows(full),
+      ...(ground.environment?.manifest ? { requiresExtraction: true } : {}),
+    },
     data,
     arena,
     ...(layout ? { layout } : {}),
@@ -289,7 +292,10 @@ export async function saveLiveEncounter(
   try {
     await saveEncounter(payload);
   } catch (error) {
-    if (error instanceof Error && error.message.includes(CHANGED)) {
+    if (
+      error instanceof Error &&
+      (error.message.includes(CHANGED) || error.message.includes("encounter already completed"))
+    ) {
       throw new EncounterChangedError();
     }
     throw error;

@@ -1,5 +1,5 @@
 /** Pure helpers the tactical board draws and frames with (`CombatBoard.tsx`). */
-import { TILE_METRES, type Point, type Tile } from "@/engine";
+import { battlefieldFor, playerCombatant, TILE_METRES, type Point, type Tile } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 export const points = (path: Point[]) => path.map((p) => `${p.x},${p.y}`).join(" ");
@@ -15,11 +15,17 @@ export const squareCorners = (tile: Tile): Point[] => {
   ];
 };
 
-export const framingPoints = (encounter: LiveEncounter | null) =>
-  encounter
-    ? Object.values(encounter.state.combatants).flatMap((actor) =>
-        !actor.defeated && encounter.data[actor.id]
-          ? [{ ...encounter.data[actor.id]!.position }]
-          : [],
-      )
-    : [];
+export function framingPoints(encounter: LiveEncounter | null) {
+  if (!encounter) return [];
+  const points = Object.values(encounter.state.combatants).flatMap((actor) =>
+    !actor.defeated && encounter.data[actor.id] ? [encounter.data[actor.id]!.position] : [],
+  );
+  const arena = battlefieldFor(encounter);
+  const manifest = arena.environment?.manifest;
+  const player = playerCombatant(encounter.state);
+  if (manifest && player && !encounter.data[player.id]?.manifestTakenRound) {
+    const rack = arena.cover?.find((piece) => piece.id === manifest.rackId);
+    if (rack) points.push({ x: rack.rect.x + 1, y: rack.rect.y + 1 });
+  }
+  return points;
+}

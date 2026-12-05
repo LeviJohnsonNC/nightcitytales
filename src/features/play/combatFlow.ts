@@ -47,6 +47,8 @@ import {
   rollDamage,
   stepToRange,
   tacticalStep,
+  manifestGuardMove,
+  routeMetres,
   threatFor,
   weighForce,
   type ActionCost,
@@ -425,6 +427,12 @@ export async function runNpcTurns(
     // They leave THE FIGHT, not the fiction: what they take with them is the
     // narrator's, the same line drawn everywhere else in this module.
     const goal = combatGoalFor(stats?.combatGoal);
+    const manifest = arena.environment?.manifest;
+    const guardsManifest = manifest && live_actor.side === "hostile" && target.isPlayer;
+    if (guardsManifest && target.hp <= 0) {
+      lines.push(`${actor.name} holds the warehouse.`);
+      continue;
+    }
     if (target.isPlayer && goalSatisfiedBy(goal, target)) {
       state = defeatCombatant(state, actor.id);
       data = {
@@ -445,7 +453,35 @@ export async function runNpcTurns(
     // band it can barely hit from; walking in is the difference between a fight
     // and two people who happen to be outdoors. Deterministic and engine-owned
     // — WHICH target, when to run and whether to beg is #07's problem.
-    if (stats.rangeType) {
+    if (guardsManifest && stats.rangeType) {
+      const carrying = !!targetStats.manifestTakenRound;
+      const exposed =
+        shotObstacles(arena, stats.position, targetStats.position, cover).length === 0;
+      const seen = stats.manifestSeen || (carrying && exposed);
+      const path = manifestGuardMove({
+        arena,
+        cover,
+        from: stats.position,
+        target: exposed ? targetStats.position : null,
+        toward: seen ? manifest.exit : manifest.pickup,
+        allowance: moveSquares(stats.move, live_actor.woundState),
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+      });
+      const position = path.at(-1)!;
+      const spotted =
+        seen ||
+        (carrying && shotObstacles(arena, position, targetStats.position, cover).length === 0);
+      if (path.length > 1 || spotted !== Boolean(stats.manifestSeen)) {
+        stats = { ...stats, position, ...(spotted ? { manifestSeen: true } : {}) };
+        data = { ...data, [actor.id]: stats };
+        if (routeMetres(path) > 0) {
+          lines.push(
+            `${actor.name} moves to cover the ${seen ? "loading door" : "manifest rack"}.`,
+          );
+          capture("move", lines.at(-1)!, { actorId: actor.id, path });
+        }
+      }
+    } else if (stats.rangeType) {
       const step = tacticalStep({
         from: stats.position,
         target: targetStats.position,

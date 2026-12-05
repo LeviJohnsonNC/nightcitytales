@@ -1,3 +1,5 @@
+import { WAREHOUSE_MANIFEST } from "@/engine";
+import { warehouseResult } from "./warehouseJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
 import { EvidenceDecision } from "./EvidenceDecision";
@@ -951,6 +953,10 @@ export function PlayScreen({
         onEndTurn={play.endTurn}
         onReload={play.reload}
         onAttack={play.callShot}
+        shotChance={play.shotChance}
+        onManifest={play.warehouseCommand}
+        manifestError={play.warehouseError?.message}
+        onDismissManifestError={play.clearWarehouseError}
         weaponId={selectedWeapon}
         onWeaponId={(id) => {
           setWeaponId(id);
@@ -1100,6 +1106,53 @@ export function PlayScreen({
           ) : null
         }
       />
+    );
+  }
+
+  if (
+    bundle.mission?.id === WAREHOUSE_MANIFEST.id &&
+    bundle.campaign.phase === "job" &&
+    play.finished !== "died"
+  ) {
+    const outcome = warehouseResult(bundle.events);
+    const result =
+      outcome ?? (bundle.runtime?.status === "completed" ? bundle.runtime.currentBeatId : null);
+    return (
+      <main className="mx-auto grid min-h-[100dvh] max-w-2xl content-center gap-6 px-6 py-12">
+        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          North Heywood · The Warehouse Manifest
+        </p>
+        <h1 className="font-display text-4xl">
+          {result === "delivered"
+            ? "You have the manifest"
+            : result
+              ? "The manifest stayed inside"
+              : "The receiving floor"}
+        </h1>
+        <p className="text-muted-foreground">
+          {result === "delivered"
+            ? "You brought the signed original out through the loading door. The fixer is waiting for the handoff."
+            : result
+              ? "The depot kept the original. The fixer owes no delivery fee."
+              : bundle.beat?.playerBrief}
+        </p>
+        {play.warehouseError && (
+          <p role="alert" className="text-destructive">
+            {play.warehouseError.message}
+          </p>
+        )}
+        <Button
+          className="justify-self-start"
+          onClick={() => play.warehouseCommand("continue")}
+          disabled={play.busy}
+        >
+          {result === "delivered"
+            ? "Deliver the manifest"
+            : result
+              ? "Report back to the fixer"
+              : "Enter warehouse"}
+        </Button>
+      </main>
     );
   }
 

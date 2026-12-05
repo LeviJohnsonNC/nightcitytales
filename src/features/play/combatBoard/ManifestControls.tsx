@@ -1,0 +1,85 @@
+import { DoorOpen, FileText } from "lucide-react";
+import { useState } from "react";
+import type { ManifestCommand } from "@/engine";
+
+export function ManifestControls({
+  taken,
+  pickup,
+  atExit,
+  finish,
+  busy,
+  onCommand,
+  onRoute,
+  error,
+  onDismiss,
+}: {
+  taken: boolean;
+  pickup: boolean;
+  atExit: boolean;
+  finish: boolean;
+  busy: boolean;
+  onCommand: ((command: ManifestCommand) => void) | undefined;
+  onRoute: (destination: "pickup" | "exit") => void;
+  error: string | undefined;
+  onDismiss: (() => void) | undefined;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <section className="combat-manifest" aria-label="Warehouse objective">
+      <div className="combat-manifest-status" aria-live="polite">
+        <strong>{taken ? "Manifest in hand" : "Recover the manifest"}</strong>
+        <span>{taken ? "Extract at the loading door" : "Pickup costs one Action"}</span>
+      </div>
+      {!taken && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (pickup && onCommand ? onCommand("pickup") : onRoute("pickup"))}
+        >
+          <FileText size={15} /> {pickup && onCommand ? "Take manifest" : "Manifest rack"}
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          if (atExit && onCommand) setConfirm(true);
+          else onRoute("exit");
+        }}
+      >
+        <DoorOpen size={15} />{" "}
+        {atExit && onCommand ? (taken ? "Extract" : "Withdraw") : "Loading exit"}
+      </button>
+      {finish && onCommand && (
+        <button type="button" disabled={busy} onClick={() => onCommand("finish")}>
+          Finish recovery
+        </button>
+      )}
+      {confirm && atExit && onCommand && (
+        <div className="combat-manifest-message">
+          <span>
+            {taken ? "Leave with the manifest?" : "Leave empty-handed and forfeit the fee?"}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setConfirm(false);
+              onCommand(taken ? "extract" : "withdraw");
+            }}
+          >
+            {taken ? "Confirm extraction" : "Confirm withdrawal"}
+          </button>
+          <button type="button" onClick={() => setConfirm(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {error && (
+        <div className="combat-manifest-message" role="alert">
+          {error} <button onClick={onDismiss}>Dismiss</button>
+        </div>
+      )}
+    </section>
+  );
+}

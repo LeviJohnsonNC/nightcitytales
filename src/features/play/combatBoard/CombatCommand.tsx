@@ -107,7 +107,7 @@ export function CombatCommand({
           className={lockedId ? "is-selected" : ""}
           disabled={!canAct || resolving || !onAttack || !targets.length}
           onClick={() => {
-            const next = targets[0];
+            const next = targets.find(({ actor }) => actor.side === "hostile") ?? targets[0];
             if (next) dispatch({ kind: "click-unit", targetId: next.actor.id });
           }}
         >

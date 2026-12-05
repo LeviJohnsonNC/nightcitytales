@@ -1,0 +1,91 @@
+-- Replay against a disposable database. The app tests the generated layout.
+BEGIN;
+INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-000000000001');
+INSERT INTO public.characters (id, user_id, name, role, creation_method)
+VALUES ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'Switch', 'solo', 'streetrat');
+INSERT INTO public.campaigns (id, user_id, character_id, name, phase, current_mission_id, location_key)
+VALUES ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000002', 'Depot test', 'job', 'warehouse_manifest', 'north_heywood');
+INSERT INTO public.campaign_vitals (campaign_id, hp_current, hp_max, seriously_wounded_threshold, humanity_current, humanity_max, eurobucks)
+VALUES ('00000000-0000-0000-0000-000000000003', 30, 40, 20, 40, 40, 100);
+INSERT INTO public.mission_progress (campaign_id, mission_id, current_beat_id, status)
+VALUES ('00000000-0000-0000-0000-000000000003', 'warehouse_manifest', 'receiving', 'active');
+
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+DO $$
+DECLARE
+  campaign uuid := '00000000-0000-0000-0000-000000000003';
+  pc uuid := '00000000-0000-0000-0000-000000000005';
+  guard uuid := '00000000-0000-0000-0000-000000000006';
+  order_ids jsonb := jsonb_build_array(pc,guard);
+  expected jsonb := '{"phase":"job","missionId":"warehouse_manifest","location":"north_heywood"}';
+  layout jsonb := '{
+    "version":2,"arena":{"key":"scene:warehouse-test","label":"Warehouse","extent":{"width":24,"height":24},
+      "playerStart":{"x":1,"y":1},"hostileSlots":[{"x":11,"y":11}],"cover":[],
+      "environment":{"version":1,"recipe":"warehouse","zones":[],"structures":[],"props":[],"clusters":[],"dressing":[],
+        "manifest":{"rackId":"rack","pickup":[{"x":3,"y":1}],"exit":[{"x":5,"y":1}]}}}
+  }';
+  stats jsonb := '{"ref":6,"body":6,"hp_max":40,"hp_current":30,"seriously_wounded_threshold":20,
+    "wound_state":"light","death_save_penalty":0,"sp_head":7,"sp_body":7,"defeated":false,"initiative":15}';
+  roster jsonb := jsonb_build_array(
+    stats || jsonb_build_object('id',pc,'is_player',true,'name','Switch','side','friendly',
+      'data','{"position":{"x":1,"y":1}}'::jsonb),
+    stats || jsonb_build_object('id',guard,'is_player',false,'name','Depot guard','side','hostile',
+      'data','{"key":"depot_guard","position":{"x":11,"y":11}}'::jsonb));
+  staged jsonb;
+  enc uuid;
+  job_start uuid;
+  pickup jsonb;
+  terminal jsonb;
+  receipt jsonb;
+  settlement jsonb;
+BEGIN
+  INSERT INTO public.campaign_events (campaign_id,type,summary,data)
+  VALUES (campaign,'mission_started','Took the warehouse job.','{"missionId":"warehouse_manifest"}')
+  RETURNING id INTO job_start;
+  staged := public.stage_adventure_scene(jsonb_build_object('campaign_id',campaign,
+    'expected', (expected - 'phase') || '{"beatId":"receiving"}'::jsonb,
+    'manifest',jsonb_build_object('version',1,'scene',jsonb_build_object('template','adventure-composition',
+      'templateVersion',1,'locationKey','north_heywood','anchor','warehouse-audit','narration','The receiving floor.',
+      'layout',layout,'actors','[{"id":"depot_guard","name":"Depot guard","side":"hostile","position":{"x":11,"y":11}}]'::jsonb))));
+  enc := public.start_adventure_scene_encounter(jsonb_build_object(
+    'campaign_id',campaign,'name','Warehouse','arena','scene:warehouse-test','beat_id','receiving','adventure_beat','receiving',
+    'layout',layout,'lifecycle_version',1,'command_id','00000000-0000-0000-0000-000000000007',
+    'expected_origin',expected,'scene_ref',jsonb_build_object('id',staged->>'id','revision',0),
+    'order_ids',order_ids,'active_index',0,'combatants',roster));
+  pickup := jsonb_build_object('encounter_id',enc,'version',0,'layout_version',2,'lifecycle_version',1,
+    'round',1,'active_index',0,'status','active','order_ids',order_ids,
+    'combatants',jsonb_set(roster,'{0,data}',
+      '{"position":{"x":3,"y":1},"manifestTakenRound":1,"turn":{"round":1,"actionUsed":true}}'),
+    'player','{"hp_current":30,"wound_state":"light","mortal_save_failures":0}'::jsonb);
+  PERFORM public.save_encounter_state(pickup);
+  PERFORM public.save_encounter_state(pickup);
+  IF (SELECT count(*) FROM public.campaign_events WHERE type='manifest_taken' AND data->>'encounterId'=enc::text) <> 1
+    OR (SELECT data #> '{turn,actionUsed}' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM 'true'::jsonb
+  THEN RAISE EXCEPTION 'pickup and its Action did not commit exactly once'; END IF;
+
+  terminal := pickup || jsonb_build_object('version',1,'status','resolved',
+    'combatants',jsonb_set(pickup->'combatants','{0,data,position}','{"x":5,"y":1}'),
+    'completion',jsonb_build_object('summary','You brought out the manifest.','data',jsonb_build_object(
+      'encounterId',enc,'status','resolved','sceneResult','{"version":1,"battlefield":"Warehouse","manifest":{"outcome":"delivered","pickedUp":1}}'::jsonb)));
+  PERFORM public.save_encounter_state(terminal);
+  SET CONSTRAINTS ALL IMMEDIATE;
+  PERFORM public.save_encounter_state(terminal);
+  receipt := public.read_campaign_scene(jsonb_build_object('campaign_id',campaign));
+  IF receipt #>> '{result,manifest,outcome}' IS DISTINCT FROM 'delivered'
+    OR (SELECT count(*) FROM public.campaign_events WHERE type='encounter_ended') <> 1
+    OR (SELECT defeated FROM public.encounter_combatants WHERE id=guard)
+  THEN RAISE EXCEPTION 'extraction receipt lost or guard marked defeated'; END IF;
+
+  settlement := jsonb_build_object('campaign_id',campaign,'job_event_id',job_start,'mission_id','warehouse_manifest',
+    'summary','500eb paid in full.','receipt','{}'::jsonb,'payment','{"agreed":500,"paid":500}'::jsonb,
+    'completion','{"summary":"The client received the original.","beat_id":"delivered","data":{"manifest":"delivered"}}'::jsonb);
+  PERFORM public.settle_job(settlement);
+  PERFORM public.settle_job(settlement);
+  IF (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=campaign) <> 600
+    OR (SELECT count(*) FROM public.campaign_events WHERE type='job_settled') <> 1
+  THEN RAISE EXCEPTION 'delivery fee did not commit exactly once'; END IF;
+END;
+$$;
+ROLLBACK;

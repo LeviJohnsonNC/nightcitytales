@@ -123,6 +123,20 @@ export function investigationPayment(agreed: number, ending: EvidenceEnding): Pa
 }
 
 /** "1,250eb agreed, 750eb paid — the fee is short…" for the ledger. */
+export function manifestPayment(agreed: number, delivered: boolean): PaymentOutcome {
+  return {
+    key: delivered ? "paid" : "forgone",
+    text: delivered
+      ? "The client paid for the original manifest."
+      : "The manifest stayed at the warehouse.",
+    agreed,
+    paid: delivered ? agreed : 0,
+    withheld: delivered ? 0 : agreed,
+    brokerStanding: 0,
+    roll: null,
+  };
+}
+
 export function describePayment(outcome: PaymentOutcome): string {
   if (outcome.withheld === 0) return `${outcome.paid}eb paid in full.`;
   return `${outcome.paid}eb of ${outcome.agreed}eb — ${outcome.text}`;

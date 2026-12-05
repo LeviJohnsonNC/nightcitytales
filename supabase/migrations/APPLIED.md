@@ -165,3 +165,6 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261130010000_roster_activity_and_restart.sql` — pending deployment. Apply
   to enable recent roster activity, past adventures, and atomic first-night
   restarts. The roster uses a basic read until the database exposes the RPC.
+
+- `20261205010000_warehouse_manifest_pickup.sql` — pending deployment. Records
+  pickup in the campaign ledger within the versioned encounter save.

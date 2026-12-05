@@ -3,7 +3,7 @@ import { singleShotDV, weaponProfile, type PerformAttackResult } from "@/engine"
 import type { CampaignEvent, FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { liveInventory } from "../liveInventory";
-import { attackOption, findTarget, pendingAttackFrom } from "../attackPrompt";
+import { attackOption, findTarget, pendingAttackFrom, rollPlayerShot } from "../attackPrompt";
 import { armorSp, weaponChoices } from "../encounterModel";
 import { describeAttack } from "../combatFlow";
 
@@ -324,4 +324,25 @@ describe("saved opening intent", () => {
       )?.target.id,
     ).toBe("h");
   });
+});
+
+it("misses on a tie when the player rolls with one earned Precision Attack bonus", () => {
+  const attacker = { ...live.state.combatants["p"]!, roleEffects: { attack: 1 } };
+  const state = { ...live.state, combatants: { ...live.state.combatants, p: attacker } };
+  const shotLive = { ...live, state };
+  const shotCharacter = {
+    ...character,
+    skills: character.skills.map((skill) => ({ ...skill, level: 6 })),
+  };
+  const pending = pendingAttackFrom(
+    [event({ type: "attack_prompt", data: { targetId: "h" } as never })],
+    shotCharacter,
+    shotLive,
+  )!;
+  const option = attackOption(pending, weaponProfile("medium_pistol"), shotCharacter);
+  const result = rollPlayerShot(state, pending, option, 20, 0, () => 0.55);
+  expect(result.attack).toMatchObject({ hit: false, total: 20, rolls: [6] });
+  expect(result.attack.modifiers.filter(({ label }) => label === "Precision Attack")).toHaveLength(
+    1,
+  );
 });

@@ -8,14 +8,17 @@
  */
 import type { Mission } from "../mission";
 import { NIGHT_AT_THE_OPERA } from "./nightAtTheOpera";
+import { WAREHOUSE_MANIFEST } from "./warehouseManifest";
 import { jobFromId } from "./generator";
 
 export { NIGHT_AT_THE_OPERA };
+export * from "./warehouseManifest";
 export * from "./generator";
 export * from "./investigation";
 
 export const MISSIONS: Record<string, Mission> = {
   [NIGHT_AT_THE_OPERA.id]: NIGHT_AT_THE_OPERA,
+  [WAREHOUSE_MANIFEST.id]: WAREHOUSE_MANIFEST,
 };
 
 /** Look up a mission by id — authored or generated. Throws if it is neither. */

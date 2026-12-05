@@ -1,4 +1,9 @@
-import { composeAdventureScene, readPersistentScene, type SceneFacts } from "@/engine";
+import {
+  composeAdventureScene,
+  composeWarehouseManifest,
+  readPersistentScene,
+  type SceneFacts,
+} from "@/engine";
 import { beginEncounter } from "@/features/play/combatFlow";
 import { loadLiveEncounter } from "@/features/campaign/encounterState";
 import { stageAdventureScene } from "@/lib/backend";
@@ -7,6 +12,7 @@ import { loadCurrentScene } from "./sceneOps";
 type Input = Parameters<typeof beginEncounter>[0] & {
   locationKey: string;
   missionId: string;
+  warehouseManifest?: boolean;
   sceneFacts?: SceneFacts | undefined;
 };
 /** Stage once, then enter from the committed snapshot. Model retries never replace saved facts. */
@@ -19,14 +25,16 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
       ? current
       : null;
   if (!saved) {
-    const scene = composeAdventureScene({
-      identity,
-      locationKey: input.locationKey,
-      name: input.name,
-      arena: input.arena,
-      facts: input.sceneFacts,
-      enemies: input.enemies,
-    });
+    const scene = input.warehouseManifest
+      ? composeWarehouseManifest(identity, input.locationKey)
+      : composeAdventureScene({
+          identity,
+          locationKey: input.locationKey,
+          name: input.name,
+          arena: input.arena,
+          facts: input.sceneFacts,
+          enemies: input.enemies,
+        });
     if (!scene) return beginEncounter(input);
     saved = readPersistentScene(
       await stageAdventureScene(input.campaignId, scene, {
