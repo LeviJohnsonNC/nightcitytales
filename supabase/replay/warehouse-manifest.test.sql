@@ -86,6 +86,10 @@ BEGIN
   IF (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=campaign) <> 600
     OR (SELECT count(*) FROM public.campaign_events WHERE type='job_settled') <> 1
   THEN RAISE EXCEPTION 'delivery fee did not commit exactly once'; END IF;
+  PERFORM public.close_aftermath(jsonb_build_object('campaign_id',campaign,'luck_current',4));
+  IF NOT EXISTS (SELECT 1 FROM public.campaigns WHERE id=campaign AND phase='life' AND current_mission_id IS NULL)
+    OR NOT EXISTS (SELECT 1 FROM public.campaign_vitals WHERE campaign_id=campaign AND eurobucks=600 AND hp_current=30)
+  THEN RAISE EXCEPTION 'the return to Life lost the campaign result'; END IF;
 END;
 $$;
 ROLLBACK;
