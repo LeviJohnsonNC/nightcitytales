@@ -1,0 +1,156 @@
+import type { Arena, Point, Rect } from "./battlefield";
+import type { CoverDamage } from "./cover";
+import { blockedTiles, pathTo, reachableTiles, tileKey, tileOf, centreOf } from "./grid";
+import { shotObstacles } from "./cover";
+
+export type ManifestLayout = {
+  rackId: string;
+  pickup: Point[];
+  exit: Point[];
+};
+export type ManifestOutcome = "delivered" | "withdrew" | "defeated";
+export type ManifestCommand = "pickup" | "extract" | "withdraw" | "finish";
+
+export function manifestOutcome(value: unknown): ManifestOutcome | null {
+  return value === "delivered" || value === "withdrew" || value === "defeated" ? value : null;
+}
+
+export function manifestCommand(input: string): ManifestCommand | null {
+  const words = input
+    .trim()
+    .toLowerCase()
+    .replace(/[.!]+$/, "");
+  if (/^(take|pick up|grab) (the )?(warehouse )?manifest$/.test(words)) return "pickup";
+  if (/^(extract|leave with (the )?manifest)$/.test(words)) return "extract";
+  if (/^(withdraw|leave empty-handed)$/.test(words)) return "withdraw";
+  if (/^finish (the )?recovery$/.test(words)) return "finish";
+  return null;
+}
+
+export function samePoint(a: Point, b: Point) {
+  return a.x === b.x && a.y === b.y;
+}
+
+export function besideRack(point: Point, rack: Rect) {
+  const dx = Math.max(rack.x - point.x, 0, point.x - rack.x - rack.width);
+  const dy = Math.max(rack.y - point.y, 0, point.y - rack.y - rack.height);
+  return dx + dy === 1;
+}
+
+export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
+  const value = raw as Partial<ManifestLayout> | null;
+  const rack = arena.cover?.find((c) => c.id === value?.rackId);
+  const openings = arena.environment?.interior?.connections
+    .filter((c) => c.to === "outside")
+    .map((c) => arena.environment!.zones.find((z) => z.id === c.zoneId)!.rect);
+  if (arena.environment?.recipe !== "warehouse" || !rack || !openings?.length)
+    throw new Error("Invalid warehouse manifest anchors.");
+  const field = reachableTiles({
+    arena,
+    cover: {},
+    from: tileOf(arena, arena.playerStart),
+    allowance: 1000,
+  });
+  const blocked = blockedTiles(arena, {});
+  const read = (points: unknown, valid: (p: Point) => boolean) => {
+    if (!Array.isArray(points) || !points.length || points.length > 16)
+      throw new Error("Invalid warehouse manifest access.");
+    const seen = new Set<string>();
+    return points.map((point: Point | null) => {
+      if (!point || !Number.isInteger(point.x) || !Number.isInteger(point.y))
+        throw new Error("Invalid warehouse manifest position.");
+      const { x, y } = point;
+      const tile = tileOf(arena, point);
+      const key = tileKey(tile);
+      if (
+        !samePoint(centreOf(tile), point) ||
+        seen.has(key) ||
+        blocked.has(key) ||
+        !field.has(key) ||
+        !valid(point)
+      )
+        throw new Error("Unreachable warehouse manifest position.");
+      seen.add(key);
+      return { x, y };
+    });
+  };
+  return {
+    rackId: rack.id,
+    pickup: read(value?.pickup, (p) => besideRack(p, rack.rect)),
+    exit: read(value?.exit, (p) =>
+      openings.some((r) => p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height),
+    ),
+  };
+}
+
+export function manifestAction(
+  input: {
+    layout: ManifestLayout;
+    at: Point;
+    taken: boolean;
+    actionReady: boolean;
+    uncontested: boolean;
+    canAct: boolean;
+  },
+  command: ManifestCommand,
+): string | null {
+  if (!input.canAct) return "Wait until you can act.";
+  if (command === "finish") return input.uncontested ? null : "The guard is still here.";
+  if (command === "extract" || command === "withdraw") {
+    if (command === "extract" && !input.taken) return "Take the manifest before extracting.";
+    if (command === "withdraw" && input.taken)
+      return "You have the manifest. Extract at the loading exit.";
+    return input.layout.exit.some((p) => samePoint(p, input.at))
+      ? null
+      : "Move to the loading exit first.";
+  }
+  if (input.taken) return "You already have the manifest.";
+  if (!input.layout.pickup.some((p) => samePoint(p, input.at)))
+    return "Move beside the manifest rack first.";
+  return input.actionReady ? null : "Picking up the manifest costs one Action.";
+}
+
+/** Score legal destinations by sight and walking distance to the spot the guard is protecting. */
+export function manifestGuardMove(input: {
+  arena: Arena;
+  cover: CoverDamage;
+  from: Point;
+  toward: Point[];
+  target: Point | null;
+  occupied: Point[];
+  allowance: number;
+}) {
+  const origin = tileOf(input.arena, input.from);
+  const field = reachableTiles({ ...input, from: origin });
+  const goalFields = input.toward.map((p) =>
+    reachableTiles({ ...input, from: tileOf(input.arena, p), allowance: 1000, occupied: [] }),
+  );
+  const rank = (tile: ReturnType<typeof tileOf>, cost: number) => {
+    const p = centreOf(tile);
+    const key = tileKey(tile);
+    const distance = Math.min(...goalFields.map((f) => f.get(key)?.cost ?? 1000));
+    const seesGoal = input.toward.some(
+      (g) => shotObstacles(input.arena, p, g, input.cover).length === 0,
+    );
+    const losesSight =
+      input.target && shotObstacles(input.arena, p, input.target, input.cover).length > 0;
+    // Stand near enough to keep the approach contested without sitting on the interaction tile.
+    return (
+      Math.abs(distance - 2) * 2 +
+      (seesGoal ? 0 : 5) +
+      (losesSight ? 1.5 : 0) +
+      cost * 0.15 +
+      (distance === 0 ? 5 : 0)
+    );
+  };
+  let best = origin;
+  let score = rank(best, 0);
+  for (const { tile, cost } of field.values()) {
+    const next = rank(tile, cost);
+    if (next < score) {
+      score = next;
+      best = tile;
+    }
+  }
+  return (pathTo(field, best) ?? [origin]).map(centreOf);
+}

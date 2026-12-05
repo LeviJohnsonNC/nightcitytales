@@ -16,8 +16,9 @@ test.use({
     ],
   },
 });
-test.setTimeout(90_000);
 test.describe.configure({ retries: 0 });
+// Software WebGL can spend a full minute preparing the first board in CI.
+const BOARD_STARTUP_TIMEOUT_MS = 90_000;
 test.afterEach(async ({ page }, info) => {
   await mkdir(info.outputDir, { recursive: true });
   // Keep diagnostics even when navigation/readiness fails before the first capture.
@@ -35,9 +36,8 @@ test.afterEach(async ({ page }, info) => {
 });
 for (const seed of [8, 7, 0])
   test(`city block seed ${seed}`, async ({ page }, info) => {
-    // The eight-capture seed needs headroom beyond software-GPU cold startup.
-    // Keep zero retries; capture operations retain their own short deadlines.
-    test.setTimeout(seed === 8 ? 180_000 : 90_000);
+    // Reserve time for controls and captures after the board becomes visible.
+    test.setTimeout(BOARD_STARTUP_TIMEOUT_MS + (seed === 8 ? 120_000 : 30_000));
     page.setDefaultTimeout(15_000);
     page.setDefaultNavigationTimeout(30_000);
     const errors: string[] = [];
@@ -183,7 +183,7 @@ for (const seed of [8, 7, 0])
       { waitUntil: "domcontentloaded" },
     );
     report("navigation", `${Date.now() - t}ms`);
-    await expect(page.locator("canvas")).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("canvas")).toBeVisible({ timeout: BOARD_STARTUP_TIMEOUT_MS });
     report("ready", `${Date.now() - t}ms`);
     // Streaming audio can keep networkidle pending; wait for the actual board instead.
     await expect(page.getByText("Establishing feed", { exact: true })).toBeHidden({

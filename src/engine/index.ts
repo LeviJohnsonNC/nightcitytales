@@ -115,3 +115,6 @@ export * from "./sceneComposer";
 
 export * from "./sceneFacts";
 export * from "./adventureScene";
+
+export * from "./warehouseManifest";
+export * from "./warehouseScene";

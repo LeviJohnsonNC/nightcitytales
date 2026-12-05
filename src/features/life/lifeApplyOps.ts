@@ -1,3 +1,4 @@
+import { WAREHOUSE_MANIFEST, WAREHOUSE_OFFERED } from "@/engine";
 /**
  * Applying what the Life narrator proposed: the engine's half of a turn —
  * time, money, kit, travel, checks posted, the offer on the wire, pressure and
@@ -587,10 +588,21 @@ export async function applyResponse(
       }
       const missionId = bundle.wireMissionId;
       const mission = getMission(missionId);
-      const offer = missionOffer(mission);
+      const source = missionOffer(mission);
+      const wire = missionId === WAREHOUSE_MANIFEST.id ? bundle.wire : null;
+      const offer = wire
+        ? {
+            ...source,
+            brokerName: wire.brokerName,
+            brokerKey: wire.brokerKey,
+            brokerLine: wire.brokerLine,
+          }
+        : source;
       const terms = offerTerms(mission);
       const key = hookKeyFor(offer, missionId);
       await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms)]);
+      if (missionId === WAREHOUSE_MANIFEST.id)
+        await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
       await appendCampaignEvent({
         campaign_id: campaignId,
         type: "hook_offered",

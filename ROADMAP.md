@@ -1350,6 +1350,15 @@ will require a versioned protocol rather than the legacy permissive writer.
 
 ---
 
+## The Warehouse Manifest
+
+One authored delivery Job enters the standard combat screen from the fixer's
+wire. Three generated warehouse floor plans support a live guard, the manifest
+rack, a loading exit and a saved result that determines the delivery fee.
+Shoot and movement previews give hit odds from the actual attack calculation.
+The pickup ledger migration is pending deployment. Staging play and uncoached
+desktop and phone playtests are the acceptance gates for further combat content.
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

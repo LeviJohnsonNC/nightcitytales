@@ -212,3 +212,85 @@
   color: #d3e3e2;
   font-size: 11px;
 }
+
+.combat-manifest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #425052;
+  background: #14212a;
+}
+.combat-manifest-status {
+  display: grid;
+  gap: 1px;
+  margin-right: auto;
+  line-height: 1.15;
+}
+.combat-manifest-status strong {
+  color: #ffe2a4;
+  font-size: 13px;
+}
+.combat-manifest-status span,
+.combat-manifest-message {
+  color: #cfdbdc;
+  font-size: 11px;
+}
+.combat-manifest button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid #617579;
+  background: #1c3039;
+  color: #eaf8f5;
+  font-size: 12px;
+}
+.combat-manifest button:hover {
+  border-color: var(--tac-cyan);
+  color: var(--tac-cyan);
+}
+.combat-manifest-message {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.combat-manifest-map polygon {
+  fill: #62ead343;
+  stroke: #90fbe9;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.3px;
+}
+.combat-manifest-map polygon.is-rack {
+  fill: #ffc86a36;
+  stroke: #ffd693;
+}
+.combat-manifest-map text {
+  fill: #fff1d2;
+  paint-order: stroke;
+  stroke: #102029;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .combat-manifest {
+    padding: 5px 8px;
+  }
+  .combat-manifest button {
+    min-height: 40px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .combat-screen .combat-improvise span {
+    white-space: normal;
+  }
+}

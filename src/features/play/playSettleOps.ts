@@ -1,3 +1,4 @@
+import { type ManifestOutcome, WAREHOUSE_MANIFEST } from "@/engine";
 /**
  * How a job ends: settling a finished mission, the I.P. award, the return to
  * Life, and the Job-specific consequence of a death. Split out of playOps.ts,
@@ -48,7 +49,10 @@ export async function settleMission(
   bundle: PlayBundle,
   runtime: MissionRuntime,
   mission: Mission,
+  manifest?: ManifestOutcome,
 ): Promise<void> {
+  if (mission.id === WAREHOUSE_MANIFEST.id && !manifest)
+    throw new Error("Resolve the warehouse objective before settling the job.");
   const campaignId = bundle.campaign.id;
   const printed = missionPayout(mission);
   // A fee argued upwards at the offer is what this job pays. The printed reward
@@ -62,15 +66,21 @@ export async function settleMission(
   const ending = mission.investigation ? evidenceEnding(runtime) : null;
   const evidence =
     ending && mission.investigation ? { ending, inquiry: mission.investigation } : undefined;
-  const completionSummary = evidence
+  const completionSummary = manifest
     ? {
-        delivered: `You delivered the signed file to ${mission.offer?.patronName} for ${total}eb.`,
-        leaked: `You gave the signed file to the Screamsheet and gave up ${total}eb.`,
-        buried: `You destroyed the file and gave up ${total}eb. ${evidence.inquiry.source} left a private number for next week.`,
-      }[evidence.ending]
-    : payout
-      ? `${mission.title} complete — ${payout.total}eb agreed (${payout.upfront}eb up front, ${payout.onCompletion}eb on delivery); ${done}/${runtime.objectives.length} objectives closed.`
-      : `${mission.title} complete — ${done}/${runtime.objectives.length} objectives closed. This job records no printed payout.`;
+        delivered: `Delivered the original freight manifest for ${total}eb.`,
+        withdrew: "Left the warehouse without the manifest. No delivery fee was paid.",
+        defeated: "The guard held the warehouse. No delivery fee was paid.",
+      }[manifest]
+    : evidence
+      ? {
+          delivered: `You delivered the signed file to ${mission.offer?.patronName} for ${total}eb.`,
+          leaked: `You gave the signed file to the Screamsheet and gave up ${total}eb.`,
+          buried: `You destroyed the file and gave up ${total}eb. ${evidence.inquiry.source} left a private number for next week.`,
+        }[evidence.ending]
+      : payout
+        ? `${mission.title} complete — ${payout.total}eb agreed (${payout.upfront}eb up front, ${payout.onCompletion}eb on delivery); ${done}/${runtime.objectives.length} objectives closed.`
+        : `${mission.title} complete — ${done}/${runtime.objectives.length} objectives closed. This job records no printed payout.`;
 
   // The trip home. What the job cost is read off its own ledger, the money is
   // rolled for, whoever walked away becomes somebody the campaign remembers,
@@ -81,12 +91,13 @@ export async function settleMission(
     playerName: bundle.character.character.name,
     agreed: total,
     ...(evidence ? { evidence } : {}),
+    ...(manifest ? { manifestOutcome: manifest } : {}),
     messy: done < runtime.objectives.length,
     factionId: missionFaction(mission),
     completion: {
       summary: completionSummary,
       beatId: runtime.currentBeatId,
-      data: { missionId: mission.id, payout } as unknown as Json,
+      data: { missionId: mission.id, payout, ...(manifest ? { manifest } : {}) } as unknown as Json,
     },
   });
 

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   capture:
     name: Chromium ${{ matrix.revision }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -47,7 +47,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       - name: Capture shipping renderer and verify controls
-        run: bunx playwright test e2e/city-block.spec.ts --project=desktop --workers=1 --global-timeout=420000
+        run: bunx playwright test e2e/city-block.spec.ts --project=desktop --workers=1 --global-timeout=480000
         env:
           CI: "true"
       - uses: actions/upload-artifact@v4

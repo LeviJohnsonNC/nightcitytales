@@ -1,3 +1,4 @@
+import { readManifestLayout } from "./warehouseManifest";
 import { readSceneEnvironment } from "./sceneEnvironment";
 /** Frozen geometry for a fight. Unknown versions fail closed; legacy rows use their arena key. */
 import { arenaFor, rectContains, type Arena, type Point } from "./battlefield";
@@ -82,8 +83,12 @@ export function readBattlefieldSnapshot(value: unknown): BattlefieldSnapshot {
       };
     }),
   };
-  if (raw["version"] === 2) arena.environment = readSceneEnvironment(source["environment"], arena);
-  else if (source["environment"] !== undefined)
+  if (raw["version"] === 2) {
+    const environment = object(source["environment"]);
+    arena.environment = readSceneEnvironment(environment, arena);
+    if (environment["manifest"] !== undefined)
+      arena.environment.manifest = readManifestLayout(environment["manifest"], arena);
+  } else if (source["environment"] !== undefined)
     throw new Error("Composition requires battlefield version 2.");
   const occupied = new Set<string>();
   for (const p of [arena.playerStart, ...arena.hostileSlots]) {

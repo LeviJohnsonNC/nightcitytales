@@ -1,3 +1,13 @@
+# Warehouse Manifest combat milestone — 2026-12-05 11:04 CST
+
+[PR #408](https://github.com/LeviJohnsonNC/nightcitytales/pull/408) is open for review from `codex/warehouse-manifest` into `main`, based on `19e4f610`. Tested implementation `ec1c3e8e` and SQL closeout regression `f18c948b` are on the review branch. One warehouse delivery Job uses the regular fixer wire, guarded adventure entry and Aftermath settlement. Three floor plans and six furnished variants freeze the rack and exit with the battlefield. Custody, guard awareness, the completion receipt and fee survive a refresh. The shot card and board share the attack factors and count Precision Attack once.
+
+Production build, typecheck, changed-file lint and formatting passed. Vitest passed all 4,817 tests across 379 files with a 12-second per-test allowance. The earlier default-timeout run passed 4,815 of 4,816 tests. Its timed-out warehouse composition check passed on an isolated rerun. PostgreSQL 16 replayed 22 migrations. Warehouse pickup, extraction with a living guard, duplicate settlement and return to Life passed in SQL. Chromium with campaign fixtures verified pickup after refresh, paid delivery, phone withdrawal and a survived Death Save followed by defeat. Desktop and phone scenic boards were visually inspected. Screenshots are under `/workspace/combat-audit`.
+
+CI follow-up on December 5. GitHub moved `ubuntu-latest` to 26.04, where Playwright 1.56.1 rejects Chromium installation. Revision `04af7bba` pinned eight workflows to Ubuntu 24.04 and 15 of 16 checks passed. City Block's base renderer reported ready near the 60-second canvas visibility deadline. The following commit gives the canvas 90 seconds and extends the containing test and workflow budgets, with the same capture assertions and zero retries. Formatting and lint passed, and Playwright listed all three seeds. The [PR checks](https://github.com/LeviJohnsonNC/nightcitytales/pull/408/checks) record the before/after run. [Base failure](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/47546037152/job/145754752789)
+
+The pickup receipt migration `20261205010000_warehouse_manifest_pickup.sql` still needs staging deployment. Then accept the Job in a signed-in test campaign, confirm custody and pay, and run uncoached route-choice playtests. Fresh-chat prompt: “Review The Warehouse Manifest on staging through extraction and Aftermath, then try a different warehouse layout.”
+
 # Job scene continuity — 2026-11-27 17:39 UTC
 
 [PR #405](https://github.com/LeviJohnsonNC/nightcitytales/pull/405) merged into `codex/trim-ui-copy` at `aeda9769`. [PR #406](https://github.com/LeviJohnsonNC/nightcitytales/pull/406) carries it to `main` from that branch, based on `f89f2ecc`. Implementation `0c7f1f60` shares Life’s wait bar via `CityTurns`. `JobScene`, `PlayScreen` and `usePlay` put the current turn, receipts and saved roll results beside the decision. The Opera scene adds two ways to investigate the invitation.
@@ -112,7 +122,3 @@ base `9e3e3822`, implementation checked at `1da596c8`.
   destination. Real account creation and OAuth were outside this visual pass.
 - Review the original rooftop image in the Lovable preview before merging.
   Its hosted asset returned 403 from this environment. Production is unchanged.
-
-# A Night at the Opera opening — 2026-11-19
-
-PR #394 introduced the three ways into the show and the saved approach. The existing `20261119010000_opera_action.sql` commits progress, time and the receipt together. The [earlier handoff](https://github.com/LeviJohnsonNC/nightcitytales/blob/88d3dbb/docs/AI_HANDOFF.md) covers inventory migration and staging.

@@ -18,6 +18,7 @@ import {
   getMission,
   placeIntel,
   jobIdForSeed,
+  WAREHOUSE_MANIFEST,
   rollJobSeed,
   missionOffer,
   missionPayout,
@@ -225,8 +226,10 @@ export function wireOfferFor(
    * something, before they have accepted anything.
    */
   localExpertIn: (districtKey: string) => number = () => 0,
+  warehouseAvailable = false,
 ): { missionId: string; wire: LifeWireOffer } {
-  const missionId = jobIdForSeed(seed);
+  const missionId =
+    warehouseAvailable && seed % 4 === 0 ? WAREHOUSE_MANIFEST.id : jobIdForSeed(seed);
   const mission = getMission(missionId);
   const offer = offerThrough(missionOffer(mission), broker);
   // What the character already knows about the building — because they have

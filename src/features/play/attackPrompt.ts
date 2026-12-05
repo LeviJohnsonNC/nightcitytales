@@ -8,6 +8,9 @@ import { battlefieldFor, readSceneAttackIntent } from "@/engine";
 import {
   shotObstacles,
   getSkill,
+  luckModifier,
+  performAttack,
+  type RNG,
   previewAttack,
   type CapabilitySnapshot,
   weaponAttackDv,
@@ -75,22 +78,56 @@ export function attackOption(
   capability?: CapabilitySnapshot | null,
 ): AttackOption {
   const stats = pending.effectiveStats ?? statsRecord(character);
-  const statKey = weapon.statKey ?? "ref";
-  const skillLevel = weapon.skillId
-    ? (character.skills.find((s) => s.skill_id === weapon.skillId)?.level ?? 0)
-    : 0;
   return {
     weapon,
-    statLabel: statKey.toUpperCase(),
-    statValue: stats[statKey] ?? 0,
-    skillLabel: weapon.skillId ? getSkill(weapon.skillId).name : weapon.skillName,
-    skillValue: skillLevel,
+    ...weaponAttackFactors(weapon, stats, character.skills),
     dv: capability
       ? previewAttack(capability, pending.target.id, weapon.itemId).dv
       : weaponAttackDv(weapon, pending.distance),
     damageDice: weapon.damageDice,
     gap: weaponAttackGap(weapon, pending.distance) ?? legalityGap(capability, pending, weapon),
   };
+}
+
+export function weaponAttackFactors(
+  weapon: WeaponProfile,
+  stats: Record<string, number>,
+  skills: FullCharacter["skills"],
+) {
+  const statKey = weapon.statKey ?? "ref";
+  return {
+    statLabel: statKey.toUpperCase(),
+    statValue: stats[statKey] ?? 0,
+    skillLabel: weapon.skillId ? getSkill(weapon.skillId).name : weapon.skillName,
+    skillValue: skills.find((s) => s.skill_id === weapon.skillId)?.level ?? 0,
+  };
+}
+
+/** Roll the same weapon the card and board priced. The resolver owns wounds and Role effects. */
+export function rollPlayerShot(
+  state: EncounterState,
+  pending: PendingAttack,
+  option: AttackOption,
+  dv: number,
+  luck: number,
+  rng?: RNG,
+) {
+  const spend = luckModifier(luck);
+  return performAttack(
+    state,
+    {
+      attackerId: pending.attacker.id,
+      targetId: pending.target.id,
+      statLabel: option.statLabel,
+      statValue: option.statValue,
+      skillLabel: option.skillLabel,
+      skillValue: option.skillValue,
+      dv,
+      damageDice: option.damageDice ?? 0,
+      ...(spend ? { modifiers: [spend] } : {}),
+    },
+    rng,
+  );
 }
 
 /** Why the legality gate refuses this weapon right now, phrased for the player. */

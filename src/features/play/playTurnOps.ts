@@ -1,3 +1,4 @@
+import { WAREHOUSE_MANIFEST } from "@/engine";
 /**
  * One Job turn and the checks it settles: `narrate` (ask the GM, then apply
  * what it proposed through the engine), the engine rolling what is small, and
@@ -740,7 +741,12 @@ export async function narrate(
       kit = applyItemUse(kit, use);
       capability = snapshotFor({ ...bundle, inventory: kit });
     } else if (action.kind === "advance_beat") {
-      if (bundle.beat.evidenceDecision || operaActionForExit(bundle.runtime, action.to)) continue;
+      if (
+        bundle.mission.id === WAREHOUSE_MANIFEST.id ||
+        bundle.beat.evidenceDecision ||
+        operaActionForExit(bundle.runtime, action.to)
+      )
+        continue;
       // Only the model's proposed advancement is allowed to be wrong. Everything
       // after it is our own bookkeeping, and a failure there must surface — a
       // catch around the settlement is what hid a job silently failing to close.
@@ -766,7 +772,7 @@ export async function narrate(
         }
       }
     } else if (action.kind === "start_encounter") {
-      if (live) continue; // one fight at a time
+      if (live || bundle.mission.id === WAREHOUSE_MANIFEST.id) continue;
       const standingIn = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
       const jobPlace = bundle.campaign.current_mission_id
         ? findMission(bundle.campaign.current_mission_id)?.offer?.placeKey

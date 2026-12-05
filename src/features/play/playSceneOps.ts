@@ -1,3 +1,4 @@
+import { WAREHOUSE_MANIFEST } from "@/engine";
 /**
  * Moving through a job's scenes: taking an exit, opening a beat, and reading
  * which suggestions and prompts are live. Split out of playOps.ts, which
@@ -18,6 +19,8 @@ import { settleMission } from "./playSettleOps";
 
 export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void> {
   if (!bundle.mission || !bundle.runtime || !bundle.beat) return;
+  if (bundle.mission.id === WAREHOUSE_MANIFEST.id)
+    throw new Error("Resolve the warehouse objective on the battlefield.");
   const campaignId = bundle.campaign.id;
   const next = advance(bundle.mission, bundle.runtime, exit.to);
   if (bundle.beat.evidenceDecision) {

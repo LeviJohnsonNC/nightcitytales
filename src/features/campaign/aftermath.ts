@@ -1,3 +1,4 @@
+import { manifestPayment, type ManifestOutcome } from "@/engine";
 /**
  * The trip home from a job.
  *
@@ -56,6 +57,7 @@ export type AftermathInput = {
   playerName: string;
   agreed: number;
   messy: boolean;
+  manifestOutcome?: ManifestOutcome;
   evidence?: { ending: EvidenceEnding; inquiry: Investigation };
   factionId: FactionId | null;
   completion: { summary: string; beatId: string | null; data: Json };
@@ -171,9 +173,11 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const findings = readSettlement({ events: live, playerName: input.playerName });
   const mechanical = readMechanicalCost({ events: live, playerName: input.playerName });
   const evidence = input.evidence;
-  const payment = evidence
-    ? investigationPayment(input.agreed, evidence.ending)
-    : rollPayment({ agreed: input.agreed, messy: input.messy });
+  const payment = input.manifestOutcome
+    ? manifestPayment(input.agreed, input.manifestOutcome === "delivered")
+    : evidence
+      ? investigationPayment(input.agreed, evidence.ending)
+      : rollPayment({ agreed: input.agreed, messy: input.messy });
   const survivors = survivorsFrom({ events: live, playerName: input.playerName }).map(
     (s) => s.name,
   );

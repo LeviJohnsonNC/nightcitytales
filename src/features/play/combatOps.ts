@@ -1,6 +1,9 @@
 /** Shared combat operations for any campaign phase. No mission or narrator dependency. */
 import {
   currentCombatant,
+  battlefieldFor,
+  playerCombatant,
+  samePoint,
   judgeAction,
   remainingCombatTurn,
   previewAttack,
@@ -24,7 +27,12 @@ import {
   type CampaignEvent,
   type Json,
 } from "@/lib/backend";
-import { attackEvent, logAttack, logDeathSave } from "@/features/campaign/combatLog";
+import {
+  attackEvent,
+  deathSaveEvent,
+  logAttack,
+  logDeathSave,
+} from "@/features/campaign/combatLog";
 import { reloadWeapon } from "@/features/campaign/shopping";
 import {
   loadLiveEncounter,
@@ -198,6 +206,11 @@ export async function finishCombatAction(
     return;
   }
   if (deathSaveOwed(live)) return;
+  const manifest = battlefieldFor(live).environment?.manifest;
+  const player = manifest && playerCombatant(live.state);
+  const position = player && live.data[player.id]?.position;
+  // Leave is free, even when the Move to the door used the last budget.
+  if (position && manifest?.exit.some((exit) => samePoint(exit, position))) return;
   // Re-read ammunition and vitals after the action. Previewing against the
   // pre-shot magazine would keep an empty weapon's second shot available.
   const full = await getCampaign(bundle.campaign.id);
@@ -553,24 +566,26 @@ export async function commitDeathSave(
   const save = result.deathSave;
   if (!save) throw new Error("The engine did not roll a Death Save.");
 
-  const live = await saveLiveEncounter({
-    ...bundle.encounter,
-    state: result.state,
-    data: result.died
-      ? {
-          ...bundle.encounter.data,
-          [pending.combatant.id]: {
-            ...bundle.encounter.data[pending.combatant.id]!,
-            exitReason: "dead",
-          },
-        }
-      : bundle.encounter.data,
-  });
-  await logDeathSave(campaignId, save, {
-    combatantName: pending.combatant.name,
-    died: result.died,
-    beatId,
-  });
+  const context = { combatantName: pending.combatant.name, died: result.died, beatId };
+  const warehouse = battlefieldFor(bundle.encounter).environment?.manifest;
+  const live = await saveLiveEncounter(
+    {
+      ...bundle.encounter,
+      state: warehouse ? { ...result.state, status: "friendlies_lost" } : result.state,
+      data: result.died
+        ? {
+            ...bundle.encounter.data,
+            [pending.combatant.id]: {
+              ...bundle.encounter.data[pending.combatant.id]!,
+              exitReason: "dead",
+            },
+          }
+        : bundle.encounter.data,
+    },
+    null,
+    bundle.encounter.origin ? [deathSaveEvent(campaignId, save, context)] : [],
+  );
+  if (!bundle.encounter.origin) await logDeathSave(campaignId, save, context);
 
   publishCombatFrames(campaignId, [
     {

@@ -1,3 +1,4 @@
+import type { ManifestOutcome } from "./warehouseManifest";
 /** Facts that survive the return to prose. Being out of combat never implies death. */
 import type { EncounterState } from "./encounter";
 import type { Arena, Point } from "./battlefield";
@@ -15,10 +16,25 @@ export function battlefieldResult(input: {
   state: EncounterState;
   arena: Arena;
   cover: CoverDamage;
-  data: Record<string, { key: string; position: Point; exitReason?: "dead" | "withdrawn" }>;
+  data: Record<
+    string,
+    { key: string; position: Point; exitReason?: "dead" | "withdrawn"; manifestTakenRound?: number }
+  >;
 }) {
+  const player = Object.values(input.state.combatants).find((actor) => actor.isPlayer);
+  const pickedUp = player ? (input.data[player.id]?.manifestTakenRound ?? null) : null;
+  const manifest: ManifestOutcome | null = !input.arena.environment?.manifest
+    ? null
+    : input.state.status === "resolved"
+      ? pickedUp
+        ? "delivered"
+        : "withdrew"
+      : input.state.status === "friendlies_lost"
+        ? "defeated"
+        : null;
   return {
     version: 1,
+    ...(manifest ? { manifest: { outcome: manifest, pickedUp } } : {}),
     battlefield: input.arena.label,
     actors: Object.values(input.state.combatants).map((actor) => ({
       id: actor.id,
@@ -54,5 +70,14 @@ export function battlefieldResultText(result: ReturnType<typeof battlefieldResul
   const objects = result.objects
     .filter((o) => o.hp < o.hpMax)
     .map((o) => `${o.name} is ${o.destroyed ? "destroyed" : "damaged"}.`);
-  return [`The fight at ${result.battlefield} is over.`, ...actors, ...objects].join(" ");
+  const objective =
+    result.manifest &&
+    {
+      delivered: "You brought the manifest out through the loading door.",
+      withdrew: "You left the warehouse without the manifest.",
+      defeated: "The depot kept the manifest.",
+    }[result.manifest.outcome];
+  return [objective ?? `The fight at ${result.battlefield} is over.`, ...actors, ...objects].join(
+    " ",
+  );
 }

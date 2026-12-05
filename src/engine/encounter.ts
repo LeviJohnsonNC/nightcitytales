@@ -1,3 +1,4 @@
+import { checkOdds } from "./checkOdds";
 /**
  * Encounter turn loop — strings the Phase 2 combat functions (combat.ts) into an
  * actual fight over an immutable EncounterState. Pure TypeScript: no React, no
@@ -80,10 +81,11 @@ export type CombatantRoleEffects = {
   fumbleRecovery?: boolean;
 };
 
-export type EncounterStatus = "active" | "friendlies_won" | "friendlies_lost";
+export type EncounterStatus = "active" | "friendlies_won" | "friendlies_lost" | "resolved";
 
 export type EncounterState = {
   round: number;
+  requiresExtraction?: boolean;
   /** Combatant ids in initiative order (highest first). */
   order: string[];
   /** Index into `order` for whose Turn it is. */
@@ -108,6 +110,9 @@ function living(state: EncounterState, side: CombatSide): number {
 
 /** friendlies_won when no hostiles remain, friendlies_lost when no friendlies remain. */
 export function outcome(state: EncounterState): EncounterStatus {
+  if (state.requiresExtraction) {
+    return playerCombatant(state)?.defeated ? "friendlies_lost" : "active";
+  }
   if (living(state, "hostile") === 0) return "friendlies_won";
   if (living(state, "friendly") === 0) return "friendlies_lost";
   return "active";
@@ -291,6 +296,29 @@ export type PerformAttackResult = {
   targetDefeated: boolean;
 };
 
+export function attackModifiers(
+  attacker: Combatant,
+  situational: RollModifier[] = [],
+): RollModifier[] {
+  const wound = woundActionPenalty(attacker.woundState);
+  const precision = attacker.roleEffects?.attack ?? 0;
+  return [
+    ...situational,
+    ...(wound ? [{ label: "Wound", value: wound }] : []),
+    ...(precision ? [{ label: "Precision Attack", value: precision }] : []),
+  ];
+}
+
+export function attackPercent(
+  attacker: Combatant,
+  base: number,
+  dv: number,
+  situational?: RollModifier[],
+) {
+  const total = attackModifiers(attacker, situational).reduce((sum, m) => sum + m.value, base);
+  return Math.round(100 * checkOdds(total, dv, "defender", attacker.roleEffects?.fumbleRecovery));
+}
+
 export function performAttack(
   state: EncounterState,
   params: PerformAttackParams,
@@ -301,16 +329,7 @@ export function performAttack(
   if (!attacker) throw new Error(`Unknown attacker "${params.attackerId}".`);
   if (!target) throw new Error(`Unknown target "${params.targetId}".`);
 
-  // A wounded attacker takes their Wound State penalty on the Check (CP:R pg. 186).
-  const woundPenalty = woundActionPenalty(attacker.woundState);
-  // Solo, Precision Attack: points spent there ride on the To-Hit roll itself,
-  // which is why it is a modifier here rather than something applied to damage.
-  const precision = attacker.roleEffects?.attack ?? 0;
-  const modifiers: RollModifier[] = [
-    ...(params.modifiers ?? []),
-    ...(woundPenalty !== 0 ? [{ label: "Wound", value: woundPenalty }] : []),
-    ...(precision !== 0 ? [{ label: "Precision Attack", value: precision }] : []),
-  ];
+  const modifiers = attackModifiers(attacker, params.modifiers);
 
   const attack = resolveAttack(
     {

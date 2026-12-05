@@ -1,3 +1,4 @@
+import { manifestOutcome } from "./warehouseManifest";
 import type { battlefieldResult } from "./battlefieldResult";
 /**
  * The payload contract for the ledger events the engine reads back.
@@ -1105,6 +1106,20 @@ export function encounterEndEventData(input: {
   sceneResult?: ReturnType<typeof battlefieldResult>;
 }) {
   return { ...input };
+}
+
+/** A warehouse ending belongs to the committed encounter completion receipt. */
+export function readManifestCombatEnd(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const { sceneResult, origin } = data as {
+    sceneResult?: { version?: unknown; manifest?: { outcome?: unknown } };
+    origin?: { missionId?: unknown };
+  };
+  const outcome =
+    sceneResult?.version === 1 ? manifestOutcome(sceneResult.manifest?.outcome) : null;
+  return outcome && typeof origin?.missionId === "string"
+    ? { outcome, missionId: origin.missionId }
+    : null;
 }
 
 /** Only scene-backed endings supersede a Life narration. Never infer that from an old win flag. */

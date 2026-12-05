@@ -94,8 +94,7 @@ export function intersectionActionCamera(
 ) {
   const fallback = battlefieldCameraPreset(arena);
   if (
-    arena.environment?.recipe !== "intersection" ||
-    arena.environment.interior ||
+    (arena.environment?.recipe !== "intersection" && !arena.environment?.manifest) ||
     !positions.length
   )
     return fallback;
@@ -123,7 +122,7 @@ export function intersectionActionCamera(
     (width - 48) / (right - left),
     (height - topInset - bottomInset) / (bottom - top),
   );
-  const zoom = Math.min(2.15, fit / baseScale);
+  const zoom = Math.min(arena.environment.manifest && width < 600 ? 2.7 : 2.15, fit / baseScale);
   return {
     x: (left + right) / 2 - 550,
     y: (top + bottom) / 2 - 340 - (topInset - bottomInset) / (2 * baseScale * zoom),

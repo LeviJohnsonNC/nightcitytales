@@ -61,6 +61,10 @@ export type CombatantTurnState = {
 
 /** The per-combatant extras the schema keeps in `data`. */
 export type CombatantData = {
+  /** Pickup receipt for the warehouse delivery, saved with its Action. */
+  manifestTakenRound?: number;
+  manifestSeen?: true;
+
   /** The GM's stable key for this hostile ("scav_1"); the player uses "player". */
   key: string;
   weaponName: string;
@@ -212,6 +216,12 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     position: positionOf(raw) ?? legacyPosition(raw, row.is_player),
     move: typeof raw.move === "number" ? raw.move : DEFAULT_HOSTILE_MOVE,
     attackSkill: typeof raw.attackSkill === "number" ? raw.attackSkill : 0,
+    ...(typeof raw.manifestTakenRound === "number" &&
+    Number.isInteger(raw.manifestTakenRound) &&
+    raw.manifestTakenRound > 0
+      ? { manifestTakenRound: raw.manifestTakenRound }
+      : {}),
+    ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
     ...(turn ? { turn } : {}),
     ...(raw.threatRole === "mook" || raw.threatRole === "lieutenant" || raw.threatRole === "boss"
       ? { threatRole: raw.threatRole }

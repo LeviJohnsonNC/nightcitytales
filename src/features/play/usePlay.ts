@@ -1,3 +1,8 @@
+import { attackPercent, manifestCommand, weaponProfile, type ManifestCommand } from "@/engine";
+import { commitManifest } from "./manifestCombat";
+import { proceedWarehouseJob } from "./warehouseJob";
+import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
+import { effectiveStatsRecord } from "./playModel";
 import {
   commitAttack,
   commitBoardMove,
@@ -66,11 +71,9 @@ import {
   type BelievabilityResult,
   type FactionId,
   clampLuckSpend,
-  luckModifier,
   luckPoolMax,
   luckRemaining,
   opposedCheckForCharacter,
-  performAttack,
   previewAttack,
   resolvePosition,
   skillCheckForCharacter,
@@ -160,6 +163,16 @@ export function usePlay(campaignId: string) {
     mutationFn: (exit: BeatExit) => {
       if (!query.data) throw new Error("Still loading.");
       return takeExit(query.data, exit);
+    },
+    onSettled: invalidate,
+  });
+
+  const warehouse = useMutation({
+    mutationFn: (command: ManifestCommand | "continue") => {
+      if (!query.data) throw new Error("Still loading.");
+      return command === "continue"
+        ? proceedWarehouseJob(query.data)
+        : commitManifest(query.data, command);
     },
     onSettled: invalidate,
   });
@@ -477,6 +490,11 @@ export function usePlay(campaignId: string) {
     /** Resolves true when the turn landed, false when it failed. */
     submit: async (input: string) => {
       try {
+        const command = bundle?.encounter?.state.requiresExtraction && manifestCommand(input);
+        if (command && !pendingCheck && !pendingAttack && !pendingDeathSave) {
+          await warehouse.mutateAsync(command);
+          return true;
+        }
         const retry = turn.isError && turn.variables?.input === input ? turn.variables : undefined;
         const operaAction =
           bundle?.campaign.phase === "job" && !bundle.encounter
@@ -493,6 +511,21 @@ export function usePlay(campaignId: string) {
       } catch {
         return false;
       }
+    },
+    warehouseCommand: (command: ManifestCommand | "continue") => warehouse.mutate(command),
+    warehouseError: warehouse.error,
+    clearWarehouseError: warehouse.reset,
+    shotChance: (weaponId: string, dv: number) => {
+      if (!bundle?.encounter) return null;
+      const actor = Object.values(bundle.encounter.state.combatants).find((c) => c.isPlayer);
+      if (!actor) return null;
+      const weapon = weaponProfile(weaponId);
+      const factors = weaponAttackFactors(
+        weapon,
+        effectiveStatsRecord(bundle.character, bundle),
+        bundle.character.skills,
+      );
+      return attackPercent(actor, factors.statValue + factors.skillValue, dv);
     },
     choose: (exit: BeatExit) => choose.mutate(exit),
     askOptions: (visibleActions: readonly string[] = []) => {
@@ -691,33 +724,11 @@ export function usePlay(campaignId: string) {
       if (preview.gap || preview.dv === null)
         throw new Error(preview.gap ?? "No ranged shot here.");
       if (owesASave(bundle)) throw new Error("Resolve the Death Save first.");
-      // An attack roll is a Check, so Luck rides on it exactly as it does on a
-      // Persuasion roll.
-      const spend = luckModifier(
-        clampLuckSpend(
-          luckSpend,
-          luckRemaining(bundle.vitals.luck_current, statsRecord(bundle.character)),
-        ),
+      const luck = clampLuckSpend(
+        luckSpend,
+        luckRemaining(bundle.vitals.luck_current, statsRecord(bundle.character)),
       );
-      // A Solo's Precision Attack rides on the To-Hit roll.
-      const awareness = combatAwarenessFor(bundle.campaign, bundle.character);
-      const attackModifiers = [
-        ...(spend ? [spend] : []),
-        ...(awareness && awareness.attack > 0
-          ? [{ label: "Precision Attack", value: awareness.attack }]
-          : []),
-      ];
-      return performAttack(bundle.encounter.state, {
-        attackerId: pending.attacker.id,
-        targetId: pending.target.id,
-        statLabel: option.statLabel,
-        statValue: option.statValue,
-        skillLabel: option.skillLabel,
-        skillValue: option.skillValue,
-        dv: preview.dv,
-        damageDice: option.damageDice ?? 0,
-        ...(attackModifiers.length > 0 ? { modifiers: attackModifiers } : {}),
-      });
+      return rollPlayerShot(bundle.encounter.state, pending, option, preview.dv, luck);
     },
     /** Record the rolled attack, run the hostile turns, and narrate the result. */
     commitAttack: (
@@ -762,6 +773,7 @@ export function usePlay(campaignId: string) {
       choose.isPending ||
       open.isPending ||
       check.isPending ||
+      warehouse.isPending ||
       combat.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||

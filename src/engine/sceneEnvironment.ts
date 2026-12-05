@@ -1,3 +1,4 @@
+import type { ManifestLayout } from "./warehouseManifest";
 import { readCompositionSelection, type CompositionSelection } from "./sceneComposition";
 /** Resolved, saved composition. Rendering and mechanics read these same footprints. */
 import type { Arena, Point, Rect } from "./battlefield";
@@ -125,6 +126,7 @@ export type SceneEnvironment = {
     "intersection" | "alley" | "office" | "nightclub" | "warehouse" | "garage" | "residential";
   recipeVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
   composition?: CompositionSelection;
+  manifest?: ManifestLayout;
   /** Room connections are openings, not interactive doors or a second navigation system. */
   interior?: {
     connections: { zoneId: string; from: string; to: string }[];
