@@ -253,6 +253,14 @@
   border-color: var(--tac-cyan);
   color: var(--tac-cyan);
 }
+.combat-manifest-approach {
+  display: grid;
+  text-align: left;
+}
+.combat-manifest-approach small {
+  color: #cfdbdc;
+  font-size: 11px;
+}
 .combat-manifest-message {
   flex: 1 0 100%;
   display: flex;
@@ -283,8 +291,11 @@
   .combat-manifest {
     padding: 5px 8px;
   }
+  .combat-manifest:has(.combat-manifest-approach) .combat-manifest-status {
+    flex-basis: 100%;
+  }
   .combat-manifest button {
-    min-height: 40px;
+    min-height: 44px;
     font-size: 11px;
   }
 }

@@ -1,6 +1,20 @@
-import { DoorOpen, FileText } from "lucide-react";
+import { DoorOpen, FileText, Shield } from "lucide-react";
 import { useState } from "react";
-import type { ManifestCommand } from "@/engine";
+import type { ManifestCommand, manifestRoutes } from "@/engine";
+
+function approachLabel(
+  name: string,
+  route: NonNullable<ReturnType<typeof manifestRoutes>["pickup"]>,
+) {
+  return (
+    <span className="combat-manifest-approach">
+      {name}
+      <small>
+        {route.cost} sq · {route.arrivesThisMove ? "this Move" : "later Move"}
+      </small>
+    </span>
+  );
+}
 
 export function ManifestControls({
   taken,
@@ -8,6 +22,7 @@ export function ManifestControls({
   atExit,
   finish,
   busy,
+  routes,
   onCommand,
   onRoute,
   error,
@@ -18,8 +33,9 @@ export function ManifestControls({
   atExit: boolean;
   finish: boolean;
   busy: boolean;
+  routes: ReturnType<typeof manifestRoutes> | null;
   onCommand: ((command: ManifestCommand) => void) | undefined;
-  onRoute: (destination: "pickup" | "exit") => void;
+  onRoute: (destination: "pickup" | "screened" | "exit") => void;
   error: string | undefined;
   onDismiss: (() => void) | undefined;
 }) {
@@ -36,7 +52,22 @@ export function ManifestControls({
           disabled={busy}
           onClick={() => (pickup && onCommand ? onCommand("pickup") : onRoute("pickup"))}
         >
-          <FileText size={15} /> {pickup && onCommand ? "Take manifest" : "Manifest rack"}
+          <FileText size={15} />{" "}
+          {pickup && onCommand
+            ? "Take manifest"
+            : routes?.pickup?.cost
+              ? approachLabel(routes.screened ? "Closest pickup" : "Manifest rack", routes.pickup)
+              : "Manifest rack"}
+        </button>
+      )}
+      {!taken && routes?.screened && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onRoute("screened")}
+          title="Preview a pickup square outside the guard’s current line of sight"
+        >
+          <Shield size={15} /> {approachLabel("Screened pickup", routes.screened)}
         </button>
       )}
       <button

@@ -6,6 +6,7 @@ import {
   manifestCommand,
   manifestGuardMove,
   manifestPayment,
+  manifestRoutes,
   readSceneManifest,
   reachableTiles,
   shotObstacles,
@@ -68,6 +69,65 @@ describe("the warehouse manifest", () => {
       .sort((a, b) => a.cost - b.cost);
     expect(options[0]).toEqual({ cost: 6, screened: false });
     expect(options.some((option) => option.screened && option.cost > 6)).toBe(true);
+  });
+
+  it("previews the direct and screened pickup with only this Move's legal steps", () => {
+    const {
+      actors,
+      layout: { arena },
+    } = composeWarehouseManifest("test", "north_heywood", 0);
+    const occupied = actors.map((actor) => actor.position);
+    const input = {
+      arena,
+      layout: arena.environment!.manifest!,
+      from: arena.playerStart,
+      cover: {},
+      occupied,
+      hostiles: occupied,
+      moveField: reachableTiles({
+        arena,
+        cover: {},
+        from: tileOf(arena, arena.playerStart),
+        occupied,
+        allowance: 6,
+      }),
+    };
+    const { pickup, screened } = manifestRoutes(input);
+    expect(pickup?.cost).toBe(6);
+    expect(screened?.cost).toBe(8);
+    expect(pickup!.next).toEqual(tileOf(arena, pickup!.destination));
+    expect(screened!.next).not.toEqual(tileOf(arena, screened!.destination));
+    expect(input.moveField.has(tileKey(screened!.next!))).toBe(true);
+    expect(shotObstacles(arena, occupied[0]!, screened!.destination, {})).not.toHaveLength(0);
+    expect(manifestRoutes({ ...input, hostiles: [] }).screened).toBeNull();
+    expect(
+      manifestRoutes({ ...input, occupied: [...occupied, ...input.layout.pickup] }).pickup,
+    ).toBeNull();
+  });
+
+  it("offers a single approach when the closest pickup is already screened", () => {
+    const {
+      actors,
+      layout: { arena },
+    } = composeWarehouseManifest("test", "north_heywood", 4);
+    const occupied = actors.map((actor) => actor.position);
+    const input = {
+      arena,
+      cover: {},
+      from: tileOf(arena, arena.playerStart),
+      occupied,
+      allowance: 6,
+    };
+    const routes = manifestRoutes({
+      ...input,
+      from: arena.playerStart,
+      layout: arena.environment!.manifest!,
+      moveField: reachableTiles(input),
+      hostiles: occupied,
+    });
+    expect(routes.pickup?.cost).toBe(11);
+    expect(routes.screened).toBeNull();
+    expect(routes.exit).not.toBeNull();
   });
 
   it("keeps the guard near the rack before the theft and moves toward the exit once alerted", () => {
