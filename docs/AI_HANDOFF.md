@@ -1,10 +1,10 @@
-# Warehouse Manifest combat milestone — 2026-12-05 10:52 CST
+# Warehouse Manifest combat milestone — 2026-12-05 11:04 CST
 
-`LeviJohnsonNC/nightcitytales`, local branch `work`, base `19e4f610`, tested implementation `ec1c3e8e`. One warehouse delivery Job uses the regular fixer wire, guarded adventure entry and Aftermath settlement. Three floor plans and six furnished variants freeze the rack and exit with the battlefield. Custody, guard awareness, the completion receipt and fee survive a refresh. The shot card and board share the attack factors and count Precision Attack once.
+[PR #408](https://github.com/LeviJohnsonNC/nightcitytales/pull/408) is open for review from `codex/warehouse-manifest` into `main`, based on `19e4f610`. Tested implementation `ec1c3e8e` and SQL closeout regression `f18c948b` are on the review branch. One warehouse delivery Job uses the regular fixer wire, guarded adventure entry and Aftermath settlement. Three floor plans and six furnished variants freeze the rack and exit with the battlefield. Custody, guard awareness, the completion receipt and fee survive a refresh. The shot card and board share the attack factors and count Precision Attack once.
 
 Production build, typecheck, changed-file lint and formatting passed. Vitest passed all 4,817 tests across 379 files with a 12-second per-test allowance. The earlier default-timeout run passed 4,815 of 4,816 tests. Its timed-out warehouse composition check passed on an isolated rerun. PostgreSQL 16 replayed 22 migrations. Warehouse pickup, extraction with a living guard, duplicate settlement and return to Life passed in SQL. Chromium with campaign fixtures verified pickup after refresh, paid delivery, phone withdrawal and a survived Death Save followed by defeat. Desktop and phone scenic boards were visually inspected. Screenshots are under `/workspace/combat-audit`.
 
-Local commits only. The pickup receipt migration `20261205010000_warehouse_manifest_pickup.sql` still needs staging deployment. Then accept the Job in a signed-in test campaign, confirm custody and pay, and run uncoached route-choice playtests. Fresh-chat prompt: “Review The Warehouse Manifest on staging through extraction and Aftermath, then try a different warehouse layout.”
+The pickup receipt migration `20261205010000_warehouse_manifest_pickup.sql` still needs staging deployment. Then accept the Job in a signed-in test campaign, confirm custody and pay, and run uncoached route-choice playtests. Fresh-chat prompt: “Review The Warehouse Manifest on staging through extraction and Aftermath, then try a different warehouse layout.”
 
 # Job scene continuity — 2026-11-27 17:39 UTC
 
