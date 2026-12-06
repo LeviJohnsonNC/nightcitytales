@@ -11,7 +11,7 @@ import {
   type Point,
 } from "@/engine";
 import { saveLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
-import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { owesASave, snapshotFor, type CombatBundle } from "./combatOps";
 import { spendTurn } from "./encounterModel";
 
 export function manifestActions(live: LiveEncounter, canAct: boolean, actionReady: boolean) {
@@ -76,7 +76,8 @@ export async function commitManifest(bundle: CombatBundle, command: ManifestComm
     position = centreOf(tileOf(arena, exit));
     pickup = !taken;
   }
-  const saved = await saveLiveEncounter({
+  // Keep the pickup result on the player’s turn, even when their Move is spent.
+  await saveLiveEncounter({
     ...live,
     state: command === "pickup" ? live.state : { ...live.state, status: "resolved" },
     data: {
@@ -95,6 +96,4 @@ export async function commitManifest(bundle: CombatBundle, command: ManifestComm
       },
     },
   });
-  if (command === "pickup" && !actions.uncontested)
-    await finishCombatAction(bundle, saved, bundle.beat?.id ?? null);
 }
