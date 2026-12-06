@@ -1,10 +1,10 @@
-# Warehouse playtest launcher — 2026-12-06
+# Warehouse pickup turn — 2026-12-06
 
-[PR #412](https://github.com/LeviJohnsonNC/nightcitytales/pull/412), branch `codex/warehouse-playtest-launcher` in `/tmp/nct-warehouse-setup`, based on merged #411 (`e4bf07b7`). Implementation `f83ee4e1` is pushed. The signed-in hosted tester confirmed that the existing NIGHTEYE save opens Lucy’s investigation and reloads at the same point.
+[PR #413](https://github.com/LeviJohnsonNC/nightcitytales/pull/413), branch `codex/warehouse-manifest-pickup-turn` in `/tmp/nct-warehouse-setup`, based on merged #412 (`22aa4b7a`). The signed-in desktop playtest verified entry, pickup custody, payout and Life persistence. After a round-2 Move and pickup the guard acted automatically, so the player could not reload the spent Action in the same round. [Hosted playtest evidence](warehouse-manifest-playtest.md#campaign-evidence)
 
-`/combat?playtest=warehouse` creates a fresh test character and posts the authored 500 eb offer. The normal game handles acceptance, the encounter and settlement. Build, typecheck, changed-file lint, formatting and 44 focused tests passed. Chromium with disposable PostgreSQL/PostgREST verified sign-in gating, offer reload, entry, custody and spent Action after reload, extraction, one pickup and one payout receipt, and a return to Life with 1,000 eb and 37/40 HP. Local authentication and the IP judgement were fixtures. A separate campaign in the same database remained on Lucy’s job.
+Implementation `e49c4c0` is pushed. `manifestCombat.ts` saves pickup and its cost on the current turn. The regression reproduced automatic handoff on the merged base, then passed with the fix. All 855 focused tests passed, alongside typecheck, lint, formatting, build and PostgreSQL replay. Chromium against local PostgreSQL/PostgREST with fixture sign-in verified Move spent, pickup, same round and HP after reload, and explicit End turn. The database recorded one pickup and one turn end.
 
-Next after merge and Lovable publication: verify the pickup migration on the hosted backend and play from the new launcher in a signed-in browser. Fresh-chat prompt: “Open `/combat?playtest=warehouse` in my signed-in Lovable tab and run the warehouse playtest in the new save.” [Playtest notes](warehouse-manifest-playtest.md)
+Next after merge and Lovable publication: verify the focused checkpoint in a fresh hosted test campaign. Fresh-chat prompt: “At the manifest rack after moving, pick up the manifest and refresh before ending the turn. Verify the same round, Manifest in hand and Action spent.”
 
 # Job scene continuity — 2026-11-27 17:39 UTC
 
