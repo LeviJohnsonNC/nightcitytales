@@ -1,3 +1,4 @@
+import { WarehousePlaytest } from "@/features/dev/WarehousePlaytest";
 import { sceneFixtures } from "@/features/dev/sceneFixtures";
 import { stageScene } from "@/features/scenes/sceneOps";
 /**
@@ -37,7 +38,9 @@ export const Route = createFileRoute("/_authenticated/combat")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: CombatHarness,
+  validateSearch: (search: Record<string, unknown>): { playtest?: "warehouse" } =>
+    search["playtest"] === "warehouse" ? { playtest: "warehouse" } : {},
+  component: CombatPage,
 });
 
 const SCENE_FIXTURES = sceneFixtures();
@@ -84,6 +87,11 @@ function Choice({
       {children}
     </button>
   );
+}
+
+function CombatPage() {
+  const { playtest } = Route.useSearch();
+  return playtest === "warehouse" ? <WarehousePlaytest /> : <CombatHarness />;
 }
 
 function CombatHarness() {
@@ -170,6 +178,13 @@ function CombatHarness() {
         <h1 className="text-2xl font-bold tracking-tight">Battlefield harness</h1>
         <Link to="/scene-review" className="text-neon-cyan underline">
           Review scenery without changing a campaign
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "warehouse" }}
+          className="block text-neon-cyan underline"
+        >
+          Run The Warehouse Manifest playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

@@ -1,6 +1,8 @@
 # The Warehouse Manifest playtest
 
-Open `/scene-review?job=manifest&seed=1` on the branch preview. Select a pickup approach, inspect the destination, then use **Variation** to try another opening. Scene Review uses the Job's saved-layout format and the regular board with a MOVE 6 character. It previews moves without writing a campaign. To commit moves and test the fee, accept **The Warehouse Manifest** from the fixer's wire in a test campaign.
+For a campaign playtest, sign in and open `/combat?playtest=warehouse`. Select **Create test campaign** to open a fresh **The Warehouse Manifest** offer for **500 eb**. Each run creates a separate **Warehouse Playtest** character and campaign. Select **Take the job** and **Enter warehouse** in the normal game. Use the resulting `/play/…` URL to resume that run. The launcher uses the same acceptance, encounter and settlement paths as an offer from the fixer's wire.
+
+For route inspection, open `/scene-review?job=manifest&seed=1`. Select a pickup approach, inspect the destination, then use **Variation** to try another opening. Scene Review uses the Job's saved-layout format and the regular board with a MOVE 6 character. It previews moves without writing a campaign.
 
 For a first play, try the board before reading the table. Where did you expect the guard to see you? Could you take the manifest on arrival? On the second layout, what made you keep or change your plan?
 

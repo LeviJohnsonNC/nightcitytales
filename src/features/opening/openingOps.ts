@@ -16,8 +16,6 @@
  */
 import {
   NIGHT_AT_THE_OPERA,
-  missionOffer,
-  nextPhase,
   phaseOf,
   roleAffordance,
   type CastMember,
@@ -29,16 +27,14 @@ import {
   listCampaignFlags,
   listCampaignNpcs,
   setCampaignFlag,
-  setCampaignPhase,
   upsertSituations,
-  appendCampaignEvent,
   type Campaign,
   type CampaignVitals,
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
 import { castFrom, ensureCast } from "@/features/campaign/castSeeding";
-import { hookKeyFor, hookUpsert, offerTerms } from "@/features/life/hookOffer";
+import { postHookOffer } from "@/features/life/postHookOffer";
 import { buildOpeningFacts, renderOpeningPrompt } from "./openingContext";
 import { openingFn } from "./opening.server";
 import type { Opening } from "./openingResponse";
@@ -126,24 +122,6 @@ function openingJob() {
 /** A stable situation key per door, so applying twice cannot double-seed. */
 function situationKey(choice: OpeningChoice): string {
   return `opening_${choice}`;
-}
-
-async function offerFirstJob(campaignId: string, campaign: Campaign): Promise<void> {
-  const mission = openingJob();
-  const offer = missionOffer(mission);
-  const terms = offerTerms(mission);
-  const key = hookKeyFor(offer, mission.id);
-  await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms)]);
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "hook_offered",
-    summary: `${offer.brokerName} offers work: ${mission.title} (${terms.payout}eb)`,
-    data: { situationKey: key, missionId: mission.id, payout: terms.payout } as unknown as Json,
-  });
-  // Life → hook. Accepting is still the player's, and still the only door into
-  // a job: this puts the offer on the table, nothing more.
-  const to = nextPhase(phaseOf((campaign as { phase?: unknown }).phase), "offer_hook");
-  if (to) await setCampaignPhase(campaignId, to);
 }
 
 /**
@@ -243,7 +221,7 @@ export async function chooseOpening(bundle: OpeningBundle, choice: OpeningChoice
 
   switch (choice) {
     case "take_work":
-      await offerFirstJob(campaignId, bundle.campaign);
+      await postHookOffer(campaignId, phaseOf(bundle.campaign.phase), openingJob());
       break;
     case "see_someone":
       await seedSeeSomeone(campaignId, bundle.cast, day);
