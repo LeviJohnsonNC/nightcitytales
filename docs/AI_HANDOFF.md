@@ -1,7 +1,10 @@
-# Warehouse campaign playtest — 2026-12-06 14:05 UTC
+# Warehouse playtest launcher — 2026-12-06
 
-[PR #410](https://github.com/LeviJohnsonNC/nightcitytales/pull/410) merged at `86b80b86`. Branch `codex/warehouse-campaign-playtest` starts there. [The local playthroughs](warehouse-manifest-playtest.md#campaign-evidence) compare pickup and escape using the shipping handlers. Main's [database replay](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/47656638550) separately verified a single pickup, fee and return to Life. Testing on main exposed a missing second-turn screened shortcut beside the rack. Implementation `27cee975` keeps the second pickup available. The regression failed on main, then passed with the fix. Typecheck and changed-file lint passed. Desktop and phone Chromium both found the two-square screened option from the second-turn positions.
-Hosted campaign access is blocked by the Cloud network allowlist before login. The user supplied the campaign link in chat. Fresh-chat prompt: “Continue the hosted Warehouse Manifest playthrough on my linked test campaign.”
+[PR #412](https://github.com/LeviJohnsonNC/nightcitytales/pull/412), branch `codex/warehouse-playtest-launcher` in `/tmp/nct-warehouse-setup`, based on merged #411 (`e4bf07b7`). Implementation `f83ee4e1` is pushed. The signed-in hosted tester confirmed that the existing NIGHTEYE save opens Lucy’s investigation and reloads at the same point.
+
+`/combat?playtest=warehouse` creates a fresh test character and posts the authored 500 eb offer. The normal game handles acceptance, the encounter and settlement. Build, typecheck, changed-file lint, formatting and 44 focused tests passed. Chromium with disposable PostgreSQL/PostgREST verified sign-in gating, offer reload, entry, custody and spent Action after reload, extraction, one pickup and one payout receipt, and a return to Life with 1,000 eb and 37/40 HP. Local authentication and the IP judgement were fixtures. A separate campaign in the same database remained on Lucy’s job.
+
+Next after merge and Lovable publication: verify the pickup migration on the hosted backend and play from the new launcher in a signed-in browser. Fresh-chat prompt: “Open `/combat?playtest=warehouse` in my signed-in Lovable tab and run the warehouse playtest in the new save.” [Playtest notes](warehouse-manifest-playtest.md)
 
 # Job scene continuity — 2026-11-27 17:39 UTC
 
@@ -94,26 +97,3 @@ The previously requested hosted rooftop check still requires the Lovable preview
 because the review environment returned HTTP 403 for the asset.
 
 Next, review the One night section in Lovable and merge #397 when ready.
-
-# Public landing page first pass — 2026-11-25 16:45 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/landing-evergreen-first-pass`,
-base `9e3e3822`, implementation checked at `1da596c8`.
-
-- The index route identifies the game in the hero. Its sample link opens the
-  Evergreen scene at the existing `#the-game` anchor, with the player move,
-  the clerk’s reply and the saved lead. Both widths use the existing game art.
-- `StoryEntryLink` serves the hero, closing CTA and `LandingNav`. Signed-in
-  users go to the roster. New visitors land on `/login?mode=signup`, and
-  direct `/login` still opens sign-in. Both keep Google and email entry.
-- Changed the two route files, the entry link, navigation and the public-route
-  browser spec. Implementation committed for branch review.
-- Production build, typecheck, changed-file lint and 11 landing unit tests
-  passed. All 18 relevant browser checks passed at 1440×900 and 390×844,
-  including the new sample-to-account flow. One phone sign-in load needed an
-  isolated retry after Vite hot-reloaded during the original run.
-- Visually checked the Evergreen section at desktop and phone sizes. Mock
-  Supabase responses verified email confirmation and the signed-in roster
-  destination. Real account creation and OAuth were outside this visual pass.
-- Review the original rooftop image in the Lovable preview before merging.
-  Its hosted asset returned 403 from this environment. Production is unchanged.
