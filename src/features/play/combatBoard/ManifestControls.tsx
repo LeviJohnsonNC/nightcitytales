@@ -6,12 +6,18 @@ function approachLabel(
   name: string,
   route: NonNullable<ReturnType<typeof manifestRoutes>["pickup"]>,
 ) {
+  const exposure = route.stopExposed ? "exposed" : "out of sight";
   return (
     <span className="combat-manifest-approach">
       {name}
       <small>
         {route.cost} sq · {route.arrivesThisMove ? "this Move" : "later Move"}
       </small>
+      {route.stopExposed !== null && (
+        <small className={route.stopExposed ? "is-exposed" : undefined}>
+          {route.arrivesThisMove ? `On arrival · ${exposure}` : `First stop ${exposure}`}
+        </small>
+      )}
     </span>
   );
 }
@@ -22,6 +28,7 @@ export function ManifestControls({
   atExit,
   finish,
   busy,
+  guard,
   routes,
   selected,
   onCommand,
@@ -34,6 +41,7 @@ export function ManifestControls({
   atExit: boolean;
   finish: boolean;
   busy: boolean;
+  guard: { name: string; spotted: boolean } | undefined;
   routes: ReturnType<typeof manifestRoutes> | null;
   selected: ManifestRouteKind | undefined;
   onCommand: ((command: ManifestCommand) => void) | undefined;
@@ -47,6 +55,13 @@ export function ManifestControls({
       <div className="combat-manifest-status" aria-live="polite">
         <strong>{taken ? "Manifest in hand" : "Recover the manifest"}</strong>
         <span>{taken ? "Extract at the loading door" : "Pickup costs one Action"}</span>
+        {guard && (
+          <span className={guard.spotted ? "combat-manifest-alert" : undefined}>
+            {guard.spotted
+              ? `${guard.name} spotted the manifest and is covering the exit`
+              : `${guard.name} is guarding the rack`}
+          </span>
+        )}
       </div>
       {!taken && (
         <button
@@ -69,9 +84,9 @@ export function ManifestControls({
           disabled={busy}
           aria-pressed={selected === "screened"}
           onClick={() => onRoute("screened")}
-          title="Preview a pickup square outside the guard’s current line of sight"
+          title="The pickup is out of sight from where the guard stands now"
         >
-          <Shield size={15} /> {approachLabel("Screened pickup", routes.screened)}
+          <Shield size={15} /> {approachLabel("Pickup out of sight", routes.screened)}
         </button>
       )}
       <button

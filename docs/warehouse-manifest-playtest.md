@@ -10,7 +10,7 @@ For a first play, try the board before reading the table. Where did you expect t
 
 These are the lowest walking costs from the Job's spawn to a rack-side square, with intact cover and the guard at their original post. A diagonal costs 1.5 squares. The sight columns refer only to the pickup square. The move preview reports sight at the square the character can reach **this turn**. The guard can move before a later pickup.
 
-On variation 1, both buttons put a cyan dot on the same exposed square. You can spend one Action there to take the manifest now. Choose **Screened pickup** to see a dashed gold line continue two more squares around the rack to the labelled pickup. Those squares require another Move.
+On seed 1, **Closest pickup** takes 6 squares and is exposed on arrival. **Pickup out of sight** takes 8 squares and says **First stop exposed**. Both routes stop at the same exposed square this Move, where you can spend an Action to take the manifest. The dashed gold line leads two more squares around the rack to the out-of-sight pickup. The preview evaluates the guard's current position. Check the route again after the guard moves.
 
 | Seed | In guard sight | Screened | What to compare                                                                       |
 | ---: | -------------: | -------: | ------------------------------------------------------------------------------------- |
@@ -36,4 +36,19 @@ In the second run on #410 the screened shortcut disappeared at the end of the fi
 The fee calculation returned 500 eb for each delivery and zero for empty-handed withdrawal. A separate test started the second turn mortally wounded and verified the defeated outcome and zero delivery fee after a surviving Death Save. Those cases cover game behavior with a controlled save. Hosted login, database settlement and an uncoached player's experience require their own evidence.
 
 - **PostgreSQL replay** exercises repeated pickup, terminal save and settlement calls, verifies one pickup receipt and Action, checks the fee, and closes the Job back to Life. See [the replay assertions](../supabase/replay/warehouse-manifest.test.sql).
-- **Signed-in Lovable on #412.** The desktop run entered the warehouse, collected the manifest in round 2, received one 500 eb payment, tallied 20 IP, and reloaded in Life with 1,000 eb and 36/40 HP. Aftermath showed **Light** and Life showed **Wounded**. Pickup saved custody, then immediately advanced initiative because the Move was spent. The next hosted check should refresh immediately after pickup on a turn that also used its Move. The preview showed that the first stop on the screened route was still exposed.
+- **Signed-in Lovable on #412.** The desktop run entered the warehouse, collected the manifest in round 2, received one 500 eb payment, tallied 20 IP, and reloaded in Life with 1,000 eb and 36/40 HP. Aftermath showed **Light** and Life showed **Wounded**. Pickup saved custody, then immediately advanced initiative because the Move was spent. The tester also reported that **Screened pickup** initially sounded like the first stop would be protected.
+- **Signed-in Lovable after #413.** In a fresh desktop campaign, the tester took the manifest in round 2 after spending their Move. Refresh preserved the rack-side position, 40/40 HP, custody and spent Action. The guard moved toward the loading door and fired once after **End turn**. Control returned in round 3 with Move and Action ready.
+
+## Desktop route comparison
+
+The updated board opens with the guard, rack and loading exit in frame. The pickup buttons report sight at the first stopping square. When the guard spots the manifest, enemy playback explains why the guard shifts to the exit. The objective strip reads the saved sighting, so the reason remains available after refresh.
+
+A controlled replay through the campaign handlers used identical starting gear and dice across the three runs.
+
+| Seed and route         | Pickup  | Extraction | Tactical consequence                                                                                                                                                      |
+| ---------------------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, closest pickup      | Round 1 | Round 4    | The guard spotted the carrier and moved toward the exit. The first escape stop broke sight, then the guard covered the loading aisle.                                     |
+| 1, pickup out of sight | Round 2 | Round 5    | The player spent the second Move rounding the rack. The guard stayed on the rack and never spotted the carrier.                                                           |
+| 3, closest pickup      | Round 2 | Round 4    | All pickup squares started screened. The guard moved during the longer approach and could see the pickup by round 2. Both tested escape stops were in sight of the guard. |
+
+Each run earned the 500 eb fee. The two seed 1 routes trade one round for a different guard response. Seed 3 rewards reconsidering the next stopping square after the guard moves. The layouts supported those choices with the existing terrain. Signed-in Chromium runs against disposable local PostgreSQL and PostgREST confirmed the same pickup and extraction rounds, one 500 eb payment per delivery, and the saved sighting after reload. An uncoached desktop comparison is the remaining check on whether a player notices the distinction without the table.

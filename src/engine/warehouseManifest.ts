@@ -17,7 +17,7 @@ export type ManifestLayout = {
   exit: Point[];
 };
 
-/** Compare pickup squares from the current board. Visibility describes the endpoint only. */
+/** Compare pickup squares and the exposure at this Move's stopping point. */
 export function manifestRoutes(input: {
   arena: Arena;
   layout: ManifestLayout;
@@ -56,6 +56,9 @@ export function manifestRoutes(input: {
     return {
       cost: goal.cost,
       next,
+      stopExposed: next
+        ? hostiles.some((at) => shotObstacles(arena, at, centreOf(next), cover).length === 0)
+        : null,
       destination: centreOf(goal.tile),
       arrivesThisMove: moveField.has(tileKey(goal.tile)),
       continuation: later > 0 ? path.slice(stopIndex).map(centreOf) : [],

@@ -48,7 +48,6 @@ import {
   stepToRange,
   tacticalStep,
   manifestGuardMove,
-  routeMetres,
   threatFor,
   weighForce,
   type ActionCost,
@@ -468,18 +467,27 @@ export async function runNpcTurns(
         occupied: othersStanding({ ...live, state, data }, actor.id),
       });
       const position = path.at(-1)!;
-      const spotted =
-        seen ||
-        (carrying && shotObstacles(arena, position, targetStats.position, cover).length === 0);
-      if (path.length > 1 || spotted !== Boolean(stats.manifestSeen)) {
-        stats = { ...stats, position, ...(spotted ? { manifestSeen: true } : {}) };
+      const alreadySpotted = stats.manifestSeen === true;
+      if (path.length > 1) {
+        stats = { ...stats, position, ...(seen ? { manifestSeen: true } : {}) };
         data = { ...data, [actor.id]: stats };
-        if (routeMetres(path) > 0) {
-          lines.push(
-            `${actor.name} moves to cover the ${seen ? "loading door" : "manifest rack"}.`,
-          );
-          capture("move", lines.at(-1)!, { actorId: actor.id, path });
-        }
+        const line =
+          seen && !alreadySpotted
+            ? `${actor.name} spots the manifest and moves to cover the loading exit.`
+            : `${actor.name} moves to cover the ${seen ? "loading exit" : "manifest rack"}.`;
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path });
+      }
+      if (
+        carrying &&
+        !stats.manifestSeen &&
+        shotObstacles(arena, position, targetStats.position, cover).length === 0
+      ) {
+        stats = { ...stats, manifestSeen: true };
+        data = { ...data, [actor.id]: stats };
+        const line = `${actor.name} spots the manifest and turns attention to the loading exit.`;
+        lines.push(line);
+        capture("status", line, { actorId: actor.id });
       }
     } else if (stats.rangeType) {
       const step = tacticalStep({

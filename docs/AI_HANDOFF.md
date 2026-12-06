@@ -1,10 +1,12 @@
-# Warehouse pickup turn — 2026-12-06
+# Warehouse tactical readability — 2026-12-06 17:00 CST
 
-[PR #413](https://github.com/LeviJohnsonNC/nightcitytales/pull/413), branch `codex/warehouse-manifest-pickup-turn` in `/tmp/nct-warehouse-setup`, based on merged #412 (`22aa4b7a`). The signed-in desktop playtest verified entry, pickup custody, payout and Life persistence. After a round-2 Move and pickup the guard acted automatically, so the player could not reload the spent Action in the same round. [Hosted playtest evidence](warehouse-manifest-playtest.md#campaign-evidence)
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/warehouse-tactical-readability` in `/tmp/nct-warehouse-setup`, based on merged #413 (`8380d59`). The earlier hosted desktop runs verified pickup, turn control, extraction, settlement and Life persistence. Hosted phone playtesting is deferred.
 
-Implementation `e49c4c0` is pushed. `manifestCombat.ts` saves pickup and its cost on the current turn. The regression reproduced automatic handoff on the merged base, then passed with the fix. All 855 focused tests passed, alongside typecheck, lint, formatting, build and PostgreSQL replay. Chromium against local PostgreSQL/PostgREST with fixture sign-in verified Move spent, pickup, same round and HP after reload, and explicit End turn. The database recorded one pickup and one turn end.
+Implementation `3e93eb1` updates the warehouse route engine, board, objective controls, camera and NPC playback. The pickup options report exposure at the stopping square. The guard's saved sighting explains the shift from rack to loading exit. The loading exit is in the initial frame with both combatants and the rack. [Desktop route comparison](warehouse-manifest-playtest.md#desktop-route-comparison)
 
-Next after merge and Lovable publication: verify the focused checkpoint in a fresh hosted test campaign. Fresh-chat prompt: “At the manifest rack after moving, pick up the manifest and refresh before ending the turn. Verify the same round, Manifest in hand and Action spent.”
+All 4,825 unit tests passed, along with both desktop route browser checks, the production build, TypeScript, lint, changed-file formatting and PostgreSQL replay. In disposable desktop campaigns, both seed 1 approaches preserved custody and spent Action after refresh. The closest exit path took four rounds and triggered pursuit. The screened pickup took five rounds and kept the guard at the rack. Seed 3 required rechecking sight after the guard moved. All three runs extracted and paid 500 eb. Reload preserved the guard's sighting on both runs where the guard saw the carrier. The visual review used the scenic board at 1440 × 900.
+
+Fresh-chat prompt after review, merge and publication: “Compare warehouse seeds 1 and 3 on desktop. See whether a first-time player notices the exposure cue and changes their route after the guard spots the manifest.”
 
 # Job scene continuity — 2026-11-27 17:39 UTC
 

@@ -1361,8 +1361,15 @@ square screened from the guard's current position. The move preview says whether
 that step reaches the rack and leaves an Action for pickup. A dashed line shows
 the rest of the walk when the chosen pickup or exit takes another Move. All six openings are
 available in [Scene Review for playtesting](docs/warehouse-manifest-playtest.md).
-The pickup ledger migration is pending deployment. Staging play and uncoached
-desktop and phone playtests are the acceptance gates for further combat content.
+Hosted desktop runs verified pickup, spent Action and round after reload, explicit
+End turn, extraction, a single 500 eb payment and its persistence in Life. Hosted
+phone playtesting is deferred.
+
+Pickup controls now report exposure at the square this Move reaches. A guard
+who spots the manifest explains the shift to the loading exit in playback, and
+the objective strip retains that information after reload. The opening view
+frames the rack and exit with both combatants. Review seeds 1 and 3 through
+extraction on desktop before starting the first improvised terrain interaction.
 
 ## In progress: combat as an interactive tactical mode
 
