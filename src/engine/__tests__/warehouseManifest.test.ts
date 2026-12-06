@@ -135,6 +135,53 @@ describe("the warehouse manifest", () => {
     expect(routes.exit).not.toBeNull();
   });
 
+  it("keeps the screened pickup available after the first Move stops beside the rack", () => {
+    const {
+      actors,
+      layout: { arena },
+    } = composeWarehouseManifest("test", "north_heywood", 0);
+    const layout = arena.environment!.manifest!;
+    const guard = actors[0]!;
+    const routesFrom = (from: typeof arena.playerStart, guardAt: typeof guard.position) => {
+      const occupied = [guardAt];
+      const moveField = reachableTiles({
+        arena,
+        cover: {},
+        from: tileOf(arena, from),
+        occupied,
+        allowance: 6,
+      });
+      return manifestRoutes({
+        arena,
+        layout,
+        from,
+        cover: {},
+        occupied,
+        hostiles: occupied,
+        moveField,
+      });
+    };
+    const opening = routesFrom(arena.playerStart, guard.position);
+    const stop = opening.pickup!.destination;
+    const guardAt = manifestGuardMove({
+      arena,
+      cover: {},
+      from: guard.position,
+      target: stop,
+      toward: layout.pickup,
+      allowance: guard.profile!.move,
+      occupied: [stop],
+    }).at(-1)!;
+    const secondTurn = routesFrom(stop, guardAt);
+    expect(secondTurn.pickup?.cost).toBe(0);
+    expect(secondTurn.screened).toMatchObject({
+      cost: 2,
+      arrivesThisMove: true,
+      destination: opening.screened!.destination,
+    });
+    expect(routesFrom(opening.screened!.destination, guardAt).screened).toBeNull();
+  });
+
   it("keeps the guard near the rack before the theft and moves toward the exit once alerted", () => {
     const {
       actors,

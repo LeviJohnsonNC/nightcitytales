@@ -42,7 +42,7 @@ export function manifestRoutes(input: {
   const pickup = destinations(layout.pickup);
   const closest = pickup[0];
   const screened =
-    hostiles.length > 0 && closest && closest.cost > 0
+    hostiles.length > 0
       ? pickup.find(({ tile }) =>
           hostiles.every((at) => shotObstacles(arena, at, centreOf(tile), cover).length > 0),
         )
