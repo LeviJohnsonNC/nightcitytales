@@ -1,6 +1,6 @@
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { manifestActions } from "./manifestCombat";
-import { pathTo, reachableTiles, type ManifestCommand } from "@/engine";
+import { manifestRoutes, manifestAction, samePoint, type ManifestCommand } from "@/engine";
 import { composedUnitMetrics, intersectionActionCamera } from "./courtyard/courtyardPresentation";
 import { battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
@@ -255,6 +255,28 @@ export function CombatBoard({
       ),
     });
   }, [live, capability]);
+  const approaches = useMemo(() => {
+    if (!live || !moveField) return null;
+    const arena = battlefieldFor(live);
+    const layout = arena.environment?.manifest;
+    if (!layout) return null;
+    const player = Object.values(live.state.combatants).find((actor) => actor.isPlayer);
+    const from = player && live.data[player.id]?.position;
+    if (!from) return null;
+    const others = Object.values(live.state.combatants).flatMap((actor) => {
+      const at = live.data[actor.id]?.position;
+      return at && !actor.isPlayer && !actor.defeated ? [{ at, side: actor.side }] : [];
+    });
+    return manifestRoutes({
+      arena,
+      layout,
+      from,
+      cover: live.cover,
+      moveField,
+      occupied: others.map((actor) => actor.at),
+      hostiles: others.filter((actor) => actor.side === "hostile").map((actor) => actor.at),
+    });
+  }, [live, moveField]);
   /**
    * The squares in the reach field that no standing hostile has a line into.
    *
@@ -469,11 +491,24 @@ export function CombatBoard({
    * committed twice by an event arriving through two paths.
    */
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
+  const objectiveAtDestination = (() => {
+    if (!manifest || !route?.ok) return null;
+    const at = route.position;
+    if (!manifest.taken && manifest.layout.pickup.some((p) => samePoint(p, at)))
+      return (
+        manifestAction({ ...manifest, at }, "pickup") ?? "On arrival · take manifest for 1 Action"
+      );
+    if (manifest.layout.exit.some((p) => samePoint(p, at)))
+      return manifest.taken
+        ? "Loading exit · extract with manifest"
+        : "Loading exit · withdraw without fee";
+    return manifest.taken ? "Outside the loading exit" : "Rack out of reach on arrival";
+  })();
   const rack = manifest && cover.find((entry) => entry.piece.id === manifest.layout.rackId);
   const rackLabelAt = rack && project({ x: rack.piece.rect.x + 1, y: rack.piece.rect.y + 1 });
   const loadingLabelAt =
     manifest && project(manifest.layout.exit[Math.floor(manifest.layout.exit.length / 2)]!);
-  const previewManifestRoute = (kind: "pickup" | "exit") => {
+  const previewManifestRoute = (kind: "pickup" | "screened" | "exit") => {
     if (!manifest || !moveField || !canMove || !canCommit) {
       setManifestHint(
         kind === "pickup" && manifest
@@ -482,32 +517,17 @@ export function CombatBoard({
       );
       return;
     }
-    const origin = tileOf(arena, manifest.at);
-    const field = reachableTiles({
-      arena,
-      cover: live.cover,
-      from: origin,
-      allowance: 1000,
-      occupied: actors
-        .filter(({ actor }) => !actor.isPlayer && !actor.defeated)
-        .map(({ data }) => data.position),
-    });
-    const candidates = manifest.layout[kind]
-      .map((point) => field.get(tileKey(tileOf(arena, point))))
-      .filter((tile) => tile !== undefined)
-      .sort((a, b) => a.cost - b.cost);
-    const path = candidates[0] ? pathTo(field, candidates[0].tile) : null;
-    const next = path
-      ?.slice(1)
-      .filter((tile) => moveField.has(tileKey(tile)))
-      .at(-1);
+    const approach = approaches?.[kind];
+    const next = approach?.next;
     if (!next) {
       setManifestHint(
-        kind === "pickup"
-          ? (manifest.refusal("pickup") ?? "You are beside the rack.")
-          : path?.length === 1
+        approach?.cost === 0
+          ? kind === "exit"
             ? "You are at the loading exit."
-            : "There is no open route to the loading exit.",
+            : (manifest.refusal("pickup") ?? "You are beside the rack.")
+          : kind === "exit"
+            ? "No open route to the loading exit."
+            : "No open route to the manifest rack.",
       );
       return;
     }
@@ -599,7 +619,7 @@ export function CombatBoard({
                   : "Nowhere in reach can see them this Round",
               ]
             : interaction.type === "move-preview"
-              ? ["Movement", "Click the square again, or press Enter, to go"]
+              ? ["Movement", "Confirm the move on the map"]
               : interaction.type === "target-selected"
                 ? shot?.gap
                   ? ["Targeting", "No shot from here · find a firing position"]
@@ -691,6 +711,7 @@ export function CombatBoard({
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [`${spotSquares ?? "—"} Move · ${route.moved} m`, cover];
+      if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (futureShot && target)
         lines.push(
           futureShot.gap
@@ -795,6 +816,7 @@ export function CombatBoard({
           atExit={!manifest.refusal(manifest.taken ? "extract" : "withdraw")}
           finish={!manifest.refusal("finish")}
           busy={busy || !!dice}
+          routes={canMove && canCommit ? approaches : null}
           onCommand={onManifest}
           onRoute={previewManifestRoute}
           error={manifestError || manifestHint || undefined}
@@ -1208,6 +1230,7 @@ export function CombatBoard({
           spotTile={spotTile}
           route={route}
           spotSquares={spotSquares}
+          objectiveAtDestination={objectiveAtDestination}
           sheltered={sheltered}
           futureShot={futureShot}
           target={target}

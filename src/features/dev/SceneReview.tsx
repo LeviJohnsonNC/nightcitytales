@@ -12,6 +12,8 @@ import {
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
   composeScene,
+  composeWarehouseManifest,
+  WAREHOUSE_MANIFEST_SEEDS,
   weaponProfile,
   coverMaxHp,
   EMPTY_TURN_ECONOMY,
@@ -33,6 +35,7 @@ export function SceneReview() {
     readReviewQuery(typeof window === "undefined" ? "" : window.location.search),
   );
   const [kind, setKind] = useState<SceneEnvironment["recipe"]>(initial.kind);
+  const [manifest, setManifest] = useState(initial.manifest);
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);
@@ -63,12 +66,19 @@ export function SceneReview() {
   const [zoom, setZoom] = useState(1);
   const [structureOnly, setStructureOnly] = useState(initial.structureOnly);
   const [framing, setFraming] = useState<"play" | "overview">(initial.framing);
-  const generated = useMemo(
-    () => saved?.scene ?? (adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed)),
-    [kind, seed, adventure, saved],
-  );
+  const generated = useMemo(() => {
+    if (saved) return saved.scene;
+    if (manifest)
+      return composeWarehouseManifest(
+        "scene-review",
+        "north_heywood",
+        WAREHOUSE_MANIFEST_SEEDS.indexOf(seed),
+      );
+    return adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed);
+  }, [kind, seed, adventure, saved, manifest]);
   const scene = saved?.scene ?? generated;
   const query = reviewQuery({
+    manifest,
     kind,
     seed,
     adventure,
@@ -90,7 +100,7 @@ export function SceneReview() {
       window.history.replaceState(window.history.state, "", `${window.location.pathname}?${query}`);
   }, [query, saved]);
   const selection = scene.layout.arena.environment?.composition;
-  const reviewSeeds = COMPOSITION_REVIEW_SEEDS[kind];
+  const reviewSeeds = manifest ? WAREHOUSE_MANIFEST_SEEDS : COMPOSITION_REVIEW_SEEDS[kind];
   const live = useMemo(() => {
     if (saved) return saved.live;
     const fixture = sceneReviewEncounter(scene, entrances);
@@ -172,10 +182,18 @@ export function SceneReview() {
         <label>
           Place
           <select
-            value={kind}
+            value={manifest ? "manifest" : kind}
             onChange={(e) => {
               reset();
-              setKind(e.target.value as typeof kind);
+              const job = e.target.value === "manifest";
+              setManifest(job);
+              setKind(job ? "warehouse" : (e.target.value as typeof kind));
+              if (job) {
+                if (!WAREHOUSE_MANIFEST_SEEDS.includes(seed)) setSeed(WAREHOUSE_MANIFEST_SEEDS[0]!);
+                setAdventure(false);
+                setEntrances(false);
+                setActors(true);
+              }
             }}
           >
             <option value="intersection">Intersection</option>
@@ -184,6 +202,7 @@ export function SceneReview() {
             <option value="nightclub">Nightclub</option>
             <option value="residential">Residential street</option>
             <option value="warehouse">Warehouse</option>
+            <option value="manifest">The Warehouse Manifest</option>
             <option value="garage">Garage</option>
           </select>
         </label>
@@ -205,35 +224,38 @@ export function SceneReview() {
             {!reviewSeeds.includes(seed) && <option value="custom">Custom · Seed {seed}</option>}
           </select>
         </label>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const next = reviewSeed(String(new FormData(e.currentTarget).get("seed") ?? ""));
-            if (next === null) {
-              setMessage("Enter a whole seed from 0 to 4294967295.");
-              return;
-            }
-            reset();
-            setSeed(next);
-          }}
-        >
-          <label>
-            Seed{" "}
-            <input
-              key={seed}
-              name="seed"
-              aria-label="Scene seed"
-              inputMode="numeric"
-              defaultValue={seed}
-              size={10}
-            />
-          </label>
-          <button type="submit">Generate seed</button>
-        </form>
+        {!manifest && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const next = reviewSeed(String(new FormData(e.currentTarget).get("seed") ?? ""));
+              if (next === null) {
+                setMessage("Enter a whole seed from 0 to 4294967295.");
+                return;
+              }
+              reset();
+              setSeed(next);
+            }}
+          >
+            <label>
+              Seed{" "}
+              <input
+                key={seed}
+                name="seed"
+                aria-label="Scene seed"
+                inputMode="numeric"
+                defaultValue={seed}
+                size={10}
+              />
+            </label>
+            <button type="submit">Generate seed</button>
+          </form>
+        )}
         <label>
           <input
             type="checkbox"
             checked={adventure}
+            disabled={manifest}
             onChange={(e) => {
               reset();
               setAdventure(e.target.checked);
@@ -410,6 +432,7 @@ export function SceneReview() {
               const restored = readSceneReview(JSON.parse(raw));
               const environment = restored.scene.layout.arena.environment!;
               setKind(environment.recipe);
+              setManifest(Boolean(environment.manifest));
               setAdventure(Boolean(restored.scene.context));
               setSeed(
                 restored.reviewSeed ??

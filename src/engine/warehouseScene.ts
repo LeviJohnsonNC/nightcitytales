@@ -19,6 +19,8 @@ const warehouseLayouts = [
   { seed: 7, rackId: "work_rack_0_far_bay_east", guard: { x: 7, y: 11 } },
 ];
 
+export const WAREHOUSE_MANIFEST_SEEDS = warehouseLayouts.map(({ seed }) => seed);
+
 export function composeWarehouseManifest(
   identity: string,
   locationKey: string,

@@ -33,6 +33,12 @@ it("lights are on unless the URL turns them off", () => {
   expect(readReviewQuery("?place=intersection&seed=7").lights).toBe(true);
   expect(readReviewQuery("?lights=0").lights).toBe(false);
 });
+it("opens the actual warehouse Job with characters and only supported layouts", () => {
+  const value = readReviewQuery("?job=manifest&seed=5");
+  expect(value).toMatchObject({ manifest: true, kind: "warehouse", actors: true, seed: 5 });
+  expect(readReviewQuery(reviewQuery(value))).toEqual(value);
+  expect(readReviewQuery("?job=manifest&seed=0").seed).toBe(1);
+});
 it("reads every reflection mode from the URL, and keeps it through a round trip", () => {
   expect(readReviewQuery("?place=intersection&seed=7").reflections).toBe(REFLECTION_MODE_DEFAULT);
   expect(readReviewQuery("?reflect=0").reflections).toBe("hidden");
