@@ -7,12 +7,40 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
   const closest = page.getByRole("button", { name: /Closest pickup.*6 sq · this Move/ });
   const preview = page.locator(".combat-callout-act");
   await closest.click({ timeout: 90_000 });
+  await expect(closest).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".combat-later-path")).toHaveCount(0);
+  await expect(page.getByText("Confirm the move on the map")).toHaveCount(0);
   await expect(preview).toContainText("In sight of Depot guard");
   await expect(preview).toContainText("take manifest for 1 Action");
   await contrast.click();
+  await expect(contrast).toHaveAttribute("aria-pressed", "true");
+  await expect(closest).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".combat-later-path")).toBeVisible();
+  await expect(page.locator(".combat-approach-overlay text")).toHaveText("Pickup out of sight");
+  await expect
+    .poll(async () => {
+      const [card, route] = await Promise.all([
+        preview.boundingBox(),
+        page.locator(".combat-approach-overlay").boundingBox(),
+      ]);
+      return (
+        !!card &&
+        !!route &&
+        (card.y + card.height <= route.y ||
+          route.y + route.height <= card.y ||
+          card.x + card.width <= route.x ||
+          route.x + route.width <= card.x)
+      );
+    })
+    .toBe(true);
+  await expect(preview).toContainText("Stop this Move");
+  await expect(preview).toContainText("Screened pickup · 2 more squares");
   // Both approaches pass the exposed rack square at MOVE 6. Only the final pickup is screened.
   await expect(preview).toContainText("In sight of Depot guard");
   await expect(preview).toContainText("take manifest for 1 Action");
+  await closest.click();
+  await expect(page.locator(".combat-later-path")).toHaveCount(0);
+  await expect(preview).not.toContainText("2 more squares");
   await page.getByLabel("Variation").selectOption("3");
   await expect(
     page

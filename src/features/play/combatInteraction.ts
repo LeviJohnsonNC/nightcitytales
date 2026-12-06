@@ -17,7 +17,7 @@
  * Pure: no React, no engine, no rules. It decides what the player is looking at
  * and pointing at. Whether an action is legal is still the engine's answer.
  */
-import type { Tile } from "@/engine";
+import type { ManifestRouteKind, Tile } from "@/engine";
 
 /**
  * A target stays LOCKED across movement, because moving to get a shot and then
@@ -27,7 +27,7 @@ import type { Tile } from "@/engine";
 export type Interaction =
   | { type: "idle"; locked: string | null }
   | { type: "move-hover"; tile: Tile; locked: string | null }
-  | { type: "move-preview"; tile: Tile; locked: string | null }
+  | { type: "move-preview"; tile: Tile; locked: string | null; approach?: ManifestRouteKind }
   /** Pointing at an enemy. `locked` is whoever stays selected on hover-out. */
   | { type: "target-hover"; targetId: string; locked: string | null }
   | { type: "target-selected"; targetId: string }
@@ -39,6 +39,7 @@ export type InteractionEvent =
   | { kind: "hover-tile"; tile: Tile }
   | { kind: "leave-board" }
   | { kind: "click-tile"; tile: Tile }
+  | { kind: "preview-approach"; tile: Tile; approach: ManifestRouteKind }
   | { kind: "hover-unit"; targetId: string }
   | { kind: "leave-unit" }
   | { kind: "click-unit"; targetId: string }
@@ -107,12 +108,15 @@ export function nextInteraction(state: Interaction, event: InteractionEvent): In
       if (state.type === "find-firing-position") return { ...state, tile: null };
       return state;
 
+    case "preview-approach":
+      return { type: "move-preview", tile: event.tile, approach: event.approach, locked };
     case "click-tile":
       if (state.type === "find-firing-position")
         // Picking a firing square is still just picking a square: it previews,
         // it does not walk, and it certainly does not shoot.
         return { type: "move-preview", tile: event.tile, locked: state.targetId };
-      if (state.type === "move-preview" && sameTile(state.tile, event.tile)) return state;
+      if (state.type === "move-preview" && !state.approach && sameTile(state.tile, event.tile))
+        return state;
       return { type: "move-preview", tile: event.tile, locked };
 
     case "hover-unit":

@@ -172,13 +172,15 @@ export function CombatReadout({
           {/* The battlefield is where a move is confirmed. This is the
               keyboard-and-screen-reader path to the same one command, not
               a second way of committing it. */}
-          <button
-            className="combat-confirm"
-            disabled={interaction.type !== "move-preview" || !canCommit || !route?.ok || !onMoveTo}
-            onClick={confirmMove}
-          >
-            Confirm move <ChevronRight size={16} />
-          </button>
+          {onMoveTo && (
+            <button
+              className="combat-confirm"
+              disabled={interaction.type !== "move-preview" || !canCommit || !route?.ok}
+              onClick={confirmMove}
+            >
+              Confirm move <ChevronRight size={16} />
+            </button>
+          )}
         </div>
       ) : target ? (
         <div className="combat-assessment combat-target-assessment">

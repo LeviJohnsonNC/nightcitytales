@@ -95,6 +95,11 @@ describe("the warehouse manifest", () => {
     const { pickup, screened } = manifestRoutes(input);
     expect(pickup?.cost).toBe(6);
     expect(screened?.cost).toBe(8);
+    expect(pickup).toMatchObject({ continuation: [], remainingCost: 0 });
+    expect(screened?.next).toEqual(pickup?.next);
+    expect(screened?.remainingCost).toBe(2);
+    expect(screened?.continuation[0]).toEqual(pickup!.destination);
+    expect(screened?.continuation.at(-1)).toEqual(screened!.destination);
     expect(pickup!.next).toEqual(tileOf(arena, pickup!.destination));
     expect(screened!.next).not.toEqual(tileOf(arena, screened!.destination));
     expect(input.moveField.has(tileKey(screened!.next!))).toBe(true);

@@ -8,6 +8,8 @@ For a first play, try the board before reading the table. Where did you expect t
 
 These are the lowest walking costs from the Job's spawn to a rack-side square, with intact cover and the guard at their original post. A diagonal costs 1.5 squares. The sight columns refer only to the pickup square. The move preview reports sight at the square the character can reach **this turn**. The guard can move before a later pickup.
 
+On variation 1, both buttons put a cyan dot on the same exposed square. You can spend one Action there to take the manifest now. Choose **Screened pickup** to see a dashed gold line continue two more squares around the rack to the labelled pickup. Those squares require another Move.
+
 | Seed | In guard sight | Screened | What to compare                                                                       |
 | ---: | -------------: | -------: | ------------------------------------------------------------------------------------- |
 |    1 |              6 |        8 | MOVE 6 reaches the closest pickup this turn. Screening the pickup takes another Move. |

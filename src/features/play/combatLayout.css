@@ -249,9 +249,44 @@
   color: #eaf8f5;
   font-size: 12px;
 }
-.combat-manifest button:hover {
+.combat-manifest button:hover,
+.combat-manifest button[aria-pressed="true"] {
   border-color: var(--tac-cyan);
   color: var(--tac-cyan);
+}
+.combat-approach-overlay {
+  filter: drop-shadow(0 1px 2px #07171b);
+}
+.combat-later-path,
+.combat-later-goal,
+.combat-this-stop {
+  vector-effect: non-scaling-stroke;
+}
+.combat-later-path {
+  fill: none;
+  stroke: #ffe596;
+  stroke-width: 4px;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+}
+.combat-later-goal {
+  fill: #ffcf6444;
+  stroke: #ffe596;
+  stroke-width: 2.5px;
+}
+.combat-this-stop {
+  fill: #80fff0;
+  stroke: #112e35;
+  stroke-width: 2px;
+}
+.combat-approach-overlay text {
+  fill: #fff2c0;
+  paint-order: stroke;
+  stroke: #102029;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  font-weight: 700;
 }
 .combat-manifest-approach {
   display: grid;
