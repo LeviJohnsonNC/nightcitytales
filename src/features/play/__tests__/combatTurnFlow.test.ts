@@ -5,6 +5,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import {
   EMPTY_TURN_ECONOMY,
   NIGHT_AT_THE_OPERA,
+  composeWarehouseManifest,
   startMission,
   type CapabilitySnapshot,
   type PerformAttackResult,
@@ -210,6 +211,7 @@ const {
   narrate,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
+const { commitManifest } = await import("../manifestCombat");
 
 async function shoot(b: PlayBundle) {
   const pending = pendingAttackFrom(
@@ -343,6 +345,39 @@ describe("shipping turn orchestration", () => {
     expect(io.npc).toHaveBeenCalledOnce();
     expect(io.narrate).not.toHaveBeenCalled();
     expect(io.events.some((e) => e["type"] === "combat_exchange")).toBe(true);
+  });
+  it("holds a spent pickup turn until the player explicitly ends it", async () => {
+    const b = bundle();
+    const scene = composeWarehouseManifest("pickup-turn", "north_heywood", 0);
+    const live = b.encounter!;
+    const pickup = scene.layout.arena.environment!.manifest!.pickup[0]!;
+    live.layout = scene.layout;
+    live.origin = { version: 1, missionId: "warehouse_manifest" };
+    live.state.round = 2;
+    live.state.requiresExtraction = true;
+    live.data["p"]!.position = pickup;
+    live.data["p"]!.turn = {
+      round: 2,
+      actionUsed: false,
+      metresMoved: 10,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+    };
+
+    await commitManifest(b, "pickup");
+
+    expect(io.npc).not.toHaveBeenCalled();
+    expect(io.save).toHaveBeenCalledOnce();
+    const saved = io.latest as LiveEncounter;
+    expect(saved.state).toMatchObject({ round: 2, activeIndex: 0, status: "active" });
+    expect(saved.data["p"]).toMatchObject({
+      position: pickup,
+      manifestTakenRound: 2,
+      turn: { round: 2, actionUsed: true, metresMoved: 10 },
+    });
+
+    await endPlayerTurn({ ...b, encounter: saved });
+    expect(io.npc).toHaveBeenCalledExactlyOnceWith(saved);
   });
   it("lets the player move after both shots, then hands over", async () => {
     const b = bundle();
