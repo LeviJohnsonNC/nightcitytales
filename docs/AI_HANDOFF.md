@@ -1,7 +1,7 @@
-# Warehouse route continuation — 2026-12-06 13:30 UTC
+# Warehouse campaign playtest — 2026-12-06 14:05 UTC
 
-[PR #410](https://github.com/LeviJohnsonNC/nightcitytales/pull/410) on `codex/show-warehouse-route` is based on #409's merge at `eca41a9e`. Implementation `a240f25a` is pushed. The owner's variation 1 screenshots showed the same exposed six-square stop for Closest and Screened. The engine now returns the remaining path. The board marks the stop, draws a dashed leg to the pickup outside current guard sight and gives its remaining cost. Scene Review labels this as a preview. Walkthrough and test cases are in [the playtest notes](warehouse-manifest-playtest.md).
-Build, typecheck, changed-file lint, 57 focused unit tests and both desktop/phone Playwright cases passed. Chromium showed the later leg and endpoint clear of the card in scenic and diagram at 1440×900 and 390×844. Review and merge #410. Signed-in staging and physical phone playtests remain open for the wider Job. Fresh-chat prompt: “Compare the two pickup previews on warehouse variation 1 after #410.”
+[PR #410](https://github.com/LeviJohnsonNC/nightcitytales/pull/410) merged at `86b80b86`. Branch `codex/warehouse-campaign-playtest` starts there. [The local playthroughs](warehouse-manifest-playtest.md#campaign-evidence) compare pickup and escape using the shipping handlers. Main's [database replay](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/47656638550) separately verified a single pickup, fee and return to Life. Testing on main exposed a missing second-turn screened shortcut beside the rack. Implementation `27cee975` keeps the second pickup available. The regression failed on main, then passed with the fix. Typecheck and changed-file lint passed. Desktop and phone Chromium both found the two-square screened option from the second-turn positions.
+Hosted campaign access is blocked by the Cloud network allowlist before login. The user supplied the campaign link in chat. Fresh-chat prompt: “Continue the hosted Warehouse Manifest playthrough on my linked test campaign.”
 
 # Job scene continuity — 2026-11-27 17:39 UTC
 

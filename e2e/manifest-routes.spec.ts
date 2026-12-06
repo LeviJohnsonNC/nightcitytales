@@ -53,3 +53,29 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: "Place", exact: true })).toHaveValue("manifest");
   await expect(page.getByRole("combobox", { name: "Variation", exact: true })).toHaveValue("3");
 });
+
+test("the preview for the second turn still offers a screened pickup", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto("/scene-review?job=manifest&seed=1", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Save review", exact: true }).click();
+  await expect(page.getByText("Review snapshot saved in this browser.")).toBeVisible();
+  await page.evaluate(() => {
+    const key = "nct-scene-review-v1";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    // Variation 1 after the player walks to the exposed pickup and the guard takes its turn.
+    saved.positions = [
+      { x: 13, y: 5 },
+      { x: 13, y: 9 },
+    ];
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.getByRole("button", { name: "Load review", exact: true }).click();
+  await expect(page.getByText("Restored saved geometry, positions and damage.")).toBeVisible();
+  const screened = page.getByRole("button", { name: /Screened pickup.*2 sq · this Move/ });
+  await screened.click();
+  await expect(screened).toHaveAttribute("aria-pressed", "true");
+  const callout = page.locator(".combat-callout-act");
+  await expect(callout).toContainText("2 squares");
+  await expect(callout).toContainText("Out of enemy sight");
+  await expect(callout).toContainText("take manifest for 1 Action");
+});
