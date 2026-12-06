@@ -1,6 +1,12 @@
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { manifestActions } from "./manifestCombat";
-import { manifestRoutes, manifestAction, samePoint, type ManifestCommand } from "@/engine";
+import {
+  manifestRoutes,
+  manifestAction,
+  samePoint,
+  type ManifestCommand,
+  type ManifestRouteKind,
+} from "@/engine";
 import { composedUnitMetrics, intersectionActionCamera } from "./courtyard/courtyardPresentation";
 import { battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
@@ -491,6 +497,28 @@ export function CombatBoard({
    * committed twice by an event arriving through two paths.
    */
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
+  const selection = interaction.type === "move-preview" ? interaction.approach : undefined;
+  const selectedRoute = selection && approaches?.[selection];
+  const approach =
+    canMove &&
+    route?.ok &&
+    selectedRoute?.next &&
+    spotTile &&
+    tileKey(selectedRoute.next) === tileKey(spotTile) &&
+    (selection === "exit" || !manifest?.taken)
+      ? selectedRoute
+      : null;
+  const goalLabel =
+    selection === "screened"
+      ? "Screened pickup"
+      : selection === "exit"
+        ? "Loading exit"
+        : "Manifest pickup";
+  const laterGoal = approach?.continuation.length ? project(approach.destination) : null;
+  const laterNote =
+    laterGoal && approach
+      ? `${goalLabel} · ${approach.remainingCost} more ${approach.remainingCost === 1 ? "square" : "squares"}`
+      : null;
   const objectiveAtDestination = (() => {
     if (!manifest || !route?.ok) return null;
     const at = route.position;
@@ -508,7 +536,7 @@ export function CombatBoard({
   const rackLabelAt = rack && project({ x: rack.piece.rect.x + 1, y: rack.piece.rect.y + 1 });
   const loadingLabelAt =
     manifest && project(manifest.layout.exit[Math.floor(manifest.layout.exit.length / 2)]!);
-  const previewManifestRoute = (kind: "pickup" | "screened" | "exit") => {
+  const previewManifestRoute = (kind: ManifestRouteKind) => {
     if (!manifest || !moveField || !canMove || !canCommit) {
       setManifestHint(
         kind === "pickup" && manifest
@@ -538,6 +566,7 @@ export function CombatBoard({
         [
           manifest.at,
           centreOf(next),
+          approach.destination,
           ...actors
             .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
             .map(({ data }) => data.position),
@@ -545,7 +574,7 @@ export function CombatBoard({
         boardSize,
       ),
     );
-    dispatch({ kind: "click-tile", tile: next });
+    dispatch({ kind: "preview-approach", tile: next, approach: kind });
   };
   const confirmMove = () => {
     if (!canCommit || !route?.ok || interaction.type !== "move-preview" || !onMoveTo) return;
@@ -619,11 +648,18 @@ export function CombatBoard({
                   : "Nowhere in reach can see them this Round",
               ]
             : interaction.type === "move-preview"
-              ? ["Movement", "Confirm the move on the map"]
+              ? onMoveTo
+                ? ["Movement", "Confirm the move on the map"]
+                : ["Route preview", "Inspect another square or approach"]
               : interaction.type === "target-selected"
                 ? shot?.gap
                   ? ["Targeting", "No shot from here · find a firing position"]
-                  : ["Targeting", "Click them again, or press Enter, to shoot"]
+                  : [
+                      "Targeting",
+                      onAttack
+                        ? "Click them again, or press Enter, to shoot"
+                        : "Inspecting this target",
+                    ]
                 : interaction.type === "target-hover"
                   ? ["Targeting", "Click to lock this target"]
                   : ["Movement", "Select a square to preview the route"];
@@ -710,9 +746,13 @@ export function CombatBoard({
         )
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
-      const lines = [`${spotSquares ?? "—"} Move · ${route.moved} m`, cover];
+      const lines = [
+        `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.moved} m`,
+        cover,
+      ];
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
-      if (futureShot && target)
+      if (laterNote) lines.push(laterNote);
+      if (!approach && futureShot && target)
         lines.push(
           futureShot.gap
             ? `No shot at ${target.actor.name} from here`
@@ -720,7 +760,7 @@ export function CombatBoard({
         );
       return {
         tone: "move",
-        title: "Move here",
+        title: laterGoal ? "Stop this Move" : onMoveTo ? "Move here" : "Destination this Move",
         lines,
         // Never a silent refusal: if the route is locked but the write queue is
         // still busy, the plate says that rather than doing nothing.
@@ -817,6 +857,7 @@ export function CombatBoard({
           finish={!manifest.refusal("finish")}
           busy={busy || !!dice}
           routes={canMove && canCommit ? approaches : null}
+          selected={approach ? selection : undefined}
           onCommand={onManifest}
           onRoute={previewManifestRoute}
           error={manifestError || manifestHint || undefined}
@@ -866,9 +907,10 @@ export function CombatBoard({
             frameAction={frameAction}
           />
           <span className="sr-only" id={`${patternId}-keyboard`}>
-            Arrow keys preview a destination one square at a time. Enter or Space confirms the
-            previewed move, or takes the shot at the selected target. Escape steps back. Targets and
-            cover can also be reached with Tab.
+            Arrow keys preview a destination one square at a time.{" "}
+            {onMoveTo && "Enter or Space confirms the previewed move. "}
+            {onAttack && "Enter or Space fires at the selected target. "}Escape steps back. Targets
+            and cover can also be reached with Tab.
           </span>
           <svg
             ref={boardRef}
@@ -1120,6 +1162,38 @@ export function CombatBoard({
               .map((item) => (
                 <g key={item.key}>{item.render()}</g>
               ))}
+            {approach && spot && (
+              <g className="combat-approach-overlay" pointerEvents="none" aria-hidden="true">
+                {laterGoal && (
+                  <>
+                    <polyline
+                      points={points(approach.continuation.map(project))}
+                      className="combat-later-path"
+                    />
+                    <polygon
+                      points={points(
+                        squareCorners(tileOf(arena, approach.destination)).map(project),
+                      )}
+                      className="combat-later-goal"
+                    />
+                    <text
+                      x={laterGoal.x}
+                      y={laterGoal.y + 24 * ui}
+                      textAnchor="middle"
+                      style={{ fontSize: 14 * ui }}
+                    >
+                      {selection === "screened" ? "Pickup out of sight" : goalLabel}
+                    </text>
+                  </>
+                )}
+                <circle
+                  cx={project(spot).x}
+                  cy={project(spot).y}
+                  r={5 * ui}
+                  className="combat-this-stop"
+                />
+              </g>
+            )}
             {/* Who everybody is, in screen pixels and above everything standing:
                 one readable size at every zoom, kept on screen and apart, and saying
                 as much as each person's part in the fight calls for. */}
@@ -1178,6 +1252,7 @@ export function CombatBoard({
               lines={callout.lines}
               hint={callout.hint}
               onConfirm={callout.confirm}
+              confirmLabel={laterGoal && callout.confirm ? "Confirm move" : undefined}
             >
               {callout.scout && (
                 <button
@@ -1230,7 +1305,9 @@ export function CombatBoard({
           spotTile={spotTile}
           route={route}
           spotSquares={spotSquares}
-          objectiveAtDestination={objectiveAtDestination}
+          objectiveAtDestination={
+            [objectiveAtDestination, laterNote].filter(Boolean).join(" · ") || null
+          }
           sheltered={sheltered}
           futureShot={futureShot}
           target={target}

@@ -50,15 +50,16 @@ export function manifestRoutes(input: {
   const approach = (goal: typeof closest) => {
     if (!goal) return null;
     const path = pathTo(field, goal.tile) ?? [];
-    const next = path
-      .slice(1)
-      .filter((tile) => moveField.has(tileKey(tile)))
-      .at(-1);
+    const later = path.findIndex((tile) => !moveField.has(tileKey(tile)));
+    const stopIndex = later < 0 ? path.length - 1 : later - 1;
+    const next = stopIndex > 0 ? path[stopIndex] : undefined;
     return {
       cost: goal.cost,
       next,
       destination: centreOf(goal.tile),
       arrivesThisMove: moveField.has(tileKey(goal.tile)),
+      continuation: later > 0 ? path.slice(stopIndex).map(centreOf) : [],
+      remainingCost: goal.cost - (next ? moveField.get(tileKey(next))!.cost : 0),
     };
   };
   return {
@@ -67,6 +68,7 @@ export function manifestRoutes(input: {
     exit: approach(destinations(layout.exit)[0]),
   };
 }
+export type ManifestRouteKind = keyof ReturnType<typeof manifestRoutes>;
 export type ManifestOutcome = "delivered" | "withdrew" | "defeated";
 export type ManifestCommand = "pickup" | "extract" | "withdraw" | "finish";
 

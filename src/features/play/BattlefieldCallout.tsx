@@ -66,9 +66,13 @@ export function BattlefieldCallout({
     const el = ref.current;
     const host = el?.offsetParent as HTMLElement | null;
     if (!el || !host || !anchor) return;
+    // Keep the entire later leg and its pickup label between the above/below
+    // placements. On a phone the label can sit directly beneath this turn's stop.
+    const [laterLeg] = boxes(host, ".combat-approach-overlay:has(.combat-later-path)", 6);
+    const feet = under ?? anchor;
     const next = placeCallout(
-      anchor,
-      under ?? anchor,
+      laterLeg ? { ...anchor, top: Math.min(anchor.top, laterLeg.top) } : anchor,
+      laterLeg ? { ...feet, top: Math.max(feet.top, laterLeg.bottom) } : feet,
       { width: el.offsetWidth, height: el.offsetHeight },
       { width: host.clientWidth, height: host.clientHeight },
       // the camera's buttons, as laid out on this screen: never covered
@@ -80,7 +84,7 @@ export function BattlefieldCallout({
           return { ...b, left: b.left + quarter, right: b.right - quarter };
         }),
         // and what is printed over them: names, bars and the blocker's label
-        ...boxes(host, "g.combat-marker, g.combat-blocker text", 2),
+        ...boxes(host, "g.combat-marker, g.combat-blocker text, .combat-approach-overlay", 2),
         // the place caption: covered sooner than a person, but not when avoidable
         ...boxes(host, ".combat-map-caption", 4),
       ],

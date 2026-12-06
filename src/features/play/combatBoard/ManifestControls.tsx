@@ -1,6 +1,6 @@
 import { DoorOpen, FileText, Shield } from "lucide-react";
 import { useState } from "react";
-import type { ManifestCommand, manifestRoutes } from "@/engine";
+import type { ManifestCommand, ManifestRouteKind, manifestRoutes } from "@/engine";
 
 function approachLabel(
   name: string,
@@ -23,6 +23,7 @@ export function ManifestControls({
   finish,
   busy,
   routes,
+  selected,
   onCommand,
   onRoute,
   error,
@@ -34,8 +35,9 @@ export function ManifestControls({
   finish: boolean;
   busy: boolean;
   routes: ReturnType<typeof manifestRoutes> | null;
+  selected: ManifestRouteKind | undefined;
   onCommand: ((command: ManifestCommand) => void) | undefined;
-  onRoute: (destination: "pickup" | "screened" | "exit") => void;
+  onRoute: (destination: ManifestRouteKind) => void;
   error: string | undefined;
   onDismiss: (() => void) | undefined;
 }) {
@@ -50,6 +52,7 @@ export function ManifestControls({
         <button
           type="button"
           disabled={busy}
+          aria-pressed={pickup && onCommand ? undefined : selected === "pickup"}
           onClick={() => (pickup && onCommand ? onCommand("pickup") : onRoute("pickup"))}
         >
           <FileText size={15} />{" "}
@@ -64,6 +67,7 @@ export function ManifestControls({
         <button
           type="button"
           disabled={busy}
+          aria-pressed={selected === "screened"}
           onClick={() => onRoute("screened")}
           title="Preview a pickup square outside the guard’s current line of sight"
         >
@@ -73,6 +77,7 @@ export function ManifestControls({
       <button
         type="button"
         disabled={busy}
+        aria-pressed={atExit && onCommand ? undefined : selected === "exit"}
         onClick={() => {
           if (atExit && onCommand) setConfirm(true);
           else onRoute("exit");
