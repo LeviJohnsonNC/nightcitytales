@@ -296,6 +296,10 @@
   color: #cfdbdc;
   font-size: 11px;
 }
+.combat-manifest-approach .is-exposed,
+.combat-manifest-status .combat-manifest-alert {
+  color: #ffbd87;
+}
 .combat-manifest-message {
   flex: 1 0 100%;
   display: flex;

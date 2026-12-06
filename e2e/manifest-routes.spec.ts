@@ -3,10 +3,18 @@ import { expect, test } from "@playwright/test";
 test("compare pickup approaches on the warehouse board", async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto("/scene-review?job=manifest&seed=1", { waitUntil: "domcontentloaded" });
-  const contrast = page.getByRole("button", { name: /Screened pickup.*8 sq · later Move/ });
+  const contrast = page.getByRole("button", { name: /Pickup out of sight.*8 sq · later Move/ });
   const closest = page.getByRole("button", { name: /Closest pickup.*6 sq · this Move/ });
   const preview = page.locator(".combat-callout-act");
-  await closest.click({ timeout: 90_000 });
+  await expect(contrast).toContainText("First stop exposed", { timeout: 90_000 });
+  await expect(closest).toContainText("On arrival · exposed");
+  await expect(page.getByText("Depot guard is guarding the rack")).toBeVisible();
+  if (page.viewportSize()!.width >= 600) {
+    const board = page.getByRole("group", { name: /Angled battlefield/ });
+    await expect(board.getByText("Manifest rack", { exact: true })).toBeInViewport();
+    await expect(board.getByText("Loading exit", { exact: true })).toBeInViewport();
+  }
+  await closest.click();
   await expect(closest).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".combat-later-path")).toHaveCount(0);
   await expect(page.getByText("Confirm the move on the map")).toHaveCount(0);
@@ -34,7 +42,7 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
     })
     .toBe(true);
   await expect(preview).toContainText("Stop this Move");
-  await expect(preview).toContainText("Screened pickup · 2 more squares");
+  await expect(preview).toContainText("Pickup out of sight · 2 more squares");
   // Both approaches pass the exposed rack square at MOVE 6. Only the final pickup is screened.
   await expect(preview).toContainText("In sight of Depot guard");
   await expect(preview).toContainText("take manifest for 1 Action");
@@ -71,7 +79,8 @@ test("the preview for the second turn still offers a screened pickup", async ({ 
   });
   await page.getByRole("button", { name: "Load review", exact: true }).click();
   await expect(page.getByText("Restored saved geometry, positions and damage.")).toBeVisible();
-  const screened = page.getByRole("button", { name: /Screened pickup.*2 sq · this Move/ });
+  const screened = page.getByRole("button", { name: /Pickup out of sight.*2 sq · this Move/ });
+  await expect(screened).toContainText("On arrival · out of sight");
   await screened.click();
   await expect(screened).toHaveAttribute("aria-pressed", "true");
   const callout = page.locator(".combat-callout-act");

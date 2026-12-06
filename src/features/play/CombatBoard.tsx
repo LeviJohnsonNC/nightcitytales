@@ -497,6 +497,7 @@ export function CombatBoard({
    * committed twice by an event arriving through two paths.
    */
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
+  const guard = manifest && actors.find(({ actor }) => actor.side === "hostile" && !actor.defeated);
   const selection = interaction.type === "move-preview" ? interaction.approach : undefined;
   const selectedRoute = selection && approaches?.[selection];
   const approach =
@@ -510,7 +511,7 @@ export function CombatBoard({
       : null;
   const goalLabel =
     selection === "screened"
-      ? "Screened pickup"
+      ? "Pickup out of sight"
       : selection === "exit"
         ? "Loading exit"
         : "Manifest pickup";
@@ -852,6 +853,11 @@ export function CombatBoard({
       {manifest && (
         <ManifestControls
           taken={manifest.taken}
+          guard={
+            guard
+              ? { name: guard.actor.name, spotted: guard.data.manifestSeen === true }
+              : undefined
+          }
           pickup={!manifest.refusal("pickup")}
           atExit={!manifest.refusal(manifest.taken ? "extract" : "withdraw")}
           finish={!manifest.refusal("finish")}
@@ -1182,7 +1188,7 @@ export function CombatBoard({
                       textAnchor="middle"
                       style={{ fontSize: 14 * ui }}
                     >
-                      {selection === "screened" ? "Pickup out of sight" : goalLabel}
+                      {goalLabel}
                     </text>
                   </>
                 )}

@@ -14,7 +14,7 @@ vi.mock("@/features/campaign/encounterState", async (original) => ({
 }));
 vi.mock("../combatPlayback", () => ({ publishCombatFrames: io.publish }));
 import { runNpcTurns } from "../combatFlow";
-import { arenaFor, snapshotBattlefield } from "@/engine";
+import { arenaFor, composeWarehouseManifest, shotObstacles, snapshotBattlefield } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 function fixture(): LiveEncounter {
@@ -116,4 +116,35 @@ it("does not announce a civilian staying down as a withdrawal", async () => {
       expect.objectContaining({ text: expect.stringContaining("withdraws") }),
     ]),
   );
+});
+
+it("announces that the guard saw the manifest even when the guard stays in place", async () => {
+  vi.clearAllMocks();
+  const live = fixture();
+  const scene = composeWarehouseManifest("guard-holds", "north_heywood", 0);
+  const arena = scene.layout.arena;
+  const position = scene.actors[0]!.position;
+  const pickup = arena.environment!.manifest!.pickup.find(
+    (point) => shotObstacles(arena, position, point, {}).length === 0,
+  )!;
+  live.layout = scene.layout;
+  live.arena = arena.key;
+  live.data["h"] = { ...live.data["h"]!, position, move: 0 };
+  live.data["p"] = { ...live.data["p"]!, position: pickup, manifestTakenRound: 1 };
+
+  const first = await runNpcTurns("c", null, live, "current");
+  expect(first.live.data["h"]).toMatchObject({ position, manifestSeen: true });
+  expect(first.lines).toContain(
+    "Ganger spots the manifest and turns attention to the loading exit.",
+  );
+  expect(io.publish.mock.calls[0]?.[1]).toContainEqual(
+    expect.objectContaining({
+      kind: "status",
+      text: expect.stringContaining("spots the manifest"),
+    }),
+  );
+
+  const next = await runNpcTurns("c", null, first.live, "next");
+  expect(next.live.data["h"]?.manifestSeen).toBe(true);
+  expect(next.lines.join(" ")).not.toContain("spots the manifest");
 });

@@ -95,9 +95,9 @@ describe("the warehouse manifest", () => {
     const { pickup, screened } = manifestRoutes(input);
     expect(pickup?.cost).toBe(6);
     expect(screened?.cost).toBe(8);
-    expect(pickup).toMatchObject({ continuation: [], remainingCost: 0 });
+    expect(pickup).toMatchObject({ continuation: [], remainingCost: 0, stopExposed: true });
     expect(screened?.next).toEqual(pickup?.next);
-    expect(screened?.remainingCost).toBe(2);
+    expect(screened).toMatchObject({ remainingCost: 2, stopExposed: true });
     expect(screened?.continuation[0]).toEqual(pickup!.destination);
     expect(screened?.continuation.at(-1)).toEqual(screened!.destination);
     expect(pickup!.next).toEqual(tileOf(arena, pickup!.destination));
@@ -177,6 +177,7 @@ describe("the warehouse manifest", () => {
     expect(secondTurn.screened).toMatchObject({
       cost: 2,
       arrivesThisMove: true,
+      stopExposed: false,
       destination: opening.screened!.destination,
     });
     expect(routesFrom(opening.screened!.destination, guardAt).screened).toBeNull();
