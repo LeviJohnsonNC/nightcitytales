@@ -6,6 +6,7 @@ import type { SceneAttackIntent } from "@/engine";
  */
 import {
   arenaFor,
+  battlefieldFor,
   battlefieldResult,
   battlefieldResultText,
   encounterEndEventData,
@@ -79,32 +80,36 @@ function liveFrom(full: FullEncounter): LiveEncounter {
   // than trusted into a live fight. The database validated shape and sign;
   // identity is this layer's to check.
   const cover = coverDamageFrom(ground, full.encounter.cover);
-  const data: Record<string, CombatantData> = {};
+  const state = {
+    ...stateFromRows(full),
+    ...(ground.environment?.manifest ? { requiresExtraction: true } : {}),
+  };
+  const data: Record<string, CombatantData> = Object.fromEntries(
+    full.combatants.map((row) => [row.id, combatantDataOf(row)]),
+  );
+  const currentLayout = layout && {
+    ...layout,
+    arena: battlefieldFor({ arena, layout, state, data }),
+  };
   for (const row of full.combatants) {
-    const combatant = combatantDataOf(row);
-    data[row.id] = layout
-      ? {
-          ...combatant,
-          position: readBattlefieldPositions(
-            layout,
-            [(row.data as { position?: unknown })?.position],
-            cover,
-          )[0]!,
-        }
-      : { ...combatant, position: snapToOpenTile(ground, cover, combatant.position) };
+    const combatant = data[row.id]!;
+    combatant.position = currentLayout
+      ? readBattlefieldPositions(
+          currentLayout,
+          [(row.data as { position?: unknown })?.position],
+          cover,
+        )[0]!
+      : snapToOpenTile(ground, cover, combatant.position);
   }
-  if (layout)
+  if (currentLayout)
     readBattlefieldPositions(
-      layout,
+      currentLayout,
       full.combatants.filter((row) => !row.defeated).map((row) => data[row.id]!.position),
       cover,
     );
   return {
     id: full.encounter.id,
-    state: {
-      ...stateFromRows(full),
-      ...(ground.environment?.manifest ? { requiresExtraction: true } : {}),
-    },
+    state,
     data,
     arena,
     ...(layout ? { layout } : {}),
@@ -275,7 +280,7 @@ export async function saveLiveEncounter(
       if (!live.layout) throw new Error("Scene encounter is missing its saved layout.");
       const result = battlefieldResult({
         state: live.state,
-        arena: live.layout.arena,
+        arena: battlefieldFor(live),
         cover: live.cover,
         data: live.data,
       });

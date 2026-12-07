@@ -1368,8 +1368,17 @@ phone playtesting is deferred.
 Pickup controls now report exposure at the square this Move reaches. A guard
 who spots the manifest explains the shift to the loading exit in playback, and
 the objective strip retains that information after reload. The opening view
-frames the rack and exit with both combatants. Review seeds 1 and 3 through
-extraction on desktop before starting the first improvised terrain interaction.
+frames the rack and exit with both combatants. The hosted desktop comparison
+verified the guard cue after refresh and exposed the missing pickup cue on the
+longer route. The pickup options now say when the first stop allows a pickup.
+
+The cross-aisle stockrooms add a loading shutter with a control beside the
+manifest rack. The player can inspect it on the board or type `open the shutter`.
+The preview shows the Action cost, Basic Tech odds and the walk to the exit
+with the shutter closed and open. The roll, Action and shutter state save
+together. Apply `20261207010000_combat_skill_check_receipt.sql` before publishing.
+Next, try the interaction on Lovable before testing these combat decisions
+in a second job with a different objective.
 
 ## In progress: combat as an interactive tactical mode
 
@@ -1410,8 +1419,9 @@ those decisions visible and directly playable.
    readout, and a persistent dock with “Try something…” alongside common actions.
    Desktop and phone layouts keep the battlefield and controls available. See
    `docs/combat-visual-proof.md`.
-5. **After visual review: improvisation:** freeform intent previews a concrete, engine-validated cost
-   and consequence alongside the common actions.
+5. **First improvisation implemented in the warehouse:** freeform intent and the board control
+   open the same engine-validated preview for the loading shutter. Other combat Skill Checks
+   still follow the existing GM flow.
 6. **Tactical and mobile refinement:** encounter readability, meaningful terrain,
    pacing and touch verification.
 

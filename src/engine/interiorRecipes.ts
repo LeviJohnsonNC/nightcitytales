@@ -196,26 +196,33 @@ function walls(spaces: SceneZone[], extent: Arena["extent"]): SceneEnvironment["
 export function composeInterior(
   kind: "office" | "nightclub" | "warehouse" | "garage",
   seed: number,
+  warehouseShutter = false,
 ): AuthoredScene {
   const selection = compositionSelection(kind, seed);
   try {
-    return composeInteriorCandidate(kind, seed, selection);
+    return composeInteriorCandidate(kind, seed, selection, warehouseShutter);
   } catch (error) {
     // Only a known spatial-fit failure permits fallback; programming/snapshot errors surface.
     if (!(error instanceof CompositionFitError) || selection.program !== "parallel-pods")
       throw error;
-    return composeInteriorCandidate(kind, seed, {
-      ...selection,
-      program: "opposed-pods",
-      rejected: [error.message],
-    });
+    return composeInteriorCandidate(
+      kind,
+      seed,
+      {
+        ...selection,
+        program: "opposed-pods",
+        rejected: [error.message],
+      },
+      warehouseShutter,
+    );
   }
 }
 
 function composeInteriorCandidate(
   kind: "office" | "nightclub" | "warehouse" | "garage",
   seed: number,
-  selection?: CompositionSelection,
+  selection: CompositionSelection | undefined,
+  warehouseShutter: boolean,
 ): AuthoredScene {
   const refined = !(seed >= 1 && seed <= 3);
   const revision = refined ? 6 : 5;
@@ -225,7 +232,7 @@ function composeInteriorCandidate(
       ? office(variant)
       : kind === "nightclub"
         ? nightclub(variant)
-        : industrialPlan(kind, variant);
+        : industrialPlan(kind, variant, warehouseShutter);
   const size = kind === "office" ? (variant === 1 ? 28 : 24) : 32;
   const extent = { width: size, height: kind === "office" && variant === 0 ? 26 : size };
   const rooms = plan.rooms;

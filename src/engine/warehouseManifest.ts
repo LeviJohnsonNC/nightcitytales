@@ -1,7 +1,10 @@
-import type { Arena, Point, Rect } from "./battlefield";
+import { rectContains, type Arena, type Point, type Rect } from "./battlefield";
+import { rectInside } from "./sceneEnvironment";
+import shutterRules from "@/data/rules/warehouse-shutter.json";
 import type { CoverDamage } from "./cover";
 import {
   blockedTiles,
+  TILE_METRES,
   pathTo,
   reachableTiles,
   tileKey,
@@ -15,7 +18,45 @@ export type ManifestLayout = {
   rackId: string;
   pickup: Point[];
   exit: Point[];
+  shutter?: { rect: Rect; panel: Point };
 };
+
+export const WAREHOUSE_SHUTTER_CHECK = { skillId: shutterRules.skillId, dv: shutterRules.dv };
+export const WAREHOUSE_SHUTTER_ID = "warehouse_loading_shutter";
+export const WAREHOUSE_SHUTTER_HEIGHT = 2.4;
+
+export function warehouseShutterIntent(input: string): boolean {
+  return /^(open|raise|unjam|try to open) (the )?(loading )?shutter[.!]*$/i.test(input.trim());
+}
+
+/** Derive live collision from the saved layout and the committed interaction. */
+export function warehouseGround(arena: Arena, shutterOpen: boolean): Arena {
+  const environment = arena.environment;
+  const shutter = environment?.manifest?.shutter;
+  if (!environment || !shutter || shutterOpen) return arena;
+  return {
+    ...arena,
+    environment: {
+      ...environment,
+      structures: [
+        ...environment.structures,
+        {
+          id: WAREHOUSE_SHUTTER_ID,
+          label: "Loading shutter",
+          rect: shutter.rect,
+          height: WAREHOUSE_SHUTTER_HEIGHT,
+          style: "interior-wall",
+          blocksMovement: true,
+          blocksShots: true,
+        },
+      ],
+    },
+  };
+}
+
+export function warehouseShutterInReach(at: Point, panel: Point): boolean {
+  return Math.abs(at.x - panel.x) + Math.abs(at.y - panel.y) <= TILE_METRES;
+}
 
 /** Compare pickup squares and the exposure at this Move's stopping point. */
 export function manifestRoutes(input: {
@@ -138,13 +179,54 @@ export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
       return { x, y };
     });
   };
-  return {
+  const manifest: ManifestLayout = {
     rackId: rack.id,
     pickup: read(value?.pickup, (p) => besideRack(p, rack.rect)),
     exit: read(value?.exit, (p) =>
       openings.some((r) => p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height),
     ),
   };
+  if (value?.shutter !== undefined) {
+    const { rect, panel } = value.shutter ?? {};
+    const env = arena.environment;
+    const opening = env?.interior?.connections.find((c) => c.from === "staging" && c.to === "hall");
+    const doorway = env?.zones.find((zone) => zone.id === opening?.zoneId);
+    if (
+      !rect ||
+      !panel ||
+      !doorway ||
+      ![rect.x, rect.y, rect.width, rect.height].every(
+        (n) => Number.isInteger(n) && n % TILE_METRES === 0,
+      ) ||
+      rect.width < TILE_METRES ||
+      rect.height < TILE_METRES ||
+      !rectInside(rect, doorway.rect) ||
+      !samePoint(centreOf(tileOf(arena, panel)), panel) ||
+      rectContains(rect, panel) ||
+      blocked.has(tileKey(tileOf(arena, panel))) ||
+      env?.structures.some((s) => s.id === WAREHOUSE_SHUTTER_ID) ||
+      !manifest.pickup.some((p) => warehouseShutterInReach(p, panel))
+    )
+      throw new Error("Invalid warehouse shutter position.");
+    manifest.shutter = {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      panel: { x: panel.x, y: panel.y },
+    };
+    const closed = warehouseGround({ ...arena, environment: { ...env!, manifest } }, false);
+    const reach = reachableTiles({
+      arena: closed,
+      cover: {},
+      from: tileOf(closed, closed.playerStart),
+      allowance: Infinity,
+    });
+    if (
+      ![...manifest.pickup, ...manifest.exit, panel].every((p) =>
+        reach.has(tileKey(tileOf(closed, p))),
+      )
+    )
+      throw new Error("The closed shutter must leave an approach and an exit.");
+  }
+  return manifest;
 }
 
 export function manifestAction(

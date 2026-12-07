@@ -1,6 +1,7 @@
 import { reviewSeed } from "./sceneReviewQuery";
 /** Static review fixtures only. No simulated turn loop or campaign writes. */
 import {
+  battlefieldFor,
   coverDamageFrom,
   readBattlefieldPositions,
   readSceneManifest,
@@ -92,7 +93,11 @@ export function readSceneReview(value: unknown): {
   const ids = live.state.order;
   if (!Array.isArray(raw.positions) || raw.positions.length !== ids.length)
     throw new Error("Invalid review positions");
-  const positions = readBattlefieldPositions(scene.layout, raw.positions, live.cover);
+  const positions = readBattlefieldPositions(
+    { ...scene.layout, arena: battlefieldFor(live) },
+    raw.positions,
+    live.cover,
+  );
   ids.forEach((id, i) => {
     live.data[id]!.position = positions[i]!;
   });

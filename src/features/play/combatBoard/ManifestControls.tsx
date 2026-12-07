@@ -1,10 +1,11 @@
 import { DoorOpen, FileText, Shield } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ManifestCommand, ManifestRouteKind, manifestRoutes } from "@/engine";
 
 function approachLabel(
   name: string,
   route: NonNullable<ReturnType<typeof manifestRoutes>["pickup"]>,
+  pickupAvailable: boolean,
 ) {
   const exposure = route.stopExposed ? "exposed" : "out of sight";
   return (
@@ -16,6 +17,7 @@ function approachLabel(
       {route.stopExposed !== null && (
         <small className={route.stopExposed ? "is-exposed" : undefined}>
           {route.arrivesThisMove ? `On arrival · ${exposure}` : `First stop ${exposure}`}
+          {pickupAvailable && " · Pickup available"}
         </small>
       )}
     </span>
@@ -28,6 +30,8 @@ export function ManifestControls({
   atExit,
   finish,
   busy,
+  shutter,
+  pickupAtStop,
   guard,
   routes,
   selected,
@@ -41,6 +45,8 @@ export function ManifestControls({
   atExit: boolean;
   finish: boolean;
   busy: boolean;
+  shutter?: ReactNode;
+  pickupAtStop: (kind: "pickup" | "screened") => boolean;
   guard: { name: string; spotted: boolean } | undefined;
   routes: ReturnType<typeof manifestRoutes> | null;
   selected: ManifestRouteKind | undefined;
@@ -74,7 +80,11 @@ export function ManifestControls({
           {pickup && onCommand
             ? "Take manifest"
             : routes?.pickup?.cost
-              ? approachLabel(routes.screened ? "Closest pickup" : "Manifest rack", routes.pickup)
+              ? approachLabel(
+                  routes.screened ? "Closest pickup" : "Manifest rack",
+                  routes.pickup,
+                  pickupAtStop("pickup"),
+                )
               : "Manifest rack"}
         </button>
       )}
@@ -86,7 +96,8 @@ export function ManifestControls({
           onClick={() => onRoute("screened")}
           title="The pickup is out of sight from where the guard stands now"
         >
-          <Shield size={15} /> {approachLabel("Pickup out of sight", routes.screened)}
+          <Shield size={15} />{" "}
+          {approachLabel("Pickup out of sight", routes.screened, pickupAtStop("screened"))}
         </button>
       )}
       <button
@@ -101,6 +112,7 @@ export function ManifestControls({
         <DoorOpen size={15} />{" "}
         {atExit && onCommand ? (taken ? "Extract" : "Withdraw") : "Loading exit"}
       </button>
+      {shutter}
       {finish && onCommand && (
         <button type="button" disabled={busy} onClick={() => onCommand("finish")}>
           Finish recovery

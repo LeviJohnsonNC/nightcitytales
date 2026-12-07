@@ -47,7 +47,10 @@ export async function startWarehousePlaytest(): Promise<string> {
       humanity_current: columns.humanity_max,
       emp_max: stats.emp,
     },
-    skills: pistol.skillId ? [{ skill_id: pistol.skillId, level: 3, specialization: null }] : [],
+    skills: [
+      { skill_id: "basic_tech", level: 3, specialization: null },
+      ...(pistol.skillId ? [{ skill_id: pistol.skillId, level: 3, specialization: null }] : []),
+    ],
     role_ability: null,
     gear: [
       {

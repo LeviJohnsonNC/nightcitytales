@@ -64,6 +64,7 @@ export type CombatantData = {
   /** Pickup receipt for the warehouse delivery, saved with its Action. */
   manifestTakenRound?: number;
   manifestSeen?: true;
+  warehouseShutterOpen?: true;
 
   /** The GM's stable key for this hostile ("scav_1"); the player uses "player". */
   key: string;
@@ -222,6 +223,9 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
       ? { manifestTakenRound: raw.manifestTakenRound }
       : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
+    ...(row.is_player && raw.warehouseShutterOpen === true
+      ? { warehouseShutterOpen: true as const }
+      : {}),
     ...(turn ? { turn } : {}),
     ...(raw.threatRole === "mook" || raw.threatRole === "lieutenant" || raw.threatRole === "boss"
       ? { threatRole: raw.threatRole }

@@ -146,7 +146,8 @@ export function createCourtyard(
   let ready = false;
   let disposed = false;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const arena = battlefieldFor(initial.live);
+  // The interactive shutter is drawn by the board over the immutable scene art.
+  const arena = initial.live.layout?.arena ?? battlefieldFor(initial.live);
   const theme = scenicTheme(arena);
   if (!theme) throw new Error("No scenic art for this layout");
   const composed = theme === "composed";
