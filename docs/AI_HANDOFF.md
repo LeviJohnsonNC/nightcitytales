@@ -1,10 +1,18 @@
+# Garage Holdout playtest follow-up — 2026-12-07
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-playtest-polish` in `/tmp/nct-warehouse-setup`, based on merged #417 (`36aa073`). The hosted report verified the job loop and identified click interception, unclear move and turn feedback, and the Life recap contradicting extraction.
+
+Implementation `c582e4f` passes ground input through non-target markers, distinguishes movement refusals, announces automatic turn end during playback, and re-renders garage recaps from the saved outcome. Typecheck, lint, build and all 4,840 tests passed. Desktop Chromium checked the scenic boarding pointer, extraction with a standing lookout, the automatic handover cue, a pre-fix Life receipt and all three warehouse route regressions. [Follow-up evidence](garage-holdout-playtest.md#follow-up-checks).
+
+The branch is for PR review. After publication, reopen a completed garage campaign and walk to a boarding square by mouse in a fresh run. Fresh-chat prompt: “Verify the Garage Holdout follow-up on hosted desktop, including boarding with a raider still active if the opportunity comes up.”
+
 # Garage Holdout — 2026-12-07
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-holdout` in `/tmp/nct-warehouse-setup`, based on merged #416 (`3a53a1f`). The signed-in launcher at `/combat?playtest=garage` selects either of two composed garage plans and opens the normal offer. The saved encounter advances repair at each clear round wrap, stalls while a raider contests the bay, and requires boarding to succeed. The encounter uses the existing scene lifecycle and settlement RPCs.
 
 Implementation `ce82a8b` is pushed in [PR #417](https://github.com/LeviJohnsonNC/nightcitytales/pull/417). Typecheck, code lint, production build, all 4,837 tests, and PostgreSQL replay of all 23 migrations passed. Desktop Chromium passed stalled and ready refresh checkpoints and extraction with one fee on both layouts. A separate withdrawal kept the 500 eb starting balance. Both scenic opening views were inspected. [Playtest evidence and hosted instructions](garage-holdout-playtest.md).
 
-After merge and publication, repeat the two-layout comparison on hosted desktop with normal dice. No new migration is required. Fresh-chat prompt after publication: “Run the Garage Holdout desktop acceptance from `docs/garage-holdout-playtest.md` and compare where you chose to intercept the raider.”
+The hosted normal-dice comparison passed both layouts and withdrawal. The workshop extracted in round 8 at 40 HP. Two vehicle halls extracted in round 5 at 16 HP with serious wounds. [Tester report summary](garage-holdout-playtest.md#hosted-results)
 
 # Tactical movement distance — 2026-12-07
 
