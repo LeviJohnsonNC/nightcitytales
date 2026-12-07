@@ -1,3 +1,11 @@
+# Tactical movement distance — 2026-12-07
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/combat-move-distance` in `/tmp/nct-warehouse-setup`, based on `a7f7fa7`. The hosted warehouse failure run verified the applied receipt migration, round and spent Action after refresh, western-lane extraction and one payment. It also reported 5.5-square previews with two different distances in metres. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
+
+Implementation `60304ac` shows the Move cost in squares across the preview, tactical readout and Move button. The path's rounded physical length can differ for equal tactical costs because diagonal steps cost 1.5 squares. Focused engine and board tests passed 82/82, all three desktop route browser tests passed in diagram mode, and build, lint and typecheck passed.
+
+Fresh-chat prompt after review, merge and publication: “In a fresh Cross aisle stockrooms campaign, get a successful shutter roll, refresh before moving, then verify the opening and route through extraction.”
+
 # Combat skill-check receipt migration — 2026-12-07 15:35 UTC
 
 Applied `20261207010000_combat_skill_check_receipt.sql` to the live Lovable database. `save_encounter_state(jsonb)` now accepts `skill_check` beside the existing combat receipt types; the old guard is absent and authenticated/service-role execution grants remain. No table or access-policy changes. Focused warehouse shutter and skill-check tests passed 10/10. No signed-in live combat write was attempted. The type generator's unrelated `NonNullable<Json>` churn was restored because this migration changes no data shapes.

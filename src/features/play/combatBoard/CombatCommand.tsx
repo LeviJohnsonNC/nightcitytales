@@ -98,7 +98,7 @@ export function CombatCommand({
             Move
             <small>
               {remaining?.movementSquares
-                ? `${remaining.movementSquares} squares · ${remaining.movement} m`
+                ? `${remaining.movementSquares} ${remaining.movementSquares === 1 ? "square" : "squares"}`
                 : "Spent"}
             </small>
           </span>
