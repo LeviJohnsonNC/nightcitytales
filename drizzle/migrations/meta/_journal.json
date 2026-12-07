@@ -113,6 +113,13 @@
       "when": 1796069081393,
       "tag": "0015_roster_activity_and_restart",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796657773309,
+      "tag": "0016_combat_skill_check_receipt",
+      "breakpoints": true
     }
   ]
 }
