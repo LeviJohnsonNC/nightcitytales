@@ -90,3 +90,30 @@ test("the preview for the second turn still offers a screened pickup", async ({ 
   await expect(callout).toContainText("Out of enemy sight");
   await expect(callout).toContainText("take manifest for 1 Action");
 });
+
+test("the western escape preview reports the Move cost in squares", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto("/scene-review?job=manifest&seed=3", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Save review", exact: true }).click();
+  await expect(page.getByText("Review snapshot saved in this browser.")).toBeVisible();
+  await page.evaluate(() => {
+    const key = "nct-scene-review-v1";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    // Cross-aisle rack and guard positions from the closed-shutter escape.
+    saved.positions = [
+      { x: 9, y: 9 },
+      { x: 5, y: 19 },
+    ];
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.getByRole("button", { name: "Load review", exact: true }).click();
+  await expect(page.getByText("Restored saved geometry, positions and damage.")).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Move 6 squares", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Tactical readout/ }).click();
+  await page.getByRole("button", { name: "Loading exit", exact: true }).click();
+  const preview = page.locator(".combat-callout-act");
+  await expect(preview.getByText("5.5 squares", { exact: true })).toBeVisible();
+  const readout = page.getByRole("complementary", { name: "Tactical readout" });
+  await expect(readout.locator(".combat-big-number")).toHaveText(/^[\s]*5\.5\s*squares\s*$/);
+});

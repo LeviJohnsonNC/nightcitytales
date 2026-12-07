@@ -772,10 +772,7 @@ export function CombatBoard({
         )
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
-      const lines = [
-        `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.moved} m`,
-        cover,
-      ];
+      const lines = [`${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"}`, cover];
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
       if (!approach && futureShot && target)

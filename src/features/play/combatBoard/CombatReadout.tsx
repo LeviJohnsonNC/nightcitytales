@@ -147,10 +147,7 @@ export function CombatReadout({
           <h2>{route?.ok ? "Reposition" : "Cannot move here"}</h2>
           <div className="combat-big-number">
             {route?.ok && spotSquares !== undefined ? spotSquares : "—"}
-            <small>
-              squares
-              {route?.ok ? ` · ${route.moved} m` : ""}
-            </small>
+            <small>{route?.ok && spotSquares === 1 ? "square" : "squares"}</small>
           </div>
           <p>
             {route?.ok

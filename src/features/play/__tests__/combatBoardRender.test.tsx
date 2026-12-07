@@ -154,7 +154,7 @@ describe("the board renders", () => {
     }
   });
   it("prices the Move in squares", () => {
-    expect(html).toContain("6 squares · 12 m");
+    expect(html).toContain("<small>6 squares</small>");
   });
   it("keeps no trace of the old reach circle", () => {
     expect(html).not.toContain("combat-reach");
