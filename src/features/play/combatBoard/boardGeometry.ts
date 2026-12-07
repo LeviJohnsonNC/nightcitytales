@@ -23,6 +23,8 @@ export function framingPoints(encounter: LiveEncounter | null) {
   const arena = battlefieldFor(encounter);
   const manifest = arena.environment?.manifest;
   if (manifest) points.push(...manifest.exit);
+  const garage = arena.environment?.garageHoldout;
+  if (garage) points.push(garage.mechanic, ...garage.board, ...garage.retreat);
   const player = playerCombatant(encounter.state);
   if (manifest && player && !encounter.data[player.id]?.manifestTakenRound) {
     const rack = arena.cover?.find((piece) => piece.id === manifest.rackId);

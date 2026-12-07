@@ -1,3 +1,4 @@
+import { readGarageHoldoutLayout } from "./garageHoldout";
 import { readManifestLayout, warehouseGround } from "./warehouseManifest";
 import { playerCombatant, type EncounterState } from "./encounter";
 import { readSceneEnvironment } from "./sceneEnvironment";
@@ -89,6 +90,11 @@ export function readBattlefieldSnapshot(value: unknown): BattlefieldSnapshot {
     arena.environment = readSceneEnvironment(environment, arena);
     if (environment["manifest"] !== undefined)
       arena.environment.manifest = readManifestLayout(environment["manifest"], arena);
+    if (environment["garageHoldout"] !== undefined)
+      arena.environment.garageHoldout = readGarageHoldoutLayout(
+        environment["garageHoldout"],
+        arena,
+      );
   } else if (source["environment"] !== undefined)
     throw new Error("Composition requires battlefield version 2.");
   const occupied = new Set<string>();

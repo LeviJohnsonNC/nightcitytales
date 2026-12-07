@@ -1,4 +1,9 @@
-import { type ManifestOutcome, WAREHOUSE_MANIFEST } from "@/engine";
+import {
+  GARAGE_HOLDOUT,
+  isAuthoredCombatJob,
+  type GarageOutcome,
+  type ManifestOutcome,
+} from "@/engine";
 /**
  * How a job ends: settling a finished mission, the I.P. award, the return to
  * Life, and the Job-specific consequence of a death. Split out of playOps.ts,
@@ -49,10 +54,10 @@ export async function settleMission(
   bundle: PlayBundle,
   runtime: MissionRuntime,
   mission: Mission,
-  manifest?: ManifestOutcome,
+  combatOutcome?: ManifestOutcome | GarageOutcome,
 ): Promise<void> {
-  if (mission.id === WAREHOUSE_MANIFEST.id && !manifest)
-    throw new Error("Resolve the warehouse objective before settling the job.");
+  if (isAuthoredCombatJob(mission.id) && !combatOutcome)
+    throw new Error("Resolve the combat objective before settling the job.");
   const campaignId = bundle.campaign.id;
   const printed = missionPayout(mission);
   // A fee argued upwards at the offer is what this job pays. The printed reward
@@ -66,12 +71,21 @@ export async function settleMission(
   const ending = mission.investigation ? evidenceEnding(runtime) : null;
   const evidence =
     ending && mission.investigation ? { ending, inquiry: mission.investigation } : undefined;
-  const completionSummary = manifest
-    ? {
-        delivered: `Delivered the original freight manifest for ${total}eb.`,
-        withdrew: "Left the warehouse without the manifest. No delivery fee was paid.",
-        defeated: "The guard held the warehouse. No delivery fee was paid.",
-      }[manifest]
+  const garage = mission.id === GARAGE_HOLDOUT.id;
+  const combatSummary =
+    combatOutcome === "escaped"
+      ? `Got Inez and her car out for ${total}eb.`
+      : combatOutcome === "delivered"
+        ? `Delivered the original freight manifest for ${total}eb.`
+        : combatOutcome === "withdrew"
+          ? garage
+            ? "Left without Inez. No fee was paid."
+            : "Left the warehouse without the manifest. No delivery fee was paid."
+          : garage
+            ? "The garage was overrun. No fee was paid."
+            : "The guard held the warehouse. No delivery fee was paid.";
+  const completionSummary = combatOutcome
+    ? combatSummary
     : evidence
       ? {
           delivered: `You delivered the signed file to ${mission.offer?.patronName} for ${total}eb.`,
@@ -91,13 +105,23 @@ export async function settleMission(
     playerName: bundle.character.character.name,
     agreed: total,
     ...(evidence ? { evidence } : {}),
-    ...(manifest ? { manifestOutcome: manifest } : {}),
+    ...(combatOutcome
+      ? { authoredObjectiveMet: combatOutcome === "escaped" || combatOutcome === "delivered" }
+      : {}),
     messy: done < runtime.objectives.length,
     factionId: missionFaction(mission),
     completion: {
       summary: completionSummary,
       beatId: runtime.currentBeatId,
-      data: { missionId: mission.id, payout, ...(manifest ? { manifest } : {}) } as unknown as Json,
+      data: {
+        missionId: mission.id,
+        payout,
+        ...(combatOutcome
+          ? garage
+            ? { garage: combatOutcome }
+            : { manifest: combatOutcome }
+          : {}),
+      } as unknown as Json,
     },
   });
 

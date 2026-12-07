@@ -13,6 +13,13 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
  */
 import {
   advanceTurn,
+  advanceGarageRepair,
+  garageRaiderPath,
+  GARAGE_MECHANIC,
+  GARAGE_RAIDER,
+  GARAGE_REPAIR_ROUNDS,
+  playerCombatant,
+  standingGarageHostiles,
   applyCoverDamage,
   arenaFor,
   coverBlocking,
@@ -331,6 +338,8 @@ export async function runNpcTurns(
   // So does the cover, once somebody starts shooting it.
   let cover = live.cover;
   const arena = battlefieldFor(live);
+  const garage = arena.environment?.garageHoldout;
+  const mechanicId = garage && Object.keys(data).find((id) => data[id]?.key === GARAGE_MECHANIC);
   const lines: string[] = [];
   const frames: CombatFrame[] = [];
   const events: CampaignEventInsert[] = [];
@@ -346,10 +355,28 @@ export async function runNpcTurns(
     if (state.status !== "active") break;
     // Everyone after the first, always. The first only when the caller says the
     // combatant on the clock has not acted yet.
+    const priorRound = state.round;
     if (i > 0 || from === "next") state = advanceTurn(state);
+    if (garage && mechanicId && state.round > priorRound && state.status === "active") {
+      const player = playerCombatant(state);
+      const runner = player && data[player.id];
+      const rounds = runner?.garageRepairRounds ?? 0;
+      if (player && runner && rounds < GARAGE_REPAIR_ROUNDS) {
+        const progress = advanceGarageRepair(garage, rounds, standingGarageHostiles(state, data));
+        data = { ...data, [player.id]: { ...runner, garageRepairRounds: progress.rounds } };
+        const line = progress.contested
+          ? "Repair stalled. A raider is in the bay."
+          : progress.ready
+            ? "Inez gets the engine running. Board the car to leave."
+            : `Inez works on the car. ${progress.rounds} of ${GARAGE_REPAIR_ROUNDS} clear rounds.`;
+        lines.push(line);
+        capture("status", line, { actorId: mechanicId });
+      }
+    }
     const actor = currentCombatant(state);
     if (!actor) break;
     if (actor.isPlayer) break;
+    if (actor.side === "neutral" && actor.id === mechanicId) continue;
     capture("turn", `${actor.name} is acting.`, { actorId: actor.id });
 
     const begun = beginTurn(state);
@@ -428,8 +455,11 @@ export async function runNpcTurns(
     const goal = combatGoalFor(stats?.combatGoal);
     const manifest = arena.environment?.manifest;
     const guardsManifest = manifest && live_actor.side === "hostile" && target.isPlayer;
-    if (guardsManifest && target.hp <= 0) {
-      lines.push(`${actor.name} holds the warehouse.`);
+    if (
+      (guardsManifest || (garage && live_actor.side === "hostile" && target.isPlayer)) &&
+      target.hp <= 0
+    ) {
+      lines.push(`${actor.name} holds the ${garage ? "garage" : "warehouse"}.`);
       continue;
     }
     if (target.isPlayer && goalSatisfiedBy(goal, target)) {
@@ -488,6 +518,23 @@ export async function runNpcTurns(
         const line = `${actor.name} spots the manifest and turns attention to the loading exit.`;
         lines.push(line);
         capture("status", line, { actorId: actor.id });
+      }
+    } else if (garage && stats.key === GARAGE_RAIDER) {
+      const path = garageRaiderPath({
+        arena,
+        cover,
+        from: stats.position,
+        bay: garage.bay,
+        allowance: moveSquares(stats.move, live_actor.woundState),
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+      });
+      const position = path.at(-1);
+      if (position && path.length > 1) {
+        stats = { ...stats, position };
+        data = { ...data, [actor.id]: stats };
+        const line = `${actor.name} pushes toward the repair bay.`;
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path });
       }
     } else if (stats.rangeType) {
       const step = tacticalStep({

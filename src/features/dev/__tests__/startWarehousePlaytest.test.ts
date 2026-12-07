@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WAREHOUSE_MANIFEST, WAREHOUSE_OFFERED } from "@/engine";
+import {
+  GARAGE_HOLDOUT,
+  GARAGE_PLAYTEST_LAYOUT,
+  WAREHOUSE_MANIFEST,
+  WAREHOUSE_OFFERED,
+} from "@/engine";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
 import {
   appendCampaignEvent,
@@ -9,7 +14,7 @@ import {
   setCampaignPhase,
   upsertSituations,
 } from "@/lib/backend";
-import { startWarehousePlaytest } from "../startWarehousePlaytest";
+import { startGaragePlaytest, startWarehousePlaytest } from "../startWarehousePlaytest";
 
 vi.mock("@/lib/backend", () => ({
   appendCampaignEvent: vi.fn(),
@@ -22,7 +27,7 @@ vi.mock("@/lib/backend", () => ({
 vi.mock("@/features/campaign/newCampaign", () => ({ startCampaignForCharacter: vi.fn() }));
 vi.mock("@/features/opening/openingOps", () => ({ OPENING_FLAG: "opening_choice" }));
 
-describe("warehouse playtest setup", () => {
+describe("authored combat playtest setup", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(saveCompleteCharacter).mockResolvedValue("new-character");
@@ -57,6 +62,21 @@ describe("warehouse playtest setup", () => {
     );
     expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
     expect(deleteCharacter).not.toHaveBeenCalled();
+  });
+
+  it("freezes the selected garage layout before posting its real offer", async () => {
+    await expect(startGaragePlaytest(2)).resolves.toBe("new-campaign");
+    expect(setCampaignFlag).toHaveBeenCalledWith("new-campaign", GARAGE_PLAYTEST_LAYOUT, 2);
+    expect(upsertSituations).toHaveBeenCalledWith("new-campaign", [
+      expect.objectContaining({
+        data: expect.objectContaining({ missionId: GARAGE_HOLDOUT.id, payout: 500 }),
+      }),
+    ]);
+  });
+
+  it("refuses unknown garage layouts before creating a character", async () => {
+    await expect(startGaragePlaytest(8)).rejects.toThrow("Choose a garage layout.");
+    expect(saveCompleteCharacter).not.toHaveBeenCalled();
   });
 
   it("removes the newly created character if setup fails before opening the offer", async () => {

@@ -82,7 +82,9 @@ function liveFrom(full: FullEncounter): LiveEncounter {
   const cover = coverDamageFrom(ground, full.encounter.cover);
   const state = {
     ...stateFromRows(full),
-    ...(ground.environment?.manifest ? { requiresExtraction: true } : {}),
+    ...(ground.environment?.manifest || ground.environment?.garageHoldout
+      ? { requiresExtraction: true }
+      : {}),
   };
   const data: Record<string, CombatantData> = Object.fromEntries(
     full.combatants.map((row) => [row.id, combatantDataOf(row)]),

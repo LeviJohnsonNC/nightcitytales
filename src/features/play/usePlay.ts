@@ -4,6 +4,8 @@ import {
   weaponProfile,
   warehouseShutterIntent,
   type ManifestCommand,
+  type GarageCommand,
+  WAREHOUSE_MANIFEST,
 } from "@/engine";
 import {
   commitWarehouseShutter,
@@ -12,7 +14,8 @@ import {
   warehouseShutterResult,
 } from "./warehouseShutter";
 import { commitManifest } from "./manifestCombat";
-import { proceedWarehouseJob } from "./warehouseJob";
+import { proceedAuthoredCombatJob } from "./authoredCombatJob";
+import { commitGarageExit } from "./garageCombat";
 import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
 import { effectiveStatsRecord } from "./playModel";
 import {
@@ -179,12 +182,13 @@ export function usePlay(campaignId: string) {
     onSettled: invalidate,
   });
 
-  const warehouse = useMutation({
-    mutationFn: (command: ManifestCommand | "continue") => {
+  const combatJob = useMutation({
+    mutationFn: (command: ManifestCommand | GarageCommand | "continue") => {
       if (!query.data) throw new Error("Still loading.");
-      return command === "continue"
-        ? proceedWarehouseJob(query.data)
-        : commitManifest(query.data, command);
+      if (command === "continue") return proceedAuthoredCombatJob(query.data);
+      if (command === "escaped" || command === "withdrew")
+        return commitGarageExit(query.data, command);
+      return commitManifest(query.data, command);
     },
     onSettled: invalidate,
   });
@@ -527,9 +531,12 @@ export function usePlay(campaignId: string) {
           requestShutter();
           return true;
         }
-        const command = bundle?.encounter?.state.requiresExtraction && manifestCommand(input);
+        const command =
+          bundle?.mission?.id === WAREHOUSE_MANIFEST.id &&
+          bundle.encounter?.state.requiresExtraction &&
+          manifestCommand(input);
         if (command && !pendingCheck && !pendingAttack && !pendingDeathSave) {
-          await warehouse.mutateAsync(command);
+          await combatJob.mutateAsync(command);
           return true;
         }
         const retry = turn.isError && turn.variables?.input === input ? turn.variables : undefined;
@@ -549,9 +556,10 @@ export function usePlay(campaignId: string) {
         return false;
       }
     },
-    warehouseCommand: (command: ManifestCommand | "continue") => warehouse.mutate(command),
-    warehouseError: warehouse.error,
-    clearWarehouseError: warehouse.reset,
+    combatJobCommand: (command: ManifestCommand | GarageCommand | "continue") =>
+      combatJob.mutate(command),
+    combatJobError: combatJob.error,
+    clearCombatJobError: combatJob.reset,
     requestShutter,
     shutterPreview,
     shutterResult:
@@ -823,7 +831,7 @@ export function usePlay(campaignId: string) {
       choose.isPending ||
       open.isPending ||
       check.isPending ||
-      warehouse.isPending ||
+      combatJob.isPending ||
       shutter.isPending ||
       combat.isPending ||
       boardMove.isPending ||

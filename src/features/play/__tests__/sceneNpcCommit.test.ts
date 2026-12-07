@@ -14,7 +14,13 @@ vi.mock("@/features/campaign/encounterState", async (original) => ({
 }));
 vi.mock("../combatPlayback", () => ({ publishCombatFrames: io.publish }));
 import { runNpcTurns } from "../combatFlow";
-import { arenaFor, composeWarehouseManifest, shotObstacles, snapshotBattlefield } from "@/engine";
+import {
+  arenaFor,
+  composeGarageHoldout,
+  composeWarehouseManifest,
+  shotObstacles,
+  snapshotBattlefield,
+} from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 function fixture(): LiveEncounter {
@@ -147,4 +153,46 @@ it("announces that the guard saw the manifest even when the guard stays in place
   const next = await runNpcTurns("c", null, first.live, "next");
   expect(next.live.data["h"]?.manifestSeen).toBe(true);
   expect(next.lines.join(" ")).not.toContain("spots the manifest");
+});
+
+it("commits garage progress with the completed round and keeps the fight open after the bay clears", async () => {
+  vi.clearAllMocks();
+  const live = fixture();
+  const scene = composeGarageHoldout("repair-tick", "north_heywood", 1);
+  const arena = scene.layout.arena;
+  const bay = arena.environment!.garageHoldout!;
+  live.layout = scene.layout;
+  live.arena = arena.key;
+  live.state.requiresExtraction = true;
+  live.data["h"] = {
+    ...live.data["h"]!,
+    key: "garage_raider",
+    position: bay.bay.find((p) => p.x !== bay.mechanic.x)!,
+    move: 0,
+  };
+  live.data["p"] = { ...live.data["p"]!, position: arena.playerStart, garageRepairRounds: 2 };
+  live.state.combatants["m"] = {
+    ...live.state.combatants["p"]!,
+    id: "m",
+    isPlayer: false,
+    side: "neutral",
+  };
+  live.data["m"] = { ...live.data["h"]!, key: "garage_mechanic", position: bay.mechanic };
+  live.state.order = ["p", "h", "m"];
+  live.state.activeIndex = 0;
+
+  const stalled = await runNpcTurns("c", "service_bay", live, "next");
+  expect(stalled.live.state.round).toBe(2);
+  expect(stalled.live.data["p"]?.garageRepairRounds).toBe(2);
+  expect(stalled.lines).toContain("Repair stalled. A raider is in the bay.");
+  stalled.live.state.combatants["h"]!.defeated = true;
+
+  const ready = await runNpcTurns("c", "service_bay", stalled.live, "next");
+  expect(ready.live.state).toMatchObject({ round: 3, status: "active" });
+  expect(ready.live.data["p"]?.garageRepairRounds).toBe(3);
+  expect(ready.lines).toContain("Inez gets the engine running. Board the car to leave.");
+  expect(io.save.mock.calls.at(-1)?.[0]).toMatchObject({
+    state: { round: 3, status: "active" },
+    data: { p: { garageRepairRounds: 3 } },
+  });
 });

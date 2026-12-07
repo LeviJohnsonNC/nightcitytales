@@ -1376,9 +1376,19 @@ The cross-aisle stockrooms add a loading shutter with a control beside the
 manifest rack. The player can inspect it on the board or type `open the shutter`.
 The preview shows the Action cost, Basic Tech odds and the walk to the exit
 with the shutter closed and open. The roll, Action and shutter state save
-together. Apply `20261207010000_combat_skill_check_receipt.sql` before publishing.
-Next, try the interaction on Lovable before testing these combat decisions
-in a second job with a different objective.
+together. The hosted runs confirmed both outcomes after refresh and one 500 eb
+payment after extraction.
+
+## Garage Holdout
+
+A disposable desktop campaign opens the Garage Holdout offer via
+`/combat?playtest=garage`. Select either of two generated garage plans. The
+mechanic needs three clear rounds to start the car. The bay raider moves to
+contest the marked ground, while a lookout pressures the player's position.
+Repair stalls at a contested round boundary and resumes from the same count.
+The player can then reach the car and board for the agreed fee, or leave
+through the street exit and forfeit it. The existing scene and settlement
+transactions store the outcome. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
 
 ## In progress: combat as an interactive tactical mode
 
@@ -1422,8 +1432,11 @@ those decisions visible and directly playable.
 5. **First improvisation implemented in the warehouse:** freeform intent and the board control
    open the same engine-validated preview for the loading shutter. Other combat Skill Checks
    still follow the existing GM flow.
-6. **Tactical and mobile refinement:** encounter readability, meaningful terrain,
-   pacing and touch verification.
+6. **Garage Holdout implemented:** a second playable combat objective applies the shared
+   board, turn loop and scene saves to defending a location and extracting.
+   Compare both garage layouts on desktop after publishing.
+7. **Tactical refinement:** use both jobs to test encounter readability, meaningful
+   terrain and pacing. Touch verification is deferred.
 
 Milestone 1 retains the existing one-Move policy and MOVE-to-metres allowance;
 it does not introduce XCOM action points, split movement or cover bonuses. The

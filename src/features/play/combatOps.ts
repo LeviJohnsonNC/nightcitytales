@@ -8,6 +8,7 @@ import {
   remainingCombatTurn,
   previewAttack,
   BACKUP_TIERS,
+  GARAGE_REPAIR_ROUNDS,
   type CapabilitySnapshot,
   type Point,
   type BeginTurnResult,
@@ -206,11 +207,22 @@ export async function finishCombatAction(
     return;
   }
   if (deathSaveOwed(live)) return;
-  const manifest = battlefieldFor(live).environment?.manifest;
-  const player = manifest && playerCombatant(live.state);
+  const environment = battlefieldFor(live).environment;
+  const manifest = environment?.manifest;
+  const garage = environment?.garageHoldout;
+  const player = (manifest || garage) && playerCombatant(live.state);
   const position = player && live.data[player.id]?.position;
   // Leave is free, even when the Move to the door used the last budget.
   if (position && manifest?.exit.some((exit) => samePoint(exit, position))) return;
+  if (position && garage && player) {
+    const ready = (live.data[player.id]?.garageRepairRounds ?? 0) >= GARAGE_REPAIR_ROUNDS;
+    if (
+      [...garage.retreat, ...(ready ? garage.board : [])].some((point) =>
+        samePoint(point, position),
+      )
+    )
+      return;
+  }
   // Re-read ammunition and vitals after the action. Previewing against the
   // pre-shot magazine would keep an empty weapon's second shot available.
   const full = await getCampaign(bundle.campaign.id);
@@ -567,11 +579,11 @@ export async function commitDeathSave(
   if (!save) throw new Error("The engine did not roll a Death Save.");
 
   const context = { combatantName: pending.combatant.name, died: result.died, beatId };
-  const warehouse = battlefieldFor(bundle.encounter).environment?.manifest;
+  const extraction = bundle.encounter.state.requiresExtraction;
   const live = await saveLiveEncounter(
     {
       ...bundle.encounter,
-      state: warehouse ? { ...result.state, status: "friendlies_lost" } : result.state,
+      state: extraction ? { ...result.state, status: "friendlies_lost" } : result.state,
       data: result.died
         ? {
             ...bundle.encounter.data,

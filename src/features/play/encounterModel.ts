@@ -64,6 +64,8 @@ export type CombatantData = {
   /** Pickup receipt for the warehouse delivery, saved with its Action. */
   manifestTakenRound?: number;
   manifestSeen?: true;
+  garageRepairRounds?: number;
+  garageEscaped?: true;
   warehouseShutterOpen?: true;
 
   /** The GM's stable key for this hostile ("scav_1"); the player uses "player". */
@@ -223,6 +225,13 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
       ? { manifestTakenRound: raw.manifestTakenRound }
       : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
+    ...(row.is_player &&
+    typeof raw.garageRepairRounds === "number" &&
+    Number.isInteger(raw.garageRepairRounds) &&
+    raw.garageRepairRounds >= 0
+      ? { garageRepairRounds: raw.garageRepairRounds }
+      : {}),
+    ...(row.is_player && raw.garageEscaped === true ? { garageEscaped: true as const } : {}),
     ...(row.is_player && raw.warehouseShutterOpen === true
       ? { warehouseShutterOpen: true as const }
       : {}),

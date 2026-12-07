@@ -1,4 +1,4 @@
-import { WAREHOUSE_MANIFEST } from "@/engine";
+import { isAuthoredCombatJob } from "@/engine";
 /**
  * Loading a Job's bundle: the campaign, the mission and its beat, the fight in
  * progress, what has been found out, the climb and the pressure. Split out of
@@ -170,7 +170,7 @@ export function needsOpeningScene(bundle: PlayBundle): boolean {
   if (bundle.encounter || bundle.campaign.status === "lost") return false;
   if (
     !bundle.mission ||
-    bundle.mission.id === WAREHOUSE_MANIFEST.id ||
+    isAuthoredCombatJob(bundle.mission.id) ||
     !bundle.beat ||
     bundle.beat.evidenceDecision ||
     isOperaAuthoredScene(bundle.mission, bundle.beat) ||

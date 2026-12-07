@@ -1,3 +1,4 @@
+import { GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
 import type { ManifestOutcome } from "./warehouseManifest";
 /** Facts that survive the return to prose. Being out of combat never implies death. */
 import type { EncounterState } from "./encounter";
@@ -18,7 +19,14 @@ export function battlefieldResult(input: {
   cover: CoverDamage;
   data: Record<
     string,
-    { key: string; position: Point; exitReason?: "dead" | "withdrawn"; manifestTakenRound?: number }
+    {
+      key: string;
+      position: Point;
+      exitReason?: "dead" | "withdrawn";
+      manifestTakenRound?: number;
+      garageEscaped?: true;
+      garageRepairRounds?: number;
+    }
   >;
 }) {
   const player = Object.values(input.state.combatants).find((actor) => actor.isPlayer);
@@ -32,8 +40,19 @@ export function battlefieldResult(input: {
       : input.state.status === "friendlies_lost"
         ? "defeated"
         : null;
+  const repairRounds = player ? (input.data[player.id]?.garageRepairRounds ?? 0) : 0;
+  const garage: GarageOutcome | null = !input.arena.environment?.garageHoldout
+    ? null
+    : input.state.status === "friendlies_lost"
+      ? "defeated"
+      : input.state.status === "resolved"
+        ? player && input.data[player.id]?.garageEscaped && repairRounds >= GARAGE_REPAIR_ROUNDS
+          ? "escaped"
+          : "withdrew"
+        : null;
   return {
     version: 1,
+    ...(garage ? { garage: { outcome: garage, repairRounds } } : {}),
     ...(manifest ? { manifest: { outcome: manifest, pickedUp } } : {}),
     battlefield: input.arena.label,
     actors: Object.values(input.state.combatants).map((actor) => ({
@@ -77,7 +96,16 @@ export function battlefieldResultText(result: ReturnType<typeof battlefieldResul
       withdrew: "You left the warehouse without the manifest.",
       defeated: "The depot kept the manifest.",
     }[result.manifest.outcome];
-  return [objective ?? `The fight at ${result.battlefield} is over.`, ...actors, ...objects].join(
-    " ",
-  );
+  const holdout =
+    result.garage &&
+    {
+      escaped: "Inez got the engine running and drove out with you.",
+      withdrew: "You left the garage without Inez.",
+      defeated: "The raid stopped your escape from the garage.",
+    }[result.garage.outcome];
+  return [
+    objective ?? holdout ?? `The fight at ${result.battlefield} is over.`,
+    ...actors,
+    ...objects,
+  ].join(" ");
 }

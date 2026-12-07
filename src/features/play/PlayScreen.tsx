@@ -1,5 +1,5 @@
-import { WAREHOUSE_MANIFEST } from "@/engine";
-import { warehouseResult } from "./warehouseJob";
+import { GARAGE_HOLDOUT, isAuthoredCombatJob } from "@/engine";
+import { authoredCombatResult } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
 import { EvidenceDecision } from "./EvidenceDecision";
@@ -955,7 +955,8 @@ export function PlayScreen({
         onReload={play.reload}
         onAttack={play.callShot}
         shotChance={play.shotChance}
-        onManifest={play.warehouseCommand}
+        onManifest={play.combatJobCommand}
+        onGarage={play.combatJobCommand}
         onShutter={play.requestShutter}
         shutterResult={play.shutterResult}
         shutterDialog={
@@ -970,8 +971,8 @@ export function PlayScreen({
             />
           )
         }
-        manifestError={play.warehouseError?.message}
-        onDismissManifestError={play.clearWarehouseError}
+        manifestError={play.combatJobError?.message}
+        onDismissManifestError={play.clearCombatJobError}
         weaponId={selectedWeapon}
         onWeaponId={(id) => {
           setWeaponId(id);
@@ -1125,47 +1126,71 @@ export function PlayScreen({
   }
 
   if (
-    bundle.mission?.id === WAREHOUSE_MANIFEST.id &&
+    bundle.mission &&
+    isAuthoredCombatJob(bundle.mission.id) &&
     bundle.campaign.phase === "job" &&
     play.finished !== "died"
   ) {
-    const outcome = warehouseResult(bundle.events);
+    const garage = bundle.mission.id === GARAGE_HOLDOUT.id;
+    const outcome = authoredCombatResult(
+      bundle.events,
+      bundle.mission.id,
+      bundle.mission.startBeatId,
+    );
     const result =
       outcome ?? (bundle.runtime?.status === "completed" ? bundle.runtime.currentBeatId : null);
     return (
       <main className="mx-auto grid min-h-[100dvh] max-w-2xl content-center gap-6 px-6 py-12">
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          North Heywood · The Warehouse Manifest
+          North Heywood · {bundle.mission.title}
         </p>
         <h1 className="font-display text-4xl">
-          {result === "delivered"
-            ? "You have the manifest"
-            : result
-              ? "The manifest stayed inside"
-              : "The receiving floor"}
+          {garage
+            ? result === "escaped"
+              ? "You got Inez out"
+              : result
+                ? "The garage job is over"
+                : "Hold the repair bay"
+            : result === "delivered"
+              ? "You have the manifest"
+              : result
+                ? "The manifest stayed inside"
+                : "The receiving floor"}
         </h1>
         <p className="text-muted-foreground">
-          {result === "delivered"
-            ? "You brought the signed original out through the loading door. The fixer is waiting for the handoff."
-            : result
-              ? "The depot kept the original. The fixer owes no delivery fee."
-              : bundle.beat?.playerBrief}
+          {garage
+            ? result === "escaped"
+              ? "Inez drove out with you. The fixer is waiting for your report."
+              : result
+                ? "Inez stayed at the garage. The fixer owes no fee."
+                : bundle.beat?.playerBrief
+            : result === "delivered"
+              ? "You brought the signed original out through the loading door. The fixer is waiting for the handoff."
+              : result
+                ? "The depot kept the original. The fixer owes no delivery fee."
+                : bundle.beat?.playerBrief}
         </p>
-        {play.warehouseError && (
+        {play.combatJobError && (
           <p role="alert" className="text-destructive">
-            {play.warehouseError.message}
+            {play.combatJobError.message}
           </p>
         )}
         <Button
           className="justify-self-start"
-          onClick={() => play.warehouseCommand("continue")}
+          onClick={() => play.combatJobCommand("continue")}
           disabled={play.busy}
         >
-          {result === "delivered"
-            ? "Deliver the manifest"
-            : result
-              ? "Report back to the fixer"
-              : "Enter warehouse"}
+          {garage
+            ? result === "escaped"
+              ? "Report the escape"
+              : result
+                ? "Report back to the fixer"
+                : "Enter garage"
+            : result === "delivered"
+              ? "Deliver the manifest"
+              : result
+                ? "Report back to the fixer"
+                : "Enter warehouse"}
         </Button>
       </main>
     );

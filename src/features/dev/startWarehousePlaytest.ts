@@ -1,20 +1,32 @@
 import {
+  GARAGE_HOLDOUT,
+  GARAGE_LAYOUTS,
+  GARAGE_PLAYTEST_LAYOUT,
   WAREHOUSE_MANIFEST,
   WAREHOUSE_OFFERED,
   derivedStatColumns,
   getArmor,
   weaponProfile,
   type StatBlock,
+  type Mission,
 } from "@/engine";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { OPENING_FLAG } from "@/features/opening/openingOps";
 import { deleteCharacter, saveCompleteCharacter, setCampaignFlag } from "@/lib/backend";
 
-const name = "Warehouse Playtest";
-
 /** Uses the MOVE 6, 40 HP and SP 7 setup from the route reviews. */
-export async function startWarehousePlaytest(): Promise<string> {
+export function startWarehousePlaytest(): Promise<string> {
+  return startCombatPlaytest(WAREHOUSE_MANIFEST, "Warehouse Playtest");
+}
+
+export function startGaragePlaytest(seed: number): Promise<string> {
+  if (!GARAGE_LAYOUTS.some((layout) => layout.seed === seed))
+    return Promise.reject(new Error("Choose a garage layout."));
+  return startCombatPlaytest(GARAGE_HOLDOUT, "Garage Playtest", seed);
+}
+
+async function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
   const stats: StatBlock = {
     int: 5,
     ref: 7,
@@ -49,7 +61,9 @@ export async function startWarehousePlaytest(): Promise<string> {
     },
     skills: [
       { skill_id: "basic_tech", level: 3, specialization: null },
-      ...(pistol.skillId ? [{ skill_id: pistol.skillId, level: 3, specialization: null }] : []),
+      ...(pistol.skillId
+        ? [{ skill_id: pistol.skillId, level: seed === undefined ? 3 : 5, specialization: null }]
+        : []),
     ],
     role_ability: null,
     gear: [
@@ -85,18 +99,18 @@ export async function startWarehousePlaytest(): Promise<string> {
   try {
     const campaignId = await startCampaignForCharacter({ id: characterId, name, handle: null });
     await setCampaignFlag(campaignId, OPENING_FLAG, "take_work");
-    await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
-    await postHookOffer(campaignId, "life", WAREHOUSE_MANIFEST);
+    if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
+    else await setCampaignFlag(campaignId, GARAGE_PLAYTEST_LAYOUT, seed);
+    await postHookOffer(campaignId, "life", mission);
     return campaignId;
   } catch (error) {
     // This ID was just created for the playtest. Deleting it also removes the campaign if creation reached that step.
     try {
       await deleteCharacter(characterId);
     } catch {
-      throw new Error(
-        "Warehouse setup failed. A new Warehouse Playtest character may be on your roster.",
-        { cause: error },
-      );
+      throw new Error(`Setup failed. A new ${name} character may be on your roster.`, {
+        cause: error,
+      });
     }
     throw error;
   }
