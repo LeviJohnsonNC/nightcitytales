@@ -1,3 +1,13 @@
+# Warehouse shutter — 2026-12-06 20:06 CST
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/warehouse-shutter` in `/tmp/nct-warehouse-setup`, based on merged #414 (`d3c2e82`). Hosted desktop review confirmed the guard cue after reload and found missing pickup availability before selecting the longer route.
+
+Implementation `ad16840` adds the pickup cue and a loading shutter to cross-aisle seeds 3 and 7. The battlefield derives live movement and sight from the frozen layout and saved open flag. The board control and typed intent share a Basic Tech preview and versioned save. The roll, Action and flag commit together. Apply `20261207010000_combat_skill_check_receipt.sql` before publishing.
+
+TypeScript, lint, production build and the 23-migration PostgreSQL replay passed. Focused tests cover the guard occupying the closed lane, preview/roll agreement, refusal cases and both outcomes. Three local Chromium campaigns against disposable PostgreSQL verified both entry points, refreshed success and failure on the same round, and extracted for 500 eb. Matching dice across controlled engine runs gave a round 4 extraction with a successful check and round 5 via the western lane after skipping or failing the check. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
+
+Fresh-chat prompt after review, merge, migration and publication: “Use a new Warehouse Playtest with Cross aisle stockrooms. Compare opening the shutter with staying in the western lane after the guard moves to cover the exit.”
+
 # Warehouse tactical readability — 2026-12-06 17:00 CST
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/warehouse-tactical-readability` in `/tmp/nct-warehouse-setup`, based on merged #413 (`8380d59`). The earlier hosted desktop runs verified pickup, turn control, extraction, settlement and Life persistence. Hosted phone playtesting is deferred.

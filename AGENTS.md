@@ -168,8 +168,11 @@ rooms and saved opening/access constraints. `interiorRecipes.ts` authors spaces;
 adds residential frontage and driveways. `sceneClusters.ts` is the placement
 machinery shared with outdoor recipes.
 `interiorPropArt.ts` supplies a reusable provisional furniture kit, not a location
-renderer. Interior walls remain permanent; openings are always open. There are no
-walkable upper floors or interactive doors. See `docs/scene-composition.md` for
+renderer. Interior walls remain permanent. The cross-aisle Warehouse Manifest
+has a shutter over part of its loading-aisle entrance. The frozen manifest
+layout holds the shutter and control positions. `battlefieldFor` reads the
+player's saved open flag to resolve movement and line of sight for both sides.
+`saveLiveEncounter` queues the skill check receipt with the Action and flag. See `docs/scene-composition.md` for
 the opt-in harness and acceptance evidence. `adventureScene.ts` binds coordinate-free
 `SceneFacts` to these recipes for normal Job encounter starts. Authored beat facts
 win over model suggestions; persisted scene facts win over both. Keep the normal
