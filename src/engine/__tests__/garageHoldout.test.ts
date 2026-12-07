@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceGarageRepair,
+  readSceneCombatEnd,
   centreOf,
   composeGarageHoldout,
   GARAGE_LAYOUTS,
@@ -103,4 +104,28 @@ describe.each(GARAGE_LAYOUTS)("$label", ({ seed }) => {
       ),
     ).toBeNull();
   });
+});
+
+it("rebuilds an escaped garage recap from the original receipt without stranding Inez or the player", () => {
+  const present = { hp: 20, woundState: "none", disposition: "present", isPlayer: false };
+  const receipt = {
+    sceneResult: {
+      version: 1,
+      battlefield: "North Heywood garage",
+      garage: { outcome: "escaped", repairRounds: 3 },
+      actors: [
+        { ...present, name: "Inez Calder", entityId: "garage_mechanic" },
+        { ...present, name: "Runner", entityId: "player", isPlayer: true },
+        { ...present, name: "Bay raider", entityId: "garage_raider", disposition: "withdrawn" },
+      ],
+      objects: [{ name: "The sedan cabin", hp: 10, hpMax: 20, destroyed: false }],
+    },
+  };
+  expect(readSceneCombatEnd(receipt)?.summary).toBe(
+    "Inez got the engine running and drove out with you. Bay raider has withdrawn. The sedan cabin is damaged.",
+  );
+  receipt.sceneResult.garage.outcome = "withdrew";
+  const withdrawal = readSceneCombatEnd(receipt)?.summary;
+  expect(withdrawal).toContain("Inez Calder remains here at 20 HP");
+  expect(withdrawal).not.toContain("Runner remains here");
 });

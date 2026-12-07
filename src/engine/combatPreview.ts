@@ -2,6 +2,7 @@
 import { type Arena, type Point, metresBetween, structuresBetween } from "./battlefield";
 import type { CoverDamage } from "./cover";
 import {
+  blockedTiles,
   centreOf,
   pathTo,
   reachableTiles,
@@ -113,12 +114,26 @@ export function previewMovement(input: {
     return { ok: false, code: "move_exceeded", reason: "That would leave you where you are." };
   const field = input.field ?? movementField(input);
   const tiles = pathTo(field, destination);
-  if (!tiles)
+  if (!tiles) {
+    const key = tileKey(destination);
+    if (input.occupied?.some((at) => tileKey(tileOf(input.arena, at)) === key))
+      return { ok: false, code: "move_exceeded", reason: "Someone is standing on that square." };
+    if (blockedTiles(input.arena, input.cover).has(key))
+      return {
+        ok: false,
+        code: "move_exceeded",
+        reason: "That square is blocked by terrain or cover.",
+      };
+    const full = reachableTiles({ ...input, from: origin, allowance: Infinity });
+    const later = full.get(key);
     return {
       ok: false,
       code: "move_exceeded",
-      reason: "That square is beyond this Move, or nothing walks to it.",
+      reason: later
+        ? `That route needs ${later.cost} squares. Pick a closer destination this Move.`
+        : "No open route leads to that square.",
     };
+  }
   // The route is metres between square centres; the Move is priced in squares,
   // which the reach field has already bounded. Rounding is for the readout.
   const path = tiles.map(centreOf);

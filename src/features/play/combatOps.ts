@@ -229,7 +229,7 @@ export async function finishCombatAction(
   if (!full?.vitals) throw new Error("Campaign could not be reloaded after the action.");
   const fresh = { ...bundle, vitals: full.vitals, inventory: full.inventory, encounter: live };
   if (remainingCombatTurn(snapshotFor(fresh)).exhausted) {
-    await handOverTheTurn(fresh, live, beatId, lines);
+    await handOverTheTurn(fresh, live, beatId, lines, "spent");
   }
 }
 
@@ -468,13 +468,14 @@ async function handOverTheTurn(
   from: LiveEncounter,
   beatId: string | null,
   lines: string[],
+  handover: "next" | "spent" = "next",
 ): Promise<void> {
   const campaignId = bundle.campaign.id;
   const key = `${from.id}:${from.state.round}:${from.state.activeIndex}`;
   if (handedOver.has(key)) return;
   handedOver.add(key);
   try {
-    await runTheTurnOver(bundle, from, beatId, lines, campaignId);
+    await runTheTurnOver(bundle, from, beatId, lines, campaignId, handover);
   } catch (error) {
     // A turn that FAILED has not been handed over. Leaving the key behind
     // would make the fight unretryable — the player presses Retry, this
@@ -490,9 +491,10 @@ async function runTheTurnOver(
   beatId: string | null,
   lines: string[],
   campaignId: string,
+  handover: "next" | "spent",
 ): Promise<void> {
   let live = from;
-  const npc = await runNpcTurns(campaignId, beatId, live);
+  const npc = await runNpcTurns(campaignId, beatId, live, handover);
   live = npc.live;
   lines.push(...npc.lines);
   await appendCampaignEvent({

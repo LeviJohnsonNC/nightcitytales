@@ -263,6 +263,13 @@ export function CombatBoard({
    * that lights up is a square the gate will accept — the board cannot offer
    * ground the rules refuse.
    */
+  const occupied = useMemo(() => {
+    if (!live) return [];
+    return Object.values(live.state.combatants).flatMap((actor) => {
+      const data = live.data[actor.id];
+      return actor.isPlayer || actor.defeated || !data ? [] : [data.position];
+    });
+  }, [live]);
   const moveField = useMemo(() => {
     if (!live || !capability) return null;
     const you = Object.values(live.state.combatants).find((c) => c.isPlayer);
@@ -273,11 +280,9 @@ export function CombatBoard({
       cover: live.cover,
       from: standing.position,
       capability,
-      occupied: Object.values(live.state.combatants).flatMap((c) =>
-        c.isPlayer || c.defeated || !live.data[c.id] ? [] : [live.data[c.id]!.position],
-      ),
+      occupied,
     });
-  }, [live, capability]);
+  }, [live, capability, occupied]);
   const approaches = useMemo(() => {
     if (!live || !moveField) return null;
     const arena = battlefieldFor(live);
@@ -432,6 +437,7 @@ export function CombatBoard({
           from: player.data.position,
           to: spot,
           capability,
+          occupied,
           ...(moveField ? { field: moveField } : {}),
         })
       : null;
@@ -1135,6 +1141,7 @@ export function CombatBoard({
                 layout={garage.layout}
                 ready={garage.ready}
                 contested={garage.contested}
+                occupied={occupied}
                 arena={arena}
                 project={project}
                 scale={ui}

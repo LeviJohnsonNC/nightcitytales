@@ -1,6 +1,6 @@
 import { garageOutcome } from "./garageHoldout";
 import { manifestOutcome } from "./warehouseManifest";
-import type { battlefieldResult } from "./battlefieldResult";
+import { battlefieldResultText, type battlefieldResult } from "./battlefieldResult";
 /**
  * The payload contract for the ledger events the engine reads back.
  *
@@ -1136,15 +1136,54 @@ export function readGarageCombatEnd(data: unknown) {
     : null;
 }
 
-/** Only scene-backed endings supersede a Life narration. Never infer that from an old win flag. */
-export function readSceneCombatEnd(data: unknown): { title: string } | null {
+/** Only scene-backed endings supersede a Life narration. */
+export function readSceneCombatEnd(data: unknown): { title: string; summary?: string } | null {
   if (!data || typeof data !== "object") return null;
   const result = (data as { sceneResult?: unknown }).sceneResult;
   if (!result || typeof result !== "object") return null;
-  const raw = result as { version?: unknown; battlefield?: unknown };
-  return raw.version === 1 && typeof raw.battlefield === "string"
-    ? { title: raw.battlefield }
-    : null;
+  const raw = result as {
+    version?: unknown;
+    battlefield?: unknown;
+    garage?: { outcome?: unknown };
+    actors?: unknown;
+    objects?: unknown;
+  };
+  if (raw.version !== 1 || typeof raw.battlefield !== "string") return null;
+  const title = raw.battlefield;
+  const outcome = garageOutcome(raw.garage?.outcome);
+  if (!outcome) return { title };
+
+  // Rebuild Garage Holdout recaps from their saved facts, including older
+  // results that wrote a generic "remains here" sentence after extraction.
+  type Recap = Parameters<typeof battlefieldResultText>[0];
+  const actors = Array.isArray(raw.actors)
+    ? raw.actors.filter(
+        (entry): entry is Recap["actors"][number] =>
+          entry &&
+          typeof entry === "object" &&
+          typeof entry.entityId === "string" &&
+          typeof entry.name === "string" &&
+          typeof entry.isPlayer === "boolean" &&
+          typeof entry.hp === "number" &&
+          typeof entry.woundState === "string" &&
+          ["present", "dead", "withdrawn", "out_of_fight"].includes(entry.disposition),
+      )
+    : [];
+  const objects = Array.isArray(raw.objects)
+    ? raw.objects.filter(
+        (entry): entry is Recap["objects"][number] =>
+          entry &&
+          typeof entry === "object" &&
+          typeof entry.name === "string" &&
+          typeof entry.hp === "number" &&
+          typeof entry.hpMax === "number" &&
+          typeof entry.destroyed === "boolean",
+      )
+    : [];
+  return {
+    title,
+    summary: battlefieldResultText({ battlefield: title, garage: { outcome }, actors, objects }),
+  };
 }
 
 /** The entry request lives in the immutable origin, so opening NPC turns cannot lose it. */

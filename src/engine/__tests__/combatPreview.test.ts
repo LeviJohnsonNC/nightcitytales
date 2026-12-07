@@ -103,7 +103,28 @@ describe("movement previews on the battlemat grid", () => {
   it("refuses a detour that costs more squares than the Move covers", () => {
     const cap = snapshot();
     cap.move = 5;
-    expect(move({ capability: cap }).ok).toBe(false);
+    expect(move({ capability: cap })).toMatchObject({
+      ok: false,
+      reason: "That route needs 6.5 squares. Pick a closer destination this Move.",
+    });
+  });
+  it("distinguishes blocked, occupied, and cut-off squares from long routes", () => {
+    expect(move({ to: { x: 5, y: 5 } })).toMatchObject({
+      ok: false,
+      reason: "That square is blocked by terrain or cover.",
+    });
+    expect(move({ occupied: [FINISH] })).toMatchObject({
+      ok: false,
+      reason: "Someone is standing on that square.",
+    });
+    const sealed = {
+      ...arena,
+      cover: [{ ...arena.cover![0]!, rect: { x: 4, y: 0, width: 2, height: 20 } }],
+    };
+    expect(move({ arena: sealed })).toMatchObject({
+      ok: false,
+      reason: "No open route leads to that square.",
+    });
   });
   it("does not allow destinations inside cover, outside the arena or non-finite", () => {
     for (const to of [

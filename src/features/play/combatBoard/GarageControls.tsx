@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   GARAGE_REPAIR_ROUNDS,
+  samePoint,
   tileOf,
   type Arena,
   type GarageCommand,
@@ -91,6 +92,7 @@ export function GarageMap({
   layout,
   ready,
   contested,
+  occupied,
   arena,
   project,
   scale,
@@ -98,6 +100,7 @@ export function GarageMap({
   layout: GarageHoldoutLayout;
   ready: boolean;
   contested: boolean;
+  occupied: Point[];
   arena: Arena;
   project: (point: Point) => Point;
   scale: number;
@@ -122,7 +125,7 @@ export function GarageMap({
             {squares.map((at) => (
               <polygon
                 key={`${at.x},${at.y}`}
-                className={`is-${kind}`}
+                className={`is-${kind === "exit" && occupied.some((point) => samePoint(point, at)) ? "occupied" : kind}`}
                 points={points(squareCorners(tileOf(arena, at)).map(project))}
               />
             ))}
