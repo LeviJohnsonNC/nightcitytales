@@ -28,3 +28,35 @@ respectively.
 A separate two-hall run reached the street exit in round 1 for 5.5 squares and
 withdrew. Refresh preserved the report screen. Completing the report recorded
 one settlement and kept the balance at 500 eb after refresh.
+
+## Hosted results
+
+The signed-in Mac desktop tester used normal dice. Both layouts passed the
+contested and ready refresh checkpoints, extraction, single 500 eb payout,
+IP tally and return to Life. The workshop extracted in round 8 at 40/40 HP.
+The reception threshold initially covered the raider's approach, then the
+sedan blocked the shot and prompted a move north of the car. Two vehicle halls
+extracted in round 5 at 16/40 HP. The central connector gave a firing lane,
+but the surviving lookout kept up pressure and caused a critical injury.
+These runs exercised different tactics. Health and completion time also
+reflect normal dice variation and initiative.
+
+The withdrawal run closed in round 1 at 40/40 HP with both raiders active
+and the original 500 eb after refresh. Both successful runs boarded after the
+remaining raiders withdrew, so live boarding with a standing raider is open.
+
+The tester reported actor markers swallowing clicks near the boarding
+squares, a movement refusal that combined distance and obstruction, the
+surprise of automatic end-turn after Move plus Action, and a Life recap
+that said Inez stayed at the garage after driving out.
+
+## Follow-up checks
+
+A local signed-in desktop Chromium run used a saved fixture with one withdrawn
+marker on an open boarding square and a standing lookout on a different
+boarding square. The open square was clickable, the occupied square was muted,
+and the player boarded with the lookout still active. Reload preserved the
+escape report and the job paid 500 eb once. A saved pre-fix Life receipt
+displayed the extraction and the raiders' withdrawals together in one recap.
+A separate move-and-shoot fixture showed the automatic turn-end message before
+NPC playback. Repeat the pointer and recap checks on hosted desktop after publication.

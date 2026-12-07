@@ -140,6 +140,14 @@ function Label({ children }: { children: React.ReactNode }) {
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
 
+function lifeEventText(event: CampaignEvent) {
+  return (
+    (event.type === "encounter_ended" ? readSceneCombatEnd(event.data)?.summary : undefined) ??
+    event.summary ??
+    ""
+  );
+}
+
 function LifeEvent({
   event,
   climber,
@@ -152,7 +160,7 @@ function LifeEvent({
   here?: string | null;
   onBrowse?: ((vendorId: string) => void) | undefined;
 }) {
-  const text = event.summary ?? "";
+  const text = lifeEventText(event);
   if (!text) return null;
   // An arrival somewhere that sells, or a look at a counter, offers the counter
   // again while they are still standing there.
@@ -379,7 +387,7 @@ function shownLifeEvents(events: CampaignEvent[], suppressText?: string): Campai
         !(
           suppressed &&
           (e.type === "life_narration" || e.type === "encounter_ended") &&
-          norm(e.summary ?? "") === suppressed
+          norm(lifeEventText(e)) === suppressed
         ),
     )
     .slice(-40);

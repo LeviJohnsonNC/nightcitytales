@@ -1,4 +1,4 @@
-import { GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
+import { GARAGE_MECHANIC, GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
 import type { ManifestOutcome } from "./warehouseManifest";
 /** Facts that survive the return to prose. Being out of combat never implies death. */
 import type { EncounterState } from "./encounter";
@@ -76,16 +76,39 @@ export function battlefieldResult(input: {
   };
 }
 
-export function battlefieldResultText(result: ReturnType<typeof battlefieldResult>): string {
-  const actors = result.actors.map((a) =>
-    a.disposition === "dead"
-      ? `${a.name} is dead.`
-      : a.disposition === "withdrawn"
-        ? `${a.name} has withdrawn.`
-        : a.disposition === "out_of_fight"
-          ? `${a.name} is out of the fight.`
-          : `${a.name} remains here at ${a.hp} HP${a.woundState === "mortal" ? ", mortally wounded" : ""}.`,
-  );
+type BattlefieldResult = ReturnType<typeof battlefieldResult>;
+type ResultActor = Pick<
+  BattlefieldResult["actors"][number],
+  "entityId" | "name" | "isPlayer" | "hp" | "woundState" | "disposition"
+>;
+type ResultObject = Pick<
+  BattlefieldResult["objects"][number],
+  "name" | "hp" | "hpMax" | "destroyed"
+>;
+
+export function battlefieldResultText(result: {
+  battlefield: string;
+  manifest?: { outcome: ManifestOutcome };
+  garage?: { outcome: GarageOutcome };
+  actors: ResultActor[];
+  objects: ResultObject[];
+}): string {
+  const garage = result.garage?.outcome;
+  const actors = result.actors.flatMap((actor) => {
+    const { name, disposition, hp, woundState, isPlayer, entityId } = actor;
+    if (disposition === "dead") return [`${name} is dead.`];
+    if (disposition === "withdrawn") return [`${name} has withdrawn.`];
+    if (disposition === "out_of_fight") return [`${name} is out of the fight.`];
+    // The objective line accounts for the people who left the garage.
+    if (
+      (isPlayer && (garage === "escaped" || garage === "withdrew")) ||
+      (garage === "escaped" && entityId === GARAGE_MECHANIC)
+    )
+      return [];
+    return [
+      `${name} remains here at ${hp} HP${woundState === "mortal" ? ", mortally wounded" : ""}.`,
+    ];
+  });
   const objects = result.objects
     .filter((o) => o.hp < o.hpMax)
     .map((o) => `${o.name} is ${o.destroyed ? "destroyed" : "damaged"}.`);

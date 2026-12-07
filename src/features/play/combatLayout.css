@@ -406,7 +406,8 @@
   stroke: #ffab91;
   stroke-dasharray: 4 2;
 }
-.combat-manifest-map polygon.is-street {
+.combat-manifest-map polygon.is-street,
+.combat-manifest-map polygon.is-occupied {
   fill: #b7c2cb29;
   stroke: #d9e3e9;
   stroke-dasharray: 4 2;

@@ -196,3 +196,17 @@ it("commits garage progress with the completed round and keeps the fight open af
     data: { p: { garageRepairRounds: 3 } },
   });
 });
+
+it("explains an automatic turn end before NPC playback", async () => {
+  vi.clearAllMocks();
+  const live = fixture();
+  live.state.activeIndex = 1;
+  const result = await runNpcTurns("c", null, live, "spent");
+  const line = "Your turn ends. You have no Move or actions left.";
+  expect(result.lines[0]).toBe(line);
+  expect(io.publish.mock.calls[0]?.[1]?.[0]).toMatchObject({
+    kind: "status",
+    actorId: "p",
+    text: line,
+  });
+});

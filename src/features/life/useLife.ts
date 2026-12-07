@@ -311,10 +311,8 @@ export function useLife(campaignId: string) {
     for (let i = bundle.events.length - 1; i >= 0; i -= 1) {
       const event = bundle.events[i];
       if (endsPassage(event?.type)) break;
-      if (
-        event?.type === "life_narration" ||
-        (event?.type === "encounter_ended" && readSceneCombatEnd(event.data))
-      ) {
+      const aftermath = event?.type === "encounter_ended" ? readSceneCombatEnd(event.data) : null;
+      if (event && (event.type === "life_narration" || aftermath)) {
         const data = event.data as { title?: unknown } | null;
         return {
           title:
@@ -323,7 +321,7 @@ export function useLife(campaignId: string) {
               : typeof data?.title === "string"
                 ? data.title
                 : "Night City",
-          text: event.summary ?? "",
+          text: aftermath?.summary ?? event.summary ?? "",
           walkOns: readWalkOnsEventData(event.data),
           event,
         };

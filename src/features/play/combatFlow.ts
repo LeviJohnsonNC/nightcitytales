@@ -321,9 +321,9 @@ export async function runNpcTurns(
    * "next" is the ordinary case: the player has just taken their Turn, so the
    * order moves off them first. "current" is how a fight OPENS — initiative has
    * been rolled, nobody has acted, and whoever is at the top of the order is
-   * owed their Turn rather than skipped.
+   * owed their Turn rather than skipped. "spent" also explains automatic handover.
    */
-  from: "current" | "next" = "next",
+  from: "current" | "next" | "spent" = "next",
 ): Promise<{ live: LiveEncounter; lines: string[] }> {
   if (
     live.origin &&
@@ -351,12 +351,20 @@ export async function runNpcTurns(
   const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) =>
     frames.push({ live: { ...live, state, data, cover }, kind, text, ...details });
 
+  if (from === "spent") {
+    const actor = currentCombatant(state);
+    if (actor?.isPlayer) {
+      const line = "Your turn ends. You have no Move or actions left.";
+      lines.push(line);
+      capture("status", line, { actorId: actor.id });
+    }
+  }
   for (let i = 0; i < MAX_NPC_TURNS; i += 1) {
     if (state.status !== "active") break;
     // Everyone after the first, always. The first only when the caller says the
     // combatant on the clock has not acted yet.
     const priorRound = state.round;
-    if (i > 0 || from === "next") state = advanceTurn(state);
+    if (i > 0 || from !== "current") state = advanceTurn(state);
     if (garage && mechanicId && state.round > priorRound && state.status === "active") {
       const player = playerCombatant(state);
       const runner = player && data[player.id];

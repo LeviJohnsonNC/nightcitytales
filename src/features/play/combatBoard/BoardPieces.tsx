@@ -181,6 +181,7 @@ export function ActorUnit({
       transform={`translate(${p.x},${p.y})`}
       className={`combat-unit ${actor.defeated ? "is-out" : ""} ${locked ? "is-locked" : ""}`}
       data-disposition={disposition}
+      pointerEvents={takeable ? undefined : "none"}
       role={actor.defeated || protectedActor ? "img" : "button"}
       tabIndex={actor.defeated || protectedActor ? undefined : 0}
       aria-label={

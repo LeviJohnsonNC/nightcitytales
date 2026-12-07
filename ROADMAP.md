@@ -1388,7 +1388,9 @@ contest the marked ground, while a lookout pressures the player's position.
 Repair stalls at a contested round boundary and resumes from the same count.
 The player can then reach the car and board for the agreed fee, or leave
 through the street exit and forfeit it. The existing scene and settlement
-transactions store the outcome. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
+transactions store the outcome. Hosted desktop acceptance passed both layouts
+and withdrawal with normal dice. Boarding under pressure remains a hosted
+check. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
 
 ## In progress: combat as an interactive tactical mode
 
