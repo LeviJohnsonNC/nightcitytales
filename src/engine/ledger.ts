@@ -1,3 +1,4 @@
+import { garageOutcome } from "./garageHoldout";
 import { manifestOutcome } from "./warehouseManifest";
 import type { battlefieldResult } from "./battlefieldResult";
 /**
@@ -1117,6 +1118,19 @@ export function readManifestCombatEnd(data: unknown) {
   };
   const outcome =
     sceneResult?.version === 1 ? manifestOutcome(sceneResult.manifest?.outcome) : null;
+  return outcome && typeof origin?.missionId === "string"
+    ? { outcome, missionId: origin.missionId }
+    : null;
+}
+
+/** A garage ending comes from the committed encounter receipt. */
+export function readGarageCombatEnd(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const { sceneResult, origin } = data as {
+    sceneResult?: { version?: unknown; garage?: { outcome?: unknown } };
+    origin?: { missionId?: unknown };
+  };
+  const outcome = sceneResult?.version === 1 ? garageOutcome(sceneResult.garage?.outcome) : null;
   return outcome && typeof origin?.missionId === "string"
     ? { outcome, missionId: origin.missionId }
     : null;

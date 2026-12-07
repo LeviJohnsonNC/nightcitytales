@@ -15,7 +15,7 @@
  *
  * Pure: no React, no backend, no randomness.
  */
-import type { Arena, Point } from "./battlefield";
+import type { Arena, Point, Rect } from "./battlefield";
 import { coverDestroyed, type CoverDamage } from "./cover";
 
 /** One battlemat square (CP:R pg. 168). Also one attackable cover section. */
@@ -53,6 +53,17 @@ export function centreOf(tile: Tile): Point {
     x: tile.col * TILE_METRES + TILE_METRES / 2,
     y: tile.row * TILE_METRES + TILE_METRES / 2,
   };
+}
+
+export function samePoint(a: Point, b: Point) {
+  return a.x === b.x && a.y === b.y;
+}
+
+/** The centre of a square that shares a side with a grid-aligned object. */
+export function besideGridRect(point: Point, rect: Rect) {
+  const dx = Math.max(rect.x - point.x, 0, point.x - rect.x - rect.width);
+  const dy = Math.max(rect.y - point.y, 0, point.y - rect.y - rect.height);
+  return dx + dy === TILE_METRES / 2;
 }
 
 /** The tile a metre position falls in, clamped onto the board. */

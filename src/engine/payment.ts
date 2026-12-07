@@ -141,3 +141,12 @@ export function describePayment(outcome: PaymentOutcome): string {
   if (outcome.withheld === 0) return `${outcome.paid}eb paid in full.`;
   return `${outcome.paid}eb of ${outcome.agreed}eb — ${outcome.text}`;
 }
+
+export function garagePayment(agreed: number, escaped: boolean): PaymentOutcome {
+  return {
+    ...manifestPayment(agreed, escaped),
+    text: escaped
+      ? "The client paid for getting Inez and the car out."
+      : "Inez stayed at the garage.",
+  };
+}

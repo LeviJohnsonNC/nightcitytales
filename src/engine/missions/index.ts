@@ -8,17 +8,20 @@
  */
 import type { Mission } from "../mission";
 import { NIGHT_AT_THE_OPERA } from "./nightAtTheOpera";
+import { GARAGE_HOLDOUT } from "./garageHoldout";
 import { WAREHOUSE_MANIFEST } from "./warehouseManifest";
 import { jobFromId } from "./generator";
 
 export { NIGHT_AT_THE_OPERA };
 export * from "./warehouseManifest";
+export * from "./garageHoldout";
 export * from "./generator";
 export * from "./investigation";
 
 export const MISSIONS: Record<string, Mission> = {
   [NIGHT_AT_THE_OPERA.id]: NIGHT_AT_THE_OPERA,
   [WAREHOUSE_MANIFEST.id]: WAREHOUSE_MANIFEST,
+  [GARAGE_HOLDOUT.id]: GARAGE_HOLDOUT,
 };
 
 /** Look up a mission by id — authored or generated. Throws if it is neither. */
@@ -52,4 +55,8 @@ export function findMission(id: string | null | undefined): Mission | null {
 /** All registered missions. Generated jobs are not listed — there are 2^32 of them. */
 export function listMissions(): Mission[] {
   return Object.values(MISSIONS);
+}
+
+export function isAuthoredCombatJob(id: string) {
+  return id === WAREHOUSE_MANIFEST.id || id === GARAGE_HOLDOUT.id;
 }

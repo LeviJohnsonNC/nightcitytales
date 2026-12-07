@@ -94,7 +94,9 @@ export function intersectionActionCamera(
 ) {
   const fallback = battlefieldCameraPreset(arena);
   if (
-    (arena.environment?.recipe !== "intersection" && !arena.environment?.manifest) ||
+    (arena.environment?.recipe !== "intersection" &&
+      !arena.environment?.manifest &&
+      !arena.environment?.garageHoldout) ||
     !positions.length
   )
     return fallback;

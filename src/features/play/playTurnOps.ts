@@ -1,4 +1,4 @@
-import { WAREHOUSE_MANIFEST } from "@/engine";
+import { isAuthoredCombatJob } from "@/engine";
 /**
  * One Job turn and the checks it settles: `narrate` (ask the GM, then apply
  * what it proposed through the engine), the engine rolling what is small, and
@@ -742,7 +742,7 @@ export async function narrate(
       capability = snapshotFor({ ...bundle, inventory: kit });
     } else if (action.kind === "advance_beat") {
       if (
-        bundle.mission.id === WAREHOUSE_MANIFEST.id ||
+        isAuthoredCombatJob(bundle.mission.id) ||
         bundle.beat.evidenceDecision ||
         operaActionForExit(bundle.runtime, action.to)
       )
@@ -772,7 +772,7 @@ export async function narrate(
         }
       }
     } else if (action.kind === "start_encounter") {
-      if (live || bundle.mission.id === WAREHOUSE_MANIFEST.id) continue;
+      if (live || isAuthoredCombatJob(bundle.mission.id)) continue;
       const standingIn = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
       const jobPlace = bundle.campaign.current_mission_id
         ? findMission(bundle.campaign.current_mission_id)?.offer?.placeKey

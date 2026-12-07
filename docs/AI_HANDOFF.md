@@ -1,10 +1,18 @@
+# Garage Holdout — 2026-12-07
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-holdout` in `/tmp/nct-warehouse-setup`, based on merged #416 (`3a53a1f`). The signed-in launcher at `/combat?playtest=garage` selects either of two composed garage plans and opens the normal offer. The saved encounter advances repair at each clear round wrap, stalls while a raider contests the bay, and requires boarding to succeed. The encounter uses the existing scene lifecycle and settlement RPCs.
+
+Implementation `ce82a8b` is pushed in [PR #417](https://github.com/LeviJohnsonNC/nightcitytales/pull/417). Typecheck, code lint, production build, all 4,837 tests, and PostgreSQL replay of all 23 migrations passed. Desktop Chromium passed stalled and ready refresh checkpoints and extraction with one fee on both layouts. A separate withdrawal kept the 500 eb starting balance. Both scenic opening views were inspected. [Playtest evidence and hosted instructions](garage-holdout-playtest.md).
+
+After merge and publication, repeat the two-layout comparison on hosted desktop with normal dice. No new migration is required. Fresh-chat prompt after publication: “Run the Garage Holdout desktop acceptance from `docs/garage-holdout-playtest.md` and compare where you chose to intercept the raider.”
+
 # Tactical movement distance — 2026-12-07
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/combat-move-distance` in `/tmp/nct-warehouse-setup`, based on `a7f7fa7`. The hosted warehouse failure run verified the applied receipt migration, round and spent Action after refresh, western-lane extraction and one payment. It also reported 5.5-square previews with two different distances in metres. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
 
 Implementation `60304ac` shows the Move cost in squares across the preview, tactical readout and Move button. The path's rounded physical length can differ for equal tactical costs because diagonal steps cost 1.5 squares. Focused engine and board tests passed 82/82, all three desktop route browser tests passed in diagram mode, and build, lint and typecheck passed.
 
-Fresh-chat prompt after review, merge and publication: “In a fresh Cross aisle stockrooms campaign, get a successful shutter roll, refresh before moving, then verify the opening and route through extraction.”
+A hosted desktop run then confirmed the successful shutter opening, spent Action, round and remaining Move after refresh. It extracted through the opening in round 4 with 36/40 HP and received one 500 eb payment.
 
 # Combat skill-check receipt migration — 2026-12-07 15:35 UTC
 
@@ -104,20 +112,4 @@ returned HTTP 403 for the hosted rooftop artwork. Review its crop at both sizes
 in Lovable before merging. Fresh-chat prompt after merge: continue from #398
 and check the hosted hero artwork at phone and desktop sizes.
 
-# Public landing page, one night — 2026-11-25 17:02 UTC
-
-[Draft PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397),
-branch `codex/landing-one-night`, based on the merge of #396 at `36626fbf`.
-Implementation `07adf807` is pushed. The index places `OneNight` immediately
-after Evergreen and retains the Jobs anchor. LandingNav follows reading order.
-The four-moment example combines the former Jobs panel and timeline, with the
-existing motel artwork and a native disclosure for Dino’s sample reply.
-
-Production build, typecheck, changed-file lint, 11 landing unit tests and
-10 desktop/phone landing browser checks passed. The public-route regression
-covers keyboard open and pointer close. Visually inspected the expanded section
-at 1440×900 and collapsed at 390×844. The new section's artwork loads locally.
-The previously requested hosted rooftop check still requires the Lovable preview
-because the review environment returned HTTP 403 for the asset.
-
-Next, review the One night section in Lovable and merge #397 when ready.
+Earlier landing checkpoint: [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).

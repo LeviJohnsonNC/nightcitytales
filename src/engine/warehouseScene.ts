@@ -2,11 +2,18 @@ import type { AuthoredScene } from "./authoredScene";
 import { snapshotBattlefield } from "./battlefieldSnapshot";
 import { rectContains, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
-import { centreOf, reachableTiles, tileKey, tileOf, tilesFor } from "./grid";
+import {
+  besideGridRect,
+  samePoint,
+  centreOf,
+  reachableTiles,
+  tileKey,
+  tileOf,
+  tilesFor,
+} from "./grid";
 import { compositionChoice } from "./sceneComposition";
 import { composeInterior } from "./interiorRecipes";
 import { threatFor } from "./threats";
-import { besideRack, samePoint } from "./warehouseManifest";
 
 // These programs have different door/rack relationships. Each names a section and
 // a starting post inside its own generated floor plan.
@@ -51,7 +58,7 @@ export function composeWarehouseManifest(
   const open = tilesFor(arena)
     .filter((tile) => field.has(tileKey(tile)))
     .map(centreOf);
-  const pickup = open.filter((point) => besideRack(point, rack.rect));
+  const pickup = open.filter((point) => besideGridRect(point, rack.rect));
   const exit = open.filter((point) => rectContains(exitDoor, point));
   if (
     !pickup.length ||

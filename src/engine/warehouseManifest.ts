@@ -3,6 +3,8 @@ import { rectInside } from "./sceneEnvironment";
 import shutterRules from "@/data/rules/warehouse-shutter.json";
 import type { CoverDamage } from "./cover";
 import {
+  besideGridRect,
+  samePoint,
   blockedTiles,
   TILE_METRES,
   pathTo,
@@ -132,16 +134,6 @@ export function manifestCommand(input: string): ManifestCommand | null {
   return null;
 }
 
-export function samePoint(a: Point, b: Point) {
-  return a.x === b.x && a.y === b.y;
-}
-
-export function besideRack(point: Point, rack: Rect) {
-  const dx = Math.max(rack.x - point.x, 0, point.x - rack.x - rack.width);
-  const dy = Math.max(rack.y - point.y, 0, point.y - rack.y - rack.height);
-  return dx + dy === 1;
-}
-
 export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
   const value = raw as Partial<ManifestLayout> | null;
   const rack = arena.cover?.find((c) => c.id === value?.rackId);
@@ -181,7 +173,7 @@ export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
   };
   const manifest: ManifestLayout = {
     rackId: rack.id,
-    pickup: read(value?.pickup, (p) => besideRack(p, rack.rect)),
+    pickup: read(value?.pickup, (p) => besideGridRect(p, rack.rect)),
     exit: read(value?.exit, (p) =>
       openings.some((r) => p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height),
     ),

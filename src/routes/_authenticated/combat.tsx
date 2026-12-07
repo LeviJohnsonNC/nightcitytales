@@ -1,4 +1,4 @@
-import { WarehousePlaytest } from "@/features/dev/WarehousePlaytest";
+import { CombatJobPlaytest } from "@/features/dev/CombatJobPlaytest";
 import { sceneFixtures } from "@/features/dev/sceneFixtures";
 import { stageScene } from "@/features/scenes/sceneOps";
 /**
@@ -38,8 +38,10 @@ export const Route = createFileRoute("/_authenticated/combat")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { playtest?: "warehouse" } =>
-    search["playtest"] === "warehouse" ? { playtest: "warehouse" } : {},
+  validateSearch: (search: Record<string, unknown>): { playtest?: "warehouse" | "garage" } => {
+    const playtest = search["playtest"];
+    return playtest === "warehouse" || playtest === "garage" ? { playtest } : {};
+  },
   component: CombatPage,
 });
 
@@ -91,7 +93,7 @@ function Choice({
 
 function CombatPage() {
   const { playtest } = Route.useSearch();
-  return playtest === "warehouse" ? <WarehousePlaytest /> : <CombatHarness />;
+  return playtest ? <CombatJobPlaytest key={playtest} job={playtest} /> : <CombatHarness />;
 }
 
 function CombatHarness() {
@@ -185,6 +187,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run The Warehouse Manifest playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "garage" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the Garage Holdout playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

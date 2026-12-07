@@ -154,6 +154,7 @@ export function ActorUnit({
   playback,
   scenic,
   scenicUnitTop,
+  protectedActor,
 }: BoardActor & {
   project: Project;
   lockedId: string | null;
@@ -166,12 +167,13 @@ export function ActorUnit({
   playback: PlaybackFrame | null | undefined;
   scenic: boolean;
   scenicUnitTop: number;
+  protectedActor: boolean;
 }) {
   const p = project(data.position);
   const color = actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
   const exitLabel = dispositionLabel(disposition);
-  const takeable = !actor.isPlayer && !actor.defeated;
+  const takeable = !actor.isPlayer && !actor.defeated && !protectedActor;
   const locked = lockedId === actor.id;
   const chosen = pointedId === actor.id;
   return (
@@ -179,16 +181,18 @@ export function ActorUnit({
       transform={`translate(${p.x},${p.y})`}
       className={`combat-unit ${actor.defeated ? "is-out" : ""} ${locked ? "is-locked" : ""}`}
       data-disposition={disposition}
-      role={actor.defeated ? "img" : "button"}
-      tabIndex={actor.defeated ? undefined : 0}
+      role={actor.defeated || protectedActor ? "img" : "button"}
+      tabIndex={actor.defeated || protectedActor ? undefined : 0}
       aria-label={
         actor.defeated
           ? `${actor.name}: ${exitLabel}. Last position in combat.`
           : actor.isPlayer
             ? `${actor.name}, ${actor.hp} of ${actor.hpMax} HP, your character`
-            : `${actor.name}, ${actor.hp} of ${actor.hpMax} HP. ${
-                locked ? "Selected; activate again to shoot" : "Activate to target"
-              }`
+            : protectedActor
+              ? `${actor.name}, mechanic`
+              : `${actor.name}, ${actor.hp} of ${actor.hpMax} HP. ${
+                  locked ? "Selected; activate again to shoot" : "Activate to target"
+                }`
       }
       aria-pressed={takeable ? locked : undefined}
       onClick={(e) => {

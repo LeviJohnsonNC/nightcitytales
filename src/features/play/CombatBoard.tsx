@@ -1,3 +1,5 @@
+import { GarageControls, GarageMap } from "./combatBoard/GarageControls";
+import { garageActions } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
 import type { RollRecord } from "./checkPrompt";
@@ -8,6 +10,8 @@ import {
   WAREHOUSE_SHUTTER_ID,
   samePoint,
   type ManifestCommand,
+  type GarageCommand,
+  GARAGE_MECHANIC,
   type ManifestRouteKind,
 } from "@/engine";
 import { composedUnitMetrics, intersectionActionCamera } from "./courtyard/courtyardPresentation";
@@ -82,6 +86,7 @@ type Props = {
   onAttack?: (targetId: string, weaponId: string) => void;
   shotChance?: (weaponId: string, dv: number) => number | null;
   onManifest?: (command: ManifestCommand) => void;
+  onGarage?: (command: GarageCommand) => void;
   manifestError?: string | undefined;
   onShutter?: () => void;
   shutterResult?: RollRecord | undefined;
@@ -126,6 +131,7 @@ export function CombatBoard({
   onAttack,
   shotChance,
   onManifest,
+  onGarage,
   manifestError,
   onShutter,
   shutterResult,
@@ -383,7 +389,12 @@ export function CombatBoard({
   const canCommit = canAct && !busy && !dice;
   const weapon = raisedWeapon(capability, weaponId);
   const weaponArt = weapon ? itemArt(`weapon.${weapon.itemId}`, weapon.name) : null;
-  const targets = actors.filter(({ actor }) => !actor.isPlayer && !actor.defeated);
+  const targets = actors.filter(
+    ({ actor, data }) =>
+      !actor.isPlayer &&
+      !actor.defeated &&
+      !(arena.environment?.garageHoldout && data.key === GARAGE_MECHANIC),
+  );
   // Only a card demanding a roll takes the board out of play. A write in
   // flight refuses commits (canCommit) but must not stop the player looking.
   const resolving = !!dice;
@@ -510,6 +521,7 @@ export function CombatBoard({
    * lands here, and it refuses while a command is running, so nothing can be
    * committed twice by an event arriving through two paths.
    */
+  const garage = garageActions(live, canCommit);
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
   const guard = manifest && actors.find(({ actor }) => actor.side === "hostile" && !actor.defeated);
   const shutter = manifest?.layout.shutter;
@@ -546,8 +558,16 @@ export function CombatBoard({
       ? `${goalLabel} · ${approach.remainingCost} more ${approach.remainingCost === 1 ? "square" : "squares"}`
       : null;
   const objectiveAtDestination = (() => {
-    if (!manifest || !route?.ok) return null;
+    if (!route?.ok) return null;
     const at = route.position;
+    if (garage) {
+      if (garage.layout.board.some((p) => samePoint(p, at)))
+        return garage.ready ? "On arrival · board the car" : "Boarding square · repair in progress";
+      if (garage.layout.retreat.some((p) => samePoint(p, at)))
+        return "Street exit · withdraw without fee";
+      if (garage.layout.bay.some((p) => samePoint(p, at))) return "Inside the repair bay";
+    }
+    if (!manifest) return null;
     if (!manifest.taken && manifest.layout.pickup.some((p) => samePoint(p, at)))
       return (
         manifestAction({ ...manifest, at }, "pickup") ?? "On arrival · take manifest for 1 Action"
@@ -828,7 +848,7 @@ export function CombatBoard({
     setCamera(null);
   };
   const offscreenActors =
-    arena.environment?.recipe === "intersection" || arena.environment?.manifest
+    arena.environment?.recipe === "intersection" || arena.environment?.manifest || garage
       ? actors.filter(({ actor, data }) => {
           if (actor.defeated) return false;
           const p = toScreen(project(data.position));
@@ -905,6 +925,14 @@ export function CombatBoard({
             setManifestHint("");
             onDismissManifestError?.();
           }}
+        />
+      )}
+      {garage && (
+        <GarageControls
+          objective={garage}
+          onCommand={onGarage}
+          error={manifestError}
+          onDismiss={onDismissManifestError}
         />
       )}
       <div className={`combat-main ${showReadout ? "has-readout" : ""}`}>
@@ -1102,6 +1130,16 @@ export function CombatBoard({
                 )}
               </g>
             )}
+            {garage && (
+              <GarageMap
+                layout={garage.layout}
+                ready={garage.ready}
+                contested={garage.contested}
+                arena={arena}
+                project={project}
+                scale={ui}
+              />
+            )}
             {player && (route?.ok ? futureShot && target : shot && aimed) && (
               <line
                 className={`combat-los ${(route?.ok ? futureShot : shot)?.gap ? "is-blocked" : "is-clear"}`}
@@ -1194,6 +1232,7 @@ export function CombatBoard({
                     playback={playback}
                     scenic={scenic}
                     scenicUnitTop={scenicUnitTop}
+                    protectedActor={!!garage && data.key === GARAGE_MECHANIC}
                   />
                 ),
               })),

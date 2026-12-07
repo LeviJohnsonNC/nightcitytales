@@ -1,4 +1,4 @@
-import { battlefieldFor } from "@/engine";
+import { battlefieldFor, GARAGE_MECHANIC } from "@/engine";
 /**
  * Building the capability snapshot the legality gate judges against.
  *
@@ -153,6 +153,7 @@ export function targetCapabilities(
   for (const combatant of Object.values(live.state.combatants)) {
     if (combatant.isPlayer) continue;
     const data = live.data[combatant.id];
+    if (arena.environment?.garageHoldout && data?.key === GARAGE_MECHANIC) continue;
     // Line of sight is MEASURED against the arena's cover, the same way the
     // range is measured against its positions. A piece already shot to bits
     // stops blocking, which is the whole point of it having HP.
