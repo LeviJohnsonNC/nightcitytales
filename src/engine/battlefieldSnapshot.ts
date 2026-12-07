@@ -1,4 +1,5 @@
-import { readManifestLayout } from "./warehouseManifest";
+import { readManifestLayout, warehouseGround } from "./warehouseManifest";
+import { playerCombatant, type EncounterState } from "./encounter";
 import { readSceneEnvironment } from "./sceneEnvironment";
 /** Frozen geometry for a fight. Unknown versions fail closed; legacy rows use their arena key. */
 import { arenaFor, rectContains, type Arena, type Point } from "./battlefield";
@@ -144,9 +145,14 @@ export function snapshotBattlefield(arena: Arena): BattlefieldSnapshot {
 
 export function battlefieldFor(encounter: {
   arena: string | null;
-  layout?: BattlefieldSnapshot;
+  layout?: BattlefieldSnapshot | undefined;
+  state?: EncounterState;
+  data?: Record<string, { warehouseShutterOpen?: true }>;
 }): Arena {
-  return encounter.layout?.arena ?? arenaFor(encounter.arena);
+  const arena = encounter.layout?.arena ?? arenaFor(encounter.arena);
+  if (!arena.environment?.manifest?.shutter) return arena;
+  const player = encounter.state && playerCombatant(encounter.state);
+  return warehouseGround(arena, !!(player && encounter.data?.[player.id]?.warehouseShutterOpen));
 }
 
 /** Stored actors are validated, never silently snapped onto different ground. */

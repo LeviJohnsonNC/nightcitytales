@@ -11,7 +11,11 @@ const zone = (
   width: number,
   height: number,
 ): SceneZone => ({ id, kind, rect: { x, y, width, height }, axis: "y" });
-export function industrialPlan(kind: "warehouse" | "garage", variant: number): InteriorPlan {
+export function industrialPlan(
+  kind: "warehouse" | "garage",
+  variant: number,
+  warehouseShutter = false,
+): InteriorPlan {
   if (kind === "warehouse") {
     if (variant === 0)
       return {
@@ -60,7 +64,7 @@ export function industrialPlan(kind: "warehouse" | "garage", variant: number): I
       doors: [
         ["work", "hall", 4, 12, 8, 2],
         ["stock", "hall", 18, 12, 8, 2],
-        ["staging", "hall", 4, 18, 8, 2],
+        ["staging", "hall", warehouseShutter ? 2 : 4, 18, warehouseShutter ? 10 : 8, 2],
         ["reception", "hall", 18, 18],
         ["service", "hall", 26, 18],
         ["staging", "outside", 4, 30, 8, 2],

@@ -1,8 +1,11 @@
 import { ManifestControls } from "./combatBoard/ManifestControls";
+import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
+import type { RollRecord } from "./checkPrompt";
 import { manifestActions } from "./manifestCombat";
 import {
   manifestRoutes,
   manifestAction,
+  WAREHOUSE_SHUTTER_ID,
   samePoint,
   type ManifestCommand,
   type ManifestRouteKind,
@@ -80,6 +83,9 @@ type Props = {
   shotChance?: (weaponId: string, dv: number) => number | null;
   onManifest?: (command: ManifestCommand) => void;
   manifestError?: string | undefined;
+  onShutter?: () => void;
+  shutterResult?: RollRecord | undefined;
+  shutterDialog?: ReactNode;
   onDismissManifestError?: () => void;
   weaponId: string | null;
   onWeaponId: (id: string) => void;
@@ -121,6 +127,9 @@ export function CombatBoard({
   shotChance,
   onManifest,
   manifestError,
+  onShutter,
+  shutterResult,
+  shutterDialog,
   onDismissManifestError,
   weaponId,
   onWeaponId,
@@ -236,9 +245,11 @@ export function CombatBoard({
     observer.observe(el);
     return () => observer.disconnect();
   }, [boardMounted]);
+  const shutterDialogOpen = !!shutterDialog;
   useEffect(() => {
-    if (dice) setPanel((current) => (current === "improvise" ? null : current));
-  }, [dice]);
+    if (dice || shutterDialogOpen)
+      setPanel((current) => (current === "improvise" ? null : current));
+  }, [dice, shutterDialogOpen]);
   /**
    * Every square this Move Action reaches, walked once by the engine.
    *
@@ -336,7 +347,10 @@ export function CombatBoard({
   const scenicUnitTop =
     theme === "composed" ? composedUnitMetrics(arena).top : theme === "street" ? 58 : 88;
   const scenic = hasScenicArt && artEnabled && artReady;
-  const { project, unproject } = battlefieldProjection(arena.extent.width, arena.extent.height);
+  const { project, unproject, pixelsPerMetre } = battlefieldProjection(
+    arena.extent.width,
+    arena.extent.height,
+  );
   const cover = coverStatuses(arena, live.cover);
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
@@ -498,6 +512,17 @@ export function CombatBoard({
    */
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
   const guard = manifest && actors.find(({ actor }) => actor.side === "hostile" && !actor.defeated);
+  const shutter = manifest?.layout.shutter;
+  const shutterOpen = player?.data.warehouseShutterOpen === true;
+  const pickupAtStop = (kind: "pickup" | "screened") => {
+    const option = approaches?.[kind];
+    return !!(
+      manifest &&
+      option?.next &&
+      !option.arrivesThisMove &&
+      manifestAction({ ...manifest, at: centreOf(option.next) }, "pickup") === null
+    );
+  };
   const selection = interaction.type === "move-preview" ? interaction.approach : undefined;
   const selectedRoute = selection && approaches?.[selection];
   const approach =
@@ -853,6 +878,18 @@ export function CombatBoard({
       {manifest && (
         <ManifestControls
           taken={manifest.taken}
+          pickupAtStop={pickupAtStop}
+          shutter={
+            shutter &&
+            onShutter && (
+              <ShutterButton
+                open={shutterOpen}
+                busy={busy}
+                result={shutterResult}
+                onInspect={onShutter}
+              />
+            )
+          }
           guard={
             guard
               ? { name: guard.actor.name, spotted: guard.data.manifestSeen === true }
@@ -1093,7 +1130,7 @@ export function CombatBoard({
               </g>
             )}
             {arena.environment?.structures
-              .filter((s) => !scenic || blocker?.id === s.id)
+              .filter((s) => s.id !== WAREHOUSE_SHUTTER_ID && (!scenic || blocker?.id === s.id))
               .map((s) => {
                 const r = s.rect;
                 return (
@@ -1168,6 +1205,16 @@ export function CombatBoard({
               .map((item) => (
                 <g key={item.key}>{item.render()}</g>
               ))}
+            {shutter && (
+              <ShutterMap
+                shutter={shutter}
+                open={shutterOpen}
+                project={project}
+                pixelsPerMetre={pixelsPerMetre}
+                ui={ui}
+                onInspect={busy ? undefined : onShutter}
+              />
+            )}
             {approach && spot && (
               <g className="combat-approach-overlay" pointerEvents="none" aria-hidden="true">
                 {laterGoal && (
@@ -1367,10 +1414,11 @@ export function CombatBoard({
         canResume={canResume}
         onEndTurn={onEndTurn}
       />
+      {shutterDialog}
       <CombatDialogs
         dossierNpc={dossierNpc}
         setDossier={setDossier}
-        panel={panel}
+        panel={shutterDialog ? null : panel}
         setPanel={setPanel}
         improvisation={improvisation}
         journal={journal}

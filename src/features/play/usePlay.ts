@@ -1,4 +1,16 @@
-import { attackPercent, manifestCommand, weaponProfile, type ManifestCommand } from "@/engine";
+import {
+  attackPercent,
+  manifestCommand,
+  weaponProfile,
+  warehouseShutterIntent,
+  type ManifestCommand,
+} from "@/engine";
+import {
+  commitWarehouseShutter,
+  warehouseShutterPresent,
+  warehouseShutterPreview,
+  warehouseShutterResult,
+} from "./warehouseShutter";
 import { commitManifest } from "./manifestCombat";
 import { proceedWarehouseJob } from "./warehouseJob";
 import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
@@ -174,6 +186,18 @@ export function usePlay(campaignId: string) {
         ? proceedWarehouseJob(query.data)
         : commitManifest(query.data, command);
     },
+    onSettled: invalidate,
+  });
+
+  const [shutterRequest, setShutterRequest] = useState<{ id: string; version: number } | null>(
+    null,
+  );
+  const shutter = useMutation({
+    mutationFn: (version: number) => {
+      if (!query.data) throw new Error("Still loading.");
+      return commitWarehouseShutter(query.data, version);
+    },
+    onSuccess: () => setShutterRequest(null),
     onSettled: invalidate,
   });
 
@@ -483,6 +507,15 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
+  const requestShutter = () => {
+    if (!bundle?.encounter) return;
+    shutter.reset();
+    setShutterRequest({ id: bundle.encounter.id, version: bundle.encounter.version });
+  };
+  const activeShutterRequest =
+    shutterRequest && bundle?.encounter?.id === shutterRequest.id ? shutterRequest : null;
+  const shutterPreview = bundle && activeShutterRequest ? warehouseShutterPreview(bundle) : null;
+
   return {
     bundle,
     isPending: query.isPending,
@@ -490,6 +523,10 @@ export function usePlay(campaignId: string) {
     /** Resolves true when the turn landed, false when it failed. */
     submit: async (input: string) => {
       try {
+        if (warehouseShutterIntent(input) && warehouseShutterPresent(bundle)) {
+          requestShutter();
+          return true;
+        }
         const command = bundle?.encounter?.state.requiresExtraction && manifestCommand(input);
         if (command && !pendingCheck && !pendingAttack && !pendingDeathSave) {
           await warehouse.mutateAsync(command);
@@ -515,6 +552,19 @@ export function usePlay(campaignId: string) {
     warehouseCommand: (command: ManifestCommand | "continue") => warehouse.mutate(command),
     warehouseError: warehouse.error,
     clearWarehouseError: warehouse.reset,
+    requestShutter,
+    shutterPreview,
+    shutterResult:
+      bundle && warehouseShutterPresent(bundle) ? warehouseShutterResult(bundle) : undefined,
+    shutterError: shutter.error,
+    shutterStale:
+      !!activeShutterRequest && activeShutterRequest.version !== bundle?.encounter?.version,
+    closeShutter: () => {
+      if (!shutter.isPending) setShutterRequest(null);
+    },
+    confirmShutter: () => {
+      if (activeShutterRequest && !shutter.isPending) shutter.mutate(activeShutterRequest.version);
+    },
     shotChance: (weaponId: string, dv: number) => {
       if (!bundle?.encounter) return null;
       const actor = Object.values(bundle.encounter.state.combatants).find((c) => c.isPlayer);
@@ -774,6 +824,7 @@ export function usePlay(campaignId: string) {
       open.isPending ||
       check.isPending ||
       warehouse.isPending ||
+      shutter.isPending ||
       combat.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||

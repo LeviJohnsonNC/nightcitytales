@@ -168,3 +168,7 @@ these tables must tolerate their absence until the line moves up to Applied.
 
 - `20261205010000_warehouse_manifest_pickup.sql` — pending deployment. Records
   pickup in the campaign ledger within the versioned encounter save.
+
+- `20261207010000_combat_skill_check_receipt.sql` — pending deployment. Apply
+  before publishing the warehouse shutter. Allows the versioned fight save to
+  commit the skill check receipt with the Action and shutter state.

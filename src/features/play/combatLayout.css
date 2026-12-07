@@ -344,3 +344,59 @@
     white-space: normal;
   }
 }
+
+.combat-shutter-map text {
+  fill: #fff1d2;
+  paint-order: stroke;
+  stroke: #102029;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  font-weight: 700;
+  pointer-events: none;
+}
+.combat-shutter-slab {
+  fill: #374550;
+  stroke: #24292e;
+  stroke-width: 1px;
+}
+.combat-shutter-rib {
+  stroke: #657680;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.combat-shutter-frame {
+  fill: none;
+  stroke: #e0ae77;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.combat-shutter-frame.is-open {
+  stroke: #85e8d8;
+}
+.combat-shutter-panel rect {
+  fill: #17252d;
+  stroke: #ffd596;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.combat-shutter-panel[role="button"] {
+  cursor: pointer;
+}
+.combat-shutter-panel[role="button"]:is(:hover, :focus-visible) rect {
+  stroke: var(--tac-cyan);
+  stroke-width: 2px;
+}
+.combat-shutter-check {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.combat-shutter-check button {
+  justify-self: start;
+  padding: 7px 12px;
+  border: 1px solid var(--tac-cyan);
+  background: #1c3039;
+}
+.combat-shutter-check button:disabled {
+  opacity: 0.5;
+}

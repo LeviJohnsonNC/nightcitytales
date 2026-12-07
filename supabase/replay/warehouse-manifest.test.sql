@@ -38,6 +38,7 @@ DECLARE
   job_start uuid;
   pickup jsonb;
   terminal jsonb;
+  shutter jsonb;
   receipt jsonb;
   settlement jsonb;
 BEGIN
@@ -65,8 +66,26 @@ BEGIN
     OR (SELECT data #> '{turn,actionUsed}' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM 'true'::jsonb
   THEN RAISE EXCEPTION 'pickup and its Action did not commit exactly once'; END IF;
 
-  terminal := pickup || jsonb_build_object('version',1,'status','resolved',
-    'combatants',jsonb_set(pickup->'combatants','{0,data,position}','{"x":5,"y":1}'),
+  shutter := pickup || jsonb_build_object('version',1,'round',2,
+    'combatants',jsonb_set(pickup->'combatants','{0,data}',
+      '{"position":{"x":3,"y":1},"manifestTakenRound":1,"warehouseShutterOpen":true,"turn":{"round":2,"actionUsed":true}}'),
+    'events','[{"type":"skill_check","summary":"Basic Tech 14 beats DV 13",
+      "data":{"intent":"Open the loading shutter"},"roll":{"total":14,"dv":13,"success":true}}]'::jsonb);
+  PERFORM public.save_encounter_state(shutter);
+  PERFORM public.save_encounter_state(shutter);
+  BEGIN
+    PERFORM public.save_encounter_state(shutter || '{"events":[]}'::jsonb);
+    RAISE EXCEPTION 'a different command against the same version was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'encounter changed' THEN RAISE; END IF;
+  END;
+  IF (SELECT count(*) FROM public.campaign_events WHERE type='skill_check' AND roll->>'total'='14') <> 1
+    OR (SELECT data #> '{turn,actionUsed}' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM 'true'::jsonb
+    OR (SELECT data->'warehouseShutterOpen' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM 'true'::jsonb
+  THEN RAISE EXCEPTION 'shutter state, roll or Action did not commit exactly once'; END IF;
+
+  terminal := (shutter - 'events') || jsonb_build_object('version',2,'status','resolved',
+    'combatants',jsonb_set(shutter->'combatants','{0,data,position}','{"x":5,"y":1}'),
     'completion',jsonb_build_object('summary','You brought out the manifest.','data',jsonb_build_object(
       'encounterId',enc,'status','resolved','sceneResult','{"version":1,"battlefield":"Warehouse","manifest":{"outcome":"delivered","pickedUp":1}}'::jsonb)));
   PERFORM public.save_encounter_state(terminal);

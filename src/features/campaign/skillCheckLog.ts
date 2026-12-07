@@ -20,6 +20,7 @@ export type SkillCheckContext = {
   beatId?: string | null;
   /** The player's stated intent, e.g. "shoot the guard". */
   intent?: string;
+  encounterId?: string;
   /**
    * The check_prompt row this roll answers. Recorded so more than one prompt can
    * be outstanding at once and each still be matched to the die that settled it.
@@ -49,6 +50,7 @@ export function skillCheckEvent(
   if (context.skillId) data["skill_id"] = context.skillId;
   if (context.skillName) data["skill_name"] = context.skillName;
   if (context.intent) data["intent"] = context.intent;
+  if (context.encounterId) data["encounter_id"] = context.encounterId;
   if (context.promptEventId) data["prompt_event_id"] = context.promptEventId;
   if (context.luckSpent) data["luck_spent"] = context.luckSpent;
   if (context.auto) data["auto"] = true;
@@ -61,6 +63,14 @@ export function skillCheckEvent(
     data: data as unknown as Json,
     ...(context.beatId ? { beat_id: context.beatId } : {}),
   };
+}
+
+/** Context shared by a combat check receipt and the control that reads it back. */
+export function readSkillCheckIntent(event: CampaignEvent, encounterId: string, intent: string) {
+  const data = event.data as { intent?: unknown; encounter_id?: unknown } | null;
+  return (
+    event.type === "skill_check" && data?.intent === intent && data.encounter_id === encounterId
+  );
 }
 
 /** Resolve-and-record helper: append the check to the ledger, returning the row. */

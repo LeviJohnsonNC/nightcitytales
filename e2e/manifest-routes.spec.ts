@@ -7,6 +7,7 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
   const closest = page.getByRole("button", { name: /Closest pickup.*6 sq · this Move/ });
   const preview = page.locator(".combat-callout-act");
   await expect(contrast).toContainText("First stop exposed", { timeout: 90_000 });
+  await expect(contrast).toContainText("Pickup available");
   await expect(closest).toContainText("On arrival · exposed");
   await expect(page.getByText("Depot guard is guarding the rack")).toBeVisible();
   if (page.viewportSize()!.width >= 600) {
@@ -56,6 +57,7 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
       .getByRole("button", { name: /Manifest rack.*11 sq · later Move/ }),
   ).toBeVisible();
   await expect(contrast).toHaveCount(0);
+  await expect(page.locator(".combat-shutter-slab")).toBeVisible();
   await expect(page).toHaveURL(/seed=3/);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("combobox", { name: "Place", exact: true })).toHaveValue("manifest");

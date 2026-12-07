@@ -25,6 +25,7 @@ import {
   getSkill,
   skillLevelFor,
   type StatKey,
+  type RNG,
   resolvePosition,
   skillCheckForCharacter,
   woundActionPenalty,
@@ -146,7 +147,7 @@ function rollingActor(input: RollCheckInput) {
   });
 }
 
-export function rollPendingCheck(input: RollCheckInput): CheckRoll {
+export function rollPendingCheck(input: RollCheckInput, rng?: RNG): CheckRoll {
   const { character, pending } = input;
   const actor = rollingActor(input);
   const { luckSpent, personal, role, kit } = checkSetup(input);
@@ -160,15 +161,18 @@ export function rollPendingCheck(input: RollCheckInput): CheckRoll {
     return {
       kind: "opposed",
       luckSpent,
-      result: facedown({
-        actorName: character.character.name,
-        actorCool: pending.statValue,
-        actorReputation: pending.skillLevel,
-        ...(personal.length > 0 ? { actorModifiers: personal } : {}),
-        opponentName: pending.opposition.npcName,
-        opponentCool: pending.opposition.statValue,
-        opponentReputation: pending.opposition.skillLevel,
-      }),
+      result: facedown(
+        {
+          actorName: character.character.name,
+          actorCool: pending.statValue,
+          actorReputation: pending.skillLevel,
+          ...(personal.length > 0 ? { actorModifiers: personal } : {}),
+          opponentName: pending.opposition.npcName,
+          opponentCool: pending.opposition.statValue,
+          opponentReputation: pending.opposition.skillLevel,
+        },
+        rng,
+      ),
     };
   }
 
@@ -177,7 +181,7 @@ export function rollPendingCheck(input: RollCheckInput): CheckRoll {
     return {
       kind: "opposed",
       luckSpent,
-      result: opposedCheckForCharacter(actor, pending.skillId, opposition, undefined, {
+      result: opposedCheckForCharacter(actor, pending.skillId, opposition, rng, {
         actorName: character.character.name,
         ...modifiers,
       }),
@@ -187,6 +191,6 @@ export function rollPendingCheck(input: RollCheckInput): CheckRoll {
   return {
     kind: "dv",
     luckSpent,
-    result: skillCheckForCharacter(actor, pending.skillId, pending.dv, undefined, modifiers),
+    result: skillCheckForCharacter(actor, pending.skillId, pending.dv, rng, modifiers),
   };
 }

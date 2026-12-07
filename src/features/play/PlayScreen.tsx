@@ -46,6 +46,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { CheckCard } from "./CheckCard";
 import { CombatBoard } from "./CombatBoard";
+import { ShutterDialog } from "./combatBoard/ShutterControls";
 import { CombatCard } from "./CombatCard";
 import { ObituaryCard } from "./ObituaryCard";
 import { ClosingFrameCard } from "./ClosingFrameCard";
@@ -955,6 +956,20 @@ export function PlayScreen({
         onAttack={play.callShot}
         shotChance={play.shotChance}
         onManifest={play.warehouseCommand}
+        onShutter={play.requestShutter}
+        shutterResult={play.shutterResult}
+        shutterDialog={
+          play.shutterPreview && (
+            <ShutterDialog
+              preview={play.shutterPreview}
+              busy={locked}
+              stale={play.shutterStale}
+              error={play.shutterError}
+              onClose={play.closeShutter}
+              onConfirm={play.confirmShutter}
+            />
+          )
+        }
         manifestError={play.warehouseError?.message}
         onDismissManifestError={play.clearWarehouseError}
         weaponId={selectedWeapon}

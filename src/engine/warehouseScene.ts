@@ -4,7 +4,7 @@ import { rectContains, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { centreOf, reachableTiles, tileKey, tileOf, tilesFor } from "./grid";
 import { compositionChoice } from "./sceneComposition";
-import { composeScene } from "./sceneComposer";
+import { composeInterior } from "./interiorRecipes";
 import { threatFor } from "./threats";
 import { besideRack, samePoint } from "./warehouseManifest";
 
@@ -32,7 +32,8 @@ export function composeWarehouseManifest(
     variant ?? compositionChoice(hash >>> 0, "warehouse-manifest", warehouseLayouts.length);
   const choice = warehouseLayouts[index];
   if (!choice) throw new Error("Unknown warehouse plan.");
-  const scene = composeScene("warehouse", choice.seed);
+  const hasShutter = choice.seed === 3 || choice.seed === 7;
+  const scene = composeInterior("warehouse", choice.seed, hasShutter);
   const { arena } = scene.layout;
   const env = arena.environment!;
   const rack = arena.cover!.find((piece) => piece.id === choice.rackId)!;
@@ -59,7 +60,15 @@ export function composeWarehouseManifest(
     shotObstacles(arena, arena.playerStart, choice.guard, {}).length === 0
   )
     throw new Error("The warehouse needs a reachable manifest and a screened entry.");
-  env.manifest = { rackId: rack.id, pickup, exit };
+  env.manifest = {
+    rackId: rack.id,
+    pickup,
+    exit,
+    // The western lane stays open. Raising the shutter reopens the other three squares.
+    ...(hasShutter
+      ? { shutter: { rect: { x: 6, y: 18, width: 6, height: 2 }, panel: { x: 9, y: 11 } } }
+      : {}),
+  };
   rack.label = "Manifest rack";
   const guard = {
     id: "depot_guard",

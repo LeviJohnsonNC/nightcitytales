@@ -243,7 +243,7 @@ function readOfferFor(skillId: string): SocialReadOffer | null {
 
 /** Describe a proposed check against a saved character. Null if unreadable. */
 export function describePendingCheck(
-  event: CampaignEvent,
+  event: Pick<CampaignEvent, "id" | "beat_id" | "data">,
   character: FullCharacter,
   woundState: WoundStateCode = "none",
   context?: LiveCheckContext,
@@ -321,7 +321,7 @@ export function describePendingCheck(
  * Skill, so there is no social read to offer and no Role bonus to add.
  */
 function describeFacedown(
-  event: CampaignEvent,
+  event: Pick<CampaignEvent, "id" | "beat_id">,
   data: PromptData,
   opposition: PendingOpposition,
   character: FullCharacter,
