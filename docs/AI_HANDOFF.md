@@ -2,7 +2,9 @@
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. The normal offer puts the player at the building. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
 
-Layout and action tests passed for both locations. Browser validation uses an isolated local database and seeds the scene before the tactical handoff. Next: verify pickup and exit after reload, payment and withdrawal, and the Stealth branch. Changes are local pending review.
+Implementation `f6f5a56` is pushed in [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422). Typecheck, lint, build, 55 focused tests, and four warehouse Chromium regressions passed. Local signed-in Chromium used pistol and SMG loadouts to verify warehouse and office recovery, custody after reload, extraction and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. The browser fixtures seed the offer and the beat before the tactical handoff. Further browser and CI evidence lives in the PR.
+
+After review and publication, fresh-chat prompt: “Follow a generated fixer retrieval through the live narrator and combat. Check that the offered item, place and fee carry through to Life.”
 
 # Tactical board clarity — 2026-12-08
 
