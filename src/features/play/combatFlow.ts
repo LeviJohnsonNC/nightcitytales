@@ -512,6 +512,9 @@ export async function runNpcTurns(
         : null;
     if (guardsManifest && stats.rangeType) {
       const carrying = !!targetStats.manifestTakenRound;
+      const item = manifest.item ?? "the manifest";
+      const exit = manifest.item ? "the escape route" : "the loading exit";
+      const post = manifest.item ? item : "the manifest rack";
       const exposed =
         shotObstacles(arena, stats.position, targetStats.position, cover).length === 0;
       const seen = stats.manifestSeen || (carrying && exposed);
@@ -531,8 +534,8 @@ export async function runNpcTurns(
         data = { ...data, [actor.id]: stats };
         const line =
           seen && !alreadySpotted
-            ? `${actor.name} spots the manifest and moves to cover the loading exit.`
-            : `${actor.name} moves to cover the ${seen ? "loading exit" : "manifest rack"}.`;
+            ? `${actor.name} spots ${item} and moves to cover ${exit}.`
+            : `${actor.name} moves to cover ${seen ? exit : post}.`;
         lines.push(line);
         capture("move", line, { actorId: actor.id, path });
       }
@@ -543,7 +546,7 @@ export async function runNpcTurns(
       ) {
         stats = { ...stats, manifestSeen: true };
         data = { ...data, [actor.id]: stats };
-        const line = `${actor.name} spots the manifest and turns attention to the loading exit.`;
+        const line = `${actor.name} spots ${item} and turns attention to ${exit}.`;
         lines.push(line);
         capture("status", line, { actorId: actor.id });
       }

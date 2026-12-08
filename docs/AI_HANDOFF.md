@@ -1,3 +1,11 @@
+# Generated fixer retrieval — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. The normal offer puts the player at the building. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
+
+Implementation `f6f5a56` is pushed in [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422). Typecheck, lint, build, 55 focused tests, and four warehouse Chromium regressions passed. Local signed-in Chromium used pistol and SMG loadouts to verify warehouse and office recovery, custody after reload, extraction and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. The browser fixtures seed the offer and the beat before the tactical handoff. Further browser and CI evidence lives in the PR.
+
+After review and publication, fresh-chat prompt: “Follow a generated fixer retrieval through the live narrator and combat. Check that the offered item, place and fee carry through to Life.”
+
 # Tactical board clarity — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-board-clarity` in `/tmp/nct-warehouse-setup`, based on merged #420 (`072b60a`). Four hosted Garage Holdout runs extracted across both layouts with normal dice. Both active-lookout runs boarded before the lookout's next turn. The shift cue survived refresh. [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)

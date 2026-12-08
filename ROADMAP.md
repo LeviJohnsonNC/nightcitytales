@@ -1402,6 +1402,19 @@ enemy roles and layout influenced movement and target priority. The board
 now labels the inspected route, stop and covered squares. One hosted check
 remains for the lookout's first turn after engine start. [Enemy intent playtest](docs/garage-holdout-playtest.md#hosted-enemy-plan-results)
 
+## Generated fixer retrieval
+
+Eligible generated retrieval offers place their named object in an actual
+warehouse or office in the job’s district. Accepting the offer takes the
+character to that site. At the climax, a Stealth check can recover the item
+without a fight. Entering combat puts the item, one guard, and the exits on the
+board. The office has reception and service exits. The warehouse follows its
+loading route, with the shutter on the cross-aisle layouts.
+
+Combat custody survives refresh. Delivery earns the agreed fee. Withdrawing
+empty-handed records a failed objective and pays nothing. Both paths use the
+same settlement and return to Life as the rest of the campaign.
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

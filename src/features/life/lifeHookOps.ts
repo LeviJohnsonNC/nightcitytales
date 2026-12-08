@@ -67,10 +67,9 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   const runtime =
     mission.id === NIGHT_AT_THE_OPERA.id ? advance(mission, started, OPERA_OPENING_BEAT) : started;
   await saveMissionRuntime(campaignId, runtime);
-  // Taking the work puts the character where the work is: the offer names a
-  // canonical atlas district, so the job starts on the real map.
-  const jobDistrict = hook.offer.districtKey;
-  const moveTo = jobDistrict && canTravel(jobDistrict) ? jobDistrict : null;
+  // Retrieval starts at the building named on the offer. Other jobs begin in its district.
+  const destination = mission.retrieval ? mission.offer?.placeKey : hook.offer.districtKey;
+  const moveTo = destination && canTravel(destination) ? destination : null;
   const knownNow = new Set<string>(
     Array.isArray(bundle.campaign.known_places)
       ? (bundle.campaign.known_places as unknown[]).filter(

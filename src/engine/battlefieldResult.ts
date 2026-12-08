@@ -1,4 +1,5 @@
 import { GARAGE_MECHANIC, GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
+import { samePoint } from "./grid";
 import type { ManifestOutcome } from "./warehouseManifest";
 /** Facts that survive the return to prose. Being out of combat never implies death. */
 import type { EncounterState } from "./encounter";
@@ -31,10 +32,14 @@ export function battlefieldResult(input: {
 }) {
   const player = Object.values(input.state.combatants).find((actor) => actor.isPlayer);
   const pickedUp = player ? (input.data[player.id]?.manifestTakenRound ?? null) : null;
-  const manifest: ManifestOutcome | null = !input.arena.environment?.manifest
+  const layout = input.arena.environment?.manifest;
+  const item = layout?.item;
+  const position = player && input.data[player.id]?.position;
+  const escaped = !item || (position && layout?.exit.some((point) => samePoint(point, position)));
+  const manifest: ManifestOutcome | null = !layout
     ? null
     : input.state.status === "resolved"
-      ? pickedUp
+      ? pickedUp && escaped
         ? "delivered"
         : "withdrew"
       : input.state.status === "friendlies_lost"
@@ -53,7 +58,7 @@ export function battlefieldResult(input: {
   return {
     version: 1,
     ...(garage ? { garage: { outcome: garage, repairRounds } } : {}),
-    ...(manifest ? { manifest: { outcome: manifest, pickedUp } } : {}),
+    ...(manifest ? { manifest: { outcome: manifest, pickedUp, ...(item ? { item } : {}) } } : {}),
     battlefield: input.arena.label,
     actors: Object.values(input.state.combatants).map((actor) => ({
       id: actor.id,
@@ -88,12 +93,13 @@ type ResultObject = Pick<
 
 export function battlefieldResultText(result: {
   battlefield: string;
-  manifest?: { outcome: ManifestOutcome };
+  manifest?: { outcome: ManifestOutcome; item?: string };
   garage?: { outcome: GarageOutcome };
   actors: ResultActor[];
   objects: ResultObject[];
 }): string {
   const garage = result.garage?.outcome;
+  const item = result.manifest?.item;
   const actors = result.actors.flatMap((actor) => {
     const { name, disposition, hp, woundState, isPlayer, entityId } = actor;
     if (disposition === "dead") return [`${name} is dead.`];
@@ -101,7 +107,10 @@ export function battlefieldResultText(result: {
     if (disposition === "out_of_fight") return [`${name} is out of the fight.`];
     // The objective line accounts for the people who left the garage.
     if (
-      (isPlayer && (garage === "escaped" || garage === "withdrew")) ||
+      (isPlayer &&
+        (garage === "escaped" ||
+          garage === "withdrew" ||
+          (item && result.manifest?.outcome !== "defeated"))) ||
       (garage === "escaped" && entityId === GARAGE_MECHANIC)
     )
       return [];
@@ -115,9 +124,11 @@ export function battlefieldResultText(result: {
   const objective =
     result.manifest &&
     {
-      delivered: "You brought the manifest out through the loading door.",
-      withdrew: "You left the warehouse without the manifest.",
-      defeated: "The depot kept the manifest.",
+      delivered: item
+        ? `You got out with ${item}.`
+        : "You brought the manifest out through the loading door.",
+      withdrew: item ? `You left without ${item}.` : "You left the warehouse without the manifest.",
+      defeated: item ? `The guard kept ${item}.` : "The depot kept the manifest.",
     }[result.manifest.outcome];
   const holdout =
     result.garage &&

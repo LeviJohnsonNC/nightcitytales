@@ -1,7 +1,10 @@
+import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
   composeAdventureScene,
   composeGarageHoldout,
   GARAGE_HOLDOUT,
+  findMission,
+  isRetrievalClimax,
   WAREHOUSE_MANIFEST,
   composeWarehouseManifest,
   readPersistentScene,
@@ -28,19 +31,22 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
       ? current
       : null;
   if (!saved) {
+    const mission = findMission(input.missionId);
     const scene =
       input.missionId === WAREHOUSE_MANIFEST.id
         ? composeWarehouseManifest(identity, input.locationKey)
         : input.missionId === GARAGE_HOLDOUT.id
           ? composeGarageHoldout(identity, input.locationKey, input.garageSeed)
-          : composeAdventureScene({
-              identity,
-              locationKey: input.locationKey,
-              name: input.name,
-              arena: input.arena,
-              facts: input.sceneFacts,
-              enemies: input.enemies,
-            });
+          : mission && isRetrievalClimax(mission, input.beatId)
+            ? composeRetrievalScene(mission, identity, input.locationKey)
+            : composeAdventureScene({
+                identity,
+                locationKey: input.locationKey,
+                name: input.name,
+                arena: input.arena,
+                facts: input.sceneFacts,
+                enemies: input.enemies,
+              });
     if (!scene) return beginEncounter(input);
     saved = readPersistentScene(
       await stageAdventureScene(input.campaignId, scene, {
