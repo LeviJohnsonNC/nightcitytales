@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tagsOf } from "../places";
-import { generateJob, jobFromId, RETRIEVAL_DELIVERED, RETRIEVAL_WITHDREW } from "../missions";
-import { advance, availableExits, startMission } from "../mission";
+import { generateJob, jobFromId, resolveRetrieval } from "../missions";
+import { availableExits, startMission } from "../mission";
 import { composeRetrievalScene } from "../retrievalScene";
 import { readBattlefieldSnapshot } from "../battlefieldSnapshot";
 import { manifestAction } from "../warehouseManifest";
@@ -26,6 +26,7 @@ describe.each(["warehouse", "office"] as const)("generated %s retrieval", (recip
       expect(layout.item).toBe(mission.retrieval?.item);
       expect(scene.actors[0]?.name).toBe(mission.force?.members[0]?.name);
       expect(scene.locationKey).toBe(place);
+      expect(arena.label).toContain(mission.offer?.placeName);
       expect(layout.pickup).not.toHaveLength(0);
       const exits = arena.environment!.interior!.connections.filter(
         ({ to, zoneId }) =>
@@ -62,8 +63,8 @@ describe.each(["warehouse", "office"] as const)("generated %s retrieval", (recip
     const mission = jobs[0]!;
     const runtime = { ...startMission(mission), currentBeatId: "climax" };
     expect(availableExits(mission, runtime)).toEqual([]);
-    const delivered = advance(mission, { ...runtime, flags: [RETRIEVAL_DELIVERED] }, "resolution");
-    const withdrew = advance(mission, { ...runtime, flags: [RETRIEVAL_WITHDREW] }, "withdrawn");
+    const delivered = resolveRetrieval(mission, runtime, true);
+    const withdrew = resolveRetrieval(mission, runtime, false);
     expect(delivered.objectives[0]?.status).toBe("done");
     expect(withdrew.objectives[0]?.status).toBe("failed");
     expect(withdrew.status).toBe("completed");

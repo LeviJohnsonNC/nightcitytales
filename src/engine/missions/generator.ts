@@ -22,7 +22,14 @@ import { getDistrict, getPlace } from "../geography";
 import { DIFFICULTY_VALUES } from "../checkDV";
 import { SKILLS } from "../rulesData";
 import { buildForce, forceFor, rollForceSize } from "../threats";
-import { stableKey, type Beat, type BeatCheck, type Mission } from "../mission";
+import {
+  advance,
+  stableKey,
+  type Beat,
+  type BeatCheck,
+  type Mission,
+  type MissionRuntime,
+} from "../mission";
 import type { BeatTruth } from "../truth";
 import type { RNG } from "../types";
 
@@ -32,11 +39,25 @@ export const GENERATED_JOB_PREFIX = "job-";
 /** The id of the one objective every generated job carries: what it was hired for. */
 export const JOB_OBJECTIVE = "job_done";
 export const RETRIEVAL_BEAT = "climax";
-export const RETRIEVAL_DELIVERED = "retrieval_delivered";
-export const RETRIEVAL_WITHDREW = "retrieval_withdrew";
+const RETRIEVAL_DELIVERED = "retrieval_delivered";
+const RETRIEVAL_WITHDREW = "retrieval_withdrew";
 
 export function isRetrievalClimax(mission: Mission | null | undefined, beatId?: string | null) {
   return !!mission?.retrieval && beatId === RETRIEVAL_BEAT;
+}
+
+/** The terminal battlefield result or the verified quiet check unlocks the report. */
+export function resolveRetrieval(mission: Mission, runtime: MissionRuntime, delivered: boolean) {
+  if (!isRetrievalClimax(mission, runtime.currentBeatId) || runtime.status !== "active")
+    throw new Error("This job is not at its retrieval objective.");
+  return advance(
+    mission,
+    {
+      ...runtime,
+      flags: [...runtime.flags, delivered ? RETRIEVAL_DELIVERED : RETRIEVAL_WITHDREW],
+    },
+    delivered ? "resolution" : "withdrawn",
+  );
 }
 
 function retrievalRecipe(placeKey: string | null) {

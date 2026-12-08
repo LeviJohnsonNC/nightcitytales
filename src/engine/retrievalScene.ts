@@ -60,6 +60,7 @@ export function composeRetrievalScene(
   if (retrieval.recipe === "warehouse")
     arena.cover!.find(({ id }) => id === layout.rackId)!.label = "Storage rack";
   arena.hostileSlots = [position];
+  arena.label = `${mission.offer.district} · ${mission.offer.placeName ?? retrieval.recipe}`;
   return {
     ...scene,
     locationKey,

@@ -7,8 +7,7 @@ import {
   getDV,
   readSkillCheckEventData,
   RETRIEVAL_BEAT,
-  RETRIEVAL_DELIVERED,
-  RETRIEVAL_WITHDREW,
+  resolveRetrieval,
   readGarageCombatEnd,
   readManifestCombatEnd,
 } from "@/engine";
@@ -118,18 +117,10 @@ export async function proceedAuthoredCombatJob(
   }
   if (quiet === "pending" && !combat) throw new Error("Resolve the Stealth check first.");
   if (retrieval && outcome) {
-    const delivered = outcome === "delivered";
     const next =
       runtime.status === "completed"
         ? runtime
-        : advance(
-            mission,
-            {
-              ...runtime,
-              flags: [...runtime.flags, delivered ? RETRIEVAL_DELIVERED : RETRIEVAL_WITHDREW],
-            },
-            delivered ? "resolution" : "withdrawn",
-          );
+        : resolveRetrieval(mission, runtime, outcome === "delivered");
     if (runtime.status !== "completed") await saveMissionRuntime(campaign.id, next);
     await settleMission(bundle, next, mission, outcome);
     return;
