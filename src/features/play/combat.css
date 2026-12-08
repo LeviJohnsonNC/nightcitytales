@@ -1904,7 +1904,8 @@
   position: absolute;
   z-index: 4;
   transform: translate(-50%, -100%);
-  /* never wider than a phone's board allows; long reasons wrap inside it */
+  /* Measure a stable width regardless of the horizontal anchor. */
+  width: max-content;
   max-width: min(300px, calc(100% - 16px));
 }
 /* On a phone a narrower card wraps its reasons and finds room beside people. */

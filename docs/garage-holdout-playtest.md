@@ -108,3 +108,16 @@ connector, and a move preview that broke the pistol lane in both layouts. The
 workshop sightline broke by moving behind the reception counter. In Two
 Vehicle Halls, it broke by returning behind the connector. Prepared ready
 checkpoints verified the posted route and subsequent reposition toward the car.
+
+In one scripted desktop run per layout, using seeded draws from the usual dice
+ranges, the workshop used the service side to pressure the Bay raider first
+and boarded in round 7 at 40 HP with the lookout still active. Two Vehicle
+Halls attacked the lookout from the central connector and boarded in round 8
+at 30 HP after both raiders were out of the fight. Each run settled once for
+500 eb. The samples demonstrate that both approaches can work. Hosted tests
+with multiple dice outcomes are the balance check.
+
+The workshop run also exposed a move-callout crash near the edge. The card
+now measures the same width across the board. The original move worked after
+the fix, and the warehouse browser regression checks the width at the center
+and edge.
