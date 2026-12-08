@@ -1996,6 +1996,7 @@ button.combat-callout-act:hover {
     display: grid;
     place-items: center;
     position: absolute;
+    pointer-events: auto;
     top: -12px;
     right: -12px;
     width: 32px;

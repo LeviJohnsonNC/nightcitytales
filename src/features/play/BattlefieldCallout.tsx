@@ -126,7 +126,7 @@ export function BattlefieldCallout({
       ) : (
         <div className="combat-callout-act is-static">{body}</div>
       )}
-      {onDismiss && !passThrough && (
+      {onDismiss && (
         <button
           type="button"
           className="combat-callout-dismiss"
