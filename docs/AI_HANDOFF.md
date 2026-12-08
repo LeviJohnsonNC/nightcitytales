@@ -1,10 +1,18 @@
+# Aftermath wound wording — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-wound-wording` in `/tmp/nct-warehouse-setup`, based on merged #418 (`edf2227`). The hosted retest exposed “put in hospital” in settlement after a wounded raider withdrew. The engine counts observed wounds from damage through armor, and the receipt now says “wounded.” Older receipts use the corrected words in the Job log and Aftermath.
+
+Implementation `89dcbc2` passed typecheck, lint, production build and 110 focused tests. The full default run passed 4,840 of 4,842 with two unrelated five-second timeouts. Both timed-out tests passed with their files rerun in isolation (31/31). Desktop Chromium verified an older receipt and a new payment through the normal UI using a prepared boarding save. [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up).
+
+The branch is for review. After publication, check a job with a surviving wounded raider in Aftermath. Fresh-chat prompt: “Verify the deployed Aftermath says ‘1 wounded’ when a raider is wounded and withdraws.”
+
 # Garage Holdout playtest follow-up — 2026-12-07
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-playtest-polish` in `/tmp/nct-warehouse-setup`, based on merged #417 (`36aa073`). The hosted report verified the job loop and identified click interception, unclear move and turn feedback, and the Life recap contradicting extraction.
 
 Implementation `c582e4f` passes ground input through non-target markers, distinguishes movement refusals, announces automatic turn end during playback, and re-renders garage recaps from the saved outcome. Typecheck, lint, build and all 4,840 tests passed. Desktop Chromium checked the scenic boarding pointer, extraction with a standing lookout, the automatic handover cue, a pre-fix Life receipt and all three warehouse route regressions. [Follow-up evidence](garage-holdout-playtest.md#follow-up-checks).
 
-The branch is for PR review. After publication, reopen a completed garage campaign and walk to a boarding square by mouse in a fresh run. Fresh-chat prompt: “Verify the Garage Holdout follow-up on hosted desktop, including boarding with a raider still active if the opportunity comes up.”
+[PR #418](https://github.com/LeviJohnsonNC/nightcitytales/pull/418) merged at `edf2227` and was published. Hosted desktop confirmed the pointer, move feedback, turn cue and both recap checks. [Hosted retest](garage-holdout-playtest.md#hosted-follow-up)
 
 # Garage Holdout — 2026-12-07
 
@@ -102,22 +110,4 @@ exercised against a live service. Next: review/merge #399 and play through
 one lead on staging. Fresh-chat prompt: verify Lucy’s offer and first lead on
 a signed-in staging campaign after #399.
 
-# Landing readability and motion — 2026-11-25 17:11 UTC
-
-[Draft PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398),
-branch `codex/landing-reading-motion`, based on the merge of #397 at `5471e895`.
-Implementation `4a60aed7` is pushed. The index renders copy and actions on first
-paint and puts Life’s status labels in a strip beneath the illustration.
-The landing components and styles gate rooftop effects on viewport, document
-visibility, and motion preference. Regression coverage is in
-`e2e/public-routes.spec.ts`.
-
-Production build, typecheck, changed-file lint, 11 landing unit tests and all
-14 desktop/phone landing browser checks passed. The browser checks cover
-scrolling, live motion preferences and text visibility with JavaScript disabled.
-Visually inspected the status strip at 1440×900 and 390×844. The environment
-returned HTTP 403 for the hosted rooftop artwork. Review its crop at both sizes
-in Lovable before merging. Fresh-chat prompt after merge: continue from #398
-and check the hosted hero artwork at phone and desktop sizes.
-
-Earlier landing checkpoint: [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
+Earlier landing checkpoints are recorded in [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398) and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
