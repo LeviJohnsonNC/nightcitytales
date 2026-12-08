@@ -1,10 +1,18 @@
+# Garage enemy plans — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-enemy-intent` in `/tmp/nct-warehouse-setup`, based on merged #419 (`c694837`). The two new Garage Holdout layouts freeze a lookout post, connector and boarding post. The raider pressures the bay. The lookout changes position when the engine starts and uses the trained morale row with a later round trigger. The board reads the same paths as NPC turns and shows intent and lanes for enemies in sight.
+
+Implementation `e59da59` and edge-callout fix `e1f814a` passed typecheck, code lint, production build and all 4,847 unit tests. Desktop Chromium tested visible plans, line breaks, and the ready-state shift on both layouts, then extracted for one fee on both seeded-dice routes. The workshop boarded with an active lookout. The width fix passed the original workshop move and three desktop warehouse regressions. [Desktop evidence and tester steps](garage-holdout-playtest.md#enemy-intent).
+
+Next after merge and publication, use fresh garage campaigns to compare both opening priorities with normal dice. Fresh-chat prompt: “Test Garage Holdout enemy plans on both hosted layouts and report what made you switch targets or reposition.”
+
 # Aftermath wound wording — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-wound-wording` in `/tmp/nct-warehouse-setup`, based on merged #418 (`edf2227`). The hosted retest exposed “put in hospital” in settlement after a wounded raider withdrew. The engine counts observed wounds from damage through armor, and the receipt now says “wounded.” Older receipts use the corrected words in the Job log and Aftermath.
 
 Implementation `89dcbc2` passed typecheck, lint, production build and 110 focused tests. The full default run passed 4,840 of 4,842 with two unrelated five-second timeouts. Both timed-out tests passed with their files rerun in isolation (31/31). Desktop Chromium verified an older receipt and a new payment through the normal UI using a prepared boarding save. [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up).
 
-The branch is for review. After publication, check a job with a surviving wounded raider in Aftermath. Fresh-chat prompt: “Verify the deployed Aftermath says ‘1 wounded’ when a raider is wounded and withdraws.”
+[PR #419](https://github.com/LeviJohnsonNC/nightcitytales/pull/419) merged at `c694837`. The full suite passed all 4,842 tests with two workers, and both GitHub checks passed.
 
 # Garage Holdout playtest follow-up — 2026-12-07
 
