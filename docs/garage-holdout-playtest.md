@@ -79,3 +79,32 @@ Local desktop Chromium reopened a pre-fix receipt and showed the corrected
 wound wording in both the cost card and Job log. A prepared boarding save
 with a recorded wound was settled through the normal UI. After refresh it
 showed “1 wounded,” 1,000 eb and one settlement receipt.
+
+## Enemy intent
+
+Start a fresh Garage Holdout campaign for each layout. New layouts save the
+lookout's post, connector and boarding position with the map. Older
+encounters keep their original behavior.
+
+- Observe each visible enemy's plan in the Garage objective strip. Click the
+  lookout to see the connector under fire. Click the Bay raider to see the
+  approach to the repair bay when there is room to move.
+- Compare two destinations before moving. One exposes the character to the
+  lookout. A screened destination should say it breaks the lookout's current
+  sightline. The dotted path and lane show the lookout's planned movement and
+  lines from the projected stop on the current board. Enemy positions, cover,
+  wounds and morale can change before the next shot.
+- When the engine starts, check whether the lookout shifts to cover the
+  boarding squares. Look for an open boarding square outside the shown lane.
+  If an active lookout still threatens the vehicle, record whether you
+  chose to board, reposition, or spend another Action on the threat.
+- Try a raider-first run on one layout and a lookout-first run on the other.
+  Record the opening choice before rolling, which obstacle or enemy move
+  revised it, rounds lost to contesting, and whether either raider was still
+  active at extraction. Use more than one run per layout to judge balance.
+
+Desktop Chromium at 1280 by 720 verified live visibility gates, the watched
+connector, and a move preview that broke the pistol lane in both layouts. The
+workshop sightline broke by moving behind the reception counter. In Two
+Vehicle Halls, it broke by returning behind the connector. Prepared ready
+checkpoints verified the posted route and subsequent reposition toward the car.

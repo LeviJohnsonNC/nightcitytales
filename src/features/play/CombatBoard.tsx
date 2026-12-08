@@ -1,5 +1,5 @@
-import { GarageControls, GarageMap } from "./combatBoard/GarageControls";
-import { garageActions } from "./garageCombat";
+import { GarageControls, GarageIntentMap, GarageMap } from "./combatBoard/GarageControls";
+import { garageActions, visibleGaragePlans } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
 import type { RollRecord } from "./checkPrompt";
@@ -179,6 +179,7 @@ export function CombatBoard({
   const setRevealActivity = onRevealActivityChange ?? setLocalRevealActivity;
   const [intent, setIntent] = useState<Interaction>(IDLE);
   const [manifestHint, setManifestHint] = useState("");
+  const [inspectedGarageId, setInspectedGarageId] = useState<string | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   /**
    * Who the readout is about, resolved before the early return so the firing
@@ -263,6 +264,12 @@ export function CombatBoard({
    * that lights up is a square the gate will accept — the board cannot offer
    * ground the rules refuse.
    */
+  const garagePlans = useMemo(() => {
+    if (!live) return [];
+    const arena = battlefieldFor(live);
+    if (!arena.environment?.garageHoldout?.lookout) return [];
+    return visibleGaragePlans(arena, live, garageActions(live, false));
+  }, [live]);
   const occupied = useMemo(() => {
     if (!live) return [];
     return Object.values(live.state.combatants).flatMap((actor) => {
@@ -528,6 +535,13 @@ export function CombatBoard({
    * committed twice by an event arriving through two paths.
    */
   const garage = garageActions(live, canCommit);
+  const inspectedGaragePlan = garagePlans.find(
+    (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
+  );
+  const visibleLookout = garagePlans.find((plan) => plan.lookout);
+  const breaksLookoutSight =
+    visibleLookout &&
+    there?.targets.some((reading) => reading.id === visibleLookout.id && !reading.perceivable);
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
   const guard = manifest && actors.find(({ actor }) => actor.side === "hostile" && !actor.defeated);
   const shutter = manifest?.layout.shutter;
@@ -799,6 +813,7 @@ export function CombatBoard({
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [`${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"}`, cover];
+      if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
       if (!approach && futureShot && target)
@@ -936,6 +951,12 @@ export function CombatBoard({
       {garage && (
         <GarageControls
           objective={garage}
+          plans={garagePlans}
+          inspected={inspectedGaragePlan?.id}
+          onInspect={(id) => {
+            dispatch({ kind: "cancel" });
+            setInspectedGarageId((current) => (current === id ? null : id));
+          }}
           onCommand={onGarage}
           error={manifestError}
           onDismiss={onDismissManifestError}
@@ -1146,6 +1167,9 @@ export function CombatBoard({
                 project={project}
                 scale={ui}
               />
+            )}
+            {inspectedGaragePlan && (
+              <GarageIntentMap plan={inspectedGaragePlan} arena={arena} project={project} />
             )}
             {player && (route?.ok ? futureShot && target : shot && aimed) && (
               <line

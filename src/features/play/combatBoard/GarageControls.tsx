@@ -8,16 +8,22 @@ import {
   type GarageHoldoutLayout,
   type Point,
 } from "@/engine";
-import type { garageActions } from "../garageCombat";
+import type { garageActions, VisibleGaragePlan } from "../garageCombat";
 import { points, squareCorners } from "./boardGeometry";
 
 export function GarageControls({
   objective,
+  plans,
+  inspected,
+  onInspect,
   onCommand,
   error,
   onDismiss,
 }: {
   objective: NonNullable<ReturnType<typeof garageActions>>;
+  plans: VisibleGaragePlan[];
+  inspected?: string | undefined;
+  onInspect: (id: string) => void;
   onCommand?: ((command: GarageCommand) => void) | undefined;
   error?: string | undefined;
   onDismiss?: (() => void) | undefined;
@@ -45,6 +51,19 @@ export function GarageControls({
           </>
         )}
       </div>
+      {plans.map((plan) => (
+        <button
+          key={plan.id}
+          type="button"
+          className="combat-garage-plan"
+          aria-pressed={inspected === plan.id}
+          onClick={() => onInspect(plan.id)}
+          title="Inspect the enemy’s planned movement and firing lane"
+        >
+          <span>{plan.name}</span>
+          <small>{plan.label}</small>
+        </button>
+      ))}
       {onCommand && canBoard && (
         <button type="button" onClick={() => setConfirm("escaped")}>
           Board the car
@@ -132,6 +151,44 @@ export function GarageMap({
             <text x={x} y={y + 12 * scale} textAnchor="middle" style={{ fontSize: 13 * scale }}>
               {label}
             </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export function GarageIntentMap({
+  plan,
+  arena,
+  project,
+}: {
+  plan: VisibleGaragePlan;
+  arena: Arena;
+  project: (point: Point) => Point;
+}) {
+  const stop = plan.path.at(-1) ?? plan.at;
+  const from = project(stop);
+  return (
+    <g className="combat-garage-intent" pointerEvents="none" aria-hidden="true">
+      {plan.path.length < 2 && plan.lane.length === 0 && (
+        <polygon points={points(squareCorners(tileOf(arena, stop)).map(project))} />
+      )}
+      {plan.path.length > 1 && (
+        <polyline className="combat-garage-intent-route" points={points(plan.path.map(project))} />
+      )}
+      {plan.lane.map((at) => {
+        const to = project(at);
+        return (
+          <g key={`${at.x},${at.y}`}>
+            <line
+              className="combat-garage-intent-line"
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+            />
+            <polygon points={points(squareCorners(tileOf(arena, at)).map(project))} />
           </g>
         );
       })}

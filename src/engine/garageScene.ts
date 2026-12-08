@@ -2,7 +2,7 @@ import type { AuthoredScene } from "./authoredScene";
 import { rectContains } from "./battlefield";
 import { snapshotBattlefield } from "./battlefieldSnapshot";
 import { besideGridRect, samePoint, blockedTiles, centreOf, tileKey, tilesFor } from "./grid";
-import { GARAGE_MECHANIC, GARAGE_RAIDER, inRepairBay } from "./garageHoldout";
+import { GARAGE_LOOKOUT, GARAGE_MECHANIC, GARAGE_RAIDER, inRepairBay } from "./garageHoldout";
 import { composeInterior } from "./interiorRecipes";
 import { threatFor } from "./threats";
 
@@ -13,7 +13,7 @@ export const GARAGE_LAYOUTS = [
     cabinId: "west_bay_vehicle_cabin",
     mechanic: { x: 17, y: 9 },
     raider: { x: 11, y: 19 },
-    shooter: { x: 25, y: 13 },
+    lookout: { post: { x: 13, y: 7 }, connector: { x: 11, y: 7 }, boardingPost: { x: 19, y: 11 } },
   },
   {
     seed: 2,
@@ -21,7 +21,7 @@ export const GARAGE_LAYOUTS = [
     cabinId: "main_bay_vehicle_cabin",
     mechanic: { x: 9, y: 11 },
     raider: { x: 21, y: 7 },
-    shooter: { x: 3, y: 19 },
+    lookout: { post: { x: 13, y: 9 }, connector: { x: 15, y: 11 }, boardingPost: { x: 11, y: 15 } },
   },
 ] as const;
 
@@ -57,15 +57,17 @@ export function composeGarageHoldout(
     ),
     bay: open.filter((point) => inRepairBay(plan.mechanic, point)),
     retreat: open.filter((point) => rectContains(streetDoor.rect, point)),
+    lookout: plan.lookout,
   };
   const profile = { ...threatFor("street_thug") };
-  arena.hostileSlots = [plan.raider, plan.shooter];
+  arena.hostileSlots = [plan.raider, plan.lookout.post];
   return {
     ...scene,
     locationKey,
     template: "adventure-composition",
     anchor: `adventure-v1:${identity}`,
-    narration: "Inez works on the engine behind the marked repair bay. Two raiders are coming in.",
+    narration:
+      "Inez works on the engine in the marked bay. One raider is coming for her. A lookout watches a connector between rooms.",
     layout: snapshotBattlefield(arena),
     actors: [
       {
@@ -77,10 +79,10 @@ export function composeGarageHoldout(
       },
       { id: GARAGE_RAIDER, name: "Bay raider", side: "hostile", position: plan.raider, profile },
       {
-        id: "garage_shooter",
+        id: GARAGE_LOOKOUT,
         name: "Raider lookout",
         side: "hostile",
-        position: plan.shooter,
+        position: plan.lookout.post,
         profile,
       },
     ],

@@ -14,9 +14,10 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
 import {
   advanceTurn,
   advanceGarageRepair,
-  garageRaiderPath,
+  GARAGE_LOOKOUT,
+  GARAGE_LOOKOUT_MORALE,
   GARAGE_MECHANIC,
-  GARAGE_RAIDER,
+  garageEnemyIntent,
   GARAGE_REPAIR_ROUNDS,
   playerCombatant,
   standingGarageHostiles,
@@ -423,9 +424,14 @@ export async function runNpcTurns(
     // that they are out — bolted or surrendered are both "no longer shooting at
     // you", and which of the two it was is the narrator's to say.
     const spent = (data[actor.id]?.moraleSpent ?? []) as string[];
-    const trigger = moraleTriggerFor(state, live_actor, spent);
+    const lookoutMorale =
+      garage?.lookout && data[actor.id]?.key === GARAGE_LOOKOUT ? GARAGE_LOOKOUT_MORALE : null;
+    const trigger = moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
     if (trigger) {
-      const check = rollMorale(mentalityFor(data[actor.id]?.threatRole ?? "mook"), trigger);
+      const check = rollMorale(
+        lookoutMorale?.mentality ?? mentalityFor(data[actor.id]?.threatRole ?? "mook"),
+        trigger,
+      );
       data = {
         ...data,
         [actor.id]: { ...data[actor.id]!, moraleSpent: [...spent, trigger] },
@@ -490,6 +496,20 @@ export async function runNpcTurns(
     // band it can barely hit from; walking in is the difference between a fight
     // and two people who happen to be outdoors. Deterministic and engine-owned
     // — WHICH target, when to run and whether to beg is #07's problem.
+    const garageIntent =
+      garage && live_actor.side === "hostile" && target.isPlayer
+        ? garageEnemyIntent({
+            arena,
+            cover,
+            layout: garage,
+            ready: (targetStats.garageRepairRounds ?? 0) >= GARAGE_REPAIR_ROUNDS,
+            key: stats.key,
+            from: stats.position,
+            rangeType: stats.rangeType as WeaponRangeType | null,
+            allowance: moveSquares(stats.move, live_actor.woundState),
+            occupied: othersStanding({ ...live, state, data }, actor.id),
+          })
+        : null;
     if (guardsManifest && stats.rangeType) {
       const carrying = !!targetStats.manifestTakenRound;
       const exposed =
@@ -527,20 +547,13 @@ export async function runNpcTurns(
         lines.push(line);
         capture("status", line, { actorId: actor.id });
       }
-    } else if (garage && stats.key === GARAGE_RAIDER) {
-      const path = garageRaiderPath({
-        arena,
-        cover,
-        from: stats.position,
-        bay: garage.bay,
-        allowance: moveSquares(stats.move, live_actor.woundState),
-        occupied: othersStanding({ ...live, state, data }, actor.id),
-      });
+    } else if (garageIntent) {
+      const { path, movement } = garageIntent;
       const position = path.at(-1);
       if (position && path.length > 1) {
         stats = { ...stats, position };
         data = { ...data, [actor.id]: stats };
-        const line = `${actor.name} pushes toward the repair bay.`;
+        const line = `${actor.name} ${movement}.`;
         lines.push(line);
         capture("move", line, { actorId: actor.id, path });
       }

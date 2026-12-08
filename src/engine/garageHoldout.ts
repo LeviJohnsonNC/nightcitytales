@@ -1,7 +1,9 @@
 import rules from "@/data/rules/garage-holdout.json";
-import { rectContains, type Arena, type Point } from "./battlefield";
+import { rangeMetres, rectContains, type Arena, type Point } from "./battlefield";
 import type { EncounterState } from "./encounter";
-import type { CoverDamage } from "./cover";
+import { shotObstacles, type CoverDamage } from "./cover";
+import { singleShotDV, type WeaponRangeType } from "./combatTables";
+import { mentalityRow } from "./morale";
 import {
   besideGridRect,
   samePoint,
@@ -14,6 +16,11 @@ import {
 
 export const GARAGE_MECHANIC = "garage_mechanic";
 export const GARAGE_RAIDER = "garage_raider";
+export const GARAGE_LOOKOUT = "garage_shooter";
+export const GARAGE_LOOKOUT_MORALE = {
+  mentality: mentalityRow(rules.lookoutMorale.mentality).key,
+  fromRound: rules.lookoutMorale.fromRound,
+};
 export const GARAGE_REPAIR_ROUNDS = rules.repairRounds;
 
 export type GarageHoldoutLayout = {
@@ -22,6 +29,8 @@ export type GarageHoldoutLayout = {
   bay: Point[];
   board: Point[];
   retreat: Point[];
+  /** Frozen for new scenes. Older encounters retain the original lookout behavior. */
+  lookout?: { post: Point; connector: Point; boardingPost: Point };
 };
 
 export type GarageOutcome = "escaped" | "withdrew" | "defeated";
@@ -108,6 +117,61 @@ export function garageRaiderPath(input: {
     .map(centreOf);
 }
 
+export type GarageEnemyIntent = {
+  label: string;
+  movement: string;
+  path: Point[];
+  /** Shots into the watched lane from the projected stopping point. */
+  lane: Point[];
+};
+
+export function garageEnemyIntent(input: {
+  arena: Arena;
+  cover: CoverDamage;
+  layout: GarageHoldoutLayout;
+  ready: boolean;
+  key: string;
+  from: Point;
+  rangeType: WeaponRangeType | null;
+  occupied: Point[];
+  allowance: number;
+}): GarageEnemyIntent | null {
+  const { layout, key, from, ready, rangeType, arena, cover } = input;
+  if (key === GARAGE_RAIDER) {
+    const inBay = layout.bay.some((point) => samePoint(point, from));
+    return {
+      label: inBay ? "Holding the repair bay" : "Pushing the repair bay",
+      movement: "pushes toward the repair bay",
+      path: garageRaiderPath({ ...input, bay: layout.bay }),
+      lane: [],
+    };
+  }
+  if (key !== GARAGE_LOOKOUT || !layout.lookout) return null;
+  const post = ready ? layout.lookout.boardingPost : layout.lookout.post;
+  const path = garageRaiderPath({ ...input, bay: [post] });
+  const projected = path.at(-1) ?? from;
+  const zone = ready ? layout.board : [layout.lookout.connector];
+  const lane = rangeType
+    ? zone.filter(
+        (at) =>
+          singleShotDV(rangeType, rangeMetres(projected, at)) !== null &&
+          shotObstacles(arena, projected, at, cover).length === 0,
+      )
+    : [];
+  return {
+    label: ready
+      ? samePoint(from, post)
+        ? "Covering the boarding squares"
+        : path.length > 1
+          ? "Shifting to cover the car"
+          : "Holding position"
+      : "Watching the connector",
+    movement: ready ? "moves to cover the boarding squares" : "moves to watch the connector",
+    path,
+    lane,
+  };
+}
+
 /** Validate saved anchors against the resolved garage floor and vehicle. */
 export function readGarageHoldoutLayout(raw: unknown, arena: Arena): GarageHoldoutLayout {
   const value = raw as Partial<GarageHoldoutLayout> | null;
@@ -160,5 +224,29 @@ export function readGarageHoldoutLayout(raw: unknown, arena: Arena): GarageHoldo
     retreat.some((point) => !exits.some(({ rect }) => rectContains(rect, point)))
   )
     throw new Error("Invalid garage holdout geometry.");
-  return { cabinId: cabin.id, mechanic, bay, board, retreat };
+  const lookout = value?.lookout;
+  if (lookout === undefined) return { cabinId: cabin.id, mechanic, bay, board, retreat };
+  if (!lookout || typeof lookout !== "object") throw new Error("Invalid garage lookout anchors.");
+  const post = read(lookout.post);
+  const connector = read(lookout.connector);
+  const boardingPost = read(lookout.boardingPost);
+  const connectorZones = environment.interior.connections
+    .filter((connection) => connection.to !== "outside")
+    .flatMap((connection) => environment.zones.find((zone) => zone.id === connection.zoneId) ?? []);
+  if (
+    bay.some((point) => samePoint(point, post)) ||
+    board.some((point) => samePoint(point, boardingPost)) ||
+    samePoint(mechanic, boardingPost) ||
+    samePoint(post, boardingPost) ||
+    !connectorZones.some(({ rect }) => rectContains(rect, connector))
+  )
+    throw new Error("Invalid garage lookout geometry.");
+  return {
+    cabinId: cabin.id,
+    mechanic,
+    bay,
+    board,
+    retreat,
+    lookout: { post, connector, boardingPost },
+  };
 }

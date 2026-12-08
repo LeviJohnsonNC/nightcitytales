@@ -1392,6 +1392,13 @@ transactions store the outcome. Hosted desktop acceptance passed both layouts
 and withdrawal with normal dice. Boarding under pressure remains a hosted
 check. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
 
+The enemy intent pass gives the two raiders complementary jobs. The Bay raider
+pressures the repair area. The lookout holds a connector until the engine
+starts, then moves to cover boarding and checks round-based morale later.
+Visible enemies show their plan in the objective strip. Selecting a plan
+draws the path or firing lane, and a Move preview can show where the
+lookout's current sightline breaks. [Enemy intent playtest](docs/garage-holdout-playtest.md#enemy-intent)
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

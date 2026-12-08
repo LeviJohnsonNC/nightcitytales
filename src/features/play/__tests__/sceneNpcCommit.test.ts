@@ -17,6 +17,8 @@ import { runNpcTurns } from "../combatFlow";
 import {
   arenaFor,
   composeGarageHoldout,
+  GARAGE_LOOKOUT,
+  garageEnemyIntent,
   composeWarehouseManifest,
   shotObstacles,
   snapshotBattlefield,
@@ -209,4 +211,40 @@ it("explains an automatic turn end before NPC playback", async () => {
     actorId: "p",
     text: line,
   });
+});
+
+it("keeps the lookout on their lane at round five, then executes the ready-car plan", async () => {
+  vi.clearAllMocks();
+  const live = fixture();
+  const scene = composeGarageHoldout("lookout", "north_heywood", 2);
+  const arena = scene.layout.arena;
+  const layout = arena.environment!.garageHoldout!;
+  live.layout = scene.layout;
+  live.arena = arena.key;
+  live.state.round = 5;
+  live.state.requiresExtraction = true;
+  live.data["p"] = { ...live.data["p"]!, position: arena.playerStart };
+  live.data["h"] = { ...live.data["h"]!, key: GARAGE_LOOKOUT, position: layout.lookout!.post };
+
+  const onPost = await runNpcTurns("c", "service_bay", live, "current");
+  expect(onPost.live.data["h"]?.position).toEqual(layout.lookout?.post);
+  expect(onPost.live.data["h"]?.moraleSpent ?? []).not.toContain("round");
+
+  const before = onPost.live;
+  before.data["p"] = { ...before.data["p"]!, garageRepairRounds: 3 };
+  const intent = garageEnemyIntent({
+    arena,
+    layout,
+    cover: before.cover,
+    ready: true,
+    key: GARAGE_LOOKOUT,
+    from: before.data["h"]!.position,
+    rangeType: "pistol",
+    occupied: [arena.playerStart],
+    allowance: 6,
+  });
+  const after = await runNpcTurns("c", "service_bay", before, "next");
+  expect(after.live.data["h"]?.position).toEqual(intent?.path.at(-1));
+  expect(after.lines).toContain("Ganger moves to cover the boarding squares.");
+  expect(onPost.live.data["h"]?.moraleSpent ?? []).not.toContain("round");
 });

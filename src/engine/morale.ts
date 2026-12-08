@@ -79,6 +79,7 @@ export function moraleTriggerFor(
   state: EncounterState,
   combatant: Combatant,
   spent: readonly string[] = [],
+  fromRound = STRESS.fromRound,
 ): MoraleTrigger | null {
   if (combatant.defeated || combatant.isPlayer) return null;
   const owed = (t: MoraleTrigger) => !spent.includes(t);
@@ -103,7 +104,7 @@ export function moraleTriggerFor(
 
   // Then the clock. A firefight that has gone on this long has stopped being
   // worth whatever they were being paid for it.
-  if (STRESS.fromRound > 0 && owed("round") && state.round >= STRESS.fromRound) {
+  if (fromRound > 0 && owed("round") && state.round >= fromRound) {
     return "round";
   }
 

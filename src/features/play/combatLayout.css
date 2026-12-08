@@ -412,3 +412,36 @@
   stroke: #d9e3e9;
   stroke-dasharray: 4 2;
 }
+
+.combat-manifest button.combat-garage-plan {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.combat-garage-plan small {
+  color: #ffd3a0;
+  font-size: 11px;
+}
+
+.combat-garage-intent :is(polyline, line, polygon) {
+  fill: none;
+  stroke: #ffba7b;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 1px #091923);
+}
+
+.combat-garage-intent-route {
+  stroke-dasharray: 3 4;
+}
+
+.combat-garage-intent-line {
+  stroke-dasharray: 9 4;
+}
+
+.combat-garage-intent polygon {
+  fill: #ffae553b;
+}
