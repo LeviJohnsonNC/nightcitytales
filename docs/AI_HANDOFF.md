@@ -1,3 +1,11 @@
+# Repeatable retrieval offer playtest — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/retrieval-offer-playtest` in `/tmp/nct-warehouse-setup`, based on merged #422 (`bc0499f`). Parcel’s hosted run never drew an eligible job. The long Life wait and the reported clock and Opera inconsistencies remain unclassified.
+
+Implementation `f7c7548` adds the signed-in `/combat?playtest=retrieval` launcher. It creates a campaign in Life with an office or warehouse job available on today's wire. The normal Life turn asks the narrator to present it. The saved offer retains the fixer identity from that same wire.
+
+Typecheck, lint, build and 58 focused tests passed. Two scripted Life turns verified the offer and broker identity. Local signed-in Chromium verified both seeded Life campaigns after reload and both existing combat playtest launchers. The hosted narrator handoff remains the gate. Fresh-chat prompt: “Open `/combat?playtest=retrieval`, choose Office, call the fixer from Life, and follow the offer through delivery and return to Life.”
+
 # Generated fixer retrieval — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. The normal offer puts the player at the building. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.

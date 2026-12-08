@@ -1,4 +1,4 @@
-import { CombatJobPlaytest } from "@/features/dev/CombatJobPlaytest";
+import { CombatJobPlaytest, type CombatPlaytest } from "@/features/dev/CombatJobPlaytest";
 import { sceneFixtures } from "@/features/dev/sceneFixtures";
 import { stageScene } from "@/features/scenes/sceneOps";
 /**
@@ -38,9 +38,11 @@ export const Route = createFileRoute("/_authenticated/combat")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { playtest?: "warehouse" | "garage" } => {
+  validateSearch: (search: Record<string, unknown>): { playtest?: CombatPlaytest } => {
     const playtest = search["playtest"];
-    return playtest === "warehouse" || playtest === "garage" ? { playtest } : {};
+    return playtest === "warehouse" || playtest === "garage" || playtest === "retrieval"
+      ? { playtest }
+      : {};
   },
   component: CombatPage,
 });
@@ -194,6 +196,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run the Garage Holdout playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "retrieval" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the generated fixer retrieval playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to
