@@ -589,7 +589,7 @@ export async function applyResponse(
       const missionId = bundle.wireMissionId;
       const mission = getMission(missionId);
       const source = missionOffer(mission);
-      const wire = missionId === WAREHOUSE_MANIFEST.id ? bundle.wire : null;
+      const wire = bundle.wire;
       const offer = wire
         ? {
             ...source,

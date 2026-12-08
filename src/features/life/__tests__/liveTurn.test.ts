@@ -16,6 +16,8 @@ import {
   LEDGER_EVENTS,
   MAX_ACTION_MINUTES,
   generateCast,
+  generateJob,
+  WAREHOUSE_OFFERED,
   getArc,
   arcFor,
   freshArcState,
@@ -27,6 +29,9 @@ import type { CampaignInventoryItem, CampaignNpc, Json } from "@/lib/backend";
 import type { SceneItem } from "@/lib/backend/chatInventory";
 import { downtimeView } from "@/features/downtime/downtimeModel";
 import { DV_BANDS, pendingCheckFrom } from "@/features/play/checkPrompt";
+import { RETRIEVAL_PLAYTEST_SEEDS } from "@/features/dev/startWarehousePlaytest";
+import { consultWire } from "@/features/campaign/oracles";
+import { NEXT_JOB_SEED_FLAG } from "../hookOffer";
 import { currentAgentCall } from "../lifeAgentCall";
 import { currentLifeRoll, lifeRollOutcome } from "../lifeCheckView";
 import { rollPendingCheck } from "@/features/play/rollCheck";
@@ -667,6 +672,41 @@ describe("what the model cannot do", () => {
     expect(ofType("action_refused")[0]?.data).toMatchObject({ code: "no_work" });
     expect(db.campaign.phase).toBe("life");
   });
+
+  it.each(["office", "warehouse"] as const)(
+    "posts the generated %s retrieval with the same fixer and terms the narrator saw",
+    async (site) => {
+      const seed = RETRIEVAL_PLAYTEST_SEEDS[site];
+      const mission = generateJob(seed);
+      const backend = fakeBackend(() => db);
+      await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, seed);
+      await backend.setCampaignFlag(CAMPAIGN_ID, WAREHOUSE_OFFERED, true);
+      vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
+      db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
+      const bundle = await loadLife(CAMPAIGN_ID);
+      const wire = bundle.wire!;
+      expect(bundle.phase).toBe("life");
+      expect(bundle.hook).toBeNull();
+      expect(mission.retrieval?.recipe).toBe(site);
+      expect(wire.brokerKey).not.toBe(mission.offer?.brokerKey);
+      await liveTurn(bundle, "I call my fixer and ask what work is available.");
+
+      expect(db.prompts[0]).toContain(wire.brokerName);
+      expect(db.prompts[0]).toContain(wire.placeName);
+      expect(db.prompts[0]).toContain(wire.ask);
+      expect(ofType("hook_offered")).toHaveLength(1);
+      const { hook, phase } = await loadLife(CAMPAIGN_ID);
+      expect(phase).toBe("hook");
+      expect(hook?.missionId).toBe(mission.id);
+      expect(hook?.offer).toMatchObject({
+        brokerKey: wire.brokerKey,
+        brokerName: wire.brokerName,
+        placeName: wire.placeName,
+        ask: wire.ask,
+      });
+      expect(hook?.terms.payout).toBe(wire.payout);
+    },
+  );
 
   it("a fixed-result follow-up applies nothing the model attached to it", async () => {
     db.replies.push(

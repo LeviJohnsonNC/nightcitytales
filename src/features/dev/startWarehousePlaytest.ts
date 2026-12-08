@@ -5,15 +5,23 @@ import {
   WAREHOUSE_MANIFEST,
   WAREHOUSE_OFFERED,
   derivedStatColumns,
+  generateJob,
   getArmor,
   weaponProfile,
   type StatBlock,
   type Mission,
 } from "@/engine";
+import { consultWire } from "@/features/campaign/oracles";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
+import { NEXT_JOB_SEED_FLAG } from "@/features/life/hookOffer";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { OPENING_FLAG } from "@/features/opening/openingOps";
-import { deleteCharacter, saveCompleteCharacter, setCampaignFlag } from "@/lib/backend";
+import {
+  deleteCharacter,
+  getCampaign,
+  saveCompleteCharacter,
+  setCampaignFlag,
+} from "@/lib/backend";
 
 /** Uses the MOVE 6, 40 HP and SP 7 setup from the route reviews. */
 export function startWarehousePlaytest(): Promise<string> {
@@ -26,7 +34,43 @@ export function startGaragePlaytest(seed: number): Promise<string> {
   return startCombatPlaytest(GARAGE_HOLDOUT, "Garage Playtest", seed);
 }
 
-async function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
+export const RETRIEVAL_PLAYTEST_SEEDS = { office: 51, warehouse: 35 } as const;
+export type RetrievalPlaytestSite = keyof typeof RETRIEVAL_PLAYTEST_SEEDS;
+
+export function startRetrievalPlaytest(site: RetrievalPlaytestSite): Promise<string> {
+  const seed = RETRIEVAL_PLAYTEST_SEEDS[site];
+  if (generateJob(seed).retrieval?.recipe !== site)
+    return Promise.reject(new Error("The generated retrieval fixture has changed."));
+  return startPlaytest("Retrieval Playtest", 5, async (campaignId) => {
+    const full = await getCampaign(campaignId);
+    if (!full?.vitals) throw new Error("The new campaign could not be loaded.");
+    await setCampaignFlag(campaignId, NEXT_JOB_SEED_FLAG, seed);
+    await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
+    // Only seed today's wire. The first Life turn still asks the narrator to
+    // present the offer through the shipping hook handler.
+    const wire = await consultWire({
+      campaignId,
+      day: full.campaign.day,
+      eurobucks: full.vitals.eurobucks,
+      rng: () => 1 - Number.EPSILON,
+    });
+    if (!wire.offered) throw new Error("The retrieval offer could not be put on the wire.");
+  });
+}
+
+function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
+  return startPlaytest(name, seed === undefined ? 3 : 5, async (campaignId) => {
+    if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
+    else await setCampaignFlag(campaignId, GARAGE_PLAYTEST_LAYOUT, seed);
+    await postHookOffer(campaignId, "life", mission);
+  });
+}
+
+async function startPlaytest(
+  name: string,
+  handgunLevel: number,
+  prepare: (campaignId: string) => Promise<void>,
+): Promise<string> {
   const stats: StatBlock = {
     int: 5,
     ref: 7,
@@ -62,7 +106,7 @@ async function startCombatPlaytest(mission: Mission, name: string, seed?: number
     skills: [
       { skill_id: "basic_tech", level: 3, specialization: null },
       ...(pistol.skillId
-        ? [{ skill_id: pistol.skillId, level: seed === undefined ? 3 : 5, specialization: null }]
+        ? [{ skill_id: pistol.skillId, level: handgunLevel, specialization: null }]
         : []),
     ],
     role_ability: null,
@@ -99,9 +143,7 @@ async function startCombatPlaytest(mission: Mission, name: string, seed?: number
   try {
     const campaignId = await startCampaignForCharacter({ id: characterId, name, handle: null });
     await setCampaignFlag(campaignId, OPENING_FLAG, "take_work");
-    if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
-    else await setCampaignFlag(campaignId, GARAGE_PLAYTEST_LAYOUT, seed);
-    await postHookOffer(campaignId, "life", mission);
+    await prepare(campaignId);
     return campaignId;
   } catch (error) {
     // This ID was just created for the playtest. Deleting it also removes the campaign if creation reached that step.

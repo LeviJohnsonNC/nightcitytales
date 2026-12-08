@@ -1415,6 +1415,11 @@ Combat custody survives refresh. Delivery earns the agreed fee. Withdrawing
 empty-handed records a failed objective and pays nothing. Both paths use the
 same settlement and return to Life as the rest of the campaign.
 
+The signed-in `/combat?playtest=retrieval` launcher gives a disposable
+campaign in Life a generated office or warehouse job on its first day. The
+tester asks the fixer for work and follows the normal narrated offer and Job.
+Hosted verification of that handoff is still pending.
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

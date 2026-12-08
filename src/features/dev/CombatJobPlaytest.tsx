@@ -3,14 +3,28 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { GARAGE_LAYOUTS } from "@/engine";
-import { startGaragePlaytest, startWarehousePlaytest } from "./startWarehousePlaytest";
+import {
+  startGaragePlaytest,
+  startRetrievalPlaytest,
+  startWarehousePlaytest,
+  type RetrievalPlaytestSite,
+} from "./startWarehousePlaytest";
 
-export function CombatJobPlaytest({ job }: { job: "warehouse" | "garage" }) {
+export type CombatPlaytest = "warehouse" | "garage" | "retrieval";
+
+export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
   const garage = job === "garage";
+  const retrieval = job === "retrieval";
+  const [site, setSite] = useState<RetrievalPlaytestSite>("office");
   const [seed, setSeed] = useState<number>(GARAGE_LAYOUTS[0].seed);
   const navigate = useNavigate();
   const start = useMutation({
-    mutationFn: () => (garage ? startGaragePlaytest(seed) : startWarehousePlaytest()),
+    mutationFn: () =>
+      retrieval
+        ? startRetrievalPlaytest(site)
+        : garage
+          ? startGaragePlaytest(seed)
+          : startWarehousePlaytest(),
     onSuccess: (id) => void navigate({ to: "/play/$id", params: { id } }),
   });
 
@@ -20,12 +34,34 @@ export function CombatJobPlaytest({ job }: { job: "warehouse" | "garage" }) {
         Battlefield harness
       </Link>
       <h1 className="font-display text-2xl font-bold">
-        {garage ? "Garage Holdout" : "The Warehouse Manifest"} playtest
+        {retrieval
+          ? "Generated fixer retrieval"
+          : garage
+            ? "Garage Holdout"
+            : "The Warehouse Manifest"}{" "}
+        playtest
       </h1>
       <p className="text-sm text-muted-foreground">
-        Open the fixer’s offer in a new disposable campaign. Each run creates a separate character
-        named {garage ? "Garage Playtest" : "Warehouse Playtest"} on your roster.
+        {retrieval
+          ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
+          : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : "Warehouse Playtest"}.`}
       </p>
+      {retrieval && (
+        <label className="grid gap-2 text-sm">
+          Retrieval site
+          <select
+            disabled={start.isPending}
+            value={site}
+            onChange={(event) =>
+              setSite(event.target.value === "warehouse" ? "warehouse" : "office")
+            }
+            className="w-fit border border-border bg-background px-3 py-2"
+          >
+            <option value="office">Office</option>
+            <option value="warehouse">Warehouse</option>
+          </select>
+        </label>
+      )}
       {garage && (
         <label className="grid gap-2 text-sm">
           Garage layout
