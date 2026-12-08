@@ -5,6 +5,8 @@ import {
   centreOf,
   composeGarageHoldout,
   GARAGE_LAYOUTS,
+  GARAGE_LOOKOUT,
+  garageEnemyIntent,
   GARAGE_RAIDER,
   GARAGE_REPAIR_ROUNDS,
   garageHoldoutRefusal,
@@ -66,6 +68,64 @@ describe.each(GARAGE_LAYOUTS)("$label", ({ seed }) => {
       contested: true,
       ready: false,
     });
+  });
+
+  it("plans the lookout's connector and boarding lanes from legal positions", () => {
+    const lookout = scene.actors.find((actor) => actor.id === GARAGE_LOOKOUT)!;
+    const guard = {
+      arena,
+      layout,
+      cover: {},
+      key: lookout.id,
+      from: lookout.position,
+      rangeType: "pistol" as const,
+      allowance: lookout.profile!.move,
+      occupied: scene.actors.filter((actor) => actor !== lookout).map((actor) => actor.position),
+    };
+    const opening = garageEnemyIntent({ ...guard, ready: false })!;
+    expect(opening).toMatchObject({
+      label: "Watching the connector",
+      path: [lookout.position],
+      lane: [layout.lookout!.connector],
+    });
+    expect(layout.bay).not.toContainEqual(lookout.position);
+    const escape = garageEnemyIntent({ ...guard, ready: true })!;
+    expect(escape.label).toBe("Shifting to cover the car");
+    expect(escape.path.at(-1)).toEqual(layout.lookout?.boardingPost);
+    expect(
+      garageEnemyIntent({
+        ...guard,
+        ready: true,
+        occupied: [...guard.occupied, layout.lookout!.boardingPost],
+      }),
+    ).toMatchObject({ label: "Holding position", path: [] });
+    expect(escape.lane.length).toBeGreaterThan(0);
+    expect(escape.lane.length).toBeLessThan(layout.board.length);
+    const field = reachableTiles({ ...guard, from: tileOf(arena, guard.from) });
+    expect(escape.path.every((at) => field.has(tileKey(tileOf(arena, at))))).toBe(true);
+    expect(garageEnemyIntent({ ...guard, ready: true, from: escape.path.at(-1)! })!.label).toBe(
+      "Covering the boarding squares",
+    );
+  });
+
+  it("keeps existing saves on the original lookout behavior", () => {
+    const snapshot = structuredClone(scene.layout);
+    delete snapshot.arena.environment!.garageHoldout!.lookout;
+    const previous = readBattlefieldSnapshot(snapshot).arena;
+    expect(previous.environment?.garageHoldout?.lookout).toBeUndefined();
+    expect(
+      garageEnemyIntent({
+        arena: previous,
+        layout: previous.environment!.garageHoldout!,
+        cover: {},
+        key: GARAGE_LOOKOUT,
+        from: arena.hostileSlots[1]!,
+        rangeType: "pistol",
+        allowance: 5,
+        occupied: [],
+        ready: true,
+      }),
+    ).toBeNull();
   });
 
   it("holds progress through a contested round and gates both exits", () => {

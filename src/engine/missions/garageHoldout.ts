@@ -29,7 +29,7 @@ export const GARAGE_HOLDOUT: Mission = {
       type: "climax",
       title: "Hold the repair bay",
       playerBrief:
-        "Inez needs three clear rounds to start the car. If a raider ends a round in the marked repair bay, progress stalls. Once the engine starts, get to a marked boarding square and leave with her.",
+        "Inez needs three clear rounds to start the car. If a raider ends a round in the marked repair bay, progress stalls. A lookout watches a connector and will move toward the car when the engine starts. Get to a marked boarding square and leave with Inez.",
       gmBrief: "The saved encounter determines repair progress and who leaves the garage.",
       encounter: true,
       objectives: [objective],

@@ -1,5 +1,14 @@
 import {
   battlefieldFor,
+  garageEnemyIntent,
+  GARAGE_LOOKOUT,
+  GARAGE_RAIDER,
+  combatMoveSquares,
+  shotObstacles,
+  type Arena,
+  type Point,
+  type WeaponRangeType,
+  type GarageEnemyIntent,
   garageHoldoutRefusal,
   garageHoldoutStatus,
   playerCombatant,
@@ -35,6 +44,53 @@ export function garageActions(live: LiveEncounter, canAct: boolean) {
         command,
       ),
   };
+}
+
+export type VisibleGaragePlan = GarageEnemyIntent & {
+  id: string;
+  name: string;
+  lookout: boolean;
+  at: Point;
+};
+
+export function visibleGaragePlans(
+  arena: Arena,
+  live: LiveEncounter,
+  objective: ReturnType<typeof garageActions>,
+) {
+  if (!objective?.layout.lookout || live.state.status !== "active") return [];
+  return live.state.order.flatMap((id): VisibleGaragePlan[] => {
+    const actor = live.state.combatants[id];
+    const data = live.data[id];
+    const at = data?.position;
+    if (
+      !actor ||
+      actor.defeated ||
+      actor.side !== "hostile" ||
+      !at ||
+      (data.key !== GARAGE_LOOKOUT && data.key !== GARAGE_RAIDER) ||
+      shotObstacles(arena, objective.data.position, at, live.cover).length > 0
+    )
+      return [];
+    const plan = garageEnemyIntent({
+      arena,
+      cover: live.cover,
+      layout: objective.layout,
+      ready: objective.ready,
+      key: data.key,
+      from: at,
+      rangeType: data.rangeType as WeaponRangeType | null,
+      allowance: combatMoveSquares(data.move, actor.woundState),
+      occupied: Object.values(live.state.combatants).flatMap((other) =>
+        other.id !== id && !other.defeated && live.data[other.id]
+          ? [live.data[other.id]!.position]
+          : [],
+      ),
+    });
+    return plan
+      ? [{ ...plan, id, name: actor.name, lookout: data.key === GARAGE_LOOKOUT, at }]
+      : [];
+  });
 }
 
 export async function commitGarageExit(bundle: CombatBundle, command: GarageCommand) {

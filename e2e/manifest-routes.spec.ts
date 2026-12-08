@@ -21,6 +21,20 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
   await expect(page.getByText("Confirm the move on the map")).toHaveCount(0);
   await expect(preview).toContainText("In sight of Depot guard");
   await expect(preview).toContainText("take manifest for 1 Action");
+  // At the outer edge an auto-width absolute callout can shrink and wrap.
+  // Feeding that changed measurement back into placement can oscillate.
+  const widths = await page.locator(".combat-callout").evaluate((card) => {
+    const style = (card as HTMLElement).style;
+    const previous = style.left;
+    style.left = "50%";
+    const center = card.getBoundingClientRect().width;
+    style.left = "99%";
+    const edge = card.getBoundingClientRect().width;
+    style.left = previous;
+    return { center, edge };
+  });
+  expect(widths.edge).toBe(widths.center);
+
   await contrast.click();
   await expect(contrast).toHaveAttribute("aria-pressed", "true");
   await expect(closest).toHaveAttribute("aria-pressed", "false");
