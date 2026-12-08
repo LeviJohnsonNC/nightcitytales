@@ -277,7 +277,10 @@ export function generateJob(seed: number): Mission {
     id: approach.id,
     type: "dev",
     title: fill(approach.label),
-    gmBrief: fill(approach.brief),
+    gmBrief:
+      retrieval && approach.id === "recon"
+        ? `Take a quick look at the entrances and guard sightlines from outside ${placeName}. On a failed check, you leave without a clear read of the approach.`
+        : fill(approach.brief),
     checks: approach.checks.map((c) => checkFrom(c, `${archetype.id}.${approach.id}`)),
     exits: [{ to: "complication", label: "Move on what you found" }],
   });

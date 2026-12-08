@@ -5,7 +5,10 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import {
   EMPTY_TURN_ECONOMY,
   NIGHT_AT_THE_OPERA,
+  TIME_COSTS,
   composeWarehouseManifest,
+  generateJob,
+  getBeat,
   startMission,
   type CapabilitySnapshot,
   type PerformAttackResult,
@@ -73,18 +76,31 @@ vi.mock("@/features/campaign/combatLog", () => ({
   logDeathSave: vi.fn(),
   logMorale: vi.fn(),
 }));
+vi.mock("@/features/campaign/oracles", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pendingAnswer: vi.fn(async () => null),
+}));
+vi.mock("@/features/campaign/pressure", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  firedClockDue: vi.fn(async () => null),
+}));
+vi.mock("@/lib/backend/chatInventory", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  listSceneItems: vi.fn(async () => []),
+}));
 vi.mock("@/features/gm/gmTurn.server", () => ({
-  gmTurnFn: async () => {
-    io.narrate();
+  gmTurnFn: async ({ data }: { data: { userPrompt: string } }) => {
     // A fixed-result response must not be able to start the next action or change state.
-    return {
-      narration: "The guard misses.",
-      proposedActions: [{ kind: "move", targetId: "h", towards: "closer" }],
-      stateDeltas: [{ kind: "set_flag", flag: "bad" }],
-      observations: [],
-      suggestedActions: [{ label: "Take cover", skill: null }],
-      question: null,
-    };
+    return (
+      io.narrate(data.userPrompt) ?? {
+        narration: "The guard misses.",
+        proposedActions: [{ kind: "move", targetId: "h", towards: "closer" }],
+        stateDeltas: [{ kind: "set_flag", flag: "bad" }],
+        observations: [],
+        suggestedActions: [{ label: "Take cover", skill: null }],
+        question: null,
+      }
+    );
   },
 }));
 vi.mock("@/features/campaign/skillCheckLog", () => ({
@@ -168,6 +184,7 @@ function bundle(): PlayBundle {
     },
     inventory: io.inventory,
     cyberware: [],
+    places: {},
     events: [],
     npcs: [],
     pressure: [],
@@ -411,6 +428,50 @@ describe("shipping turn orchestration", () => {
     await commitBoardMove(b, { x: 2, y: 6 });
     expect(io.npc).toHaveBeenCalledOnce();
   });
+  it("gives a failed retrieval casing roll the same budget it charges the clock", async () => {
+    const b = bundle();
+    b.encounter = null;
+    b.mission = generateJob(51);
+    b.beat = getBeat(b.mission, "recon");
+    b.runtime = { ...startMission(b.mission), currentBeatId: b.beat.id };
+    b.campaign.location_key = b.mission.offer!.placeKey!;
+    b.campaign.minute = 18 * 60 + 24;
+    io.narrate.mockReturnValueOnce({
+      narration: "Reflections obscure the approach from here.",
+      proposedActions: [],
+      stateDeltas: [],
+      observations: [],
+      suggestedActions: [],
+      question: null,
+    });
+
+    await commitCheck(
+      b,
+      {
+        skillId: "perception",
+        skillName: "Perception",
+        intent: "Case the site yourself",
+        dv: 13,
+        beatId: b.beat.id,
+      } as never,
+      {
+        kind: "skill",
+        luckSpent: 0,
+        result: { success: false, total: 9, formula: "9 vs 13", critical: null },
+      } as never,
+    );
+
+    expect(io.narrate).toHaveBeenCalledOnce();
+    const prompt = io.narrate.mock.calls[0]?.[0];
+    expect(prompt).toContain("Time: MONDAY · 6:24 PM");
+    expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
+    expect(prompt).toContain("Outcome: FAILURE by 4");
+    expect(io.clock).toHaveBeenCalledExactlyOnceWith("c", {
+      day: 1,
+      minute: 18 * 60 + 24 + TIME_COSTS.quick,
+    });
+  });
+
   it("spends a freeform check's Action while preserving movement", async () => {
     const b = bundle();
     await commitCheck(

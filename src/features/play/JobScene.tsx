@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, FileText, NotebookPen, SlidersHorizontal } from "lucide-react";
 import {
   agreedMissionFee,
+  DEFAULT_START,
   isRetrievalBriefing,
   type Beat,
   type Mission,
@@ -153,7 +154,11 @@ export function JobScene({
   const objective = operaJob ? "Find Lucy Rhinemeyer" : (objectives[0]?.text ?? mission.title);
   // The show and the office have an authored venue. The after-show contact is
   // described by the scene and may be away from both the hall and the map pin.
-  const locationKey = inShow ? "f3" : atOffice ? "f4" : bundle.campaign.location_key;
+  const locationKey = inShow
+    ? "f3"
+    : atOffice
+      ? "f4"
+      : (bundle.campaign.location_key ?? DEFAULT_START);
   const showPlace = inShow || atOffice || (!opera && !afterShow);
   const publicBrief = beat.playerBrief ?? beat.readAloud;
   const receipts = useReceipts(

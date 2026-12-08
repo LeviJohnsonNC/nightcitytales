@@ -1420,8 +1420,9 @@ rest of the campaign.
 The signed-in `/combat?playtest=retrieval` launcher gives a disposable
 campaign in Life a generated office or warehouse job on its first day. The
 tester asks the fixer for work and follows the normal narrated offer and Job.
-Hosted Office verified pickup, extraction, payment and return to Life. The
-revised briefing and explicit departure await a hosted check after publication.
+Hosted Office verified the delivery loop, agreed fee, explicit travel and
+pickup briefing. The Job header uses the same default location as Life.
+Retrieval narration gets the current clock and the engine’s turn budget.
 
 ## In progress: combat as an interactive tactical mode
 

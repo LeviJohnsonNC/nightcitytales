@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   NIGHT_AT_THE_OPERA,
+  TIME_COSTS,
   deductionOffer,
   generateJob,
   getBeat,
@@ -324,9 +325,9 @@ describe("what the Role reaches for", () => {
   });
 });
 
-it("grounds retrieval legwork in the pickup and agreed fee", () => {
+it("grounds office casing in the clock, pickup and agreed fee", () => {
   const mission = generateJob(51);
-  const beat = getBeat(mission, "inside");
+  const beat = getBeat(mission, "recon");
   const prompt = renderGmUserPrompt(
     buildGmContext({
       mission,
@@ -337,10 +338,17 @@ it("grounds retrieval legwork in the pickup and agreed fee", () => {
       npcsPresent: [],
       recentEvents: [],
       agreedFee: 1375,
+      clock: "MONDAY · 6:24 PM",
+      turnMinutes: TIME_COSTS.quick,
       complication: "Another crew is working the same target, and they got there first.",
     }),
-    "I talk to my contact.",
+    "The Perception check failed by 4. Narrate the outcome.",
   );
+  expect(prompt).toContain("Time: MONDAY · 6:24 PM");
+  expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
+  expect(prompt).toContain("Leave elapsed time to the game clock.");
+  expect(prompt).toContain("Keep the established entrances and guard count");
+  expect(prompt).not.toContain("Two hours on a facing rooftop");
   expect(prompt).toContain("the sealed data shard at a fixed point inside Cortex Complex");
   expect(prompt).toContain("There is one guard at the pickup point, Ganger 1.");
   expect(prompt).toContain("1375eb, paid in full on delivery");
