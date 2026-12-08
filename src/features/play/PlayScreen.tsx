@@ -1,4 +1,10 @@
-import { GARAGE_HOLDOUT, isAuthoredCombatJob, isRetrievalClimax, RETRIEVAL_BEAT } from "@/engine";
+import {
+  GARAGE_HOLDOUT,
+  isAuthoredCombatJob,
+  isRetrievalBriefing,
+  isRetrievalClimax,
+  RETRIEVAL_BEAT,
+} from "@/engine";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
@@ -924,7 +930,9 @@ export function PlayScreen({
       {!bundle.beat?.evidenceDecision && (
         <ScenePanel bundle={bundle} onChoose={play.choose} busy={play.busy} />
       )}
-      {bundle.mission && bundle.beat && <JobCard mission={bundle.mission} beat={bundle.beat} />}
+      {bundle.mission && bundle.beat && (
+        <JobCard mission={bundle.mission} beat={bundle.beat} agreedPayout={bundle.agreedPayout} />
+      )}
     </>
   );
 
@@ -1363,7 +1371,9 @@ export function PlayScreen({
     const isOpera = mission.id === NIGHT_AT_THE_OPERA.id;
     const jobEvents = eventsForThisJob(bundle.events);
     const sceneEvents = jobEvents.filter((event) => event.beat_id === beat.id);
-    const latestTurn = sceneEvents.filter((event) => event.type === "gm_narration").at(-1);
+    const latestTurn = isRetrievalBriefing(mission, beat.id)
+      ? undefined
+      : sceneEvents.filter((event) => event.type === "gm_narration").at(-1);
     const actionEvents = sceneEvents.slice(
       sceneEvents.map(({ type }) => type).lastIndexOf("player_input") + 1,
     );

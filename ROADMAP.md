@@ -1405,20 +1405,23 @@ remains for the lookout's first turn after engine start. [Enemy intent playtest]
 ## Generated fixer retrieval
 
 Eligible generated retrieval offers place their named object in an actual
-warehouse or office in the job’s district. Accepting the offer takes the
-character to that site. At the climax, a Stealth check can recover the item
-without a fight. Entering combat puts the item, one guard, and the exits on the
-board. The office has reception and service exits. The warehouse follows its
-loading route, with the shutter on the cross-aisle layouts.
+warehouse or office in the job’s district. After acceptance, a named travel
+choice takes the character to the site. The pickup briefing names the same
+item, building and guard as the encounter. At the climax, a Stealth check can
+recover the item without a fight. Entering combat puts the item, one guard,
+and the exits on the board. The office has reception and service exits. The
+warehouse follows its loading route, with the shutter on the cross-aisle layouts.
 
-Combat custody survives refresh. Delivery earns the agreed fee. Withdrawing
-empty-handed records a failed objective and pays nothing. Both paths use the
-same settlement and return to Life as the rest of the campaign.
+Combat custody survives refresh. The case file shows the accepted fee, paid
+in full on delivery. Withdrawing empty-handed records a failed objective and
+pays nothing. Both paths use the same settlement and return to Life as the
+rest of the campaign.
 
 The signed-in `/combat?playtest=retrieval` launcher gives a disposable
 campaign in Life a generated office or warehouse job on its first day. The
 tester asks the fixer for work and follows the normal narrated offer and Job.
-Hosted verification of that handoff is still pending.
+Hosted Office verified pickup, extraction, payment and return to Life. The
+revised briefing and explicit departure await a hosted check after publication.
 
 ## In progress: combat as an interactive tactical mode
 

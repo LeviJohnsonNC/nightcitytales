@@ -1,4 +1,4 @@
-import { isAuthoredCombatJob, isRetrievalClimax } from "@/engine";
+import { isAuthoredCombatJob, isRetrievalBriefing, isRetrievalClimax } from "@/engine";
 /**
  * Moving through a job's scenes: taking an exit, opening a beat, and reading
  * which suggestions and prompts are live. Split out of playOps.ts, which
@@ -9,6 +9,7 @@ import { advance, getBeat, type BeatExit } from "@/engine";
 import { isOperaAuthoredScene, jobSceneExits } from "@/engine/missions/nightAtTheOpera";
 import { GmSuggestedActionSchema, type GmSuggestedAction } from "@/features/gm/gmResponse";
 import { z } from "zod";
+import { travelTo } from "@/features/atlas/travel";
 import { logBeatAdvanced } from "@/features/campaign/missionLog";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import type { CampaignEvent } from "@/lib/backend";
@@ -30,6 +31,14 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
     await settleMission(bundle, next, bundle.mission);
     return;
   }
+  const site =
+    bundle.mission.retrieval && bundle.beat.id === bundle.mission.startBeatId
+      ? bundle.mission.offer?.placeKey
+      : undefined;
+  const campaign =
+    site && site !== bundle.campaign.location_key
+      ? (await travelTo({ campaign: bundle.campaign, clock: bundle.campaign, to: site })).campaign
+      : bundle.campaign;
   await saveMissionRuntime(campaignId, next);
   await revealBeatTruths(bundle, bundle.mission, exit.to);
   const toBeat = getBeat(bundle.mission, exit.to);
@@ -46,6 +55,7 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
   // Narrate the new scene from the fresh beat.
   const advanced: PlayBundle = {
     ...bundle,
+    campaign,
     runtime: next,
     beat: toBeat,
     availableExits: jobSceneExits(bundle.mission, next),
@@ -53,6 +63,7 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
   if (
     toBeat.evidenceDecision ||
     isOperaAuthoredScene(bundle.mission, toBeat) ||
+    isRetrievalBriefing(bundle.mission, toBeat.id) ||
     isRetrievalClimax(bundle.mission, toBeat.id)
   )
     return;
