@@ -1,3 +1,9 @@
+# Tactical board clarity — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-board-clarity` in `/tmp/nct-warehouse-setup`, based on merged #420 (`072b60a`). Four hosted Garage Holdout runs extracted across both layouts with normal dice. Both active-lookout runs boarded before the lookout's next turn. The shift cue survived refresh. [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)
+
+Implementation `1341d3f` lets board clicks pass through the movement preview and adds a legend and stop marker for inspected garage plans. Typecheck, code lint, build, 60 focused tests and all four desktop warehouse browser checks passed. The touch dismissal still works. The full suite passed 4,841 of 4,847 on its first run. The four affected files passed all 62 tests when rerun with one worker and a longer timeout. The branch is open in [PR #421](https://github.com/LeviJohnsonNC/nightcitytales/pull/421). Next after merge and publication: verify the actual lookout shift and the revised board in one live garage run.
+
 # Garage enemy plans — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-enemy-intent` in `/tmp/nct-warehouse-setup`, based on merged #419 (`c694837`). The two new Garage Holdout layouts freeze a lookout post, connector and boarding post. The raider pressures the bay. The lookout changes position when the engine starts and uses the trained morale row with a later round trigger. The board reads the same paths as NPC turns and shows intent and lanes for enemies in sight.
@@ -92,30 +98,4 @@ Fresh-chat prompt after merge: “Resume my staging campaign at Getting Tickets,
 
 [PR #401](https://github.com/LeviJohnsonNC/nightcitytales/pull/401), branch `codex/lucy-character-sidebar`, base `b836ca0b`, implementation `b83dbdc4` pushed. LifeScreen, CharacterCard, mobileShell and lucy-offer.css restore desktop status beside the offer, keep the sheet below 1280 px and collapse the idle feedback band.
 
-# Lucy’s private message — 2026-11-26 15:54 UTC
-
-[PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400) merged from `codex/lucy-private-message`, base `0c0b054c`, tested implementation `d740cbe4` pushed.
-The Opera pitch, LucyOffer, its CSS and LifeScreen put the family message, fee, questions, freeform reply and decision together. The campaign adapter now updates only the last-shown day when narration ends. This prevents stale offer terms or a declined offer returning. A Life turn regression covers the write.
-Production build, typecheck, changed-file lint and 4,801 unit tests passed. Visually inspected the offer at 1440 and 390 px. Chromium exercised the shipping route with fixture campaign data and narrator replies, including a completed opposed roll, outcome persistence, hidden/revealed information, legacy acceptance, passing and freeform replies. Staging and live AI were not exercised.
-Next after review and merge: “Open Lucy’s offer on a staging character, ask who is paying, then take the first lead.”
-
-# Lucy’s opening offer — 2026-11-26 15:06 UTC
-
-[Merged PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), branch
-`codex/lucy-job-offer`, base `d0995fc9`, tested implementation `32c54979` pushed.
-Opera’s authored offer, LifeScreen, LucyOffer and CSS, LifeCheckCard, the saved
-hook reader and its regression, OperaOpening, and ROADMAP comprise this pass.
-The first offer shows Lucy’s broadcast and the saved fee with no automatic GM
-turn. The quoted total reflects existing settlement behavior.
-
-Production build, typecheck, changed-file lint, and all 4,800 unit tests passed.
-Chromium exercised the shipping play route with a fixture Supabase backend at
-1440×900 and 390×844. Verified the decline reason and freeform disclosure, the
-Trading check and keyboard focus, and reload/acceptance of a legacy negotiated
-offer with all three leads available. Inspected desktop, phone and accepted
-screens. The staging campaign and the existing Opera action RPC were not
-exercised against a live service. Next: review/merge #399 and play through
-one lead on staging. Fresh-chat prompt: verify Lucy’s offer and first lead on
-a signed-in staging campaign after #399.
-
-Earlier landing checkpoints are recorded in [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398) and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
+Earlier Lucy and landing checkpoints are recorded in [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).

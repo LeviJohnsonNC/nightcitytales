@@ -121,3 +121,33 @@ The workshop run also exposed a move-callout crash near the edge. The card
 now measures the same width across the board. The original move worked after
 the fix, and the warehouse browser regression checks the width at the center
 and edge.
+
+### Hosted enemy plan results
+
+Four signed-in desktop runs at 1280 × 720 used normal dice without Luck.
+All four extracted.
+
+| Layout                          | First target | Contested rounds | Extraction | Final HP |
+| ------------------------------- | ------------ | ---------------- | ---------- | -------- |
+| Workshop and shared vehicle bay | Bay raider   | 4                | Round 8    | 34/40    |
+| Two vehicle halls               | Lookout      | 4                | Round 8    | 24/40    |
+| Workshop and shared vehicle bay | Lookout      | 3                | Round 7    | 35/40    |
+| Two vehicle halls               | Bay raider   | 4                | Round 8    | 8/40     |
+
+The workshop's short entrance and protected flank prompted different opening
+moves. Two Vehicle Halls punished an exposed advance hard enough to force a
+retreat behind the second car and then a wall. The Bay raider withdrew around
+round 5 in three runs, so the results do not establish a faster opening.
+
+Both Bay-raider-first runs left the lookout active. “Shifting to cover the
+car” and the board state survived refresh. The workshop escaped via a
+two-square boarding Move outside the marked lane. In Two Vehicle Halls the
+screened option needed 8.5 squares, so the tester used the exposed five-square
+Move and boarded before the lookout could shift. One observed payment remained
+1,000 eb after refresh from a starting balance of 500 eb. The actual shift and
+“Covering the boarding squares” are still untested in the hosted build.
+
+The report found two board issues. The move preview caught a click intended for
+another destination. Move cards now let the board receive clicks. Select the
+same square again or press Enter to commit. Inspecting a garage plan now shows
+the dashed route, a ring at its stop, and shaded covered squares with a legend.

@@ -1,4 +1,9 @@
-import { GarageControls, GarageIntentMap, GarageMap } from "./combatBoard/GarageControls";
+import {
+  GarageControls,
+  GarageIntentLegend,
+  GarageIntentMap,
+  GarageMap,
+} from "./combatBoard/GarageControls";
 import { garageActions, visibleGaragePlans } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
@@ -527,13 +532,6 @@ export function CombatBoard({
     interaction.tile.col === tile.col &&
     interaction.tile.row === tile.row;
 
-  /**
-   * The one place a move is sent.
-   *
-   * Every route into it — the callout, a second click on the square, Enter —
-   * lands here, and it refuses while a command is running, so nothing can be
-   * committed twice by an event arriving through two paths.
-   */
   const garage = garageActions(live, canCommit);
   const inspectedGaragePlan = garagePlans.find(
     (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
@@ -642,6 +640,7 @@ export function CombatBoard({
     );
     dispatch({ kind: "preview-approach", tile: next, approach: kind });
   };
+  /** A second click, Enter or the readout all share the same commit guard. */
   const confirmMove = () => {
     if (!canCommit || !route?.ok || interaction.type !== "move-preview" || !onMoveTo) return;
     setManifestHint("");
@@ -715,7 +714,12 @@ export function CombatBoard({
               ]
             : interaction.type === "move-preview"
               ? onMoveTo
-                ? ["Movement", "Confirm the move on the map"]
+                ? [
+                    "Movement",
+                    route?.ok
+                      ? "Select the same square again or press Enter"
+                      : "Select another square to preview the route",
+                  ]
                 : ["Route preview", "Inspect another square or approach"]
               : interaction.type === "target-selected"
                 ? shot?.gap
@@ -737,6 +741,7 @@ export function CombatBoard({
    * rather than removed — the player can still see how far they could go.
    */
   const scouting = interaction.type === "find-firing-position";
+  const movementCallout = interaction.type === "move-preview" || (scouting && !!spotTile);
   /** Squares nobody can stand on — the engine's answer, not the art's outline. */
   const blockedSquares = blockedTiles(arena, live.cover);
   /** The edge of everything this Move Action reaches, the player's own square included. */
@@ -796,7 +801,7 @@ export function CombatBoard({
     // Hovering a candidate firing square reads exactly like hovering any
     // other square, plus the answer to the question that put us here: can I
     // shoot from there, and at what DV.
-    if (interaction.type === "move-preview" || (scouting && spotTile)) {
+    if (movementCallout) {
       if (!route?.ok)
         return {
           tone: "blocked",
@@ -826,13 +831,7 @@ export function CombatBoard({
         tone: "move",
         title: laterGoal ? "Stop this Move" : onMoveTo ? "Move here" : "Destination this Move",
         lines,
-        // Never a silent refusal: if the route is locked but the write queue is
-        // still busy, the plate says that rather than doing nothing.
-        ...(interaction.type !== "move-preview"
-          ? {}
-          : canCommit
-            ? { confirm: onMoveTo ? confirmMove : undefined }
-            : { hint: waitingWhy }),
+        hint: interaction.type === "move-preview" && !canCommit ? waitingWhy : undefined,
       };
     }
     if (!aimed) return null;
@@ -1000,6 +999,7 @@ export function CombatBoard({
             tool={tool}
             setTool={setTool}
             frameAction={frameAction}
+            legend={inspectedGaragePlan && <GarageIntentLegend plan={inspectedGaragePlan} />}
           />
           <span className="sr-only" id={`${patternId}-keyboard`}>
             Arrow keys preview a destination one square at a time.{" "}
@@ -1169,7 +1169,12 @@ export function CombatBoard({
               />
             )}
             {inspectedGaragePlan && (
-              <GarageIntentMap plan={inspectedGaragePlan} arena={arena} project={project} />
+              <GarageIntentMap
+                plan={inspectedGaragePlan}
+                arena={arena}
+                project={project}
+                scale={ui}
+              />
             )}
             {player && (route?.ok ? futureShot && target : shot && aimed) && (
               <line
@@ -1372,7 +1377,7 @@ export function CombatBoard({
               lines={callout.lines}
               hint={callout.hint}
               onConfirm={callout.confirm}
-              confirmLabel={laterGoal && callout.confirm ? "Confirm move" : undefined}
+              passThrough={movementCallout}
             >
               {callout.scout && (
                 <button

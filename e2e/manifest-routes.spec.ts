@@ -18,7 +18,7 @@ test("compare pickup approaches on the warehouse board", async ({ page }) => {
   await closest.click();
   await expect(closest).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".combat-later-path")).toHaveCount(0);
-  await expect(page.getByText("Confirm the move on the map")).toHaveCount(0);
+  await expect(page.getByText("Inspect another square or approach")).toBeVisible();
   await expect(preview).toContainText("In sight of Depot guard");
   await expect(preview).toContainText("take manifest for 1 Action");
   // At the outer edge an auto-width absolute callout can shrink and wrap.
@@ -130,4 +130,50 @@ test("the western escape preview reports the Move cost in squares", async ({ pag
   await expect(preview.getByText("5.5 squares", { exact: true })).toBeVisible();
   const readout = page.getByRole("complementary", { name: "Tactical readout" });
   await expect(readout.locator(".combat-big-number")).toHaveText(/^[\s]*5\.5\s*squares\s*$/);
+});
+
+test("clicking a different square through the move preview selects that square", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto("/scene-review?job=manifest&seed=1", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Diagram view" }).click();
+  const closest = page.getByRole("button", { name: /Closest pickup/ });
+  await closest.click();
+  await expect(closest).toHaveAttribute("aria-pressed", "true");
+
+  const card = page.locator(".combat-callout");
+  await expect(card).toBeVisible();
+  await expect(page.locator(".combat-square.is-chosen")).toHaveCount(1);
+  const destination = await card.evaluate((preview) => {
+    const host = (preview as HTMLElement).offsetParent!;
+    const { left, top } = host.getBoundingClientRect();
+    const squares = host.querySelectorAll<SVGPolygonElement>(".combat-square:not(.is-chosen)");
+    for (const square of squares) {
+      const { x, y, width, height } = square.getBoundingClientRect();
+      const center = { x: x + width / 2, y: y + height / 2 };
+      const hit = document.elementFromPoint(center.x, center.y);
+      if (!hit?.closest(".combat-arena") || hit.closest(".combat-unit, [role='button']")) continue;
+      // Place the card directly over the destination so the hit test is
+      // deterministic even when the camera and callout placement change.
+      Object.assign((preview as HTMLElement).style, {
+        left: `${center.x - left}px`,
+        top: `${center.y - top}px`,
+        transform: "translate(-50%, -50%)",
+      });
+      return { ...center, polygon: square.getAttribute("points")! };
+    }
+    throw new Error("No reachable ground square visible");
+  });
+  const box = (await card.boundingBox())!;
+  expect(destination.x).toBeGreaterThan(box.x);
+  expect(destination.x).toBeLessThan(box.x + box.width);
+  expect(destination.y).toBeGreaterThan(box.y);
+  expect(destination.y).toBeLessThan(box.y + box.height);
+  await page.mouse.click(destination.x, destination.y);
+  await expect(page.locator(".combat-square.is-chosen")).toHaveAttribute(
+    "points",
+    destination.polygon,
+  );
+  await expect(closest).toHaveAttribute("aria-pressed", "false");
 });

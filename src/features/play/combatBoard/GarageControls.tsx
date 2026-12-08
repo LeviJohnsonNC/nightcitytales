@@ -158,22 +158,42 @@ export function GarageMap({
   );
 }
 
+export function GarageIntentLegend({ plan }: { plan: VisibleGaragePlan }) {
+  const moves = plan.path.length > 1;
+  return (
+    <ul className="combat-garage-legend" aria-label="Enemy plan legend">
+      {moves && (
+        <li>
+          <i className="is-route" aria-hidden="true" /> Route this turn
+        </li>
+      )}
+      <li>
+        <i className="is-stop" aria-hidden="true" /> {moves ? "Planned stop" : "Current position"}
+      </li>
+      {plan.lane.length > 0 && (
+        <li>
+          <i className="is-lane" aria-hidden="true" /> Covered squares
+        </li>
+      )}
+    </ul>
+  );
+}
+
 export function GarageIntentMap({
   plan,
   arena,
   project,
+  scale,
 }: {
   plan: VisibleGaragePlan;
   arena: Arena;
   project: (point: Point) => Point;
+  scale: number;
 }) {
   const stop = plan.path.at(-1) ?? plan.at;
   const from = project(stop);
   return (
     <g className="combat-garage-intent" pointerEvents="none" aria-hidden="true">
-      {plan.path.length < 2 && plan.lane.length === 0 && (
-        <polygon points={points(squareCorners(tileOf(arena, stop)).map(project))} />
-      )}
       {plan.path.length > 1 && (
         <polyline className="combat-garage-intent-route" points={points(plan.path.map(project))} />
       )}
@@ -188,10 +208,14 @@ export function GarageIntentMap({
               x2={to.x}
               y2={to.y}
             />
-            <polygon points={points(squareCorners(tileOf(arena, at)).map(project))} />
+            <polygon
+              className="combat-garage-intent-square"
+              points={points(squareCorners(tileOf(arena, at)).map(project))}
+            />
           </g>
         );
       })}
+      <circle className="combat-garage-intent-stop" cx={from.x} cy={from.y} r={6 * scale} />
     </g>
   );
 }

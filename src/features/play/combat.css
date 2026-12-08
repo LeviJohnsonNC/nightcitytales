@@ -193,7 +193,7 @@
   flex-direction: column;
   gap: 7px;
 }
-.combat-map-caption > span:last-child {
+.combat-map-scale {
   font: 10px monospace;
   color: #54717f;
 }
@@ -665,7 +665,7 @@
   .combat-map-caption .combat-eyebrow {
     font-size: 8px;
   }
-  .combat-map-caption > span:last-child {
+  .combat-map-scale {
     display: none;
   }
   .combat-camera {
@@ -1894,11 +1894,8 @@
 /* ---------------------------------------------------------------------------
    Choose on the battlefield. Confirm on the battlefield.
 
-   Committing a move used to mean leaving the square you had just picked and
-   crossing the screen to a sidebar button. These sit on the board beside the
-   square or the body they act on. Positioned in screen pixels by
-   useBoardAnchor rather than drawn into the SVG, so they stay readable instead
-   of scaling with the camera.
+   Callouts stay readable at every zoom. Movement callouts pass ground input
+   through so the player can choose a different square or confirm the current one.
 --------------------------------------------------------------------------- */
 .combat-callout {
   position: absolute;
@@ -1924,6 +1921,9 @@
 .combat-callout {
   pointer-events: auto;
   filter: drop-shadow(0 6px 16px #040a0fbb);
+}
+.combat-callout.is-pass-through {
+  pointer-events: none;
 }
 .combat-callout-act {
   display: flex;
@@ -1996,6 +1996,7 @@ button.combat-callout-act:hover {
     display: grid;
     place-items: center;
     position: absolute;
+    pointer-events: auto;
     top: -12px;
     right: -12px;
     width: 32px;
