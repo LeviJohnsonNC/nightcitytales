@@ -1,3 +1,9 @@
+# Generated fixer retrieval — 2026-12-08
+
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. The normal offer puts the player at the building. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
+
+Layout and action tests passed for both locations. Browser validation uses an isolated local database and seeds the scene before the tactical handoff. Next: verify pickup and exit after reload, payment and withdrawal, and the Stealth branch. Changes are local pending review.
+
 # Tactical board clarity — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-board-clarity` in `/tmp/nct-warehouse-setup`, based on merged #420 (`072b60a`). Four hosted Garage Holdout runs extracted across both layouts with normal dice. Both active-lookout runs boarded before the lookout's next turn. The shift cue survived refresh. [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)

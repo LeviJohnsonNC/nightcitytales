@@ -58,6 +58,7 @@ export type AftermathInput = {
   agreed: number;
   messy: boolean;
   authoredObjectiveMet?: boolean;
+  retrievalItem?: string;
   evidence?: { ending: EvidenceEnding; inquiry: Investigation };
   factionId: FactionId | null;
   completion: { summary: string; beatId: string | null; data: Json };
@@ -173,10 +174,20 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const findings = readSettlement({ events: live, playerName: input.playerName });
   const mechanical = readMechanicalCost({ events: live, playerName: input.playerName });
   const evidence = input.evidence;
+  const item = input.retrievalItem;
   const authoredPayment = input.missionId === GARAGE_HOLDOUT.id ? garagePayment : manifestPayment;
   const payment =
     input.authoredObjectiveMet !== undefined
-      ? authoredPayment(input.agreed, input.authoredObjectiveMet)
+      ? {
+          ...authoredPayment(input.agreed, input.authoredObjectiveMet),
+          ...(item
+            ? {
+                text: input.authoredObjectiveMet
+                  ? `The client paid for ${item}.`
+                  : `${item[0]!.toUpperCase() + item.slice(1)} stayed behind.`,
+              }
+            : {}),
+        }
       : evidence
         ? investigationPayment(input.agreed, evidence.ending)
         : rollPayment({ agreed: input.agreed, messy: input.messy });

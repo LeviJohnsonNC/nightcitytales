@@ -183,9 +183,10 @@ export function usePlay(campaignId: string) {
   });
 
   const combatJob = useMutation({
-    mutationFn: (command: ManifestCommand | GarageCommand | "continue") => {
+    mutationFn: (command: ManifestCommand | GarageCommand | "continue" | "quiet") => {
       if (!query.data) throw new Error("Still loading.");
-      if (command === "continue") return proceedAuthoredCombatJob(query.data);
+      if (command === "continue" || command === "quiet")
+        return proceedAuthoredCombatJob(query.data, command);
       if (command === "escaped" || command === "withdrew")
         return commitGarageExit(query.data, command);
       return commitManifest(query.data, command);
@@ -556,7 +557,7 @@ export function usePlay(campaignId: string) {
         return false;
       }
     },
-    combatJobCommand: (command: ManifestCommand | GarageCommand | "continue") =>
+    combatJobCommand: (command: ManifestCommand | GarageCommand | "continue" | "quiet") =>
       combatJob.mutate(command),
     combatJobError: combatJob.error,
     clearCombatJobError: combatJob.reset,

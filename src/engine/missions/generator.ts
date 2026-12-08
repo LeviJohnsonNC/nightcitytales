@@ -17,6 +17,7 @@
 import { investigationEndings } from "./investigation";
 import content from "@/data/missions/job-content.json";
 import { seededRng } from "../dice";
+import { tagsOf } from "../places";
 import { getDistrict, getPlace } from "../geography";
 import { DIFFICULTY_VALUES } from "../checkDV";
 import { SKILLS } from "../rulesData";
@@ -30,6 +31,34 @@ export const GENERATED_JOB_PREFIX = "job-";
 
 /** The id of the one objective every generated job carries: what it was hired for. */
 export const JOB_OBJECTIVE = "job_done";
+export const RETRIEVAL_BEAT = "climax";
+export const RETRIEVAL_DELIVERED = "retrieval_delivered";
+export const RETRIEVAL_WITHDREW = "retrieval_withdrew";
+
+export function isRetrievalClimax(mission: Mission | null | undefined, beatId?: string | null) {
+  return !!mission?.retrieval && beatId === RETRIEVAL_BEAT;
+}
+
+function retrievalRecipe(placeKey: string | null) {
+  const tags = placeKey ? tagsOf(placeKey) : [];
+  if (
+    tags.some((tag) =>
+      [
+        "housing",
+        "container_housing",
+        "hospital",
+        "clinic",
+        "school",
+        "garage",
+        "rooftop",
+      ].includes(tag),
+    )
+  )
+    return null;
+  if (tags.includes("warehouse")) return "warehouse";
+  if (tags.includes("office")) return "office";
+  return null;
+}
 
 type Slots = Record<string, string>;
 
@@ -175,7 +204,18 @@ export function generateJob(seed: number): Mission {
   // everything else: extending the stream leaves every draw above it untouched,
   // so a job id stored before this existed still names the same job — it simply
   // also names the building now.
-  const placeKey = pickPlaceIn(district.key, rng);
+  let placeKey = pickPlaceIn(district.key, rng);
+  let retrieval: Mission["retrieval"];
+  // The witness is a person, with a different recovery problem from a physical object.
+  if (archetype.id === "retrieval" && target.the.startsWith("the ")) {
+    const sites = getDistrict(district.key)?.locations.filter((site) => retrievalRecipe(site.key));
+    const site = retrievalRecipe(placeKey) ? placeKey : (sites?.[seed % sites.length]?.key ?? null);
+    const recipe = retrievalRecipe(site);
+    if (site && recipe) {
+      placeKey = site;
+      retrieval = { recipe, item: target.name.replace(/^(a|an) /, "the ") };
+    }
+  }
 
   const investigation =
     archetype.id === "investigation"
@@ -277,14 +317,44 @@ export function generateJob(seed: number): Mission {
       id: "climax",
       type: "climax",
       title: "The Hard Part",
-      gmBrief: fill(archetype.climaxBrief),
+      gmBrief: retrieval
+        ? `One guard is posted near ${retrieval.item}. Recover it and get out.`
+        : fill(archetype.climaxBrief),
       opposition: [`${opposition.name} — ${opposition.flavour}`],
       encounter: true,
-      exits: investigation
-        ? [{ to: "evidence", label: "Secure the signed evidence", completes: [JOB_OBJECTIVE] }]
-        : [{ to: "resolution", label: "Finish it", completes: [JOB_OBJECTIVE] }],
+      exits: retrieval
+        ? [
+            {
+              to: "resolution",
+              label: "Deliver the item",
+              requires: [RETRIEVAL_DELIVERED],
+              sets: [RETRIEVAL_DELIVERED],
+              completes: [JOB_OBJECTIVE],
+            },
+            {
+              to: "withdrawn",
+              label: "Report the withdrawal",
+              requires: [RETRIEVAL_WITHDREW],
+              sets: [RETRIEVAL_WITHDREW],
+              fails: [JOB_OBJECTIVE],
+            },
+          ]
+        : investigation
+          ? [{ to: "evidence", label: "Secure the signed evidence", completes: [JOB_OBJECTIVE] }]
+          : [{ to: "resolution", label: "Finish it", completes: [JOB_OBJECTIVE] }],
     },
     ...(investigation ? investigationEndings(investigation, patron.name) : []),
+    ...(retrieval
+      ? [
+          {
+            id: "withdrawn",
+            type: "resolution" as const,
+            title: "Empty-handed",
+            gmBrief: `The fixer hears that ${retrieval.item} stayed behind.`,
+            exits: [],
+          },
+        ]
+      : []),
     {
       id: "resolution",
       type: "resolution",
@@ -302,6 +372,7 @@ export function generateJob(seed: number): Mission {
 
   return {
     id: jobIdForSeed(seed),
+    ...(retrieval ? { retrieval } : {}),
     title: fill(archetype.title),
     subtitle: `${patron.name} — ${district.name}`,
     ...(investigation ? { investigation } : {}),

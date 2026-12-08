@@ -1,6 +1,7 @@
 import {
   GARAGE_HOLDOUT,
   isAuthoredCombatJob,
+  RETRIEVAL_BEAT,
   type GarageOutcome,
   type ManifestOutcome,
 } from "@/engine";
@@ -56,7 +57,11 @@ export async function settleMission(
   mission: Mission,
   combatOutcome?: ManifestOutcome | GarageOutcome,
 ): Promise<void> {
-  if (isAuthoredCombatJob(mission.id) && !combatOutcome)
+  if (
+    (isAuthoredCombatJob(mission.id) ||
+      (mission.retrieval && runtime.completedBeats.includes(RETRIEVAL_BEAT))) &&
+    !combatOutcome
+  )
     throw new Error("Resolve the combat objective before settling the job.");
   const campaignId = bundle.campaign.id;
   const printed = missionPayout(mission);
@@ -72,8 +77,12 @@ export async function settleMission(
   const evidence =
     ending && mission.investigation ? { ending, inquiry: mission.investigation } : undefined;
   const garage = mission.id === GARAGE_HOLDOUT.id;
-  const combatSummary =
-    combatOutcome === "escaped"
+  const item = mission.retrieval?.item;
+  const combatSummary = item
+    ? combatOutcome === "delivered"
+      ? `Delivered ${item} for ${total}eb.`
+      : `Left without ${item}. No delivery fee was paid.`
+    : combatOutcome === "escaped"
       ? `Got Inez and her car out for ${total}eb.`
       : combatOutcome === "delivered"
         ? `Delivered the original freight manifest for ${total}eb.`
@@ -104,6 +113,7 @@ export async function settleMission(
     missionId: mission.id,
     playerName: bundle.character.character.name,
     agreed: total,
+    ...(item ? { retrievalItem: item } : {}),
     ...(evidence ? { evidence } : {}),
     ...(combatOutcome
       ? { authoredObjectiveMet: combatOutcome === "escaped" || combatOutcome === "delivered" }

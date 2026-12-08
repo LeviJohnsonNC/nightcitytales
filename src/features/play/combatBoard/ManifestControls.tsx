@@ -25,6 +25,8 @@ function approachLabel(
 }
 
 export function ManifestControls({
+  item,
+  exitName,
   taken,
   pickup,
   atExit,
@@ -40,6 +42,8 @@ export function ManifestControls({
   error,
   onDismiss,
 }: {
+  item: string | undefined;
+  exitName: string;
   taken: boolean;
   pickup: boolean;
   atExit: boolean;
@@ -56,16 +60,29 @@ export function ManifestControls({
   onDismiss: (() => void) | undefined;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const target = item ?? "the manifest";
+  const pickupLabel = item ? "Pickup point" : "Manifest rack";
   return (
-    <section className="combat-manifest" aria-label="Warehouse objective">
+    <section
+      className="combat-manifest"
+      aria-label={item ? "Retrieval objective" : "Warehouse objective"}
+    >
       <div className="combat-manifest-status" aria-live="polite">
-        <strong>{taken ? "Manifest in hand" : "Recover the manifest"}</strong>
-        <span>{taken ? "Extract at the loading door" : "Pickup costs one Action"}</span>
+        <strong>
+          {taken ? (item ? `Carrying ${item}` : "Manifest in hand") : `Recover ${target}`}
+        </strong>
+        <span>
+          {taken
+            ? item
+              ? "Reach a marked exit"
+              : "Extract at the loading door"
+            : "Pickup costs one Action"}
+        </span>
         {guard && (
           <span className={guard.spotted ? "combat-manifest-alert" : undefined}>
             {guard.spotted
-              ? `${guard.name} spotted the manifest and is covering the exit`
-              : `${guard.name} is guarding the rack`}
+              ? `${guard.name} spotted ${target} and is covering the exit`
+              : `${guard.name} is guarding ${item ?? "the rack"}`}
           </span>
         )}
       </div>
@@ -78,14 +95,14 @@ export function ManifestControls({
         >
           <FileText size={15} />{" "}
           {pickup && onCommand
-            ? "Take manifest"
+            ? `Take ${item ?? "manifest"}`
             : routes?.pickup?.cost
               ? approachLabel(
-                  routes.screened ? "Closest pickup" : "Manifest rack",
+                  routes.screened ? "Closest pickup" : pickupLabel,
                   routes.pickup,
                   pickupAtStop("pickup"),
                 )
-              : "Manifest rack"}
+              : pickupLabel}
         </button>
       )}
       {!taken && routes?.screened && (
@@ -109,8 +126,7 @@ export function ManifestControls({
           else onRoute("exit");
         }}
       >
-        <DoorOpen size={15} />{" "}
-        {atExit && onCommand ? (taken ? "Extract" : "Withdraw") : "Loading exit"}
+        <DoorOpen size={15} /> {atExit && onCommand ? (taken ? "Extract" : "Withdraw") : exitName}
       </button>
       {shutter}
       {finish && onCommand && (
@@ -120,9 +136,7 @@ export function ManifestControls({
       )}
       {confirm && atExit && onCommand && (
         <div className="combat-manifest-message">
-          <span>
-            {taken ? "Leave with the manifest?" : "Leave empty-handed and forfeit the fee?"}
-          </span>
+          <span>{taken ? `Leave with ${target}?` : "Leave empty-handed and forfeit the fee?"}</span>
           <button
             type="button"
             disabled={busy}

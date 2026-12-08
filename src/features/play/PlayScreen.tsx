@@ -1,5 +1,5 @@
-import { GARAGE_HOLDOUT, isAuthoredCombatJob } from "@/engine";
-import { authoredCombatResult } from "./authoredCombatJob";
+import { GARAGE_HOLDOUT, isAuthoredCombatJob, isRetrievalClimax, RETRIEVAL_BEAT } from "@/engine";
+import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
 import { EvidenceDecision } from "./EvidenceDecision";
@@ -1128,6 +1128,81 @@ export function PlayScreen({
           ) : null
         }
       />
+    );
+  }
+
+  const retrieval = bundle.mission?.retrieval;
+  if (
+    retrieval &&
+    bundle.campaign.phase === "job" &&
+    play.finished !== "died" &&
+    (isRetrievalClimax(bundle.mission, bundle.beat?.id) ||
+      (bundle.runtime?.status === "completed" &&
+        bundle.runtime.completedBeats.includes(RETRIEVAL_BEAT)))
+  ) {
+    const combat = authoredCombatResult(bundle.events, bundle.mission!.id, RETRIEVAL_BEAT);
+    const quiet = quietRetrieval(bundle.events);
+    const delivered = combat === "delivered" || (!combat && quiet === "recovered");
+    const busy = play.busy || !!play.pendingCheck;
+    return (
+      <main className="mx-auto grid min-h-[100dvh] max-w-2xl content-center gap-6 px-6 py-12">
+        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          {bundle.mission?.offer?.placeName} · {bundle.mission?.title}
+        </p>
+        <h1 className="font-display text-4xl">
+          {delivered
+            ? `You have ${retrieval.item}`
+            : combat
+              ? "You left empty-handed"
+              : `Recover ${retrieval.item}`}
+        </h1>
+        <p className="text-muted-foreground">
+          {delivered
+            ? "The fixer is waiting for the handoff."
+            : combat
+              ? "Report back to the fixer."
+              : quiet === "spotted"
+                ? "The guard saw you approach and is still watching the pickup point."
+                : "One guard is posted near the item. You can try slipping past or enter combat."}
+        </p>
+        {play.pendingCheck && (
+          <CheckCard
+            key={play.pendingCheck.eventId}
+            pending={play.pendingCheck}
+            roll={(luckSpend) => play.rollCheck(play.pendingCheck!, luckSpend)}
+            odds={(luckSpend) => play.checkOdds(play.pendingCheck!, luckSpend)}
+            onSettled={(rolled) => play.commitCheck(play.pendingCheck!, rolled)}
+            busy={play.checkBusy}
+            luckRemaining={play.luck.remaining}
+          />
+        )}
+        {(play.combatJobError || play.actionError) && (
+          <p role="alert" className="text-destructive">
+            {(play.combatJobError ?? play.actionError)?.message}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {!combat && !quiet && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => play.combatJobCommand("quiet")}
+            >
+              Slip past the guard
+            </Button>
+          )}
+          <Button
+            disabled={busy || (!combat && quiet === "pending")}
+            onClick={() => play.combatJobCommand("continue")}
+          >
+            {delivered
+              ? `Deliver ${retrieval.item}`
+              : combat
+                ? "Report back to the fixer"
+                : "Enter combat"}
+          </Button>
+        </div>
+      </main>
     );
   }
 

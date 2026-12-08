@@ -167,6 +167,7 @@ export type Mission = {
   source: string;
   patron?: string;
   reward?: MissionReward;
+  retrieval?: { item: string; recipe: "warehouse" | "office" };
   investigation?: import("./missions/investigation").Investigation;
   /**
    * How this job reaches a player who has not taken it yet. Optional because an

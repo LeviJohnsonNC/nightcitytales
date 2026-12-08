@@ -1,3 +1,4 @@
+import { rectContains } from "@/engine";
 import {
   GarageControls,
   GarageIntentLegend,
@@ -542,6 +543,9 @@ export function CombatBoard({
     there?.targets.some((reading) => reading.id === visibleLookout.id && !reading.perceivable);
   const manifest = manifestActions(live, canCommit, remaining?.action === true);
   const guard = manifest && actors.find(({ actor }) => actor.side === "hostile" && !actor.defeated);
+  const item = manifest?.layout.item;
+  const exitName = arena.environment?.recipe === "office" ? "Exit" : "Loading exit";
+  const pickupName = item ?? "Manifest rack";
   const shutter = manifest?.layout.shutter;
   const shutterOpen = player?.data.warehouseShutterOpen === true;
   const pickupAtStop = (kind: "pickup" | "screened") => {
@@ -568,8 +572,8 @@ export function CombatBoard({
     selection === "screened"
       ? "Pickup out of sight"
       : selection === "exit"
-        ? "Loading exit"
-        : "Manifest pickup";
+        ? exitName
+        : (item ?? "Manifest pickup");
   const laterGoal = approach?.continuation.length ? project(approach.destination) : null;
   const laterNote =
     laterGoal && approach
@@ -588,18 +592,42 @@ export function CombatBoard({
     if (!manifest) return null;
     if (!manifest.taken && manifest.layout.pickup.some((p) => samePoint(p, at)))
       return (
-        manifestAction({ ...manifest, at }, "pickup") ?? "On arrival · take manifest for 1 Action"
+        manifestAction({ ...manifest, at }, "pickup") ??
+        `On arrival · take ${item ?? "manifest"} for 1 Action`
       );
     if (manifest.layout.exit.some((p) => samePoint(p, at)))
       return manifest.taken
-        ? "Loading exit · extract with manifest"
-        : "Loading exit · withdraw without fee";
-    return manifest.taken ? "Outside the loading exit" : "Rack out of reach on arrival";
+        ? `${exitName} · extract with ${item ?? "manifest"}`
+        : `${exitName} · withdraw without fee`;
+    return manifest.taken
+      ? `Outside the ${exitName.toLowerCase()}`
+      : item
+        ? "Pickup out of reach on arrival"
+        : "Rack out of reach on arrival";
   })();
   const rack = manifest && cover.find((entry) => entry.piece.id === manifest.layout.rackId);
   const rackLabelAt = rack && project({ x: rack.piece.rect.x + 1, y: rack.piece.rect.y + 1 });
-  const loadingLabelAt =
-    manifest && project(manifest.layout.exit[Math.floor(manifest.layout.exit.length / 2)]!);
+  const exitLabels =
+    arena.environment?.interior?.connections.flatMap(({ from, to, zoneId }) => {
+      if (!manifest || to !== "outside") return [];
+      const door = arena.environment!.zones.find(({ id }) => id === zoneId);
+      const tiles = door
+        ? manifest.layout.exit.filter((point) => rectContains(door.rect, point))
+        : [];
+      if (!tiles.length) return [];
+      return [
+        {
+          id: zoneId,
+          at: project(tiles[Math.floor(tiles.length / 2)]!),
+          label:
+            exitName === "Loading exit"
+              ? exitName
+              : from === "reception"
+                ? "Reception exit"
+                : "Service exit",
+        },
+      ];
+    }) ?? [];
   const previewManifestRoute = (kind: ManifestRouteKind) => {
     if (!manifest || !moveField || !canMove || !canCommit) {
       setManifestHint(
@@ -615,11 +643,11 @@ export function CombatBoard({
       setManifestHint(
         approach?.cost === 0
           ? kind === "exit"
-            ? "You are at the loading exit."
+            ? `You are at the ${exitName.toLowerCase()}.`
             : (manifest.refusal("pickup") ?? "You are beside the rack.")
           : kind === "exit"
-            ? "No open route to the loading exit."
-            : "No open route to the manifest rack.",
+            ? `No open route to the ${exitName.toLowerCase()}.`
+            : `No open route to ${item ? "the pickup point" : "the manifest rack"}.`,
       );
       return;
     }
@@ -914,6 +942,8 @@ export function CombatBoard({
       />
       {manifest && (
         <ManifestControls
+          item={item}
+          exitName={exitName}
           taken={manifest.taken}
           pickupAtStop={pickupAtStop}
           shutter={
@@ -1142,19 +1172,20 @@ export function CombatBoard({
                     textAnchor="middle"
                     style={{ fontSize: 13 * ui }}
                   >
-                    Manifest rack
+                    {pickupName}
                   </text>
                 )}
-                {loadingLabelAt && (
+                {exitLabels.map(({ id, at, label }) => (
                   <text
-                    x={loadingLabelAt.x}
-                    y={loadingLabelAt.y - 7 * ui}
+                    key={id}
+                    x={at.x}
+                    y={at.y - 7 * ui}
                     textAnchor="middle"
                     style={{ fontSize: 13 * ui }}
                   >
-                    Loading exit
+                    {label}
                   </text>
-                )}
+                ))}
               </g>
             )}
             {garage && (

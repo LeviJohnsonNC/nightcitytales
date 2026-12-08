@@ -1,4 +1,5 @@
-import { isAuthoredCombatJob } from "@/engine";
+import { isQuietRetrievalPrompt } from "./authoredCombatJob";
+import { isAuthoredCombatJob, isRetrievalClimax } from "@/engine";
 /**
  * One Job turn and the checks it settles: `narrate` (ask the GM, then apply
  * what it proposed through the engine), the engine rolling what is small, and
@@ -743,6 +744,7 @@ export async function narrate(
     } else if (action.kind === "advance_beat") {
       if (
         isAuthoredCombatJob(bundle.mission.id) ||
+        isRetrievalClimax(bundle.mission, beatId) ||
         bundle.beat.evidenceDecision ||
         operaActionForExit(bundle.runtime, action.to)
       )
@@ -1110,6 +1112,11 @@ async function resolveCheck(
     ...(opts.auto ? { auto: true } : {}),
   });
   await payLuck(bundle, luckSpent);
+  if (
+    isRetrievalClimax(bundle.mission, pending.beatId) &&
+    isQuietRetrievalPrompt(bundle.events, pending.eventId)
+  )
+    return;
 
   const fresh: PlayBundle = {
     ...bundle,

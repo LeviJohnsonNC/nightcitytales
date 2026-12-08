@@ -17,6 +17,8 @@ import {
 import { shotObstacles } from "./cover";
 
 export type ManifestLayout = {
+  /** The offer’s target for generated jobs. Older layouts carry the original manifest. */
+  item?: string;
   rackId: string;
   pickup: Point[];
   exit: Point[];
@@ -140,7 +142,12 @@ export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
   const openings = arena.environment?.interior?.connections
     .filter((c) => c.to === "outside")
     .map((c) => arena.environment!.zones.find((z) => z.id === c.zoneId)!.rect);
-  if (arena.environment?.recipe !== "warehouse" || !rack || !openings?.length)
+  const recipe = arena.environment?.recipe;
+  if (
+    (recipe !== "warehouse" && !(recipe === "office" && value?.item)) ||
+    !rack ||
+    !openings?.length
+  )
     throw new Error("Invalid warehouse manifest anchors.");
   const field = reachableTiles({
     arena,
@@ -171,7 +178,13 @@ export function readManifestLayout(raw: unknown, arena: Arena): ManifestLayout {
       return { x, y };
     });
   };
+  if (
+    value?.item !== undefined &&
+    (typeof value.item !== "string" || !value.item.trim() || value.item.length > 120)
+  )
+    throw new Error("Invalid retrieval item.");
   const manifest: ManifestLayout = {
+    ...(value?.item ? { item: value.item } : {}),
     rackId: rack.id,
     pickup: read(value?.pickup, (p) => besideGridRect(p, rack.rect)),
     exit: read(value?.exit, (p) =>
@@ -233,19 +246,21 @@ export function manifestAction(
   command: ManifestCommand,
 ): string | null {
   if (!input.canAct) return "Wait until you can act.";
+  const item = input.layout.item ?? "the manifest";
+  const exit = input.layout.item ? "an exit" : "the loading exit";
+  if (command === "finish" && input.layout.item) return "Recover the item and reach an exit.";
   if (command === "finish") return input.uncontested ? null : "The guard is still here.";
   if (command === "extract" || command === "withdraw") {
-    if (command === "extract" && !input.taken) return "Take the manifest before extracting.";
-    if (command === "withdraw" && input.taken)
-      return "You have the manifest. Extract at the loading exit.";
-    return input.layout.exit.some((p) => samePoint(p, input.at))
-      ? null
-      : "Move to the loading exit first.";
+    if (command === "extract" && !input.taken) return `Take ${item} before extracting.`;
+    if (command === "withdraw" && input.taken) return `You have ${item}. Extract at ${exit}.`;
+    return input.layout.exit.some((p) => samePoint(p, input.at)) ? null : `Move to ${exit} first.`;
   }
-  if (input.taken) return "You already have the manifest.";
+  if (input.taken) return `You already have ${item}.`;
   if (!input.layout.pickup.some((p) => samePoint(p, input.at)))
-    return "Move beside the manifest rack first.";
-  return input.actionReady ? null : "Action spent. Picking up the manifest costs one Action.";
+    return input.layout.item
+      ? "Move beside the marked pickup point first."
+      : "Move beside the manifest rack first.";
+  return input.actionReady ? null : `Action spent. Picking up ${item} costs one Action.`;
 }
 
 /** Score legal destinations by sight and walking distance to the spot the guard is protecting. */
