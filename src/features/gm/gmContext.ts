@@ -61,6 +61,8 @@ export type GmNpcSummary = {
 
 export type GmContextInput = {
   mission: Mission;
+  /** Agreed fee from the accepted offer. */
+  agreedFee?: number;
   beat: Beat;
   /**
    * Facts this beat was holding back that the character has now FOUND, and only
@@ -204,6 +206,19 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   parts.push(line("Mission", `${mission.title} — Beat: ${beat.title} (${beat.type})`));
   if (context.clock) parts.push(line("Time", context.clock));
   parts.push(line("GM brief", beat.gmBrief));
+  if (mission.retrieval) {
+    const guard = mission.force?.members[0];
+    parts.push(
+      "",
+      "== RETRIEVAL FACTS ==",
+      `The pickup is ${mission.retrieval.item} at a fixed point inside ${mission.offer?.placeName}.`,
+      `There is one guard at the pickup point${guard ? `, ${guard.name}` : ""}.`,
+      ...(context.agreedFee === undefined
+        ? []
+        : [`The agreed fee is ${context.agreedFee}eb, paid in full on delivery.`]),
+      "Keep those facts through the briefing and legwork. Constrain any new detail to the scene's established people and location. The engine's pickup scene resolves the approach to the item.",
+    );
+  }
   if (context.sceneSet) parts.push(ALREADY_HERE_LINE);
   if (context.savedScene)
     parts.push(
@@ -252,7 +267,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   // fact, the way the chronicle is: the model casts the fight it is told about
   // rather than inventing a roster to suit the scene.
   const force = context.mission.force;
-  if (force && beat.encounter) {
+  if (force && beat.encounter && !mission.retrieval) {
     parts.push(
       line(
         "OPPOSITION FORCE (this IS the fight — use these profiles, this many)",
@@ -475,7 +490,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
     for (const line of context.chronicle) parts.push(line);
   }
 
-  if (context.complication) {
+  if (context.complication && !mission.retrieval) {
     parts.push(
       "",
       "== WHAT THE BRIEF LEFT OUT (the player does not know this) ==",

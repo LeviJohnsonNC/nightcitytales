@@ -4,7 +4,7 @@
  * data — no invented rules or facts.
  */
 import { useState } from "react";
-import type { Beat, Mission } from "@/engine";
+import { agreedMissionFee, type Beat, type Mission } from "@/engine";
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
@@ -14,9 +14,19 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function JobCard({ mission, beat }: { mission: Mission; beat: Beat }) {
+export function JobCard({
+  mission,
+  beat,
+  agreedPayout,
+}: {
+  mission: Mission;
+  beat: Beat;
+  agreedPayout: number | null;
+}) {
   const [open, setOpen] = useState(true);
   const reward = mission.reward;
+  const retrieval = mission.retrieval;
+  const subtitle = retrieval ? mission.offer?.placeName : mission.subtitle;
   // Never render gmBrief: it holds the twists the player has not uncovered yet.
   const known = beat.playerBrief ?? beat.readAloud;
 
@@ -35,25 +45,39 @@ export function JobCard({ mission, beat }: { mission: Mission; beat: Beat }) {
       </button>
       {open && (
         <div className="mt-3 space-y-3 text-sm">
-          {mission.subtitle && <p className="italic text-muted-foreground">{mission.subtitle}</p>}
-          {mission.patron && (
+          {subtitle && <p className="italic text-muted-foreground">{subtitle}</p>}
+          {!retrieval && mission.patron && (
             <div>
               <Label>Patron</Label>
               <p className="text-muted-foreground">{mission.patron}</p>
             </div>
           )}
-          {reward && (
+          {retrieval ? (
             <div>
-              <Label>Pay</Label>
+              <Label>Agreed fee</Label>
               <p className="text-muted-foreground">
                 <span className="num font-semibold text-foreground">
-                  {reward.eurobucksPerHead}eb
+                  {agreedMissionFee(mission, agreedPayout).toLocaleString("en-CA")} eb
                 </span>{" "}
-                per head
-                {reward.upfront !== undefined ? ` · ${reward.upfront}eb up front` : ""}
+                on delivery
               </p>
-              {reward.notes && <p className="mt-1 text-xs text-muted-foreground">{reward.notes}</p>}
             </div>
+          ) : (
+            reward && (
+              <div>
+                <Label>Pay</Label>
+                <p className="text-muted-foreground">
+                  <span className="num font-semibold text-foreground">
+                    {reward.eurobucksPerHead}eb
+                  </span>{" "}
+                  per head
+                  {reward.upfront !== undefined ? ` · ${reward.upfront}eb up front` : ""}
+                </p>
+                {reward.notes && (
+                  <p className="mt-1 text-xs text-muted-foreground">{reward.notes}</p>
+                )}
+              </div>
+            )
           )}
           {known && (
             <div>

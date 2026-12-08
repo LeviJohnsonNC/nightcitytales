@@ -428,10 +428,13 @@ export function missionPayout(mission: Mission, crewSize = 1): MissionPayout | n
   if (!reward) return null;
   const upfront = reward.upfront ?? 0;
   const onCompletion = reward.eurobucksPerHead * Math.max(1, crewSize);
+  const total = upfront + onCompletion;
+  // Site retrievals use the same job tier and total, paid entirely on delivery.
+  if (mission.retrieval) return { upfront: 0, onCompletion: total, total };
   return {
     upfront,
     onCompletion,
-    total: upfront + onCompletion,
+    total,
     ...(reward.notes ? { notes: reward.notes } : {}),
   };
 }

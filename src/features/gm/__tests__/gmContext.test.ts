@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NIGHT_AT_THE_OPERA, deductionOffer, getBeat, truthsInMission } from "@/engine";
+import {
+  NIGHT_AT_THE_OPERA,
+  deductionOffer,
+  generateJob,
+  getBeat,
+  truthsInMission,
+} from "@/engine";
 import { buildGmContext, renderGmUserPrompt, type GmCharacterSummary } from "../gmContext";
 
 const character: GmCharacterSummary = {
@@ -316,4 +322,27 @@ describe("what the Role reaches for", () => {
   it("leaves the block out entirely for a Role it does not know", () => {
     expect(promptFor("bartender")).not.toContain("WHAT THIS ROLE REACHES FOR");
   });
+});
+
+it("grounds retrieval legwork in the pickup and agreed fee", () => {
+  const mission = generateJob(51);
+  const beat = getBeat(mission, "inside");
+  const prompt = renderGmUserPrompt(
+    buildGmContext({
+      mission,
+      beat,
+      availableExits: beat.exits,
+      character,
+      objectives: [],
+      npcsPresent: [],
+      recentEvents: [],
+      agreedFee: 1375,
+      complication: "Another crew is working the same target, and they got there first.",
+    }),
+    "I talk to my contact.",
+  );
+  expect(prompt).toContain("the sealed data shard at a fixed point inside Cortex Complex");
+  expect(prompt).toContain("There is one guard at the pickup point, Ganger 1.");
+  expect(prompt).toContain("1375eb, paid in full on delivery");
+  expect(prompt).not.toContain("Another crew is working the same target");
 });

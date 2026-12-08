@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, FileText, NotebookPen, SlidersHorizontal } from "lucide-react";
 import {
   agreedMissionFee,
+  isRetrievalBriefing,
   type Beat,
   type Mission,
   describePosition,
@@ -118,6 +119,7 @@ export function JobScene({
   ideasAdded: number | undefined;
 }) {
   const opera = isOperaInvestigationScene(mission, beat);
+  const retrievalBriefing = isRetrievalBriefing(mission, beat.id);
   const operaJob = mission.id === NIGHT_AT_THE_OPERA.id;
   const atDesk = placeKeyOf(bundle.campaign.location_key) === "p4";
   const beforeLead = opera && beat.id === OPERA_OPENING_BEAT;
@@ -184,7 +186,9 @@ export function JobScene({
       run: () => onTry(idea),
     };
   };
-  const choices = [...ideas.map(suggestionRow), ...exits, ...moreIdeas.map(suggestionRow)];
+  const choices = retrievalBriefing
+    ? exits
+    : [...ideas.map(suggestionRow), ...exits, ...moreIdeas.map(suggestionRow)];
   const suggestionFeedback = suggesting
     ? "Looking for more ideas…"
     : suggestionError
@@ -250,7 +254,7 @@ export function JobScene({
                       ))}
                     </ul>
                   )}
-                  <JobCard mission={mission} beat={beat} />
+                  <JobCard mission={mission} beat={beat} agreedPayout={bundle.agreedPayout} />
                 </>
               )}
             </div>
@@ -408,7 +412,7 @@ export function JobScene({
               {prompts}
             </div>
             <section aria-label="Scene actions" className="opera-actions">
-              {composer}
+              {!retrievalBriefing && composer}
               <CityTurns
                 locationKey={afterShow ? null : locationKey}
                 minute={bundle.campaign.minute}
@@ -424,16 +428,18 @@ export function JobScene({
                 <>
                   <div className="opera-action-heading">
                     {choices.length > 0 && <h2>Actions you can try</h2>}
-                    <button
-                      type="button"
-                      className="life-link"
-                      aria-disabled={suggesting || blocked}
-                      onClick={() => {
-                        if (!suggesting && !blocked) onSuggest(choices.map(({ label }) => label));
-                      }}
-                    >
-                      {choices.length > 0 ? "Suggest more actions" : "Suggest actions"}
-                    </button>
+                    {!retrievalBriefing && (
+                      <button
+                        type="button"
+                        className="life-link"
+                        aria-disabled={suggesting || blocked}
+                        onClick={() => {
+                          if (!suggesting && !blocked) onSuggest(choices.map(({ label }) => label));
+                        }}
+                      >
+                        {choices.length > 0 ? "Suggest more actions" : "Suggest actions"}
+                      </button>
+                    )}
                   </div>
                   <p className={suggestionFeedback ? "opera-wait" : "sr-only"} role="status">
                     {suggestionAnnouncement}

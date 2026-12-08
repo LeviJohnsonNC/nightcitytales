@@ -42,6 +42,11 @@ export const RETRIEVAL_BEAT = "climax";
 const RETRIEVAL_DELIVERED = "retrieval_delivered";
 const RETRIEVAL_WITHDREW = "retrieval_withdrew";
 
+/** The offer and the on-site briefing each wait for the player's choice. */
+export function isRetrievalBriefing(mission: Mission | null | undefined, beatId?: string | null) {
+  return !!mission?.retrieval && (beatId === mission.startBeatId || beatId === "complication");
+}
+
 export function isRetrievalClimax(mission: Mission | null | undefined, beatId?: string | null) {
   return !!mission?.retrieval && beatId === RETRIEVAL_BEAT;
 }
@@ -238,6 +243,7 @@ export function generateJob(seed: number): Mission {
     }
   }
 
+  const placeName = placeKey ? getPlace(placeKey)?.name : undefined;
   const investigation =
     archetype.id === "investigation"
       ? {
@@ -293,21 +299,31 @@ export function generateJob(seed: number): Mission {
       id: "background",
       type: "background",
       title: "The Offer",
-      readAloud: fill(archetype.background),
-      gmBrief: fill(archetype.backgroundBrief),
-      ...truthsFor("background"),
+      ...(retrieval
+        ? {
+            playerBrief: `Your fixer hired you to bring back ${retrieval.item}. The pickup is at ${placeName} in ${district.name}.`,
+            gmBrief: `The fixer has already hired the Edgerunner to retrieve ${retrieval.item} from ${placeName}.`,
+          }
+        : {
+            readAloud: fill(archetype.background),
+            gmBrief: fill(archetype.backgroundBrief),
+            ...truthsFor("background"),
+          }),
       // Keyed rather than positional so the climax can name it: an id of
       // "background.0" re-points the moment an archetype declares a second
       // objective above it.
       objectives: [{ key: JOB_OBJECTIVE, text: fill(archetype.objective) }],
-      exits: [{ to: "hook", label: "Take the job" }],
+      exits: [{ to: "hook", label: retrieval ? `Go to ${placeName}` : "Take the job" }],
     },
     {
       id: "hook",
       type: "hook",
-      title: "The Meeting",
-      gmBrief: fill(archetype.hookBrief),
-      ...truthsFor("hook"),
+      title: retrieval ? "At the site" : "The Meeting",
+      ...(retrieval
+        ? {
+            gmBrief: `The Edgerunner has reached ${placeName}. Establish the exterior and lead into legwork. The fixer already gave the assignment.`,
+          }
+        : { gmBrief: fill(archetype.hookBrief), ...truthsFor("hook") }),
       exits: [{ to: "legwork", label: "Start the legwork" }],
     },
     {
@@ -325,13 +341,23 @@ export function generateJob(seed: number): Mission {
     {
       id: "complication",
       type: "cliff",
-      title: "It Goes Sideways",
-      gmBrief: investigation
-        ? `${fill(archetype.complicationBrief)} ${investigation.source} calls from dispatch. They kept the original transfer order and can tell the runner where to find it.`
-        : fill(archetype.complicationBrief),
-      ...truthsFor("complication"),
-      checks: archetype.complicationChecks.map((c) => checkFrom(c, `${archetype.id}.complication`)),
-      opposition: [`${opposition.name} — ${opposition.flavour}`],
+      title: retrieval ? "The pickup" : "It Goes Sideways",
+      ...(retrieval
+        ? {
+            playerBrief: `You have a window to move. Your target is ${retrieval.item}, still inside ${placeName}. One guard is watching the pickup point.`,
+          }
+        : {
+            ...truthsFor("complication"),
+            checks: archetype.complicationChecks.map((c) =>
+              checkFrom(c, `${archetype.id}.complication`),
+            ),
+            opposition: [`${opposition.name} — ${opposition.flavour}`],
+          }),
+      gmBrief: retrieval
+        ? `The item remains at its pickup point inside ${placeName} under one guard’s watch.`
+        : investigation
+          ? `${fill(archetype.complicationBrief)} ${investigation.source} calls from dispatch. They kept the original transfer order and can tell the runner where to find it.`
+          : fill(archetype.complicationBrief),
       exits: [{ to: "climax", label: "See it through" }],
     },
     {
@@ -341,7 +367,7 @@ export function generateJob(seed: number): Mission {
       gmBrief: retrieval
         ? `One guard is posted near ${retrieval.item}. Recover it and get out.`
         : fill(archetype.climaxBrief),
-      opposition: [`${opposition.name} — ${opposition.flavour}`],
+      ...(!retrieval ? { opposition: [`${opposition.name} — ${opposition.flavour}`] } : {}),
       encounter: true,
       exits: retrieval
         ? [
@@ -411,15 +437,18 @@ export function generateJob(seed: number): Mission {
       patronOrg: patron.org,
       district: district.name,
       districtKey: district.key,
-      ...(placeKey ? { placeKey, placeName: getPlace(placeKey)?.name ?? "" } : {}),
-      opposition: `${opposition.name} — ${opposition.flavour}`,
+      ...(placeKey ? { placeKey, placeName: placeName ?? "" } : {}),
+      opposition: retrieval
+        ? "One guard is watching the pickup point."
+        : `${opposition.name} — ${opposition.flavour}`,
       pitch: fill(archetype.background),
       ask: fill(archetype.objective),
     },
     reward: {
-      eurobucksPerHead: reward.eurobucksPerHead,
-      upfront: reward.upfront,
-      notes: `${reward.upfront}eb on the handshake, the rest on delivery.`,
+      ...reward,
+      ...(!retrieval
+        ? { notes: `${reward.upfront}eb on the handshake, the rest on delivery.` }
+        : {}),
     },
     force: { forceKey: force.key, size: forceSize, members },
     startBeatId: "background",

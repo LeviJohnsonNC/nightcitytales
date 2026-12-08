@@ -1,5 +1,5 @@
 import { isQuietRetrievalPrompt } from "./authoredCombatJob";
-import { isAuthoredCombatJob, isRetrievalClimax } from "@/engine";
+import { isAuthoredCombatJob, isRetrievalBriefing, isRetrievalClimax } from "@/engine";
 /**
  * One Job turn and the checks it settles: `narrate` (ask the GM, then apply
  * what it proposed through the engine), the engine rolling what is small, and
@@ -38,6 +38,7 @@ import {
   TIME_COSTS,
   advance,
   advanceClock,
+  agreedMissionFee,
   areaOf,
   arenaForPlace,
   currentCombatant,
@@ -45,6 +46,7 @@ import {
   describePosition,
   directionName,
   findMission,
+  formatLifeClock,
   getBeat,
   getDistrict,
   getPlace,
@@ -161,8 +163,11 @@ export async function narrate(
     autoRolled?: boolean;
   } = {},
 ): Promise<void | GmSuggestedAction[]> {
+  if (isRetrievalBriefing(bundle.mission, bundle.beat?.id))
+    throw new Error("Choose how to continue from the retrieval briefing.");
   if (
     !bundle.encounter &&
+    !bundle.mission?.retrieval &&
     !options.fixedResult &&
     !options.optionsRequested &&
     options.logInput !== false &&
@@ -318,6 +323,12 @@ export async function narrate(
         }
       : {}),
     mission: bundle.mission,
+    ...(bundle.mission.retrieval
+      ? {
+          agreedFee: agreedMissionFee(bundle.mission, bundle.agreedPayout),
+          clock: formatLifeClock(bundle.campaign),
+        }
+      : {}),
     beat: bundle.beat,
     // Only what they have found. The rest of what the job is holding is not in
     // the prompt at all.
@@ -774,7 +785,7 @@ export async function narrate(
         }
       }
     } else if (action.kind === "start_encounter") {
-      if (live || isAuthoredCombatJob(bundle.mission.id)) continue;
+      if (live || bundle.mission.retrieval || isAuthoredCombatJob(bundle.mission.id)) continue;
       const standingIn = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
       const jobPlace = bundle.campaign.current_mission_id
         ? findMission(bundle.campaign.current_mission_id)?.offer?.placeKey

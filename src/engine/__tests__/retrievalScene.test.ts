@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tagsOf } from "../places";
-import { generateJob, jobFromId, resolveRetrieval } from "../missions";
-import { availableExits, startMission } from "../mission";
+import { generateJob, isRetrievalBriefing, jobFromId, resolveRetrieval } from "../missions";
+import { availableExits, getBeat, missionPayout, startMission } from "../mission";
 import { composeRetrievalScene } from "../retrievalScene";
 import { readBattlefieldSnapshot } from "../battlefieldSnapshot";
 import { manifestAction } from "../warehouseManifest";
@@ -24,7 +24,22 @@ describe.each(["warehouse", "office"] as const)("generated %s retrieval", (recip
       const arena = readBattlefieldSnapshot(JSON.parse(JSON.stringify(scene.layout))).arena;
       const layout = arena.environment!.manifest!;
       expect(layout.item).toBe(mission.retrieval?.item);
-      expect(scene.actors[0]?.name).toBe(mission.force?.members[0]?.name);
+      expect(scene.actors.map(({ name }) => name)).toEqual([mission.force?.members[0]?.name]);
+      expect(getBeat(mission, "hook").gmBrief).toContain(mission.offer?.placeName);
+      expect(getBeat(mission, "complication").playerBrief).toContain(mission.retrieval!.item);
+      expect(getBeat(mission, "complication").playerBrief).toContain("One guard");
+      expect(getBeat(mission, "complication").playerBrief).toContain(mission.offer?.placeName);
+      expect(mission.offer?.opposition).toBe("One guard is watching the pickup point.");
+      expect(availableExits(mission, startMission(mission))[0]?.label).toBe(
+        `Go to ${mission.offer?.placeName}`,
+      );
+      expect(isRetrievalBriefing(mission, mission.startBeatId)).toBe(true);
+      expect(isRetrievalBriefing(mission, "complication")).toBe(true);
+      expect(isRetrievalBriefing(mission, "legwork")).toBe(false);
+      expect(missionPayout(mission)).toMatchObject({
+        upfront: 0,
+        onCompletion: missionPayout(mission)?.total,
+      });
       expect(scene.locationKey).toBe(place);
       expect(arena.label).toContain(mission.offer?.placeName);
       expect(layout.pickup).not.toHaveLength(0);

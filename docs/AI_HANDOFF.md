@@ -1,14 +1,16 @@
+# Retrieval story handoff — 2026-12-08
+
+Branch `codex/retrieval-story-handoff` in `/tmp/nct-warehouse-setup`, based on merged #423 (`5edad49`). Hosted Office verified the pickup, spent Action, extraction, single payment and Life. Its three failures were the courier story, wrong briefing terms and skipped journey.
+
+Implementation `c4b7b7b` makes acceptance wait for a named departure, bills the trip through the city clock, and keeps the pickup brief, guard and agreed delivery fee aligned with combat. All 149 focused tests passed, including the career simulation. Local signed-in Chromium checked the departure, fee, reload and combat entry on both sites with a prepared offer and legwork save. The hosted narrator still needs a check after publication. Fresh-chat prompt: “Start a fresh Office retrieval. Check the named departure, Case file terms and pickup briefing through combat entry.”
+
 # Repeatable retrieval offer playtest — 2026-12-08
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/retrieval-offer-playtest` in `/tmp/nct-warehouse-setup`, based on merged #422 (`bc0499f`). Parcel’s hosted run never drew an eligible job. The long Life wait and the reported clock and Opera inconsistencies remain unclassified.
-
-Implementation `f7c7548` adds the signed-in `/combat?playtest=retrieval` launcher. It creates a campaign in Life with an office or warehouse job available on today's wire. The normal Life turn asks the narrator to present it. The saved offer retains the fixer identity from that same wire.
-
-Typecheck, lint, build and 58 focused tests passed. Two scripted Life turns verified the offer and broker identity. Local signed-in Chromium verified both seeded Life campaigns after reload and both existing combat playtest launchers. The hosted narrator handoff remains the gate. Fresh-chat prompt: “Open `/combat?playtest=retrieval`, choose Office, call the fixer from Life, and follow the offer through delivery and return to Life.”
+Merged in [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423) at `5edad49`. Implementation `f7c7548` gives a signed-in `/combat?playtest=retrieval` campaign an office or warehouse offer on today's wire. Two scripted Life turns verified the broker and offer. Chromium verified both seeded campaigns after reload. The hosted Office outcome above supersedes Parcel’s blocked offer run.
 
 # Generated fixer retrieval — 2026-12-08
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. The normal offer puts the player at the building. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
 
 Implementation `f6f5a56` is pushed in [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422). Typecheck, lint, build, 55 focused tests, and four warehouse Chromium regressions passed. Local signed-in Chromium used pistol and SMG loadouts to verify warehouse and office recovery, custody after reload, extraction and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. The browser fixtures seed the offer and the beat before the tactical handoff. Further browser and CI evidence lives in the PR.
 

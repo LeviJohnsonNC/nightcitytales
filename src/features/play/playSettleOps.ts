@@ -68,7 +68,9 @@ export async function settleMission(
   // A fee argued upwards at the offer is what this job pays. The printed reward
   // is the floor, never a cap the negotiation is quietly reverted to.
   const total = agreedMissionFee(mission, bundle.agreedPayout);
-  const payout = printed ? { ...printed, total } : null;
+  const payout = printed
+    ? { ...printed, total, ...(mission.retrieval ? { onCompletion: total } : {}) }
+    : null;
   const done = runtime.objectives.filter((o) => o.status === "done").length;
   // What was AGREED, not what arrived: the settlement receipt records the
   // amount that actually lands. Completion and settlement are committed in the
@@ -142,7 +144,7 @@ export async function settleMission(
   // clean brief: it is the evidence that the job's shape was rolled, not
   // written to suit how the job was going.
   if (evidence && !aftermath) return; // An earlier request already committed the choice.
-  await revealComplication(campaignId, mission.id);
+  if (!mission.retrieval) await revealComplication(campaignId, mission.id);
 
   // A finished job writes the campaign's status, rather than leaving it to be
   // written later or not at all.
