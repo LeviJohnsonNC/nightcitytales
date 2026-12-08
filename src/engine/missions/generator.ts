@@ -444,13 +444,12 @@ export function generateJob(seed: number): Mission {
       pitch: fill(archetype.background),
       ask: fill(archetype.objective),
     },
-    reward: retrieval
-      ? { eurobucksPerHead: reward.eurobucksPerHead + reward.upfront }
-      : {
-          eurobucksPerHead: reward.eurobucksPerHead,
-          upfront: reward.upfront,
-          notes: `${reward.upfront}eb on the handshake, the rest on delivery.`,
-        },
+    reward: {
+      ...reward,
+      ...(!retrieval
+        ? { notes: `${reward.upfront}eb on the handshake, the rest on delivery.` }
+        : {}),
+    },
     force: { forceKey: force.key, size: forceSize, members },
     startBeatId: "background",
     beats,
