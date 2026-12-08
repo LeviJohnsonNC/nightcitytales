@@ -1,8 +1,8 @@
-# Retrieval story handoff — 2026-12-08
+# Retrieval location and narration clock — 2026-12-08
 
-Branch `codex/retrieval-story-handoff` in `/tmp/nct-warehouse-setup`, based on merged #423 (`5edad49`). Hosted Office verified the pickup, spent Action, extraction, single payment and Life. Its three failures were the courier story, wrong briefing terms and skipped journey.
+Branch `codex/retrieval-location-clock` in `/tmp/nct-warehouse-setup`, based on merged [PR #424](https://github.com/LeviJohnsonNC/nightcitytales/pull/424) at `53e81a8`. The hosted Office retest passed fee, travel, pickup briefing and combat entry. The Job header called its unchanged starting location unknown. Failed casing described 20 minutes while the engine advanced 5.
 
-Implementation `c4b7b7b` makes acceptance wait for a named departure, bills the trip through the city clock, and keeps the pickup brief, guard and agreed delivery fee aligned with combat. All 149 focused tests passed, including the career simulation. Local signed-in Chromium checked the departure, fee, reload and combat entry on both sites with a prepared offer and legwork save. The hosted narrator still needs a check after publication. Fresh-chat prompt: “Start a fresh Office retrieval. Check the named departure, Case file terms and pickup briefing through combat entry.”
+Implementation `f580f60` uses Life’s default location and feeds the retrieval narrator the clock and turn budget. Local Chromium verified the Office header before acceptance, after acceptance and after refresh, then continued through travel and combat entry. The mocked narrator regression verified the same 5 minutes in the prompt and saved clock. Live narration awaits the published check. Fresh-chat prompt after publication: “Accept a fresh Office retrieval, refresh before travel, then case the site and compare the narrated timing with the clock.”
 
 # Repeatable retrieval offer playtest — 2026-12-08
 
