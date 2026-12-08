@@ -128,7 +128,7 @@ export async function logDeathSave(
  *
  * Deliberately NOT "attack". engine/settlement.ts replays the job's own ledger
  * and reads every `attack` event where the player hit something with damage
- * through armor as a PERSON put in hospital, and counts every `attack` toward
+ * through armor as a PERSON wounded, and counts every `attack` toward
  * how loud the job was. Filing a shot-up vending machine as an attack would
  * quietly cost faction standing for wounding a snack dispenser.
  */
@@ -212,9 +212,8 @@ export async function logCoverDamage(
  * The ledger type a Morale check is written under.
  *
  * Its own type, not "attack" and not "death_save": engine/settlement.ts replays
- * the job's ledger and counts every `attack` as a person put in hospital and as
- * noise made. A Mook deciding tonight is not worth it is the opposite of both —
- * nobody was shot, and the loudest thing that happened was somebody leaving.
+ * the job's ledger for injuries and gunfire. A Mook walking away does not
+ * add to either count. An injury from an earlier attack still counts.
  */
 export const MORALE_EVENT = "morale";
 

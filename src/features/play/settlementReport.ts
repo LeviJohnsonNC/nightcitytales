@@ -44,6 +44,11 @@ export type SettlementView = {
   people: Array<{ key: string; name: string; before: number | null; after: number }>;
 };
 
+/** Older receipts used hospital wording for any injury that got through armor. */
+export function settlementWoundText(text: string): string {
+  return text.replace(/\b(\d+) put in hospital\b/g, "$1 wounded");
+}
+
 function bag(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -159,7 +164,12 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
         lines.push({
           observation,
           count: typeof count === "number" && count > 0 ? count : 1,
-          because: typeof finding["because"] === "string" ? finding["because"] : "",
+          because:
+            typeof finding["because"] === "string"
+              ? observation === "wounded"
+                ? settlementWoundText(finding["because"])
+                : finding["because"]
+              : "",
           meaning: OBSERVATION_MEANINGS[observation],
         });
       }

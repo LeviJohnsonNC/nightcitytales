@@ -60,3 +60,22 @@ escape report and the job paid 500 eb once. A saved pre-fix Life receipt
 displayed the extraction and the raiders' withdrawals together in one recap.
 A separate move-and-shoot fixture showed the automatic turn-end message before
 NPC playback. Repeat the pointer and recap checks on hosted desktop after publication.
+
+## Hosted follow-up
+
+The second normal-dice desktop test passed both recaps, the automatic turn-end
+cue, distinct movement messages, mouse boarding, extraction and settlement.
+Round 6 extraction left the player at 32/40 HP and the balance at 1,000 eb after
+refresh and return to Life. Both raiders withdrew before the final Move.
+Local fixture coverage includes both a standing raider occupying a boarding
+square and extraction while that raider is active.
+
+Aftermath's “1 put in hospital” came from the wound finding, which the engine
+records when a player damages an enemy through armor. The finding now reads
+“1 wounded.” A wounded raider's later withdrawal still appears in the combat
+recap.
+
+Local desktop Chromium reopened a pre-fix receipt and showed the corrected
+wound wording in both the cost card and Job log. A prepared boarding save
+with a recorded wound was settled through the normal UI. After refresh it
+showed “1 wounded,” 1,000 eb and one settlement receipt.

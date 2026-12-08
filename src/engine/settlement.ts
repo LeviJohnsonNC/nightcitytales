@@ -213,7 +213,7 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   }
   const dead = new Set(deathSaves.filter((d) => d.died).map((d) => d.combatant));
   const wounded = [...hurt].filter((name) => !dead.has(name)).length;
-  add("wounded", wounded, `${wounded} put in hospital`);
+  add("wounded", wounded, `${wounded} wounded`);
 
   // --- how loudly ---------------------------------------------------------
   // Gunfire in quantity. A single shot in a back room is not the street
