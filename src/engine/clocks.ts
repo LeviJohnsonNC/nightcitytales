@@ -131,7 +131,7 @@ export const OBSERVATION_MEANINGS: Record<Observation, string> = {
   seen: "somebody got a clear look at the character's face",
   named: "their name, handle or employer was said where it could be heard",
   witness: "somebody who saw what happened walked away from it",
-  wounded: "the character put someone in a hospital",
+  wounded: "the character wounded someone",
   killed: "somebody died",
   property: "something expensive belonging to them was destroyed",
   loud: "it happened in public, or loudly enough that the street noticed",

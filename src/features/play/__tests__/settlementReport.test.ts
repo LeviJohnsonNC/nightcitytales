@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignEvent } from "@/lib/backend";
-import { SETTLEMENT_EVENT, settlementFrom, wasShorted } from "../settlementReport";
+import {
+  SETTLEMENT_EVENT,
+  settlementFrom,
+  settlementWoundText,
+  wasShorted,
+} from "../settlementReport";
 import { OBSERVATION_MEANINGS } from "@/engine";
 
 const ev = (type: string, data: unknown = {}): CampaignEvent =>
@@ -44,6 +49,27 @@ describe("settlementFrom", () => {
     expect(view.mechanical.ammunition[0]).toMatchObject({ weapon: "Very Heavy Pistol", spent: 3 });
     expect(view.pressure[0]).toMatchObject({ label: "Heat", before: 1, after: 3 });
     expect(view.people[0]).toMatchObject({ name: "Vex", before: null, after: -3 });
+  });
+
+  it("renders the wound finding and log correctly on older settlement receipts", () => {
+    const event = settled({
+      ...FULL,
+      findings: [
+        { observation: "wounded", count: 1, because: "1 put in hospital" },
+        ...FULL.findings,
+      ],
+    });
+    const view = settlementFrom([event])!;
+    expect(view.lines[0]).toMatchObject({
+      count: 1,
+      because: "1 wounded",
+      meaning: "the character wounded someone",
+    });
+    expect(view.payment).toEqual(FULL.payment);
+    expect(view.survivors).toEqual(FULL.survivors);
+    expect(settlementWoundText("500eb paid in full. 1 put in hospital · 7 shots exchanged")).toBe(
+      "500eb paid in full. 1 wounded · 7 shots exchanged",
+    );
   });
 
   it("explains the vocabulary rather than assuming the player knows it", () => {

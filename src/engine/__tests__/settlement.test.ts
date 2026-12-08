@@ -115,6 +115,30 @@ describe("people who were hurt and lived", () => {
     expect(countOf([ev("mission_started"), hit("Vex")], "wounded")).toBe(1);
   });
 
+  it("reports an injury when a wounded raider later withdraws", () => {
+    const events = [
+      ev("mission_started"),
+      hit("Bay raider"),
+      missed("Raider lookout"),
+      missed("Bay raider"),
+      ev("encounter_ended", {
+        sceneResult: {
+          version: 1,
+          actors: [
+            { name: "Bay raider", disposition: "withdrawn" },
+            { name: "Raider lookout", disposition: "withdrawn" },
+          ],
+        },
+      }),
+    ];
+    const findings = read(events);
+    expect(describeSettlement(findings)).toBe("1 wounded · 3 shots exchanged");
+    expect(reportsFrom(findings, null)).toEqual([
+      { observation: "wounded", factionId: null },
+      { observation: "loud", factionId: null },
+    ]);
+  });
+
   it("counts each person once, however many times they were hit", () => {
     expect(countOf([ev("mission_started"), hit("Vex"), hit("Vex"), hit("Vex")], "wounded")).toBe(1);
   });
@@ -321,7 +345,7 @@ describe("looksLikeAPerson", () => {
 
 describe("cover damage is not a person", () => {
   // engine/settlement.ts reads every `attack` event where the player got damage
-  // through armor as somebody put in hospital, and counts every `attack` toward
+  // through armor as somebody wounded, and counts every `attack` toward
   // how loud the job was. Filing shot-up scenery under that type would cost
   // faction standing for wounding a vending machine — so cover damage has its
   // own event type, and this pins that it stays out of the pricing.
@@ -336,7 +360,7 @@ describe("cover damage is not a person", () => {
       destroyed: false,
     });
 
-  it("does not put a vending machine in hospital", () => {
+  it("does not count a vending machine as wounded", () => {
     const events = [ev("mission_started"), coverHit("a vending machine")];
     expect(countOf(events, "wounded")).toBe(0);
     expect(keys(events)).not.toContain("wounded");

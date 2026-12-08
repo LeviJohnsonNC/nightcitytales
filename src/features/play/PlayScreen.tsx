@@ -66,7 +66,12 @@ import { DowntimePanel } from "@/features/downtime/DowntimePanel";
 import { RoleAbilityPanel } from "./RoleAbilityPanel";
 import { raisedWeapon } from "./encounterModel";
 import { gmSkillList, suggestionInput } from "./playModel";
-import { settlementFrom, wasShorted } from "./settlementReport";
+import {
+  settlementFrom,
+  settlementWoundText,
+  SETTLEMENT_EVENT,
+  wasShorted,
+} from "./settlementReport";
 import { climbNews } from "@/features/campaign/climbNews";
 import { NpcText } from "@/features/cast/NpcText";
 import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
@@ -91,7 +96,8 @@ function EventBlock({
   /** The pinned "latest result" view, not the scrolling journal — always the newest turn. */
   isCurrentTurn?: boolean;
 }) {
-  const text = event.summary ?? "";
+  const summary = event.summary ?? "";
+  const text = event.type === SETTLEMENT_EVENT ? settlementWoundText(summary) : summary;
   switch (event.type) {
     case "player_input":
       return (
