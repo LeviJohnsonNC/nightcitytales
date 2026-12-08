@@ -1,18 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { placeCallout, type CalloutPlacement } from "./calloutPlacement";
 
-/**
- * The action, where the action is.
- *
- * Confirming a move used to mean leaving the destination you had just chosen,
- * crossing the screen to a sidebar button, and clicking a thing that was
- * nowhere near the thing it acted on. This puts the confirmation on the
- * battlefield beside the square or the body it belongs to, so choosing and
- * committing happen in the same place.
- *
- * Anchored in screen pixels by useBoardAnchor rather than drawn into the SVG,
- * so it stays a readable size instead of scaling with the camera's zoom.
- */
 /** Boxes of everything matching, in the host's own pixels, grown by `pad`. */
 function boxes(host: HTMLElement, selector: string, pad: number) {
   const h = host.getBoundingClientRect();
@@ -38,7 +26,7 @@ export function BattlefieldCallout({
   lines,
   hint,
   onConfirm,
-  confirmLabel,
+  passThrough,
   children,
 }: {
   anchor: { left: number; top: number } | null;
@@ -53,7 +41,8 @@ export function BattlefieldCallout({
   /** What committing would take. Omitted when there is nothing to commit. */
   hint?: string | undefined;
   onConfirm?: (() => void) | undefined;
-  confirmLabel?: string | undefined;
+  /** Keep ground and unit input available through a movement preview. */
+  passThrough?: boolean;
   /** Anything extra — the Find Firing Position offer, for instance. */
   children?: ReactNode;
 }) {
@@ -111,14 +100,14 @@ export function BattlefieldCallout({
   return (
     <div
       ref={ref}
-      className={`combat-callout is-${tone} is-${fit?.mode ?? "above"}`}
+      className={`combat-callout is-${tone} is-${fit?.mode ?? "above"}${passThrough ? " is-pass-through" : ""}`}
       style={{
         left: `${fit?.left ?? anchor.left}px`,
         top: `${fit?.top ?? anchor.top}px`,
         // unmeasured, it is drawn once out of sight rather than in the wrong place
         visibility: fit ? undefined : "hidden",
       }}
-      // The callout hangs off a world position; clicks on it are its own.
+      // Keep interactive controls from selecting whatever lies beneath them.
       onPointerDown={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -133,12 +122,11 @@ export function BattlefieldCallout({
           }}
         >
           {body}
-          {confirmLabel && <span className="combat-callout-cue">{confirmLabel}</span>}
         </button>
       ) : (
         <div className="combat-callout-act is-static">{body}</div>
       )}
-      {onDismiss && (
+      {onDismiss && !passThrough && (
         <button
           type="button"
           className="combat-callout-dismiss"

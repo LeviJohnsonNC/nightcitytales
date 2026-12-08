@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Eye, Hand, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
 import { battlefieldCameraPreset } from "../courtyard/courtyardPresentation";
 import type { BoardArena, CameraView } from "./boardTypes";
@@ -16,6 +17,7 @@ export function CameraControls({
   tool,
   setTool,
   frameAction,
+  legend,
 }: {
   arena: BoardArena;
   hasScenicArt: boolean;
@@ -29,14 +31,16 @@ export function CameraControls({
   tool: "select" | "pan";
   setTool: (tool: "select" | "pan") => void;
   frameAction: () => void;
+  legend?: ReactNode;
 }) {
   return (
     <div className="combat-map-chrome">
       <div className="combat-map-caption">
         <span className="combat-eyebrow">{arena.label}</span>
-        <span>
+        <span className="combat-map-scale">
           {arena.extent.width} × {arena.extent.height} m
         </span>
+        {legend}
       </div>
       <div className="combat-camera" aria-label="Camera controls">
         {hasScenicArt && artEnabled && arena.environment && !arena.environment.interior && (

@@ -1389,15 +1389,18 @@ Repair stalls at a contested round boundary and resumes from the same count.
 The player can then reach the car and board for the agreed fee, or leave
 through the street exit and forfeit it. The existing scene and settlement
 transactions store the outcome. Hosted desktop acceptance passed both layouts
-and withdrawal with normal dice. Boarding under pressure remains a hosted
-check. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
+and withdrawal with normal dice. The follow-up also confirmed boarding with
+an active lookout on both layouts. See [Garage Holdout playtest](docs/garage-holdout-playtest.md).
 
 The enemy intent pass gives the two raiders complementary jobs. The Bay raider
 pressures the repair area. The lookout holds a connector until the engine
 starts, then moves to cover boarding and checks round-based morale later.
 Visible enemies show their plan in the objective strip. Selecting a plan
 draws the path or firing lane, and a Move preview can show where the
-lookout's current sightline breaks. [Enemy intent playtest](docs/garage-holdout-playtest.md#enemy-intent)
+lookout's current sightline breaks. Four hosted runs confirmed that the
+enemy roles and layout influenced movement and target priority. The board
+now labels the inspected route, stop and covered squares. One hosted check
+remains for the lookout's first turn after engine start. [Enemy intent playtest](docs/garage-holdout-playtest.md#hosted-enemy-plan-results)
 
 ## In progress: combat as an interactive tactical mode
 
