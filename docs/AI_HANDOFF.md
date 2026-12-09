@@ -1,10 +1,16 @@
+# Hosted portrait failure — 2026-12-09 16:16 UTC
+
+[Review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-generation-fix) from merged #428 (`cff44033`), implementation `79d3575c`. The owner verified seven text calls, 76,256 tokens and $0.34 in the OpenAI Default project. Initial Life and Job replies took 11.0s and 8.1s. The Solo portrait produced two HTTP 400s and zero images. Its reported inputs pass local validation. The original provider error code is unavailable.
+
+The portrait client now requests a single completed PNG. The wizard exposes failures beside Retake and the server returns a support reference when available. Production build, typecheck, lint on edited code and 4,862 unit tests passed; the final reference assertion passed on a targeted rerun. Desktop and phone Chromium fixtures exercised an HTTP 400, the pause until Retake, one upload and refresh persistence. Hosted generation and image billing await publication. Fresh-chat prompt: “Retest one Solo portrait in the published app, refresh after it saves, and check image usage in the Default project.”
+
 # Retrieval narration time of day — 2026-12-09
 
 [PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428), branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, now includes `main` at `8fe3e84`. The hosted Office run passed arrival, the five-minute casing roll, refresh, and the explicit pickup choice. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM. Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock.
 
 The merge conflict was confined to this handoff. The combined checkout passed 64 focused tests covering the Legwork prompt and saved clock, direct OpenAI requests, portrait generation, and server boundaries. GitHub runs the full suite on the merge commit. Fresh-chat prompt after merge and publication: “Open Legwork in a fresh Office retrieval, compare the narration with the clock, and confirm the direct OpenAI turn in project usage.”
 
-[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) merged direct OpenAI billing in `8fe3e84` (implementation `0c8736b5`). Its text handlers, portrait route, and narrator eval use the direct API. Defaults are GPT-5.6 Sol at low effort and GPT Image 1 Mini at low quality. Mock requests verified auth, JSON mode, model attribution and portrait upload. Build, typecheck, lint and 4,861 tests passed before integration. The owner reported adding the Lovable secret. Hosted turn and portrait billing and latency still need a live check.
+[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) merged direct OpenAI billing in `8fe3e84` (implementation `0c8736b5`). Its text handlers, portrait route, and narrator eval use the direct API. Defaults are GPT-5.6 Sol at low effort and GPT Image 1 Mini at low quality. Mock requests verified auth, JSON mode, model attribution and portrait upload. Build, typecheck, lint and 4,861 tests passed before integration. The owner reported adding the Lovable secret. The hosted results are recorded above.
 
 # Repeatable retrieval offer playtest — 2026-12-08
 
