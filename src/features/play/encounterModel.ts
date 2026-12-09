@@ -34,6 +34,8 @@ import {
   type CombatGoal,
   type ThreatProfile,
   type WeaponProfile,
+  meleeDefense,
+  BRAWLING_WEAPON,
   type WoundStateCode,
 } from "@/engine";
 import type { GmEnemy } from "@/features/gm/gmResponse";
@@ -86,6 +88,9 @@ export type CombatantData = {
   move: number;
   /** Skill level used for this combatant's attacks (hostiles only). */
   attackSkill: number;
+  dex?: number;
+  evasion?: number;
+  meleeWeapon?: string;
   /** What this combatant has spent of the current Round, when tracked. */
   turn?: CombatantTurnState;
   /**
@@ -220,6 +225,9 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     position: positionOf(raw) ?? legacyPosition(raw, row.is_player),
     move: typeof raw.move === "number" ? raw.move : DEFAULT_HOSTILE_MOVE,
     attackSkill: typeof raw.attackSkill === "number" ? raw.attackSkill : 0,
+    ...(typeof raw.dex === "number" ? { dex: raw.dex } : {}),
+    ...(typeof raw.evasion === "number" ? { evasion: raw.evasion } : {}),
+    ...(typeof raw.meleeWeapon === "string" ? { meleeWeapon: raw.meleeWeapon } : {}),
     ...(typeof raw.manifestTakenRound === "number" &&
     Number.isInteger(raw.manifestTakenRound) &&
     raw.manifestTakenRound > 0
@@ -403,6 +411,7 @@ export function playerCombatant(
     // applied where the movement is spent, not baked in here.
     move: Math.max(0, stats["move"] ?? 0),
     attackSkill: 0,
+    ...playerMeleeStats(character, stats),
     ...(sp.headInventoryId || sp.bodyInventoryId
       ? {
           armor: {
@@ -460,10 +469,30 @@ export function hostileCombatant(
     // fight that closes and one that does not.
     move: profile.move,
     attackSkill: profile.attackSkill,
+    ...(profile.dex !== undefined ? { dex: profile.dex } : {}),
+    ...(profile.evasion !== undefined ? { evasion: profile.evasion } : {}),
+    ...(profile.meleeWeapon ? { meleeWeapon: profile.meleeWeapon } : {}),
     threatRole: profile.role,
     combatGoal: goal,
   };
   return { combatant, data };
+}
+
+export function playerMeleeStats(character: FullCharacter, stats: Record<string, number>) {
+  return {
+    dex: stats["dex"] ?? 0,
+    evasion: character.skills.find(({ skill_id }) => skill_id === "evasion")?.level ?? 0,
+  };
+}
+
+/** Older NPCs carry their combat number as REF plus attack skill. */
+export function evasionFor(target: Combatant, stats?: Partial<CombatantData>) {
+  return meleeDefense(
+    target.name,
+    stats?.dex ?? target.ref,
+    stats?.evasion ?? stats?.attackSkill ?? 0,
+    target.woundState,
+  );
 }
 
 /** The "first this Round" marks a combatant row is carrying, if any. */
@@ -569,9 +598,8 @@ export function startEncounterPayload(input: {
  *
  * Nothing selected falls back to the first gun with a printed range table
  * rather than to nothing, so a fight opens with the bands already drawn. A
- * melee weapon has no bands, so it is never the fallback — but it is a perfectly
- * good explicit choice. An explicitly raised empty gun stays selected so the
- * action bar can reload it; an empty ranged gun is the last fallback.
+ * melee weapon is the fallback for a kit with no loaded ranged weapon. An
+ * explicitly raised empty gun stays selected so the action bar can reload it.
  */
 export function raisedWeapon(
   capability: CapabilitySnapshot | null,
@@ -581,7 +609,9 @@ export function raisedWeapon(
   return (
     capability?.weapons.find((w) => w.itemId === weaponId) ??
     weapons.find((w) => weaponBands(w).length > 0) ??
+    weapons.find((w) => w.melee && w.itemId !== BRAWLING_WEAPON) ??
     capability?.weapons.find((w) => weaponBands(w).length > 0) ??
+    weapons.find((w) => w.itemId === BRAWLING_WEAPON) ??
     null
   );
 }

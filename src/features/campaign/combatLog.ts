@@ -45,6 +45,7 @@ export function attackEvent(
     attacker: context.attackerName,
     target: context.targetName,
     hit: attack.hit,
+    ...(attack.defense ? { attackStyle: "melee" } : {}),
     margin: attack.margin,
     ...(context.weapon !== undefined ? { weapon: context.weapon } : {}),
     ...(context.ammo !== undefined ? { ammo: context.ammo } : {}),

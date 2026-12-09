@@ -43,7 +43,8 @@ export const Route = createFileRoute("/_authenticated/combat")({
     return playtest === "warehouse" ||
       playtest === "garage" ||
       playtest === "retrieval" ||
-      playtest === "extraction"
+      playtest === "extraction" ||
+      playtest === "melee"
       ? { playtest }
       : {};
   },
@@ -213,6 +214,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run the person extraction playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "melee" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the close-quarters playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

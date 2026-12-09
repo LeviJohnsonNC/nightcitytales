@@ -29,6 +29,8 @@ import { LuckStepper } from "./LuckStepper";
 import {
   attackModifiers,
   attackPercent,
+  BRAWLING_WEAPON,
+  protectedSP,
   luckModifier,
   type CapabilitySnapshot,
   type Combatant,
@@ -59,7 +61,10 @@ function formulaLine(option: AttackOption, attacker: Combatant, luck: number): s
   for (const { label, value } of attackModifiers(attacker, spend ? [spend] : [])) {
     parts.push(`${value < 0 ? "−" : "+"} ${label} ${Math.abs(value)}`);
   }
-  return `${parts.join(" ")}  vs  DV ${option.dv}`;
+  const target = option.defense
+    ? `${option.defense.name}’s DEX + Evasion + 1d10`
+    : `DV ${option.dv}`;
+  return `${parts.join(" ")}  vs  ${target}`;
 }
 
 export function CombatCard({
@@ -105,32 +110,32 @@ export function CombatCard({
   // The board's weapon, or the best thing on the sheet when the board has none
   // to offer — every gun empty or broken leaves it with nothing selected.
   const chosen =
-    options.find((o) => o.weapon.itemId === weaponItemId) ??
+    options.find((o) => o.weapon.itemId === (pending.weaponId ?? weaponItemId)) ??
     options.find((o) => o.gap === null) ??
     options[0] ??
     null;
   const spend = luckModifier(luck);
+  const against = chosen?.defense ?? chosen?.dv ?? null;
   const odds =
-    chosen && !chosen.gap && chosen.dv !== null
+    chosen && !chosen.gap && against !== null
       ? attackPercent(
           pending.attacker,
           chosen.statValue + chosen.skillValue,
-          chosen.dv,
+          against,
           spend ? [spend] : [],
         )
       : null;
   const blocked = chosen?.gap ?? null;
-  // Exactly the rule the picker used: a weapon with no gap can be rolled. NOT
-  // "has a printed DV" — melee has none, and the day the opposed roll it
-  // actually wants is modelled, this must not be the thing still refusing it.
-  const ready = Boolean(chosen) && !blocked;
+  const halfArmor = !!chosen?.weapon.melee && chosen.weapon.itemId !== BRAWLING_WEAPON;
+  const effectiveSP = protectedSP(pending.target.spBody, halfArmor);
+  const ready = against !== null && !blocked;
   const critDie = result && result.attack.rolls.length > 1 ? result.attack.rolls[1]! : null;
 
   return (
     <section className="space-y-2 border-t border-neon-pink/50 pt-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-neon-pink">
-          {result ? "The shot" : "Take the shot"}
+          {chosen?.weapon.melee ? "Melee attack" : result ? "The shot" : "Take the shot"}
         </p>
         {chosen && (
           <p className="font-mono text-[10px] text-muted-foreground">
@@ -151,7 +156,9 @@ export function CombatCard({
             <span className="font-semibold">{pending.target.name}</span>{" "}
             <span className="num font-mono text-xs text-muted-foreground">
               {pending.distance} m · {pending.target.hp}/{pending.target.hpMax} HP · SP{" "}
-              {pending.target.spBody}
+              {halfArmor
+                ? `${effectiveSP} of ${pending.target.spBody} applies`
+                : pending.target.spBody}
             </span>
           </p>
 
@@ -169,9 +176,7 @@ export function CombatCard({
             </p>
           )}
 
-          {/* Only where there is a printed table to read a DV off. Melee is
-              resolved as an opposed roll, so there is no "vs DV" to write. */}
-          {chosen && chosen.dv !== null && (
+          {chosen && against !== null && (
             <p className="num font-mono text-[11px] text-muted-foreground">
               {formulaLine(chosen, pending.attacker, luck)}
               {odds !== null && ` · ${odds}% to hit`}
@@ -185,7 +190,7 @@ export function CombatCard({
               disabled={busy}
               onClick={onCancel}
             >
-              Cancel shot · no Action spent
+              {chosen?.weapon.melee ? "Cancel attack" : "Cancel shot"} · no Action spent
             </button>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -236,13 +241,25 @@ export function CombatCard({
               <DiceRoll sides={10} value={critDie} size={32} autoRoll="mount" delay={150} />
             )}
           </div>
+          {result.attack.defense && (
+            <p className="font-mono text-xs text-muted-foreground">
+              {pending.target.name} defends · {result.attack.defense.formula}
+            </p>
+          )}
           <RollMath
             rolls={result.attack.rolls}
             modifiers={result.attack.modifiers}
             total={result.attack.total}
-            target={result.attack.dv !== null ? { kind: "dv", dv: result.attack.dv } : null}
+            target={
+              result.attack.defense
+                ? { kind: "vs", name: pending.target.name, total: result.attack.defense.total }
+                : result.attack.dv !== null
+                  ? { kind: "dv", dv: result.attack.dv }
+                  : null
+            }
             success={result.attack.hit}
-            margin={result.attack.dv !== null ? result.attack.margin : null}
+            tie={!!result.attack.defense && result.attack.margin === 0}
+            margin={result.attack.margin}
             words={{ success: "Hit", failure: "Miss" }}
             delay={critDie !== null ? 1000 : 60}
           />

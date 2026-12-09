@@ -158,6 +158,42 @@
       "rangeType": "sniper_rifle",
       "damageDice": 5,
       "note": "Wants to be 100m away and will walk backwards to stay there — the printed sniper table is worst up close, which the engine reads without being told."
+    },
+    {
+      "key": "close_quarters_raider",
+      "name": "Close-quarters raider",
+      "role": "mook",
+      "ref": 5,
+      "dex": 6,
+      "body": 6,
+      "hp": 25,
+      "sp": 4,
+      "attackSkill": 3,
+      "evasion": 2,
+      "move": 8,
+      "weaponName": "Light Melee Weapon",
+      "rangeType": null,
+      "damageDice": 1,
+      "meleeWeapon": "light_melee",
+      "note": "House-rule profile for an opponent who closes to melee reach."
+    },
+    {
+      "key": "close_quarters_brawler",
+      "name": "Close-quarters brawler",
+      "role": "mook",
+      "ref": 5,
+      "dex": 6,
+      "body": 6,
+      "hp": 25,
+      "sp": 4,
+      "attackSkill": 3,
+      "evasion": 2,
+      "move": 8,
+      "weaponName": "Brawling",
+      "rangeType": null,
+      "damageDice": 2,
+      "meleeWeapon": "brawling",
+      "note": "House-rule profile for an opponent who closes to melee reach."
     }
   ],
   "forces": [
@@ -454,6 +490,37 @@
           {
             "profile": "sniper",
             "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "key": "close_quarters",
+      "label": "Close quarters",
+      "goal": "kill",
+      "sizes": {
+        "small": [
+          {
+            "profile": "close_quarters_raider",
+            "count": 1
+          }
+        ],
+        "standard": [
+          {
+            "profile": "close_quarters_brawler",
+            "count": 1
+          }
+        ],
+        "heavy": [
+          {
+            "profile": "close_quarters_raider",
+            "count": 2
+          }
+        ],
+        "overwhelming": [
+          {
+            "profile": "close_quarters_raider",
+            "count": 3
           }
         ]
       }

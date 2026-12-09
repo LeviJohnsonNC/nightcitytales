@@ -7,6 +7,9 @@ import { battlefieldFor, readSceneAttackIntent } from "@/engine";
  */
 import {
   shotObstacles,
+  BRAWLING_WEAPON,
+  weaponProfile,
+  type OpposedSide,
   getSkill,
   luckModifier,
   performAttack,
@@ -27,7 +30,7 @@ import type {
   FullCharacter,
 } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { metresApart, weaponChoices } from "./encounterModel";
+import { evasionFor, metresApart, weaponChoices } from "./encounterModel";
 import { liveInventory } from "./liveInventory";
 import { effectiveStatsRecord, statsRecord } from "./playModel";
 
@@ -40,6 +43,8 @@ export type PendingAttack = {
   distance: number;
   attacker: Combatant;
   target: Combatant;
+  defense?: OpposedSide;
+  weaponId?: string;
   /** Weapons the character is carrying, as combat profiles. */
   weapons: WeaponProfile[];
   /** −2 / −4 for the attacker's wound state (CP:R pg. 186). */
@@ -66,6 +71,7 @@ export type AttackOption = {
   skillValue: number;
   dv: number | null;
   damageDice: number | null;
+  defense?: OpposedSide;
   /** Why this weapon cannot be rolled right now, if it cannot. */
   gap: string | null;
 };
@@ -78,14 +84,14 @@ export function attackOption(
   capability?: CapabilitySnapshot | null,
 ): AttackOption {
   const stats = pending.effectiveStats ?? statsRecord(character);
+  const preview = capability && previewAttack(capability, pending.target.id, weapon.itemId);
   return {
     weapon,
     ...weaponAttackFactors(weapon, stats, character.skills),
-    dv: capability
-      ? previewAttack(capability, pending.target.id, weapon.itemId).dv
-      : weaponAttackDv(weapon, pending.distance),
+    dv: preview ? preview.dv : weaponAttackDv(weapon, pending.distance),
     damageDice: weapon.damageDice,
-    gap: weaponAttackGap(weapon, pending.distance) ?? legalityGap(capability, pending, weapon),
+    ...(weapon.melee ? { defense: pending.defense ?? evasionFor(pending.target) } : {}),
+    gap: preview ? preview.gap : weaponAttackGap(weapon, pending.distance),
   };
 }
 
@@ -108,11 +114,15 @@ export function rollPlayerShot(
   state: EncounterState,
   pending: PendingAttack,
   option: AttackOption,
-  dv: number,
+  dv: number | null,
   luck: number,
   rng?: RNG,
 ) {
   const spend = luckModifier(luck);
+  if (dv === null && !option.defense) throw new Error("No attack is available.");
+  const against = option.defense
+    ? { melee: { defense: option.defense, halfArmor: option.weapon.itemId !== BRAWLING_WEAPON } }
+    : { dv: dv! };
   return performAttack(
     state,
     {
@@ -122,7 +132,7 @@ export function rollPlayerShot(
       statValue: option.statValue,
       skillLabel: option.skillLabel,
       skillValue: option.skillValue,
-      dv,
+      ...against,
       damageDice: option.damageDice ?? 0,
       ...(spend ? { modifiers: [spend] } : {}),
     },
@@ -130,17 +140,7 @@ export function rollPlayerShot(
   );
 }
 
-/** Why the legality gate refuses this weapon right now, phrased for the player. */
-function legalityGap(
-  capability: CapabilitySnapshot | null | undefined,
-  pending: PendingAttack,
-  weapon: WeaponProfile,
-): string | null {
-  if (!capability) return null;
-  return previewAttack(capability, pending.target.id, weapon.itemId).gap;
-}
-
-type PromptData = { targetId?: unknown; distance?: unknown; intent?: unknown };
+type PromptData = { targetId?: unknown; distance?: unknown; intent?: unknown; weaponId?: unknown };
 
 /**
  * Metres from the player to a combatant, measured off their positions.
@@ -276,9 +276,12 @@ export function pendingAttackFrom(
       distance: distanceToTarget(live, target.id),
       attacker,
       target,
-      weapons: weaponChoices(liveInventory(inventory, character)).filter(
-        (weapon) => !opening?.weapon || weapon.rangeType === opening.weapon,
-      ),
+      defense: evasionFor(target, targetData),
+      ...(typeof data.weaponId === "string" ? { weaponId: data.weaponId } : {}),
+      weapons: [
+        ...weaponChoices(liveInventory(inventory, character)),
+        weaponProfile(BRAWLING_WEAPON, attacker.body),
+      ].filter((weapon) => !opening?.weapon || weapon.rangeType === opening.weapon),
       woundPenalty: woundActionPenalty(attacker.woundState),
       ...(blocking[0] ? { blockedBy: blocking[0].label } : {}),
       ...(vitals ? { effectiveStats: effectiveStatsRecord(character, { vitals, inventory }) } : {}),

@@ -113,10 +113,10 @@ export function CombatCommand({
         >
           <Crosshair />
           <span>
-            Shoot
+            {weapon?.melee ? "Melee" : "Shoot"}
             <small>
               {remaining?.attacks
-                ? `${remaining.attacks} shot${remaining.attacks === 1 ? "" : "s"} available`
+                ? `${remaining.attacks} ${weapon?.melee ? "attack" : "shot"}${remaining.attacks === 1 ? "" : "s"} available`
                 : "Unavailable"}
             </small>
           </span>

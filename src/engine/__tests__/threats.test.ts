@@ -1,3 +1,4 @@
+import { weaponProfile } from "../weaponProfile";
 /**
  * Who is shooting at you, and how tough they are.
  *
@@ -45,11 +46,13 @@ describe("the threat table", () => {
     }
   });
 
-  it("gives every profile a range type the printed table knows", () => {
+  it("gives every profile a supported attack", () => {
     // A range type the table has no column for would mean no DV, which means
     // the engine silently declines to resolve the attack at all.
     for (const p of THREAT_PROFILES) {
-      expect(singleShotDV(p.rangeType, preferredRange(p.rangeType))).not.toBeNull();
+      if (p.rangeType)
+        expect(singleShotDV(p.rangeType, preferredRange(p.rangeType))).not.toBeNull();
+      else expect(weaponProfile(p.meleeWeapon!).melee).toBe(true);
     }
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { singleShotDV, weaponProfile, type PerformAttackResult } from "@/engine";
+import { BRAWLING_WEAPON, singleShotDV, weaponProfile, type PerformAttackResult } from "@/engine";
 import type { CampaignEvent, FullCharacter } from "@/lib/backend";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { liveInventory } from "../liveInventory";
@@ -122,6 +122,41 @@ describe("attackPrompt", () => {
     expect(pending?.target.name).toBe("Scav Runner");
     expect(pending?.distance).toBe(12);
     expect(pending?.attacker.isPlayer).toBe(true);
+  });
+
+  it("recovers the requested melee attack and rolls both sides using saved Evasion", () => {
+    const close: LiveEncounter = {
+      ...live,
+      data: {
+        ...live.data,
+        h: { ...live.data["h"]!, position: { x: 0, y: 2 }, dex: 4, evasion: 2 },
+      },
+    };
+    const brawler = {
+      ...character,
+      stats: { ...character.stats, dex: 7 },
+      skills: [{ skill_id: "brawling", level: 5, specialization: null }],
+    } as FullCharacter;
+    const pending = pendingAttackFrom(
+      [event({ type: "attack_prompt", data: { targetId: "h", weaponId: BRAWLING_WEAPON } })],
+      brawler,
+      close,
+    )!;
+    expect(pending.weaponId).toBe(BRAWLING_WEAPON);
+    const option = attackOption(
+      pending,
+      pending.weapons.find((w) => w.itemId === BRAWLING_WEAPON)!,
+      brawler,
+    );
+    expect(option).toMatchObject({
+      dv: null,
+      gap: null,
+      damageDice: 2,
+      defense: { statValue: 4, skillValue: 2 },
+    });
+    const result = rollPlayerShot(close.state, pending, option, null, 0, () => 0.55);
+    expect(result.attack).toMatchObject({ hit: true, defense: { total: 12 } });
+    expect(result.applied).toMatchObject({ damageThroughArmor: 1, spBefore: 7, spAfter: 6 });
   });
 
   it("measures the range instead of believing a number in the event", () => {

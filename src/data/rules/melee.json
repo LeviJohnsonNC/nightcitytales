@@ -1,0 +1,13 @@
+{
+  "source": "Cyberpunk RED Core Rulebook, pp. 175–176",
+  "reachMetres": 2,
+  "brawling": {
+    "rof": 2,
+    "damage": [
+      { "minimumBody": 11, "dice": 4 },
+      { "minimumBody": 7, "dice": 3 },
+      { "minimumBody": 5, "dice": 2 },
+      { "minimumBody": 0, "dice": 1 }
+    ]
+  }
+}

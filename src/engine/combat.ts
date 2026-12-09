@@ -8,7 +8,7 @@
  * NOT yet modeled (Phase 2b / later, flagged so nothing is silently assumed):
  * the specific Critical Injury table roll and ongoing injury effects (we detect a
  * Critical Injury and apply its +5 Bonus Damage, but not *which* injury); shields;
- * Suppressive Fire; melee/Brawling BODY-based damage scaling; and non-Basic ammo
+ * Suppressive Fire; and non-Basic ammo
  * beyond the Armor-Piercing and Rubber flags supported here.
  */
 import { d10, defaultRng, rollDice, statSkillCheck, type CheckResult } from "./dice";
@@ -17,6 +17,7 @@ import type { RNG } from "./types";
 import { AUTOFIRE_MAX_MULTIPLIER, type AutofireRangeType } from "./combatTables";
 import type { WoundStateCode } from "./campaign";
 import { TILE_METRES } from "./grid";
+import { resolveOpposedCheck, type OpposedSide } from "./opposedCheck";
 
 // ===========================================================================
 // Initiative — REF + 1d10, acting from highest to lowest (CP:R pg. 165).
@@ -82,7 +83,28 @@ export type AttackResult = CheckResult & {
   hit: boolean;
   /** total − DV. On a hit this is the amount you beat the DV by. */
   margin: number;
+  defense?: CheckResult;
 };
+
+export function resolveMeleeAttack(
+  input: Omit<AttackInput, "dv">,
+  defense: OpposedSide,
+  rng: RNG = defaultRng,
+): AttackResult {
+  const { now, ignoreCriticalFailure, ...actor } = input;
+  const opposed = resolveOpposedCheck({ ...actor, name: "Attacker" }, defense, rng, {
+    ...(now ? { now } : {}),
+    ignoreActorCriticalFailure: ignoreCriticalFailure ?? false,
+  });
+  return {
+    ...opposed.actor,
+    defense: opposed.opponent,
+    success: opposed.success,
+    hit: opposed.success,
+    margin: opposed.margin,
+    formula: `${opposed.actor.formula} vs ${defense.name} (${opposed.opponent.formula}) → ${opposed.success ? "HIT" : opposed.tie ? "MISS (defender wins the tie)" : "MISS"}`,
+  };
+}
 
 export function resolveAttack(input: AttackInput, rng: RNG = defaultRng): AttackResult {
   const modifiers: RollModifier[] = [
@@ -169,6 +191,8 @@ export type ApplyDamageInput = {
   sp: number;
   /** Armor-Piercing ammo: ablate by 2 instead of 1 (CP:R pg. 345). */
   armorPiercing?: boolean;
+  /** Melee weapons test against half SP, rounded up. Ablation uses the actual SP. */
+  halfArmor?: boolean;
   /** Rubber ammo: no Critical Injury, no ablation, never drops below 1 HP (pg. 346). */
   rubber?: boolean;
   /** Aimed head shot: ×2 the damage that gets through head armor (pg. 170). */
@@ -190,10 +214,14 @@ export type ApplyDamageResult = {
   criticalInjury: boolean;
 };
 
+export function protectedSP(sp: number, halfArmor = false): number {
+  return halfArmor ? Math.ceil(Math.max(0, sp) / 2) : Math.max(0, sp);
+}
+
 export function applyDamage(input: ApplyDamageInput): ApplyDamageResult {
   const rubber = input.rubber ?? false;
   const bypass = input.bypassArmor ?? false;
-  const effectiveSP = bypass ? 0 : Math.max(0, input.sp);
+  const effectiveSP = bypass ? 0 : protectedSP(input.sp, input.halfArmor);
 
   let through = Math.max(0, input.damage - effectiveSP);
   if (input.aimedHead) through *= 2;

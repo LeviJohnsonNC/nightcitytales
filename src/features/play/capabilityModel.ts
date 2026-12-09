@@ -11,6 +11,8 @@ import { battlefieldFor, GARAGE_MECHANIC } from "@/engine";
 import {
   TILE_METRES,
   ATTACK_COST,
+  BRAWLING_WEAPON,
+  metresBetween,
   currentCombatant,
   playerCombatant,
   turnDeathSaveOwed,
@@ -67,7 +69,7 @@ export function weaponCapabilities(rows: CampaignInventoryItem[]): WeaponCapabil
 
   const out: WeaponCapability[] = [];
   for (const row of rows) {
-    if (row.slot !== "weapon") continue;
+    if (row.slot !== "weapon" || row.quantity <= 0) continue;
     let profile;
     try {
       profile = weaponProfile(row.item_id);
@@ -165,6 +167,7 @@ export function targetCapabilities(
       // Measured, not remembered. The GM is TOLD how far away everyone is so it
       // can describe the scene; it no longer gets to decide.
       distance: from && data ? rangeMetres(from, data.position) : 0,
+      ...(from && data ? { reachDistance: metresBetween(from, data.position) } : {}),
       defeated: combatant.defeated,
       perceivable: blocking.length === 0,
       ...(blocking[0] ? { coverLabel: blocking[0].label } : {}),
@@ -264,6 +267,22 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
       ? player.defeated || turnDeathSaveOwed(fight)?.id === player.id
       : input.vitals.hp_current <= 0;
 
+  const weapons = weaponCapabilities(rows);
+  if (fight?.status === "active") {
+    const brawling = weaponProfile(BRAWLING_WEAPON, stats["body"]);
+    weapons.push({
+      itemId: brawling.itemId,
+      name: brawling.name,
+      melee: true,
+      rof: brawling.rof,
+      magazine: null,
+      rangeType: null,
+      damageDice: brawling.damageDice,
+      roundsLoaded: null,
+      spareRounds: 0,
+      broken: false,
+    });
+  }
   return {
     hp: input.vitals.hp_current,
     hpMax: input.vitals.hp_max,
@@ -272,7 +291,7 @@ export function buildCapabilitySnapshot(input: SnapshotInput): CapabilitySnapsho
     eurobucks: input.vitals.eurobucks,
     luck: luckRemaining(input.vitals.luck_current, luckStats),
     move,
-    weapons: weaponCapabilities(rows),
+    weapons,
     items: itemCapabilities(rows),
     cyberware: cyberwareCapabilities(input.cyberware),
     roleAbility: ability

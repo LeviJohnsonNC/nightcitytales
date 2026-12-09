@@ -1403,8 +1403,9 @@ Visible enemies show their plan in the objective strip. Selecting a plan
 draws the path or firing lane, and a Move preview can show where the
 lookout's current sightline breaks. Four hosted runs confirmed that the
 enemy roles and layout influenced movement and target priority. The board
-now labels the inspected route, stop and covered squares. One hosted check
-remains for the lookout's first turn after engine start. [Enemy intent playtest](docs/garage-holdout-playtest.md#hosted-enemy-plan-results)
+now labels the inspected route, stop and covered squares. The hosted
+lookout shifted when the engine started. Its covering cue, shaded lane and
+position persisted after refresh. The planned stop matched in a local run. [Enemy intent playtest](docs/garage-holdout-playtest.md#hosted-enemy-plan-results)
 
 ## Generated fixer retrieval
 
@@ -1467,6 +1468,20 @@ the fee or confirm leaving alone to forfeit it.
 Select Warehouse in the person extraction launcher at `/combat?playtest=extraction`.
 The hosted check is whether the meeting changes the player’s approach or timing
 with normal dice.
+
+## Close-quarters combat
+
+Brawling and basic melee weapons use the tactical board, shared Move and
+Action budgets, and opposed DEX and Evasion rolls. The board shows reach and
+hit chance from the current and previewed positions. Brawling damage scales
+with BODY. Melee weapons test against half the target’s armor SP and ablate
+the worn piece normally when damage gets through. Enemy melee profiles follow
+legal routes into reach, and melee receipts retain both rolls without
+counting as gunfire for settlement.
+
+The desktop `/combat?playtest=melee` fixture compares a pistol and the two
+melee options in the same service alley. The playtest asks which stopping
+square a player chooses with each attack, and why.
 
 ## In progress: combat as an interactive tactical mode
 

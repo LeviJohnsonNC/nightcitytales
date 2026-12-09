@@ -94,7 +94,7 @@ type Props = {
   onEndTurn?: () => void;
   onReload?: (weaponId: string) => void;
   onAttack?: (targetId: string, weaponId: string) => void;
-  shotChance?: (weaponId: string, dv: number) => number | null;
+  shotChance?: (weaponId: string, targetId: string, dv: number | null) => number | null;
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
@@ -206,7 +206,8 @@ export function CombatBoard({
     Object.values(live?.state.combatants ?? {}).find((c) => c.side === "hostile" && !c.defeated)
       ?.id ??
     null;
-  const weaponForField = weaponId;
+  const weapon = raisedWeapon(capability, weaponId);
+  const weaponForField = weapon?.itemId ?? null;
   const boardRef = useRef<SVGSVGElement | null>(null);
   const calloutPoint = useRef<Point | null>(null);
   const calloutAnchor = useBoardAnchor(boardRef, calloutPoint);
@@ -389,7 +390,7 @@ export function CombatBoard({
   });
   const player = actors.find(({ actor }) => actor.isPlayer);
   const active = currentCombatant(live.state);
-  const remaining = capability ? remainingCombatTurn(capability) : null;
+  const remaining = capability ? remainingCombatTurn(capability, weapon?.itemId) : null;
   /**
    * Whose Round it is. Looking at the board — hovering squares, reading a
    * target, previewing a route — is allowed for the whole of it.
@@ -411,7 +412,6 @@ export function CombatBoard({
     !player?.actor.defeated &&
     live.state.status === "active";
   const canCommit = canAct && !busy && !dice;
-  const weapon = raisedWeapon(capability, weaponId);
   const weaponArt = weapon ? itemArt(`weapon.${weapon.itemId}`, weapon.name) : null;
   const targets = actors.filter(
     ({ actor, data }) =>
@@ -464,10 +464,10 @@ export function CombatBoard({
     capability && route?.ok
       ? { ...capability, targets: targetCapabilities(live, route.position) }
       : null;
-  const oddsLabel = (preview: ReturnType<typeof previewAttack>) => {
-    const dv = preview.dv;
-    const odds = weapon && dv !== null && !preview.gap ? shotChance?.(weapon.itemId, dv) : null;
-    return odds == null ? `DV ${dv ?? "—"}` : `${odds}% to hit · DV ${dv}`;
+  const oddsLabel = (preview: ReturnType<typeof previewAttack>, targetId: string) => {
+    const difficulty = weapon?.melee ? "vs Evasion" : `DV ${preview.dv ?? "—"}`;
+    const odds = weapon && !preview.gap ? shotChance?.(weapon.itemId, targetId, preview.dv) : null;
+    return odds == null ? difficulty : `${odds}% to hit · ${difficulty}`;
   };
   const futureShot =
     there && target && weapon ? previewAttack(there, target.actor.id, weapon.itemId) : null;
@@ -882,8 +882,10 @@ export function CombatBoard({
       if (!approach && futureShot && target)
         lines.push(
           futureShot.gap
-            ? `No shot at ${target.actor.name} from here`
-            : `From here · ${oddsLabel(futureShot)}`,
+            ? weapon?.melee
+              ? `No melee attack from here`
+              : `No shot at ${target.actor.name} from here`
+            : `From here · ${oddsLabel(futureShot, target.actor.id)}`,
         );
       return {
         tone: "move",
@@ -909,11 +911,22 @@ export function CombatBoard({
         lines: [`${shot?.distance ?? "—"} m · past the ${weapon.name}'s table`],
         scout: !scouting && !!firingTiles?.size && canMove,
       };
-    if (shot?.gap) return { tone: "blocked", title: "No shot", lines: [shot.gap] };
+    if (shot?.gap)
+      return {
+        tone: "blocked",
+        title: weapon.melee ? "Out of reach" : "No shot",
+        lines: [shot.gap],
+        scout: weapon.melee && !scouting && !!firingTiles?.size && canMove,
+      };
     return {
       tone: "shoot",
-      title: "Shoot",
-      lines: [weapon.name, shot ? `${oddsLabel(shot)} · ${shot.distance} m` : "Select a target"],
+      title: weapon.melee ? "Melee attack" : "Shoot",
+      lines: [
+        weapon.name,
+        shot
+          ? `${oddsLabel(shot, aimed.actor.id)} · ${Number(shot.distance.toFixed(2))} m`
+          : "Select a target",
+      ],
       ...(lockedId !== aimed.actor.id
         ? { hint: "Click to lock the target" }
         : canCommit

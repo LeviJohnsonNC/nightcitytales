@@ -15,6 +15,7 @@ import { consultWire } from "@/features/campaign/oracles";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
 import { NEXT_JOB_SEED_FLAG } from "@/features/life/hookOffer";
 import { postHookOffer } from "@/features/life/postHookOffer";
+import { seedEncounter } from "./seedEncounter";
 import { OPENING_FLAG } from "@/features/opening/openingOps";
 import {
   deleteCharacter,
@@ -67,6 +68,26 @@ export function startExtractionPlaytest(site: RetrievalPlaytestSite): Promise<st
   return startCombatPlaytest(mission, "Extraction Playtest");
 }
 
+export function startMeleePlaytest(opponent: "weapon" | "brawling"): Promise<string> {
+  const name = "Close Quarters Playtest";
+  return startPlaytest(
+    name,
+    5,
+    async (_campaignId, characterId) => {
+      await seedEncounter({
+        characterId,
+        characterName: name,
+        characterHandle: null,
+        arena: "alley",
+        force: { key: "close_quarters", size: opponent === "weapon" ? "small" : "standard" },
+        wound: "none",
+        emptyMagazines: false,
+      });
+    },
+    true,
+  );
+}
+
 function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
   return startPlaytest(name, seed === undefined ? 3 : 5, async (campaignId) => {
     if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
@@ -78,7 +99,8 @@ function startCombatPlaytest(mission: Mission, name: string, seed?: number): Pro
 async function startPlaytest(
   name: string,
   handgunLevel: number,
-  prepare: (campaignId: string) => Promise<void>,
+  prepare: (campaignId: string, characterId: string) => Promise<void>,
+  meleeKit = false,
 ): Promise<string> {
   const stats: StatBlock = {
     int: 5,
@@ -114,12 +136,31 @@ async function startPlaytest(
     },
     skills: [
       { skill_id: "basic_tech", level: 3, specialization: null },
+      ...(meleeKit
+        ? ["brawling", "evasion", "melee_weapon"].map((skill_id) => ({
+            skill_id,
+            level: 5,
+            specialization: null,
+          }))
+        : []),
       ...(pistol.skillId
         ? [{ skill_id: pistol.skillId, level: handgunLevel, specialization: null }]
         : []),
     ],
     role_ability: null,
     gear: [
+      ...(meleeKit
+        ? [
+            {
+              item_id: "medium_melee",
+              quantity: 1,
+              equipped: false,
+              slot: "weapon",
+              current_sp: null,
+              notes: null,
+            },
+          ]
+        : []),
       {
         item_id: pistol.itemId,
         quantity: 1,
@@ -152,7 +193,7 @@ async function startPlaytest(
   try {
     const campaignId = await startCampaignForCharacter({ id: characterId, name, handle: null });
     await setCampaignFlag(campaignId, OPENING_FLAG, "take_work");
-    await prepare(campaignId);
+    await prepare(campaignId, characterId);
     return campaignId;
   } catch (error) {
     // This ID was just created for the playtest. Deleting it also removes the campaign if creation reached that step.

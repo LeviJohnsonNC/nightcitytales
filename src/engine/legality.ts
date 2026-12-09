@@ -5,14 +5,11 @@
  * Pure: it reads a CapabilitySnapshot (./capability.ts) and a candidate action
  * and answers whether the action is possible at all. It never rolls, never
  * decides success, and never invents a rules value: where the printed rules
- * data does not cover a limit (movement rates, melee reach, Netrunning), the
+ * data does not cover a limit, the
  * gate ALLOWS the action rather than guessing a number, and says so here so the
  * hole is visible instead of silently enforced with a made-up value.
  *
  * NOT enforced yet, for want of printed data in src/data/rules/:
- * - melee reach in metres (so a melee attack is refused only when the weapon is
- *   melee and the target is beyond MELEE_REACH_UNKNOWN handling, i.e. never on
- *   distance alone);
  * - which attacks may not be Aimed Shots beyond the ones the combat engine
  *   already models;
  * - Netrunning: no Net rules data exists, so the only refusal is the physical
@@ -22,6 +19,7 @@
  * only place that decides what a thing costs, so a board button and a GM
  * proposal cannot disagree about whether shooting spends your Action.
  */
+import { MELEE_REACH_METRES, withinMeleeReach } from "./melee";
 import {
   findCyberware,
   findItem,
@@ -209,10 +207,10 @@ function judgeWeaponForAttack(
       `${weapon.name} cannot reach a target at ${distance} m — that is past its printed range.`,
     );
   }
-  if (weapon.melee && distance > 2) {
+  if (weapon.melee && !withinMeleeReach(distance)) {
     return no(
       "out_of_reach",
-      `${weapon.name} is a melee weapon and the target is ${distance} m away — out of reach until the distance is closed.`,
+      `${weapon.name} reaches ${MELEE_REACH_METRES} m. The target is ${Number(distance.toFixed(2))} m away.`,
     );
   }
   const turn = snapshot.turn;
@@ -291,20 +289,25 @@ export function judgeAction(
       if (snapshot.weapons.length === 0) {
         return no("weapon_not_carried", "They are not carrying a weapon to attack with.");
       }
+      const checkWeapon = (weapon: WeaponCapability) =>
+        judgeWeaponForAttack(
+          snapshot,
+          weapon,
+          weapon.melee ? (target.reachDistance ?? action.distance) : action.distance,
+          action.aimed ?? false,
+        );
       if (action.weapon) {
         const weapon = findWeapon(snapshot, action.weapon);
         if (!weapon) {
           return no("weapon_not_carried", `They are not carrying a ${action.weapon}.`);
         }
-        return judgeWeaponForAttack(snapshot, weapon, action.distance, action.aimed ?? false);
+        return checkWeapon(weapon);
       }
       // No named weapon: legal as long as SOMETHING they carry could make it.
-      const anyUsable = snapshot.weapons.some(
-        (w) => judgeWeaponForAttack(snapshot, w, action.distance, action.aimed ?? false).ok,
-      );
+      const anyUsable = snapshot.weapons.some((weapon) => checkWeapon(weapon).ok);
       if (!anyUsable) {
         const first = snapshot.weapons[0]!;
-        return judgeWeaponForAttack(snapshot, first, action.distance, action.aimed ?? false);
+        return checkWeapon(first);
       }
       return allow(ATTACK_COST);
     }
@@ -453,10 +456,8 @@ function attackLimit(snapshot: CapabilitySnapshot, weapon: WeaponCapability): nu
   return Math.max(1, Math.min(weapon.rof, previous?.rof ?? weapon.rof));
 }
 
-/** Remaining budgets, independent of which target the player currently selected.
- * Keep a remaining attack even without a visible target: they may move or improvise.
- */
-export function remainingCombatTurn(snapshot: CapabilitySnapshot) {
+/** Remaining budgets across the kit, or the selected weapon’s attack budget for the dock. */
+export function remainingCombatTurn(snapshot: CapabilitySnapshot, weaponId?: string) {
   const enabled =
     snapshot.turn.inCombat && snapshot.turn.isPlayerTurn !== false && !snapshot.incapacitated;
   const movement =
@@ -474,7 +475,20 @@ export function remainingCombatTurn(snapshot: CapabilitySnapshot) {
       ? Math.max(
           0,
           ...snapshot.weapons
-            .filter((w) => !w.broken && w.roundsLoaded !== 0)
+            .filter(
+              (w) => (!weaponId || w.itemId === weaponId) && !w.broken && w.roundsLoaded !== 0,
+            )
+            .filter(
+              (w) =>
+                !w.melee ||
+                movement > 0 ||
+                snapshot.targets.some(
+                  (target) =>
+                    !target.defeated &&
+                    target.perceivable &&
+                    withinMeleeReach(target.reachDistance ?? target.distance),
+                ),
+            )
             .map((w) =>
               Math.min(
                 attackLimit(snapshot, w) - snapshot.turn.shotsThisRound,

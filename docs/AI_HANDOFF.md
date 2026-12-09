@@ -1,12 +1,12 @@
-# Warehouse person extraction — 2026-12-09 19:35 UTC
+# Close-quarters combat — 2026-12-09 22:48 UTC
 
-[PR #434](https://github.com/LeviJohnsonNC/nightcitytales/pull/434) is open. Branch `codex/warehouse-extraction` in `/tmp/nct-warehouse-extraction`, based on `eca425c` after [Office rendezvous #433](https://github.com/LeviJohnsonNC/nightcitytales/pull/433). The published Office failure path kept the work-area agreement after refresh. The player changed plans to Reception, waited a round for Mara and was paid once. The successful Service choice has local fixture coverage.
+[PR #435](https://github.com/LeviJohnsonNC/nightcitytales/pull/435) is open on branch `codex/close-quarters` in `/tmp/nct-melee`, based on `762ad38`. The hosted warehouse and garage objective checks closed before this work. The hosted lookout covered boarding and held there after reload. Its projected stop matched in the local run.
 
-Implementation `5c3609e` extends the generator, composed scene, briefing and signed-in launcher from Office to Warehouse. The loading apron takes a longer approach and shortens the contact’s walk to Loading. Receiving is the other marked exit. Existing rendezvous and settlement transactions serve both sites. No new migration. A 2,500-seed sweep composed all 20 eligible warehouses across three layouts.
+Implementation `a85dda3` adds Brawling and basic melee weapons through the shared board, roll and save paths, with reach and exact odds against Evasion. Weapon hits test half armor SP. Brawling uses full SP and BODY-based damage. NPCs close along legal paths. Melee receipts keep both rolls and do not count as gunfire. No migration.
 
-The production build, lint, typecheck, 4,877 tests and existing rendezvous SQL regression passed. Signed-in desktop Chromium against disposable PostgreSQL used controlled dice and a seeded IP award. The loading-apron and rack-hall meetings survived refresh. Joint escapes through Loading and Receiving each paid once and kept 3,000 eb in Life. Failed casing locked the apron and withdrawal paid nothing. Skipping kept the clock and let the player enter at the default meeting.
+Production build, typecheck, changed-code lint and all 4,891 tests passed. Signed-in desktop Chromium with controlled dice and disposable PostgreSQL confirmed the 3.5-square approach, both player attacks in one Action, no ammunition spent, pending weapon and spent attacks after reload, and the enemy brawler closing and attacking twice. The dock showed one shot for the Very Heavy Pistol and two attacks for Brawling.
 
-After merge and publication: “Choose Warehouse at /combat?playtest=extraction. Case the loading apron with normal dice. Compare the approaches, refresh before combat, and report how the meeting changed your route or timing and what the fixer paid.”
+After publication: “Open /combat?playtest=melee on desktop. Compare a pistol shot with a Brawling approach from the same starting position. Tell me which square you chose and whether the enemy’s move changed that decision.”
 
 # Office extraction Aftermath and cash display — 2026-12-09
 

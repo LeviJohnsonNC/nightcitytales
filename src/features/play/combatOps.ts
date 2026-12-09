@@ -322,7 +322,7 @@ export async function commitCallShot(
     bundle.inventory,
     bundle.vitals,
   );
-  if (showing && showing.target.id === target.id) return;
+  if (showing?.target.id === target.id && showing.weaponId === weaponItemId) return;
   const campaignId = bundle.campaign.id;
   const beatId = bundle.beat?.id ?? null;
   const beatFields = beatId ? { beat_id: beatId } : {};
@@ -352,7 +352,8 @@ export async function commitCallShot(
       targetId: target.id,
       targetName: target.name,
       distance: metres,
-      intent: "takes the shot",
+      weaponId: weaponItemId,
+      intent: preview.dv === null ? "Melee attack" : "takes the shot",
     } as unknown as Json,
     ...beatFields,
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   judgeAction,
+  remainingCombatTurn,
   spendCost,
   weaponBands,
   weaponDvAt,
@@ -60,6 +61,25 @@ const base: CapabilitySnapshot = {
 const snap = (patch: Partial<CapabilitySnapshot>): CapabilitySnapshot => ({ ...base, ...patch });
 
 describe("judgeAction", () => {
+  it("keeps the dock's attack count tied to its selected weapon", () => {
+    const snapshot = snap({
+      weapons: [
+        { ...pistol, rof: 1 },
+        {
+          ...pistol,
+          itemId: "brawling",
+          melee: true,
+          roundsLoaded: null,
+          magazine: null,
+          rangeType: null,
+        },
+      ],
+    });
+    expect(remainingCombatTurn(snapshot).attacks).toBe(2);
+    expect(remainingCombatTurn(snapshot, pistol.itemId).attacks).toBe(1);
+    expect(remainingCombatTurn(snapshot, "brawling").attacks).toBe(2);
+  });
+
   it("allows a normal shot", () => {
     expect(judgeAction(base, { kind: "attack", targetKey: "scav_1", distance: 12 }).ok).toBe(true);
   });
