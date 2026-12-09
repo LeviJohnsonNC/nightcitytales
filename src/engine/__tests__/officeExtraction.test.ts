@@ -22,6 +22,7 @@ const character = {
 describe("generated Office extraction", () => {
   it.each([15, 49, 161])("binds seed %i to a reachable contact and both exits", (seed) => {
     const job = generateJob(seed);
+    expect(generateJob(seed + 2 ** 32)).toEqual(job);
     const place = job.offer!.placeKey!;
     const scene = composeOfficeExtraction(job, "test", place);
     const { arena } = readBattlefieldSnapshot(scene.layout);

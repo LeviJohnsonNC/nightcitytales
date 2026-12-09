@@ -261,15 +261,16 @@ export function generateJob(seed: number): Mission {
 
   let extraction: Mission["extraction"];
   if (archetype.id === "extraction") {
+    const siteSeed = seed >>> 0;
     const offices = getDistrict(district.key)?.locations.filter(
       (site) => retrievalRecipe(site.key) === "office",
     );
     const site =
-      retrievalRecipe(placeKey) === "office" ? placeKey : offices?.[seed % offices.length]?.key;
+      retrievalRecipe(placeKey) === "office" ? placeKey : offices?.[siteSeed % offices.length]?.key;
     if (site) {
       placeKey = site;
       const contacts = ["Mara Vale", "Ren Sato", "Tessa Rook"];
-      extraction = { contact: contacts[seed % contacts.length]! };
+      extraction = { contact: contacts[siteSeed % contacts.length]! };
     }
   }
 
