@@ -1,8 +1,8 @@
-# Direct OpenAI billing — 2026-12-09 14:57 UTC
+# Direct OpenAI billing — 2026-12-09 15:02 UTC
 
-Branch `codex/direct-openai` from `main` at `ad6eb782` (#426). The five text handlers, portrait route and narrator evals now use OpenAI directly. Model selection and the text client live in `src/lib/openai.server.ts`. README and the env example document the server secret and overrides. The owner reports adding the hosted secret. The local checkout has no OpenAI project key.
+[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427), branch `codex/direct-openai` from `main` at `ad6eb782` (#426), contains implementation `0c8736b5`. The five text handlers, portrait route and narrator eval use the direct OpenAI API. The defaults in `src/lib/openai.server.ts` and the portrait route are GPT-5.6 Sol at low reasoning effort for text and GPT Image 1 Mini at low quality for images. README and the env example cover server secrets and model overrides.
 
-Local implementation is awaiting validation and branch review. Next: exercise the request contracts, run the suite and build, then verify a hosted turn and portrait against OpenAI usage after publication.
+Production build, typecheck, code lint and all 4,861 tests passed locally. Mock responses verified direct request URLs, bearer auth, JSON mode, served-model attribution and a streamed portrait through upload. Built browser JavaScript contains no OpenAI key reference. The owner reports adding the secret in Lovable. Live calls, billing and direct latency await publication by the owner. Fresh-chat prompt after merge and publish: “Verify a hosted GM turn and portrait against my OpenAI project usage and measure the turn latency.”
 
 # Retrieval scene choices — 2026-12-08
 
