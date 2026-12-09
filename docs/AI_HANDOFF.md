@@ -1,8 +1,10 @@
-# Hosted portrait failure — 2026-12-09 16:16 UTC
+# Hosted portrait model and refresh — 2026-12-09 16:48 UTC
 
-[Review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-generation-fix) from merged #428 (`cff44033`), implementation `79d3575c`. The owner verified seven text calls, 76,256 tokens and $0.34 in the OpenAI Default project. Initial Life and Job replies took 11.0s and 8.1s. The Solo portrait produced two HTTP 400s and zero images. Its reported inputs pass local validation. The original provider error code is unavailable.
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/portrait-model-and-refresh` from merged [#429](https://github.com/LeviJohnsonNC/nightcitytales/pull/429) at `1bd84927`. The published wizard reported a configured-model access error on opening a Solo draft and repeated the POST on refresh. The Default project recorded zero images and lists `gpt-image-2.6-flare` as allowed. Its catalog search returned no match for the previous `gpt-image-1-mini`. The exact provider code remains unavailable.
 
-The portrait client now requests a single completed PNG. The wizard exposes failures beside Retake and the server returns a support reference when available. Production build, typecheck, lint on edited code and 4,862 unit tests passed; the final reference assertion passed on a targeted rerun. Desktop and phone Chromium fixtures exercised an HTTP 400, the pause until Retake, one upload and refresh persistence. Hosted generation and image billing await publication. Fresh-chat prompt: “Retest one Solo portrait in the published app, refresh after it saves, and check image usage in the Default project.”
+Implementation `a8d47776` sets Flare as the default, supports server-only `OPENAI_IMAGE_MODEL`, and saves an attempt with the draft before sending a paid request. Opening or refreshing the same stage and appearance after failure waits for Retake. The deployed behavior failed the new refresh browser regression before the fix. Typecheck, changed-code lint, production build and all 18 focused tests passed. Desktop and phone Chromium each passed all three fixture scenarios, including an interrupted request, a failed draft save and a manual Retake followed by a persisted image. The [review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) carries the code and regression tests. Hosted access, timing, portrait quality and billing await merge and publication.
+
+The owner's text smoke test of [#427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) passed seven calls, 76,256 tokens and $0.34 in the Default project. Initial Life and Job replies took 11.0s and 8.1s. Fresh-chat prompt after publication: “Open the Solo draft for one portrait, refresh it without editing, and verify the POST count, portrait persistence and image usage in the Default project.”
 
 # Retrieval narration time of day — 2026-12-09
 
@@ -113,11 +115,4 @@ Lovable smoke check: open an unselected Lifepath card and request Symphony Hall 
 Build, typecheck, changed-file lint and 4,805 unit tests passed. Chromium ran at 1440 and 390 px with a fixture campaign and model. Checked repeated suggestions, draft and state preservation, confirmed and walk-on faces, camera availability, and the transition after the show. No provider credentials were available for the live narrator eval. Staging playthrough remains.
 Fresh-chat prompt after merge: “Resume my save at Symphony Hall, try Suggest more actions, and check the next investigation scene.”
 
-# Lucy’s investigation handoff — 2026-11-26 17:16 UTC
-
-[PR #402](https://github.com/LeviJohnsonNC/nightcitytales/pull/402) from `codex/opera-investigation`, base `ec8d3bc8`, implementation `2548eb6c` pushed.
-OperaOpening, PlayScreen, job loading and scene advancement, the authored mission, and the handbill WebP cover Getting Tickets and arrival at the show or the professor’s office. The case file uses the saved fee and offers keep their earned entry route.
-Build, typecheck, changed-file lint and 4,802 tests passed. Chromium verified all three routes, a legacy save, both next scenes, fee and identity disclosure, Journal and Credibility dialogs, and focus on navigation and a resumed roll. Browser runs used a fixture backend and GM response at 390, 800, 1024 and 1440 px. Staging smoke test remains.
-Fresh-chat prompt after merge: “Resume my staging campaign at Getting Tickets, then review how the next noncombat Job scenes could reuse this layout.”
-
-Earlier Lucy and landing checkpoints are recorded in [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
+Earlier investigation and landing checkpoints are recorded in [PR #402](https://github.com/LeviJohnsonNC/nightcitytales/pull/402), [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
