@@ -58,12 +58,12 @@ export function startRetrievalPlaytest(site: RetrievalPlaytestSite): Promise<str
   });
 }
 
-export const OFFICE_EXTRACTION_PLAYTEST_SEED = 15;
+const EXTRACTION_PLAYTEST_SEEDS = { office: 15, warehouse: 290 } as const;
 
-export function startOfficeExtractionPlaytest(): Promise<string> {
-  const mission = generateJob(OFFICE_EXTRACTION_PLAYTEST_SEED);
-  if (!mission.extraction)
-    return Promise.reject(new Error("The Office extraction fixture has changed."));
+export function startExtractionPlaytest(site: RetrievalPlaytestSite): Promise<string> {
+  const mission = generateJob(EXTRACTION_PLAYTEST_SEEDS[site]);
+  if (mission.extraction?.recipe !== site)
+    return Promise.reject(new Error("The generated extraction fixture has changed."));
   return startCombatPlaytest(mission, "Extraction Playtest");
 }
 

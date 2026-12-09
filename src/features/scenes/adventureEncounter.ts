@@ -33,7 +33,7 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
   if (!saved) {
     const mission = findMission(input.missionId);
     if (mission?.extraction && isSiteCombatClimax(mission, input.beatId))
-      throw new Error("Choose a meeting point before entering the office.");
+      throw new Error("Choose a meeting point before entering the site.");
     const scene =
       input.missionId === WAREHOUSE_MANIFEST.id
         ? composeWarehouseManifest(identity, input.locationKey)

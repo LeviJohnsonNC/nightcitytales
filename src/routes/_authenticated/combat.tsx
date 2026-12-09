@@ -212,7 +212,7 @@ function CombatHarness() {
           search={{ playtest: "extraction" }}
           className="block text-neon-cyan underline"
         >
-          Run the Office extraction playtest
+          Run the person extraction playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

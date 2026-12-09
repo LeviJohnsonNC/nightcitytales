@@ -16,8 +16,8 @@ import {
 export const EXTRACTION_CONTACT = "extraction_contact";
 
 export type ExtractionExit = { label: string; squares: Point[] };
-export type OfficeMeeting = "work" | "service";
-export type ExtractionLayout = { exits: ExtractionExit[]; meeting?: OfficeMeeting };
+export type ExtractionMeeting = "work" | "service";
+export type ExtractionLayout = { exits: ExtractionExit[]; meeting?: ExtractionMeeting };
 export type ExtractionCommand = "follow" | "wait" | "leave-together" | "leave-alone";
 export type ExtractionOutcome = "escaped" | "withdrew" | "defeated";
 
@@ -29,7 +29,7 @@ export function readExtractionLayout(value: unknown, arena: Arena): ExtractionLa
     throw new Error("Invalid saved extraction exits.");
   const meeting = (value as { meeting?: unknown }).meeting;
   if (meeting !== undefined && meeting !== "work" && meeting !== "service")
-    throw new Error("Invalid saved office meeting point.");
+    throw new Error("Invalid saved extraction meeting point.");
   return {
     ...(meeting ? { meeting } : {}),
     exits: exits.map((exit: { label?: unknown; squares?: unknown } | null) => {

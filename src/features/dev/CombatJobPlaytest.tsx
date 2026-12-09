@@ -5,7 +5,7 @@ import { useState } from "react";
 import { GARAGE_LAYOUTS } from "@/engine";
 import {
   startGaragePlaytest,
-  startOfficeExtractionPlaytest,
+  startExtractionPlaytest,
   startRetrievalPlaytest,
   startWarehousePlaytest,
   type RetrievalPlaytestSite,
@@ -27,7 +27,7 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
         : garage
           ? startGaragePlaytest(seed)
           : extraction
-            ? startOfficeExtractionPlaytest()
+            ? startExtractionPlaytest(site)
             : startWarehousePlaytest(),
     onSuccess: (id) => void navigate({ to: "/play/$id", params: { id } }),
   });
@@ -43,7 +43,7 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           : garage
             ? "Garage Holdout"
             : extraction
-              ? "Office extraction"
+              ? "Person extraction"
               : "The Warehouse Manifest"}{" "}
         playtest
       </h1>
@@ -52,9 +52,9 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
           : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
-      {retrieval && (
+      {(retrieval || extraction) && (
         <label className="grid gap-2 text-sm">
-          Retrieval site
+          {extraction ? "Extraction site" : "Retrieval site"}
           <select
             disabled={start.isPending}
             value={site}
