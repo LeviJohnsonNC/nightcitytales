@@ -1,12 +1,12 @@
-# Close-quarters combat — 2026-12-09 22:48 UTC
+# Close-quarters combat — 2026-12-09 23:13 UTC
 
-[PR #435](https://github.com/LeviJohnsonNC/nightcitytales/pull/435) is open on branch `codex/close-quarters` in `/tmp/nct-melee`, based on `762ad38`. The hosted warehouse and garage objective checks closed before this work. The hosted lookout covered boarding and held there after reload. Its projected stop matched in the local run.
+[PR #435](https://github.com/LeviJohnsonNC/nightcitytales/pull/435) merged at `3765b700`. The hosted normal-dice playtest passed reach, opposed rolls, both armor treatments, the shared Action, ammo and NPC turn persistence. The player preferred the opening pistol shot. The full path around the pallet stack was untested.
 
-Implementation `a85dda3` adds Brawling and basic melee weapons through the shared board, roll and save paths, with reach and exact odds against Evasion. Weapon hits test half armor SP. Brawling uses full SP and BODY-based damage. NPCs close along legal paths. Melee receipts keep both rolls and do not count as gunfire. No migration.
+Follow-up branch `codex/combat-weapon-refresh` in `/tmp/nct-melee`, based on `3765b700`. Implementation `82a3169` changes `PlayScreen.tsx` and records the playtest in `ROADMAP.md`. The browser remembers the selected weapon per encounter. A pending attack keeps its own weapon.
 
-Production build, typecheck, changed-code lint and all 4,891 tests passed. Signed-in desktop Chromium with controlled dice and disposable PostgreSQL confirmed the 3.5-square approach, both player attacks in one Action, no ammunition spent, pending weapon and spent attacks after reload, and the enemy brawler closing and attacking twice. The dock showed one shot for the Very Heavy Pistol and two attacks for Brawling.
+Signed-in local Chromium with disposable PostgreSQL reproduced the pistol reset on the merged baseline. With the fix, Brawling and the remaining attack survived refresh, switching to Medium Melee Weapon survived another refresh, and the second attack resolved once without spending pistol ammo. A fresh encounter in the same tab opened with the usual pistol default. Typecheck, changed-code lint, production build and all 116 focused tests passed.
 
-After publication: “Open /combat?playtest=melee on desktop. Compare a pistol shot with a Brawling approach from the same starting position. Tell me which square you chose and whether the enemy’s move changed that decision.”
+Fresh-chat prompt after merge and publication: “Make one Brawling attack at `/combat?playtest=melee`, refresh without changing weapons, and confirm Brawling and one available attack display immediately.”
 
 # Office extraction Aftermath and cash display — 2026-12-09
 

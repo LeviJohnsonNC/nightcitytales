@@ -22,7 +22,7 @@ import { portraitById, portraitArt } from "@/features/chargen/art";
  * choices, and the battlefield) alongside — all reading live campaign state.
  */
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { CampaignEvent } from "@/lib/backend";
@@ -852,19 +852,19 @@ export function PlayScreen({
   const savedPortrait = appearance?.portrait_id ? portraitById(appearance.portrait_id) : null;
   const playerPortrait =
     generatedPortrait ?? (savedPortrait ? portraitArt(savedPortrait).src : null);
-  /**
-   * The gun that is raised, for the whole fight.
-   *
-   * Here rather than inside the board because two things read it now: the board
-   * paints its range bands and calls shots with it, and the attack card rolls
-   * it. It used to live in each of them separately, which meant clicking a
-   * target with one weapon selected could open a card offering another.
-   *
-   * A plain id, not a resolved weapon — `raisedWeapon` turns it into one, in
-   * one place, so the fallback for "nothing picked yet" cannot differ between
-   * the two readers.
-   */
+  // The board and attack card share this selection. The saved attack prompt
+  // still takes precedence while a roll is pending.
   const [weaponId, setWeaponId] = useState<string | null>(null);
+  const weaponStorageKey = play.encounter ? `nct.combat.weapon.${play.encounter.id}` : null;
+  useLayoutEffect(() => {
+    let savedWeaponId: string | null = null;
+    try {
+      if (weaponStorageKey) savedWeaponId = window.localStorage.getItem(weaponStorageKey);
+    } catch {
+      // Use the usual weapon default when browser storage is unavailable.
+    }
+    setWeaponId(savedWeaponId);
+  }, [weaponStorageKey]);
   const [rollingAttack, setRollingAttack] = useState(false);
 
   if (play.isPending) {
@@ -994,6 +994,11 @@ export function PlayScreen({
         weaponId={selectedWeapon}
         onWeaponId={(id) => {
           setWeaponId(id);
+          try {
+            if (weaponStorageKey) window.localStorage.setItem(weaponStorageKey, id);
+          } catch {
+            // The selection still applies for the current page.
+          }
           if (openingIntent?.weapon && !requestedWeapons.some((weapon) => weapon.itemId === id))
             play.cancelShot();
         }}
