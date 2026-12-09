@@ -1,8 +1,10 @@
 # Office extraction Aftermath and cash display — 2026-12-09
 
-Branch `codex/extraction-aftermath-display` in `/tmp/nct-warehouse-setup`, based on merged [PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431) at `ec3b0df`. Hosted runs passed joint escape and withdrawal with normal dice. Waiting at Reception from rounds 4 to 5 allowed Mara to catch up. Both Aftermath screens showed a briefing error after reload. The Character drawer in Life showed 60 eb alongside the actual 3,000 eb balance.
+Branch `codex/extraction-aftermath-display` in `/tmp/nct-warehouse-setup`, based on `ec3b0df`. The extraction job shipped in PR #431. Hosted runs passed joint escape and withdrawal with normal dice. Waiting at Reception from rounds 4 to 5 allowed Mara to catch up. Both Aftermath screens showed a briefing error after reload. The Character drawer in Life showed 60 eb alongside the actual 3,000 eb balance. [Extraction PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/431)
 
-Local changes limit automatic scene opening to Job and pass the live balance to the Character drawer in Life, Job, combat, and Aftermath. Both endings and the balance override failed the new assertions at baseline. Validate the fixes with focused tests and the local desktop campaign flow before pushing for review.
+Implementation `c73aacb` limits automatic scene opening to Job and passes the live balance to the Character drawer in Life, Job, combat, and Aftermath. The baseline failed three regression assertions. All 67 focused tests, typecheck, changed-code lint, formatting, and the production build passed. Desktop Chromium with disposable PostgreSQL exercised Tally IP using a fixed judgement and the actual award transaction. Both outcomes tallied once without a briefing banner, and the drawer showed 3,000 eb or 500 eb in Aftermath and Life after reload. [Review PR #432](https://github.com/LeviJohnsonNC/nightcitytales/pull/432)
+
+Fresh-chat prompt after publication: “Reload Office extraction Aftermath, tally IP, and check the Character drawer against the balance in Life.”
 
 # Generated Office extraction — 2026-12-09
 
