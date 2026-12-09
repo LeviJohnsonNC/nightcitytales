@@ -120,6 +120,13 @@
       "when": 1796657773309,
       "tag": "0016_combat_skill_check_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796841523292,
+      "tag": "0017_office_rendezvous",
+      "breakpoints": true
     }
   ]
 }
