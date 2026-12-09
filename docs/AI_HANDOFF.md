@@ -1,8 +1,8 @@
-# Retrieval scene choices — 2026-12-08
+# Retrieval narration time of day — 2026-12-09
 
-Branch `codex/retrieval-explicit-progression` in `/tmp/nct-warehouse-setup`, based on merged [PR #425](https://github.com/LeviJohnsonNC/nightcitytales/pull/425) at `8c87a7f`. Hosted Office passed the starting location and narration wording. It still skipped At the site on arrival and moved from casing to pickup after the roll. The roll advanced 7:09 PM to 7:59 PM.
+Branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, based on merged [PR #426](https://github.com/LeviJohnsonNC/nightcitytales/pull/426) at `ad6eb78`. Hosted Office passed arrival, a 6:24–6:29 PM critical-success roll, refresh, and the explicit transition to pickup at 6:29 PM. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM.
 
-Implementation `8f9bd52` leaves retrieval scene exits to the player. The GM prompt exposes labels without transition IDs. On the published base both regression cases failed with the reported behavior. With the fix all 43 focused tests pass, including the scripted critical failure from 7:09 to 7:14 and the later click to open pickup. Browser and full checks are running. Fresh-chat prompt after publication: “Travel to Cortex Complex, confirm arrival waits for Start the legwork, then roll Perception and confirm +5 minutes and Move on what you found after refresh.”
+Implementation `076a622` supplies retrieval narration with the engine’s part of day and directs it to omit timestamps. The Job header displays the engine clock. Focused tests verify the Legwork prompt at 6:14 PM and its saved clock at 6:19 PM. Full tests and CI are running. Live narration was outside the local check. Fresh-chat prompt after publication: “Open Legwork in a fresh Office retrieval and compare the narrator’s opening with the clock.”
 
 # Repeatable retrieval offer playtest — 2026-12-08
 
