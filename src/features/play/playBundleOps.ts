@@ -167,7 +167,8 @@ function agreedPayoutFrom(flags: CampaignFlag[]): number | null {
 
 /** True when the current beat has never been narrated (fresh campaign or beat). */
 export function needsOpeningScene(bundle: PlayBundle): boolean {
-  if (bundle.encounter || bundle.campaign.status === "lost") return false;
+  if (bundle.campaign.phase !== "job" || bundle.encounter || bundle.campaign.status === "lost")
+    return false;
   if (
     !bundle.mission ||
     isAuthoredCombatJob(bundle.mission.id) ||

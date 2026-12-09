@@ -1441,10 +1441,12 @@ contact’s route and exposure using current positions. Leave from Reception or
 Service with the contact standing beside you. Leaving alone forfeits the fee.
 The same encounter and settlement transactions store the outcome and payment.
 
-Use `/combat?playtest=extraction` for the repeatable Cortex Complex offer. Test
-both exits and reload after issuing commands and after reporting. The next
-milestone is to let legwork change where you meet the contact. A warehouse run
-can then verify the same objective on a different floor plan.
+Use `/combat?playtest=extraction` for the repeatable Cortex Complex offer.
+Hosted desktop runs with normal dice verified Follow and Wait after refresh,
+contact movement, joint escape, withdrawal, and both balances in Life. Mara
+needed an extra round to catch up at Reception, which delayed the escape.
+The next milestone is to let legwork change where you meet the contact.
+A warehouse run can then verify the same objective on a different floor plan.
 
 ## In progress: combat as an interactive tactical mode
 

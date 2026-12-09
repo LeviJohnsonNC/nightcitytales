@@ -147,6 +147,7 @@ export function CharacterSheet({
   build,
   sheet,
   improvementPoints,
+  cashOnHand,
   carrying,
   stickyIdentity = false,
 }: {
@@ -155,6 +156,8 @@ export function CharacterSheet({
   sheet: AssembledCharacter;
   /** The saved career I.P. total; omitted during creation, where it is 0. */
   improvementPoints?: number;
+  /** The campaign balance when viewed during play. */
+  cashOnHand?: number;
   /**
    * What the character is carrying NOW, from the campaign's live inventory.
    *
@@ -622,7 +625,7 @@ export function CharacterSheet({
               ))}
             </ul>
           )}
-          <Row label="Cash on hand" value={`${sheet.finance.eurobucks}eb`} />
+          <Row label="Cash on hand" value={`${cashOnHand ?? sheet.finance.eurobucks}eb`} />
         </Panel>
 
         <Panel title="Housing & Lifestyle">

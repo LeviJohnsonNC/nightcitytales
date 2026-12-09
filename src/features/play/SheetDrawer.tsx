@@ -3,9 +3,8 @@
  *
  * Read-only, and in two halves that are honest about being different things:
  * the assembled sheet they were created with, and what the character is
- * CARRYING, read live from the campaign's inventory. A sheet alone cannot
- * answer "do I still have a spare magazine", because it was written before the
- * campaign started and never changes again.
+ * carrying and spending, read from the live campaign. The assembled sheet
+ * gives the starting kit and finances.
  *
  * The live half is handed to the sheet rather than stacked on top of it, so it
  * sits folded under Weapons and Armor — beside the printed kit it is the
@@ -23,12 +22,14 @@ import type { CampaignCyberware, CampaignInventoryItem, FullCharacter } from "@/
 
 export function SheetDrawer({
   character,
+  cashOnHand,
   inventory,
   cyberware,
   label = "Character sheet",
 }: {
   label?: string;
   character: FullCharacter;
+  cashOnHand: number;
   /** The campaign's live kit. Omitted on surfaces that have no campaign. */
   inventory?: CampaignInventoryItem[];
   cyberware?: CampaignCyberware[];
@@ -62,6 +63,7 @@ export function SheetDrawer({
             build={build}
             sheet={sheet}
             improvementPoints={character.finance?.improvement_points ?? 0}
+            cashOnHand={cashOnHand}
             {...(inventory
               ? {
                   carrying: (
