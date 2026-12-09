@@ -202,6 +202,7 @@ export function stateFromCharacter(full: FullCharacter): ChargenState {
     // A saved character already has its face; nothing develops over it.
     portraitStage: 3,
     portraitBasis: null,
+    portraitAttempt: null,
     stats: statsFrom(full),
     statRolls: { row: null, rows: {} },
     statRerollsUsed: 0,
