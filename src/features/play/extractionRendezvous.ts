@@ -6,7 +6,11 @@ import {
   type Mission,
   type WoundStateCode,
 } from "@/engine";
-import { officeRendezvousOptions, type RendezvousOption } from "@/engine/officeExtractionScene";
+import {
+  EXTRACTION_RENDEZVOUS,
+  extractionRendezvousOptions,
+  type RendezvousOption,
+} from "@/engine/extractionScene";
 import { officeCasingData, readOfficeCasing } from "@/engine/ledger";
 import { skillCheckEvent } from "@/features/campaign/skillCheckLog";
 import { loadCurrentScene } from "@/features/scenes/sceneOps";
@@ -19,10 +23,9 @@ import {
 import { describePendingCheck, type CheckRoll } from "./checkPrompt";
 import type { PlayBundle } from "./playBundleOps";
 
-export async function loadOfficeBriefing(campaign: Campaign, mission: Mission) {
+export async function loadExtractionBriefing(campaign: Campaign, mission: Mission) {
   const location = mission.offer?.placeKey;
-  if (!location || campaign.location_key !== location)
-    throw new Error("Travel to the office first.");
+  if (!location || campaign.location_key !== location) throw new Error("Travel to the site first.");
   const identity = JSON.stringify([campaign.id, mission.id, RETRIEVAL_BEAT]);
   const saved = await loadCurrentScene(campaign.id);
   if (saved?.scene.anchor === `adventure-v1:${identity}`)
@@ -38,16 +41,18 @@ export async function loadOfficeBriefing(campaign: Campaign, mission: Mission) {
       readOfficeCasing(event.data, started.id) !== null,
   );
   return {
+    site: EXTRACTION_RENDEZVOUS[mission.extraction!.recipe],
     confirmed: false as const,
     startedId: started.id,
     casing: receipt
       ? { success: readOfficeCasing(receipt.data, started.id), summary: receipt.summary }
       : null,
-    options: officeRendezvousOptions(mission, identity, location),
+    options: extractionRendezvousOptions(mission, identity, location),
   };
 }
 
-export function officeCasingCheck(bundle: PlayBundle, startedId: string) {
+export function extractionCasingCheck(bundle: PlayBundle, startedId: string) {
+  const site = EXTRACTION_RENDEZVOUS[bundle.mission!.extraction!.recipe];
   return describePendingCheck(
     {
       id: startedId,
@@ -55,7 +60,7 @@ export function officeCasingCheck(bundle: PlayBundle, startedId: string) {
       data: {
         skillId: "perception",
         dv: getDV("Everyday"),
-        intent: "Case the service entrance for a second meeting point",
+        intent: `Case ${site.alternate} for a second meeting point`,
       },
     },
     bundle.character,
@@ -64,10 +69,13 @@ export function officeCasingCheck(bundle: PlayBundle, startedId: string) {
   );
 }
 
-export async function commitOfficePlan(bundle: PlayBundle, action: CheckRoll | RendezvousOption) {
-  const { campaign, mission, officeBriefing: brief } = bundle;
+export async function commitExtractionPlan(
+  bundle: PlayBundle,
+  action: CheckRoll | RendezvousOption,
+) {
+  const { campaign, mission, extractionBriefing: brief } = bundle;
   if (!brief || brief.confirmed || !mission?.extraction || bundle.encounter)
-    throw new Error("The office rendezvous has already changed.");
+    throw new Error("The extraction rendezvous has already changed.");
   const base = {
     campaign_id: campaign.id,
     mission_id: mission.id,
@@ -77,7 +85,7 @@ export async function commitOfficePlan(bundle: PlayBundle, action: CheckRoll | R
   };
   if ("scene" in action) {
     if (action.meeting === "service" && !brief.casing?.success)
-      throw new Error("Case the service entrance first.");
+      throw new Error(`Case ${brief.site.alternate} first.`);
     await commitOfficeRendezvous({
       ...base,
       action: action.meeting,
@@ -90,7 +98,7 @@ export async function commitOfficePlan(bundle: PlayBundle, action: CheckRoll | R
   }
   if (action.kind !== "dv" || brief.casing)
     throw new Error("This casing check has already been resolved.");
-  const check = officeCasingCheck(bundle, brief.startedId);
+  const check = extractionCasingCheck(bundle, brief.startedId);
   if (!check) throw new Error("Perception is unavailable.");
   const event = skillCheckEvent(campaign.id, action.result, {
     skillId: check.skillId,

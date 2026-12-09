@@ -5,7 +5,7 @@ import {
   isSiteCombatClimax,
   RETRIEVAL_BEAT,
 } from "@/engine";
-import { OfficeRendezvous } from "./OfficeRendezvous";
+import { ExtractionRendezvous } from "./ExtractionRendezvous";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
@@ -1153,12 +1153,12 @@ export function PlayScreen({
         bundle.runtime.completedBeats.includes(RETRIEVAL_BEAT)))
   ) {
     const combat = authoredCombatResult(bundle.events, bundle.mission!.id, RETRIEVAL_BEAT);
-    if (contact && !combat && bundle.officeBriefing && !bundle.officeBriefing.confirmed)
+    if (contact && !combat && bundle.extractionBriefing && !bundle.extractionBriefing.confirmed)
       return (
-        <OfficeRendezvous
-          key={bundle.officeBriefing.startedId}
+        <ExtractionRendezvous
+          key={bundle.extractionBriefing.startedId}
           bundle={bundle}
-          brief={bundle.officeBriefing}
+          brief={bundle.extractionBriefing}
         />
       );
     const quiet = retrieval ? quietRetrieval(bundle.events) : null;
@@ -1191,9 +1191,9 @@ export function PlayScreen({
               ? "Report the escape to collect your agreed fee."
               : combat
                 ? "Report back to the fixer. The fee depended on getting them out alive."
-                : bundle.officeBriefing?.confirmed
-                  ? bundle.officeBriefing.narration
-                  : `Meet ${contact} inside the office.`
+                : bundle.extractionBriefing?.confirmed
+                  ? bundle.extractionBriefing.narration
+                  : `Meet ${contact} inside.`
             : delivered
               ? "The fixer is waiting for the handoff."
               : combat
@@ -1239,7 +1239,7 @@ export function PlayScreen({
               : combat
                 ? "Report back to the fixer"
                 : contact
-                  ? "Enter the office"
+                  ? `Enter the ${bundle.mission?.extraction?.recipe}`
                   : "Enter combat"}
           </Button>
         </div>

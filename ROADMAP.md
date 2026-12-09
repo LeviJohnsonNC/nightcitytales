@@ -1449,8 +1449,24 @@ At the site, the player can keep the work-area meeting or spend five minutes
 casing the service entrance. A successful Perception check opens a second
 rendezvous. The briefing compares the walk to the contact, the walk from each
 meeting square to Service, and the guard’s sightline. Choosing a meeting saves
-the contact’s position before combat entry. The next playtest asks which move
-or exit changed because of that choice. Warehouse extraction follows that proof.
+the contact’s position before combat entry. A published normal-dice run failed
+casing, kept the work-area meeting after refresh, changed plans to Reception
+and waited one extra round there before leaving together for the agreed fee.
+
+## Generated warehouse extraction
+
+Eligible warehouse offers use the same escort and settlement rules. Meet the
+contact in the rack hall or spend five minutes on a Perception check to unlock
+the loading apron. The apron takes longer to reach from receiving and leaves
+the contact closer to the loading exit. The briefing shows the walk to the
+contact, their distance to both exits and whether the guard can see the meeting
+square. The selected meeting survives refresh and sets the contact’s starting
+position in combat. Receiving and Loading are marked exits. Leave together for
+the fee or confirm leaving alone to forfeit it.
+
+Select Warehouse in the person extraction launcher at `/combat?playtest=extraction`.
+The hosted check is whether the meeting changes the player’s approach or timing
+with normal dice.
 
 ## In progress: combat as an interactive tactical mode
 

@@ -519,7 +519,7 @@ export async function runNpcTurns(
       target.hp <= 0
     ) {
       lines.push(
-        `${actor.name} holds the ${garage ? "garage" : extraction ? "office" : "warehouse"}.`,
+        `${actor.name} holds the ${garage ? "garage" : arena.environment?.recipe === "office" ? "office" : "warehouse"}.`,
       );
       continue;
     }

@@ -167,7 +167,7 @@ export type Mission = {
   source: string;
   patron?: string;
   reward?: MissionReward;
-  extraction?: { contact: string };
+  extraction?: { contact: string; recipe: "office" | "warehouse" };
   retrieval?: { item: string; recipe: "warehouse" | "office" };
   investigation?: import("./missions/investigation").Investigation;
   /**

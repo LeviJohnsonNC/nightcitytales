@@ -102,6 +102,19 @@ function retrievalRecipe(placeKey: string | null) {
   return null;
 }
 
+function extractionRecipe(placeKey: string | null) {
+  const recipe = retrievalRecipe(placeKey);
+  // A warehouse tag can describe the goods a shop distributes or a building's
+  // former use. Use an industrial floor where the offered escort can take place.
+  if (
+    recipe === "warehouse" &&
+    placeKey &&
+    tagsOf(placeKey).some((tag) => ["market", "ripperdoc", "factory"].includes(tag))
+  )
+    return null;
+  return recipe;
+}
+
 type Slots = Record<string, string>;
 
 type Approach = {
@@ -262,21 +275,24 @@ export function generateJob(seed: number): Mission {
   let extraction: Mission["extraction"];
   if (archetype.id === "extraction") {
     const siteSeed = seed >>> 0;
-    const offices = getDistrict(district.key)?.locations.filter(
-      (site) => retrievalRecipe(site.key) === "office",
-    );
-    const site =
-      retrievalRecipe(placeKey) === "office" ? placeKey : offices?.[siteSeed % offices.length]?.key;
-    if (site) {
+    const sites = getDistrict(district.key)?.locations ?? [];
+    const offices = sites.filter((site) => extractionRecipe(site.key) === "office");
+    const warehouses = sites.filter((site) => extractionRecipe(site.key) === "warehouse");
+    const fallback = offices.length ? offices : warehouses;
+    const site = extractionRecipe(placeKey)
+      ? placeKey
+      : (fallback[siteSeed % fallback.length]?.key ?? null);
+    const recipe = extractionRecipe(site);
+    if (site && recipe) {
       placeKey = site;
       const contacts = ["Mara Vale", "Ren Sato", "Tessa Rook"];
-      extraction = { contact: contacts[siteSeed % contacts.length]! };
+      extraction = { contact: contacts[siteSeed % contacts.length]!, recipe };
     }
   }
 
   const placeName = placeKey ? getPlace(placeKey)?.name : undefined;
   const extractionBrief = extraction
-    ? `${extraction.contact} wants out and is waiting in the work area at ${placeName} in ${district.name}. Get them outside alive.`
+    ? `${extraction.contact} wants out and is waiting ${extraction.recipe === "warehouse" ? "in the warehouse rack hall" : "in the work area"} at ${placeName} in ${district.name}. Get them outside alive.`
     : null;
   const investigation =
     archetype.id === "investigation"
