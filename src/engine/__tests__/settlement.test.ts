@@ -115,6 +115,20 @@ describe("people who were hurt and lived", () => {
     expect(countOf([ev("mission_started"), hit("Vex")], "wounded")).toBe(1);
   });
 
+  it("records melee damage without treating it as gunfire", () => {
+    const events = Array.from({ length: LOUD_SHOT_THRESHOLD }, () =>
+      ev("attack", {
+        attacker: PLAYER,
+        target: "Raider",
+        attack_style: "melee",
+        hit: true,
+        through_armor: 2,
+      }),
+    );
+    expect(countOf(events, "wounded")).toBe(1);
+    expect(countOf(events, "loud")).toBe(0);
+  });
+
   it("reports an injury when a wounded raider later withdraws", () => {
     const events = [
       ev("mission_started"),

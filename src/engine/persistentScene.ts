@@ -3,6 +3,7 @@ import { readBattlefieldSnapshot, readBattlefieldPositions } from "./battlefield
 import type { AuthoredScene } from "./authoredScene";
 import { readSceneContext } from "./sceneFacts";
 import type { ThreatProfile } from "./threats";
+import { weaponProfile } from "./weaponProfile";
 
 export type PersistentScene = {
   id: string;
@@ -31,18 +32,23 @@ function integer(value: unknown, min = 0): number {
 function profile(value: unknown): ThreatProfile | null {
   if (value === null) return null;
   const p = record(value);
+  const melee =
+    p["rangeType"] === null &&
+    typeof p["meleeWeapon"] === "string" &&
+    weaponProfile(p["meleeWeapon"]).melee;
   if (
     !["mook", "lieutenant", "boss"].includes(String(p["role"])) ||
-    ![
-      "pistol",
-      "smg",
-      "shotgun_slug",
-      "assault_rifle",
-      "sniper_rifle",
-      "bow_crossbow",
-      "grenade_launcher",
-      "rocket_launcher",
-    ].includes(String(p["rangeType"]))
+    (!melee &&
+      ![
+        "pistol",
+        "smg",
+        "shotgun_slug",
+        "assault_rifle",
+        "sniper_rifle",
+        "bow_crossbow",
+        "grenade_launcher",
+        "rocket_launcher",
+      ].includes(String(p["rangeType"])))
   )
     throw new Error("Unsupported saved actor profile.");
   return {
@@ -57,6 +63,9 @@ function profile(value: unknown): ThreatProfile | null {
     move: integer(p["move"]),
     weaponName: text(p["weaponName"]),
     rangeType: p["rangeType"] as ThreatProfile["rangeType"],
+    ...(melee ? { meleeWeapon: text(p["meleeWeapon"]) } : {}),
+    ...(p["dex"] !== undefined ? { dex: integer(p["dex"]) } : {}),
+    ...(p["evasion"] !== undefined ? { evasion: integer(p["evasion"]) } : {}),
     damageDice: integer(p["damageDice"]),
     note: typeof p["note"] === "string" ? p["note"] : "",
   };

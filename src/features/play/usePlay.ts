@@ -1,3 +1,4 @@
+import { evasionFor } from "./encounterModel";
 import {
   attackPercent,
   manifestCommand,
@@ -586,7 +587,7 @@ export function usePlay(campaignId: string) {
     confirmShutter: () => {
       if (activeShutterRequest && !shutter.isPending) shutter.mutate(activeShutterRequest.version);
     },
-    shotChance: (weaponId: string, dv: number) => {
+    shotChance: (weaponId: string, targetId: string, dv: number | null) => {
       if (!bundle?.encounter) return null;
       const actor = Object.values(bundle.encounter.state.combatants).find((c) => c.isPlayer);
       if (!actor) return null;
@@ -596,7 +597,12 @@ export function usePlay(campaignId: string) {
         effectiveStatsRecord(bundle.character, bundle),
         bundle.character.skills,
       );
-      return attackPercent(actor, factors.statValue + factors.skillValue, dv);
+      const target = bundle.encounter.state.combatants[targetId];
+      const against =
+        weapon.melee && target ? evasionFor(target, bundle.encounter.data[targetId]) : dv;
+      return against === null
+        ? null
+        : attackPercent(actor, factors.statValue + factors.skillValue, against);
     },
     choose: (exit: BeatExit) => choose.mutate(exit),
     askOptions: (visibleActions: readonly string[] = []) => {
@@ -792,8 +798,7 @@ export function usePlay(campaignId: string) {
     ): PerformAttackResult => {
       if (!bundle?.encounter) throw new Error("There is no encounter to attack in.");
       const preview = previewAttack(snapshotFor(bundle), pending.target.id, option.weapon.itemId);
-      if (preview.gap || preview.dv === null)
-        throw new Error(preview.gap ?? "No ranged shot here.");
+      if (preview.gap) throw new Error(preview.gap);
       if (owesASave(bundle)) throw new Error("Resolve the Death Save first.");
       const luck = clampLuckSpend(
         luckSpend,

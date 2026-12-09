@@ -121,3 +121,4 @@ export * from "./warehouseScene";
 export * from "./garageHoldout";
 export * from "./garageScene";
 export * from "./officeExtraction";
+export * from "./melee";

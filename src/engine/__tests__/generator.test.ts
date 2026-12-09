@@ -365,7 +365,7 @@ describe("the opposition waiting in a generated job", () => {
     const first = generateJob(7).force!.members[0]!;
     expect(first.profile.hp).toBeGreaterThan(0);
     expect(first.profile.ref).toBeGreaterThan(0);
-    expect(first.profile.rangeType.length).toBeGreaterThan(0);
+    expect(first.profile.rangeType).toBeTruthy();
   });
 
   it("fields fights of different sizes across seeds", () => {

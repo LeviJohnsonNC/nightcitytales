@@ -109,6 +109,7 @@ export type AttackEventData = {
   hit: boolean | null;
   margin: number | null;
   weapon: string | null;
+  attackStyle?: "melee";
   damage: number | null;
   throughArmor: number | null;
   bonusDamage: number | null;
@@ -139,6 +140,7 @@ type AttackWire = {
   hit: boolean;
   margin?: number;
   weapon?: string;
+  attack_style?: "melee";
   damage?: number;
   through_armor?: number;
   bonus_damage?: number;
@@ -160,6 +162,7 @@ export function attackEventData(input: {
   hit: boolean;
   margin: number;
   weapon?: string | undefined;
+  attackStyle?: "melee";
   ammo?: { inventoryId: string; before: number; after: number } | undefined;
   targetWoundState?: string | undefined;
   damage?: number | undefined;
@@ -185,6 +188,7 @@ export function attackEventData(input: {
     margin: input.margin,
   };
   if (input.weapon !== undefined) wire.weapon = input.weapon;
+  if (input.attackStyle) wire.attack_style = input.attackStyle;
   if (input.ammo !== undefined) wire.ammo = input.ammo;
   if (input.damage !== undefined) wire.damage = input.damage;
   if (input.targetWoundState !== undefined) wire.target_wound_state = input.targetWoundState;
@@ -240,6 +244,7 @@ export function readAttackEventData(raw: unknown): AttackEventData | null {
     hit: typeof d["hit"] === "boolean" ? d["hit"] : null,
     margin: num(d["margin"]),
     weapon: str(d["weapon"]),
+    ...(d["attack_style"] === "melee" ? { attackStyle: "melee" as const } : {}),
     damage: num(d["damage"]),
     throughArmor: num(d["through_armor"]),
     bonusDamage: num(d["bonus_damage"]),

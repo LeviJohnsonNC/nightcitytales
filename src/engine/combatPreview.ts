@@ -14,6 +14,8 @@ import {
 import { findTargetCapability, findWeapon, type CapabilitySnapshot } from "./capability";
 import { judgeAction, type ActionCost, type LegalityVerdict } from "./legality";
 import { combatMoveSquares } from "./combat";
+import { withinMeleeReach } from "./melee";
+import { shotObstacles } from "./cover";
 import { weaponAttackDv, weaponAttackGap, weaponProfile } from "./weaponProfile";
 
 type Refusal = Extract<LegalityVerdict, { ok: false }>;
@@ -147,7 +149,8 @@ export function previewMovement(input: {
 /** The very same ranged-shot support and DV used by the attack card. */
 export function previewAttack(capability: CapabilitySnapshot, targetKey: string, weaponId: string) {
   const target = findTargetCapability(capability, targetKey);
-  const distance = target?.distance ?? 0;
+  const weapon = findWeapon(capability, weaponId);
+  const distance = (weapon?.melee ? target?.reachDistance : undefined) ?? target?.distance ?? 0;
   const verdict = judgeAction(capability, {
     kind: "attack",
     targetKey,
@@ -155,7 +158,7 @@ export function previewAttack(capability: CapabilitySnapshot, targetKey: string,
     distance,
   });
   if (!verdict.ok) return { distance, dv: null, gap: verdict.reason, verdict };
-  const profile = weaponProfile(findWeapon(capability, weaponId)!.itemId);
+  const profile = weaponProfile(weapon!.itemId);
   return {
     distance,
     dv: weaponAttackDv(profile, distance),
@@ -193,26 +196,44 @@ export function previewMovementToward(input: {
 /** Walk around permanent geometry toward the nearest firing lane, following the
  * actual route even when its first step leads away from the target. Destructible
  * cover stays a valid shooting destination; this never gives structures HP. */
-export function walkToStructuralSight(input: {
+type ApproachInput = {
   arena: Arena;
   cover: CoverDamage;
   from: Point;
   target: Point;
   squares: number;
   occupied?: Point[];
-}): { position: Point; path: Point[]; metres: number } {
+};
+
+export function walkToStructuralSight(input: ApproachInput) {
+  return walkToAttackPosition(
+    input,
+    (at) => structuresBetween(input.arena, at, input.target).length === 0,
+  );
+}
+
+export function walkIntoMelee(input: ApproachInput) {
+  return walkToAttackPosition(
+    input,
+    (at) =>
+      withinMeleeReach(metresBetween(at, input.target)) &&
+      shotObstacles(input.arena, at, input.target, input.cover).length === 0,
+  );
+}
+
+function walkToAttackPosition(input: ApproachInput, canAttackFrom: (at: Point) => boolean) {
   const origin = tileOf(input.arena, input.from);
   const field = reachableTiles({
     arena: input.arena,
     cover: input.cover,
     from: origin,
-    allowance: 10000,
+    allowance: Infinity,
     ...(input.occupied ? { occupied: input.occupied } : {}),
   });
   let goal: { tile: Tile; cost: number } | null = null;
   for (const reached of field.values()) {
     if (goal && reached.cost >= goal.cost) continue;
-    if (structuresBetween(input.arena, centreOf(reached.tile), input.target).length) continue;
+    if (!canAttackFrom(centreOf(reached.tile))) continue;
     goal = reached;
   }
   const route = goal ? (pathTo(field, goal.tile) ?? [origin]) : [origin];

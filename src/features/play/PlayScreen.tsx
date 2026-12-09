@@ -943,13 +943,15 @@ export function PlayScreen({
       ? (play.capability?.weapons.filter((weapon) => weapon.rangeType === openingIntent.weapon) ??
         [])
       : [];
-    const selectedWeapon = openingIntent?.weapon
-      ? (requestedWeapons.find((weapon) => weapon.itemId === weaponId)?.itemId ??
-        requestedWeapons.find((weapon) => !weapon.broken && (weapon.roundsLoaded ?? 0) > 0)
-          ?.itemId ??
-        requestedWeapons[0]?.itemId ??
-        null)
-      : weaponId;
+    const selectedWeapon =
+      play.pendingAttack?.weaponId ??
+      (openingIntent?.weapon
+        ? (requestedWeapons.find((weapon) => weapon.itemId === weaponId)?.itemId ??
+          requestedWeapons.find((weapon) => !weapon.broken && (weapon.roundsLoaded ?? 0) > 0)
+            ?.itemId ??
+          requestedWeapons[0]?.itemId ??
+          null)
+        : weaponId);
     const locked =
       rollingAttack ||
       play.busy ||

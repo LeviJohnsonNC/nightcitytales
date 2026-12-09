@@ -34,7 +34,10 @@ export type ThreatProfile = {
   /** MOVE, in metres per Move Action. */
   move: number;
   weaponName: string;
-  rangeType: WeaponRangeType;
+  rangeType: WeaponRangeType | null;
+  meleeWeapon?: string;
+  dex?: number;
+  evasion?: number;
   damageDice: number;
   note: string;
 };
@@ -68,7 +71,7 @@ export function threatFor(key: string | null | undefined): ThreatProfile {
 
 /** ref + attackSkill: what the printed Backup ladder calls a Combat Number. */
 export function combatNumber(profile: ThreatProfile): number {
-  return profile.ref + profile.attackSkill;
+  return (profile.meleeWeapon ? (profile.dex ?? profile.ref) : profile.ref) + profile.attackSkill;
 }
 
 // ---------------------------------------------------------------------------

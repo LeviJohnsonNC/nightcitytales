@@ -57,7 +57,12 @@ export type OpposedCheckResult = {
   margin: number;
 };
 
-function rollSide(side: OpposedSide, rng: RNG, options: SkillCheckOptions): CheckResult {
+function rollSide(
+  side: OpposedSide,
+  rng: RNG,
+  options: SkillCheckOptions,
+  ignoreCriticalFailure = false,
+): CheckResult {
   const modifiers: RollModifier[] = [
     { label: side.statLabel, value: side.statValue },
     { label: side.skillLabel, value: side.skillValue },
@@ -67,6 +72,7 @@ function rollSide(side: OpposedSide, rng: RNG, options: SkillCheckOptions): Chec
   // number set in advance.
   return statSkillCheck(modifiers, rng, {
     dv: null,
+    ignoreCriticalFailure,
     ...(options.now ? { now: options.now } : {}),
   });
 }
@@ -79,9 +85,9 @@ export function resolveOpposedCheck(
   actorSide: OpposedSide,
   opponentSide: OpposedSide,
   rng: RNG = defaultRng,
-  options: SkillCheckOptions = {},
+  options: SkillCheckOptions & { ignoreActorCriticalFailure?: boolean } = {},
 ): OpposedCheckResult {
-  const actor = rollSide(actorSide, rng, options);
+  const actor = rollSide(actorSide, rng, options, options.ignoreActorCriticalFailure);
   const opponent = rollSide(opponentSide, rng, options);
   const tie = actor.total === opponent.total;
   // Beat, don't match: a tie goes to whichever side the rules data names.

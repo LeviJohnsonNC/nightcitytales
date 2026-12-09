@@ -17,6 +17,10 @@ import {
   GARAGE_LOOKOUT,
   EXTRACTION_CONTACT,
   extractionFollowPath,
+  BRAWLING_WEAPON,
+  walkIntoMelee,
+  withinMeleeReach,
+  weaponProfile,
   combatMoveSquares,
   GARAGE_LOOKOUT_MORALE,
   GARAGE_MECHANIC,
@@ -95,6 +99,7 @@ import { deathSaveOwed } from "./deathSavePrompt";
 import {
   hostileCombatant,
   metresApart,
+  evasionFor,
   moveAllowance,
   moveSquares,
   playerCombatant as buildPlayerCombatant,
@@ -175,6 +180,7 @@ export async function beginEncounter(input: {
       );
       built.combatant.side = actor.side;
       if (actor.side === "neutral") {
+        delete built.data.meleeWeapon;
         built.data = {
           ...built.data,
           weaponName: "Unarmed",
@@ -538,6 +544,9 @@ export async function runNpcTurns(
 
     const targetStats = data[target.id];
     if (!stats || !targetStats) continue;
+    const meleeWeapon = stats.meleeWeapon
+      ? weaponProfile(stats.meleeWeapon, live_actor.body)
+      : null;
 
     // MOVE first, then shoot. A hostile with a pistol at 40m is standing in a
     // band it can barely hit from; walking in is the difference between a fight
@@ -607,6 +616,22 @@ export async function runNpcTurns(
         lines.push(line);
         capture("move", line, { actorId: actor.id, path });
       }
+    } else if (meleeWeapon) {
+      const walked = walkIntoMelee({
+        arena,
+        cover,
+        from: stats.position,
+        target: targetStats.position,
+        squares: moveSquares(stats.move, live_actor.woundState),
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+      });
+      if (walked.metres > 0) {
+        stats = { ...stats, position: walked.position };
+        data = { ...data, [actor.id]: stats };
+        const line = `${actor.name} closes in on ${target.name}.`;
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path: walked.path });
+      }
     } else if (stats.rangeType) {
       const step = tacticalStep({
         from: stats.position,
@@ -640,8 +665,34 @@ export async function runNpcTurns(
       }
     }
 
-    // The DV is MEASURED. This used to read a number the model wrote into its
-    // response, which made the narrator the author of every DV in the fight.
+    const receiver = target;
+    const striker = actor;
+    if (meleeWeapon) {
+      if (
+        !withinMeleeReach(metresBetween(stats.position, targetStats.position)) ||
+        shotObstacles(arena, stats.position, targetStats.position, cover).length
+      )
+        continue;
+      for (let hit = 0; hit < meleeWeapon.rof && state.status === "active"; hit++) {
+        const defender = state.combatants[target.id]!;
+        const result = performAttack(state, {
+          attackerId: actor.id,
+          targetId: target.id,
+          statLabel: "DEX",
+          statValue: stats.dex ?? live_actor.ref,
+          skillLabel: meleeWeapon.skillName,
+          skillValue: stats.attackSkill,
+          damageDice: meleeWeapon.damageDice!,
+          melee: {
+            defense: evasionFor(defender, targetStats),
+            halfArmor: meleeWeapon.itemId !== BRAWLING_WEAPON,
+          },
+        });
+        await recordNpcAttack(result, meleeWeapon.name, "melee", null);
+      }
+      continue;
+    }
+
     const dv = stats.rangeType
       ? singleShotDV(stats.rangeType as WeaponRangeType, metresApart(stats, targetStats))
       : null;
@@ -729,32 +780,42 @@ export async function runNpcTurns(
       dv,
       damageDice: stats.damageDice,
     });
-    state = result.state;
+    await recordNpcAttack(result, stats.weaponName, "ranged", stats.rangeType);
 
-    await logAttack(
-      campaignId,
-      { attack: result.attack, damage: result.damage, applied: result.applied },
-      {
-        attackerName: actor.name,
-        targetName: target.name,
-        weapon: stats.weaponName,
-        ...(result.targetWoundState ? { targetWoundState: result.targetWoundState } : {}),
-        beatId,
-      },
-      emit,
-    );
-    lines.push(describeAttack(actor.name, target.name, stats.weaponName, result));
-    capture("attack", lines.at(-1)!, {
-      actorId: actor.id,
-      targetId: target.id,
-      targetHpBefore: target.hp,
-      hit: result.attack.hit,
-      weaponRange: stats.rangeType,
-      attackStyle: stats.rangeType ? "ranged" : "melee",
-      impact: result.attack.hit
-        ? `HIT · ${target.hp} → ${state.combatants[target.id]?.hp} HP`
-        : "MISS",
-    });
+    async function recordNpcAttack(
+      result: PerformAttackResult,
+      weapon: string,
+      attackStyle: "ranged" | "melee",
+      weaponRange: string | null,
+    ) {
+      const targetHpBefore = state.combatants[receiver.id]!.hp;
+      state = result.state;
+      await logAttack(
+        campaignId,
+        result,
+        {
+          attackerName: striker.name,
+          targetName: receiver.name,
+          weapon,
+          ...(result.targetWoundState ? { targetWoundState: result.targetWoundState } : {}),
+          beatId,
+        },
+        emit,
+      );
+      const line = describeAttack(striker.name, receiver.name, weapon, result);
+      lines.push(line);
+      capture("attack", line, {
+        actorId: striker.id,
+        targetId: receiver.id,
+        targetHpBefore,
+        hit: result.attack.hit,
+        weaponRange,
+        attackStyle,
+        impact: result.attack.hit
+          ? `HIT · ${targetHpBefore} → ${result.state.combatants[receiver.id]?.hp} HP`
+          : "MISS",
+      });
+    }
   }
 
   const next = await saveLiveEncounter({ ...live, state, data, cover }, null, events);

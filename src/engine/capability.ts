@@ -67,6 +67,8 @@ export type TargetCapability = {
   id: string;
   name: string;
   distance: number;
+  /** Unrounded distance used for melee reach. */
+  reachDistance?: number;
   defeated: boolean;
   /** False when the fiction has put them out of sight (smoke, cover, gone). */
   perceivable: boolean;

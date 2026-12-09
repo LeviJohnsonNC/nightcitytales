@@ -9,11 +9,10 @@
  * core rules do not place on the Range DV table (exotics, flamethrowers) map to
  * null, and the caller must say so rather than substitute a similar weapon.
  *
- * NOT modeled here: melee resolution. A melee attack is opposed rather than
- * rolled against a printed DV, so melee weapons carry no DV and the play loop
- * refuses to resolve them instead of guessing a number.
+ * Melee attacks use an opposed check with the target's Evasion.
  */
 import { getWeapon, type CatalogWeapon } from "./catalog";
+import { BRAWLING_ROF, BRAWLING_WEAPON, brawlingDamageDice, withinMeleeReach } from "./melee";
 import { findSkillByName } from "./rulesData";
 import { singleShotDV, type WeaponRangeType } from "./combatTables";
 
@@ -68,10 +67,24 @@ export type WeaponProfile = {
   rangeType: WeaponRangeType | null;
   rof: number;
   magazine: number | null;
-  raw: CatalogWeapon;
+  raw: CatalogWeapon | null;
 };
 
-export function weaponProfile(itemId: string): WeaponProfile {
+export function weaponProfile(itemId: string, body = 0): WeaponProfile {
+  if (itemId === BRAWLING_WEAPON)
+    return {
+      itemId,
+      name: "Brawling",
+      melee: true,
+      skillName: "Brawling",
+      skillId: "brawling",
+      statKey: "dex",
+      damageDice: brawlingDamageDice(body),
+      rangeType: null,
+      rof: BRAWLING_ROF,
+      magazine: null,
+      raw: null,
+    };
   const w = getWeapon(itemId);
   const skill = findSkillByName(w.skill);
   return {
@@ -99,12 +112,14 @@ export function weaponAttackDv(profile: WeaponProfile, meters: number): number |
 }
 
 /**
- * Why this weapon cannot be resolved as a ranged attack right now, phrased for
+ * Why this weapon cannot be used for an attack right now, phrased for
  * the player, or null when it can. Never guesses a substitute value.
  */
 export function weaponAttackGap(profile: WeaponProfile, meters: number): string | null {
   if (profile.melee) {
-    return "Melee attacks are resolved with an opposed roll, which this table does not model yet.";
+    if (profile.damageDice === null)
+      return `${profile.name} has no damage value in the rules data.`;
+    return withinMeleeReach(meters) ? null : `${profile.name} is out of reach at ${meters} m.`;
   }
   if (!profile.rangeType) {
     return `${profile.name} has no Range DV entry in the rules data (catalog.json → weapons).`;

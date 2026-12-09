@@ -213,8 +213,8 @@ export function CombatReadout({
               : target.actor.woundState.replaceAll("_", " ")}
           </span>
           <div className="combat-big-number">
-            {shot?.dv ?? "—"}
-            <small>range DV</small>
+            {weapon?.melee ? "Evasion" : (shot?.dv ?? "—")}
+            <small>{weapon?.melee ? "opposed check" : "range DV"}</small>
           </div>
           {blockedByCover ? (
             <div className="combat-obstruction">
@@ -237,7 +237,7 @@ export function CombatReadout({
             <p>
               {!shot
                 ? "Select a usable weapon to assess this target."
-                : (shot.gap ?? `${shot.distance} m · clear shot`)}
+                : (shot.gap ?? `${shot.distance} m · ${weapon?.melee ? "in reach" : "clear shot"}`)}
             </p>
           )}
           <div className="combat-target-stats">
@@ -266,7 +266,7 @@ export function CombatReadout({
               }
               onClick={confirmShot}
             >
-              Take shot <Crosshair size={16} />
+              {weapon?.melee ? "Melee attack" : "Take shot"} <Crosshair size={16} />
             </button>
           )}
         </div>

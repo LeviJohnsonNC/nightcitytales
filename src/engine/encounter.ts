@@ -1,4 +1,5 @@
-import { checkOdds } from "./checkOdds";
+import { checkOdds, opposedOdds } from "./checkOdds";
+import type { OpposedSide } from "./opposedCheck";
 /**
  * Encounter turn loop — strings the Phase 2 combat functions (combat.ts) into an
  * actual fight over an immutable EncounterState. Pure TypeScript: no React, no
@@ -13,6 +14,7 @@ import { checkOdds } from "./checkOdds";
 import {
   applyDamage,
   resolveAttack,
+  resolveMeleeAttack,
   rollDamage,
   rollDeathSave,
   rollInitiative,
@@ -273,8 +275,6 @@ export type PerformAttackParams = {
   statValue: number;
   skillLabel: string;
   skillValue: number;
-  /** Range-table DV, or the defender's opposed roll. */
-  dv: number;
   /** Weapon damage dice count (Nd6). */
   damageDice: number;
   /** Hit location; "head" is an Aimed head shot (×2 through head armor). */
@@ -284,7 +284,10 @@ export type PerformAttackParams = {
   armorPiercing?: boolean;
   rubber?: boolean;
   bypassArmor?: boolean;
-};
+} & (
+  | { dv: number; melee?: never }
+  | { dv?: never; melee: { defense: OpposedSide; halfArmor: boolean } }
+);
 
 export type PerformAttackResult = {
   state: EncounterState;
@@ -312,11 +315,22 @@ export function attackModifiers(
 export function attackPercent(
   attacker: Combatant,
   base: number,
-  dv: number,
+  target: number | OpposedSide,
   situational?: RollModifier[],
 ) {
   const total = attackModifiers(attacker, situational).reduce((sum, m) => sum + m.value, base);
-  return Math.round(100 * checkOdds(total, dv, "defender", attacker.roleEffects?.fumbleRecovery));
+  const fumbleRecovery = attacker.roleEffects?.fumbleRecovery;
+  const chance =
+    typeof target === "number"
+      ? checkOdds(total, target, "defender", fumbleRecovery)
+      : opposedOdds(
+          total,
+          target.statValue +
+            target.skillValue +
+            (target.modifiers ?? []).reduce((sum, m) => sum + m.value, 0),
+          fumbleRecovery,
+        );
+  return Math.round(100 * chance);
 }
 
 export function performAttack(
@@ -331,19 +345,17 @@ export function performAttack(
 
   const modifiers = attackModifiers(attacker, params.modifiers);
 
-  const attack = resolveAttack(
-    {
-      statLabel: params.statLabel,
-      statValue: params.statValue,
-      skillLabel: params.skillLabel,
-      skillValue: params.skillValue,
-      dv: params.dv,
-      modifiers,
-      // Solo, Fumble Recovery: a natural 1 still reads 1, but does not implode.
-      ...(attacker.roleEffects?.fumbleRecovery ? { ignoreCriticalFailure: true } : {}),
-    },
-    rng,
-  );
+  const input = {
+    statLabel: params.statLabel,
+    statValue: params.statValue,
+    skillLabel: params.skillLabel,
+    skillValue: params.skillValue,
+    modifiers,
+    ...(attacker.roleEffects?.fumbleRecovery ? { ignoreCriticalFailure: true } : {}),
+  };
+  const attack = params.melee
+    ? resolveMeleeAttack(input, params.melee.defense, rng)
+    : resolveAttack({ ...input, dv: params.dv }, rng);
 
   if (!attack.hit) {
     return {
@@ -381,6 +393,7 @@ export function performAttack(
     sp,
     aimedHead,
     criticalInjury,
+    ...(params.melee ? { halfArmor: params.melee.halfArmor } : {}),
     ...(params.armorPiercing !== undefined ? { armorPiercing: params.armorPiercing } : {}),
     ...(params.rubber !== undefined ? { rubber: params.rubber } : {}),
     ...(params.bypassArmor !== undefined ? { bypassArmor: params.bypassArmor } : {}),

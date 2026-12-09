@@ -5,30 +5,35 @@ import { useState } from "react";
 import { GARAGE_LAYOUTS } from "@/engine";
 import {
   startGaragePlaytest,
+  startMeleePlaytest,
   startExtractionPlaytest,
   startRetrievalPlaytest,
   startWarehousePlaytest,
   type RetrievalPlaytestSite,
 } from "./startWarehousePlaytest";
 
-export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction";
+export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction" | "melee";
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
   const garage = job === "garage";
   const retrieval = job === "retrieval";
   const extraction = job === "extraction";
+  const melee = job === "melee";
+  const [opponent, setOpponent] = useState<"weapon" | "brawling">("weapon");
   const [site, setSite] = useState<RetrievalPlaytestSite>("office");
   const [seed, setSeed] = useState<number>(GARAGE_LAYOUTS[0].seed);
   const navigate = useNavigate();
   const start = useMutation({
     mutationFn: () =>
-      retrieval
-        ? startRetrievalPlaytest(site)
-        : garage
-          ? startGaragePlaytest(seed)
-          : extraction
-            ? startExtractionPlaytest(site)
-            : startWarehousePlaytest(),
+      melee
+        ? startMeleePlaytest(opponent)
+        : retrieval
+          ? startRetrievalPlaytest(site)
+          : garage
+            ? startGaragePlaytest(seed)
+            : extraction
+              ? startExtractionPlaytest(site)
+              : startWarehousePlaytest(),
     onSuccess: (id) => void navigate({ to: "/play/$id", params: { id } }),
   });
 
@@ -38,19 +43,23 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
         Battlefield harness
       </Link>
       <h1 className="font-display text-2xl font-bold">
-        {retrieval
-          ? "Generated fixer retrieval"
-          : garage
-            ? "Garage Holdout"
-            : extraction
-              ? "Person extraction"
-              : "The Warehouse Manifest"}{" "}
+        {melee
+          ? "Close quarters"
+          : retrieval
+            ? "Generated fixer retrieval"
+            : garage
+              ? "Garage Holdout"
+              : extraction
+                ? "Person extraction"
+                : "The Warehouse Manifest"}{" "}
         playtest
       </h1>
       <p className="text-sm text-muted-foreground">
-        {retrieval
-          ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
-          : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
+        {melee
+          ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
+          : retrieval
+            ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
+            : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
       {(retrieval || extraction) && (
         <label className="grid gap-2 text-sm">
@@ -65,6 +74,22 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           >
             <option value="office">Office</option>
             <option value="warehouse">Warehouse</option>
+          </select>
+        </label>
+      )}
+      {melee && (
+        <label className="grid gap-2 text-sm">
+          Opponent
+          <select
+            disabled={start.isPending}
+            value={opponent}
+            onChange={(event) =>
+              setOpponent(event.target.value === "brawling" ? "brawling" : "weapon")
+            }
+            className="w-fit border border-border bg-background px-3 py-2"
+          >
+            <option value="weapon">Melee weapon</option>
+            <option value="brawling">Brawling</option>
           </select>
         </label>
       )}

@@ -70,10 +70,14 @@ export function checkPercent(
  * total, and a tie goes where the rules data says (`OPPOSED_CHECK_TIE_GOES_TO`,
  * the defender as printed). Ten thousand equally likely outcomes, counted.
  */
-export function opposedOdds(actorBase: number, opponentBase: number): number {
+export function opposedOdds(
+  actorBase: number,
+  opponentBase: number,
+  ignoreActorCriticalFailure = false,
+): number {
   const theirs = totalsOf(opponentBase);
   let wins = 0;
-  for (const [mine, mineWeight] of totalsOf(actorBase)) {
+  for (const [mine, mineWeight] of totalsOf(actorBase, ignoreActorCriticalFailure)) {
     for (const [other, otherWeight] of theirs) {
       const won = mine === other ? OPPOSED_CHECK_TIE_GOES_TO === "actor" : mine > other;
       if (won) wins += mineWeight * otherWeight;

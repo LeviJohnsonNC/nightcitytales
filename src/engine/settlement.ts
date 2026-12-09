@@ -219,7 +219,10 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   // Gunfire in quantity. A single shot in a back room is not the street
   // noticing; a firefight is. Counted on resolved attacks, so a fight the
   // narration skipped over still counts.
-  const shots = events.filter((e) => e.type === LEDGER_EVENTS.attack).length;
+  const shots = events.filter(
+    (e) =>
+      e.type === LEDGER_EVENTS.attack && readAttackEventData(payloadOf(e))?.attackStyle !== "melee",
+  ).length;
   if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots exchanged`);
 
   // Calling for backup is a radio call somebody else can hear, and it brings

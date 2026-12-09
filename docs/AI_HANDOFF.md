@@ -1,12 +1,10 @@
-# Warehouse person extraction — 2026-12-09 19:35 UTC
+# Close-quarters combat — 2026-12-09
 
-[PR #434](https://github.com/LeviJohnsonNC/nightcitytales/pull/434) is open. Branch `codex/warehouse-extraction` in `/tmp/nct-warehouse-extraction`, based on `eca425c` after [Office rendezvous #433](https://github.com/LeviJohnsonNC/nightcitytales/pull/433). The published Office failure path kept the work-area agreement after refresh. The player changed plans to Reception, waited a round for Mara and was paid once. The successful Service choice has local fixture coverage.
+Branch `codex/close-quarters` in `/tmp/nct-melee`, based on merged `762ad38`. Hosted warehouse extraction passed both routes and withdrawal in #434. The hosted garage lookout moved to cover boarding during engine-start playback, and its covering cue and position survived refresh. The projected stop matched in a separate local run.
 
-Implementation `5c3609e` extends the generator, composed scene, briefing and signed-in launcher from Office to Warehouse. The loading apron takes a longer approach and shortens the contact’s walk to Loading. Receiving is the other marked exit. Existing rendezvous and settlement transactions serve both sites. No new migration. A 2,500-seed sweep composed all 20 eligible warehouses across three layouts.
+Current work adds Brawling and basic melee weapons to the shared Move and Action loop. The board and dice card price opposed DEX and Evasion checks. Brawling scales with BODY, and weapons apply half SP while preserving actual armor ablation. Opposed rolls and silent attack receipts use existing encounter saves. The signed-in `/combat?playtest=melee` fixture compares a pistol, melee weapon and Brawling in the same alley with either kind of opponent.
 
-The production build, lint, typecheck, 4,877 tests and existing rendezvous SQL regression passed. Signed-in desktop Chromium against disposable PostgreSQL used controlled dice and a seeded IP award. The loading-apron and rack-hall meetings survived refresh. Joint escapes through Loading and Receiving each paid once and kept 3,000 eb in Life. Failed casing locked the apron and withdrawal paid nothing. Skipping kept the clock and let the player enter at the default meeting.
-
-After merge and publication: “Choose Warehouse at /combat?playtest=extraction. Case the loading apron with normal dice. Compare the approaches, refresh before combat, and report how the meeting changed your route or timing and what the fixer paid.”
+Next action is to validate the close-quarters fixture against the real saves, run the suite, and record evidence for review.
 
 # Office extraction Aftermath and cash display — 2026-12-09
 
