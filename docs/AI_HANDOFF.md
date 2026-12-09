@@ -1,3 +1,9 @@
+# Generated Office extraction — 2026-12-09
+
+Branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, based on main at `1bd8492`. The generated offer, explicit travel, immutable Office scene, contact movement and extraction receipt are implemented locally. The engine uses saved positions for Follow, Wait and exit readiness. The regular settlement transaction handles the fee, and the signed-in test launcher is `/combat?playtest=extraction`.
+
+Next run signed-in fixture tests through both settlement paths, then open a review PR. No migration introduced.
+
 # Hosted portrait failure — 2026-12-09 16:16 UTC
 
 [Review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-generation-fix) from merged #428 (`cff44033`), implementation `79d3575c`. The owner verified seven text calls, 76,256 tokens and $0.34 in the OpenAI Default project. Initial Life and Job replies took 11.0s and 8.1s. The Solo portrait produced two HTTP 400s and zero images. Its reported inputs pass local validation. The original provider error code is unavailable.
@@ -106,18 +112,3 @@ The signed-in Lovable playthrough remains. Fresh-chat prompt after #406 lands: �
 The exact “Card name not specified” string is absent from tracked source. The shared Lifepath “Not set” fallback is removed. Existing untracked `generated_images/` is unrelated.
 Build, typecheck, changed-file lint, and 4,805 tests passed. Local Chromium checks at 1440 and 390 px verified sign-in and sign-up copy and Symphony Hall with fixture data, including the compact success feedback, visible no-result feedback, and preserved action draft and campaign state. The live campaign was outside this browser check.
 Lovable smoke check: open an unselected Lifepath card and request Symphony Hall suggestions.
-
-# Symphony Hall scene actions — 2026-11-27 16:14 UTC
-
-[PR #403](https://github.com/LeviJohnsonNC/nightcitytales/pull/403), branch `codex/opera-scene-actions`, base `92a4c466`, implementation `6d3f872d` pushed. Opera scene typography, portrait selection and layout, and the open composer share a decision with three or four starting actions. The Job options path returns distinct ideas without writing a turn.
-Build, typecheck, changed-file lint and 4,805 unit tests passed. Chromium ran at 1440 and 390 px with a fixture campaign and model. Checked repeated suggestions, draft and state preservation, confirmed and walk-on faces, camera availability, and the transition after the show. No provider credentials were available for the live narrator eval. Staging playthrough remains.
-Fresh-chat prompt after merge: “Resume my save at Symphony Hall, try Suggest more actions, and check the next investigation scene.”
-
-# Lucy’s investigation handoff — 2026-11-26 17:16 UTC
-
-[PR #402](https://github.com/LeviJohnsonNC/nightcitytales/pull/402) from `codex/opera-investigation`, base `ec8d3bc8`, implementation `2548eb6c` pushed.
-OperaOpening, PlayScreen, job loading and scene advancement, the authored mission, and the handbill WebP cover Getting Tickets and arrival at the show or the professor’s office. The case file uses the saved fee and offers keep their earned entry route.
-Build, typecheck, changed-file lint and 4,802 tests passed. Chromium verified all three routes, a legacy save, both next scenes, fee and identity disclosure, Journal and Credibility dialogs, and focus on navigation and a resumed roll. Browser runs used a fixture backend and GM response at 390, 800, 1024 and 1440 px. Staging smoke test remains.
-Fresh-chat prompt after merge: “Resume my staging campaign at Getting Tickets, then review how the next noncombat Job scenes could reuse this layout.”
-
-Earlier Lucy and landing checkpoints are recorded in [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).

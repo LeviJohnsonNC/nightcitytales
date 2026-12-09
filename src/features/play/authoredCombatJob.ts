@@ -3,11 +3,12 @@ import {
   GARAGE_HOLDOUT,
   GARAGE_PLAYTEST_LAYOUT,
   isAuthoredCombatJob,
-  isRetrievalClimax,
+  isSiteCombatClimax,
   getDV,
   readSkillCheckEventData,
   RETRIEVAL_BEAT,
-  resolveRetrieval,
+  resolveSiteCombat,
+  readExtractionCombatEnd,
   readGarageCombatEnd,
   readManifestCombatEnd,
 } from "@/engine";
@@ -36,7 +37,7 @@ export function authoredCombatResult(
     const result =
       missionId === GARAGE_HOLDOUT.id
         ? readGarageCombatEnd(event.data)
-        : readManifestCombatEnd(event.data);
+        : (readExtractionCombatEnd(event.data) ?? readManifestCombatEnd(event.data));
     if (result?.missionId === missionId) return result.outcome;
   }
   return null;
@@ -75,14 +76,14 @@ export async function proceedAuthoredCombatJob(
   command: "continue" | "quiet" = "continue",
 ) {
   const { campaign, mission, runtime, beat, character, vitals, inventory } = bundle;
-  const retrieval =
-    mission?.retrieval &&
-    (isRetrievalClimax(mission, beat?.id) ||
+  const siteCombat =
+    (mission?.retrieval || mission?.extraction) &&
+    (isSiteCombatClimax(mission, beat?.id) ||
       (runtime?.status === "completed" && runtime.completedBeats.includes(RETRIEVAL_BEAT)));
   if (
     campaign.phase !== "job" ||
     !mission ||
-    (!isAuthoredCombatJob(mission.id) && !retrieval) ||
+    (!isAuthoredCombatJob(mission.id) && !siteCombat) ||
     !runtime ||
     !beat ||
     campaign.status !== "active" ||
@@ -90,14 +91,14 @@ export async function proceedAuthoredCombatJob(
   )
     throw new Error("This job has moved on.");
   const ledger = await listCurrentJobEvents(campaign.id);
-  const encounterBeat = retrieval ? RETRIEVAL_BEAT : mission.startBeatId;
+  const encounterBeat = siteCombat ? RETRIEVAL_BEAT : mission.startBeatId;
   const combat = authoredCombatResult(ledger, mission.id, encounterBeat);
-  const quiet = retrieval ? quietRetrieval(ledger) : null;
+  const quiet = mission.retrieval ? quietRetrieval(ledger) : null;
   const outcome = combat ?? (quiet === "recovered" ? "delivered" : null);
-  if (retrieval && (await loadLiveEncounter(campaign.id)))
+  if (siteCombat && (await loadLiveEncounter(campaign.id)))
     throw new Error("Finish the current encounter first.");
   if (command === "quiet") {
-    if (!retrieval || outcome || quiet || runtime.status !== "active")
+    if (!mission.retrieval || outcome || quiet || runtime.status !== "active")
       throw new Error("The opportunity to slip past the guard has passed.");
     const dv = getDV("Difficult");
     await appendCampaignEvent({
@@ -116,11 +117,11 @@ export async function proceedAuthoredCombatJob(
     return;
   }
   if (quiet === "pending" && !combat) throw new Error("Resolve the Stealth check first.");
-  if (retrieval && outcome) {
+  if (siteCombat && outcome) {
     const next =
       runtime.status === "completed"
         ? runtime
-        : resolveRetrieval(mission, runtime, outcome === "delivered");
+        : resolveSiteCombat(mission, runtime, outcome === "delivered" || outcome === "escaped");
     if (runtime.status !== "completed") await saveMissionRuntime(campaign.id, next);
     await settleMission(bundle, next, mission, outcome);
     return;

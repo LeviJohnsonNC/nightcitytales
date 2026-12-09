@@ -67,8 +67,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   const runtime =
     mission.id === NIGHT_AT_THE_OPERA.id ? advance(mission, started, OPERA_OPENING_BEAT) : started;
   await saveMissionRuntime(campaignId, runtime);
-  // A retrieval offer has a separate choice to travel to the site.
-  const destination = mission.retrieval ? null : hook.offer.districtKey;
+  const destination = mission.retrieval || mission.extraction ? null : hook.offer.districtKey;
   const moveTo = destination && canTravel(destination) ? destination : null;
   const knownNow = new Set<string>(
     Array.isArray(bundle.campaign.known_places)
@@ -91,7 +90,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   // everyone until the job is over. Neither the player nor the model knows
   // whether this job has a lie in it, which is the only way "the employer lied"
   // can land as a discovery rather than as a twist somebody chose to write.
-  if (!mission.retrieval) await rollComplicationFor(campaignId, missionId);
+  if (!mission.retrieval && !mission.extraction) await rollComplicationFor(campaignId, missionId);
   // A job is a session: the Luck Pool refills on the same boundary IP is awarded on.
   await updateCampaignVitals(campaignId, {
     luck_current: luckPoolMax(statsRecord(bundle.character)),

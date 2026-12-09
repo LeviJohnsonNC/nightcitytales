@@ -210,10 +210,16 @@ export async function finishCombatAction(
   const environment = battlefieldFor(live).environment;
   const manifest = environment?.manifest;
   const garage = environment?.garageHoldout;
-  const player = (manifest || garage) && playerCombatant(live.state);
+  const extraction = environment?.extraction;
+  const player = (manifest || garage || extraction) && playerCombatant(live.state);
   const position = player && live.data[player.id]?.position;
   // Leave is free, even when the Move to the door used the last budget.
   if (position && manifest?.exit.some((exit) => samePoint(exit, position))) return;
+  if (
+    position &&
+    extraction?.exits.some(({ squares }) => squares.some((p) => samePoint(p, position)))
+  )
+    return;
   if (position && garage && player) {
     const ready = (live.data[player.id]?.garageRepairRounds ?? 0) >= GARAGE_REPAIR_ROUNDS;
     if (

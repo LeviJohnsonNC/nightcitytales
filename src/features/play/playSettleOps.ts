@@ -59,7 +59,8 @@ export async function settleMission(
 ): Promise<void> {
   if (
     (isAuthoredCombatJob(mission.id) ||
-      (mission.retrieval && runtime.completedBeats.includes(RETRIEVAL_BEAT))) &&
+      ((mission.retrieval || mission.extraction) &&
+        runtime.completedBeats.includes(RETRIEVAL_BEAT))) &&
     !combatOutcome
   )
     throw new Error("Resolve the combat objective before settling the job.");
@@ -69,7 +70,11 @@ export async function settleMission(
   // is the floor, never a cap the negotiation is quietly reverted to.
   const total = agreedMissionFee(mission, bundle.agreedPayout);
   const payout = printed
-    ? { ...printed, total, ...(mission.retrieval ? { onCompletion: total } : {}) }
+    ? {
+        ...printed,
+        total,
+        ...(mission.retrieval || mission.extraction ? { onCompletion: total } : {}),
+      }
     : null;
   const done = runtime.objectives.filter((o) => o.status === "done").length;
   // What was AGREED, not what arrived: the settlement receipt records the
@@ -80,21 +85,28 @@ export async function settleMission(
     ending && mission.investigation ? { ending, inquiry: mission.investigation } : undefined;
   const garage = mission.id === GARAGE_HOLDOUT.id;
   const item = mission.retrieval?.item;
-  const combatSummary = item
-    ? combatOutcome === "delivered"
-      ? `Delivered ${item} for ${total}eb.`
-      : `Left without ${item}. No delivery fee was paid.`
-    : combatOutcome === "escaped"
-      ? `Got Inez and her car out for ${total}eb.`
-      : combatOutcome === "delivered"
-        ? `Delivered the original freight manifest for ${total}eb.`
-        : combatOutcome === "withdrew"
-          ? garage
-            ? "Left without Inez. No fee was paid."
-            : "Left the warehouse without the manifest. No delivery fee was paid."
-          : garage
-            ? "The garage was overrun. No fee was paid."
-            : "The guard held the warehouse. No delivery fee was paid.";
+  const contact = mission.extraction?.contact;
+  const combatSummary = contact
+    ? combatOutcome === "escaped"
+      ? `Got ${contact} out alive for ${total}eb.`
+      : combatOutcome === "defeated"
+        ? `Could not get ${contact} out. No fee was paid.`
+        : `Left without ${contact}. No fee was paid.`
+    : item
+      ? combatOutcome === "delivered"
+        ? `Delivered ${item} for ${total}eb.`
+        : `Left without ${item}. No delivery fee was paid.`
+      : combatOutcome === "escaped"
+        ? `Got Inez and her car out for ${total}eb.`
+        : combatOutcome === "delivered"
+          ? `Delivered the original freight manifest for ${total}eb.`
+          : combatOutcome === "withdrew"
+            ? garage
+              ? "Left without Inez. No fee was paid."
+              : "Left the warehouse without the manifest. No delivery fee was paid."
+            : garage
+              ? "The garage was overrun. No fee was paid."
+              : "The guard held the warehouse. No delivery fee was paid.";
   const completionSummary = combatOutcome
     ? combatSummary
     : evidence
@@ -129,9 +141,11 @@ export async function settleMission(
         missionId: mission.id,
         payout,
         ...(combatOutcome
-          ? garage
-            ? { garage: combatOutcome }
-            : { manifest: combatOutcome }
+          ? contact
+            ? { extraction: combatOutcome }
+            : garage
+              ? { garage: combatOutcome }
+              : { manifest: combatOutcome }
           : {}),
       } as unknown as Json,
     },
@@ -144,7 +158,7 @@ export async function settleMission(
   // clean brief: it is the evidence that the job's shape was rolled, not
   // written to suit how the job was going.
   if (evidence && !aftermath) return; // An earlier request already committed the choice.
-  if (!mission.retrieval) await revealComplication(campaignId, mission.id);
+  if (!mission.retrieval && !mission.extraction) await revealComplication(campaignId, mission.id);
 
   // A finished job writes the campaign's status, rather than leaving it to be
   // written later or not at all.

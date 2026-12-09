@@ -1,10 +1,11 @@
+import { composeOfficeExtraction } from "@/engine/officeExtractionScene";
 import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
   composeAdventureScene,
   composeGarageHoldout,
   GARAGE_HOLDOUT,
   findMission,
-  isRetrievalClimax,
+  isSiteCombatClimax,
   WAREHOUSE_MANIFEST,
   composeWarehouseManifest,
   readPersistentScene,
@@ -37,8 +38,10 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
         ? composeWarehouseManifest(identity, input.locationKey)
         : input.missionId === GARAGE_HOLDOUT.id
           ? composeGarageHoldout(identity, input.locationKey, input.garageSeed)
-          : mission && isRetrievalClimax(mission, input.beatId)
-            ? composeRetrievalScene(mission, identity, input.locationKey)
+          : mission && isSiteCombatClimax(mission, input.beatId)
+            ? mission.extraction
+              ? composeOfficeExtraction(mission, identity, input.locationKey)
+              : composeRetrievalScene(mission, identity, input.locationKey)
             : composeAdventureScene({
                 identity,
                 locationKey: input.locationKey,

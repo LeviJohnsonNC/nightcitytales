@@ -1,4 +1,4 @@
-import { isAuthoredCombatJob, isRetrievalBriefing, isRetrievalClimax } from "@/engine";
+import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@/engine";
 /**
  * Loading a Job's bundle: the campaign, the mission and its beat, the fight in
  * progress, what has been found out, the climb and the pressure. Split out of
@@ -171,8 +171,8 @@ export function needsOpeningScene(bundle: PlayBundle): boolean {
   if (
     !bundle.mission ||
     isAuthoredCombatJob(bundle.mission.id) ||
-    isRetrievalBriefing(bundle.mission, bundle.beat?.id) ||
-    isRetrievalClimax(bundle.mission, bundle.beat?.id) ||
+    isSiteCombatBriefing(bundle.mission, bundle.beat?.id) ||
+    isSiteCombatClimax(bundle.mission, bundle.beat?.id) ||
     !bundle.beat ||
     bundle.beat.evidenceDecision ||
     isOperaAuthoredScene(bundle.mission, bundle.beat) ||

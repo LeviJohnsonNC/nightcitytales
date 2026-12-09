@@ -82,7 +82,9 @@ function liveFrom(full: FullEncounter): LiveEncounter {
   const cover = coverDamageFrom(ground, full.encounter.cover);
   const state = {
     ...stateFromRows(full),
-    ...(ground.environment?.manifest || ground.environment?.garageHoldout
+    ...(ground.environment?.manifest ||
+    ground.environment?.garageHoldout ||
+    ground.environment?.extraction
       ? { requiresExtraction: true }
       : {}),
   };

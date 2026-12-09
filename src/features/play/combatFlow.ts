@@ -15,6 +15,9 @@ import {
   advanceTurn,
   advanceGarageRepair,
   GARAGE_LOOKOUT,
+  EXTRACTION_CONTACT,
+  extractionFollowPath,
+  combatMoveSquares,
   GARAGE_LOOKOUT_MORALE,
   GARAGE_MECHANIC,
   garageEnemyIntent,
@@ -340,6 +343,9 @@ export async function runNpcTurns(
   let cover = live.cover;
   const arena = battlefieldFor(live);
   const garage = arena.environment?.garageHoldout;
+  const extraction = arena.environment?.extraction;
+  const contactId =
+    extraction && Object.keys(data).find((id) => data[id]?.key === EXTRACTION_CONTACT);
   const mechanicId = garage && Object.keys(data).find((id) => data[id]?.key === GARAGE_MECHANIC);
   const lines: string[] = [];
   const frames: CombatFrame[] = [];
@@ -408,6 +414,28 @@ export async function runNpcTurns(
     const live_actor = state.combatants[actor.id];
     if (!live_actor || live_actor.defeated) continue;
 
+    if (actor.id === contactId) {
+      const stats = data[actor.id]!;
+      const player = playerCombatant(state);
+      const runner = player && data[player.id];
+      if (!runner || !stats.escortFollowing || live_actor.hp <= 0) continue;
+      const path = extractionFollowPath({
+        arena,
+        cover,
+        from: stats.position,
+        toward: runner.position,
+        squares: combatMoveSquares(stats.move, live_actor.woundState),
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+      });
+      if (path.length > 1) {
+        data = { ...data, [actor.id]: { ...stats, position: path.at(-1)! } };
+        const line = `${actor.name} moves to follow you.`;
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path });
+      }
+      continue;
+    }
+
     // Civilians have no implicit allegiance or weapon. Until scene exits exist,
     // their conservative behavior is to stay down, without a morale withdrawal.
     if (live_actor.side === "neutral") {
@@ -453,7 +481,23 @@ export async function runNpcTurns(
 
     let stats = data[actor.id];
 
-    const target = targetFor(state, live_actor);
+    let target = targetFor(state, live_actor);
+    const contact = contactId ? state.combatants[contactId] : undefined;
+    const escort = contact && data[contact.id];
+    const runner = target && data[target.id];
+    // The guard pressures an exposed contact once they start moving with you.
+    if (
+      target?.isPlayer &&
+      runner &&
+      contact &&
+      !contact.defeated &&
+      contact.hp > 0 &&
+      escort?.escortFollowing &&
+      stats &&
+      shotObstacles(arena, stats.position, runner.position, cover).length > 0 &&
+      shotObstacles(arena, stats.position, escort.position, cover).length === 0
+    )
+      target = contact;
     if (!target || target.defeated) break;
 
     // Do they still have a reason to shoot this person?
@@ -470,10 +514,13 @@ export async function runNpcTurns(
     const manifest = arena.environment?.manifest;
     const guardsManifest = manifest && live_actor.side === "hostile" && target.isPlayer;
     if (
-      (guardsManifest || (garage && live_actor.side === "hostile" && target.isPlayer)) &&
+      (guardsManifest ||
+        ((garage || extraction) && live_actor.side === "hostile" && target.isPlayer)) &&
       target.hp <= 0
     ) {
-      lines.push(`${actor.name} holds the ${garage ? "garage" : "warehouse"}.`);
+      lines.push(
+        `${actor.name} holds the ${garage ? "garage" : extraction ? "office" : "warehouse"}.`,
+      );
       continue;
     }
     if (target.isPlayer && goalSatisfiedBy(goal, target)) {

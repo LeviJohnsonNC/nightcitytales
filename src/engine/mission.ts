@@ -167,6 +167,7 @@ export type Mission = {
   source: string;
   patron?: string;
   reward?: MissionReward;
+  extraction?: { contact: string };
   retrieval?: { item: string; recipe: "warehouse" | "office" };
   investigation?: import("./missions/investigation").Investigation;
   /**
@@ -430,7 +431,7 @@ export function missionPayout(mission: Mission, crewSize = 1): MissionPayout | n
   const onCompletion = reward.eurobucksPerHead * Math.max(1, crewSize);
   const total = upfront + onCompletion;
   // Site retrievals use the same job tier and total, paid entirely on delivery.
-  if (mission.retrieval) return { upfront: 0, onCompletion: total, total };
+  if (mission.retrieval || mission.extraction) return { upfront: 0, onCompletion: total, total };
   return {
     upfront,
     onCompletion,

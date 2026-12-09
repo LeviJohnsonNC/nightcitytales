@@ -1123,6 +1123,21 @@ export function readManifestCombatEnd(data: unknown) {
     : null;
 }
 
+/** A person extraction is settled from the committed battlefield receipt. */
+export function readExtractionCombatEnd(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const { sceneResult, origin } = data as {
+    sceneResult?: { version?: unknown; extraction?: { outcome?: unknown } };
+    origin?: { missionId?: unknown };
+  };
+  const outcome = sceneResult?.extraction?.outcome;
+  return sceneResult?.version === 1 &&
+    (outcome === "escaped" || outcome === "withdrew" || outcome === "defeated") &&
+    typeof origin?.missionId === "string"
+    ? { outcome, missionId: origin.missionId }
+    : null;
+}
+
 /** A garage ending comes from the committed encounter receipt. */
 export function readGarageCombatEnd(data: unknown) {
   if (!data || typeof data !== "object") return null;

@@ -1429,6 +1429,21 @@ clock displays the exact time. Hosted Office verified that arrival and casing
 wait for the player’s next choice, a casing roll costs five minutes, and the
 result and choice survive refresh.
 
+## Generated Office extraction
+
+Eligible person extraction offers name a willing contact and an office in the
+job’s district. Accept the fee, choose to travel, and meet them on the tactical
+board. The contact waits until the player reaches them and chooses Follow me.
+They follow on their own turn and can be told to wait. Move previews show the
+contact’s route and exposure using current positions. Leave from Reception or
+Service with the contact standing beside you. Leaving alone forfeits the fee.
+The same encounter and settlement transactions store the outcome and payment.
+
+Use `/combat?playtest=extraction` for the repeatable Cortex Complex offer. Test
+both exits and reload after issuing commands and after reporting. The next
+milestone is to let legwork change where you meet the contact. A warehouse run
+can then verify the same objective on a different floor plan.
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

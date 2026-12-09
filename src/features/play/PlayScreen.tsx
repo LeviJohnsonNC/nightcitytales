@@ -1,8 +1,8 @@
 import {
   GARAGE_HOLDOUT,
   isAuthoredCombatJob,
-  isRetrievalBriefing,
-  isRetrievalClimax,
+  isSiteCombatBriefing,
+  isSiteCombatClimax,
   RETRIEVAL_BEAT,
 } from "@/engine";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
@@ -971,6 +971,7 @@ export function PlayScreen({
         shotChance={play.shotChance}
         onManifest={play.combatJobCommand}
         onGarage={play.combatJobCommand}
+        onExtraction={play.combatJobCommand}
         onShutter={play.requestShutter}
         shutterResult={play.shutterResult}
         shutterDialog={
@@ -1140,17 +1141,19 @@ export function PlayScreen({
   }
 
   const retrieval = bundle.mission?.retrieval;
+  const contact = bundle.mission?.extraction?.contact;
   if (
-    retrieval &&
+    (retrieval || contact) &&
     bundle.campaign.phase === "job" &&
     play.finished !== "died" &&
-    (isRetrievalClimax(bundle.mission, bundle.beat?.id) ||
+    (isSiteCombatClimax(bundle.mission, bundle.beat?.id) ||
       (bundle.runtime?.status === "completed" &&
         bundle.runtime.completedBeats.includes(RETRIEVAL_BEAT)))
   ) {
     const combat = authoredCombatResult(bundle.events, bundle.mission!.id, RETRIEVAL_BEAT);
-    const quiet = quietRetrieval(bundle.events);
-    const delivered = combat === "delivered" || (!combat && quiet === "recovered");
+    const quiet = retrieval ? quietRetrieval(bundle.events) : null;
+    const delivered =
+      combat === "escaped" || combat === "delivered" || (!combat && quiet === "recovered");
     const busy = play.busy || !!play.pendingCheck;
     return (
       <main className="mx-auto grid min-h-[100dvh] max-w-2xl content-center gap-6 px-6 py-12">
@@ -1158,20 +1161,34 @@ export function PlayScreen({
           {bundle.mission?.offer?.placeName} · {bundle.mission?.title}
         </p>
         <h1 className="font-display text-4xl">
-          {delivered
-            ? `You have ${retrieval.item}`
-            : combat
-              ? "You left empty-handed"
-              : `Recover ${retrieval.item}`}
+          {contact
+            ? delivered
+              ? `${contact} got out alive`
+              : combat === "defeated"
+                ? `${contact} is still inside`
+                : combat
+                  ? `You left without ${contact}`
+                  : `Meet ${contact}`
+            : delivered
+              ? `You have ${retrieval?.item}`
+              : combat
+                ? "You left empty-handed"
+                : `Recover ${retrieval?.item}`}
         </h1>
         <p className="text-muted-foreground">
-          {delivered
-            ? "The fixer is waiting for the handoff."
-            : combat
-              ? "Report back to the fixer."
-              : quiet === "spotted"
-                ? "The guard saw you approach and is still watching the pickup point."
-                : "One guard is posted near the item. You can try slipping past or enter combat."}
+          {contact
+            ? delivered
+              ? "Report the escape to collect your agreed fee."
+              : combat
+                ? "Report back to the fixer. The fee depended on getting them out alive."
+                : `${contact} is waiting in the work area. One guard is inside. You can leave through reception or the service exit.`
+            : delivered
+              ? "The fixer is waiting for the handoff."
+              : combat
+                ? "Report back to the fixer."
+                : quiet === "spotted"
+                  ? "The guard saw you approach and is still watching the pickup point."
+                  : "One guard is posted near the item. You can try slipping past or enter combat."}
         </p>
         {play.pendingCheck && (
           <CheckCard
@@ -1190,7 +1207,7 @@ export function PlayScreen({
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          {!combat && !quiet && (
+          {retrieval && !combat && !quiet && (
             <Button
               variant="outline"
               disabled={busy}
@@ -1204,10 +1221,14 @@ export function PlayScreen({
             onClick={() => play.combatJobCommand("continue")}
           >
             {delivered
-              ? `Deliver ${retrieval.item}`
+              ? contact
+                ? "Report the escape"
+                : `Deliver ${retrieval?.item}`
               : combat
                 ? "Report back to the fixer"
-                : "Enter combat"}
+                : contact
+                  ? "Enter the office"
+                  : "Enter combat"}
           </Button>
         </div>
       </main>
@@ -1371,7 +1392,7 @@ export function PlayScreen({
     const isOpera = mission.id === NIGHT_AT_THE_OPERA.id;
     const jobEvents = eventsForThisJob(bundle.events);
     const sceneEvents = jobEvents.filter((event) => event.beat_id === beat.id);
-    const latestTurn = isRetrievalBriefing(mission, beat.id)
+    const latestTurn = isSiteCombatBriefing(mission, beat.id)
       ? undefined
       : sceneEvents.filter((event) => event.type === "gm_narration").at(-1);
     const actionEvents = sceneEvents.slice(

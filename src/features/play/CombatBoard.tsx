@@ -5,6 +5,8 @@ import {
   GarageIntentMap,
   GarageMap,
 } from "./combatBoard/GarageControls";
+import { ExtractionControls, ExtractionMap } from "./combatBoard/ExtractionControls";
+import { extractionActions } from "./extractionCombat";
 import { garageActions, visibleGaragePlans } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
@@ -17,6 +19,8 @@ import {
   samePoint,
   type ManifestCommand,
   type GarageCommand,
+  type ExtractionCommand,
+  extractionAdjacent,
   GARAGE_MECHANIC,
   type ManifestRouteKind,
 } from "@/engine";
@@ -93,6 +97,7 @@ type Props = {
   shotChance?: (weaponId: string, dv: number) => number | null;
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
+  onExtraction?: (command: ExtractionCommand) => void;
   manifestError?: string | undefined;
   onShutter?: () => void;
   shutterResult?: RollRecord | undefined;
@@ -138,6 +143,7 @@ export function CombatBoard({
   shotChance,
   onManifest,
   onGarage,
+  onExtraction,
   manifestError,
   onShutter,
   shutterResult,
@@ -534,6 +540,7 @@ export function CombatBoard({
     interaction.tile.row === tile.row;
 
   const garage = garageActions(live, canCommit);
+  const extraction = extractionActions(live, canCommit);
   const inspectedGaragePlan = garagePlans.find(
     (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
   );
@@ -588,6 +595,18 @@ export function CombatBoard({
       if (garage.layout.retreat.some((p) => samePoint(p, at)))
         return "Street exit · withdraw without fee";
       if (garage.layout.bay.some((p) => samePoint(p, at))) return "Inside the repair bay";
+    }
+    if (extraction) {
+      const exit = extraction.layout.exits.find(({ squares }) =>
+        squares.some((p) => samePoint(p, at)),
+      );
+      const close = extractionAdjacent(extraction.escort.position, at);
+      if (exit)
+        return extraction.standing && extraction.escort.escortFollowing && close
+          ? `${exit.label} · leave together`
+          : `${exit.label} · contact must reach you`;
+      if (close && extraction.standing && !extraction.escort.escortFollowing)
+        return `On arrival · ask ${extraction.contact.name} to follow`;
     }
     if (!manifest) return null;
     if (!manifest.taken && manifest.layout.pickup.some((p) => samePoint(p, at)))
@@ -770,6 +789,10 @@ export function CombatBoard({
    */
   const scouting = interaction.type === "find-firing-position";
   const movementCallout = interaction.type === "move-preview" || (scouting && !!spotTile);
+  const escortPreview =
+    movementCallout && route?.ok && extraction?.standing && extraction.escort.escortFollowing
+      ? extraction.preview(route.position)
+      : null;
   /** Squares nobody can stand on — the engine's answer, not the art's outline. */
   const blockedSquares = blockedTiles(arena, live.cover);
   /** The edge of everything this Move Action reaches, the player's own square included. */
@@ -849,6 +872,13 @@ export function CombatBoard({
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
+      if (escortPreview && extraction) {
+        const stop = escortPreview.path.at(-1)!;
+        const close = extractionAdjacent(stop, route.position);
+        lines.push(
+          `${extraction.contact.name} next turn · ${close ? "can reach you" : "stays short"} · ${escortPreview.exposed ? "exposed" : "out of sight"}`,
+        );
+      }
       if (!approach && futureShot && target)
         lines.push(
           futureShot.gap
@@ -896,7 +926,10 @@ export function CombatBoard({
     setCamera(null);
   };
   const offscreenActors =
-    arena.environment?.recipe === "intersection" || arena.environment?.manifest || garage
+    arena.environment?.recipe === "intersection" ||
+    arena.environment?.manifest ||
+    garage ||
+    extraction
       ? actors.filter(({ actor, data }) => {
           if (actor.defeated) return false;
           const p = toScreen(project(data.position));
@@ -975,6 +1008,14 @@ export function CombatBoard({
             setManifestHint("");
             onDismissManifestError?.();
           }}
+        />
+      )}
+      {extraction && (
+        <ExtractionControls
+          objective={extraction}
+          onCommand={onExtraction}
+          error={manifestError}
+          onDismiss={onDismissManifestError}
         />
       )}
       {garage && (
@@ -1188,6 +1229,15 @@ export function CombatBoard({
                 ))}
               </g>
             )}
+            {extraction && (
+              <ExtractionMap
+                objective={extraction}
+                arena={arena}
+                project={project}
+                scale={ui}
+                path={escortPreview?.path}
+              />
+            )}
             {garage && (
               <GarageMap
                 layout={garage.layout}
@@ -1299,7 +1349,10 @@ export function CombatBoard({
                     playback={playback}
                     scenic={scenic}
                     scenicUnitTop={scenicUnitTop}
-                    protectedActor={!!garage && data.key === GARAGE_MECHANIC}
+                    protectedActor={
+                      (!!garage && data.key === GARAGE_MECHANIC) ||
+                      extraction?.contact.id === actor.id
+                    }
                   />
                 ),
               })),

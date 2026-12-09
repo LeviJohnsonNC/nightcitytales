@@ -5,16 +5,18 @@ import { useState } from "react";
 import { GARAGE_LAYOUTS } from "@/engine";
 import {
   startGaragePlaytest,
+  startOfficeExtractionPlaytest,
   startRetrievalPlaytest,
   startWarehousePlaytest,
   type RetrievalPlaytestSite,
 } from "./startWarehousePlaytest";
 
-export type CombatPlaytest = "warehouse" | "garage" | "retrieval";
+export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction";
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
   const garage = job === "garage";
   const retrieval = job === "retrieval";
+  const extraction = job === "extraction";
   const [site, setSite] = useState<RetrievalPlaytestSite>("office");
   const [seed, setSeed] = useState<number>(GARAGE_LAYOUTS[0].seed);
   const navigate = useNavigate();
@@ -24,7 +26,9 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
         ? startRetrievalPlaytest(site)
         : garage
           ? startGaragePlaytest(seed)
-          : startWarehousePlaytest(),
+          : extraction
+            ? startOfficeExtractionPlaytest()
+            : startWarehousePlaytest(),
     onSuccess: (id) => void navigate({ to: "/play/$id", params: { id } }),
   });
 
@@ -38,13 +42,15 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           ? "Generated fixer retrieval"
           : garage
             ? "Garage Holdout"
-            : "The Warehouse Manifest"}{" "}
+            : extraction
+              ? "Office extraction"
+              : "The Warehouse Manifest"}{" "}
         playtest
       </h1>
       <p className="text-sm text-muted-foreground">
         {retrieval
           ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
-          : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : "Warehouse Playtest"}.`}
+          : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
       {retrieval && (
         <label className="grid gap-2 text-sm">
