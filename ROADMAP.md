@@ -1445,8 +1445,12 @@ Use `/combat?playtest=extraction` for the repeatable Cortex Complex offer.
 Hosted desktop runs with normal dice verified Follow and Wait after refresh,
 contact movement, joint escape, withdrawal, and both balances in Life. Mara
 needed an extra round to catch up at Reception, which delayed the escape.
-The next milestone is to let legwork change where you meet the contact.
-A warehouse run can then verify the same objective on a different floor plan.
+At the site, the player can keep the work-area meeting or spend five minutes
+casing the service entrance. A successful Perception check opens a second
+rendezvous. The briefing compares the walk to the contact, the walk from each
+meeting square to Service, and the guard’s sightline. Choosing a meeting saves
+the contact’s position before combat entry. The next playtest asks which move
+or exit changed because of that choice. Warehouse extraction follows that proof.
 
 ## In progress: combat as an interactive tactical mode
 

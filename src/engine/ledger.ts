@@ -1487,3 +1487,20 @@ export function readSoldEventData(raw: unknown): SoldEventData | null {
     day: num(d["day"]),
   };
 }
+
+/** An Office casing roll only unlocks the alternate meeting in the job that paid for it. */
+export function officeCasingData(startedId: string) {
+  return { officeCasingFor: startedId };
+}
+
+export function readOfficeCasing(raw: unknown, startedId: string): boolean | null {
+  if (
+    !raw ||
+    typeof raw !== "object" ||
+    !("officeCasingFor" in raw) ||
+    raw.officeCasingFor !== startedId
+  )
+    return null;
+  const check = readSkillCheckEventData(raw);
+  return check?.skillId === "perception" ? check.success : null;
+}

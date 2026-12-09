@@ -40,7 +40,11 @@ export function composeWarehouseManifest(
   const choice = warehouseLayouts[index];
   if (!choice) throw new Error("Unknown warehouse plan.");
   const hasShutter = choice.seed === 3 || choice.seed === 7;
-  const scene = composeInterior("warehouse", choice.seed, hasShutter);
+  const scene = composeInterior(
+    "warehouse",
+    choice.seed,
+    hasShutter ? "warehouse-shutter" : undefined,
+  );
   const { arena } = scene.layout;
   const env = arena.environment!;
   const rack = arena.cover!.find((piece) => piece.id === choice.rackId)!;

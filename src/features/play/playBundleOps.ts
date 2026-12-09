@@ -7,6 +7,7 @@ import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@
 
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import { isOperaAuthoredScene, jobSceneExits } from "@/engine/missions/nightAtTheOpera";
+import { loadOfficeBriefing } from "./officeRendezvous";
 import { loadCombat } from "./combatOps";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import {
@@ -49,6 +50,7 @@ import {
 } from "@/lib/backend";
 
 export type PlayBundle = {
+  officeBriefing?: Awaited<ReturnType<typeof loadOfficeBriefing>>;
   neighborhood: Neighborhood;
   campaign: Campaign;
   vitals: CampaignVitals;
@@ -130,6 +132,12 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
   ]);
   const reputation = reputationFromLedger(climbEvents);
   return {
+    ...(full.campaign.phase === "job" &&
+    mission?.extraction &&
+    isSiteCombatClimax(mission, beat?.id) &&
+    !encounter
+      ? { officeBriefing: await loadOfficeBriefing(full.campaign, mission) }
+      : {}),
     reputation,
     climbEvents,
     campaign: full.campaign,
