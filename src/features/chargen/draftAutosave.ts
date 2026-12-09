@@ -30,6 +30,8 @@ export type DraftAutosave = {
   schedule: () => void;
   /** Save a waiting edit now (leaving the wizard). Does nothing while paused. */
   flush: () => void;
+  /** Confirm the latest state is saved before starting a paid portrait request. */
+  saveNow: () => Promise<boolean>;
   /** Stop saving, and resolve once any save already sent has landed. */
   pause: () => Promise<void>;
   resume: () => void;
@@ -41,18 +43,22 @@ export function createDraftAutosave<S>(deps: DraftAutosaveDeps<S>): DraftAutosav
   let paused = false;
 
   const save = () => {
-    queue = queue.then(async () => {
-      if (paused) return;
+    const result = queue.then(async () => {
+      if (paused) return false;
       const state = deps.read();
       deps.report("saving", null);
       try {
         const saved = await deps.write(state, deps.draftIdOf(state) ?? undefined);
         if (!deps.draftIdOf(deps.read())) deps.adopt(saved.id);
         deps.report("saved", null);
+        return true;
       } catch (e) {
         deps.report("error", e instanceof Error ? e.message : String(e));
+        return false;
       }
     });
+    queue = result.then(() => undefined);
+    return result;
   };
 
   const cancel = (): boolean => {
@@ -73,6 +79,10 @@ export function createDraftAutosave<S>(deps: DraftAutosaveDeps<S>): DraftAutosav
     },
     flush() {
       if (cancel() && !paused) save();
+    },
+    saveNow() {
+      cancel();
+      return save();
     },
     async pause() {
       paused = true;

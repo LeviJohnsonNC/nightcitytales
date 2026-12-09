@@ -62,6 +62,8 @@ export type ChargenState = {
    * is developed again. Null on a picture nothing may redraw.
    */
   portraitBasis: string | null;
+  /** A paid attempt started for this stage and appearance. Retake explicitly replaces it. */
+  portraitAttempt: { id: string; stage: number; basis: string; message: string } | null;
   stats: Partial<StatBlock>;
   /**
    * Which template row each STAT came from. `row` is the single Streetrat row;
@@ -134,6 +136,7 @@ const initialState: ChargenState = {
   portraitGenerations: 0,
   portraitStage: 0,
   portraitBasis: null,
+  portraitAttempt: null,
   stats: {},
   statRolls: { row: null, rows: {} },
   statRerollsUsed: 0,
@@ -202,7 +205,7 @@ export const useChargenStore = create<ChargenState & ChargenActions>((set, get) 
     ),
   hydrate: (state) =>
     set((s) => {
-      const next = { ...s, ...state };
+      const next = { ...s, ...state, portraitAttempt: state.portraitAttempt ?? null };
       // A draft saved before the portrait developed in stages carries no
       // stage; if it already has a portrait, that one is final and nothing
       // may develop over it.

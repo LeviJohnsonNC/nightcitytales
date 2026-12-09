@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getLatestDraft, saveDraft, type Json } from "@/lib/backend";
 import { createDraftAutosave, type DraftAutosave } from "./draftAutosave";
 import { draftPayload, useChargenStore, type ChargenState } from "./store";
@@ -23,11 +23,15 @@ export function resumeDraftSync(): void {
   current?.resume();
 }
 
+export async function saveDraftNow(): Promise<boolean> {
+  return (await current?.saveNow()) ?? false;
+}
+
 /** Resumes any existing draft, then autosaves the store on a debounce. */
 export function useDraftSync(userId: string) {
   const [status, setStatus] = useState<DraftSyncStatus>("loading");
   const [error, setError] = useState<string | null>(null);
-  const loaded = useRef(false);
+  const [initialRead, setInitialRead] = useState<"pending" | "ready" | "failed">("pending");
 
   useEffect(() => {
     let cancelled = false;
@@ -40,13 +44,13 @@ export function useDraftSync(userId: string) {
             .getState()
             .hydrate({ ...(draft.state as Partial<ChargenState>), draftId: draft.id });
         }
+        setInitialRead("ready");
+        setStatus("idle");
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      } finally {
-        if (!cancelled) {
-          loaded.current = true;
-          setStatus("idle");
-        }
+        if (cancelled) return;
+        setInitialRead("failed");
+        setError(e instanceof Error ? e.message : String(e));
+        setStatus("error");
       }
     })();
     return () => {
@@ -55,6 +59,7 @@ export function useDraftSync(userId: string) {
   }, []);
 
   useEffect(() => {
+    if (initialRead === "pending") return;
     let mounted = true;
     const autosave = createDraftAutosave<ChargenState>({
       read: () => useChargenStore.getState(),
@@ -69,9 +74,7 @@ export function useDraftSync(userId: string) {
       debounceMs: DEBOUNCE_MS,
     });
     current = autosave;
-    const unsubscribe = useChargenStore.subscribe(() => {
-      if (loaded.current) autosave.schedule();
-    });
+    const unsubscribe = useChargenStore.subscribe(autosave.schedule);
     return () => {
       mounted = false;
       unsubscribe();
@@ -80,7 +83,7 @@ export function useDraftSync(userId: string) {
       autosave.flush();
       if (current === autosave) current = null;
     };
-  }, [userId]);
+  }, [userId, initialRead]);
 
-  return { status, error };
+  return { status, error, draftReady: initialRead === "ready" };
 }
