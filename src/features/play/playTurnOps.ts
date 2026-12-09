@@ -46,7 +46,6 @@ import {
   describePosition,
   directionName,
   findMission,
-  formatLifeClock,
   getBeat,
   getDistrict,
   getPlace,
@@ -56,6 +55,7 @@ import {
   knownTruths,
   mayRollItself,
   neighboursOf,
+  partOfDay,
   placeFamiliarity,
   presentPeopleEventData,
   recognitionRoll,
@@ -327,7 +327,7 @@ export async function narrate(
     ...(bundle.mission.retrieval
       ? {
           agreedFee: agreedMissionFee(bundle.mission, bundle.agreedPayout),
-          clock: formatLifeClock(bundle.campaign),
+          clock: partOfDay(bundle.campaign.minute),
           turnMinutes,
         }
       : {}),

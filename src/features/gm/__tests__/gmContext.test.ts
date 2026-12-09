@@ -338,15 +338,16 @@ it("grounds office casing in the clock, pickup and agreed fee", () => {
       npcsPresent: [],
       recentEvents: [],
       agreedFee: 1375,
-      clock: "MONDAY · 6:24 PM",
+      clock: "evening",
       turnMinutes: TIME_COSTS.quick,
       complication: "Another crew is working the same target, and they got there first.",
     }),
     "The Perception check failed by 4. Narrate the outcome.",
   );
-  expect(prompt).toContain("Time: MONDAY · 6:24 PM");
+  expect(prompt).toContain("Time: evening");
   expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
-  expect(prompt).toContain("Leave elapsed time to the game clock.");
+  expect(prompt).toContain("Leave exact clock readings and elapsed time to the game clock.");
+  expect(prompt).toContain("Omit timestamps in words and digits");
   expect(prompt).toContain("Keep the established entrances and guard count");
   expect(prompt).toContain("Player choices: Move on what you found");
   expect(prompt).toContain("Omit advance_beat for this job.");

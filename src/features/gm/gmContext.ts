@@ -210,7 +210,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   if (context.turnMinutes !== undefined) {
     parts.push(
       line("Engine turn budget", `${context.turnMinutes} minutes`),
-      "Describe only the immediate moment and resolved action. Leave elapsed time to the game clock. Avoid stating durations, skipping ahead, or inventing a deadline.",
+      "Describe only the immediate moment and resolved action. Use the time of day for atmosphere. Leave exact clock readings and elapsed time to the game clock. Omit timestamps in words and digits, and avoid skipping ahead or inventing a deadline.",
     );
   }
   parts.push(line("GM brief", beat.gmBrief));

@@ -6,6 +6,7 @@ import {
   EMPTY_TURN_ECONOMY,
   NIGHT_AT_THE_OPERA,
   TIME_COSTS,
+  advance,
   composeWarehouseManifest,
   generateJob,
   getBeat,
@@ -476,6 +477,25 @@ describe("shipping turn orchestration", () => {
         data: expect.objectContaining({ choice: "Go to Cortex Complex" }),
       }),
     ]);
+
+    b.campaign = { ...b.campaign, location_key: site, minute: arrival.minute + TIME_COSTS.quick };
+    b.runtime = advance(b.mission, b.runtime, "hook");
+    b.beat = getBeat(b.mission, "hook");
+    io.narrate.mockReturnValueOnce({
+      narration: "Evening traffic slides past the entrance.",
+      proposedActions: [],
+      stateDeltas: [],
+      observations: [],
+      suggestedActions: [],
+      question: null,
+    });
+
+    await takeExit(b, b.beat.exits[0]!);
+    const legworkPrompt = io.narrate.mock.lastCall?.[0];
+    expect(legworkPrompt).toContain("Beat: Legwork");
+    expect(legworkPrompt).toContain("Time: evening");
+    expect(legworkPrompt).not.toMatch(/6:(?:14|19) PM/);
+    expect(io.clock).toHaveBeenLastCalledWith("c", { day: 1, minute: 18 * 60 + 19 });
   });
 
   it("charges just five minutes for failed retrieval casing and waits for the pickup choice", async () => {
@@ -513,7 +533,8 @@ describe("shipping turn orchestration", () => {
 
     expect(io.narrate).toHaveBeenCalledOnce();
     const prompt = io.narrate.mock.calls[0]?.[0];
-    expect(prompt).toContain("Time: MONDAY · 7:09 PM");
+    expect(prompt).toContain("Time: evening");
+    expect(prompt).not.toContain("7:09 PM");
     expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
     expect(prompt).toContain("Outcome: FAILURE by 13");
     expect(io.clock).toHaveBeenCalledExactlyOnceWith("c", {

@@ -1422,9 +1422,10 @@ campaign in Life a generated office or warehouse job on its first day. The
 tester asks the fixer for work and follows the normal narrated offer and Job.
 Hosted Office verified the delivery loop, agreed fee, explicit travel and
 pickup briefing. The Job header uses the same default location as Life.
-Retrieval narration gets the current clock and the engine’s turn budget.
-Arrival and casing wait for the player’s next scene choice. Resolving a casing
-roll keeps the result on screen and charges only the check’s time.
+Retrieval narration gets the time of day and the engine’s turn budget. The game
+clock displays the exact time. Hosted Office verified that arrival and casing
+wait for the player’s next choice, a casing roll costs five minutes, and the
+result and choice survive refresh.
 
 ## In progress: combat as an interactive tactical mode
 
