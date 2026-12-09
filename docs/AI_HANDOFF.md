@@ -1,10 +1,12 @@
-# Close-quarters combat — 2026-12-09
+# Close-quarters combat — 2026-12-09 22:48 UTC
 
-Branch `codex/close-quarters` in `/tmp/nct-melee`, based on merged `762ad38`. Hosted warehouse extraction passed both routes and withdrawal in #434. The hosted garage lookout moved to cover boarding during engine-start playback, and its covering cue and position survived refresh. The projected stop matched in a separate local run.
+[PR #435](https://github.com/LeviJohnsonNC/nightcitytales/pull/435) is open on branch `codex/close-quarters` in `/tmp/nct-melee`, based on `762ad38`. The hosted warehouse and garage objective checks closed before this work. The hosted lookout covered boarding and held there after reload. Its projected stop matched in the local run.
 
-Current work adds Brawling and basic melee weapons to the shared Move and Action loop. The board and dice card price opposed DEX and Evasion checks. Brawling scales with BODY, and weapons apply half SP while preserving actual armor ablation. Opposed rolls and silent attack receipts use existing encounter saves. The signed-in `/combat?playtest=melee` fixture compares a pistol, melee weapon and Brawling in the same alley with either kind of opponent.
+Implementation `a85dda3` adds Brawling and basic melee weapons through the shared board, roll and save paths, with reach and exact odds against Evasion. Weapon hits test half armor SP. Brawling uses full SP and BODY-based damage. NPCs close along legal paths. Melee receipts keep both rolls and do not count as gunfire. No migration.
 
-Next action is to validate the close-quarters fixture against the real saves, run the suite, and record evidence for review.
+Production build, typecheck, changed-code lint and all 4,891 tests passed. Signed-in desktop Chromium with controlled dice and disposable PostgreSQL confirmed the 3.5-square approach, both player attacks in one Action, no ammunition spent, pending weapon and spent attacks after reload, and the enemy brawler closing and attacking twice. The dock showed one shot for the Very Heavy Pistol and two attacks for Brawling.
+
+After publication: “Open /combat?playtest=melee on desktop. Compare a pistol shot with a Brawling approach from the same starting position. Tell me which square you chose and whether the enemy’s move changed that decision.”
 
 # Office extraction Aftermath and cash display — 2026-12-09
 
