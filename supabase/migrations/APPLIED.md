@@ -172,3 +172,7 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261207010000_combat_skill_check_receipt.sql` — pending deployment. Apply
   before publishing the warehouse shutter. Allows the versioned fight save to
   commit the skill check receipt with the Action and shutter state.
+
+- `20261209010000_office_rendezvous.sql` — pending deployment. Apply before
+  publishing Office extraction legwork. It commits the casing roll, Luck and
+  elapsed time together and freezes the chosen meeting in the adventure scene.

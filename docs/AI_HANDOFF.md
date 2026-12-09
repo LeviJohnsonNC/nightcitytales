@@ -1,8 +1,10 @@
-# Office extraction rendezvous — 2026-12-09 18:19 UTC
+# Office extraction rendezvous — 2026-12-09 18:24 UTC
 
 Branch `codex/office-rendezvous` in `/tmp/nct-warehouse-setup`, based on merged #432 at `c41e165`. Published desktop retests cleared the stale briefing banner, duplicate IP concern and Character cash mismatch. The new branch connects optional Perception legwork to a player-selected work or service meeting. The accepted choice stages the immutable encounter geometry. A forward migration saves the single casing roll with time and Luck and guards both choices. Implementation `c9a7961` is pushed in [PR #433](https://github.com/LeviJohnsonNC/nightcitytales/pull/433).
 
-A sweep of 2,500 job seeds found 182 eligible Offices. Each had two reachable meeting points with a shorter walk to Service from the alternate. Four signed-in desktop Chromium fixture runs verified the chosen position before and after entry and reload, success choosing Service or Work, failure and skip. Service escape paid once (3,000 eb in Life). Failed casing and withdrawal paid zero (500 eb). Rolling advanced five minutes; skipping advanced zero. Checked a fresh database replay and retries. The latest batch adds the replay gate, clock validation and entry regression. Next: complete the build and CI, then publish for the normal-dice desktop playtest.
+A sweep of 2,500 job seeds found 182 eligible Offices. Each had two reachable meeting points with a shorter walk to Service from the alternate. Four signed-in desktop Chromium fixture runs verified the chosen position before and after entry and reload, success choosing Service or Work, failure and skip. Service escape paid once (3,000 eb in Life). Failed casing and withdrawal paid zero (500 eb). Rolling advanced five minutes; skipping advanced zero. Implementation revision `522670d` passed the production build, lint, typecheck, 68 focused tests, a clean PostgreSQL replay (24 migrations) and a regression for duplicate rolls, midnight rollover, Luck, permissions, and conflicting meeting choices. A fifth browser campaign rechecked the final briefing. Browser dice and the IP award were controlled fixtures.
+
+The first full CI run caught a missing migration ledger entry. The follow-up records it under Pending. Deployment requires `20261209010000_office_rendezvous.sql` before the client. Fresh-chat prompt after publication: “Case the service entrance on a fresh Office extraction and tell me how the rendezvous changed your approach or exit.”
 
 # Office extraction Aftermath and cash display — 2026-12-09
 
