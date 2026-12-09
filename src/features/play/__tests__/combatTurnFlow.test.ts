@@ -29,6 +29,8 @@ const io = vi.hoisted(() => ({
   narrate: vi.fn(),
   close: vi.fn(),
   clock: vi.fn(),
+  travel: vi.fn(),
+  saveMission: vi.fn(),
 }));
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -43,6 +45,13 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
     return event;
   }),
   listCampaignEvents: vi.fn(async () => io.events),
+}));
+vi.mock("@/features/atlas/travel", () => ({
+  travelTo: io.travel,
+}));
+vi.mock("@/features/campaign/missionState", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  saveMissionRuntime: io.saveMission,
 }));
 vi.mock("@/features/campaign/encounterState", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -226,6 +235,7 @@ const {
   endPlayerTurn,
   finishCombatAction,
   narrate,
+  takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
 const { commitManifest } = await import("../manifestCombat");
@@ -428,17 +438,57 @@ describe("shipping turn orchestration", () => {
     await commitBoardMove(b, { x: 2, y: 6 });
     expect(io.npc).toHaveBeenCalledOnce();
   });
-  it("gives a failed retrieval casing roll the same budget it charges the clock", async () => {
+  it("leaves starting legwork to the player even when the arrival narration proposes advancing", async () => {
+    const b = bundle();
+    b.encounter = null;
+    b.mission = generateJob(51);
+    b.runtime = startMission(b.mission);
+    b.beat = getBeat(b.mission, b.runtime.currentBeatId);
+    b.campaign.minute = 18 * 60;
+    const site = b.mission.offer!.placeKey!;
+    const arrival = { day: 1, minute: 18 * 60 + 9 };
+    io.travel.mockResolvedValueOnce({
+      campaign: { ...b.campaign, location_key: site, ...arrival },
+    });
+    io.narrate.mockReturnValueOnce({
+      narration: "You arrive at Cortex Complex.",
+      proposedActions: [{ kind: "advance_beat", to: "legwork" }],
+      stateDeltas: [],
+      observations: [],
+      suggestedActions: [],
+      question: null,
+    });
+
+    await takeExit(b, b.beat.exits[0]!);
+
+    expect(io.travel).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: site }));
+    expect(io.saveMission).toHaveBeenCalledExactlyOnceWith(
+      "c",
+      expect.objectContaining({ currentBeatId: "hook" }),
+    );
+    expect(io.clock).toHaveBeenCalledExactlyOnceWith("c", {
+      day: 1,
+      minute: arrival.minute + TIME_COSTS.quick,
+    });
+    expect(io.events.filter(({ type }) => type === "beat_advanced")).toEqual([
+      expect.objectContaining({
+        beat_id: "hook",
+        data: expect.objectContaining({ choice: "Go to Cortex Complex" }),
+      }),
+    ]);
+  });
+
+  it("charges just five minutes for failed retrieval casing and waits for the pickup choice", async () => {
     const b = bundle();
     b.encounter = null;
     b.mission = generateJob(51);
     b.beat = getBeat(b.mission, "recon");
     b.runtime = { ...startMission(b.mission), currentBeatId: b.beat.id };
     b.campaign.location_key = b.mission.offer!.placeKey!;
-    b.campaign.minute = 18 * 60 + 24;
+    b.campaign.minute = 19 * 60 + 9;
     io.narrate.mockReturnValueOnce({
       narration: "Reflections obscure the approach from here.",
-      proposedActions: [],
+      proposedActions: [{ kind: "advance_beat", to: "complication" }],
       stateDeltas: [],
       observations: [],
       suggestedActions: [],
@@ -457,19 +507,39 @@ describe("shipping turn orchestration", () => {
       {
         kind: "skill",
         luckSpent: 0,
-        result: { success: false, total: 9, formula: "9 vs 13", critical: null },
+        result: { success: false, total: 0, formula: "0 vs 13", critical: "failure" },
       } as never,
     );
 
     expect(io.narrate).toHaveBeenCalledOnce();
     const prompt = io.narrate.mock.calls[0]?.[0];
-    expect(prompt).toContain("Time: MONDAY · 6:24 PM");
+    expect(prompt).toContain("Time: MONDAY · 7:09 PM");
     expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
-    expect(prompt).toContain("Outcome: FAILURE by 4");
+    expect(prompt).toContain("Outcome: FAILURE by 13");
     expect(io.clock).toHaveBeenCalledExactlyOnceWith("c", {
       day: 1,
-      minute: 18 * 60 + 24 + TIME_COSTS.quick,
+      minute: 19 * 60 + 14,
     });
+    expect(io.saveMission).not.toHaveBeenCalled();
+    expect(io.events).toEqual([
+      expect.objectContaining({
+        type: "gm_narration",
+        beat_id: "recon",
+        summary: "Reflections obscure the approach from here.",
+      }),
+    ]);
+
+    await takeExit(b, b.beat.exits[0]!);
+    expect(io.saveMission).toHaveBeenCalledExactlyOnceWith(
+      "c",
+      expect.objectContaining({ currentBeatId: "complication" }),
+    );
+    expect(io.events.at(-1)).toMatchObject({
+      type: "beat_advanced",
+      beat_id: "complication",
+      data: { choice: "Move on what you found" },
+    });
+    expect(io.clock).toHaveBeenCalledOnce();
   });
 
   it("spends a freeform check's Action while preserving movement", async () => {

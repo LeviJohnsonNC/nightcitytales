@@ -1,8 +1,8 @@
-# Retrieval location and narration clock — 2026-12-08
+# Retrieval scene choices — 2026-12-08
 
-Branch `codex/retrieval-location-clock` in `/tmp/nct-warehouse-setup`, based on merged [PR #424](https://github.com/LeviJohnsonNC/nightcitytales/pull/424) at `53e81a8`. The hosted Office retest passed fee, travel, pickup briefing and combat entry. The Job header called its unchanged starting location unknown. Failed casing described 20 minutes while the engine advanced 5.
+Branch `codex/retrieval-explicit-progression` in `/tmp/nct-warehouse-setup`, based on merged [PR #425](https://github.com/LeviJohnsonNC/nightcitytales/pull/425) at `8c87a7f`. Hosted Office passed the starting location and narration wording. It still skipped At the site on arrival and moved from casing to pickup after the roll. The roll advanced 7:09 PM to 7:59 PM.
 
-Implementation `f580f60` uses Life’s default location and feeds the retrieval narrator the clock and turn budget. Local Chromium verified the Office header before acceptance, after acceptance and after refresh, then continued through travel and combat entry. The mocked narrator regression verified the same 5 minutes in the prompt and saved clock. Live narration awaits the published check. Fresh-chat prompt after publication: “Accept a fresh Office retrieval, refresh before travel, then case the site and compare the narrated timing with the clock.”
+Implementation `8f9bd52` leaves retrieval scene exits to the player. The GM prompt exposes labels without transition IDs. On the published base both regression cases failed with the reported behavior. With the fix all 43 focused tests pass, including the scripted critical failure from 7:09 to 7:14 and the later click to open pickup. Browser and full checks are running. Fresh-chat prompt after publication: “Travel to Cortex Complex, confirm arrival waits for Start the legwork, then roll Perception and confirm +5 minutes and Move on what you found after refresh.”
 
 # Repeatable retrieval offer playtest — 2026-12-08
 

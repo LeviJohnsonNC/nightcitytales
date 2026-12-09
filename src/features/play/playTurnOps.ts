@@ -752,9 +752,10 @@ export async function narrate(
       kit = applyItemUse(kit, use);
       capability = snapshotFor({ ...bundle, inventory: kit });
     } else if (action.kind === "advance_beat") {
+      // Retrieval scene exits are committed by the player's choice in takeExit.
       if (
+        bundle.mission.retrieval ||
         isAuthoredCombatJob(bundle.mission.id) ||
-        isRetrievalClimax(bundle.mission, beatId) ||
         bundle.beat.evidenceDecision ||
         operaActionForExit(bundle.runtime, action.to)
       )
