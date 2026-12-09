@@ -51,10 +51,21 @@ export function isRetrievalClimax(mission: Mission | null | undefined, beatId?: 
   return !!mission?.retrieval && beatId === RETRIEVAL_BEAT;
 }
 
+export function isSiteCombatBriefing(mission: Mission | null | undefined, beatId?: string | null) {
+  return (
+    isRetrievalBriefing(mission, beatId) ||
+    (!!mission?.extraction && beatId === mission.startBeatId)
+  );
+}
+
+export function isSiteCombatClimax(mission: Mission | null | undefined, beatId?: string | null) {
+  return isRetrievalClimax(mission, beatId) || (!!mission?.extraction && beatId === RETRIEVAL_BEAT);
+}
+
 /** The terminal battlefield result or the verified quiet check unlocks the report. */
-export function resolveRetrieval(mission: Mission, runtime: MissionRuntime, delivered: boolean) {
-  if (!isRetrievalClimax(mission, runtime.currentBeatId) || runtime.status !== "active")
-    throw new Error("This job is not at its retrieval objective.");
+export function resolveSiteCombat(mission: Mission, runtime: MissionRuntime, delivered: boolean) {
+  if (!isSiteCombatClimax(mission, runtime.currentBeatId) || runtime.status !== "active")
+    throw new Error("This job is not at its battlefield objective.");
   return advance(
     mission,
     {
@@ -63,6 +74,11 @@ export function resolveRetrieval(mission: Mission, runtime: MissionRuntime, deli
     },
     delivered ? "resolution" : "withdrawn",
   );
+}
+
+export function resolveRetrieval(mission: Mission, runtime: MissionRuntime, delivered: boolean) {
+  if (!mission.retrieval) throw new Error("This job has no retrieval objective.");
+  return resolveSiteCombat(mission, runtime, delivered);
 }
 
 function retrievalRecipe(placeKey: string | null) {
@@ -243,7 +259,25 @@ export function generateJob(seed: number): Mission {
     }
   }
 
+  let extraction: Mission["extraction"];
+  if (archetype.id === "extraction") {
+    const siteSeed = seed >>> 0;
+    const offices = getDistrict(district.key)?.locations.filter(
+      (site) => retrievalRecipe(site.key) === "office",
+    );
+    const site =
+      retrievalRecipe(placeKey) === "office" ? placeKey : offices?.[siteSeed % offices.length]?.key;
+    if (site) {
+      placeKey = site;
+      const contacts = ["Mara Vale", "Ren Sato", "Tessa Rook"];
+      extraction = { contact: contacts[siteSeed % contacts.length]! };
+    }
+  }
+
   const placeName = placeKey ? getPlace(placeKey)?.name : undefined;
+  const extractionBrief = extraction
+    ? `${extraction.contact} wants out and is waiting in the work area at ${placeName} in ${district.name}. Get them outside alive.`
+    : null;
   const investigation =
     archetype.id === "investigation"
       ? {
@@ -420,8 +454,59 @@ export function generateJob(seed: number): Mission {
   const force = forceFor(opposition.force);
   const members = buildForce(force, forceSize);
 
+  const extractionBeats: Beat[] | undefined =
+    extraction && extractionBrief
+      ? [
+          {
+            id: "background",
+            type: "background",
+            title: "The Offer",
+            playerBrief: extractionBrief,
+            gmBrief: extractionBrief,
+            objectives: [{ key: JOB_OBJECTIVE, text: `Get ${extraction.contact} outside alive` }],
+            exits: [{ to: RETRIEVAL_BEAT, label: `Go to ${placeName}` }],
+          },
+          {
+            id: RETRIEVAL_BEAT,
+            type: "climax",
+            title: "Get them out",
+            gmBrief: extractionBrief,
+            encounter: true,
+            exits: [
+              {
+                to: "resolution",
+                label: "Report the escape",
+                requires: [RETRIEVAL_DELIVERED],
+                completes: [JOB_OBJECTIVE],
+              },
+              {
+                to: "withdrawn",
+                label: "Report back to the fixer",
+                requires: [RETRIEVAL_WITHDREW],
+                fails: [JOB_OBJECTIVE],
+              },
+            ],
+          },
+          {
+            id: "withdrawn",
+            type: "resolution",
+            title: "The contact stayed behind",
+            gmBrief: `Report what happened to ${extraction.contact}.`,
+            exits: [],
+          },
+          {
+            id: "resolution",
+            type: "resolution",
+            title: "Payday",
+            gmBrief: `${extraction.contact} got out alive. The fixer pays the agreed fee.`,
+            exits: [],
+          },
+        ]
+      : undefined;
+
   return {
     id: jobIdForSeed(seed),
+    ...(extraction ? { extraction } : {}),
     ...(retrieval ? { retrieval } : {}),
     title: fill(archetype.title),
     subtitle: `${patron.name} — ${district.name}`,
@@ -441,21 +526,23 @@ export function generateJob(seed: number): Mission {
       district: district.name,
       districtKey: district.key,
       ...(placeKey ? { placeKey, placeName: placeName ?? "" } : {}),
-      opposition: retrieval
-        ? "One guard is watching the pickup point."
-        : `${opposition.name} — ${opposition.flavour}`,
-      pitch: fill(archetype.background),
-      ask: fill(archetype.objective),
+      opposition: extraction
+        ? "One guard is on site."
+        : retrieval
+          ? "One guard is watching the pickup point."
+          : `${opposition.name} — ${opposition.flavour}`,
+      pitch: extractionBrief ?? fill(archetype.background),
+      ask: extraction ? `Get ${extraction.contact} outside alive` : fill(archetype.objective),
     },
     reward: {
       ...reward,
-      ...(!retrieval
+      ...(!retrieval && !extraction
         ? { notes: `${reward.upfront}eb on the handshake, the rest on delivery.` }
         : {}),
     },
     force: { forceKey: force.key, size: forceSize, members },
     startBeatId: "background",
-    beats,
+    beats: extractionBeats ?? beats,
   };
 }
 

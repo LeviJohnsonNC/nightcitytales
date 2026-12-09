@@ -5,8 +5,8 @@ import {
   currentBeat,
   generateJob,
   getMission,
-  isRetrievalClimax,
-  resolveRetrieval,
+  isSiteCombatClimax,
+  resolveSiteCombat,
   isGeneratedJobId,
   jobFromId,
   jobIdForSeed,
@@ -88,8 +88,8 @@ describe("every generated job is walkable", () => {
         let runtime = startMission(mission);
         let guard = 0;
         while (runtime.status === "active" && guard < 20) {
-          if (isRetrievalClimax(mission, runtime.currentBeatId)) {
-            runtime = resolveRetrieval(mission, runtime, true);
+          if (isSiteCombatClimax(mission, runtime.currentBeatId)) {
+            runtime = resolveSiteCombat(mission, runtime, true);
             break;
           }
           const exits = availableExits(mission, runtime);

@@ -1,5 +1,5 @@
 import { isQuietRetrievalPrompt } from "./authoredCombatJob";
-import { isAuthoredCombatJob, isRetrievalBriefing, isRetrievalClimax } from "@/engine";
+import { isAuthoredCombatJob, isSiteCombatBriefing, isRetrievalClimax } from "@/engine";
 /**
  * One Job turn and the checks it settles: `narrate` (ask the GM, then apply
  * what it proposed through the engine), the engine rolling what is small, and
@@ -163,8 +163,11 @@ export async function narrate(
     autoRolled?: boolean;
   } = {},
 ): Promise<void | GmSuggestedAction[]> {
-  if (isRetrievalBriefing(bundle.mission, bundle.beat?.id))
-    throw new Error("Choose how to continue from the retrieval briefing.");
+  if (
+    isSiteCombatBriefing(bundle.mission, bundle.beat?.id) ||
+    (bundle.mission?.extraction && !bundle.encounter)
+  )
+    throw new Error("Choose how to continue from the briefing.");
   if (
     !bundle.encounter &&
     !bundle.mission?.retrieval &&
@@ -755,6 +758,7 @@ export async function narrate(
       // Retrieval scene exits are committed by the player's choice in takeExit.
       if (
         bundle.mission.retrieval ||
+        bundle.mission.extraction ||
         isAuthoredCombatJob(bundle.mission.id) ||
         bundle.beat.evidenceDecision ||
         operaActionForExit(bundle.runtime, action.to)
@@ -785,7 +789,13 @@ export async function narrate(
         }
       }
     } else if (action.kind === "start_encounter") {
-      if (live || bundle.mission.retrieval || isAuthoredCombatJob(bundle.mission.id)) continue;
+      if (
+        live ||
+        bundle.mission.retrieval ||
+        bundle.mission.extraction ||
+        isAuthoredCombatJob(bundle.mission.id)
+      )
+        continue;
       const standingIn = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
       const jobPlace = bundle.campaign.current_mission_id
         ? findMission(bundle.campaign.current_mission_id)?.offer?.placeKey

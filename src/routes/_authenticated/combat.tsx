@@ -40,7 +40,10 @@ export const Route = createFileRoute("/_authenticated/combat")({
   }),
   validateSearch: (search: Record<string, unknown>): { playtest?: CombatPlaytest } => {
     const playtest = search["playtest"];
-    return playtest === "warehouse" || playtest === "garage" || playtest === "retrieval"
+    return playtest === "warehouse" ||
+      playtest === "garage" ||
+      playtest === "retrieval" ||
+      playtest === "extraction"
       ? { playtest }
       : {};
   },
@@ -203,6 +206,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run the generated fixer retrieval playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "extraction" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the Office extraction playtest
         </Link>
         <p className="text-sm text-muted-foreground">
           Drops a character straight into a fight so the board can be exercised without playing to

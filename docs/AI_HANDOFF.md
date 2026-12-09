@@ -1,3 +1,13 @@
+# Generated Office extraction — 2026-12-09
+
+[PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` with follow-ups `84d9fcf` and `6db5477` covers the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
+
+Signed-in desktop Chromium against disposable PostgreSQL verified acceptance, Follow and Wait after reload, movement on the contact’s turn, extraction through Service for 2,500 eb and withdrawal through Reception for zero. Aftermath and Life reloads retained balances of 3,000 and 500 eb. The fixture used controlled dice and a seeded IP award. A sweep composed 173 eligible jobs with reachable contacts and exits. The withdrawal retest verified the saved receipt names Mara Vale.
+
+Build, typecheck, changed-code lint and 120 focused tests passed at `f5f49ab`. The full run before the merge passed 4,862 of 4,867 tests, with five timeouts. All 45 tests in those three files passed in isolation. The seed follow-up passed all 47 generator and extraction tests.
+
+Fresh-chat prompt after publication: “Run joint extraction and withdrawal with normal dice from /combat?playtest=extraction. Report when the contact’s position changes the route.” The next implementation milestone is to let legwork change where you meet the contact.
+
 # Hosted portrait model and refresh — 2026-12-09 16:48 UTC
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/portrait-model-and-refresh` from merged [#429](https://github.com/LeviJohnsonNC/nightcitytales/pull/429) at `1bd84927`. The published wizard reported a configured-model access error on opening a Solo draft and repeated the POST on refresh. The Default project recorded zero images and lists `gpt-image-2.6-flare` as allowed. Its catalog search returned no match for the previous `gpt-image-1-mini`. The exact provider code remains unavailable.
@@ -108,11 +118,3 @@ The signed-in Lovable playthrough remains. Fresh-chat prompt after #406 lands: �
 The exact “Card name not specified” string is absent from tracked source. The shared Lifepath “Not set” fallback is removed. Existing untracked `generated_images/` is unrelated.
 Build, typecheck, changed-file lint, and 4,805 tests passed. Local Chromium checks at 1440 and 390 px verified sign-in and sign-up copy and Symphony Hall with fixture data, including the compact success feedback, visible no-result feedback, and preserved action draft and campaign state. The live campaign was outside this browser check.
 Lovable smoke check: open an unselected Lifepath card and request Symphony Hall suggestions.
-
-# Symphony Hall scene actions — 2026-11-27 16:14 UTC
-
-[PR #403](https://github.com/LeviJohnsonNC/nightcitytales/pull/403), branch `codex/opera-scene-actions`, base `92a4c466`, implementation `6d3f872d` pushed. Opera scene typography, portrait selection and layout, and the open composer share a decision with three or four starting actions. The Job options path returns distinct ideas without writing a turn.
-Build, typecheck, changed-file lint and 4,805 unit tests passed. Chromium ran at 1440 and 390 px with a fixture campaign and model. Checked repeated suggestions, draft and state preservation, confirmed and walk-on faces, camera availability, and the transition after the show. No provider credentials were available for the live narrator eval. Staging playthrough remains.
-Fresh-chat prompt after merge: “Resume my save at Symphony Hall, try Suggest more actions, and check the next investigation scene.”
-
-Earlier investigation and landing checkpoints are recorded in [PR #402](https://github.com/LeviJohnsonNC/nightcitytales/pull/402), [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).

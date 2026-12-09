@@ -1,3 +1,4 @@
+import { EXTRACTION_CONTACT, extractionStatus, type ExtractionOutcome } from "./officeExtraction";
 import { GARAGE_MECHANIC, GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
 import { samePoint } from "./grid";
 import type { ManifestOutcome } from "./warehouseManifest";
@@ -26,6 +27,7 @@ export function battlefieldResult(input: {
       exitReason?: "dead" | "withdrawn";
       manifestTakenRound?: number;
       garageEscaped?: true;
+      escortFollowing?: true;
       garageRepairRounds?: number;
     }
   >;
@@ -55,8 +57,21 @@ export function battlefieldResult(input: {
           ? "escaped"
           : "withdrew"
         : null;
+  const extractionLayout = input.arena.environment?.extraction;
+  const escort = extractionLayout && extractionStatus(extractionLayout, input.state, input.data);
+  const extraction: ExtractionOutcome | null =
+    !escort || input.state.status === "active"
+      ? null
+      : input.state.status === "friendlies_lost"
+        ? "defeated"
+        : escort.canLeaveTogether
+          ? "escaped"
+          : "withdrew";
   return {
     version: 1,
+    ...(extraction && escort
+      ? { extraction: { outcome: extraction, contact: escort.contact.name } }
+      : {}),
     ...(garage ? { garage: { outcome: garage, repairRounds } } : {}),
     ...(manifest ? { manifest: { outcome: manifest, pickedUp, ...(item ? { item } : {}) } } : {}),
     battlefield: input.arena.label,
@@ -95,16 +110,24 @@ export function battlefieldResultText(result: {
   battlefield: string;
   manifest?: { outcome: ManifestOutcome; item?: string };
   garage?: { outcome: GarageOutcome };
+  extraction?: { outcome: ExtractionOutcome; contact: string };
   actors: ResultActor[];
   objects: ResultObject[];
 }): string {
   const garage = result.garage?.outcome;
   const item = result.manifest?.item;
+  const extraction = result.extraction;
   const actors = result.actors.flatMap((actor) => {
     const { name, disposition, hp, woundState, isPlayer, entityId } = actor;
     if (disposition === "dead") return [`${name} is dead.`];
     if (disposition === "withdrawn") return [`${name} has withdrawn.`];
     if (disposition === "out_of_fight") return [`${name} is out of the fight.`];
+    if (
+      extraction &&
+      ((isPlayer && extraction.outcome !== "defeated") ||
+        (entityId === EXTRACTION_CONTACT && extraction.outcome === "escaped"))
+    )
+      return [];
     // The objective line accounts for the people who left the garage.
     if (
       (isPlayer &&
@@ -137,8 +160,15 @@ export function battlefieldResultText(result: {
       withdrew: "You left the garage without Inez.",
       defeated: "The raid stopped your escape from the garage.",
     }[result.garage.outcome];
+  const escort =
+    extraction &&
+    {
+      escaped: `You got out with ${extraction.contact}.`,
+      withdrew: `You left without ${extraction.contact}.`,
+      defeated: `You could not get ${extraction.contact} out.`,
+    }[extraction.outcome];
   return [
-    objective ?? holdout ?? `The fight at ${result.battlefield} is over.`,
+    escort ?? objective ?? holdout ?? `The fight at ${result.battlefield} is over.`,
     ...actors,
     ...objects,
   ].join(" ");

@@ -66,6 +66,7 @@ export type CombatantData = {
   manifestSeen?: true;
   garageRepairRounds?: number;
   garageEscaped?: true;
+  escortFollowing?: true;
   warehouseShutterOpen?: true;
 
   /** The GM's stable key for this hostile ("scav_1"); the player uses "player". */
@@ -224,6 +225,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     raw.manifestTakenRound > 0
       ? { manifestTakenRound: raw.manifestTakenRound }
       : {}),
+    ...(raw.escortFollowing === true && !row.is_player ? { escortFollowing: true as const } : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
     ...(row.is_player &&
     typeof raw.garageRepairRounds === "number" &&

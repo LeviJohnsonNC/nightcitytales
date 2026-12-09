@@ -5,6 +5,7 @@ import {
   warehouseShutterIntent,
   type ManifestCommand,
   type GarageCommand,
+  type ExtractionCommand,
   WAREHOUSE_MANIFEST,
 } from "@/engine";
 import {
@@ -15,6 +16,7 @@ import {
 } from "./warehouseShutter";
 import { commitManifest } from "./manifestCombat";
 import { proceedAuthoredCombatJob } from "./authoredCombatJob";
+import { commitExtractionCommand } from "./extractionCombat";
 import { commitGarageExit } from "./garageCombat";
 import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
 import { effectiveStatsRecord } from "./playModel";
@@ -183,10 +185,19 @@ export function usePlay(campaignId: string) {
   });
 
   const combatJob = useMutation({
-    mutationFn: (command: ManifestCommand | GarageCommand | "continue" | "quiet") => {
+    mutationFn: (
+      command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
+    ) => {
       if (!query.data) throw new Error("Still loading.");
       if (command === "continue" || command === "quiet")
         return proceedAuthoredCombatJob(query.data, command);
+      if (
+        command === "follow" ||
+        command === "wait" ||
+        command === "leave-together" ||
+        command === "leave-alone"
+      )
+        return commitExtractionCommand(query.data, command);
       if (command === "escaped" || command === "withdrew")
         return commitGarageExit(query.data, command);
       return commitManifest(query.data, command);
@@ -557,8 +568,9 @@ export function usePlay(campaignId: string) {
         return false;
       }
     },
-    combatJobCommand: (command: ManifestCommand | GarageCommand | "continue" | "quiet") =>
-      combatJob.mutate(command),
+    combatJobCommand: (
+      command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
+    ) => combatJob.mutate(command),
     combatJobError: combatJob.error,
     clearCombatJobError: combatJob.reset,
     requestShutter,

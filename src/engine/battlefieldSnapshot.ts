@@ -1,3 +1,4 @@
+import { readExtractionLayout } from "./officeExtraction";
 import { readGarageHoldoutLayout } from "./garageHoldout";
 import { readManifestLayout, warehouseGround } from "./warehouseManifest";
 import { playerCombatant, type EncounterState } from "./encounter";
@@ -90,6 +91,8 @@ export function readBattlefieldSnapshot(value: unknown): BattlefieldSnapshot {
     arena.environment = readSceneEnvironment(environment, arena);
     if (environment["manifest"] !== undefined)
       arena.environment.manifest = readManifestLayout(environment["manifest"], arena);
+    if (environment["extraction"] !== undefined)
+      arena.environment.extraction = readExtractionLayout(environment["extraction"], arena);
     if (environment["garageHoldout"] !== undefined)
       arena.environment.garageHoldout = readGarageHoldoutLayout(
         environment["garageHoldout"],

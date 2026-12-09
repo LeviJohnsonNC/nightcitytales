@@ -1,3 +1,4 @@
+import type { ExtractionLayout } from "./officeExtraction";
 import type { GarageHoldoutLayout } from "./garageHoldout";
 import type { ManifestLayout } from "./warehouseManifest";
 import { readCompositionSelection, type CompositionSelection } from "./sceneComposition";
@@ -129,6 +130,7 @@ export type SceneEnvironment = {
   composition?: CompositionSelection;
   manifest?: ManifestLayout;
   garageHoldout?: GarageHoldoutLayout;
+  extraction?: ExtractionLayout;
   /** Room connections are openings, not interactive doors or a second navigation system. */
   interior?: {
     connections: { zoneId: string; from: string; to: string }[];

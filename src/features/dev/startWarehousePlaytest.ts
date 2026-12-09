@@ -58,6 +58,15 @@ export function startRetrievalPlaytest(site: RetrievalPlaytestSite): Promise<str
   });
 }
 
+export const OFFICE_EXTRACTION_PLAYTEST_SEED = 15;
+
+export function startOfficeExtractionPlaytest(): Promise<string> {
+  const mission = generateJob(OFFICE_EXTRACTION_PLAYTEST_SEED);
+  if (!mission.extraction)
+    return Promise.reject(new Error("The Office extraction fixture has changed."));
+  return startCombatPlaytest(mission, "Extraction Playtest");
+}
+
 function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
   return startPlaytest(name, seed === undefined ? 3 : 5, async (campaignId) => {
     if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);

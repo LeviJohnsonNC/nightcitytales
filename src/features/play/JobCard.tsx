@@ -25,8 +25,8 @@ export function JobCard({
 }) {
   const [open, setOpen] = useState(true);
   const reward = mission.reward;
-  const retrieval = mission.retrieval;
-  const subtitle = retrieval ? mission.offer?.placeName : mission.subtitle;
+  const siteCombat = mission.retrieval || mission.extraction;
+  const subtitle = siteCombat ? mission.offer?.placeName : mission.subtitle;
   // Never render gmBrief: it holds the twists the player has not uncovered yet.
   const known = beat.playerBrief ?? beat.readAloud;
 
@@ -46,20 +46,20 @@ export function JobCard({
       {open && (
         <div className="mt-3 space-y-3 text-sm">
           {subtitle && <p className="italic text-muted-foreground">{subtitle}</p>}
-          {!retrieval && mission.patron && (
+          {!siteCombat && mission.patron && (
             <div>
               <Label>Patron</Label>
               <p className="text-muted-foreground">{mission.patron}</p>
             </div>
           )}
-          {retrieval ? (
+          {siteCombat ? (
             <div>
               <Label>Agreed fee</Label>
               <p className="text-muted-foreground">
                 <span className="num font-semibold text-foreground">
                   {agreedMissionFee(mission, agreedPayout).toLocaleString("en-CA")} eb
                 </span>{" "}
-                on delivery
+                {mission.extraction ? "on safe extraction" : "on delivery"}
               </p>
             </div>
           ) : (

@@ -1,4 +1,4 @@
-import { isAuthoredCombatJob, isRetrievalBriefing, isRetrievalClimax } from "@/engine";
+import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@/engine";
 /**
  * Moving through a job's scenes: taking an exit, opening a beat, and reading
  * which suggestions and prompts are live. Split out of playOps.ts, which
@@ -20,7 +20,7 @@ import { settleMission } from "./playSettleOps";
 
 export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void> {
   if (!bundle.mission || !bundle.runtime || !bundle.beat) return;
-  if (isAuthoredCombatJob(bundle.mission.id) || isRetrievalClimax(bundle.mission, bundle.beat.id))
+  if (isAuthoredCombatJob(bundle.mission.id) || isSiteCombatClimax(bundle.mission, bundle.beat.id))
     throw new Error("Resolve the job objective on the battlefield.");
   const campaignId = bundle.campaign.id;
   const next = advance(bundle.mission, bundle.runtime, exit.to);
@@ -32,7 +32,8 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
     return;
   }
   const site =
-    bundle.mission.retrieval && bundle.beat.id === bundle.mission.startBeatId
+    (bundle.mission.retrieval || bundle.mission.extraction) &&
+    bundle.beat.id === bundle.mission.startBeatId
       ? bundle.mission.offer?.placeKey
       : undefined;
   const campaign =
@@ -63,8 +64,8 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
   if (
     toBeat.evidenceDecision ||
     isOperaAuthoredScene(bundle.mission, toBeat) ||
-    isRetrievalBriefing(bundle.mission, toBeat.id) ||
-    isRetrievalClimax(bundle.mission, toBeat.id)
+    isSiteCombatBriefing(bundle.mission, toBeat.id) ||
+    isSiteCombatClimax(bundle.mission, toBeat.id)
   )
     return;
   await narrate(advanced, `(You choose: ${exit.label}. Set the new scene.)`);

@@ -495,3 +495,19 @@
   background: #ffae553b;
   transform: skewX(-28deg);
 }
+
+.combat-extraction-route {
+  fill: #102029;
+  stroke: #ffd693;
+  stroke-width: 2px;
+}
+
+.combat-extraction-route polyline {
+  fill: none;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.combat-extraction-route circle {
+  vector-effect: non-scaling-stroke;
+}

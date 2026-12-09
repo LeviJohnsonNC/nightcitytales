@@ -3,7 +3,7 @@ import { ArrowRight, FileText, NotebookPen, SlidersHorizontal } from "lucide-rea
 import {
   agreedMissionFee,
   DEFAULT_START,
-  isRetrievalBriefing,
+  isSiteCombatBriefing,
   type Beat,
   type Mission,
   describePosition,
@@ -120,7 +120,7 @@ export function JobScene({
   ideasAdded: number | undefined;
 }) {
   const opera = isOperaInvestigationScene(mission, beat);
-  const retrievalBriefing = isRetrievalBriefing(mission, beat.id);
+  const siteCombatBriefing = isSiteCombatBriefing(mission, beat.id);
   const operaJob = mission.id === NIGHT_AT_THE_OPERA.id;
   const atDesk = placeKeyOf(bundle.campaign.location_key) === "p4";
   const beforeLead = opera && beat.id === OPERA_OPENING_BEAT;
@@ -191,7 +191,7 @@ export function JobScene({
       run: () => onTry(idea),
     };
   };
-  const choices = retrievalBriefing
+  const choices = siteCombatBriefing
     ? exits
     : [...ideas.map(suggestionRow), ...exits, ...moreIdeas.map(suggestionRow)];
   const suggestionFeedback = suggesting
@@ -417,7 +417,7 @@ export function JobScene({
               {prompts}
             </div>
             <section aria-label="Scene actions" className="opera-actions">
-              {!retrievalBriefing && composer}
+              {!siteCombatBriefing && composer}
               <CityTurns
                 locationKey={afterShow ? null : locationKey}
                 minute={bundle.campaign.minute}
@@ -433,7 +433,7 @@ export function JobScene({
                 <>
                   <div className="opera-action-heading">
                     {choices.length > 0 && <h2>Actions you can try</h2>}
-                    {!retrievalBriefing && (
+                    {!siteCombatBriefing && (
                       <button
                         type="button"
                         className="life-link"

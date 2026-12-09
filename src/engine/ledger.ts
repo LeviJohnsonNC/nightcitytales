@@ -1,3 +1,4 @@
+import type { ExtractionOutcome } from "./officeExtraction";
 import { garageOutcome } from "./garageHoldout";
 import { manifestOutcome } from "./warehouseManifest";
 import { battlefieldResultText, type battlefieldResult } from "./battlefieldResult";
@@ -1119,6 +1120,23 @@ export function readManifestCombatEnd(data: unknown) {
   const outcome =
     sceneResult?.version === 1 ? manifestOutcome(sceneResult.manifest?.outcome) : null;
   return outcome && typeof origin?.missionId === "string"
+    ? { outcome, missionId: origin.missionId }
+    : null;
+}
+
+/** A person extraction is settled from the committed battlefield receipt. */
+export function readExtractionCombatEnd(
+  data: unknown,
+): { outcome: ExtractionOutcome; missionId: string } | null {
+  if (!data || typeof data !== "object") return null;
+  const { sceneResult, origin } = data as {
+    sceneResult?: { version?: unknown; extraction?: { outcome?: unknown } };
+    origin?: { missionId?: unknown };
+  };
+  const outcome = sceneResult?.extraction?.outcome;
+  return sceneResult?.version === 1 &&
+    (outcome === "escaped" || outcome === "withdrew" || outcome === "defeated") &&
+    typeof origin?.missionId === "string"
     ? { outcome, missionId: origin.missionId }
     : null;
 }
