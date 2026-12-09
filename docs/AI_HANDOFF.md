@@ -1,10 +1,12 @@
-# Warehouse person extraction — 2026-12-09
+# Warehouse person extraction — 2026-12-09 19:35 UTC
 
-Branch `codex/warehouse-extraction` in `/tmp/nct-warehouse-extraction`, based on `eca425c` after merged #433. The published Office failure path kept the work-area agreement after refresh. The player changed plans to Reception, waited a round for Mara and was paid once. The successful Service choice has local fixture coverage.
+[PR #434](https://github.com/LeviJohnsonNC/nightcitytales/pull/434) is open. Branch `codex/warehouse-extraction` in `/tmp/nct-warehouse-extraction`, based on `eca425c` after [Office rendezvous #433](https://github.com/LeviJohnsonNC/nightcitytales/pull/433). The published Office failure path kept the work-area agreement after refresh. The player changed plans to Reception, waited a round for Mara and was paid once. The successful Service choice has local fixture coverage.
 
-Current edits extend the generator, composed scene, rendezvous briefing and signed-in playtest launcher from Office to Warehouse. The loading apron takes a longer approach and shortens the contact’s walk to Loading. Receiving is the other marked exit. Existing rendezvous and settlement transactions serve both sites. No new migration. A 2,500-seed sweep composed all 20 eligible warehouses and covered the three layouts. The added regression exercises meeting geometry and both exits after snapshot serialization.
+Implementation `5c3609e` extends the generator, composed scene, briefing and signed-in launcher from Office to Warehouse. The loading apron takes a longer approach and shortens the contact’s walk to Loading. Receiving is the other marked exit. Existing rendezvous and settlement transactions serve both sites. No new migration. A 2,500-seed sweep composed all 20 eligible warehouses across three layouts.
 
-Next action is to validate the branch in the local signed-in browser and open a PR. After publication: “Choose Warehouse at /combat?playtest=extraction. Try the apron on successful casing or the rack hall on failure. Record how the approach and exit change. Refresh before combat and check the contact position and payout.”
+The production build, lint, typecheck, 4,877 tests and existing rendezvous SQL regression passed. Signed-in desktop Chromium against disposable PostgreSQL used controlled dice and a seeded IP award. The loading-apron and rack-hall meetings survived refresh. Joint escapes through Loading and Receiving each paid once and kept 3,000 eb in Life. Failed casing locked the apron and withdrawal paid nothing. Skipping kept the clock and let the player enter at the default meeting.
+
+After merge and publication: “Choose Warehouse at /combat?playtest=extraction. Case the loading apron with normal dice. Compare the approaches, refresh before combat, and report how the meeting changed your route or timing and what the fixer paid.”
 
 # Office extraction Aftermath and cash display — 2026-12-09
 
