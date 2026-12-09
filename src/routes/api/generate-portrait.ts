@@ -1,8 +1,8 @@
 /**
  * Portrait image generation. A server route rather than a server function:
- * the gateway answers with a streaming SSE Response, which typed RPC cannot
+ * OpenAI answers with a streaming SSE Response, which typed RPC cannot
  * return. The prompt is assembled here from the facts the client sends, and
- * LOVABLE_API_KEY never leaves the server.
+ * OPENAI_API_KEY never leaves the server.
  *
  * Being a route rather than a server function is also why this needs its auth
  * written out: `requireSupabaseAuth` is function middleware and never runs
@@ -37,14 +37,14 @@ const Facts = z.object({
   stream: z.boolean().optional(),
 });
 
-const MODEL = "openai/gpt-image-1-mini";
+const MODEL = "gpt-image-1-mini";
 
 /**
  * Portraits are re-rolled a few times in a sitting and then not again for
  * hours, so a generous burst is the honest shape. See rate-limit.server.ts for
  * what this does and does not promise.
  */
-/** What a player is told when the image gateway refuses. */
+/** What a player is told when the image API refuses. */
 function portraitFailure(status: number): string {
   if (status === 402) return "Out of AI credits for portraits. Top up to keep developing.";
   if (status === 429) return "The darkroom is busy. Try again in a moment.";
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/api/generate-portrait")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env["LOVABLE_API_KEY"];
+        const key = process.env["OPENAI_API_KEY"];
         if (!key) return new Response("AI is not configured for this app.", { status: 500 });
 
         // Authenticate BEFORE parsing or spending anything.
@@ -94,9 +94,10 @@ export const Route = createFileRoute("/api/generate-portrait")({
         if (!parsed.success) return new Response("Invalid portrait request.", { status: 400 });
         const { stream = true, ...facts } = parsed.data;
 
+        const { OPENAI_BASE_URL, outOfOpenAICredit } = await import("@/lib/openai.server");
         let upstream: Response;
         try {
-          upstream = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+          upstream = await fetch(`${OPENAI_BASE_URL}/images/generations`, {
             method: "POST",
             headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -113,9 +114,11 @@ export const Route = createFileRoute("/api/generate-portrait")({
         }
 
         if (!upstream.ok || !upstream.body) {
-          // The gateway's own body can carry account and billing detail meant
+          // The provider's error body can carry account and billing detail meant
           // for the operator, so the player gets a sentence instead.
-          await upstream.body?.cancel().catch(() => undefined);
+          const detail = await upstream.json().catch(() => null);
+          if (outOfOpenAICredit(detail?.error?.code))
+            return new Response(portraitFailure(402), { status: 402 });
           return new Response(portraitFailure(upstream.status), {
             status: upstream.status >= 500 ? 502 : upstream.status,
           });

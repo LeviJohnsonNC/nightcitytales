@@ -21,7 +21,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // process.env, so seeding them here is equivalent to having them in a .env
 // file. A real .env still wins: we only fill in what is missing.
 //
-// NEVER add SUPABASE_SERVICE_ROLE_KEY, LOVABLE_API_KEY, or any other secret
+// NEVER add SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY, or any other secret
 // here. Those stay in the git-ignored `.env` and in the host's runtime
 // secrets, and are read server-side via process.env at request time.
 const PUBLIC_BACKEND_ENV: Record<string, string> = {

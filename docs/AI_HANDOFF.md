@@ -1,8 +1,10 @@
 # Retrieval narration time of day — 2026-12-09
 
-Branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, based on merged [PR #426](https://github.com/LeviJohnsonNC/nightcitytales/pull/426) at `ad6eb78`. Hosted Office passed arrival, a 6:24–6:29 PM critical-success roll, refresh, and the explicit transition to pickup at 6:29 PM. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM.
+[PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428), branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, now includes `main` at `8fe3e84`. The hosted Office run passed arrival, the five-minute casing roll, refresh, and the explicit pickup choice. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM. Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock.
 
-Implementation `076a622` supplies retrieval narration with the engine’s part of day and directs it to omit timestamps. The Job header displays the engine clock. Focused tests verify the Legwork prompt at 6:14 PM and its saved clock at 6:19 PM. Full tests and CI are running. Live narration was outside the local check. Fresh-chat prompt after publication: “Open Legwork in a fresh Office retrieval and compare the narrator’s opening with the clock.”
+The merge conflict was confined to this handoff. The combined checkout passed 64 focused tests covering the Legwork prompt and saved clock, direct OpenAI requests, portrait generation, and server boundaries. GitHub runs the full suite on the merge commit. Fresh-chat prompt after merge and publication: “Open Legwork in a fresh Office retrieval, compare the narration with the clock, and confirm the direct OpenAI turn in project usage.”
+
+[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) merged direct OpenAI billing in `8fe3e84` (implementation `0c8736b5`). Its text handlers, portrait route, and narrator eval use the direct API. Defaults are GPT-5.6 Sol at low effort and GPT Image 1 Mini at low quality. Mock requests verified auth, JSON mode, model attribution and portrait upload. Build, typecheck, lint and 4,861 tests passed before integration. The owner reported adding the Lovable secret. Hosted turn and portrait billing and latency still need a live check.
 
 # Repeatable retrieval offer playtest — 2026-12-08
 
@@ -111,9 +113,5 @@ Fresh-chat prompt after merge: “Resume my save at Symphony Hall, try Suggest m
 OperaOpening, PlayScreen, job loading and scene advancement, the authored mission, and the handbill WebP cover Getting Tickets and arrival at the show or the professor’s office. The case file uses the saved fee and offers keep their earned entry route.
 Build, typecheck, changed-file lint and 4,802 tests passed. Chromium verified all three routes, a legacy save, both next scenes, fee and identity disclosure, Journal and Credibility dialogs, and focus on navigation and a resumed roll. Browser runs used a fixture backend and GM response at 390, 800, 1024 and 1440 px. Staging smoke test remains.
 Fresh-chat prompt after merge: “Resume my staging campaign at Getting Tickets, then review how the next noncombat Job scenes could reuse this layout.”
-
-# Lucy’s character sidebar — 2026-11-26 16:20 UTC
-
-[PR #401](https://github.com/LeviJohnsonNC/nightcitytales/pull/401), branch `codex/lucy-character-sidebar`, base `b836ca0b`, implementation `b83dbdc4` pushed. LifeScreen, CharacterCard, mobileShell and lucy-offer.css restore desktop status beside the offer, keep the sheet below 1280 px and collapse the idle feedback band.
 
 Earlier Lucy and landing checkpoints are recorded in [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).
