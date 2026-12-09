@@ -86,7 +86,7 @@ export function officeRendezvousOptions(mission: Mission, identity: string, loca
           locationKey,
           template: "adventure-composition",
           anchor: `adventure-v1:${identity}`,
-          narration: `${contact} is waiting ${meeting === "work" ? "in the work area" : "inside the service entrance"}. Get them out alive.`,
+          narration: `${contact} is waiting ${meeting === "work" ? "in the work area" : "inside the service entrance"}. Leave together through reception or the service exit.`,
           layout: snapshotBattlefield({
             ...arena,
             environment: { ...environment, extraction: { exits, meeting } },

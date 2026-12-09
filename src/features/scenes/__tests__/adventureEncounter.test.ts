@@ -88,3 +88,10 @@ it("preserves unsupported authored fights", async () => {
   expect(io.stage).not.toHaveBeenCalled();
   expect(io.begin).toHaveBeenCalledWith({ ...input, arena: "rooftop" });
 });
+it("waits for a saved rendezvous before starting a generated office extraction", async () => {
+  await expect(beginAdventureEncounter({ ...input, missionId: "job-0000000f" })).rejects.toThrow(
+    "Choose a meeting point",
+  );
+  expect(io.begin).not.toHaveBeenCalled();
+  expect(io.stage).not.toHaveBeenCalled();
+});

@@ -21,9 +21,10 @@ BEGIN
   IF NOT FOUND OR c.phase <> 'job' OR c.status <> 'active'
     OR c.current_mission_id IS DISTINCT FROM payload->>'mission_id' OR c.current_mission_id NOT LIKE 'job-%'
     OR c.location_key IS NULL OR c.location_key IS DISTINCT FROM payload->>'location'
-    OR NOT EXISTS (SELECT 1 FROM public.mission_progress WHERE campaign_id = c.id
-      AND mission_id = c.current_mission_id AND current_beat_id = 'climax' AND status = 'active')
   THEN RAISE EXCEPTION 'The extraction briefing has changed.'; END IF;
+  PERFORM 1 FROM public.mission_progress WHERE campaign_id = c.id AND mission_id = c.current_mission_id
+    AND current_beat_id = 'climax' AND status = 'active' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'The extraction briefing has changed.'; END IF;
 
   SELECT * INTO started FROM public.campaign_events WHERE campaign_id = c.id AND type = 'mission_started'
     ORDER BY seq DESC LIMIT 1;
@@ -51,7 +52,7 @@ BEGIN
       OR jsonb_typeof(result->'success') IS DISTINCT FROM 'boolean' OR details->'success' IS DISTINCT FROM result->'success'
       OR c.day IS DISTINCT FROM (payload->>'expected_day')::integer OR c.minute IS DISTINCT FROM (payload->>'expected_minute')::integer
       OR next_day IS NULL OR next_minute IS NULL OR next_minute NOT BETWEEN 0 AND 1439
-      OR (next_day, next_minute) <= (c.day, c.minute) OR spend < 0
+      OR ((next_day::bigint - c.day) * 1440 + next_minute - c.minute) <> 5 OR spend < 0
     THEN RAISE EXCEPTION 'The casing roll or clock has changed.'; END IF;
     IF spend > 0 THEN
       SELECT luck INTO maximum FROM public.character_stats WHERE character_id = c.character_id;

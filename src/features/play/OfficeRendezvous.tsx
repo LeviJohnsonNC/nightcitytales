@@ -51,7 +51,7 @@ export function OfficeRendezvous({ bundle, brief }: { bundle: PlayBundle; brief:
               {option.meeting === "work" ? "Meet in the work area" : "Meet at the service entrance"}
             </Button>
             <p className="text-sm">
-              From reception to beside {contact} · {option.approach} squares
+              Reach {contact} from reception · {option.approach} squares
             </p>
             <p className="text-sm">Meeting square to Service exit · {option.toService} squares</p>
             <p className="text-sm">
