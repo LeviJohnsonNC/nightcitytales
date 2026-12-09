@@ -243,6 +243,7 @@ export async function narrate(
     options.optionsRequested || options.fixedResult ? null : await pendingAnswer(campaignId);
   const answered = pending?.answer ?? null;
 
+  const turnMinutes = options.fixedResult || options.optionsRequested ? 0 : TIME_COSTS.quick;
   const jobPosition = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
   const jobDistrict = jobPosition ? getDistrict(jobPosition.districtKey) : undefined;
   const savedScene = await loadCurrentScene(campaignId);
@@ -327,6 +328,7 @@ export async function narrate(
       ? {
           agreedFee: agreedMissionFee(bundle.mission, bundle.agreedPayout),
           clock: formatLifeClock(bundle.campaign),
+          turnMinutes,
         }
       : {}),
     beat: bundle.beat,
@@ -494,10 +496,7 @@ export async function narrate(
   // The city keeps its own time during a job, not only between them. Each turn
   // costs a few minutes, so rent, bills and the calendar stay real while the
   // player is working. TIME_COSTS are app pacing, not published rules.
-  let clock = advanceClock(
-    { day: bundle.campaign.day, minute: bundle.campaign.minute },
-    TIME_COSTS.quick,
-  );
+  let clock = advanceClock(bundle.campaign, turnMinutes);
 
   // What the city noticed. The model reported; engine/clocks.ts prices it.
   //

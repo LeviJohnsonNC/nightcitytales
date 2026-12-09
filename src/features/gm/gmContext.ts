@@ -102,6 +102,8 @@ export type GmContextInput = {
    */
   capabilities?: string[];
   clock?: string;
+  /** Minutes the engine budgets for the immediate narration turn. */
+  turnMinutes?: number;
   /**
    * This beat has already been narrated, so the scene was set on that turn and
    * every turn after it is mid-scene. Independent of the place block, which a
@@ -205,6 +207,12 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   parts.push("== SCENE ==");
   parts.push(line("Mission", `${mission.title} — Beat: ${beat.title} (${beat.type})`));
   if (context.clock) parts.push(line("Time", context.clock));
+  if (context.turnMinutes !== undefined) {
+    parts.push(
+      line("Engine turn budget", `${context.turnMinutes} minutes`),
+      "Describe only the immediate moment and resolved action. Leave elapsed time to the game clock. Avoid stating durations, skipping ahead, or inventing a deadline.",
+    );
+  }
   parts.push(line("GM brief", beat.gmBrief));
   if (mission.retrieval) {
     const guard = mission.force?.members[0];
@@ -216,7 +224,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
       ...(context.agreedFee === undefined
         ? []
         : [`The agreed fee is ${context.agreedFee}eb, paid in full on delivery.`]),
-      "Keep those facts through the briefing and legwork. Constrain any new detail to the scene's established people and location. The engine's pickup scene resolves the approach to the item.",
+      "Keep those facts through briefing and legwork. Describe the established people and location. Keep the established entrances and guard count through the result of any check. The engine's pickup scene resolves the approach to the item.",
     );
   }
   if (context.sceneSet) parts.push(ALREADY_HERE_LINE);
