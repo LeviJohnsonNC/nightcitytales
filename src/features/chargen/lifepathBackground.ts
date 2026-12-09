@@ -4,7 +4,7 @@
  * The player's structured Lifepath is the source of truth. This module turns it
  * into (a) a clean input payload, (b) the prompt, and (c) the model call.
  *
- * The model call runs server-side via `generateBackgroundFn`, so LOVABLE_API_KEY
+ * The model call runs server-side via `generateBackgroundFn`, so OPENAI_API_KEY
  * never reaches the browser. House voice comes from `@/lib/prose-style`.
  */
 import {
@@ -101,7 +101,7 @@ export function buildBackgroundUserPrompt(input: BackgroundInput): string {
 }
 
 /**
- * Real generation. Calls the Lovable AI gateway through a server function so
+ * Real generation. Calls OpenAI through a server function so
  * the API key never reaches the browser. Errors propagate to the UI on purpose:
  * we never fall back to canned prose.
  */

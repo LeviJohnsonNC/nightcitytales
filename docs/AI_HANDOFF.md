@@ -1,3 +1,9 @@
+# Direct OpenAI billing — 2026-12-09 14:57 UTC
+
+Branch `codex/direct-openai` from `main` at `ad6eb782` (#426). The five text handlers, portrait route and narrator evals now use OpenAI directly. Model selection and the text client live in `src/lib/openai.server.ts`. README and the env example document the server secret and overrides. The owner reports adding the hosted secret. The local checkout has no OpenAI project key.
+
+Local implementation is awaiting validation and branch review. Next: exercise the request contracts, run the suite and build, then verify a hosted turn and portrait against OpenAI usage after publication.
+
 # Retrieval scene choices — 2026-12-08
 
 Branch `codex/retrieval-explicit-progression` in `/tmp/nct-warehouse-setup`, based on merged [PR #425](https://github.com/LeviJohnsonNC/nightcitytales/pull/425) at `8c87a7f`. Hosted Office passed the starting location and narration wording. It still skipped At the site on arrival and moved from casing to pickup after the roll. The roll advanced 7:09 PM to 7:59 PM.
@@ -111,9 +117,5 @@ Fresh-chat prompt after merge: “Resume my save at Symphony Hall, try Suggest m
 OperaOpening, PlayScreen, job loading and scene advancement, the authored mission, and the handbill WebP cover Getting Tickets and arrival at the show or the professor’s office. The case file uses the saved fee and offers keep their earned entry route.
 Build, typecheck, changed-file lint and 4,802 tests passed. Chromium verified all three routes, a legacy save, both next scenes, fee and identity disclosure, Journal and Credibility dialogs, and focus on navigation and a resumed roll. Browser runs used a fixture backend and GM response at 390, 800, 1024 and 1440 px. Staging smoke test remains.
 Fresh-chat prompt after merge: “Resume my staging campaign at Getting Tickets, then review how the next noncombat Job scenes could reuse this layout.”
-
-# Lucy’s character sidebar — 2026-11-26 16:20 UTC
-
-[PR #401](https://github.com/LeviJohnsonNC/nightcitytales/pull/401), branch `codex/lucy-character-sidebar`, base `b836ca0b`, implementation `b83dbdc4` pushed. LifeScreen, CharacterCard, mobileShell and lucy-offer.css restore desktop status beside the offer, keep the sheet below 1280 px and collapse the idle feedback band.
 
 Earlier Lucy and landing checkpoints are recorded in [PR #400](https://github.com/LeviJohnsonNC/nightcitytales/pull/400), [PR #399](https://github.com/LeviJohnsonNC/nightcitytales/pull/399), [PR #398](https://github.com/LeviJohnsonNC/nightcitytales/pull/398), and [PR #397](https://github.com/LeviJohnsonNC/nightcitytales/pull/397).

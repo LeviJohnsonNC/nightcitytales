@@ -2,18 +2,13 @@
  * One eval turn: ask the model, normalize it the way play does, reduce it to
  * something the checks can read.
  *
- * The four fields of the gateway call — model, schema, system, prompt — are the
+ * The four fields of the model call — model, schema, system, prompt — are the
  * only thing here that restates what `gmTurn.server.ts` and `lifeTurn.server.ts`
  * do, because those are server functions behind auth middleware and cannot be
  * called from a script. Everything else is imported from them: the same system
  * prompts, the same wire schemas, the same normalizers. If the real call ever
  * grows a temperature or a maxTokens, it has to be added here too, and that is
  * the one drift this file can suffer.
- *
- * The gateway module is reached by `await import(...)` rather than a static
- * import, matching how the server functions reach it. It is server internals by
- * the rule in boundaries.test.ts, and while nothing in `evals/` ships to a
- * browser, using the established pattern means the question never comes up.
  */
 import {
   normalizeGmResponse,
@@ -23,9 +18,10 @@ import {
 } from "@/features/gm/gmResponse";
 import { normalizeLifeResponse, LifeWireResponseSchema } from "@/features/life/lifeResponse";
 import type { CheckableTurn } from "@/features/narration/narratorChecks";
+import { createOpenAIProvider, OPENAI_BASE_URL, textModelFor } from "@/lib/openai.server";
 import type { Scenario } from "./scenarios";
 
-const DEFAULT_MODEL = "google/gemini-3.7-flash";
+export const modelFor = textModelFor;
 
 /** What one call came back with, plus who answered. */
 export type TurnResult = {
@@ -54,29 +50,7 @@ const MAX_OUTPUT_TOKENS = process.env["EVAL_MAX_TOKENS"]
   ? Number(process.env["EVAL_MAX_TOKENS"])
   : undefined;
 
-export function modelFor(narrator: "gm" | "life"): string {
-  const override = narrator === "life" ? process.env["LIFE_MODEL"] : undefined;
-  return override ?? process.env["GM_MODEL"] ?? DEFAULT_MODEL;
-}
-
-/**
- * Who answers the eval's calls.
- *
- * Play goes through the Lovable gateway, and LOVABLE_API_KEY cannot leave
- * Lovable Cloud: it is provisioned for the project's own runtime and there is
- * no way to export it. So outside Lovable the eval talks to the same model
- * through a key you own, over the OpenAI-compatible API every one of these
- * speaks. The model slug is the one play uses ("google/gemini-3.7-flash"),
- * which OpenRouter takes as written and Google's own endpoint takes without
- * the "google/" in front.
- *
- * First key found wins, in this order, so a machine with several set is
- * predictable:
- *   OPENROUTER_API_KEY   — openrouter.ai; same slugs as the gateway
- *   GEMINI_API_KEY       — Google AI Studio; has a free tier
- *   EVAL_API_KEY + EVAL_BASE_URL — any other OpenAI-compatible endpoint
- *   LOVABLE_API_KEY      — inside Lovable's own sandbox, the real gateway
- */
+/** Direct OpenAI mirrors play. The other providers support comparative eval runs. */
 export type EvalProvider = {
   name: string;
   baseURL: string;
@@ -86,13 +60,22 @@ export type EvalProvider = {
 };
 
 export function evalProvider(env: Record<string, string | undefined> = process.env): EvalProvider {
+  const openai = env["OPENAI_API_KEY"];
+  if (openai) {
+    return {
+      name: "openai",
+      baseURL: OPENAI_BASE_URL,
+      apiKey: openai,
+      modelId: (m) => m.replace(/^openai\//, ""),
+    };
+  }
   const openrouter = env["OPENROUTER_API_KEY"];
   if (openrouter) {
     return {
       name: "openrouter",
       baseURL: "https://openrouter.ai/api/v1",
       apiKey: openrouter,
-      modelId: (m) => m,
+      modelId: (m) => (m.startsWith("gpt-") ? `openai/${m}` : m),
     };
   }
   const gemini = env["GEMINI_API_KEY"];
@@ -107,18 +90,8 @@ export function evalProvider(env: Record<string, string | undefined> = process.e
   const own = env["EVAL_API_KEY"];
   const ownUrl = env["EVAL_BASE_URL"];
   if (own && ownUrl) return { name: "custom", baseURL: ownUrl, apiKey: own, modelId: (m) => m };
-  const lovable = env["LOVABLE_API_KEY"];
-  if (lovable) {
-    return {
-      name: "lovable",
-      baseURL: "https://ai.gateway.lovable.dev/v1",
-      apiKey: lovable,
-      modelId: (m) => m,
-    };
-  }
   throw new Error(
-    "No eval key. Set OPENROUTER_API_KEY or GEMINI_API_KEY (see evals/README.md), " +
-      "or run inside Lovable where LOVABLE_API_KEY already exists.",
+    "No eval key. Set OPENAI_API_KEY to evaluate the model used in play. See evals/README.md.",
   );
 }
 
@@ -228,22 +201,14 @@ export async function runTurn(scenario: Scenario, model: string): Promise<TurnRe
   };
 }
 
-/**
- * The model factory for a provider. Lovable goes through the app's own gateway
- * module so the eval sends exactly the headers play sends; everything else is
- * a plain OpenAI-compatible client.
- */
 export async function providerFor(provider: EvalProvider) {
-  if (provider.name === "lovable") {
-    const { createLovableAiGatewayProvider } = await import("@/lib/ai-gateway.server");
-    return createLovableAiGatewayProvider(provider.apiKey);
-  }
+  if (provider.name === "openai") return createOpenAIProvider(provider.apiKey);
   const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
   return createOpenAICompatible({
     name: provider.name,
     baseURL: provider.baseURL,
     apiKey: provider.apiKey,
-    // Not supportsStructuredOutputs: play's provider (ai-gateway.server.ts)
+    // Not supportsStructuredOutputs: play's OpenAI provider
     // leaves it off, and with it on the model wrote every proposed action as a
     // JSON string, so the eval measured a failure play never has.
   });

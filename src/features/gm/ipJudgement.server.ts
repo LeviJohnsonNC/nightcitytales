@@ -20,18 +20,23 @@ export const ipJudgementFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => IpJudgementInput.parse(input))
   .handler(async ({ data, context }): Promise<IpJudgement> => {
-    const key = process.env["LOVABLE_API_KEY"];
+    const key = process.env["OPENAI_API_KEY"];
     if (!key) throw new Error("AI is not configured for this app.");
     await meterTurn("ip", context.userId);
-    const model = process.env["GM_MODEL"] ?? "google/gemini-3.7-flash";
     const { generateObject } = await import("ai");
-    const { createLovableAiGatewayProvider } = await import("@/lib/ai-gateway.server");
-    const gateway = createLovableAiGatewayProvider(key);
-    const { object } = await generateObject({
-      model: gateway(model),
-      schema: IpJudgementWireSchema,
-      system: IP_JUDGEMENT_SYSTEM_PROMPT,
-      prompt: data.userPrompt,
-    });
-    return normalizeIpJudgement(object);
+    const { createOpenAIProvider, textGenerationError, textModelFor } =
+      await import("@/lib/openai.server");
+    const model = textModelFor("gm");
+    const openai = createOpenAIProvider(key);
+    try {
+      const { object } = await generateObject({
+        model: openai(model),
+        schema: IpJudgementWireSchema,
+        system: IP_JUDGEMENT_SYSTEM_PROMPT,
+        prompt: data.userPrompt,
+      });
+      return normalizeIpJudgement(object);
+    } catch (error) {
+      throw textGenerationError(error, model);
+    }
   });

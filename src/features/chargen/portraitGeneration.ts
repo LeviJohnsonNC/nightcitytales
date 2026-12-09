@@ -72,12 +72,12 @@ export async function generatePortrait(
         streamError = payload?.error?.message ?? "Portrait generation failed.";
         return;
       }
+      const type = payload?.type ?? event.event;
       const known =
-        event.event === "image_generation.partial_image" ||
-        event.event === "image_generation.completed";
+        type === "image_generation.partial_image" || type === "image_generation.completed";
       if (!known || !payload?.b64_json) return;
       sawAnyEvent = true;
-      const isFinal = event.event === "image_generation.completed";
+      const isFinal = type === "image_generation.completed";
       if (isFinal) finalB64 = payload.b64_json;
       const b64 = payload.b64_json;
       flushSync(() => onFrame(dataUrl(b64), isFinal));

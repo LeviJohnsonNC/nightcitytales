@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * All three currently pass, and that is the point: they are cheap to keep and
  * expensive to rediscover. The engine's purity is the claim the README leads
  * with, the backend adapter is the reason RLS is the only authorization story
- * that has to be right, and the server-only rule is what keeps LOVABLE_API_KEY
+ * that has to be right, and the server-only rule is what keeps OPENAI_API_KEY
  * out of a bundle the browser downloads.
  */
 
@@ -164,7 +164,7 @@ describe("server-only modules stay on the server", () => {
    *  - a SERVER FUNCTION module (`createServerFn`) is meant to be imported by
    *    the browser. The framework replaces the handler with an RPC stub, so
    *    `usePlay.ts` importing `gmTurn.server` is the intended pattern.
-   *  - everything else is server INTERNALS — the AI gateway, the service-role
+   *  - everything else is server INTERNALS — the OpenAI client, the service-role
    *    client, the bearer-token check, the rate limiter. Those read secrets and
    *    must only ever be reached by `await import(...)` from inside a handler,
    *    which is what keeps them out of the bundle the browser downloads.

@@ -107,7 +107,7 @@ Supabase, or backend adapters. It takes plain objects and returns plain objects.
 - `src/__tests__/boundaries.test.ts` enforces the import boundaries — engine
   purity (including `import()` and `require`, not just `from`), the
   backend-adapter rule below, and the server-only rule that keeps
-  `LOVABLE_API_KEY` and the service-role client out of the browser bundle.
+  `OPENAI_API_KEY` and the service-role client out of the browser bundle.
 
 Using something is two decisions, and they live apart. `legality.ts` says
 whether a character MAY use an item — do they have one, do they have enough —
@@ -725,7 +725,7 @@ endpoint:
   to send the bearer token by hand (`getAccessToken()` from `src/lib/backend`).
 
 `src/lib/__tests__/paidAiAuth.test.ts` enforces this: it finds every module that
-reads `LOVABLE_API_KEY` and fails if one of them has no auth, so a fifth AI path
+reads `OPENAI_API_KEY` and fails if one of them has no auth, so a fifth AI path
 is covered the moment it reads the key. An endpoint that spends money should
 also meter the caller — see `src/lib/rate-limit.server.ts`, and read its header
 for what an in-memory limit does and does not promise.
@@ -737,21 +737,22 @@ An endpoint that accepts a caller-supplied system prompt is a general-purpose
 model wearing the feature's name, and it also routes around
 `src/lib/prose-style.ts`.
 
-Never expose `LOVABLE_API_KEY` or a Supabase service-role key to browser code.
+Never expose `OPENAI_API_KEY` or a Supabase service-role key to browser code.
 The service-role client bypasses RLS and is for trusted server-only operations.
 
 ## AI contract
 
-AI functionality currently lives in three paths:
+Paid AI calls run in six authenticated handlers:
 
 - Lifepath background, self-description and handle-suggestion generation
   through `src/lib/background.functions.ts`, each a named job on the closed
   list in `background.jobs.ts`.
-- GM turns through `src/features/gm/gmTurn.server.ts`.
+- Job and Life turns, the cold open, and the end-of-session I.P. judgement through
+  their respective server functions.
 - Streaming portraits through `src/routes/api/generate-portrait.ts`.
 
-The shared Lovable AI gateway provider is `src/lib/ai-gateway.server.ts`. The
-server requires `LOVABLE_API_KEY`. The Job model is overridden with `GM_MODEL`
+The direct OpenAI provider is `src/lib/openai.server.ts`. The
+server requires `OPENAI_API_KEY`. The Job model is overridden with `GM_MODEL`
 and the Life model with `LIFE_MODEL`, which falls back to `GM_MODEL` — Life read
 `GM_MODEL` before it had an override of its own, so an existing setting keeps
 steering both loops until somebody deliberately splits them.
@@ -1111,8 +1112,7 @@ real change to what gets sent on every turn.
 
 **A prompt change is verified by `bun run eval`, not by `bun run test`.** The
 eval calls a real model, so it needs a key and it costs money.
-`LOVABLE_API_KEY` cannot be exported from Lovable Cloud, so outside Lovable it
-runs on `OPENROUTER_API_KEY` or `GEMINI_API_KEY` against the same model;
+Play and evals both use `OPENAI_API_KEY` with the direct OpenAI API.
 `evals/README.md` explains what it checks and how to read a report.
 It is deliberately not a CI gate — same reasoning as `supabase/replay/`, plus
 it would spend money on every push — and it is kept out structurally rather
