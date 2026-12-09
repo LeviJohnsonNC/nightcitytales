@@ -228,6 +228,15 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
       "Stay in the current scene and let the player choose when to move on. Omit advance_beat for this job.",
     );
   }
+  if (mission.extraction) {
+    const guard = mission.force?.members[0];
+    parts.push(
+      "",
+      "== EXTRACTION FACTS ==",
+      `${mission.extraction.contact} wants to leave ${mission.offer?.placeName} alive. ${guard?.name ?? "One guard"} is the only opposition at entry.`,
+      "Use the live battlefield for current people, positions and wounds. The contact follows or waits by the player's command. The engine decides who reaches the exit and when the job ends.",
+    );
+  }
   if (context.sceneSet) parts.push(ALREADY_HERE_LINE);
   if (context.savedScene)
     parts.push(
@@ -276,7 +285,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   // fact, the way the chronicle is: the model casts the fight it is told about
   // rather than inventing a roster to suit the scene.
   const force = context.mission.force;
-  if (force && beat.encounter && !mission.retrieval) {
+  if (force && beat.encounter && !mission.retrieval && !mission.extraction) {
     parts.push(
       line(
         "OPPOSITION FORCE (this IS the fight — use these profiles, this many)",
@@ -501,7 +510,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
     for (const line of context.chronicle) parts.push(line);
   }
 
-  if (context.complication && !mission.retrieval) {
+  if (context.complication && !mission.retrieval && !mission.extraction) {
     parts.push(
       "",
       "== WHAT THE BRIEF LEFT OUT (the player does not know this) ==",

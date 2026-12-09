@@ -92,10 +92,10 @@ export function extractionFollowPath(input: {
 }
 
 type ExtractionActorData = { key: string; position: Point; escortFollowing?: true };
-export function extractionStatus(
+export function extractionStatus<T extends ExtractionActorData>(
   layout: ExtractionLayout,
   state: EncounterState,
-  data: Record<string, ExtractionActorData>,
+  data: Record<string, T>,
 ) {
   const player = playerCombatant(state);
   const contact = Object.values(state.combatants).find(

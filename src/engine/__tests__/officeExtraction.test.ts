@@ -108,7 +108,7 @@ describe("generated Office extraction", () => {
       data,
       state: {
         ...state,
-        combatants: { ...state.combatants, c: { ...state.combatants.c!, hp: 0 } },
+        combatants: { ...state.combatants, c: { ...state.combatants["c"]!, hp: 0 } },
       },
     });
     expect(down.extraction?.outcome).toBe("withdrew");

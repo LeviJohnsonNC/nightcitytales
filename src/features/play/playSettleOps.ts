@@ -128,6 +128,7 @@ export async function settleMission(
     playerName: bundle.character.character.name,
     agreed: total,
     ...(item ? { retrievalItem: item } : {}),
+    ...(contact ? { extractionContact: contact } : {}),
     ...(evidence ? { evidence } : {}),
     ...(combatOutcome
       ? { authoredObjectiveMet: combatOutcome === "escaped" || combatOutcome === "delivered" }
