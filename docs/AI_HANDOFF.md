@@ -1,14 +1,10 @@
-# Direct OpenAI billing — 2026-12-09 15:02 UTC
+# Retrieval narration time of day — 2026-12-09
 
-[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427), branch `codex/direct-openai` from `main` at `ad6eb782` (#426), contains implementation `0c8736b5`. The five text handlers, portrait route and narrator eval use the direct OpenAI API. The defaults in `src/lib/openai.server.ts` and the portrait route are GPT-5.6 Sol at low reasoning effort for text and GPT Image 1 Mini at low quality for images. README and the env example cover server secrets and model overrides.
+[PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428), branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, now includes `main` at `8fe3e84`. The hosted Office run passed arrival, the five-minute casing roll, refresh, and the explicit pickup choice. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM. Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock.
 
-Production build, typecheck, code lint and all 4,861 tests passed locally. Mock responses verified direct request URLs, bearer auth, JSON mode, served-model attribution and a streamed portrait through upload. Built browser JavaScript contains no OpenAI key reference. The owner reports adding the secret in Lovable. Live calls, billing and direct latency await publication by the owner. Fresh-chat prompt after merge and publish: “Verify a hosted GM turn and portrait against my OpenAI project usage and measure the turn latency.”
+The merge conflict was confined to this handoff. The combined checkout passed 64 focused tests covering the Legwork prompt and saved clock, direct OpenAI requests, portrait generation, and server boundaries. GitHub runs the full suite on the merge commit. Fresh-chat prompt after merge and publication: “Open Legwork in a fresh Office retrieval, compare the narration with the clock, and confirm the direct OpenAI turn in project usage.”
 
-# Retrieval scene choices — 2026-12-08
-
-Branch `codex/retrieval-explicit-progression` in `/tmp/nct-warehouse-setup`, based on merged [PR #425](https://github.com/LeviJohnsonNC/nightcitytales/pull/425) at `8c87a7f`. Hosted Office passed the starting location and narration wording. It still skipped At the site on arrival and moved from casing to pickup after the roll. The roll advanced 7:09 PM to 7:59 PM.
-
-Implementation `8f9bd52` leaves retrieval scene exits to the player. The GM prompt exposes labels without transition IDs. On the published base both regression cases failed with the reported behavior. With the fix all 43 focused tests pass, including the scripted critical failure from 7:09 to 7:14 and the later click to open pickup. Browser and full checks are running. Fresh-chat prompt after publication: “Travel to Cortex Complex, confirm arrival waits for Start the legwork, then roll Perception and confirm +5 minutes and Move on what you found after refresh.”
+[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) merged direct OpenAI billing in `8fe3e84` (implementation `0c8736b5`). Its text handlers, portrait route, and narrator eval use the direct API. Defaults are GPT-5.6 Sol at low effort and GPT Image 1 Mini at low quality. Mock requests verified auth, JSON mode, model attribution and portrait upload. Build, typecheck, lint and 4,861 tests passed before integration. The owner reported adding the Lovable secret. Hosted turn and portrait billing and latency still need a live check.
 
 # Repeatable retrieval offer playtest — 2026-12-08
 
