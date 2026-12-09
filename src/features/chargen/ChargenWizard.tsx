@@ -73,7 +73,7 @@ const STEP_HELP: Record<string, { title: string; body: string }> = {
 
 export function ChargenWizard({ userId }: { userId: string }) {
   const state = useChargenStore();
-  const { status: saveStatus, error: saveError } = useDraftSync(userId);
+  const { status: saveStatus, error: saveError, draftReady } = useDraftSync(userId);
   const [pending, setPending] = useState<PendingChange>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   // The fixer's reaction to the Role, carried onto the next step's question
@@ -94,7 +94,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
   const shop = STEP_BANNER[def.id];
   const banner = shop && uploadedAsset(shop) ? shop : venue;
   const venueShown = Boolean(banner && uploadedAsset(banner));
-  const developing = useDevelopingPortrait(state, userId, saveStatus !== "loading");
+  const developing = useDevelopingPortrait(state, userId, draftReady);
   // The meet opens on its own scene, which is the page's heading: no second
   // title over it, and no red "missing" line before the player has done anything.
   const atMeet = def.id === "fixer";

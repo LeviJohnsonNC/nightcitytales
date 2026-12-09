@@ -1199,10 +1199,12 @@ The work, with what the location layer already covered marked:
   failed until all three output specs said "JSON": OpenAI refuses JSON mode
   otherwise, so no OpenAI model could have run either loop through the
   gateway. The direct OpenAI integration uses `gpt-5.6-sol` at low reasoning
-  effort for both loops and `gpt-image-1-mini` for portraits. The hosted test on December 9 recorded seven
+  effort for both loops. Portraits use `gpt-image-2.6-flare` at low quality. The hosted test on December 9 recorded seven
   requests, 76,256 tokens and $0.34 in the Default project across Life, Job, opening and I.P.
   Initial Life and Job replies took 11.0s and 8.1s respectively. Both rolls
-  respected failure and survived refresh. Image billing awaits a successful portrait.
+  respected failure and survived refresh. The Default project lists Flare as allowed. The
+  previous portrait model, `gpt-image-1-mini`, was absent from its catalog. Image
+  quality, latency and billing await a successful hosted portrait.
 
 Success: the player opens the game, understands their immediate problem in
 seconds, decides, sees the cost, and moves on.

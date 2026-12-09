@@ -1,14 +1,18 @@
 # Generated Office extraction — 2026-12-09
 
-Branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, based on main at `1bd8492`. The generated offer, explicit travel, immutable Office scene, contact movement and extraction receipt are implemented locally. The engine uses saved positions for Follow, Wait and exit readiness. The regular settlement transaction handles the fee, and the signed-in test launcher is `/combat?playtest=extraction`.
+[PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` and follow-up `84d9fcf` cover the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
 
-Next run signed-in fixture tests through both settlement paths, then open a review PR. No migration introduced.
+Signed-in desktop Chromium against disposable PostgreSQL verified acceptance, Follow and Wait after reload, movement on the contact’s turn, extraction through Service for 2,500 eb and withdrawal through Reception for zero. Aftermath and Life reloads retained balances of 3,000 and 500 eb. The fixture used controlled dice and a seeded IP award. A sweep composed 173 eligible jobs with reachable contacts and exits.
 
-# Hosted portrait failure — 2026-12-09 16:16 UTC
+Fresh-chat prompt after publication: “Run joint extraction and withdrawal with normal dice from /combat?playtest=extraction. Report when the contact’s position changes the route.” The next implementation milestone is to let legwork change where you meet the contact.
 
-[Review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-generation-fix) from merged #428 (`cff44033`), implementation `79d3575c`. The owner verified seven text calls, 76,256 tokens and $0.34 in the OpenAI Default project. Initial Life and Job replies took 11.0s and 8.1s. The Solo portrait produced two HTTP 400s and zero images. Its reported inputs pass local validation. The original provider error code is unavailable.
+# Hosted portrait model and refresh — 2026-12-09 16:48 UTC
 
-The portrait client now requests a single completed PNG. The wizard exposes failures beside Retake and the server returns a support reference when available. Production build, typecheck, lint on edited code and 4,862 unit tests passed; the final reference assertion passed on a targeted rerun. Desktop and phone Chromium fixtures exercised an HTTP 400, the pause until Retake, one upload and refresh persistence. Hosted generation and image billing await publication. Fresh-chat prompt: “Retest one Solo portrait in the published app, refresh after it saves, and check image usage in the Default project.”
+Repository `LeviJohnsonNC/nightcitytales`, branch `codex/portrait-model-and-refresh` from merged [#429](https://github.com/LeviJohnsonNC/nightcitytales/pull/429) at `1bd84927`. The published wizard reported a configured-model access error on opening a Solo draft and repeated the POST on refresh. The Default project recorded zero images and lists `gpt-image-2.6-flare` as allowed. Its catalog search returned no match for the previous `gpt-image-1-mini`. The exact provider code remains unavailable.
+
+Implementation `a8d47776` sets Flare as the default, supports server-only `OPENAI_IMAGE_MODEL`, and saves an attempt with the draft before sending a paid request. Opening or refreshing the same stage and appearance after failure waits for Retake. The deployed behavior failed the new refresh browser regression before the fix. Typecheck, changed-code lint, production build and all 18 focused tests passed. Desktop and phone Chromium each passed all three fixture scenarios, including an interrupted request, a failed draft save and a manual Retake followed by a persisted image. The [review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) carries the code and regression tests. Hosted access, timing, portrait quality and billing await merge and publication.
+
+The owner's text smoke test of [#427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) passed seven calls, 76,256 tokens and $0.34 in the Default project. Initial Life and Job replies took 11.0s and 8.1s. Fresh-chat prompt after publication: “Open the Solo draft for one portrait, refresh it without editing, and verify the POST count, portrait persistence and image usage in the Default project.”
 
 # Retrieval narration time of day — 2026-12-09
 

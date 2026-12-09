@@ -151,7 +151,9 @@ for the hosted app, or the git-ignored `.env` locally). Use a key from the funde
 OpenAI API project that should pay for play. Before publishing, clear any old
 gateway model IDs in `GM_MODEL`, `LIFE_MODEL` and `OPENING_MODEL`, or replace
 them with direct OpenAI IDs. The defaults are `gpt-5.6-sol` at low reasoning
-effort for text and `gpt-image-1-mini` at low quality for portraits.
+effort for text and `gpt-image-2.6-flare` at low quality for portraits.
+To select another image model allowed by that project, set the server-only
+`OPENAI_IMAGE_MODEL` to its OpenAI model ID.
 After publishing, play a turn and generate a portrait, then check that project's
 [OpenAI usage](https://platform.openai.com/usage).
 

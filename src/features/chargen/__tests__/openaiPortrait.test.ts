@@ -43,6 +43,7 @@ function soloFacts() {
 }
 
 afterEach(() => {
+  vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -54,7 +55,11 @@ const post = (
   }
 ).server.handlers.POST;
 
-it("generates and uploads the playtest Solo with one non-streaming OpenAI request", async () => {
+it.each([
+  ["", "gpt-image-2.6-flare"],
+  [" gpt-image-2 ", "gpt-image-2"],
+])("generates and uploads the Solo using the configured model %j", async (setting, model) => {
+  vi.stubEnv("OPENAI_IMAGE_MODEL", setting);
   vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
   const transport = vi.fn(async (url: string, init: RequestInit) => {
     if (url === "/api/generate-portrait") {
@@ -64,7 +69,7 @@ it("generates and uploads the playtest Solo with one non-streaming OpenAI reques
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer portrait-test-key");
     const request = JSON.parse(String(init.body));
     expect(request).toEqual({
-      model: "gpt-image-1-mini",
+      model,
       n: 1,
       quality: "low",
       size: "1024x1536",
@@ -86,6 +91,7 @@ it("generates and uploads the playtest Solo with one non-streaming OpenAI reques
 
 it("distinguishes upstream refusal from validation and retains a safe support reference", async () => {
   vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
+  vi.stubEnv("OPENAI_IMAGE_MODEL", "");
   const log = vi.spyOn(console, "warn").mockImplementation(() => {});
   const upstream = vi
     .fn()
@@ -116,7 +122,7 @@ it("distinguishes upstream refusal from validation and retains a safe support re
   );
   expect(upstream).toHaveBeenCalledOnce();
   expect(log).toHaveBeenCalledExactlyOnceWith("OpenAI portrait request failed", {
-    model: "gpt-image-1-mini",
+    model: "gpt-image-2.6-flare",
     status: 400,
     code: "invalid_value",
     param: "model",

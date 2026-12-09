@@ -54,6 +54,7 @@ function draft(over: Partial<ChargenState> = {}): ChargenState {
     castPlan: null,
     portraitStage: 0,
     portraitBasis: null,
+    portraitAttempt: null,
     statRerollsUsed: 0,
     ...over,
   };

@@ -37,7 +37,7 @@ const Facts = z.object({
   stream: z.boolean().optional(),
 });
 
-const MODEL = "gpt-image-1-mini";
+const DEFAULT_PORTRAIT_MODEL = "gpt-image-2.6-flare";
 
 /** Keep raw provider error messages, prompts and account details on the server. */
 function portraitFailure(status: number, code: string | null, param: string | null): string {
@@ -104,13 +104,14 @@ export const Route = createFileRoute("/api/generate-portrait")({
         const { stream = true, ...facts } = parsed.data;
 
         const { OPENAI_BASE_URL, outOfOpenAICredit } = await import("@/lib/openai.server");
+        const model = process.env["OPENAI_IMAGE_MODEL"]?.trim() || DEFAULT_PORTRAIT_MODEL;
         let upstream: Response;
         try {
           upstream = await fetch(`${OPENAI_BASE_URL}/images/generations`, {
             method: "POST",
             headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
             body: JSON.stringify({
-              model: MODEL,
+              model,
               prompt: buildPortraitPrompt(facts),
               size: `${PORTRAIT_SIZE.width}x${PORTRAIT_SIZE.height}`,
               quality: "low",
@@ -129,7 +130,7 @@ export const Route = createFileRoute("/api/generate-portrait")({
           const param = diagnosticToken(detail?.error?.param);
           const requestId = diagnosticToken(upstream.headers.get("x-request-id"));
           console.warn("OpenAI portrait request failed", {
-            model: MODEL,
+            model,
             status: upstream.status,
             code,
             param,
