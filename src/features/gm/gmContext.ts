@@ -225,6 +225,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
         ? []
         : [`The agreed fee is ${context.agreedFee}eb, paid in full on delivery.`]),
       "Keep those facts through briefing and legwork. Describe the established people and location. Keep the established entrances and guard count through the result of any check. The engine's pickup scene resolves the approach to the item.",
+      "Stay in the current scene and let the player choose when to move on. Omit advance_beat for this job.",
     );
   }
   if (context.sceneSet) parts.push(ALREADY_HERE_LINE);
@@ -286,8 +287,10 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
   if (context.availableExits.length) {
     parts.push(
       line(
-        "Available choices",
-        context.availableExits.map((e) => `[${e.to}] ${e.label}`).join(" | "),
+        mission.retrieval ? "Player choices" : "Available choices",
+        context.availableExits
+          .map((e) => (mission.retrieval ? e.label : `[${e.to}] ${e.label}`))
+          .join(" | "),
       ),
     );
   }

@@ -348,6 +348,9 @@ it("grounds office casing in the clock, pickup and agreed fee", () => {
   expect(prompt).toContain(`Engine turn budget: ${TIME_COSTS.quick} minutes`);
   expect(prompt).toContain("Leave elapsed time to the game clock.");
   expect(prompt).toContain("Keep the established entrances and guard count");
+  expect(prompt).toContain("Player choices: Move on what you found");
+  expect(prompt).toContain("Omit advance_beat for this job.");
+  expect(prompt).not.toContain("[complication] Move on what you found");
   expect(prompt).not.toContain("Two hours on a facing rooftop");
   expect(prompt).toContain("the sealed data shard at a fixed point inside Cortex Complex");
   expect(prompt).toContain("There is one guard at the pickup point, Ganger 1.");
