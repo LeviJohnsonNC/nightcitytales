@@ -12,13 +12,9 @@ import { chargenResets, useChargenStore, type ChargenState } from "./store";
 
 const ROLE_NAMES = rolesData.roles as unknown as Record<string, { name: string }>;
 
-/** A stage that fails is tried once more after this, then left to the player's Retake. */
-const AUTO_ATTEMPTS = 2;
-const RETRY_AFTER_MS = 4000;
-
 /**
  * One picture on its way to the file. `key` says which picture it is, not which
- * address it is at: the same image arriving from the stream and then from
+ * address it is at: the same image arriving from generation and then from
  * storage has two sources and one key, so showing it twice is not a change.
  */
 export type PortraitFrame = { key: string; src: string };
@@ -30,8 +26,8 @@ export type DevelopingPortrait = {
   latest: (PortraitFrame & { path: string }) | null;
   /** The stage being developed, while it is. */
   developing: PortraitStage | null;
-  /** The stage that failed twice, so the file can offer to try again. */
-  failed: PortraitStage | null;
+  /** Visible reason the current attempt stopped. Retake starts a fresh request. */
+  failed: string | null;
   /** No better picture is coming (it failed, or the budget is spent). */
   stalled: boolean;
   retry: () => void;
@@ -41,10 +37,9 @@ export type DevelopingPortrait = {
  * Develops the file's picture when the answers support a better one, or a
  * different person.
  *
- * Runs once per stage and once per basis (`portraitBasis`): a stage that fails
- * is tried once more and then waits for the player (a broken gateway must not
- * become a loop that spends the budget), and nothing runs while the draft is
- * still loading, before there is a user, or once the cap is reached. The spend,
+ * Starts once per stage and basis. A failed attempt waits for Retake because
+ * generation may have succeeded upstream even if the response or upload failed.
+ * The spend,
  * the stage and the basis are written together when the image lands, read from
  * the store at that moment rather than from the render that started it, so a
  * player who kept answering while it drew loses nothing.
@@ -58,10 +53,12 @@ export function useDevelopingPortrait(
   const [preview, setPreview] = useState<PortraitFrame | null>(null);
   const [latest, setLatest] = useState<DevelopingPortrait["latest"]>(null);
   const [developing, setDeveloping] = useState<PortraitStage | null>(null);
-  const [failure, setFailure] = useState<{ stage: PortraitStage; basis: string } | null>(null);
-  const [cooling, setCooling] = useState(false);
+  const [failure, setFailure] = useState<{
+    stage: PortraitStage;
+    basis: string;
+    message: string;
+  } | null>(null);
   const busy = useRef(false);
-  const attempts = useRef(new Map<string, number>());
   const frames = useRef(0);
   // Bumped when a development finishes, so a stage that became ready WHILE the
   // last one was drawing is noticed even though nothing else changed.
@@ -73,17 +70,16 @@ export function useDevelopingPortrait(
   const blocked = failure !== null && failure.stage === next && failure.basis === basis;
 
   useEffect(() => {
-    if (!ready || busy.current || next === null || capped || blocked || cooling) return;
+    if (!ready || busy.current || next === null || capped || blocked) return;
     busy.current = true;
     setDeveloping(next);
     const redraw = portraitIsStale(state);
-    const attemptKey = `${next}:${basis}`;
     const roleName = state.roleId ? ROLE_NAMES[state.roleId]?.name : undefined;
     let finalFrame: string | null = null;
     const startedFor = chargenResets();
-    generatePortrait(buildPortraitFacts(state, roleName), userId, state.draftId, (url, isFinal) => {
+    generatePortrait(buildPortraitFacts(state, roleName), userId, state.draftId, (url) => {
       frames.current += 1;
-      if (isFinal) finalFrame = url;
+      finalFrame = url;
       setPreview({ key: `frame:${frames.current}`, src: url });
     })
       .then((path) => {
@@ -101,13 +97,15 @@ export function useDevelopingPortrait(
           portraitBasis: basis,
         });
         if (finalFrame) setLatest({ key: `path:${path}`, src: finalFrame, path });
-        attempts.current.delete(attemptKey);
+        setFailure(null);
       })
-      .catch(() => {
-        const made = (attempts.current.get(attemptKey) ?? 0) + 1;
-        attempts.current.set(attemptKey, made);
-        if (made < AUTO_ATTEMPTS) setCooling(true);
-        else setFailure({ stage: next, basis });
+      .catch((error: unknown) => {
+        if (chargenResets() !== startedFor) return;
+        setFailure({
+          stage: next,
+          basis,
+          message: error instanceof Error ? error.message : "The portrait could not be developed.",
+        });
       })
       .finally(() => {
         busy.current = false;
@@ -117,24 +115,14 @@ export function useDevelopingPortrait(
       });
     // The stage is the trigger; the rest is read when it fires.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, next, basis, capped, blocked, cooling, finished]);
-
-  // The pause before the one automatic retry.
-  useEffect(() => {
-    if (!cooling) return;
-    const timer = window.setTimeout(() => setCooling(false), RETRY_AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [cooling]);
+  }, [ready, next, basis, capped, blocked, finished]);
 
   return {
     preview,
     latest,
     developing,
-    failed: blocked ? next : null,
+    failed: blocked ? failure.message : null,
     stalled: blocked || (next !== null && capped),
-    retry: () => {
-      attempts.current.clear();
-      setFailure(null);
-    },
+    retry: () => setFailure(null),
   };
 }

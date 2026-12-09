@@ -1199,8 +1199,10 @@ The work, with what the location layer already covered marked:
   failed until all three output specs said "JSON": OpenAI refuses JSON mode
   otherwise, so no OpenAI model could have run either loop through the
   gateway. The direct OpenAI integration uses `gpt-5.6-sol` at low reasoning
-  effort for both loops and `gpt-image-1-mini` for portraits. Direct API
-  latency, cost and prose still need a live run on the deployed prompts.
+  effort for both loops and `gpt-image-1-mini` for portraits. The hosted test on December 9 recorded seven
+  requests, 76,256 tokens and $0.34 in the Default project across Life, Job, opening and I.P.
+  Initial Life and Job replies took 11.0s and 8.1s respectively. Both rolls
+  respected failure and survived refresh. Image billing awaits a successful portrait.
 
 Success: the player opens the game, understands their immediate problem in
 seconds, decides, sees the cost, and moves on.

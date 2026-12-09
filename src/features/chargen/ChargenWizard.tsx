@@ -193,6 +193,16 @@ export function ChargenWizard({ userId }: { userId: string }) {
         <div className="hidden lg:block">
           <CharacterFile state={state} developing={developing} />
         </div>
+        {developing.failed && (
+          <div className="space-y-2">
+            <p role="alert" className="break-words text-sm text-danger">
+              {developing.failed}
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={developing.retry}>
+              Retake
+            </Button>
+          </div>
+        )}
         <StepRail steps={steps} current={state.step} statuses={statuses} onSelect={state.setStep} />
       </aside>
 

@@ -111,16 +111,6 @@ export function CharacterFile({
         alt={handle || name || "Your portrait"}
         subtitle={handle ? `"${handle}"` : undefined}
       />
-      {developing?.failed && !inFlight && (
-        <button
-          type="button"
-          onClick={developing.retry}
-          className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
-        >
-          Retake
-        </button>
-      )}
-
       <div className="mt-5 w-full space-y-2 font-mono">
         {fixer && (
           <p className="text-[10px] uppercase tracking-[0.22em] text-text-dim">

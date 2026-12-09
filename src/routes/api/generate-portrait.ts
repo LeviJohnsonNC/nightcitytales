@@ -1,7 +1,7 @@
 /**
  * Portrait image generation. A server route rather than a server function:
- * OpenAI answers with a streaming SSE Response, which typed RPC cannot
- * return. The prompt is assembled here from the facts the client sends, and
+ * The wizard requests the completed image as JSON. Earlier clients request SSE.
+ * The prompt is assembled here from the facts the client sends, and
  * OPENAI_API_KEY never leaves the server.
  *
  * Being a route rather than a server function is also why this needs its auth
@@ -39,18 +39,20 @@ const Facts = z.object({
 
 const MODEL = "gpt-image-1-mini";
 
-/**
- * Portraits are re-rolled a few times in a sitting and then not again for
- * hours, so a generous burst is the honest shape. See rate-limit.server.ts for
- * what this does and does not promise.
- */
-/** What a player is told when the image API refuses. */
-function portraitFailure(status: number): string {
-  if (status === 402) return "Out of AI credits for portraits. Top up to keep developing.";
-  if (status === 429) return "The darkroom is busy. Try again in a moment.";
-  if (status === 401 || status === 403) return "Portraits are not configured for this app.";
-  if (status >= 500) return "The darkroom stumbled upstream. Try again.";
-  return `Portrait generation failed (${status}).`;
+/** Keep raw provider error messages, prompts and account details on the server. */
+function portraitFailure(status: number, code: string | null, param: string | null): string {
+  if (code === "content_policy_violation" || code === "moderation_blocked")
+    return "The image service declined this description. Revise the appearance details before a retake.";
+  if (status === 402) return "This app is out of OpenAI credits for portraits.";
+  if (status === 429) return "The image service is busy. Wait a moment before a retake.";
+  if (status === 401 || status === 403 || status === 404 || param === "model")
+    return "This app cannot access its configured portrait model.";
+  if (status === 400) return "OpenAI declined the portrait request (HTTP 400).";
+  return "The image service could not finish the portrait. Try a retake later.";
+}
+
+function diagnosticToken(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Za-z0-9_.-]{1,100}$/.test(value) ? value : null;
 }
 
 const PORTRAIT_LIMIT = { limit: 12, windowMs: 5 * 60_000 };
@@ -91,7 +93,14 @@ export const Route = createFileRoute("/api/generate-portrait")({
           return new Response("Invalid portrait request.", { status: 400 });
         }
         const parsed = Facts.safeParse(body);
-        if (!parsed.success) return new Response("Invalid portrait request.", { status: 400 });
+        if (!parsed.success) {
+          const field = parsed.error.issues[0]?.path[0];
+          const message =
+            typeof field === "string"
+              ? `Invalid portrait details. Check the ${field} field.`
+              : "Invalid portrait request.";
+          return new Response(message, { status: 400 });
+        }
         const { stream = true, ...facts } = parsed.data;
 
         const { OPENAI_BASE_URL, outOfOpenAICredit } = await import("@/lib/openai.server");
@@ -114,13 +123,27 @@ export const Route = createFileRoute("/api/generate-portrait")({
         }
 
         if (!upstream.ok || !upstream.body) {
-          // The provider's error body can carry account and billing detail meant
-          // for the operator, so the player gets a sentence instead.
+          // Record only bounded diagnostic fields. The request ID can be matched in OpenAI logs.
           const detail = await upstream.json().catch(() => null);
-          if (outOfOpenAICredit(detail?.error?.code))
-            return new Response(portraitFailure(402), { status: 402 });
-          return new Response(portraitFailure(upstream.status), {
-            status: upstream.status >= 500 ? 502 : upstream.status,
+          const code = diagnosticToken(detail?.error?.code);
+          const param = diagnosticToken(detail?.error?.param);
+          const requestId = diagnosticToken(upstream.headers.get("x-request-id"));
+          console.warn("OpenAI portrait request failed", {
+            model: MODEL,
+            status: upstream.status,
+            code,
+            param,
+            requestId,
+          });
+          const status = outOfOpenAICredit(code)
+            ? 402
+            : upstream.ok || upstream.status >= 500
+              ? 502
+              : upstream.status;
+          const reason = portraitFailure(status, code, param);
+          return new Response(requestId ? `${reason} Reference: ${requestId}` : reason, {
+            status,
+            headers: requestId ? { "X-Request-Id": requestId } : {},
           });
         }
         if (!stream) {
