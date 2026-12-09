@@ -1,8 +1,10 @@
 # Generated Office extraction — 2026-12-09
 
-[PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` and follow-up `84d9fcf` cover the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
+[PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` with follow-ups `84d9fcf` and `6db5477` covers the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
 
-Signed-in desktop Chromium against disposable PostgreSQL verified acceptance, Follow and Wait after reload, movement on the contact’s turn, extraction through Service for 2,500 eb and withdrawal through Reception for zero. Aftermath and Life reloads retained balances of 3,000 and 500 eb. The fixture used controlled dice and a seeded IP award. A sweep composed 173 eligible jobs with reachable contacts and exits.
+Signed-in desktop Chromium against disposable PostgreSQL verified acceptance, Follow and Wait after reload, movement on the contact’s turn, extraction through Service for 2,500 eb and withdrawal through Reception for zero. Aftermath and Life reloads retained balances of 3,000 and 500 eb. The fixture used controlled dice and a seeded IP award. A sweep composed 173 eligible jobs with reachable contacts and exits. The withdrawal retest verified the saved receipt names Mara Vale.
+
+Build, typecheck, changed-code lint and 120 focused tests passed at `f5f49ab`. The full run before the merge passed 4,862 of 4,867 tests, with five timeouts. All 45 tests in those three files passed in isolation. The seed follow-up passed all 47 generator and extraction tests.
 
 Fresh-chat prompt after publication: “Run joint extraction and withdrawal with normal dice from /combat?playtest=extraction. Report when the contact’s position changes the route.” The next implementation milestone is to let legwork change where you meet the contact.
 
