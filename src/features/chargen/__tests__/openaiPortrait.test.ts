@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Route } from "@/routes/api/generate-portrait";
 import { getAccessToken, uploadPortrait } from "@/lib/backend";
 import { generatePortrait } from "../portraitGeneration";
-import type { PortraitFacts } from "../portraitPrompt";
+import { buildPortraitFacts } from "../portraitPrompt";
+import { roleAbilityForRole, useChargenStore } from "../store";
 
 vi.mock("@/lib/backend", () => ({
   getAccessToken: vi.fn().mockResolvedValue("player-token"),
@@ -16,66 +17,109 @@ vi.mock("@/integrations/supabase/requestAuth.server", () => ({
   },
 }));
 
-const facts: PortraitFacts = {
-  handle: "Static",
-  pronouns: "",
-  gender: "unspecified",
-  age: null,
-  role: null,
-  roleAbility: null,
-  facts: [],
-  build: null,
-  wardrobe: [],
-  chrome: [],
-  armor: [],
-  weapon: null,
-  humanity: null,
-  home: null,
-  setting: [],
-  selfDescription: "",
-};
+// The first automatic portrait from the hosted Solo playtest.
+function soloFacts() {
+  const entries = Object.fromEntries(
+    Object.entries({
+      clothing_style: "Urban Flash",
+      hairstyle: "Short and spiked",
+      affectation: "Mirrorshades",
+    }).map(([tableId, value]) => [tableId, { tableId, roll: 1, value, source: "rolled" }]),
+  );
+  return buildPortraitFacts(
+    {
+      ...useChargenStore.getState(),
+      method: "edgerunner",
+      roleId: "solo",
+      roleAbility: roleAbilityForRole("solo"),
+      sex: "female",
+      pronouns: "she/her",
+      age: 30,
+      castPlan: { seed: 1234, picks: {} },
+      lifepath: { general: { entries }, roleSpecific: {} },
+    },
+    "Solo",
+  );
+}
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-it("uploads the completed OpenAI image from one paid request with data-only SSE frames", async () => {
+const post = (
+  Route.options as {
+    server: { handlers: { POST(args: { request: Request }): Promise<Response> } };
+  }
+).server.handlers.POST;
+
+it("generates and uploads the playtest Solo with one non-streaming OpenAI request", async () => {
   vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
-  const post = (
-    Route.options as {
-      server: { handlers: { POST(args: { request: Request }): Promise<Response> } };
-    }
-  ).server.handlers.POST;
   const transport = vi.fn(async (url: string, init: RequestInit) => {
     if (url === "/api/generate-portrait") {
       return post({ request: new Request(`http://localhost${url}`, init) });
     }
     expect(url).toBe("https://api.openai.com/v1/images/generations");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer portrait-test-key");
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    const request = JSON.parse(String(init.body));
+    expect(request).toEqual({
       model: "gpt-image-1-mini",
       n: 1,
       quality: "low",
-      stream: true,
-      partial_images: 1,
       size: "1024x1536",
+      prompt: expect.stringContaining("Mirrorshades"),
     });
-    return new Response(
-      'data: {"type":"image_generation.partial_image","b64_json":"YQ=="}\n\n' +
-        'data: {"type":"image_generation.completed","b64_json":"Yg=="}\n\n',
-      { headers: { "Content-Type": "text/event-stream" } },
-    );
+    expect(request.prompt).toContain("Age: 30");
+    expect(request.prompt).toContain("Short and spiked");
+    return Response.json({ data: [{ b64_json: "Yg==" }] });
   });
   vi.stubGlobal("fetch", transport);
-  const onFrame = vi.fn();
-  expect(await generatePortrait(facts, "player", null, onFrame)).toBe("stored-portrait");
-  expect(onFrame.mock.calls).toEqual([
-    ["data:image/png;base64,YQ==", false],
-    ["data:image/png;base64,Yg==", true],
-  ]);
+  const onImage = vi.fn();
+  expect(await generatePortrait(soloFacts(), "player", null, onImage)).toBe("stored-portrait");
+  expect(onImage).toHaveBeenCalledExactlyOnceWith("data:image/png;base64,Yg==");
   expect(transport).toHaveBeenCalledTimes(2);
   expect(getAccessToken).toHaveBeenCalledOnce();
   expect(uploadPortrait).toHaveBeenCalledExactlyOnceWith("player", null, expect.any(Blob));
   expect(await vi.mocked(uploadPortrait).mock.calls[0]?.[2].text()).toBe("b");
+});
+
+it("distinguishes upstream refusal from validation and retains a safe support reference", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "portrait-test-key");
+  const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const upstream = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json(
+        { error: { code: "invalid_value", param: "model", message: "private upstream detail" } },
+        { status: 400, headers: { "x-request-id": "req_portrait" } },
+      ),
+    );
+  vi.stubGlobal("fetch", upstream);
+  const send = (body: unknown) =>
+    post({
+      request: new Request("http://localhost/api/generate-portrait", {
+        method: "POST",
+        headers: { Authorization: "Bearer player-token" },
+        body: JSON.stringify(body),
+      }),
+    });
+  const invalid = await send({ gender: "female" });
+  expect(invalid.status).toBe(400);
+  expect(await invalid.text()).toContain("Invalid portrait");
+  expect(upstream).not.toHaveBeenCalled();
+  const rejected = await send({ ...soloFacts(), stream: false });
+  expect(rejected.status).toBe(400);
+  expect(rejected.headers.get("x-request-id")).toBe("req_portrait");
+  expect(await rejected.text()).toBe(
+    "This app cannot access its configured portrait model. Reference: req_portrait",
+  );
+  expect(upstream).toHaveBeenCalledOnce();
+  expect(log).toHaveBeenCalledExactlyOnceWith("OpenAI portrait request failed", {
+    model: "gpt-image-1-mini",
+    status: 400,
+    code: "invalid_value",
+    param: "model",
+    requestId: "req_portrait",
+  });
 });

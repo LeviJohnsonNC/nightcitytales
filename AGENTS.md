@@ -749,7 +749,7 @@ Paid AI calls run in six authenticated handlers:
   list in `background.jobs.ts`.
 - Job and Life turns, the cold open, and the end-of-session I.P. judgement through
   their respective server functions.
-- Streaming portraits through `src/routes/api/generate-portrait.ts`.
+- Character portraits through `src/routes/api/generate-portrait.ts`.
 
 The direct OpenAI provider is `src/lib/openai.server.ts`. The
 server requires `OPENAI_API_KEY`. The Job model is overridden with `GM_MODEL`
@@ -835,10 +835,9 @@ after choosing can never leave a contradiction on the file.
 
 The file's portrait develops in three stages (`portraitStages.ts`, driven by
 `useDevelopingPortrait`), each one generation from a capped budget of six: three
-are the stages, the rest retry a failed stage once and develop the picture
+are the stages, the rest allow manual retakes and develop the picture
 again when who it is of changes (`portraitBasis`: Role, sex, age, how they look
-and the seed — never gear). It never runs while the draft is loading and never
-retries a failed stage more than once by itself. There is no portrait studio
+and the seed — never gear). The wizard requests one completed PNG per attempt. After a failure the file shows the reason and waits for Retake. There is no portrait studio
 and the Identity page draws nothing: the file's picture is the only one, and
 `portraitStage` 3 on a saved character means "the picture on the file is final".
 It is one clarity curve (`portraitClarity`) from the first picture to arriving at
