@@ -1480,8 +1480,12 @@ legal routes into reach, and melee receipts retain both rolls without
 counting as gunfire for settlement.
 
 The desktop `/combat?playtest=melee` fixture compares a pistol and the two
-melee options in the same service alley. The playtest asks which stopping
-square a player chooses with each attack, and why.
+melee options in the same service alley. In the hosted normal-dice playtest,
+the player preferred the opening pistol shot and used a two-square approach to
+test Brawling. Both armor treatments, the shared Action, and the brawler's
+close-and-attack turn passed. The live playtest did not capture the full route
+around the pallet stack. The browser remembers the selected weapon for the
+encounter so the remaining attack is visible after refresh.
 
 ## In progress: combat as an interactive tactical mode
 
