@@ -1,3 +1,9 @@
+# Office extraction Aftermath and cash display — 2026-12-09
+
+Branch `codex/extraction-aftermath-display` in `/tmp/nct-warehouse-setup`, based on merged [PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431) at `ec3b0df`. Hosted runs passed joint escape and withdrawal with normal dice. Waiting at Reception from rounds 4 to 5 allowed Mara to catch up. Both Aftermath screens showed a briefing error after reload. The Character drawer in Life showed 60 eb alongside the actual 3,000 eb balance.
+
+Local changes limit automatic scene opening to Job and pass the live balance to the Character drawer in Life, Job, combat, and Aftermath. Both endings and the balance override failed the new assertions at baseline. Validate the fixes with focused tests and the local desktop campaign flow before pushing for review.
+
 # Generated Office extraction — 2026-12-09
 
 [PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` with follow-ups `84d9fcf` and `6db5477` covers the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
@@ -105,16 +111,3 @@ Implementation `3e93eb1` updates the warehouse route engine, board, objective co
 All 4,825 unit tests passed, along with both desktop route browser checks, the production build, TypeScript, lint, changed-file formatting and PostgreSQL replay. In disposable desktop campaigns, both seed 1 approaches preserved custody and spent Action after refresh. The closest exit path took four rounds and triggered pursuit. The screened pickup took five rounds and kept the guard at the rack. Seed 3 required rechecking sight after the guard moved. All three runs extracted and paid 500 eb. Reload preserved the guard's sighting on both runs where the guard saw the carrier. The visual review used the scenic board at 1440 × 900.
 
 Fresh-chat prompt after review, merge and publication: “Compare warehouse seeds 1 and 3 on desktop. See whether a first-time player notices the exposure cue and changes their route after the guard spots the manifest.”
-
-# Job scene continuity — 2026-11-27 17:39 UTC
-
-[PR #405](https://github.com/LeviJohnsonNC/nightcitytales/pull/405) merged into `codex/trim-ui-copy` at `aeda9769`. [PR #406](https://github.com/LeviJohnsonNC/nightcitytales/pull/406) carries it to `main` from that branch, based on `f89f2ecc`. Implementation `0c7f1f60` shares Life’s wait bar via `CityTurns`. `JobScene`, `PlayScreen` and `usePlay` put the current turn, receipts and saved roll results beside the decision. The Opera scene adds two ways to investigate the invitation.
-Typecheck, changed-file lint, formatting, and build passed. The full suite passed 4,804 of 4,805 tests. The timed-out nightclub composition test passed with all 11 tests in its isolated rerun. Chromium at 1440 and 390 px verified the delayed wait, reduced motion, after-show transition and a generated Job through a check and Journal with fixture data. Reviewed after-show layouts at both widths.
-The signed-in Lovable playthrough remains. Fresh-chat prompt after #406 lands: “Verify the wait bar and the transition out of Symphony Hall in my Lovable campaign.”
-
-# Player-facing copy cleanup — 2026-11-27 16:41 UTC
-
-[PR #404](https://github.com/LeviJohnsonNC/nightcitytales/pull/404) merged to `main` at `f89f2ecc`. Implementation `ad88f052` removes unset-value copy and repeated instructions across chargen, roster, sign-in, Opening, Life, shops, Job, downtime, and the Rap Sheet. Job sources and Lifepath errata are available on demand. Required warnings, retries, rules and suggestion announcements remain.
-The exact “Card name not specified” string is absent from tracked source. The shared Lifepath “Not set” fallback is removed. Existing untracked `generated_images/` is unrelated.
-Build, typecheck, changed-file lint, and 4,805 tests passed. Local Chromium checks at 1440 and 390 px verified sign-in and sign-up copy and Symphony Hall with fixture data, including the compact success feedback, visible no-result feedback, and preserved action draft and campaign state. The live campaign was outside this browser check.
-Lovable smoke check: open an unselected Lifepath card and request Symphony Hall suggestions.

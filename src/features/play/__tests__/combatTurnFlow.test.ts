@@ -10,6 +10,7 @@ import {
   composeWarehouseManifest,
   generateJob,
   getBeat,
+  resolveSiteCombat,
   startMission,
   type CapabilitySnapshot,
   type PerformAttackResult,
@@ -236,6 +237,7 @@ const {
   endPlayerTurn,
   finishCombatAction,
   narrate,
+  needsOpeningScene,
   takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
@@ -267,6 +269,45 @@ beforeEach(() => {
 });
 
 describe("shipping turn orchestration", () => {
+  it.each([true, false])(
+    "skips automatic narration in extraction Aftermath (escaped: %s)",
+    (escaped) => {
+      const mission = generateJob(15);
+      const runtime = resolveSiteCombat(
+        mission,
+        advance(mission, startMission(mission), "climax"),
+        escaped,
+      );
+      const b = bundle();
+      expect(
+        needsOpeningScene({
+          ...b,
+          campaign: { ...b.campaign, phase: "aftermath" },
+          encounter: null,
+          mission,
+          runtime,
+          beat: getBeat(mission, runtime.currentBeatId),
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it("still opens a fresh narrated beat in an active job", () => {
+    const mission = generateJob(51);
+    const b = bundle();
+    const runtime = advance(mission, startMission(mission), "hook");
+    expect(
+      needsOpeningScene({
+        ...b,
+        campaign: { ...b.campaign, phase: "job" },
+        encounter: null,
+        mission,
+        runtime,
+        beat: getBeat(mission, runtime.currentBeatId),
+      }),
+    ).toBe(true);
+  });
+
   it("returns ideas without committing a turn even when the GM proposes changes", async () => {
     const result = await narrate(bundle(), "What could I do here?", {
       optionsRequested: ["Talk to the guard"],

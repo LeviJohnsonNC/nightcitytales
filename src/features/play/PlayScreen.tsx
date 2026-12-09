@@ -1023,6 +1023,7 @@ export function PlayScreen({
         tools={
           <SheetDrawer
             character={bundle.character}
+            cashOnHand={bundle.vitals.eurobucks}
             inventory={bundle.inventory}
             cyberware={bundle.cyberware}
           />
@@ -1332,6 +1333,7 @@ export function PlayScreen({
       {!jobScene && (
         <SheetDrawer
           character={bundle.character}
+          cashOnHand={bundle.vitals.eurobucks}
           inventory={bundle.inventory}
           cyberware={bundle.cyberware}
         />
@@ -1452,6 +1454,7 @@ export function PlayScreen({
             <SheetDrawer
               label="Character"
               character={bundle.character}
+              cashOnHand={bundle.vitals.eurobucks}
               inventory={bundle.inventory}
               cyberware={bundle.cyberware}
             />

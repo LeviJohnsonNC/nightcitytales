@@ -65,7 +65,7 @@ const inventory: CampaignInventoryItem[] = [
   } as unknown as CampaignInventoryItem,
 ];
 
-function sheetHtml(carrying?: React.ReactNode, stickyIdentity = false) {
+function sheetHtml(carrying?: React.ReactNode, stickyIdentity = false, cashOnHand?: number) {
   const state = stateFromCharacter(character);
   const build = buildFromState(state);
   return renderToStaticMarkup(
@@ -74,6 +74,7 @@ function sheetHtml(carrying?: React.ReactNode, stickyIdentity = false) {
       build={build}
       sheet={assembleCharacter(build)}
       improvementPoints={0}
+      {...(cashOnHand === undefined ? {} : { cashOnHand })}
       {...(carrying ? { carrying } : {})}
       {...(stickyIdentity ? { stickyIdentity } : {})}
     />,
@@ -167,5 +168,19 @@ describe("a carried line", () => {
   it("still lists a row the catalog has never heard of, just without the button", () => {
     expect(html).toContain("not-a-real-catalog-id");
     expect(html).not.toContain("What is not-a-real-catalog-id?");
+  });
+});
+
+describe("cash on the sheet", () => {
+  const cash = (html: string) => html.match(/Cash on hand<\/span><span[^>]*>([^<]*)<\/span>/)?.[1];
+
+  it("uses the campaign balance, including zero, when provided", () => {
+    expect(cash(sheetHtml(undefined, true, 3000))).toBe("3000eb");
+    expect(cash(sheetHtml(undefined, true, 0))).toBe("0eb");
+  });
+
+  it("keeps the assembled balance on the standalone sheet", () => {
+    const assembled = assembleCharacter(buildFromState(stateFromCharacter(character)));
+    expect(cash(sheetHtml())).toBe(`${assembled.finance.eurobucks}eb`);
   });
 });
