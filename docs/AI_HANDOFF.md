@@ -1,3 +1,11 @@
+# Office extraction rendezvous — 2026-12-09 18:24 UTC
+
+Branch `codex/office-rendezvous` in `/tmp/nct-warehouse-setup`, based on merged #432 at `c41e165`. Published desktop retests cleared the stale briefing banner, duplicate IP concern and Character cash mismatch. The new branch connects optional Perception legwork to a player-selected work or service meeting. The accepted choice stages the immutable encounter geometry. A forward migration saves the single casing roll with time and Luck and guards both choices. Implementation `c9a7961` is pushed in [PR #433](https://github.com/LeviJohnsonNC/nightcitytales/pull/433).
+
+A sweep of 2,500 job seeds found 182 eligible Offices. Each had two reachable meeting points with a shorter walk to Service from the alternate. Four signed-in desktop Chromium fixture runs verified the chosen position before and after entry and reload, success choosing Service or Work, failure and skip. Service escape paid once (3,000 eb in Life). Failed casing and withdrawal paid zero (500 eb). Rolling advanced five minutes; skipping advanced zero. Implementation revision `522670d` passed the production build, lint, typecheck, 68 focused tests, a clean PostgreSQL replay (24 migrations) and a regression for duplicate rolls, midnight rollover, Luck, permissions, and conflicting meeting choices. A fifth browser campaign rechecked the final briefing. Browser dice and the IP award were controlled fixtures.
+
+The first full CI run caught a missing migration ledger entry. The follow-up records it under Pending. Deployment requires `20261209010000_office_rendezvous.sql` before the client. Fresh-chat prompt after publication: “Case the service entrance on a fresh Office extraction and tell me how the rendezvous changed your approach or exit.”
+
 # Office extraction Aftermath and cash display — 2026-12-09
 
 Branch `codex/extraction-aftermath-display` in `/tmp/nct-warehouse-setup`, based on `ec3b0df`. The extraction job shipped in PR #431. Hosted runs passed joint escape and withdrawal with normal dice. Waiting at Reception from rounds 4 to 5 allowed Mara to catch up. Both Aftermath screens showed a briefing error after reload. The Character drawer in Life showed 60 eb alongside the actual 3,000 eb balance. [Extraction PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/431)
@@ -103,13 +111,3 @@ Implementation `ad16840` adds the pickup cue and a loading shutter to cross-aisl
 TypeScript, lint, production build and the 23-migration PostgreSQL replay passed. Focused tests cover the guard occupying the closed lane, preview/roll agreement, refusal cases and both outcomes. Three local Chromium campaigns against disposable PostgreSQL verified both entry points, refreshed success and failure on the same round, and extracted for 500 eb. Matching dice across controlled engine runs gave a round 4 extraction with a successful check and round 5 via the western lane after skipping or failing the check. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
 
 Fresh-chat prompt after review, merge, migration and publication: “Use a new Warehouse Playtest with Cross aisle stockrooms. Compare opening the shutter with staying in the western lane after the guard moves to cover the exit.”
-
-# Warehouse tactical readability — 2026-12-06 17:00 CST
-
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/warehouse-tactical-readability` in `/tmp/nct-warehouse-setup`, based on merged #413 (`8380d59`). The earlier hosted desktop runs verified pickup, turn control, extraction, settlement and Life persistence. Hosted phone playtesting is deferred.
-
-Implementation `3e93eb1` updates the warehouse route engine, board, objective controls, camera and NPC playback. The pickup options report exposure at the stopping square. The guard's saved sighting explains the shift from rack to loading exit. The loading exit is in the initial frame with both combatants and the rack. [Desktop route comparison](warehouse-manifest-playtest.md#desktop-route-comparison)
-
-All 4,825 unit tests passed, along with both desktop route browser checks, the production build, TypeScript, lint, changed-file formatting and PostgreSQL replay. In disposable desktop campaigns, both seed 1 approaches preserved custody and spent Action after refresh. The closest exit path took four rounds and triggered pursuit. The screened pickup took five rounds and kept the guard at the rack. Seed 3 required rechecking sight after the guard moved. All three runs extracted and paid 500 eb. Reload preserved the guard's sighting on both runs where the guard saw the carrier. The visual review used the scenic board at 1440 × 900.
-
-Fresh-chat prompt after review, merge and publication: “Compare warehouse seeds 1 and 3 on desktop. See whether a first-time player notices the exposure cue and changes their route after the guard spots the manifest.”

@@ -193,14 +193,16 @@ function walls(spaces: SceneZone[], extent: Arena["extent"]): SceneEnvironment["
   }
   return result;
 }
+type InteriorFeature = "warehouse-shutter" | "office-rendezvous";
+
 export function composeInterior(
   kind: "office" | "nightclub" | "warehouse" | "garage",
   seed: number,
-  warehouseShutter = false,
+  feature?: InteriorFeature,
 ): AuthoredScene {
   const selection = compositionSelection(kind, seed);
   try {
-    return composeInteriorCandidate(kind, seed, selection, warehouseShutter);
+    return composeInteriorCandidate(kind, seed, selection, feature);
   } catch (error) {
     // Only a known spatial-fit failure permits fallback; programming/snapshot errors surface.
     if (!(error instanceof CompositionFitError) || selection.program !== "parallel-pods")
@@ -213,7 +215,7 @@ export function composeInterior(
         program: "opposed-pods",
         rejected: [error.message],
       },
-      warehouseShutter,
+      feature,
     );
   }
 }
@@ -222,7 +224,7 @@ function composeInteriorCandidate(
   kind: "office" | "nightclub" | "warehouse" | "garage",
   seed: number,
   selection: CompositionSelection | undefined,
-  warehouseShutter: boolean,
+  feature: InteriorFeature | undefined,
 ): AuthoredScene {
   const refined = !(seed >= 1 && seed <= 3);
   const revision = refined ? 6 : 5;
@@ -232,7 +234,7 @@ function composeInteriorCandidate(
       ? office(variant)
       : kind === "nightclub"
         ? nightclub(variant)
-        : industrialPlan(kind, variant, warehouseShutter);
+        : industrialPlan(kind, variant, feature === "warehouse-shutter");
   const size = kind === "office" ? (variant === 1 ? 28 : 24) : 32;
   const extent = { width: size, height: kind === "office" && variant === 0 ? 26 : size };
   const rooms = plan.rooms;
@@ -307,6 +309,21 @@ function composeInteriorCandidate(
   const club = kind === "nightclub" ? nightclubArrangements(variant) : undefined;
   if (club) env.zones.push(...club.zones);
   const reserved: Rect[] = [];
+  if (kind === "office" && feature === "office-rendezvous") {
+    // Keep a waiting square beside the door and room for the runner to pass.
+    const room = rooms.find((room) => room.id === "service")!.rect;
+    const door = plan.doors.find(([from, to]) => from === "service" && to === "outside")!;
+    const landing = zone(
+      "service_landing",
+      "aisle",
+      Math.max(room.x, Math.min(door[2], room.x + room.width - 4)),
+      Math.max(room.y, Math.min(door[3], room.y + room.height - 4)),
+      4,
+      4,
+    );
+    env.zones.push(landing);
+    reserved.push(landing.rect);
+  }
   for (const c of env.interior!.connections) {
     const door = env.zones.find((z) => z.id === c.zoneId)!;
     (c.to === "outside"
@@ -512,7 +529,7 @@ function composeInteriorCandidate(
         at: candidates[0]!,
         candidates,
         required:
-          i === 0 ||
+          (i === 0 && !(feature === "office-rendezvous" && room.id === "service")) ||
           (kind === "office" && room.id === "work") ||
           (cluster.startsWith("lounge_") && i < 2),
       });

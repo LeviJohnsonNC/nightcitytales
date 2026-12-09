@@ -6,7 +6,7 @@ import { readExtractionCombatEnd } from "../ledger";
 import { advance, availableExits, missionPayout, startMission } from "../mission";
 import { generateJob, resolveSiteCombat } from "../missions";
 import { EXTRACTION_CONTACT, extractionAdjacent, extractionFollowPath } from "../officeExtraction";
-import { composeOfficeExtraction } from "../officeExtractionScene";
+import { officeRendezvousOptions } from "../officeExtractionScene";
 import type { Combatant, EncounterState } from "../encounter";
 
 const character = {
@@ -24,7 +24,15 @@ describe("generated Office extraction", () => {
     const job = generateJob(seed);
     expect(generateJob(seed + 2 ** 32)).toEqual(job);
     const place = job.offer!.placeKey!;
-    const scene = composeOfficeExtraction(job, "test", place);
+    const { work, service } = officeRendezvousOptions(job, "test", place);
+    const scene = work.scene;
+    expect(service.approach).toBeGreaterThan(work.approach);
+    expect(service.toService).toBeLessThan(work.toService);
+    const saved = readBattlefieldSnapshot(JSON.parse(JSON.stringify(service.scene.layout)));
+    expect(saved.arena.environment!.extraction!.meeting).toBe("service");
+    expect(service.scene.actors[0]!.position).not.toEqual(scene.actors[0]!.position);
+    expect(service.scene.actors[1]).toEqual(scene.actors[1]);
+    expect(service.scene.layout.arena.cover).toEqual(scene.layout.arena.cover);
     const { arena } = readBattlefieldSnapshot(scene.layout);
     const contact = scene.actors.find(({ id }) => id === EXTRACTION_CONTACT)!;
     const guard = scene.actors.find(({ side }) => side === "hostile")!;
@@ -64,7 +72,7 @@ describe("generated Office extraction", () => {
 
   it("uses the saved contact position and command to price the ending", () => {
     const job = generateJob(15);
-    const { layout } = composeOfficeExtraction(job, "test", job.offer!.placeKey!);
+    const { layout } = officeRendezvousOptions(job, "test", job.offer!.placeKey!).work.scene;
     const { arena } = layout;
     const position = arena.environment!.extraction!.exits[0]!.squares[0]!;
     const state: EncounterState = {
@@ -117,7 +125,8 @@ describe("generated Office extraction", () => {
 
   it("routes the contact around an occupied square and stops at their Move budget", () => {
     const job = generateJob(15);
-    const { layout, actors } = composeOfficeExtraction(job, "test", job.offer!.placeKey!);
+    const { layout, actors } = officeRendezvousOptions(job, "test", job.offer!.placeKey!).work
+      .scene;
     const { arena } = layout;
     const from = actors[0]!.position;
     const occupied = [actors[1]!.position];

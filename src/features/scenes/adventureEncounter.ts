@@ -1,4 +1,3 @@
-import { composeOfficeExtraction } from "@/engine/officeExtractionScene";
 import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
   composeAdventureScene,
@@ -33,15 +32,15 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
       : null;
   if (!saved) {
     const mission = findMission(input.missionId);
+    if (mission?.extraction && isSiteCombatClimax(mission, input.beatId))
+      throw new Error("Choose a meeting point before entering the office.");
     const scene =
       input.missionId === WAREHOUSE_MANIFEST.id
         ? composeWarehouseManifest(identity, input.locationKey)
         : input.missionId === GARAGE_HOLDOUT.id
           ? composeGarageHoldout(identity, input.locationKey, input.garageSeed)
           : mission && isSiteCombatClimax(mission, input.beatId)
-            ? mission.extraction
-              ? composeOfficeExtraction(mission, identity, input.locationKey)
-              : composeRetrievalScene(mission, identity, input.locationKey)
+            ? composeRetrievalScene(mission, identity, input.locationKey)
             : composeAdventureScene({
                 identity,
                 locationKey: input.locationKey,

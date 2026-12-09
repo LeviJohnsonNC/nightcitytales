@@ -5,6 +5,7 @@ import {
   isSiteCombatClimax,
   RETRIEVAL_BEAT,
 } from "@/engine";
+import { OfficeRendezvous } from "./OfficeRendezvous";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import type { ReactNode } from "react";
@@ -1152,6 +1153,14 @@ export function PlayScreen({
         bundle.runtime.completedBeats.includes(RETRIEVAL_BEAT)))
   ) {
     const combat = authoredCombatResult(bundle.events, bundle.mission!.id, RETRIEVAL_BEAT);
+    if (contact && !combat && bundle.officeBriefing && !bundle.officeBriefing.confirmed)
+      return (
+        <OfficeRendezvous
+          key={bundle.officeBriefing.startedId}
+          bundle={bundle}
+          brief={bundle.officeBriefing}
+        />
+      );
     const quiet = retrieval ? quietRetrieval(bundle.events) : null;
     const delivered =
       combat === "escaped" || combat === "delivered" || (!combat && quiet === "recovered");
@@ -1182,7 +1191,9 @@ export function PlayScreen({
               ? "Report the escape to collect your agreed fee."
               : combat
                 ? "Report back to the fixer. The fee depended on getting them out alive."
-                : `${contact} is waiting in the work area. One guard is inside. You can leave through reception or the service exit.`
+                : bundle.officeBriefing?.confirmed
+                  ? bundle.officeBriefing.narration
+                  : `Meet ${contact} inside the office.`
             : delivered
               ? "The fixer is waiting for the handoff."
               : combat

@@ -47,3 +47,7 @@ export async function updateMissionProgress(
     await backendClient.from("mission_progress").update(patch).eq("id", id).select("*").single(),
   );
 }
+
+export async function commitOfficeRendezvous(payload: Json): Promise<void> {
+  unwrap(await backendClient.rpc("commit_office_rendezvous", { payload }));
+}
