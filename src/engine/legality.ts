@@ -456,10 +456,8 @@ function attackLimit(snapshot: CapabilitySnapshot, weapon: WeaponCapability): nu
   return Math.max(1, Math.min(weapon.rof, previous?.rof ?? weapon.rof));
 }
 
-/** Remaining budgets, independent of which target the player currently selected.
- * Keep a remaining attack even without a visible target: they may move or improvise.
- */
-export function remainingCombatTurn(snapshot: CapabilitySnapshot) {
+/** Remaining budgets across the kit, or the selected weapon’s attack budget for the dock. */
+export function remainingCombatTurn(snapshot: CapabilitySnapshot, weaponId?: string) {
   const enabled =
     snapshot.turn.inCombat && snapshot.turn.isPlayerTurn !== false && !snapshot.incapacitated;
   const movement =
@@ -477,7 +475,9 @@ export function remainingCombatTurn(snapshot: CapabilitySnapshot) {
       ? Math.max(
           0,
           ...snapshot.weapons
-            .filter((w) => !w.broken && w.roundsLoaded !== 0)
+            .filter(
+              (w) => (!weaponId || w.itemId === weaponId) && !w.broken && w.roundsLoaded !== 0,
+            )
             .filter(
               (w) =>
                 !w.melee ||

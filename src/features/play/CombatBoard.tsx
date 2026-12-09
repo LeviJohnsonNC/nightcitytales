@@ -206,7 +206,8 @@ export function CombatBoard({
     Object.values(live?.state.combatants ?? {}).find((c) => c.side === "hostile" && !c.defeated)
       ?.id ??
     null;
-  const weaponForField = weaponId;
+  const weapon = raisedWeapon(capability, weaponId);
+  const weaponForField = weapon?.itemId ?? null;
   const boardRef = useRef<SVGSVGElement | null>(null);
   const calloutPoint = useRef<Point | null>(null);
   const calloutAnchor = useBoardAnchor(boardRef, calloutPoint);
@@ -389,7 +390,7 @@ export function CombatBoard({
   });
   const player = actors.find(({ actor }) => actor.isPlayer);
   const active = currentCombatant(live.state);
-  const remaining = capability ? remainingCombatTurn(capability) : null;
+  const remaining = capability ? remainingCombatTurn(capability, weapon?.itemId) : null;
   /**
    * Whose Round it is. Looking at the board — hovering squares, reading a
    * target, previewing a route — is allowed for the whole of it.
@@ -411,7 +412,6 @@ export function CombatBoard({
     !player?.actor.defeated &&
     live.state.status === "active";
   const canCommit = canAct && !busy && !dice;
-  const weapon = raisedWeapon(capability, weaponId);
   const weaponArt = weapon ? itemArt(`weapon.${weapon.itemId}`, weapon.name) : null;
   const targets = actors.filter(
     ({ actor, data }) =>
