@@ -15,20 +15,17 @@ stating a fact the character has not found.
 
 ## Running it
 
-The eval needs a key for a model it can call. Play uses the Lovable gateway,
-but `LOVABLE_API_KEY` cannot be exported from Lovable Cloud, so outside Lovable
-the eval calls the same model through a key you own. `runTurn.ts` takes the
-first of these it finds:
+Play and the narrator eval use the same OpenAI endpoint, model selection and
+low reasoning effort for the default `gpt-5.6-sol`. Set `OPENAI_API_KEY` to
+charge the run to your OpenAI API project.
 
-| Variable                         | Where it goes                            | Notes                                                                           |
-| -------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| `OPENROUTER_API_KEY`             | openrouter.ai                            | Same model slugs as the gateway (`google/gemini-3.7-flash`), so closest to play |
-| `GEMINI_API_KEY`                 | Google AI Studio's OpenAI-compatible API | Free tier; the `google/` prefix is dropped from the slug                        |
-| `EVAL_API_KEY` + `EVAL_BASE_URL` | any OpenAI-compatible endpoint           | For anything else                                                               |
-| `LOVABLE_API_KEY`                | the Lovable gateway                      | Only exists inside Lovable's own sandbox                                        |
+For comparisons with other providers, run the eval without `OPENAI_API_KEY` and
+set `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, or `EVAL_API_KEY` plus
+`EVAL_BASE_URL`, in that order of precedence. Set `GM_MODEL` to an ID that
+provider serves. These optional credentials apply only to the evaluation tools.
 
 ```sh
-cp .env.example .env     # fill in one of the keys above
+cp .env.example .env     # fill in OPENAI_API_KEY
 bun run eval             # every scenario and pair, five runs each
 REPEAT=5 bun run eval    # more runs (vitest rejects a --repeat flag, so it is a variable)
 ONLY=life-stares-down-a-stranger REPEAT=3 bun run eval   # just these ids (scenarios, pairs or sessions)
@@ -53,7 +50,7 @@ changes no reply and lets a small balance through.
 
 Bun loads `.env` itself; there is no dotenv step. `GM_MODEL` and `LIFE_MODEL`
 pick the models, same as in play — set them if your provider names the model
-differently from the gateway. A cloud environment also needs the provider's
+differently from OpenAI. A cloud environment also needs the provider's
 host on its allowed list.
 
 In a Claude Code cloud session the key is best stored as a credential on the
@@ -69,15 +66,12 @@ NODE_USE_ENV_PROXY=1 OPENROUTER_API_KEY=placeholder bun run eval
 ```
 
 The eval calls the model the way play does, which is WITHOUT strict structured
-output (`ai-gateway.server.ts` leaves `supportsStructuredOutputs` off). The
+output (`openai.server.ts` leaves `supportsStructuredOutputs` off). The
 first live run had it on, and under it the model wrote every proposed action as
 a JSON string, so the eval reported risky intents never reaching the dice: a
 failure of the harness, not of the narrator. When a Job turn comes back as
 prose instead of an object, the eval salvages it the way play does rather than
 failing the scenario.
-
-The one difference from play is who serves the call. A result that only shows
-up through one provider is worth re-running through another before trusting.
 
 ## Reading the prose
 
@@ -210,9 +204,10 @@ restrained, in scene, leaves room, voice) beside an overall verdict, and calls
 a change only by an exact sign test over the decided pairs. It also reports how
 often the longer text won, because length is the commonest judge bias.
 
-**Set `JUDGE_MODEL` to a different family from the narrator** (the default is
-`anthropic/claude-haiku-4.5`; the narrator is Gemini): a model prefers prose
-that sounds like itself. Use `--dry` first: it prints the call count before
+**Use a different model family for judging prose.** With a direct OpenAI key the
+judge defaults to `gpt-4.1`; other providers retain `anthropic/claude-haiku-4.5`.
+Set `JUDGE_MODEL` when comparing a different narrator or using a provider that
+serves different models. Use `--dry` first: it prints the call count before
 anything is spent.
 
 **A judge nobody has checked is not evidence.** `label` writes a blind sample
@@ -308,7 +303,7 @@ a known-red check teaches people to ignore checks.
 
 The separation is structural rather than a runtime guard. `vitest.config.ts`
 includes `src/**` only, and these files live outside `src/` and end in `.eval.ts`,
-so `bun run test` cannot pick them up. A `skipIf(!process.env.LOVABLE_API_KEY)`
+so `bun run test` cannot pick them up. A `skipIf(!process.env.OPENAI_API_KEY)`
 would have worked right until someone ran the suite with a populated `.env` and
 quietly paid for it.
 

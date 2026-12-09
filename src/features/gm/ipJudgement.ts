@@ -91,7 +91,7 @@ RULES
 THE TABLE
 ${tableBlock()}
 
-OUTPUT
+Return one JSON object with these fields.
 - groupIp: the Group column tier for this session.
 - primaryIp / secondaryIp: the tier the character earned in each of their declared playstyles.
 - standoutPlaystyle (one of ${PLAYSTYLE_IDS.join(", ")}), standoutIp and standoutReason: only when a standout moment earns more.

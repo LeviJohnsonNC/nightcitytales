@@ -12,11 +12,13 @@ import { withRetry } from "./pacing";
 import { evalProvider, providerFor } from "./runTurn";
 
 /**
- * A different family from the narrator's default (`google/gemini-3.7-flash`):
+ * A different family from the narrator:
  * a model tends to prefer prose that sounds like itself. `JUDGE_MODEL`
  * overrides it.
  */
-export const JUDGE_MODEL = process.env["JUDGE_MODEL"] ?? "anthropic/claude-haiku-4.5";
+export const JUDGE_MODEL =
+  process.env["JUDGE_MODEL"] ||
+  (process.env["OPENAI_API_KEY"] ? "gpt-4.1" : "anthropic/claude-haiku-4.5");
 
 export async function judgePair(input: {
   scene: string;

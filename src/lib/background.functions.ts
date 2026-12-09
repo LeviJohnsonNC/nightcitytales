@@ -12,12 +12,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { BACKGROUND_JOBS } from "./background.jobs";
 
-const MODEL = "google/gemini-3.7-flash";
-
 /**
  * The facts payload is JSON the wizard assembled, so it has a real ceiling. The
  * cap is generous enough for a fully answered Lifepath and small enough that
- * this cannot be used to push an essay through the gateway.
+ * this cannot be used to push an essay to the model.
  */
 const MAX_USER_CHARS = 20_000;
 
@@ -39,7 +37,7 @@ export const generateBackgroundFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PromptInput.parse(input))
   .handler(async ({ data, context }): Promise<{ text: string }> => {
-    const key = process.env["LOVABLE_API_KEY"];
+    const key = process.env["OPENAI_API_KEY"];
     if (!key) throw new Error("AI is not configured for this app.");
 
     const { takeToken } = await import("./rate-limit.server");
@@ -48,18 +46,24 @@ export const generateBackgroundFn = createServerFn({ method: "POST" })
     }
 
     const { streamText } = await import("ai");
-    const { createLovableAiGatewayProvider } = await import("./ai-gateway.server");
+    const { createOpenAIProvider, textGenerationError, textModelFor } =
+      await import("./openai.server");
     const { systemPromptFor } = await import("./background.prompts");
 
-    const gateway = createLovableAiGatewayProvider(key);
-    const result = streamText({
-      model: gateway(MODEL),
-      system: systemPromptFor(data.job),
-      prompt: data.user,
-    });
+    const model = textModelFor("gm");
+    const openai = createOpenAIProvider(key);
+    try {
+      const result = streamText({
+        model: openai(model),
+        system: systemPromptFor(data.job),
+        prompt: data.user,
+      });
 
-    // Streaming keeps bytes flowing; we only need the finished prose.
-    const text = (await result.text).trim();
-    if (!text) throw new Error("The model returned an empty background.");
-    return { text };
+      // Streaming keeps bytes flowing; we only need the finished prose.
+      const text = (await result.text).trim();
+      if (!text) throw new Error("The model returned an empty background.");
+      return { text };
+    } catch (error) {
+      throw textGenerationError(error, model);
+    }
   });

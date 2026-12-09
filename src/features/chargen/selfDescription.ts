@@ -3,7 +3,7 @@
  *
  * Same shape as lifepathBackground: build a payload from what the player has
  * already decided, build a prompt in the house voice, and call the model
- * server-side so LOVABLE_API_KEY never reaches the browser.
+ * server-side so OPENAI_API_KEY never reaches the browser.
  */
 import { getLifepathTable, validAge } from "@/engine";
 import { generateBackgroundFn } from "@/lib/background.functions";

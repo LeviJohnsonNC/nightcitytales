@@ -110,7 +110,8 @@ authored starting condition instead.
 ## Stack
 
 React 19 and TypeScript on TanStack Start, Tailwind v4 with shadcn/ui, Zustand
-for wizard state, Supabase (via Lovable Cloud) for auth and persistence, Vitest
+for wizard state, Supabase (via Lovable Cloud) for auth and persistence, the direct
+OpenAI API for narration and portraits, and Vitest
 for tests. Phaser 4 supplies the optional Night Shift courtyard art layer; React/SVG
 retains tactical controls and the pure engine retains all combat authority. The
 courtyard includes animated units and independently destructible props, with
@@ -144,6 +145,15 @@ about what may import what.
 bun install
 bun run dev
 ```
+
+Set `OPENAI_API_KEY` in the app server's runtime secrets (Lovable Cloud → Secrets
+for the hosted app, or the git-ignored `.env` locally). Use a key from the funded
+OpenAI API project that should pay for play. Before publishing, clear any old
+gateway model IDs in `GM_MODEL`, `LIFE_MODEL` and `OPENING_MODEL`, or replace
+them with direct OpenAI IDs. The defaults are `gpt-5.6-sol` at low reasoning
+effort for text and `gpt-image-1-mini` at low quality for portraits.
+After publishing, play a turn and generate a portrait, then check that project's
+[OpenAI usage](https://platform.openai.com/usage).
 
 The checks CI runs:
 

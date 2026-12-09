@@ -1192,15 +1192,15 @@ The work, with what the location layer already covered marked:
   ago", "every forty seconds"); a line naming the words to use instead took it
   from about one turn in three to none in twenty. Eval, 18 scenarios x 3:
   376/378.
-  Model comparison, the same 18 scenarios twice each: `gemini-3.7-flash` (the
+  Model comparison, the same 18 scenarios twice each: `gemini-3.7-flash` (then the
   default) 356/357, $0.0055 a turn, 5.6s; `gemini-3.8-flash` 376/378, $0.010,
   12.1s, and reads the same; `openai/gpt-5.6-sol` 378/378, $0.0083, 11.5s, and
   reads better — shorter, harder, closer to the house voice. Every Sol call
   failed until all three output specs said "JSON": OpenAI refuses JSON mode
   otherwise, so no OpenAI model could have run either loop through the
-  gateway. Still to do: decide whether Sol's prose is worth twice the wait,
-  per loop (GM_MODEL and LIFE_MODEL are separate), and confirm the Lovable
-  gateway serves it.
+  gateway. The direct OpenAI integration uses `gpt-5.6-sol` at low reasoning
+  effort for both loops and `gpt-image-1-mini` for portraits. Direct API
+  latency, cost and prose still need a live run on the deployed prompts.
 
 Success: the player opens the game, understands their immediate problem in
 seconds, decides, sees the cost, and moves on.
@@ -1786,7 +1786,7 @@ Resolved, and kept here because the reasoning is worth more than the entry:
   to act on is what forced the whole check to be non-blocking in the first place.
 - ~~Three of four paid-AI endpoints had no server-side authentication, and one
   took its system prompt from the client.~~ All four authenticate;
-  `paidAiAuth.test.ts` finds every module that reads `LOVABLE_API_KEY` and fails
+  `paidAiAuth.test.ts` finds every module that reads `OPENAI_API_KEY` and fails
   if one has no check.
 - ~~The ledger's payloads were agreed on by coincidence between writer and
   reader.~~ `engine/ledger.ts` owns each one; a rename is a type error on one
