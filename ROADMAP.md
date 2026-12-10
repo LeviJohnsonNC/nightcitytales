@@ -610,6 +610,20 @@ these as sensitivity results under stated assumptions. Observe offer spacing,
 withdrawals and decisions to work while injured in a longer campaign before
 changing fees or recovery rates.
 
+#### Hosted pacing sample
+
+One ordinary Solo campaign drew three paying offers over eight in-game days.
+Six direct requests yielded two offers and four empty boards, and one offer
+arrived unsolicited. The observed gaps were 5 days 12 hours and 2 days 11 hours
+55 minutes. A failed retrieval left the Solo at 25/40 HP with no fee. They paid
+5eb for repairs, rested three days, spent 100eb on stronger armor, then finished
+a 600eb inquiry. The new armor stopped an 11-damage hit. The player declined
+the third offer and ended day 9 with 995eb, 105eb short of the next bill.
+
+This sample supports leaving fees and recovery rates unchanged. It shows combat
+costs changing choices early in a career. No bill came due, and no offer expiry
+was confirmed. [Hosted campaign](https://nightcitytales.lovable.app/play/47452679-27a5-455d-b655-4af55811ff5c)
+
 ## Also shipped: the ripperdoc
 
 Chrome was the one thing the shop deliberately would not sell. It now has its

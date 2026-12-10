@@ -27,6 +27,11 @@ export function JobCard({
   const reward = mission.reward;
   const siteCombat = mission.retrieval || mission.extraction;
   const subtitle = siteCombat ? mission.offer?.placeName : mission.subtitle;
+  const paymentCondition = mission.extraction
+    ? "on safe extraction"
+    : mission.investigation || mission.retrieval
+      ? "on delivery"
+      : null;
   // Never render gmBrief: it holds the twists the player has not uncovered yet.
   const known = beat.playerBrief ?? beat.readAloud;
 
@@ -52,14 +57,14 @@ export function JobCard({
               <p className="text-muted-foreground">{mission.patron}</p>
             </div>
           )}
-          {siteCombat ? (
+          {paymentCondition ? (
             <div>
               <Label>Agreed fee</Label>
               <p className="text-muted-foreground">
                 <span className="num font-semibold text-foreground">
                   {agreedMissionFee(mission, agreedPayout).toLocaleString("en-CA")} eb
                 </span>{" "}
-                {mission.extraction ? "on safe extraction" : "on delivery"}
+                {paymentCondition}
               </p>
             </div>
           ) : (

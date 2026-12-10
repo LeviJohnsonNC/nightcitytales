@@ -11,6 +11,8 @@ import {
   advanceClock,
   clampActionMinutes,
   clampDisposition,
+  findItem,
+  findWeapon,
   getMission,
   getSkill,
   judgeAction,
@@ -40,6 +42,7 @@ import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { alsoHereAt } from "./alsoHere";
 import {
   appendCampaignEvent,
+  getCampaign,
   setInventoryQuantity,
   setCampaignClock,
   setCampaignPhase,
@@ -53,6 +56,8 @@ import {
 import { establishSceneItems, applyChatInventory } from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
 import { applyItemUse, gadgetTurn, planItemUse } from "@/features/campaign/itemUse";
+import { homeTravelDestination } from "@/features/campaign/home";
+import { reloadWeapon } from "@/features/campaign/shopping";
 import { dvBandName, facedownPrompt, snapToPublishedDv } from "@/features/play/checkPrompt";
 import { buildCapabilitySnapshot } from "@/features/play/capabilityModel";
 import { findNpcByKey } from "@/features/play/playModel";
@@ -317,7 +322,18 @@ export async function applyResponse(
       ? [{ kind: "travel", destination: tripToShop.name, minutes: 0 }, ...asked]
       : asked;
 
+  const hasReload = asked.some((action) => action.kind === "reload");
+  // Older replies can treat filling a magazine as consuming loose rounds.
+  const typedReload = turn.said
+    ?.trim()
+    .match(/^(?:i(?: want to)?\s+)?(?:reload|top off)(?:\s+(?:(?:my|the)\s+)?([^.!?]+?))?[.!]?$/i);
+  let recoveredReload = false;
   for (const action of proposed) {
+    const reloadAsItemUse =
+      action.kind === "use_item" &&
+      (hasReload || typedReload) &&
+      findItem(capability, action.item)?.kind === "ammunition";
+    if (reloadAsItemUse && (hasReload || recoveredReload)) continue;
     if (isInventoryAction(action)) {
       // The arrival turn handles actions after a journey using the new scene.
       if (
@@ -358,6 +374,41 @@ export async function applyResponse(
         summary: `Paid ${amount}eb — ${action.reason}`,
         data: { amount } as unknown as Json,
       });
+    } else if (action.kind === "reload" || reloadAsItemUse) {
+      recoveredReload = true;
+      const named =
+        action.kind === "reload" ? action.weapon : typedReload?.[1]?.split(/\s+with\s+/i)[0];
+      const firearms = capability.weapons.filter((weapon) => weapon.magazine !== null);
+      const equipped = firearms.filter((weapon) =>
+        kit.some((row) => row.item_id === weapon.itemId && row.equipped),
+      );
+      const defaults = equipped.length ? equipped : firearms;
+      const weapon = named
+        ? findWeapon(capability, named)
+        : defaults.length === 1
+          ? defaults[0]
+          : null;
+      if (!weapon) {
+        await refuse(named ? `They are not carrying a ${named}.` : "Name the weapon to reload.");
+        continue;
+      }
+      const legal = judgeAction(capability, { kind: "reload", weapon: weapon.itemId });
+      if (!legal.ok) {
+        await refuse(legal.reason, legal.code);
+        continue;
+      }
+      const row = kit.find((item) => item.item_id === weapon.itemId && item.slot === "weapon");
+      if (!row) {
+        await refuse("That weapon is not in your kit.");
+        continue;
+      }
+      const result = await reloadWeapon(campaignId, row.id);
+      if (!result.ok) {
+        await refuse(result.reason);
+        continue;
+      }
+      kit = (await getCampaign(campaignId))?.inventory ?? kit;
+      capability = capabilityForKit();
     } else if (action.kind === "use_item") {
       const legal = judgeAction(capability, {
         kind: "use_item",
@@ -418,14 +469,15 @@ export async function applyResponse(
     } else if (action.kind === "travel") {
       const vehicleRule = liveVehicleRule(bundle.campaign, bundle.character);
       const from = bundle.campaign.location_key ?? DEFAULT_START;
+      const home = homeTravelDestination(bundle.campaign, bundle.character, action.destination);
       // "Find a bar" is a request for the nearest real bar, not for a place
       // called "a bar". The engine picks it; the narrator never has to.
-      const kind = kindOfTrip(action, turn.said);
+      const kind = home ? undefined : kindOfTrip(action, turn.said);
       const known = knownVenueKeysOf(bundle.campaign);
       const sought = kind
         ? nearestWithTag(from, kind, { known, limit: 1, regular: regularOf(kind, bundle.places) })
         : [];
-      const destination = sought[0]?.key ?? action.destination;
+      const destination = home ?? sought[0]?.key ?? action.destination;
       // A move in the fiction is a move on the map. The engine resolves the
       // name against the atlas, prices the trip from the house-rule table, and
       // commits the same way the map's own travel button does — so the pin, the

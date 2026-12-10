@@ -25,6 +25,7 @@ export const LIFE_ACTION_KINDS = [
   "facedown",
   "spend",
   "use_item",
+  "reload",
   "take_item",
   "remove_item",
   "travel",
@@ -85,6 +86,7 @@ export const LifeProposedActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("spend"), amount: z.number().int(), reason: z.string() }),
   z.object({ kind: z.literal("use_item"), item: z.string(), quantity: z.number().int() }),
+  z.object({ kind: z.literal("reload"), weapon: z.string().optional() }),
   z.object({ kind: z.literal("pay_bills") }),
   z.object({ kind: z.literal("repair_armor") }),
   z.object({
@@ -305,6 +307,11 @@ function normalizeProposed(raw: unknown, warn: (m: string) => void): LifePropose
     // its own guess at the rent must not turn into an arbitrary withdrawal.
     if (kindRaw === "pay_bills" || kindRaw === "bills" || kindRaw === "pay_rent") {
       out.push({ kind: "pay_bills" });
+      continue;
+    }
+    if (kindRaw === "reload") {
+      const weapon = str(a["weapon"]);
+      out.push({ kind: "reload", ...(weapon ? { weapon } : {}) });
       continue;
     }
     if (kindRaw === "spend" || (num(a["amount"]) !== undefined && !skillId)) {

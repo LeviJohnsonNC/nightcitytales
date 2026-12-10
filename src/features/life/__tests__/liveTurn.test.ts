@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AGENT_CALL_ENDED,
   agentCallEventData,
+  DEFAULT_START,
   LEDGER_EVENTS,
   MAX_ACTION_MINUTES,
   generateCast,
@@ -660,6 +661,77 @@ describe("the body's own clock", () => {
     expect(db.prompts).toHaveLength(2);
     expect(ofType("life_narration")).toHaveLength(2);
     expect(db.vitals.eurobucks).toBe(500);
+  });
+
+  it.each([
+    { spoken: "Cargo Container", at: DEFAULT_START },
+    { spoken: "my rented cargo container", at: "x3", birth: "x3" },
+    { spoken: "my studio apartment", at: "j2", birth: "x3", moved: true },
+    { spoken: "home", at: "j2", birth: "x3", moved: true },
+  ])("travels to $at when the player asks for $spoken", async ({ spoken, at, birth, moved }) => {
+    db.character.finance!.home_place_key = birth ?? null;
+    if (moved) {
+      db.campaign.home_place_key = at;
+      db.campaign.housing_id = "studio_apartment";
+    }
+    db.replies.push(
+      reply({ proposedActions: [{ kind: "travel", destination: spoken, timeSpent: 400 }] }),
+      reply({ resolution: "You arrive home." }),
+    );
+    await liveTurn(await loadLife(CAMPAIGN_ID), `I head back to ${spoken}.`);
+    expect((await loadLife(CAMPAIGN_ID)).campaign.location_key).toBe(at);
+    expect(ofType("travelled")).toHaveLength(1);
+    expect(ofType("action_refused")).toHaveLength(0);
+  });
+});
+
+describe("reloading in Life", () => {
+  const looseRounds = { kind: "use_item", item: "Basic Ammunition", quantity: 3 };
+
+  it.each([
+    { label: "a reload action", proposed: [{ kind: "reload", weapon: "Very Heavy Pistol" }] },
+    { label: "a misparsed ammo use", proposed: [looseRounds] },
+    { label: "a reload with duplicate ammo use", proposed: [looseRounds, { kind: "reload" }] },
+  ])("loads once for $label, including on a fresh read", async ({ proposed }) => {
+    const shared = { campaign_id: CAMPAIGN_ID, current_sp: null, notes: null, condition: "ok" };
+    db.inventory.push(
+      {
+        ...shared,
+        id: "pistol",
+        item_id: "very_heavy_pistol",
+        kind: "weapon",
+        slot: "weapon",
+        equipped: true,
+        quantity: 1,
+        ammo_loaded: 5,
+      },
+      {
+        ...shared,
+        id: "ammo",
+        item_id: "basic_ammo",
+        kind: "ammunition",
+        slot: "ammunition",
+        equipped: false,
+        quantity: 24,
+        ammo_loaded: null,
+      },
+    );
+    db.replies.push(reply({ proposedActions: proposed }));
+    await liveTurn(await loadLife(CAMPAIGN_ID), "I reload my Very Heavy Pistol.");
+
+    const after = await loadLife(CAMPAIGN_ID);
+    expect(after.inventory).toMatchObject([
+      { id: "pistol", ammo_loaded: 8 },
+      { id: "ammo", quantity: 21 },
+    ]);
+    expect(ofType("reload")).toHaveLength(1);
+    expect(ofType("life_action")).toHaveLength(0);
+
+    db.replies.push(reply({ proposedActions: [{ kind: "reload" }] }));
+    await liveTurn(after, "Reload.");
+    expect(db.inventory[1]?.quantity).toBe(21);
+    expect(ofType("reload")).toHaveLength(1);
+    expect(ofType("action_refused")).toHaveLength(1);
   });
 });
 
