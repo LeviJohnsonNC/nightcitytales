@@ -1,3 +1,9 @@
+# Wound state after recovery — 2026-12-10 16:39 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/rest-wound-state` in `/tmp/nct-melee`, based on merged #442 at `5e7f72b`. Implementation `2f61579` updates `downtimeOps.ts`, `downtimeModel.ts`, `favours.ts` and the campaign adapter so recovery saves HP with wound state and older saves read their status from HP.
+
+Four assertions reproduced the old behavior. All 60 focused tests, typecheck, changed-file lint, formatting and the production build passed. Local Chromium on disposable PostgreSQL read the old 40/40 Light save as unwounded. A fresh Office campaign used seeded combat, a seeded serious wound in Aftermath and fixture I.P. The regular Rest controls saved 14/40 Serious → 20/40 Light → 40/40 None. Life reload showed no wound badge and 3,000 eb. GitHub CI and the hosted spot check remain. Fresh-chat prompt after publication: “Use a wounded campaign, rest to full HP, and confirm the wound badge stays cleared after Life refreshes.”
+
 # Career combat costs — 2026-12-10 16:27 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/career-combat-costs` in `/tmp/nct-melee`, based on merged #441 at `bcb2c8d`. Levi waived the hosted wording spot check. Implementation `8a050b8` adds scripted exposure and recovery to `careerCombat.ts`, optional combat progression to `careerSim.ts`, and `--combat` in `tools/pacing/soak.ts`. [Results and assumptions](../ROADMAP.md#combat-costs-in-the-career-soak)
@@ -109,11 +115,3 @@ Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-playtest-polish`
 Implementation `c582e4f` passes ground input through non-target markers, distinguishes movement refusals, announces automatic turn end during playback, and re-renders garage recaps from the saved outcome. Typecheck, lint, build and all 4,840 tests passed. Desktop Chromium checked the scenic boarding pointer, extraction with a standing lookout, the automatic handover cue, a pre-fix Life receipt and all three warehouse route regressions. [Follow-up evidence](garage-holdout-playtest.md#follow-up-checks).
 
 [PR #418](https://github.com/LeviJohnsonNC/nightcitytales/pull/418) merged at `edf2227` and was published. Hosted desktop confirmed the pointer, move feedback, turn cue and both recap checks. [Hosted retest](garage-holdout-playtest.md#hosted-follow-up)
-
-# Garage Holdout — 2026-12-07
-
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-holdout` in `/tmp/nct-warehouse-setup`, based on merged #416 (`3a53a1f`). The signed-in launcher at `/combat?playtest=garage` selects either of two composed garage plans and opens the normal offer. The saved encounter advances repair at each clear round wrap, stalls while a raider contests the bay, and requires boarding to succeed. The encounter uses the existing scene lifecycle and settlement RPCs.
-
-Implementation `ce82a8b` is pushed in [PR #417](https://github.com/LeviJohnsonNC/nightcitytales/pull/417). Typecheck, code lint, production build, all 4,837 tests, and PostgreSQL replay of all 23 migrations passed. Desktop Chromium passed stalled and ready refresh checkpoints and extraction with one fee on both layouts. A separate withdrawal kept the 500 eb starting balance. Both scenic opening views were inspected. [Playtest evidence and hosted instructions](garage-holdout-playtest.md).
-
-The hosted normal-dice comparison passed both layouts and withdrawal. The workshop extracted in round 8 at 40 HP. Two vehicle halls extracted in round 5 at 16 HP with serious wounds. [Tester report summary](garage-holdout-playtest.md#hosted-results)
