@@ -113,7 +113,9 @@ Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-holdout` in `/tm
 Implementation `ce82a8b` is pushed in [PR #417](https://github.com/LeviJohnsonNC/nightcitytales/pull/417). Typecheck, code lint, production build, all 4,837 tests, and PostgreSQL replay of all 23 migrations passed. Desktop Chromium passed stalled and ready refresh checkpoints and extraction with one fee on both layouts. A separate withdrawal kept the 500 eb starting balance. Both scenic opening views were inspected. [Playtest evidence and hosted instructions](garage-holdout-playtest.md).
 
 The hosted normal-dice comparison passed both layouts and withdrawal. The workshop extracted in round 8 at 40 HP. Two vehicle halls extracted in round 5 at 16 HP with serious wounds. [Tester report summary](garage-holdout-playtest.md#hosted-results)
+
 # Tactical movement distance — 2026-12-07
+
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/combat-move-distance` in `/tmp/nct-warehouse-setup`, based on `a7f7fa7`. The hosted warehouse failure run verified the applied receipt migration, round and spent Action after refresh, western-lane extraction and one payment. It also reported 5.5-square previews with two different distances in metres. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
 Implementation `60304ac` shows the Move cost in squares across the preview, tactical readout and Move button. The path's rounded physical length can differ for equal tactical costs because diagonal steps cost 1.5 squares. Focused engine and board tests passed 82/82, all three desktop route browser tests passed in diagram mode, and build, lint and typecheck passed.
 A hosted desktop run then confirmed the successful shutter opening, spent Action, round and remaining Move after refresh. It extracted through the opening in round 4 with 36/40 HP and received one 500 eb payment.
