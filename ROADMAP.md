@@ -580,6 +580,35 @@ Life retained 2,985eb, 40 HP, SP 7 and a full magazine. The reconciliation found
 that rest left the stored wound state at Light even after full recovery. Rest,
 Speedheal and patch-up favours now save the new HP and its wound state together.
 Life and Job derive the wound state from current HP when loading an older save.
+A hosted Office run confirmed that resting from 38/40 to full HP cleared the
+badge in Life and kept it cleared after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
+
+### Mixed-career balance
+
+Run `bun run tools/pacing/soak.ts --mixed` to draw an encounter profile per
+offer. The mixes test two assumptions about clean escapes, contested jobs and
+withdrawals: 50/35/15 percent and 25/45/30 percent. The three profiles come
+from the Office and Garage playtests above. A separate seeded draw assigns
+each offer its exposure, including those the player misses while recovering.
+The report shows attempted profiles, net job income, missed offers, arrears
+and deaths. End cash is the median among surviving careers.
+
+| Offer cadence | Mix      | Missed any offer recovering | Ever behind on rent | Died | Median end cash |
+| ------------- | -------- | --------------------------: | ------------------: | ---: | --------------: |
+| Every 4 days  | 50/35/15 |                         87% |                  0% |  22% |        51,943eb |
+| Every 7 days  | 50/35/15 |                          5% |                  0% |   7% |        25,195eb |
+| Every 14 days | 50/35/15 |                          0% |                  0% |   4% |         7,890eb |
+| Every 4 days  | 25/45/30 |                         94% |                  1% |  15% |        41,535eb |
+| Every 7 days  | 25/45/30 |                          7% |                  0% |   7% |        21,185eb |
+| Every 14 days | 25/45/30 |                          0% |                  9% |   2% |         5,720eb |
+
+The default run played 100 careers per row for 180 days with 500eb to start.
+The four-day rows missed a median of two and three offers respectively. The
+weekly rows accumulated cash even with full rest and resupply. The fortnightly
+riskier row reached rent pressure without losing an offer to recovery. Use
+these as sensitivity results under stated assumptions. Observe offer spacing,
+withdrawals and decisions to work while injured in a longer campaign before
+changing fees or recovery rates.
 
 ## Also shipped: the ripperdoc
 

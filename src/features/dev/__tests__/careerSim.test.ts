@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { JOB_TIERS, ROLE_OPENING_IDS } from "@/engine";
 import { PLAYSTYLES, median, playCareer, roleFor, sweep, type Playstyle } from "../careerSim";
-import { recoverCareerCombat } from "../careerCombat";
+import { CAREER_COMBAT_MIXES, recoverCareerCombat } from "../careerCombat";
 
 const base = {
   playstyle: PLAYSTYLES[1]!,
@@ -74,6 +74,26 @@ describe("the soak", () => {
 });
 
 describe("combat costs over a career", () => {
+  it("mixes job outcomes and keeps the offer sequence when recovery costs a job", () => {
+    const params = { ...base, seed: 6, roleId: "solo", combat: CAREER_COMBAT_MIXES[0] };
+    const weekly = playCareer({ ...params, horizon: 35 });
+    const frequent = playCareer({ ...params, daysBetweenJobs: 2, horizon: 10 });
+    expect(weekly.combatJobs).toMatchObject([
+      { profile: "escape", outcome: "escaped" },
+      { profile: "holdout", outcome: "escaped", recoveryDays: 5 },
+      { profile: "escape", outcome: "escaped" },
+      { profile: "withdrawal", outcome: "withdrew", paid: 0 },
+      { profile: "holdout", outcome: "escaped" },
+    ]);
+    expect(weekly.offersMissedRecovering).toBe(0);
+    expect(frequent.combatJobs.map(({ day }) => day)).toEqual([2, 4, 10]);
+    expect(frequent.combatJobs.map(({ profile }) => profile)).toEqual(
+      [0, 1, 4].map((index) => weekly.combatJobs[index]!.profile),
+    );
+    expect(frequent.offersMissedRecovering).toBe(2);
+    expect(playCareer({ ...params, horizon: 35 }).combatJobs).toEqual(weekly.combatJobs);
+  });
+
   it("pays for a clean escape and withholds the fee on withdrawal, even after spending ammo", () => {
     const oneJob = { ...base, seed: 4, roleId: "solo", horizon: 7 } as const;
     const clean = playCareer({ ...oneJob, combat: "escape" });
