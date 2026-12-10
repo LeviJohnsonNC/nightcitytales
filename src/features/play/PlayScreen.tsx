@@ -54,6 +54,7 @@ import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { CheckCard } from "./CheckCard";
 import { CombatBoard } from "./CombatBoard";
 import { ShutterDialog } from "./combatBoard/ShutterControls";
+import { SecurityDoorDialog } from "./combatBoard/SecurityDoorControls";
 import { CombatCard } from "./CombatCard";
 import { ObituaryCard } from "./ObituaryCard";
 import { ClosingFrameCard } from "./ClosingFrameCard";
@@ -976,17 +977,29 @@ export function PlayScreen({
         onGarage={play.combatJobCommand}
         onExtraction={play.combatJobCommand}
         onShutter={play.requestShutter}
+        onSecurityDoor={play.requestSecurityDoor}
         shutterResult={play.shutterResult}
-        shutterDialog={
-          play.shutterPreview && (
+        terrainDialog={
+          play.shutterPreview ? (
             <ShutterDialog
               preview={play.shutterPreview}
               busy={locked}
-              stale={play.shutterStale}
-              error={play.shutterError}
-              onClose={play.closeShutter}
-              onConfirm={play.confirmShutter}
+              stale={play.terrainStale}
+              error={play.terrainError}
+              onClose={play.closeTerrain}
+              onConfirm={play.confirmTerrain}
             />
+          ) : (
+            play.securityDoorPreview && (
+              <SecurityDoorDialog
+                preview={play.securityDoorPreview}
+                busy={locked}
+                stale={play.terrainStale}
+                error={play.terrainError}
+                onClose={play.closeTerrain}
+                onConfirm={play.confirmTerrain}
+              />
+            )
           )
         }
         manifestError={play.combatJobError?.message}

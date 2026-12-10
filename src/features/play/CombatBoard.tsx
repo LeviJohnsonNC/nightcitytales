@@ -10,12 +10,15 @@ import { extractionActions } from "./extractionCombat";
 import { garageActions, visibleGaragePlans } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
 import { ShutterButton, ShutterMap } from "./combatBoard/ShutterControls";
+import { SecurityDoorButton, SecurityDoorMap } from "./combatBoard/SecurityDoorControls";
 import type { RollRecord } from "./checkPrompt";
 import { manifestActions } from "./manifestCombat";
 import {
   manifestRoutes,
   manifestAction,
   WAREHOUSE_SHUTTER_ID,
+  OFFICE_SECURITY_DOOR,
+  officeSecurityDoor,
   samePoint,
   type ManifestCommand,
   type GarageCommand,
@@ -100,8 +103,9 @@ type Props = {
   onExtraction?: (command: ExtractionCommand) => void;
   manifestError?: string | undefined;
   onShutter?: () => void;
+  onSecurityDoor?: () => void;
   shutterResult?: RollRecord | undefined;
-  shutterDialog?: ReactNode;
+  terrainDialog?: ReactNode;
   onDismissManifestError?: () => void;
   weaponId: string | null;
   onWeaponId: (id: string) => void;
@@ -147,8 +151,9 @@ export function CombatBoard({
   onExtraction,
   manifestError,
   onShutter,
+  onSecurityDoor,
   shutterResult,
-  shutterDialog,
+  terrainDialog,
   onDismissManifestError,
   weaponId,
   onWeaponId,
@@ -267,11 +272,11 @@ export function CombatBoard({
     observer.observe(el);
     return () => observer.disconnect();
   }, [boardMounted]);
-  const shutterDialogOpen = !!shutterDialog;
+  const terrainDialogOpen = !!terrainDialog;
   useEffect(() => {
-    if (dice || shutterDialogOpen)
+    if (dice || terrainDialogOpen)
       setPanel((current) => (current === "improvise" ? null : current));
-  }, [dice, shutterDialogOpen]);
+  }, [dice, terrainDialogOpen]);
   /**
    * Every square this Move Action reaches, walked once by the engine.
    *
@@ -543,6 +548,8 @@ export function CombatBoard({
 
   const garage = garageActions(live, canCommit);
   const extraction = extractionActions(live, canCommit);
+  const securityDoor = extraction && officeSecurityDoor(arena);
+  const securityDoorClosed = extraction?.runner.officeSecurityDoorClosed === true;
   const inspectedGaragePlan = garagePlans.find(
     (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
   );
@@ -1028,6 +1035,16 @@ export function CombatBoard({
       {extraction && (
         <ExtractionControls
           objective={extraction}
+          securityDoor={
+            securityDoor &&
+            onSecurityDoor && (
+              <SecurityDoorButton
+                closed={securityDoorClosed}
+                busy={busy || !!dice}
+                onInspect={onSecurityDoor}
+              />
+            )
+          }
           onCommand={onExtraction}
           error={manifestError}
           onDismiss={onDismissManifestError}
@@ -1297,7 +1314,12 @@ export function CombatBoard({
               </g>
             )}
             {arena.environment?.structures
-              .filter((s) => s.id !== WAREHOUSE_SHUTTER_ID && (!scenic || blocker?.id === s.id))
+              .filter(
+                (s) =>
+                  s.id !== WAREHOUSE_SHUTTER_ID &&
+                  s.id !== OFFICE_SECURITY_DOOR.id &&
+                  (!scenic || blocker?.id === s.id),
+              )
               .map((s) => {
                 const r = s.rect;
                 return (
@@ -1384,6 +1406,14 @@ export function CombatBoard({
                 pixelsPerMetre={pixelsPerMetre}
                 ui={ui}
                 onInspect={busy ? undefined : onShutter}
+              />
+            )}
+            {securityDoor && (
+              <SecurityDoorMap
+                rect={securityDoor.rect}
+                closed={securityDoorClosed}
+                project={project}
+                scale={ui}
               />
             )}
             {approach && spot && (
@@ -1586,11 +1616,11 @@ export function CombatBoard({
         canResume={canResume}
         onEndTurn={onEndTurn}
       />
-      {shutterDialog}
+      {terrainDialog}
       <CombatDialogs
         dossierNpc={dossierNpc}
         setDossier={setDossier}
-        panel={shutterDialog ? null : panel}
+        panel={terrainDialog ? null : panel}
         setPanel={setPanel}
         improvisation={improvisation}
         journal={journal}

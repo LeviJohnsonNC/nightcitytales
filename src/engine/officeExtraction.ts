@@ -14,10 +14,16 @@ import {
 } from "./grid";
 
 export const EXTRACTION_CONTACT = "extraction_contact";
+export const OFFICE_SECURITY_DOOR = { id: "office_security_door", label: "Security door" } as const;
 
 export type ExtractionExit = { label: string; squares: Point[] };
 export type ExtractionMeeting = "work" | "service";
-export type ExtractionLayout = { exits: ExtractionExit[]; meeting?: ExtractionMeeting };
+export type ExtractionLayout = {
+  exits: ExtractionExit[];
+  meeting?: ExtractionMeeting;
+  securityDoorZone?: string;
+};
+export type SecurityDoorCommand = "close" | "open";
 export type ExtractionCommand = "follow" | "wait" | "leave-together" | "leave-alone";
 export type ExtractionOutcome = "escaped" | "withdrew" | "defeated";
 
@@ -30,8 +36,24 @@ export function readExtractionLayout(value: unknown, arena: Arena): ExtractionLa
   const meeting = (value as { meeting?: unknown }).meeting;
   if (meeting !== undefined && meeting !== "work" && meeting !== "service")
     throw new Error("Invalid saved extraction meeting point.");
+  const securityDoorZone = (value as { securityDoorZone?: unknown }).securityDoorZone;
+  if (securityDoorZone !== undefined) {
+    const environment = arena.environment;
+    if (
+      typeof securityDoorZone !== "string" ||
+      environment?.recipe !== "office" ||
+      !environment.interior?.connections.some(
+        ({ zoneId, from, to }) =>
+          zoneId === securityDoorZone &&
+          to !== "outside" &&
+          (from === "service" || to === "service"),
+      )
+    )
+      throw new Error("Invalid saved extraction security door.");
+  }
   return {
     ...(meeting ? { meeting } : {}),
+    ...(typeof securityDoorZone === "string" ? { securityDoorZone } : {}),
     exits: exits.map((exit: { label?: unknown; squares?: unknown } | null) => {
       if (
         typeof exit?.label !== "string" ||
@@ -56,6 +78,42 @@ export function readExtractionLayout(value: unknown, arena: Arena): ExtractionLa
         }),
       };
     }),
+  };
+}
+
+export function officeSecurityDoorIntent(input: string): SecurityDoorCommand | null {
+  const match = /^(close|shut|open|reopen) (?:the )?security door[.!]*$/i.exec(input.trim());
+  if (!match) return null;
+  return /^(close|shut)$/i.test(match[1]!) ? "close" : "open";
+}
+
+export function officeSecurityDoor(arena: Arena) {
+  const environment = arena.environment;
+  return environment?.zones.find((zone) => zone.id === environment.extraction?.securityDoorZone);
+}
+
+/** A closed door uses the same collision and sightline rules as the walls around it. */
+export function officeExtractionGround(arena: Arena, doorClosed: boolean): Arena {
+  const environment = arena.environment;
+  if (!doorClosed || !environment) return arena;
+  const door = officeSecurityDoor(arena);
+  if (!door) return arena;
+  return {
+    ...arena,
+    environment: {
+      ...environment,
+      structures: [
+        ...environment.structures,
+        {
+          ...OFFICE_SECURITY_DOOR,
+          rect: door.rect,
+          height: TILE_METRES,
+          style: "interior-wall",
+          blocksMovement: true,
+          blocksShots: true,
+        },
+      ],
+    },
   };
 }
 

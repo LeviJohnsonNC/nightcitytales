@@ -2,11 +2,13 @@ import { evasionFor } from "./encounterModel";
 import {
   attackPercent,
   manifestCommand,
+  officeSecurityDoorIntent,
   weaponProfile,
   warehouseShutterIntent,
   type ManifestCommand,
   type GarageCommand,
   type ExtractionCommand,
+  type SecurityDoorCommand,
   WAREHOUSE_MANIFEST,
 } from "@/engine";
 import {
@@ -18,6 +20,7 @@ import {
 import { commitManifest } from "./manifestCombat";
 import { proceedAuthoredCombatJob } from "./authoredCombatJob";
 import { commitExtractionCommand } from "./extractionCombat";
+import { commitOfficeSecurityDoor, officeSecurityDoorPreview } from "./officeSecurityDoor";
 import { commitGarageExit } from "./garageCombat";
 import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
 import { effectiveStatsRecord } from "./playModel";
@@ -125,6 +128,8 @@ import { combatCheckAwaitingNarration } from "@/features/campaign/skillCheckLog"
 import { EncounterChangedError } from "@/features/campaign/encounterState";
 
 type JobTurn = { input: string; requestId: string; operaAction?: OperaAction };
+type TerrainControl =
+  { kind: "shutter" } | { kind: "security-door"; command?: SecurityDoorCommand };
 type CheckRequest = {
   pending: PendingCheck;
   roll: CheckRoll;
@@ -214,15 +219,22 @@ export function usePlay(campaignId: string) {
     onSettled: invalidate,
   });
 
-  const [shutterRequest, setShutterRequest] = useState<{ id: string; version: number } | null>(
-    null,
-  );
-  const shutter = useMutation({
-    mutationFn: (version: number) => {
+  const [terrainRequest, setTerrainRequest] = useState<
+    (TerrainControl & { id: string; version: number }) | null
+  >(null);
+  const terrain = useMutation({
+    mutationFn: async ({
+      control,
+      version,
+    }: {
+      control: "shutter" | SecurityDoorCommand;
+      version: number;
+    }) => {
       if (!query.data) throw new Error("Still loading.");
-      return commitWarehouseShutter(query.data, version);
+      if (control === "shutter") await commitWarehouseShutter(query.data, version);
+      else await commitOfficeSecurityDoor(query.data, version, control);
     },
-    onSuccess: () => setShutterRequest(null),
+    onSuccess: () => setTerrainRequest(null),
     onSettled: invalidate,
   });
 
@@ -559,14 +571,19 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
-  const requestShutter = () => {
+  const inspectTerrain = (control: TerrainControl) => {
     if (!bundle?.encounter) return;
-    shutter.reset();
-    setShutterRequest({ id: bundle.encounter.id, version: bundle.encounter.version });
+    terrain.reset();
+    setTerrainRequest({ ...control, id: bundle.encounter.id, version: bundle.encounter.version });
   };
-  const activeShutterRequest =
-    shutterRequest && bundle?.encounter?.id === shutterRequest.id ? shutterRequest : null;
-  const shutterPreview = bundle && activeShutterRequest ? warehouseShutterPreview(bundle) : null;
+  const activeTerrainRequest =
+    terrainRequest && bundle?.encounter?.id === terrainRequest.id ? terrainRequest : null;
+  const shutterPreview =
+    bundle && activeTerrainRequest?.kind === "shutter" ? warehouseShutterPreview(bundle) : null;
+  const securityDoorPreview =
+    bundle && activeTerrainRequest?.kind === "security-door"
+      ? officeSecurityDoorPreview(bundle, activeTerrainRequest.command)
+      : null;
 
   return {
     bundle,
@@ -576,7 +593,15 @@ export function usePlay(campaignId: string) {
     submit: async (input: string) => {
       try {
         if (warehouseShutterIntent(input) && warehouseShutterPresent(bundle)) {
-          requestShutter();
+          inspectTerrain({ kind: "shutter" });
+          return true;
+        }
+        const doorCommand = officeSecurityDoorIntent(input);
+        if (
+          doorCommand &&
+          bundle?.encounter?.layout?.arena.environment?.extraction?.securityDoorZone
+        ) {
+          inspectTerrain({ kind: "security-door", command: doorCommand });
           return true;
         }
         const command =
@@ -609,18 +634,23 @@ export function usePlay(campaignId: string) {
     ) => combatJob.mutate(command),
     combatJobError: combatJob.error,
     clearCombatJobError: combatJob.reset,
-    requestShutter,
+    requestShutter: () => inspectTerrain({ kind: "shutter" }),
+    requestSecurityDoor: () => inspectTerrain({ kind: "security-door" }),
     shutterPreview,
+    securityDoorPreview,
     shutterResult:
       bundle && warehouseShutterPresent(bundle) ? warehouseShutterResult(bundle) : undefined,
-    shutterError: shutter.error,
-    shutterStale:
-      !!activeShutterRequest && activeShutterRequest.version !== bundle?.encounter?.version,
-    closeShutter: () => {
-      if (!shutter.isPending) setShutterRequest(null);
+    terrainError: terrain.error,
+    terrainStale:
+      !!activeTerrainRequest && activeTerrainRequest.version !== bundle?.encounter?.version,
+    closeTerrain: () => {
+      if (!terrain.isPending) setTerrainRequest(null);
     },
-    confirmShutter: () => {
-      if (activeShutterRequest && !shutter.isPending) shutter.mutate(activeShutterRequest.version);
+    confirmTerrain: () => {
+      if (!activeTerrainRequest || terrain.isPending) return;
+      const control =
+        activeTerrainRequest.kind === "shutter" ? "shutter" : securityDoorPreview?.command;
+      if (control) terrain.mutate({ control, version: activeTerrainRequest.version });
     },
     shotChance: (weaponId: string, targetId: string, dv: number | null) => {
       if (!bundle?.encounter) return null;
@@ -902,7 +932,7 @@ export function usePlay(campaignId: string) {
       check.isPending ||
       checkNarration.isPending ||
       combatJob.isPending ||
-      shutter.isPending ||
+      terrain.isPending ||
       combat.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||

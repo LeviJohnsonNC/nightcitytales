@@ -6,20 +6,25 @@ import type { SaveEncounterPayload } from "@/lib/backend";
 import {
   BATTLEFIELD_PLAYTEST,
   EMPTY_TURN_ECONOMY,
+  EXTRACTION_CONTACT,
   NIGHT_AT_THE_OPERA,
   TIME_COSTS,
   advance,
   arenaFor,
   composeWarehouseManifest,
   coverMaxHp,
+  doorwayApproaches,
   generateJob,
   getBeat,
+  officeSecurityDoor,
+  rectContains,
   resolveOpposedCheck,
   resolveSiteCombat,
   startMission,
   type CapabilitySnapshot,
   type PerformAttackResult,
 } from "@/engine";
+import { extractionRendezvousOptions } from "@/engine/extractionScene";
 
 const io = vi.hoisted(() => ({
   latest: null as unknown,
@@ -253,6 +258,8 @@ const {
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
 const { commitManifest } = await import("../manifestCombat");
+const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
+  await import("../officeSecurityDoor");
 
 async function shoot(b: PlayBundle) {
   const pending = pendingAttackFrom(
@@ -280,6 +287,62 @@ beforeEach(() => {
 });
 
 describe("shipping turn orchestration", () => {
+  it("saves the security door and Action together and refuses occupied or stale requests", async () => {
+    const b = bundle();
+    const job = generateJob(15);
+    const live = b.encounter!;
+    live.layout = extractionRendezvousOptions(job, "test", job.offer!.placeKey!).work.scene.layout;
+    live.origin = { version: 1, missionId: job.id };
+    const arena = live.layout.arena;
+    const door = officeSecurityDoor(arena)!;
+    const environment = arena.environment!;
+    const connector = environment.interior!.connections.find(({ zoneId }) => zoneId === door.id)!;
+    const room = (id: string) => environment.zones.find((zone) => zone.id === id)!.rect;
+    const approaches = doorwayApproaches(door.rect, room(connector.from), room(connector.to));
+    const doorway = approaches.find((p) => rectContains(door.rect, p))!;
+    const beside = approaches.find((p) => rectContains(room("service"), p))!;
+    const guard = approaches.find(
+      (p) => !rectContains(door.rect, p) && !rectContains(room("service"), p),
+    )!;
+    live.data["p"]!.position = beside;
+    live.data["h"]!.position = guard;
+    live.state.combatants["c"] = {
+      ...live.state.combatants["h"]!,
+      id: "c",
+      name: job.extraction!.contact,
+      side: "neutral",
+    };
+    const contact = { ...live.data["h"]!, key: EXTRACTION_CONTACT, position: doorway };
+    live.data["c"] = contact;
+
+    expect(officeSecurityDoorPreview(b)?.refusal).toBe("Someone is in the doorway.");
+    await expect(commitOfficeSecurityDoor(b, live.version, "close")).rejects.toThrow(
+      "Someone is in the doorway.",
+    );
+    contact.position = environment.extraction!.exits.find(
+      ({ label }) => label === "Service exit",
+    )!.squares[0]!;
+    await expect(commitOfficeSecurityDoor(b, live.version + 1, "close")).rejects.toThrow();
+    expect(io.save).not.toHaveBeenCalled();
+
+    expect(officeSecurityDoorPreview(b)?.subjects[0]?.exposure).toEqual({ before: 1, after: 0 });
+    await commitOfficeSecurityDoor(b, live.version, "close");
+    expect(io.save).toHaveBeenCalledOnce();
+    b.encounter = io.latest as LiveEncounter;
+    expect(b.encounter.data["p"]).toMatchObject({
+      officeSecurityDoorClosed: true,
+      turn: { round: 1, actionUsed: true, metresMoved: 0 },
+    });
+    expect(io.npc).not.toHaveBeenCalled();
+    expect(officeSecurityDoorPreview(b)?.refusal).toMatch(/Action spent/);
+    b.encounter.state.round++;
+    await commitOfficeSecurityDoor(b, b.encounter.version, "open");
+    const opened = io.latest as LiveEncounter;
+    expect(opened.data["p"]!.officeSecurityDoorClosed).toBeUndefined();
+    expect(opened.data["p"]!.turn).toMatchObject({ round: 2, actionUsed: true, metresMoved: 0 });
+    expect(io.save).toHaveBeenCalledTimes(2);
+  });
+
   it.each([true, false])(
     "skips automatic narration in extraction Aftermath (escaped: %s)",
     (escaped) => {

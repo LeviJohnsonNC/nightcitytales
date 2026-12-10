@@ -1,4 +1,4 @@
-import { readExtractionLayout } from "./officeExtraction";
+import { officeExtractionGround, readExtractionLayout } from "./officeExtraction";
 import { readGarageHoldoutLayout } from "./garageHoldout";
 import { readManifestLayout, warehouseGround } from "./warehouseManifest";
 import { playerCombatant, type EncounterState } from "./encounter";
@@ -156,12 +156,16 @@ export function battlefieldFor(encounter: {
   arena: string | null;
   layout?: BattlefieldSnapshot | undefined;
   state?: EncounterState;
-  data?: Record<string, { warehouseShutterOpen?: true }>;
+  data?: Record<string, { warehouseShutterOpen?: true; officeSecurityDoorClosed?: true }>;
 }): Arena {
   const arena = encounter.layout?.arena ?? arenaFor(encounter.arena);
-  if (!arena.environment?.manifest?.shutter) return arena;
+  if (!arena.environment?.manifest?.shutter && !arena.environment?.extraction?.securityDoorZone)
+    return arena;
   const player = encounter.state && playerCombatant(encounter.state);
-  return warehouseGround(arena, !!(player && encounter.data?.[player.id]?.warehouseShutterOpen));
+  const data = player && encounter.data?.[player.id];
+  return arena.environment?.manifest?.shutter
+    ? warehouseGround(arena, data?.warehouseShutterOpen === true)
+    : officeExtractionGround(arena, data?.officeSecurityDoorClosed === true);
 }
 
 /** Stored actors are validated, never silently snapped onto different ground. */

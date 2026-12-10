@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldResult, battlefieldResultText } from "../battlefieldResult";
-import { readBattlefieldSnapshot } from "../battlefieldSnapshot";
-import { centreOf, reachableTiles, samePoint, tileOf } from "../grid";
+import { rectContains } from "../battlefield";
+import { shotObstacles } from "../cover";
+import {
+  battlefieldFor,
+  readBattlefieldSnapshot,
+  type BattlefieldSnapshot,
+} from "../battlefieldSnapshot";
+import { centreOf, reachableTiles, samePoint, tileKey, tileOf } from "../grid";
 import { readExtractionCombatEnd } from "../ledger";
 import { advance, availableExits, missionPayout, startMission } from "../mission";
 import { generateJob, resolveSiteCombat } from "../missions";
-import { EXTRACTION_CONTACT, extractionAdjacent, extractionFollowPath } from "../officeExtraction";
+import {
+  EXTRACTION_CONTACT,
+  OFFICE_SECURITY_DOOR,
+  extractionAdjacent,
+  extractionFollowPath,
+  officeSecurityDoor,
+} from "../officeExtraction";
 import { extractionRendezvousOptions } from "../extractionScene";
+import { doorwayApproaches } from "../sceneEnvironment";
 import type { Combatant, EncounterState } from "../encounter";
 
 const character = {
@@ -70,6 +83,79 @@ describe("generated Office extraction", () => {
       upfront: 0,
       onCompletion: missionPayout(job)!.total,
     });
+  });
+
+  it.each([15, 49, 161])("uses the saved door to screen and split the floor in seed %i", (seed) => {
+    const job = generateJob(seed);
+    const { work, service } = extractionRendezvousOptions(job, "test", job.offer!.placeKey!);
+    const layout = readBattlefieldSnapshot(service.scene.layout);
+    const arena = layout.arena;
+    const environment = arena.environment!;
+    const door = officeSecurityDoor(arena)!;
+    expect(door.id).toBe(work.scene.layout.arena.environment!.extraction!.securityDoorZone);
+    const connection = environment.interior!.connections.find(({ zoneId }) => zoneId === door.id)!;
+    const room = (id: string) => environment.zones.find((zone) => zone.id === id)!.rect;
+    const approaches = doorwayApproaches(door.rect, room(connection.from), room(connection.to));
+    const serviceSide = approaches.find((p) => rectContains(room("service"), p))!;
+    const officeSide = approaches.find(
+      (p) => !rectContains(room("service"), p) && !rectContains(door.rect, p),
+    )!;
+    const live = {
+      arena: arena.key,
+      layout,
+      state: {
+        status: "active",
+        round: 1,
+        order: ["p"],
+        activeIndex: 0,
+        combatants: { p: character },
+      } satisfies EncounterState,
+    };
+    const closed = battlefieldFor({ ...live, data: { p: { officeSecurityDoorClosed: true } } });
+    const field = (ground: typeof arena, from: typeof serviceSide) =>
+      reachableTiles({ arena: ground, cover: {}, from: tileOf(ground, from), allowance: Infinity });
+    const reachable = (ground: typeof arena, from: typeof serviceSide, to: typeof serviceSide) =>
+      field(ground, from).has(tileKey(tileOf(ground, to)));
+    expect(battlefieldFor(live)).toBe(arena);
+    expect(reachable(arena, officeSide, serviceSide)).toBe(true);
+    expect(reachable(closed, officeSide, serviceSide)).toBe(false);
+    expect(reachable(closed, serviceSide, officeSide)).toBe(false);
+    expect(shotObstacles(arena, officeSide, serviceSide, {})).toHaveLength(0);
+    expect(shotObstacles(closed, officeSide, serviceSide, {}).map(({ id }) => id)).toEqual([
+      OFFICE_SECURITY_DOOR.id,
+    ]);
+    for (const [exit, ownSide, otherSide] of [
+      ["Service exit", serviceSide, officeSide],
+      ["Reception exit", officeSide, serviceSide],
+    ] as const) {
+      const squares = environment.extraction!.exits.find(({ label }) => label === exit)!.squares;
+      expect(squares.some((p) => reachable(closed, ownSide, p))).toBe(true);
+      expect(squares.some((p) => reachable(closed, otherSide, p))).toBe(false);
+    }
+    const follow = (ground: typeof arena) =>
+      extractionFollowPath({
+        arena: ground,
+        cover: {},
+        from: officeSide,
+        toward: serviceSide,
+        occupied: [],
+        squares: Infinity,
+      });
+    expect(follow(arena)).toHaveLength(2);
+    expect(follow(closed)).toEqual([officeSide]);
+  });
+
+  it("leaves the old office layout open and rejects a saved exterior door", () => {
+    const job = generateJob(15);
+    const old: BattlefieldSnapshot = structuredClone(
+      extractionRendezvousOptions(job, "test", job.offer!.placeKey!).work.scene.layout,
+    );
+    const environment = old.arena.environment!;
+    delete environment.extraction!.securityDoorZone;
+    expect(officeSecurityDoor(readBattlefieldSnapshot(old).arena)).toBeUndefined();
+    const outside = environment.interior!.connections.find(({ to }) => to === "outside")!;
+    environment.extraction!.securityDoorZone = outside.zoneId;
+    expect(() => readBattlefieldSnapshot(old)).toThrow("Invalid saved extraction security door");
   });
 
   it("uses the saved contact position and command to price the ending", () => {

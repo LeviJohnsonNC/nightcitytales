@@ -63,7 +63,7 @@ export function ShutterDialog({
             : "Raise the jammed shutter to open the shorter lane to the loading exit. Either side can use the opening."}
         </DialogDescription>
         {!preview.open && (
-          <div className="combat-shutter-check">
+          <div className="combat-terrain-action">
             <strong>
               {preview.skillName}
               {preview.check

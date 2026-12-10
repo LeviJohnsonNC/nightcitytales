@@ -345,7 +345,8 @@
   }
 }
 
-.combat-shutter-map text {
+.combat-shutter-map text,
+.combat-security-door text {
   fill: #fff1d2;
   paint-order: stroke;
   stroke: #102029;
@@ -353,6 +354,16 @@
   vector-effect: non-scaling-stroke;
   font-weight: 700;
   pointer-events: none;
+}
+.combat-security-door polygon {
+  fill: #85e8d82a;
+  stroke: #85e8d8;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.combat-security-door.is-closed polygon {
+  fill: #664c38;
+  stroke: #ffbc70;
 }
 .combat-shutter-slab {
   fill: #374550;
@@ -386,19 +397,25 @@
   stroke: var(--tac-cyan);
   stroke-width: 2px;
 }
-.combat-shutter-check {
+.combat-terrain-action {
   display: grid;
   gap: 8px;
   font-size: 14px;
 }
-.combat-shutter-check button {
+.combat-terrain-action button {
   justify-self: start;
   padding: 7px 12px;
   border: 1px solid var(--tac-cyan);
   background: #1c3039;
 }
-.combat-shutter-check button:disabled {
+.combat-terrain-action button:disabled {
   opacity: 0.5;
+}
+.combat-door-routes {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid #7e8d8c55;
+  padding-top: 6px;
 }
 
 .combat-manifest-map polygon.is-bay-contested {
