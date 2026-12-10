@@ -1086,6 +1086,21 @@ export function PlayScreen({
             {rail}
           </>
         }
+        checkRecovery={
+          play.checkToNarrate && (
+            <div className="combat-feedback pointer-events-auto" role="status">
+              <RollLine event={play.checkToNarrate} text={play.checkToNarrate.summary ?? ""} />
+              <Button
+                size="sm"
+                onClick={play.retryCheckNarration}
+                disabled={locked || play.checkNarrationBusy}
+              >
+                {play.checkNarrationBusy ? "Narrating…" : "Retry narration"}
+              </Button>
+              {play.checkNarrationFailed && <p>Narration is unavailable. Your roll is saved.</p>}
+            </div>
+          )
+        }
         dice={
           play.actionError ||
           (!play.playback.locked &&
@@ -1097,6 +1112,16 @@ export function PlayScreen({
                   {play.canRetry && (
                     <Button size="sm" onClick={play.retry} disabled={play.busy}>
                       Retry
+                    </Button>
+                  )}
+                  {play.dismissCheckError && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={play.dismissCheckError}
+                      disabled={play.busy}
+                    >
+                      Dismiss
                     </Button>
                   )}
                 </div>

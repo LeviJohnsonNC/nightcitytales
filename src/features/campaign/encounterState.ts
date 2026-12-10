@@ -223,6 +223,7 @@ export async function saveLiveEncounter(
   live: LiveEncounter,
   ammo: { inventoryId: string; loaded: number } | null = null,
   events: CampaignEventInsert[] = [],
+  check?: SaveEncounterPayload["check"],
 ): Promise<LiveEncounter> {
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
   if (!player) throw new Error("The encounter has no player combatant.");
@@ -276,6 +277,7 @@ export async function saveLiveEncounter(
     },
     version: live.version,
     ...(ammo ? { ammo: { inventory_id: ammo.inventoryId, loaded: ammo.loaded } } : {}),
+    ...(check ? { check } : {}),
   };
   if (live.origin) {
     payload.lifecycle_version = 1;
