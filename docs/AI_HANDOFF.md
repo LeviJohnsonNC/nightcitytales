@@ -1,10 +1,14 @@
-# Combat Skill Check persistence — 2026-12-10 00:09 UTC
+# Combat Skill Check persistence — 2026-12-10 00:53 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/combat-check-recovery` in `/tmp/nct-melee`, based on `9c5bcc40`. Implementation `5a95d15` updates the existing Job check, encounter save and combat screen paths. The new migration commits the roll, Action and Luck together. The saved result can be narrated again from the combat screen.
 
 Signed-in desktop Chromium with disposable PostgreSQL verified rejected-save retry with identical dice, refresh during a simulated narration outage, and successful narration retry with the same Action, roll and Luck. Migration replay and the combat, scene and Life SQL regressions passed. Build, typecheck, changed-code lint and 74 focused tests passed. The full run passed 4,892 of 4,894 tests. Both failures came from the missing APPLIED.md entry. The pending entry is now present and all five schema tests passed on rerun.
 
-Apply the pending migration before publishing. Fresh-chat prompt after publishing: “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
+Applied `20261209120000_combat_check_record.sql` verbatim to the live project database from connected checkout `/dev-server`, branch `main`, base `3de1cc6b`, as `drizzle/migrations/0018_combat_check_record.sql`. Verified the live function body, boolean return, invoker security, public search path, authenticated-only execution and unique narration index. The generated types added only `record_combat_check`. Migration, generated metadata/types and this handoff are being committed locally; no manual push or publication was performed.
+
+Current validation: 43/43 tests passed in encounterSchema, combatOps and checkPrompt (exit 0). Fresh-database replay is blocked by unavailable disposable PGURL (exit 2); no signed-in live combat write was attempted. The preview log still contains pre-existing `NonNullable<Json>` type errors from base `3de1cc6b`; this migration changes no data shapes and did not repair that generated-type issue.
+
+Next: resolve the existing generated-type preview errors, publish, then “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
 
 # Close-quarters weapon refresh
 

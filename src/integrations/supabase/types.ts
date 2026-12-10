@@ -1302,6 +1302,7 @@ export type Database = {
       owns_character: { Args: { _character_id: string }; Returns: boolean }
       owns_encounter: { Args: { _encounter_id: string }; Returns: boolean }
       read_campaign_scene: { Args: { payload: Json }; Returns: Json }
+      record_combat_check: { Args: { payload: Json }; Returns: boolean }
       record_life_check: { Args: { payload: Json }; Returns: boolean }
       restart_adventure_at_opening: {
         Args: {
