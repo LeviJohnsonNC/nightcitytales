@@ -1460,8 +1460,11 @@ Inspect it on the objective strip or use `close the security door` or
 sightlines for the player and contact. Operating it takes one Action from either
 side and waits for a clear doorway. Closing it can screen a Service escape, or
 split the player from the contact until the door is opened again. Routing and
-sightlines use the saved door state for the player, escort and guard. The hosted
-check is whether the door changes how the player times the Service escape.
+sightlines use the saved door state for the player, escort and guard. In the
+hosted run, the player waited for Mara to clear the doorway before closing it
+in round 6. Both became screened and the guard stayed office-side. The door
+and spent Action survived refresh, typed reopening worked, and the pair left
+via Service in round 8 for the agreed fee. [Hosted playtest](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
 
 ## Generated warehouse extraction
 

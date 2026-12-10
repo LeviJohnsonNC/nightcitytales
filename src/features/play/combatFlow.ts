@@ -16,6 +16,7 @@ import {
   advanceGarageRepair,
   GARAGE_LOOKOUT,
   EXTRACTION_CONTACT,
+  OFFICE_SECURITY_DOOR,
   extractionFollowPath,
   BRAWLING_WEAPON,
   walkIntoMelee,
@@ -706,9 +707,14 @@ export async function runNpcTurns(
     // the printed example rolls a Shoulder Arms Check against a DV read off the
     // weapon and the range. So this is a real attack that can MISS, taken at
     // the DV for the distance to the COVER rather than to the person behind it.
-    if (structuresBetween(arena, stats.position, targetStats.position).length) {
-      lines.push(`${actor.name} has no line of sight past the building.`);
-      capture("status", lines.at(-1)!, { actorId: actor.id });
+    const structures = structuresBetween(arena, stats.position, targetStats.position);
+    if (structures.length) {
+      const line =
+        structures.length === 1 && structures[0]!.id === OFFICE_SECURITY_DOOR.id
+          ? `The closed security door blocks ${actor.name}'s line of sight.`
+          : `${actor.name} has no clear line of sight.`;
+      lines.push(line);
+      capture("status", line, { actorId: actor.id });
       continue;
     }
     const blocking = coverBlocking(arena, stats.position, targetStats.position, cover);
