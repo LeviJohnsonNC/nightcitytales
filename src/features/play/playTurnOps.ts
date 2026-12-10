@@ -35,6 +35,7 @@ import {
   BATTLEFIELD_PLAYTEST,
   battlefieldFor,
   composeAdventureScene,
+  coverStatuses,
   DEFAULT_START,
   FACEDOWN_CHECK_ID,
   TIME_COSTS,
@@ -237,7 +238,8 @@ export async function narrate(
   // fight is already running: a second threat walking in mid-firefight is not
   // tension, it is two encounters wearing one coat, and the engine has no way
   // to fold the newcomers into an initiative order that is already turning.
-  const fightRunning = bundle.encounter?.state.status === "active";
+  const liveFight = bundle.encounter?.state.status === "active" ? bundle.encounter : null;
+  const fightRunning = liveFight !== null;
   //
   // Read now and SPENT only once the narrator has answered (below): spent
   // first, a failed model call took the threat and the answer with it.
@@ -260,8 +262,8 @@ export async function narrate(
   const jobDistrict = jobPosition ? getDistrict(jobPosition.districtKey) : undefined;
   const savedScene = battlefieldPlaytest ? null : await loadCurrentScene(campaignId);
   const sceneIdentity = JSON.stringify([campaignId, bundle.mission.id, beatId]);
-  const playtestArena =
-    battlefieldPlaytest && bundle.encounter ? battlefieldFor(bundle.encounter) : null;
+  const arena = liveFight ? battlefieldFor(liveFight) : null;
+  const cover = arena && liveFight ? coverStatuses(arena, liveFight.cover) : [];
   const encounterStart = battlefieldPlaytest
     ? bundle.events.map((event) => event.type).lastIndexOf("encounter_started")
     : 0;
@@ -271,6 +273,26 @@ export async function narrate(
       : bundle.events.slice(encounterStart)
     : bundle.events;
   const context = buildGmContext({
+    ...(arena
+      ? {
+          battlefield: {
+            label: arena.label,
+            standingCover: [
+              ...new Set(cover.filter((piece) => !piece.destroyed).map((piece) => piece.label)),
+            ],
+            destroyedCover: [
+              ...new Set(cover.filter((piece) => piece.destroyed).map((piece) => piece.label)),
+            ],
+            shotBlockingStructures: [
+              ...new Set(
+                arena.environment?.structures
+                  .filter((structure) => structure.blocksShots)
+                  .map((structure) => structure.label),
+              ),
+            ],
+          },
+        }
+      : {}),
     ...(savedScene?.scene.anchor === `adventure-v1:${sceneIdentity}` && savedScene.scene.context
       ? {
           savedScene: {
@@ -400,10 +422,7 @@ export async function narrate(
     // With the day, so somebody who has closed up plays that way on a job too.
     npcsPresent: battlefieldPlaytest ? [] : npcSummaries(bundle.npcs, bundle.campaign.day),
     recentEvents: recentEventLines(sceneEvents),
-    capabilities: [
-      ...(playtestArena ? [`Live battlefield: ${playtestArena.label}.`] : []),
-      ...renderCapabilityLines(capability),
-    ],
+    capabilities: renderCapabilityLines(capability),
     ...(!battlefieldPlaytest
       ? {
           pressure: pressureLines(bundle.pressure),
@@ -1196,7 +1215,10 @@ async function checkOutcomeDetails(bundle: PlayBundle, pending: PendingCheck, ro
       opposition: engineOpposition,
     });
   }
-  const found = roll.kind === "dv" ? await applyJobSearch(bundle, pending, roll.result) : null;
+  const found =
+    roll.kind === "dv" && bundle.mission?.id !== BATTLEFIELD_PLAYTEST.id
+      ? await applyJobSearch(bundle, pending, roll.result)
+      : null;
   const target = roll.kind === "opposed" ? opposition : pending.target;
   const read = target
     ? await applyInsight({

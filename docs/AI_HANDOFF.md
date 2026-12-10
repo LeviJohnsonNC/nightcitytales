@@ -1,10 +1,10 @@
-# Battlefield playtest context — 2026-12-10 01:13 UTC
+# Battlefield cover narration — 2026-12-10 02:13 UTC
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/close-quarters-context` in `/tmp/nct-melee`, based on `88b5c6d`. Implementation `7b0b2d5` gives new arena campaigns a standalone Job. The GM packet names the live arena and uses the encounter history. The Close Quarters test sheet trains Tactics at level 2.
+`LeviJohnsonNC/nightcitytales`, branch `codex/battlefield-cover-narration` in `/tmp/nct-melee`, based on merged #438 (`2a55e5f`). The hosted Perception and Tactics retest passed skill selection, persistence and story isolation. Perception incorrectly denied the mapped dumpster and pallets could provide cover. [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
 
-All 133 focused tests passed, along with typecheck, changed-code lint, formatting and the production build. Signed-in local Chromium with disposable PostgreSQL and scripted GM replies rolled Perception, refreshed successfully, then rolled Tactics. The captured packets had the service alley, the raider and Tactics, and no Opera references. Published narrator behavior awaits review, merge and publication. No migration.
+Implementation `412d475` passes live cover and shot-blocking structures to the Job narrator through `battlefieldFor` and `coverStatuses`. The standalone fixture skips Job search directives. All 103 focused and packet-budget tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium with scripted GM replies and disposable PostgreSQL verified the packets for intact cover and a refreshed encounter with seeded pallet damage. The live eval requires credentials unavailable in this environment.
 
-Fresh-chat prompt after publication: “Open a fresh Close Quarters campaign. Use Try something to check nearby cover with Perception, then ask what the raider would do if I gave ground using Tactics. Check that both replies stay in the alley.”
+Fresh-chat prompt after merge and publication: “In a fresh Close Quarters campaign, roll Perception to look for nearby cover and compare the narration with the dumpster and pallets on the board.”
 
 # Combat Skill Check persistence — 2026-12-10 00:53 UTC
 
@@ -117,7 +117,3 @@ A hosted desktop run then confirmed the successful shutter opening, spent Action
 # Combat skill-check receipt migration — 2026-12-07 15:35 UTC
 
 Applied `20261207010000_combat_skill_check_receipt.sql` to the live Lovable database. `save_encounter_state(jsonb)` now accepts `skill_check` beside the existing combat receipt types; the old guard is absent and authenticated/service-role execution grants remain. No table or access-policy changes. Focused warehouse shutter and skill-check tests passed 10/10. No signed-in live combat write was attempted. The type generator's unrelated `NonNullable<Json>` churn was restored because this migration changes no data shapes.
-
-# Warehouse shutter — 2026-12-06
-
-Implementation `ad16840` and its hosted follow-ups are recorded in the [warehouse playtest evidence](warehouse-manifest-playtest.md#loading-shutter).

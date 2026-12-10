@@ -41,6 +41,8 @@
 export const PACKET_BUDGET = {
   /** Weapons, kit and chrome. Grows every time they buy anything. */
   capabilities: 24,
+  /** Named battlefield obstacles of each kind. Additional pieces stay on the board. */
+  battlefieldObstacles: 10,
   /** Finds carried, each with its contract. A line apiece, so few. */
   gadgets: 4,
   /** What they bought, sold or argued over at a counter since the narrator last spoke. */

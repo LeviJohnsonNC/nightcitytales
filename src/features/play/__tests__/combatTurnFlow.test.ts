@@ -9,7 +9,9 @@ import {
   NIGHT_AT_THE_OPERA,
   TIME_COSTS,
   advance,
+  arenaFor,
   composeWarehouseManifest,
+  coverMaxHp,
   generateJob,
   getBeat,
   resolveOpposedCheck,
@@ -346,7 +348,8 @@ describe("shipping turn orchestration", () => {
     await narrate(b, "Use Tactics to assess how the guard would respond if I backed away.");
 
     const prompt = io.narrate.mock.calls[0]?.[0];
-    expect(prompt).toContain("Live battlefield: a service alley.");
+    expect(prompt).toContain("Live battlefield: a service alley");
+    expect(prompt).toContain("Cover sections that can block shots: a dumpster, a stack of pallets");
     expect(prompt).toContain("Targets in the fight: Guard");
     expect(prompt).toContain("Tactics [tactics] +7");
     expect(prompt).toContain("Battlefield test — initiative established.");
@@ -354,6 +357,40 @@ describe("shipping turn orchestration", () => {
     expect(io.events.find((event) => event["type"] === "check_prompt")).toMatchObject({
       data: { skillId: "tactics" },
     });
+  });
+
+  it("uses live cover rather than a Job search to narrate a playtest Perception result", async () => {
+    const b = bundle();
+    b.mission = BATTLEFIELD_PLAYTEST;
+    b.beat = getBeat(b.mission, b.mission.startBeatId);
+    b.runtime = startMission(b.mission);
+    b.truthsAvailable = true;
+    b.discoveredTruths = [];
+    b.encounter!.arena = "alley";
+    const pallets = arenaFor("alley").cover!.find((piece) => piece.id === "pallets")!;
+    b.encounter!.cover = { dumpster: 1, pallets: coverMaxHp(pallets) };
+
+    await commitCheck(
+      b,
+      {
+        eventId: "prompt",
+        skillId: "perception",
+        skillName: "Perception",
+        intent: "Look for nearby cover",
+        dv: 13,
+      } as never,
+      {
+        kind: "dv",
+        luckSpent: 0,
+        result: { success: true, total: 20, formula: "20 vs 13", critical: "success" },
+      } as never,
+    );
+
+    const prompt = io.narrate.mock.calls[0]?.[0];
+    expect(prompt).toContain("Cover sections that can block shots: a dumpster\n");
+    expect(prompt).toContain("Destroyed sections that no longer block shots: a stack of pallets");
+    expect(prompt).toContain("Outcome: SUCCESS by 7");
+    expect(prompt).not.toContain("NOTHING here to find");
   });
 
   it("returns ideas without committing a turn even when the GM proposes changes", async () => {

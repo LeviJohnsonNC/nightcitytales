@@ -101,6 +101,12 @@ export type GmContextInput = {
    * through.
    */
   capabilities?: string[];
+  battlefield?: {
+    label: string;
+    standingCover: string[];
+    destroyedCover: string[];
+    shotBlockingStructures: string[];
+  };
   clock?: string;
   /** Minutes the engine budgets for the immediate narration turn. */
   turnMinutes?: number;
@@ -214,6 +220,23 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
     );
   }
   parts.push(line("GM brief", beat.gmBrief));
+  if (context.battlefield) {
+    const { label, standingCover, destroyedCover, shotBlockingStructures } = context.battlefield;
+    const list = (names: string[]) => {
+      const shown = withinBudget(names, PACKET_BUDGET.battlefieldObstacles);
+      return shown.length === 0
+        ? "None"
+        : shown.join(", ") +
+            (shown.length < names.length ? " (additional pieces on the board)" : "");
+    };
+    parts.push(
+      line("Live battlefield", label),
+      line("Cover sections that can block shots", list(standingCover)),
+      line("Destroyed sections that no longer block shots", list(destroyedCover)),
+      line("Structures that can block shots", list(shotBlockingStructures)),
+      "These terrain facts come from the board and hold through any check result. Describe the listed cover as present. A failed scan can leave the player unsure of the best position. A successful scan can identify existing cover. Leave exact reach and sightlines to the board preview.",
+    );
+  }
   if (mission.retrieval) {
     const guard = mission.force?.members[0];
     parts.push(
