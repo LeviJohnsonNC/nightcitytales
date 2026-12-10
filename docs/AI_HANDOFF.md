@@ -6,9 +6,9 @@ Signed-in desktop Chromium with disposable PostgreSQL verified rejected-save ret
 
 Applied `20261209120000_combat_check_record.sql` verbatim to the live project database from connected checkout `/dev-server`, branch `main`, base `3de1cc6b`, as `drizzle/migrations/0018_combat_check_record.sql`. Verified the live function body, boolean return, invoker security, public search path, authenticated-only execution and unique narration index. The generated types added only `record_combat_check`. Migration, generated metadata/types and this handoff are being committed locally; no manual push or publication was performed.
 
-Current validation: 43/43 tests passed in encounterSchema, combatOps and checkPrompt (exit 0). Fresh-database replay is blocked by unavailable disposable PGURL (exit 2); no signed-in live combat write was attempted. The preview log still contains pre-existing `NonNullable<Json>` type errors from base `3de1cc6b`; this migration changes no data shapes and did not repair that generated-type issue.
+Migration commit `093ea799` is saved locally. Follow-up changes `src/lib/backend/types.ts` to expose non-null top-level application JSON, matching required generated JSONB fields while preserving nested nulls and explicitly nullable fields; generated files were not hand-edited. Backend schema, boundaries, encounterSchema, combatOps and checkPrompt tests passed 58/58 (exit 0), and the preview log reports `build OK` at 00:55:05 UTC. Fresh-database replay is blocked by unavailable disposable PGURL (exit 2); no signed-in live combat write was attempted.
 
-Next: resolve the existing generated-type preview errors, publish, then “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
+Next: publish, then “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
 
 # Close-quarters weapon refresh
 

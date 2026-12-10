@@ -5,7 +5,9 @@
 import type { Database, Json as CloudJson } from "@/integrations/supabase/types";
 
 export type { Database };
-export type Json = CloudJson;
+// Application JSON writes target required JSONB fields. Nullable fields keep
+// their explicit `| null`; nested JSON values may still contain null.
+export type Json = NonNullable<CloudJson>;
 
 type Tables = Database["public"]["Tables"];
 export type Row<T extends keyof Tables> = Tables[T]["Row"];
