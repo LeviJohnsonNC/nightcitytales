@@ -576,8 +576,10 @@ playstyle on later offers.
 A local Office campaign reconciled the recovery plan against its saved job
 receipt and Life. Losing 3 HP, 1 SP and 1 round after a 2,500eb payout cost 5eb to
 patch Kevlar, 10eb to replace the round and one day to recover. After refresh,
-Life retained 2,985eb, 40 HP, SP 7 and a full magazine. The stored wound state
-remained Light after resting to full HP.
+Life retained 2,985eb, 40 HP, SP 7 and a full magazine. The reconciliation found
+that rest left the stored wound state at Light even after full recovery. Rest,
+Speedheal and patch-up favours now save the new HP and its wound state together.
+Life and Job derive the wound state from current HP when loading an older save.
 
 ## Also shipped: the ripperdoc
 

@@ -28,7 +28,7 @@ import {
   type FavourOffer,
   type PlaceState,
 } from "@/engine";
-import { downtimeView } from "@/features/downtime/downtimeModel";
+import { downtimeView, recoveredVitals } from "@/features/downtime/downtimeModel";
 import {
   appendCampaignEvent,
   getCampaign,
@@ -124,9 +124,10 @@ export async function callInFavour(input: {
 
   // The benefit.
   if (offer.effect === "patch") {
-    await updateCampaignVitals(input.campaignId, {
-      hp_current: full.vitals.hp_current + offer.hpHealed,
-    });
+    await updateCampaignVitals(
+      input.campaignId,
+      recoveredVitals(full.vitals, full.vitals.hp_current + offer.hpHealed),
+    );
   } else {
     await applyPressure(input.campaignId, layLowReports(), {
       districtKey: districtOfPlace(placeKey)?.key ?? null,
