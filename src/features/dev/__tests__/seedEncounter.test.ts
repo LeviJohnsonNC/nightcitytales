@@ -23,7 +23,7 @@ vi.mock("@/features/campaign/newCampaign", () => ({ startCampaignForCharacter: v
 vi.mock("@/features/play/combatFlow", () => ({ beginEncounter: vi.fn() }));
 
 const { enemiesFrom, hpForWound, previewForce } = await import("../seedEncounter");
-const { woundStateFor } = await import("@/engine");
+const { BATTLEFIELD_PLAYTEST, getMission, woundStateFor } = await import("@/engine");
 
 describe("hpForWound", () => {
   // A spread of real-ish sheets: RED thresholds are ceil(hpMax / 2).
@@ -125,6 +125,56 @@ describe("North Heywood phase preservation", () => {
       expect.objectContaining({ scene: northHeywoodScene(), beatId: null, goal: "repel" }),
     );
   });
+});
+
+it("starts an arena encounter on its standalone Job beat", async () => {
+  const backend = await import("@/lib/backend");
+  const { beginEncounter } = await import("@/features/play/combatFlow");
+  const { saveMissionRuntime } = await import("@/features/campaign/missionState");
+  const { seedEncounter } = await import("../seedEncounter");
+  vi.clearAllMocks();
+  vi.mocked(backend.getActiveCampaignForCharacter).mockResolvedValue({
+    id: "c",
+    phase: "life",
+  } as never);
+  vi.mocked(backend.getActiveEncounter).mockResolvedValue(null);
+  vi.mocked(backend.getCampaign).mockResolvedValue({
+    campaign: { id: "c", character_id: "p", phase: "job" },
+    vitals: { hp_current: 40 },
+    inventory: [],
+  } as never);
+  vi.mocked(backend.getCharacter).mockResolvedValue({ character: { name: "Player" } } as never);
+  vi.mocked(beginEncounter).mockResolvedValue({ live: { id: "enc" }, lines: [] } as never);
+
+  await seedEncounter({
+    characterId: "p",
+    characterName: "Player",
+    characterHandle: null,
+    arena: "alley",
+    force: { key: "close_quarters", size: "small" },
+    wound: "none",
+    emptyMagazines: false,
+  });
+
+  expect(getMission(BATTLEFIELD_PLAYTEST.id)).toBe(BATTLEFIELD_PLAYTEST);
+  expect(backend.updateCampaign).toHaveBeenCalledWith("c", {
+    current_mission_id: BATTLEFIELD_PLAYTEST.id,
+    status: "active",
+  });
+  expect(saveMissionRuntime).toHaveBeenCalledWith(
+    "c",
+    expect.objectContaining({
+      missionId: BATTLEFIELD_PLAYTEST.id,
+      currentBeatId: BATTLEFIELD_PLAYTEST.startBeatId,
+    }),
+  );
+  expect(beginEncounter).toHaveBeenCalledWith(
+    expect.objectContaining({
+      arena: "alley",
+      beatId: BATTLEFIELD_PLAYTEST.startBeatId,
+      enemies: [expect.objectContaining({ name: "Close-quarters raider" })],
+    }),
+  );
 });
 
 it("resumes an existing fight before changing the scene, vitals or inventory", async () => {

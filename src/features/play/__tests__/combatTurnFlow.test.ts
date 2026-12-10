@@ -4,6 +4,7 @@ import type { PlayBundle } from "../playOps";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { SaveEncounterPayload } from "@/lib/backend";
 import {
+  BATTLEFIELD_PLAYTEST,
   EMPTY_TURN_ECONOMY,
   NIGHT_AT_THE_OPERA,
   TIME_COSTS,
@@ -314,6 +315,45 @@ describe("shipping turn orchestration", () => {
         beat: getBeat(mission, runtime.currentBeatId),
       }),
     ).toBe(true);
+  });
+
+  it("grounds the battlefield playtest in the live arena and offers its trained skill", async () => {
+    const b = bundle();
+    b.mission = BATTLEFIELD_PLAYTEST;
+    b.beat = getBeat(b.mission, b.mission.startBeatId);
+    b.runtime = startMission(b.mission);
+    b.encounter!.arena = "alley";
+    b.character.stats = { int: 5 } as PlayBundle["character"]["stats"];
+    b.character.skills = [
+      { skill_id: "tactics", level: 2, specialization: null },
+    ] as PlayBundle["character"]["skills"];
+    b.events = [
+      { type: "gm_narration", summary: "Lucy remains in the pod." },
+      { type: "encounter_started", summary: "Battlefield test — initiative established." },
+    ] as PlayBundle["events"];
+    b.npcs = [{ name: "Lucy Rhinemeyer", npc_id: "lucy" }] as PlayBundle["npcs"];
+    io.narrate.mockReturnValueOnce({
+      narration: "You weigh how the guard will react if you back away.",
+      proposedActions: [
+        { kind: "skill_check", skillId: "tactics", dv: 13, intent: "Read the guard's next move" },
+      ],
+      stateDeltas: [],
+      observations: [],
+      suggestedActions: [],
+      question: null,
+    });
+
+    await narrate(b, "Use Tactics to assess how the guard would respond if I backed away.");
+
+    const prompt = io.narrate.mock.calls[0]?.[0];
+    expect(prompt).toContain("Live battlefield: a service alley.");
+    expect(prompt).toContain("Targets in the fight: Guard");
+    expect(prompt).toContain("Tactics [tactics] +7");
+    expect(prompt).toContain("Battlefield test — initiative established.");
+    expect(prompt).not.toMatch(/Lucy|Night at the Opera/);
+    expect(io.events.find((event) => event["type"] === "check_prompt")).toMatchObject({
+      data: { skillId: "tactics" },
+    });
   });
 
   it("returns ideas without committing a turn even when the GM proposes changes", async () => {

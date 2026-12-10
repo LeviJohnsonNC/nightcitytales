@@ -8,17 +8,19 @@
  */
 import type { Mission } from "../mission";
 import { NIGHT_AT_THE_OPERA } from "./nightAtTheOpera";
+import { BATTLEFIELD_PLAYTEST } from "./battlefieldPlaytest";
 import { GARAGE_HOLDOUT } from "./garageHoldout";
 import { WAREHOUSE_MANIFEST } from "./warehouseManifest";
 import { jobFromId } from "./generator";
 
-export { NIGHT_AT_THE_OPERA };
+export { BATTLEFIELD_PLAYTEST, NIGHT_AT_THE_OPERA };
 export * from "./warehouseManifest";
 export * from "./garageHoldout";
 export * from "./generator";
 export * from "./investigation";
 
 export const MISSIONS: Record<string, Mission> = {
+  [BATTLEFIELD_PLAYTEST.id]: BATTLEFIELD_PLAYTEST,
   [NIGHT_AT_THE_OPERA.id]: NIGHT_AT_THE_OPERA,
   [WAREHOUSE_MANIFEST.id]: WAREHOUSE_MANIFEST,
   [GARAGE_HOLDOUT.id]: GARAGE_HOLDOUT,

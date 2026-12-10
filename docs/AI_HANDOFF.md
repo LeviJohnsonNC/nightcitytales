@@ -1,3 +1,11 @@
+# Battlefield playtest context — 2026-12-10 01:13 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/close-quarters-context` in `/tmp/nct-melee`, based on `88b5c6d`. Implementation `7b0b2d5` gives new arena campaigns a standalone Job. The GM packet names the live arena and uses the encounter history. The Close Quarters test sheet trains Tactics at level 2.
+
+All 133 focused tests passed, along with typecheck, changed-code lint, formatting and the production build. Signed-in local Chromium with disposable PostgreSQL and scripted GM replies rolled Perception, refreshed successfully, then rolled Tactics. The captured packets had the service alley, the raider and Tactics, and no Opera references. Published narrator behavior awaits review, merge and publication. No migration.
+
+Fresh-chat prompt after publication: “Open a fresh Close Quarters campaign. Use Try something to check nearby cover with Perception, then ask what the raider would do if I gave ground using Tactics. Check that both replies stay in the alley.”
+
 # Combat Skill Check persistence — 2026-12-10 00:53 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/combat-check-recovery` in `/tmp/nct-melee`, based on `9c5bcc40`. Implementation `5a95d15` updates the existing Job check, encounter save and combat screen paths. The new migration commits the roll, Action and Luck together. The saved result can be narrated again from the combat screen.
@@ -8,7 +16,7 @@ Applied `20261209120000_combat_check_record.sql` verbatim to the live project da
 
 Migration commit `093ea799` is saved locally. Follow-up changes `src/lib/backend/types.ts` to expose non-null top-level application JSON, matching required generated JSONB fields while preserving nested nulls and explicitly nullable fields; generated files were not hand-edited. Backend schema, boundaries, encounterSchema, combatOps and checkPrompt tests passed 58/58 (exit 0), and the preview log reports `build OK` at 00:55:05 UTC. Fresh-database replay is blocked by unavailable disposable PGURL (exit 2); no signed-in live combat write was attempted.
 
-Next: publish, then “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
+Published normal-dice playtest passed roll, Action and Luck persistence in round 1. Exactly one roll survived refresh, six squares of Move remained, and Luck went from five to four. Neither retry appeared. [Campaign](https://nightcitytales.lovable.app/play/7c66495d-79c0-442c-b96f-571b52422eef)
 
 # Close-quarters weapon refresh
 
@@ -110,12 +118,6 @@ A hosted desktop run then confirmed the successful shutter opening, spent Action
 
 Applied `20261207010000_combat_skill_check_receipt.sql` to the live Lovable database. `save_encounter_state(jsonb)` now accepts `skill_check` beside the existing combat receipt types; the old guard is absent and authenticated/service-role execution grants remain. No table or access-policy changes. Focused warehouse shutter and skill-check tests passed 10/10. No signed-in live combat write was attempted. The type generator's unrelated `NonNullable<Json>` churn was restored because this migration changes no data shapes.
 
-# Warehouse shutter — 2026-12-06 20:06 CST
+# Warehouse shutter — 2026-12-06
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/warehouse-shutter` in `/tmp/nct-warehouse-setup`, based on merged #414 (`d3c2e82`). Hosted desktop review confirmed the guard cue after reload and found missing pickup availability before selecting the longer route.
-
-Implementation `ad16840` adds the pickup cue and a loading shutter to cross-aisle seeds 3 and 7. The battlefield derives live movement and sight from the frozen layout and saved open flag. The board control and typed intent share a Basic Tech preview and versioned save. The roll, Action and flag commit together. `20261207010000_combat_skill_check_receipt.sql` is applied to the live database; publication remains.
-
-TypeScript, lint, production build and the 23-migration PostgreSQL replay passed. Focused tests cover the guard occupying the closed lane, preview/roll agreement, refusal cases and both outcomes. Three local Chromium campaigns against disposable PostgreSQL verified both entry points, refreshed success and failure on the same round, and extracted for 500 eb. Matching dice across controlled engine runs gave a round 4 extraction with a successful check and round 5 via the western lane after skipping or failing the check. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
-
-Fresh-chat prompt after review, merge, migration and publication: “Use a new Warehouse Playtest with Cross aisle stockrooms. Compare opening the shutter with staying in the western lane after the guard moves to cover the exit.”
+Implementation `ad16840` and its hosted follow-ups are recorded in the [warehouse playtest evidence](warehouse-manifest-playtest.md#loading-shutter).
