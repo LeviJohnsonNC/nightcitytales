@@ -1,4 +1,7 @@
 import {
+  CAMPAIGN_START_CLOCK,
+  DEFAULT_START,
+  DOWNTIME_MONTH_DAYS,
   GARAGE_HOLDOUT,
   GARAGE_LAYOUTS,
   GARAGE_PLAYTEST_LAYOUT,
@@ -7,21 +10,28 @@ import {
   derivedStatColumns,
   generateJob,
   getArmor,
+  missionPayout,
   weaponProfile,
+  type OpeningChoice,
   type StatBlock,
   type Mission,
 } from "@/engine";
 import { consultWire } from "@/features/campaign/oracles";
 import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
+import { lifestyleRates, paidThroughDay, recoveredVitals } from "@/features/downtime/downtimeModel";
 import { NEXT_JOB_SEED_FLAG } from "@/features/life/hookOffer";
 import { postHookOffer } from "@/features/life/postHookOffer";
 import { seedEncounter } from "./seedEncounter";
 import { OPENING_FLAG } from "@/features/opening/openingOps";
 import {
+  appendCampaignEvent,
   deleteCharacter,
   getCampaign,
+  getCharacter,
   saveCompleteCharacter,
+  setCampaignClock,
   setCampaignFlag,
+  updateCampaignVitals,
 } from "@/lib/backend";
 
 /** Uses the MOVE 6, 40 HP and SP 7 setup from the route reviews. */
@@ -68,6 +78,46 @@ export function startExtractionPlaytest(site: RetrievalPlaytestSite): Promise<st
   return startCombatPlaytest(mission, "Extraction Playtest");
 }
 
+const RENT_PLAYTEST_SEED = 144;
+const RENT_SHORTFALL = 105;
+const DAYS_BEFORE_RENT = 2;
+
+/** Start both rent decisions at the same point in the ordinary campaign loop. */
+export function startRentDeadlinePlaytest(): Promise<string> {
+  const mission = generateJob(RENT_PLAYTEST_SEED);
+  const payout = missionPayout(mission);
+  if (mission.retrieval?.recipe !== "office" || !payout || payout.total <= RENT_SHORTFALL)
+    return Promise.reject(new Error("The rent playtest offer has changed."));
+
+  return startPlaytest(
+    "Rent Deadline Playtest",
+    5,
+    async (campaignId, characterId) => {
+      const full = await getCampaign(campaignId);
+      const character = await getCharacter(characterId);
+      if (!full?.vitals || !character) throw new Error("The new campaign could not be loaded.");
+
+      const rates = lifestyleRates(character, full.campaign);
+      const day = paidThroughDay(full.campaign, rates) + DOWNTIME_MONTH_DAYS - DAYS_BEFORE_RENT;
+      await setCampaignClock(campaignId, { ...CAMPAIGN_START_CLOCK, day });
+      await updateCampaignVitals(campaignId, {
+        eurobucks: rates.perMonth - RENT_SHORTFALL,
+        ...recoveredVitals(full.vitals, full.vitals.seriously_wounded_threshold - 2),
+      });
+      // This opening passage holds the starting state until the tester acts.
+      await appendCampaignEvent({
+        campaign_id: campaignId,
+        type: "life_narration",
+        summary:
+          "Rent and groceries come due in two days. You're short, and the wound still needs time. Your fixer has sent a paying lead.",
+        data: { title: "Two days to rent", day, at: full.campaign.location_key ?? DEFAULT_START },
+      });
+      await postHookOffer(campaignId, "life", mission);
+    },
+    { openingChoice: "just_living" },
+  );
+}
+
 export function startMeleePlaytest(opponent: "weapon" | "brawling"): Promise<string> {
   const name = "Close Quarters Playtest";
   return startPlaytest(
@@ -84,7 +134,7 @@ export function startMeleePlaytest(opponent: "weapon" | "brawling"): Promise<str
         emptyMagazines: false,
       });
     },
-    true,
+    { meleeKit: true },
   );
 }
 
@@ -100,7 +150,13 @@ async function startPlaytest(
   name: string,
   handgunLevel: number,
   prepare: (campaignId: string, characterId: string) => Promise<void>,
-  meleeKit = false,
+  {
+    meleeKit = false,
+    openingChoice = "take_work",
+  }: {
+    meleeKit?: boolean;
+    openingChoice?: OpeningChoice;
+  } = {},
 ): Promise<string> {
   const stats: StatBlock = {
     int: 5,
@@ -195,7 +251,7 @@ async function startPlaytest(
   });
   try {
     const campaignId = await startCampaignForCharacter({ id: characterId, name, handle: null });
-    await setCampaignFlag(campaignId, OPENING_FLAG, "take_work");
+    await setCampaignFlag(campaignId, OPENING_FLAG, openingChoice);
     await prepare(campaignId, characterId);
     return campaignId;
   } catch (error) {

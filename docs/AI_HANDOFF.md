@@ -1,3 +1,11 @@
+# Rent deadline playtest — 2026-12-10 21:23 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/rent-deadline-playtest` in `/tmp/nct-melee`, based on merged #445 at `ddb6682`. The hosted smoke test passed typed reload and home travel. No inquiry arrived in the three permitted attempts.
+
+Implementation `f9e9f0c` adds `/combat?playtest=rent` with a seeded 600eb retrieval, 995eb, a serious wound and a bill due in two days. All 168 focused tests passed, with typecheck, lint, formatting and the build. Local Chromium with scripted narration and seeded job dice verified two matching starts, the blocked 1,100eb payment after resting, and the paid work route settling the bill once with 495eb left after refresh. [Two-run test protocol](rent-deadline-playtest.md)
+
+GitHub CI and the normal-dice hosted runs remain. Fresh-chat prompt: “Run both rent-deadline campaigns and report what the bill changed about when you rested or took work.”
+
 # Live campaign continuity — 2026-12-10 20:49 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/live-campaign-continuity` in `/tmp/nct-melee`, based on merged #444 at `2e0274d`. The hosted ordinary campaign showed real recovery and resupply tradeoffs over eight days. No rent payment or expired offer was observed. [Roadmap evidence](../ROADMAP.md#hosted-pacing-sample)
@@ -96,25 +104,17 @@ Merged in [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423) at
 
 # Generated fixer retrieval — 2026-12-08
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/generated-fixer-retrieval` in `/tmp/nct-warehouse-setup`, based on merged #421 (`f1cab8a`). Generated jobs can put the item named by the fixer into a warehouse or office. A Stealth check can recover the item before combat. Combat uses saved pickup and exit squares, the generated opposition, the player's gear and the agreed fee.
-
-Implementation `f6f5a56` is pushed in [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422). Typecheck, lint, build, 55 focused tests, and four warehouse Chromium regressions passed. Local signed-in Chromium used pistol and SMG loadouts to verify warehouse and office recovery, custody after reload, extraction and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. The browser fixtures seed the offer and the beat before the tactical handoff. Further browser and CI evidence lives in the PR.
-
-After review and publication, fresh-chat prompt: “Follow a generated fixer retrieval through the live narrator and combat. Check that the offered item, place and fee carry through to Life.”
+Implementation `f6f5a56` added office and warehouse retrievals with a quiet approach and tactical pickup. The 55 focused tests passed. Chromium verified custody after reload and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422)
 
 # Tactical board clarity — 2026-12-08
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-board-clarity` in `/tmp/nct-warehouse-setup`, based on merged #420 (`072b60a`). Four hosted Garage Holdout runs extracted across both layouts with normal dice. Both active-lookout runs boarded before the lookout's next turn. The shift cue survived refresh. [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)
-
-Implementation `1341d3f` lets board clicks pass through the movement preview and adds a legend and stop marker for inspected garage plans. Typecheck, code lint, build, 60 focused tests and all four desktop warehouse browser checks passed. The touch dismissal still works. The full suite passed 4,841 of 4,847 on its first run. The four affected files passed all 62 tests when rerun with one worker and a longer timeout. The branch is open in [PR #421](https://github.com/LeviJohnsonNC/nightcitytales/pull/421). Next after merge and publication: verify the actual lookout shift and the revised board in one live garage run.
+Implementation `1341d3f` added movement click-through and garage plan markers. Four hosted runs extracted across both layouts and preserved the lookout's cue after refresh. [PR #421](https://github.com/LeviJohnsonNC/nightcitytales/pull/421) · [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)
 
 # Garage enemy plans — 2026-12-08
 
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-enemy-intent` in `/tmp/nct-warehouse-setup`, based on merged #419 (`c694837`). The two new Garage Holdout layouts freeze a lookout post, connector and boarding post. The raider pressures the bay. The lookout changes position when the engine starts and uses the trained morale row with a later round trigger. The board reads the same paths as NPC turns and shows intent and lanes for enemies in sight.
 
 Implementation `e59da59` and edge-callout fix `e1f814a` passed typecheck, code lint, production build and all 4,847 unit tests. Desktop Chromium tested visible plans, line breaks, and the ready-state shift on both layouts, then extracted for one fee on both seeded-dice routes. The workshop boarded with an active lookout. The width fix passed the original workshop move and three desktop warehouse regressions. [Desktop evidence and tester steps](garage-holdout-playtest.md#enemy-intent).
-
-Next after merge and publication, use fresh garage campaigns to compare both opening priorities with normal dice. Fresh-chat prompt: “Test Garage Holdout enemy plans on both hosted layouts and report what made you switch targets or reposition.”
 
 # Aftermath wound wording — 2026-12-08
 

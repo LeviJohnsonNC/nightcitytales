@@ -624,6 +624,14 @@ This sample supports leaving fees and recovery rates unchanged. It shows combat
 costs changing choices early in a career. No bill came due, and no offer expiry
 was confirmed. [Hosted campaign](https://nightcitytales.lovable.app/play/47452679-27a5-455d-b655-4af55811ff5c)
 
+#### Rent deadline playtest
+
+The signed-in launcher at `/combat?playtest=rent` creates matching saves two
+days before the first paid bill, with a serious wound, 995eb and one 600eb
+retrieval on offer. Compare resting through the deadline with taking the job
+while injured. Use the existing bill, recovery and job rules to measure what
+the player can do when cash is short. [Playtest steps](docs/rent-deadline-playtest.md)
+
 ## Also shipped: the ripperdoc
 
 Chrome was the one thing the shop deliberately would not sell. It now has its
