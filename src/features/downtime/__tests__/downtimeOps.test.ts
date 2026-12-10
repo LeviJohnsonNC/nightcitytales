@@ -7,18 +7,22 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { purchaseCost } from "@/engine";
-import type { CampaignInventoryItem } from "@/lib/backend";
+import type { CampaignInventoryItem, CampaignVitalsUpdate } from "@/lib/backend";
 import type { DowntimeBundle } from "../downtimeOps";
 
 let eurobucks = 0;
 const events: { type: string }[] = [];
 const spWrites: { id: string; sp: number }[] = [];
+const vitalsWrites: CampaignVitalsUpdate[] = [];
 
 vi.mock("@/lib/backend", () => ({
   getCampaign: vi.fn(async () => ({ vitals: { eurobucks } })),
-  updateCampaignVitals: vi.fn(async (_id: string, patch: { eurobucks?: number }) => {
+  updateCampaignVitals: vi.fn(async (_id: string, patch: CampaignVitalsUpdate) => {
+    vitalsWrites.push(patch);
     if (patch.eurobucks !== undefined) eurobucks = patch.eurobucks;
   }),
+  setCampaignClock: vi.fn(),
+  updateCampaign: vi.fn(),
   addInventoryItem: vi.fn(async () => ({}) as CampaignInventoryItem),
   setInventorySp: vi.fn(async (id: string, sp: number) => {
     spWrites.push({ id, sp });
@@ -28,7 +32,7 @@ vi.mock("@/lib/backend", () => ({
   }),
 }));
 
-const { buy, repair } = await import("../downtimeOps");
+const { buy, repair, rest, takeSpeedheal } = await import("../downtimeOps");
 
 /** A bundle rendered when the character had 1,000eb, and never refreshed. */
 const stale = {
@@ -42,6 +46,43 @@ beforeEach(() => {
   eurobucks = 1000;
   events.length = 0;
   spWrites.length = 0;
+  vitalsWrites.length = 0;
+});
+
+const wounded = {
+  campaign: { id: "c1", day: 1, minute: 1080 },
+  vitals: { hp_current: 14, hp_max: 40, seriously_wounded_threshold: 20, wound_state: "serious" },
+  character: { character: { role: "solo" }, stats: { body: 6, will: 6 } },
+  inventory: [],
+} as unknown as DowntimeBundle;
+
+describe("recovery writes", () => {
+  it("saves the wound state at each restored HP total", async () => {
+    await expect(rest(wounded, 1)).resolves.toEqual({ days: 1, hpHealed: 6 });
+    const current = { ...wounded, vitals: { ...wounded.vitals, ...vitalsWrites[0]! } };
+    await expect(rest(current, 9, { advanceCalendar: false })).resolves.toEqual({
+      days: 4,
+      hpHealed: 20,
+    });
+    expect(vitalsWrites).toEqual([
+      { hp_current: 20, wound_state: "light" },
+      { hp_current: 40, wound_state: "none" },
+    ]);
+  });
+
+  it("clears the wound state when Speedheal restores the last missing HP", async () => {
+    const medtech = {
+      ...wounded,
+      campaign: { ...wounded.campaign, role_state: { medicine: { doses: { speedheal: 1 } } } },
+      vitals: { ...wounded.vitals, hp_current: 35, wound_state: "light" },
+      character: {
+        ...wounded.character,
+        character: { ...wounded.character.character, role: "medtech" },
+      },
+    };
+    await expect(takeSpeedheal(medtech)).resolves.toEqual({ hpHealed: 5 });
+    expect(vitalsWrites).toEqual([{ hp_current: 40, wound_state: "none" }]);
+  });
 });
 
 describe("downtime spending", () => {

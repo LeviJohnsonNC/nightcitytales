@@ -35,7 +35,7 @@ import {
   type Json,
 } from "@/lib/backend";
 import { medicineDoses, withAbilityState } from "@/features/play/roleAbilityModel";
-import { downtimeView, type RepairableArmor } from "./downtimeModel";
+import { downtimeView, recoveredVitals, type RepairableArmor } from "./downtimeModel";
 
 export type DowntimeBundle = {
   campaign: Campaign;
@@ -106,7 +106,7 @@ export async function rest(
     );
   }
   if (plan.hpHealed > 0) {
-    await updateCampaignVitals(bundle.campaign.id, { hp_current: plan.hpAfter });
+    await updateCampaignVitals(bundle.campaign.id, recoveredVitals(bundle.vitals, plan.hpAfter));
   }
   await appendCampaignEvent({
     campaign_id: bundle.campaign.id,
@@ -287,7 +287,7 @@ export async function takeSpeedheal(bundle: DowntimeBundle): Promise<{ hpHealed:
   if (hpHealed <= 0) throw new Error("Already whole — that dose would be wasted.");
 
   await spendDose(bundle, "speedheal");
-  await updateCampaignVitals(bundle.campaign.id, { hp_current: hpAfter });
+  await updateCampaignVitals(bundle.campaign.id, recoveredVitals(bundle.vitals, hpAfter));
   await appendCampaignEvent({
     campaign_id: bundle.campaign.id,
     type: "downtime_speedheal",

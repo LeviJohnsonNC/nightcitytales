@@ -73,7 +73,12 @@ beforeEach(() => {
   calls.length = 0;
   writes.length = 0;
   campaign = { id: "c", day: 12, minute: 600, location_key: CLINIC } as unknown as Campaign;
-  vitals = { hp_current: 20, hp_max: 35, eurobucks: 100 } as unknown as CampaignVitals;
+  vitals = {
+    hp_current: 20,
+    hp_max: 35,
+    seriously_wounded_threshold: 18,
+    eurobucks: 100,
+  } as unknown as CampaignVitals;
   places = { [CLINIC]: welcomed(CLINIC) };
   events = [];
   heat = 0;
@@ -112,7 +117,7 @@ describe("calling in a patch-up", () => {
       "setCampaignClock",
       "appendCampaignEvent",
     ]);
-    expect(writes[0]!.args[1]).toEqual({ hp_current: 26 });
+    expect(writes[0]!.args[1]).toEqual({ hp_current: 26, wound_state: "light" });
     const spent = writes[1]!.args[1] as { dials: Record<string, number>; flags: string[] };
     expect(spent.dials["goodwill"]).toBe(4);
     expect(spent.flags).toContain(FAVOUR_FLAG);

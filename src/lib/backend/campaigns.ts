@@ -3,7 +3,7 @@
  * /src/lib/backend, this is the only layer allowed to touch the Cloud client;
  * features and components call these functions, never the client directly.
  */
-import { slotFor, type ItemKind } from "@/engine";
+import { slotFor, woundStateFor, type ItemKind } from "@/engine";
 import { backendClient } from "./client";
 import type {
   Campaign,
@@ -60,9 +60,19 @@ export async function getCampaign(id: string): Promise<FullCampaign | null> {
     backendClient.from("mission_progress").select("*").eq("campaign_id", id),
   ]);
 
+  const savedVitals = unwrap(vitals);
   return {
     campaign,
-    vitals: unwrap(vitals),
+    // Older recovery writes updated HP by itself. Derive the wound state on load
+    // so those saves use their current HP in the HUD and in Skill Checks.
+    vitals: savedVitals && {
+      ...savedVitals,
+      wound_state: woundStateFor(
+        savedVitals.hp_current,
+        savedVitals.hp_max,
+        savedVitals.seriously_wounded_threshold,
+      ),
+    },
     inventory: unwrap(inventory) ?? [],
     cyberware: unwrap(cyberware) ?? [],
     npcs: unwrap(npcs) ?? [],

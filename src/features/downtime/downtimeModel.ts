@@ -19,6 +19,7 @@ import {
   selfCareBonus,
   speedhealAmount,
   startingLifestylePlan,
+  woundStateFor,
   type BillsDue,
   type HealingCourse,
   type MedicalDrug,
@@ -27,6 +28,17 @@ import {
 import { campaignHome, hasMoved } from "@/features/campaign/home";
 import { liveRoleAbility, medicineDoses, medicineSkills } from "@/features/play/roleAbilityModel";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter } from "@/lib/backend";
+
+/** Write recovery HP and its wound state together. */
+export function recoveredVitals(
+  vitals: Pick<CampaignVitals, "hp_max" | "seriously_wounded_threshold">,
+  hpAfter: number,
+) {
+  return {
+    hp_current: hpAfter,
+    wound_state: woundStateFor(hpAfter, vitals.hp_max, vitals.seriously_wounded_threshold),
+  };
+}
 
 /** The monthly costs this character is on the hook for. */
 export type LifestyleRates = {
