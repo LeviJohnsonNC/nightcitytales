@@ -53,6 +53,7 @@ import {
   recoverCareerCombat,
   resolveCareerCombat,
   STARTING_COMBAT_KIT,
+  type CareerCombatMix,
   type CareerCombatProfile,
 } from "./careerCombat";
 
@@ -140,7 +141,7 @@ export type CareerParams = {
   /** What I.P. is spent on first. */
   spend: SpendPolicy;
   /** Use objective-based jobs and the given amount of exposure. Omit for the original baseline. */
-  combat?: CareerCombatProfile | undefined;
+  combat?: CareerCombatProfile | CareerCombatMix;
 };
 
 /** Six focus Skills, each starting where a character's best ones do. */
@@ -186,6 +187,7 @@ export type Career = {
   combatJobs: Array<
     ReturnType<typeof resolveCareerCombat> & {
       day: number;
+      profile: CareerCombatProfile;
       agreed: number;
       paid: number;
       armorCost: number;
@@ -201,7 +203,7 @@ export type Career = {
 
 // ---------------------------------------------------------------------------
 
-function pickWeighted(table: [number, number][], rng: RNG): number {
+function pickWeighted<T>(table: ReadonlyArray<readonly [T, number]>, rng: RNG): T {
   const roll = rng();
   let acc = 0;
   for (const [value, weight] of table) {
@@ -235,6 +237,8 @@ export function playCareer(params: CareerParams): Career {
   const rng = seededRng(params.seed);
   // Combat dice should not disturb the offer and I.P. rolls directly.
   const combatRng = seededRng(params.seed ^ 0xa3c59ac3);
+  const mixRng = seededRng(params.seed ^ 0x471f2d91);
+  const combatMode = params.combat;
   const violations: string[] = [];
   const check = (ok: boolean, what: string, day: number) => {
     if (!ok && violations.length < 20) violations.push(`day ${day}: ${what}`);
@@ -308,8 +312,14 @@ export function playCareer(params: CareerParams): Career {
   for (let day = 1; day <= params.horizon; day += 1) {
     // --- a job turns up --------------------------------------------------
     const offerDue = day >= nextJobDay;
-    if (offerDue) nextJobDay = day + params.daysBetweenJobs;
-    if (offerDue && day < readyOnDay) offersMissedRecovering += 1;
+    let profile: CareerCombatProfile | undefined;
+    if (offerDue) {
+      nextJobDay = day + params.daysBetweenJobs;
+      // Assign exposure to the offer even if it falls on a recovery day.
+      profile =
+        typeof combatMode === "object" ? pickWeighted(combatMode.weights, mixRng) : combatMode;
+      if (day < readyOnDay) offersMissedRecovering += 1;
+    }
     if (offerDue && day >= readyOnDay) {
       const standing = jobTierFor({
         reputation,
@@ -326,9 +336,9 @@ export function playCareer(params: CareerParams): Career {
 
       const opposition = mission.force?.members.length ?? 0;
       const noticed =
-        params.combat === "escape" ? { clean: 1 } : noticedFor(params.playstyle, opposition, rng);
+        profile === "escape" ? { clean: 1 } : noticedFor(params.playstyle, opposition, rng);
       const messy = !noticed.clean && !!noticed.loud;
-      const combat = params.combat ? resolveCareerCombat(params.combat, kit, combatRng) : null;
+      const combat = profile && { ...resolveCareerCombat(profile, kit, combatRng), profile };
       const paid = combat
         ? manifestPayment(agreed, combat.outcome === "escaped")
         : rollPayment({ agreed, messy, rng });
@@ -498,7 +508,7 @@ export function sweep(input: {
   careers: number;
   horizon: number;
   seed?: number;
-  combat?: CareerCombatProfile;
+  combat?: CareerParams["combat"];
 }): { row: SweepRow; careers: Career[] } {
   const careers: Career[] = [];
   for (let n = 0; n < input.careers; n += 1) {

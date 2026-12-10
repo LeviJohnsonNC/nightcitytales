@@ -38,6 +38,31 @@ export const CAREER_COMBAT = {
 } as const;
 
 export type CareerCombatProfile = keyof typeof CAREER_COMBAT;
+
+/** How often a contract exposes the player to each playtest profile. */
+export const CAREER_COMBAT_MIXES = [
+  {
+    label: "Mixed",
+    weights: [
+      ["escape", 0.5],
+      ["holdout", 0.35],
+      ["withdrawal", 0.15],
+    ],
+  },
+  {
+    label: "Riskier mix",
+    weights: [
+      ["escape", 0.25],
+      ["holdout", 0.45],
+      ["withdrawal", 0.3],
+    ],
+  },
+] as const satisfies readonly {
+  label: string;
+  weights: ReadonlyArray<readonly [CareerCombatProfile, number]>;
+}[];
+
+export type CareerCombatMix = (typeof CAREER_COMBAT_MIXES)[number];
 export type CombatKit = { sp: number; loaded: number };
 export type CombatCondition = CombatKit & { hp: number };
 export const STARTING_COMBAT_KIT: Readonly<CombatKit> = { sp: ARMOR_SP, loaded: MAGAZINE };
