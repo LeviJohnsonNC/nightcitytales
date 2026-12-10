@@ -262,9 +262,7 @@ export function CommitmentsPanel({ status }: { status: CommitmentsStatus }) {
   return (
     <div className="space-y-3">
       {status.commitments.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Nothing owed, nobody waiting. That will not last.
-        </p>
+        <p className="text-xs text-muted-foreground">No open commitments.</p>
       ) : (
         <ul className="divide-y divide-border/40">
           {status.commitments.map((item) => (
@@ -311,6 +309,7 @@ export function StatusRail({ status }: { status: StatusView }) {
  * opens on demand.
  */
 export function StatusStrip({ status }: { status: StatusView }) {
+  const billsDue = status.money.owed > 0;
   return (
     <Collapsible className="border border-border bg-card">
       <CollapsibleTrigger className="group flex min-h-12 w-full items-center gap-3 overflow-x-auto px-3 py-2 text-left">
@@ -318,10 +317,11 @@ export function StatusStrip({ status }: { status: StatusView }) {
           {status.money.line}
         </span>
         <span className="num shrink-0 text-xs text-muted-foreground">{status.growth.ip} IP</span>
-        {/* A name now, not a count, so it is the one part of the strip allowed to
-            shrink: it truncates rather than pushing the caret off a phone. */}
-        <span className="num min-w-0 truncate text-xs text-muted-foreground">
-          {status.commitments.line}
+        {/* The summary can shrink on narrow screens. */}
+        <span
+          className={`num min-w-0 truncate text-xs ${billsDue ? TONE_CLASS.due : "text-muted-foreground"}`}
+        >
+          {billsDue ? `${formatMoney(status.money.owed)} due` : status.commitments.line}
         </span>
         <Caret className="ml-auto" />
       </CollapsibleTrigger>

@@ -123,6 +123,31 @@ describe("the collapsed strip", () => {
     expect(html).toContain("3 IP");
     expect(html).toContain("The landlord wants his money — due in 2 days · +1 more");
   });
+
+  it("shows bills due with no open job and clears the amount once paid", () => {
+    const aftermathStrip = (paidThrough: number, eurobucks: number) =>
+      renderToStaticMarkup(
+        <StatusStrip
+          status={statusView({
+            campaign: { id: "c1", day: 60, bills_paid_through_day: paidThrough } as Campaign,
+            vitals: { eurobucks } as CampaignVitals,
+            character,
+            situations: [],
+            clocks: [],
+          })}
+        />,
+      );
+
+    const due = aftermathStrip(0, 1595);
+    expect(due).toContain("€1,595");
+    expect(due).toContain("€1,100 due");
+    expect(due).not.toContain("Nothing owed");
+
+    const paid = aftermathStrip(60, 495);
+    expect(paid).toContain("€495");
+    expect(paid).toContain("Nothing owed");
+    expect(paid).not.toContain("€1,100 due");
+  });
 });
 
 describe("the growth detail with something pinned", () => {
