@@ -9,19 +9,33 @@ import { startCampaignForCharacter } from "@/features/campaign/newCampaign";
 import {
   appendCampaignEvent,
   deleteCharacter,
+  getCampaign,
+  getCharacter,
   saveCompleteCharacter,
+  setCampaignClock,
   setCampaignFlag,
   setCampaignPhase,
+  updateCampaignVitals,
   upsertSituations,
+  type FullCampaign,
+  type FullCharacter,
 } from "@/lib/backend";
-import { startGaragePlaytest, startWarehousePlaytest } from "../startWarehousePlaytest";
+import {
+  startGaragePlaytest,
+  startRentDeadlinePlaytest,
+  startWarehousePlaytest,
+} from "../startWarehousePlaytest";
 
 vi.mock("@/lib/backend", () => ({
   appendCampaignEvent: vi.fn(),
   deleteCharacter: vi.fn(),
+  getCampaign: vi.fn(),
+  getCharacter: vi.fn(),
   saveCompleteCharacter: vi.fn(),
+  setCampaignClock: vi.fn(),
   setCampaignFlag: vi.fn(),
   setCampaignPhase: vi.fn(),
+  updateCampaignVitals: vi.fn(),
   upsertSituations: vi.fn(),
 }));
 vi.mock("@/features/campaign/newCampaign", () => ({ startCampaignForCharacter: vi.fn() }));
@@ -77,6 +91,59 @@ describe("authored combat playtest setup", () => {
   it("refuses unknown garage layouts before creating a character", async () => {
     await expect(startGaragePlaytest(8)).rejects.toThrow("Choose a garage layout.");
     expect(saveCompleteCharacter).not.toHaveBeenCalled();
+  });
+
+  it("starts two days short of rent with a serious wound and an affordable path through a real offer", async () => {
+    vi.mocked(getCampaign).mockResolvedValue({
+      campaign: { day: 1, bills_paid_through_day: 0, location_key: "little_europe" },
+      vitals: { hp_current: 40, hp_max: 40, seriously_wounded_threshold: 20 },
+    } as unknown as FullCampaign);
+    vi.mocked(getCharacter).mockResolvedValue({
+      character: { role: "solo" },
+    } as unknown as FullCharacter);
+
+    await expect(startRentDeadlinePlaytest()).resolves.toBe("new-campaign");
+
+    expect(setCampaignFlag).toHaveBeenCalledWith("new-campaign", "opening_choice", "just_living");
+    expect(setCampaignClock).toHaveBeenCalledExactlyOnceWith("new-campaign", {
+      day: 58,
+      minute: 18 * 60,
+    });
+    expect(updateCampaignVitals).toHaveBeenCalledExactlyOnceWith("new-campaign", {
+      eurobucks: 995,
+      hp_current: 18,
+      wound_state: "serious",
+    });
+    expect(upsertSituations).toHaveBeenCalledExactlyOnceWith("new-campaign", [
+      expect.objectContaining({
+        category: "hook",
+        status: "live",
+        data: expect.objectContaining({ missionId: "job-00000090", payout: 600 }),
+      }),
+    ]);
+    expect(appendCampaignEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        campaign_id: "new-campaign",
+        type: "life_narration",
+        data: expect.objectContaining({ day: 58, at: "little_europe" }),
+      }),
+    );
+    expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
+  });
+
+  it("cleans up the disposable rent character if seeding vitals fails", async () => {
+    vi.mocked(getCampaign).mockResolvedValue({
+      campaign: {},
+      vitals: { hp_max: 40, seriously_wounded_threshold: 20 },
+    } as unknown as FullCampaign);
+    vi.mocked(getCharacter).mockResolvedValue({
+      character: { role: "solo" },
+    } as unknown as FullCharacter);
+    vi.mocked(updateCampaignVitals).mockRejectedValue(new Error("could not save wound"));
+
+    await expect(startRentDeadlinePlaytest()).rejects.toThrow("could not save wound");
+    expect(deleteCharacter).toHaveBeenCalledExactlyOnceWith("new-character");
+    expect(setCampaignPhase).not.toHaveBeenCalled();
   });
 
   it("removes the newly created character if setup fails before opening the offer", async () => {

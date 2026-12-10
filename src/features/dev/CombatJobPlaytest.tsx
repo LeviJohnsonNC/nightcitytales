@@ -7,33 +7,50 @@ import {
   startGaragePlaytest,
   startMeleePlaytest,
   startExtractionPlaytest,
+  startRentDeadlinePlaytest,
   startRetrievalPlaytest,
   startWarehousePlaytest,
   type RetrievalPlaytestSite,
 } from "./startWarehousePlaytest";
 
-export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction" | "melee";
+export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction" | "melee" | "rent";
+
+const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
+  warehouse: "The Warehouse Manifest",
+  garage: "Garage Holdout",
+  retrieval: "Generated fixer retrieval",
+  extraction: "Person extraction",
+  melee: "Close quarters",
+  rent: "Rent deadline",
+};
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
   const garage = job === "garage";
   const retrieval = job === "retrieval";
   const extraction = job === "extraction";
   const melee = job === "melee";
+  const rent = job === "rent";
   const [opponent, setOpponent] = useState<"weapon" | "brawling">("weapon");
   const [site, setSite] = useState<RetrievalPlaytestSite>("office");
   const [seed, setSeed] = useState<number>(GARAGE_LAYOUTS[0].seed);
   const navigate = useNavigate();
   const start = useMutation({
-    mutationFn: () =>
-      melee
-        ? startMeleePlaytest(opponent)
-        : retrieval
-          ? startRetrievalPlaytest(site)
-          : garage
-            ? startGaragePlaytest(seed)
-            : extraction
-              ? startExtractionPlaytest(site)
-              : startWarehousePlaytest(),
+    mutationFn: () => {
+      switch (job) {
+        case "rent":
+          return startRentDeadlinePlaytest();
+        case "melee":
+          return startMeleePlaytest(opponent);
+        case "retrieval":
+          return startRetrievalPlaytest(site);
+        case "garage":
+          return startGaragePlaytest(seed);
+        case "extraction":
+          return startExtractionPlaytest(site);
+        case "warehouse":
+          return startWarehousePlaytest();
+      }
+    },
     onSuccess: (id) => void navigate({ to: "/play/$id", params: { id } }),
   });
 
@@ -42,24 +59,15 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
       <Link to="/combat" search={{}} className="text-sm text-neon-cyan underline">
         Battlefield harness
       </Link>
-      <h1 className="font-display text-2xl font-bold">
-        {melee
-          ? "Close quarters"
-          : retrieval
-            ? "Generated fixer retrieval"
-            : garage
-              ? "Garage Holdout"
-              : extraction
-                ? "Person extraction"
-                : "The Warehouse Manifest"}{" "}
-        playtest
-      </h1>
+      <h1 className="font-display text-2xl font-bold">{PLAYTEST_TITLES[job]} playtest</h1>
       <p className="text-sm text-muted-foreground">
-        {melee
-          ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
-          : retrieval
-            ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
-            : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
+        {rent
+          ? "Rent is due in two days. Each new save starts with the same wound, budget, and fixer offer. Rest first in one save and take the job while injured in another."
+          : melee
+            ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
+            : retrieval
+              ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
+              : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
       {(retrieval || extraction) && (
         <label className="grid gap-2 text-sm">
