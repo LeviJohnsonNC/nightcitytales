@@ -1,3 +1,11 @@
+# Mixed-career balance — 2026-12-10 17:42 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/mixed-career-balance` in `/tmp/nct-melee`, based on merged #443 at `69ee7e4`. The hosted rest check passed at 38/40 → 40/40 HP and stayed unwounded after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
+
+Implementation `cef79ca` adds the seeded mixes in `careerCombat.ts`, `careerSim.ts` and `tools/pacing/soak.ts`. All 17 career tests passed, with typecheck including the CLI, lint, formatting, both original CLI modes and the 600-career comparison. The benchmark supports keeping current prices and recovery rates while measuring real offer spacing. [Assumptions and results](../ROADMAP.md#mixed-career-balance)
+
+GitHub CI is the review gate. Fresh-chat prompt: “Use a longer Night City campaign to measure offer spacing, withdrawals and choices about taking work while injured, then compare it with the mixed career results.”
+
 # Wound state after recovery — 2026-12-10 16:39 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/rest-wound-state` in `/tmp/nct-melee`, based on merged #442 at `5e7f72b`. Implementation `2f61579` updates `downtimeOps.ts`, `downtimeModel.ts`, `favours.ts` and the campaign adapter so recovery saves HP with wound state and older saves read their status from HP.
@@ -107,11 +115,3 @@ Repository `LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-wound-wording
 Implementation `89dcbc2` passed typecheck, lint, production build and 110 focused tests. The full default run passed 4,840 of 4,842 with two unrelated five-second timeouts. Both timed-out tests passed with their files rerun in isolation (31/31). Desktop Chromium verified an older receipt and a new payment through the normal UI using a prepared boarding save. [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up).
 
 [PR #419](https://github.com/LeviJohnsonNC/nightcitytales/pull/419) merged at `c694837`. The full suite passed all 4,842 tests with two workers, and both GitHub checks passed.
-
-# Garage Holdout playtest follow-up — 2026-12-07
-
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-playtest-polish` in `/tmp/nct-warehouse-setup`, based on merged #417 (`36aa073`). The hosted report verified the job loop and identified click interception, unclear move and turn feedback, and the Life recap contradicting extraction.
-
-Implementation `c582e4f` passes ground input through non-target markers, distinguishes movement refusals, announces automatic turn end during playback, and re-renders garage recaps from the saved outcome. Typecheck, lint, build and all 4,840 tests passed. Desktop Chromium checked the scenic boarding pointer, extraction with a standing lookout, the automatic handover cue, a pre-fix Life receipt and all three warehouse route regressions. [Follow-up evidence](garage-holdout-playtest.md#follow-up-checks).
-
-[PR #418](https://github.com/LeviJohnsonNC/nightcitytales/pull/418) merged at `edf2227` and was published. Hosted desktop confirmed the pointer, move feedback, turn cue and both recap checks. [Hosted retest](garage-holdout-playtest.md#hosted-follow-up)
