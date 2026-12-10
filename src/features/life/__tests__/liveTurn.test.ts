@@ -36,6 +36,7 @@ import { NEXT_JOB_SEED_FLAG } from "../hookOffer";
 import { currentAgentCall } from "../lifeAgentCall";
 import { currentLifeRoll, lifeRollOutcome } from "../lifeCheckView";
 import { rollPendingCheck } from "@/features/play/rollCheck";
+import { postHookOffer } from "../postHookOffer";
 import { CAMPAIGN_ID, fakeBackend, freshDb, reply, type Db } from "./lifeTurnHarness";
 
 let db: Db = freshDb();
@@ -152,6 +153,28 @@ beforeEach(() => {
   setup();
   sceneItems = [];
   inventoryCommits.mockReset();
+});
+
+it("moves a timed retrieval back to Life when rest crosses midnight", async () => {
+  setup({ day: 58, eurobucks: 995 });
+  Object.assign(db.vitals, { hp_current: 18, wound_state: "serious" });
+  await postHookOffer(CAMPAIGN_ID, "life", generateJob(144), 59);
+
+  const before = await loadLife(CAMPAIGN_ID);
+  expect(before.hook).toMatchObject({ dueDay: 59, terms: { payout: 600 } });
+  db.replies.push(reply({ proposedActions: [{ kind: "rest", hours: 12 }] }));
+  await liveTurn(before, "I stay home and rest for twelve hours.");
+  expect(db.prompts[0]).toContain("midnight at the start of day 59");
+
+  const after = await loadLife(CAMPAIGN_ID);
+  expect(after.clock).toEqual({ day: 59, minute: 360 });
+  expect(after.vitals).toMatchObject({ hp_current: 24, eurobucks: 995 });
+  expect(after.phase).toBe("life");
+  expect(after.hook).toBeNull();
+  expect(after.events.filter((event) => event.type === "hook_expired")).toHaveLength(1);
+  expect((await loadLife(CAMPAIGN_ID)).hook).toBeNull();
+  expect(ofType("hook_expired")).toHaveLength(1);
+  expect(ofType("mission_started")).toHaveLength(0);
 });
 
 describe("a plain narration turn", () => {

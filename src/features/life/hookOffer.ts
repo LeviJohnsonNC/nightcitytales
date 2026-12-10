@@ -53,6 +53,7 @@ export const JOB_PAYOUT_FLAG = "current_job_payout";
 export type LifeHook = {
   situationKey: string;
   missionId: string;
+  dueDay?: number;
   mission: Mission;
   offer: MissionOffer;
   terms: HookTerms;
@@ -121,6 +122,7 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
   return {
     situationKey: situation.key,
     missionId,
+    ...(situation.dueDay !== undefined ? { dueDay: situation.dueDay } : {}),
     mission,
     offer:
       stored && !legacyCredit
@@ -146,6 +148,7 @@ export function hookUpsert(
   mission: Mission,
   offer: MissionOffer,
   terms: HookTerms,
+  dueDay?: number,
 ): SituationUpsert {
   return {
     situationKey,
@@ -155,6 +158,7 @@ export function hookUpsert(
     npcKey: offer.brokerKey,
     status: "live",
     severity: 3,
+    ...(dueDay !== undefined ? { dueDay } : {}),
     data: {
       missionId: mission.id,
       basePayout: terms.basePayout,

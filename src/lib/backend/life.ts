@@ -4,7 +4,14 @@
  * allowed to touch the Cloud client.
  */
 import { backendClient } from "./client";
-import type { Campaign, CampaignClock, CampaignFaction, CampaignSituation, Json } from "./types";
+import type {
+  Campaign,
+  CampaignClock,
+  CampaignFaction,
+  CampaignSituation,
+  Json,
+  MissionProgressInsert,
+} from "./types";
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -118,6 +125,40 @@ export async function setSituationStatus(
     .eq("campaign_id", campaignId)
     .eq("situation_key", situationKey);
   if (error) throw new Error(error.message);
+}
+
+type TimedHookAction =
+  | { command: "expire" }
+  | { command: "accept"; runtime: MissionProgressInsert; expected_payout: number }
+  | { command: "decline"; reason: string }
+  | { command: "revise"; expected_asked: string[]; terms: Json };
+
+/** Commit a response or reconcile expiry against the saved campaign day. */
+export async function resolveTimedHook(
+  campaignId: string,
+  situationKey: string,
+  action: TimedHookAction,
+): Promise<"accepted" | "declined" | "revised" | "expired" | "closed" | "open"> {
+  const rpc = backendClient.rpc.bind(backendClient) as (
+    name: "resolve_timed_hook",
+    args: { payload: Json },
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  const result = unwrap(
+    await rpc("resolve_timed_hook", {
+      payload: { campaign_id: campaignId, situation_key: situationKey, ...action },
+    }),
+  );
+  switch (result) {
+    case "accepted":
+    case "declined":
+    case "revised":
+    case "expired":
+    case "closed":
+    case "open":
+      return result;
+    default:
+      throw new Error("The offer response could not be saved.");
+  }
 }
 
 /** Every clock on a campaign, hidden ones included (the UI filters). */

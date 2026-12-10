@@ -9,6 +9,7 @@ import {
   agentCallEventData,
   type AgentCall,
   advanceClock,
+  ageSituations,
   clampActionMinutes,
   clampDisposition,
   findItem,
@@ -806,7 +807,7 @@ export async function applyResponse(
       clock.day,
       commitmentsStatus({
         day: clock.day,
-        situations: bundle.situations,
+        situations: ageSituations(bundle.situations, clock.day),
         clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
       }),
     );

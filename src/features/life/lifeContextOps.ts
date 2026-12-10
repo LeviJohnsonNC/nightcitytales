@@ -437,6 +437,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
           pitch: bundle.hook.offer.pitch,
           ask: bundle.hook.offer.ask,
           payout: bundle.hook.terms.payout,
+          ...(bundle.hook.dueDay !== undefined ? { dueDay: bundle.hook.dueDay } : {}),
           learned: knownTerms(bundle.hook.terms, bundle.hook.offer),
         }
       : null,

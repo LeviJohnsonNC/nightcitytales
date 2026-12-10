@@ -46,6 +46,7 @@ import {
   listCampaignFactions,
   listClocks,
   listSituations,
+  resolveTimedHook,
   setCampaignFlag,
   upsertSituations,
   type Campaign,
@@ -173,7 +174,7 @@ export type LifeBundle = {
   sheet: SheetItem[];
 };
 
-export async function loadLife(campaignId: string): Promise<LifeBundle> {
+export async function loadLife(campaignId: string, reconcileOffer = true): Promise<LifeBundle> {
   const full = await getCampaign(campaignId);
   if (!full) throw new Error("Campaign not found.");
   if (!full.vitals) throw new Error("Campaign has no vitals to live with.");
@@ -206,6 +207,21 @@ export async function loadLife(campaignId: string): Promise<LifeBundle> {
     // gained, and which job each receipt belongs to.
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.placeChanged, "mission_started"]),
   ]);
+
+  if (reconcileOffer && full.campaign.phase === "hook") {
+    const elapsed = situationRows.find(
+      (row) =>
+        row.category === "hook" &&
+        row.status === "live" &&
+        row.due_day !== null &&
+        full.campaign.day >= row.due_day,
+    );
+    if (elapsed) {
+      await resolveTimedHook(campaignId, elapsed.situation_key, { command: "expire" });
+      // Read back the phase, offer, and receipt together after a concurrent decision.
+      return loadLife(campaignId, false);
+    }
+  }
 
   // The six the campaign lives among. Seeded once, from the character's own
   // Lifepath, before anything reads the people: a campaign with nobody in it

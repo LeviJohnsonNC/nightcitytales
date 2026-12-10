@@ -41,6 +41,7 @@ import {
   listCampaignEvents,
   recordTruthDiscovery,
   recordLifeCheck,
+  resolveTimedHook,
   setNpcDisposition,
   upsertSituations,
   type Json,
@@ -415,6 +416,11 @@ export async function commitLifeCheck(
 
   const tag = askTagFrom(bundle.events.find((event) => event.id === pending.eventId));
   const hook = tag && bundle.hook?.situationKey === tag.situationKey ? bundle.hook : null;
+  if (tag && !hook) return;
+  if (hook?.dueDay !== undefined) {
+    const result = await resolveTimedHook(campaignId, hook.situationKey, { command: "expire" });
+    if (result !== "open") return;
+  }
   const context = {
     skillId: pending.skillId,
     skillName: pending.skillName,
@@ -530,6 +536,18 @@ async function settleNegotiation(
   const margin = roll.result.margin;
 
   const outcome = settleHookAsk(hook.terms, hook.offer, ask, { success, margin });
+  if (hook.dueDay !== undefined) {
+    const result = await resolveTimedHook(campaignId, hook.situationKey, {
+      command: "revise",
+      expected_asked: hook.terms.asked,
+      terms: {
+        payout: outcome.terms.payout,
+        asked: outcome.terms.asked,
+        learned: outcome.terms.learned,
+      },
+    });
+    if (result !== "revised") return;
+  }
   // Only a push made AGAINST the broker reads the broker. Asking around the
   // street is a check about the job, with the fixer nowhere in the room.
   const read = spec.opposedBy
@@ -543,9 +561,11 @@ async function settleNegotiation(
       })
     : null;
 
-  await upsertSituations(campaignId, [
-    hookUpsert(hook.situationKey, hook.mission, hook.offer, outcome.terms),
-  ]);
+  if (hook.dueDay === undefined) {
+    await upsertSituations(campaignId, [
+      hookUpsert(hook.situationKey, hook.mission, hook.offer, outcome.terms),
+    ]);
+  }
 
   if (outcome.dispositionDelta !== 0) {
     // Read the row rather than the bundle: a broker met for the first time was

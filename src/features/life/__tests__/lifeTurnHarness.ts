@@ -310,6 +310,19 @@ export function fakeBackend(db: () => Db) {
       const row = db().situations.find((s) => s.situation_key === key);
       if (row) row.status = status;
     },
+    resolveTimedHook: async (_id: string, key: string) => {
+      const row = db().situations.find((s) => s.situation_key === key && s.status === "live");
+      if (!row || row.due_day === null || db().campaign.phase !== "hook") return "closed";
+      if (db().campaign.day < row.due_day) return "open";
+      row.status = "expired";
+      db().campaign.phase = "life";
+      event({
+        campaign_id: db().campaign.id,
+        type: "hook_expired",
+        summary: `${row.title} offer expired.`,
+      });
+      return "expired";
+    },
     listClocks: async () => clone(db().clocks),
     upsertClock: async (
       _id: string,

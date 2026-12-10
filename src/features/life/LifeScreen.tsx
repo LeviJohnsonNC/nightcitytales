@@ -275,6 +275,7 @@ function LifeEvent({
       );
     case "hook_offered":
     case "hook_declined":
+    case "hook_expired":
     case "mission_started":
       return (
         <p className="my-1 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
@@ -341,6 +342,7 @@ const LIFE_EVENT_TYPES = new Set([
   "pressure_moved",
   "pressure_arrived",
   "hook_declined",
+  "hook_expired",
   "mission_started",
   "mission_completed",
   // What you bought and what you loaded: short, factual, and the record that
@@ -549,6 +551,11 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
                   </span>
                 </p>
               </div>
+              {hook.dueDay !== undefined && (
+                <p className="mt-2 text-xs text-amber-400">
+                  Accept before midnight at the start of day {hook.dueDay}.
+                </p>
+              )}
             </div>
             <span className="mt-0.5 shrink-0 text-muted-foreground">
               <ChevronDown
@@ -1139,6 +1146,14 @@ function CampaignLife({
           ? "Roll saved. The scene outcome is unavailable."
           : null;
   const lastEvent = bundle.events.at(-1);
+  const expiredOffer = [...bundle.events]
+    .reverse()
+    .find(
+      (event) =>
+        event.type === "hook_expired" ||
+        event.type === "hook_offered" ||
+        event.type === "player_input",
+    );
   const callEnded = lastEvent?.type === AGENT_CALL_ENDED ? lastEvent.summary : null;
   const visibleEvents = shownLifeEvents(bundle.events);
 
@@ -1521,6 +1536,11 @@ function CampaignLife({
                     />
                   )}
                   {life.hook && !lucyHook && <HookCard life={life} />}
+                  {!life.hook && expiredOffer?.type === "hook_expired" && (
+                    <p role="status" className="border border-border px-4 py-3 text-sm">
+                      {expiredOffer.summary}
+                    </p>
+                  )}
                   <div className="life-turn-area">
                     {life.actionError && (
                       <p role="alert" className="life-error">

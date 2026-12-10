@@ -83,14 +83,14 @@ const RENT_SHORTFALL = 105;
 const DAYS_BEFORE_RENT = 2;
 
 /** Start both rent decisions at the same point in the ordinary campaign loop. */
-export function startRentDeadlinePlaytest(): Promise<string> {
+export function startRentDeadlinePlaytest({ expiringOffer = false } = {}): Promise<string> {
   const mission = generateJob(RENT_PLAYTEST_SEED);
   const payout = missionPayout(mission);
   if (mission.retrieval?.recipe !== "office" || !payout || payout.total <= RENT_SHORTFALL)
     return Promise.reject(new Error("The rent playtest offer has changed."));
 
   return startPlaytest(
-    "Rent Deadline Playtest",
+    expiringOffer ? "Expiring Offer Playtest" : "Rent Deadline Playtest",
     5,
     async (campaignId, characterId) => {
       const full = await getCampaign(campaignId);
@@ -112,7 +112,7 @@ export function startRentDeadlinePlaytest(): Promise<string> {
           "Rent and groceries come due in two days. You're short, and the wound still needs time. Your fixer has sent a paying lead.",
         data: { title: "Two days to rent", day, at: full.campaign.location_key ?? DEFAULT_START },
       });
-      await postHookOffer(campaignId, "life", mission);
+      await postHookOffer(campaignId, "life", mission, expiringOffer ? day + 1 : undefined);
     },
     { openingChoice: "just_living" },
   );

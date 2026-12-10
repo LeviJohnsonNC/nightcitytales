@@ -45,7 +45,8 @@ export const Route = createFileRoute("/_authenticated/combat")({
       playtest === "retrieval" ||
       playtest === "extraction" ||
       playtest === "melee" ||
-      playtest === "rent"
+      playtest === "rent" ||
+      playtest === "expiring-offer"
       ? { playtest }
       : {};
   },

@@ -26,6 +26,7 @@ import {
   appendCampaignEvent,
   findCampaignNpc,
   listCampaignEvents,
+  resolveTimedHook,
   setCampaignPhase,
   setCampaignFlag,
   setSituationStatus,
@@ -33,7 +34,7 @@ import {
   updateCampaignVitals,
   type Json,
 } from "@/lib/backend";
-import { saveMissionRuntime } from "@/features/campaign/missionState";
+import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
 import { statsRecord } from "@/features/play/playModel";
 import { JOB_PAYOUT_FLAG } from "./hookOffer";
 import {
@@ -66,6 +67,15 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   // Accepting the offer has already answered "Take the job" in the background beat.
   const runtime =
     mission.id === NIGHT_AT_THE_OPERA.id ? advance(mission, started, OPERA_OPENING_BEAT) : started;
+  if (hook.dueDay !== undefined) {
+    const result = await resolveTimedHook(campaignId, hook.situationKey, {
+      command: "accept",
+      runtime: runtimeToUpsert(campaignId, runtime),
+      expected_payout: hook.terms.payout,
+    });
+    if (result !== "accepted") throw new Error("This offer is no longer available.");
+    return;
+  }
   await saveMissionRuntime(campaignId, runtime);
   const destination = mission.retrieval || mission.extraction ? null : hook.offer.districtKey;
   const moveTo = destination && canTravel(destination) ? destination : null;
@@ -122,30 +132,39 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
 /** Turn the offer down (or let it go cold). The campaign goes back to living. */
 export async function declineHook(bundle: LifeBundle, reason: string): Promise<void> {
   if (!bundle.hook) return;
+  const hook = bundle.hook;
   const campaignId = bundle.campaign.id;
-  const title = bundle.hook.mission.title;
-  const broker = bundle.hook.offer.brokerName;
-  await setSituationStatus(campaignId, bundle.hook.situationKey, "expired");
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "hook_declined",
-    summary: `Passed on ${title}.`,
-    // The title and the day ride along so the world tick can have somebody else
-    // take the job later. A gig you passed on that nobody ever does was never a
-    // choice, just a reroll.
-    data: {
+  const title = hook.mission.title;
+  const broker = hook.offer.brokerName;
+  if (hook.dueDay !== undefined) {
+    const result = await resolveTimedHook(campaignId, hook.situationKey, {
+      command: "decline",
       reason,
-      title,
-      missionId: bundle.hook.missionId,
-      day: bundle.clock.day,
-    } as unknown as Json,
-  });
+    });
+    if (result !== "declined") return;
+  } else {
+    await setSituationStatus(campaignId, hook.situationKey, "expired");
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "hook_declined",
+      summary: `Passed on ${title}.`,
+      // The title and the day ride along so the world tick can have somebody else
+      // take the job later. A gig you passed on that nobody ever does was never a
+      // choice, just a reroll.
+      data: {
+        reason,
+        title,
+        missionId: hook.missionId,
+        day: bundle.clock.day,
+      } as unknown as Json,
+    });
+    await addToTally(campaignId, { jobsDeclined: 1 });
+    const to = nextPhase(bundle.phase, "decline_hook");
+    if (to) await setCampaignPhase(campaignId, to);
+  }
   // Written down rather than left to be re-derived: the world tick used to scan
   // the whole campaign for declines on every day that passed.
   await rememberDeclined(campaignId, { title, day: bundle.clock.day });
-  await addToTally(campaignId, { jobsDeclined: 1 });
-  const to = nextPhase(bundle.phase, "decline_hook");
-  if (to) await setCampaignPhase(campaignId, to);
   const fresh = { ...bundle, events: await listCampaignEvents(campaignId), hook: null };
   await liveTurn(fresh, `I turn the work down. ${reason}`.trim(), {
     minutes: TIME_COSTS.conversation,
@@ -167,6 +186,10 @@ export async function pushHook(bundle: LifeBundle, ask: HookAsk): Promise<void> 
   if (!canAsk(hook.terms, ask)) throw new Error("You have already pushed on that.");
 
   const campaignId = bundle.campaign.id;
+  if (hook.dueDay !== undefined) {
+    const result = await resolveTimedHook(campaignId, hook.situationKey, { command: "expire" });
+    if (result !== "open") return;
+  }
   const spec = hookAskSpec(ask);
   const skillId = resolveSkillId(spec.skillId);
   if (!skillId) throw new Error(`No printed Skill named "${spec.skillId}".`);

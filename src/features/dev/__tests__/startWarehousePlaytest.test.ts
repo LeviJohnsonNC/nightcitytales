@@ -93,43 +93,55 @@ describe("authored combat playtest setup", () => {
     expect(saveCompleteCharacter).not.toHaveBeenCalled();
   });
 
-  it("starts two days short of rent with a serious wound and an affordable path through a real offer", async () => {
-    vi.mocked(getCampaign).mockResolvedValue({
-      campaign: { day: 1, bills_paid_through_day: 0, location_key: "little_europe" },
-      vitals: { hp_current: 40, hp_max: 40, seriously_wounded_threshold: 20 },
-    } as unknown as FullCampaign);
-    vi.mocked(getCharacter).mockResolvedValue({
-      character: { role: "solo" },
-    } as unknown as FullCharacter);
+  it.each([
+    ["ordinary", undefined],
+    ["timed", 59],
+  ] as const)(
+    "starts the %s rent scenario with the matching offer terms",
+    async (_label, dueDay) => {
+      vi.mocked(getCampaign).mockResolvedValue({
+        campaign: { day: 1, bills_paid_through_day: 0, location_key: "little_europe" },
+        vitals: { hp_current: 40, hp_max: 40, seriously_wounded_threshold: 20 },
+      } as unknown as FullCampaign);
+      vi.mocked(getCharacter).mockResolvedValue({
+        character: { role: "solo" },
+      } as unknown as FullCharacter);
 
-    await expect(startRentDeadlinePlaytest()).resolves.toBe("new-campaign");
+      await expect(
+        startRentDeadlinePlaytest({ expiringOffer: dueDay !== undefined }),
+      ).resolves.toBe("new-campaign");
 
-    expect(setCampaignFlag).toHaveBeenCalledWith("new-campaign", "opening_choice", "just_living");
-    expect(setCampaignClock).toHaveBeenCalledExactlyOnceWith("new-campaign", {
-      day: 58,
-      minute: 18 * 60,
-    });
-    expect(updateCampaignVitals).toHaveBeenCalledExactlyOnceWith("new-campaign", {
-      eurobucks: 995,
-      hp_current: 18,
-      wound_state: "serious",
-    });
-    expect(upsertSituations).toHaveBeenCalledExactlyOnceWith("new-campaign", [
-      expect.objectContaining({
-        category: "hook",
-        status: "live",
-        data: expect.objectContaining({ missionId: "job-00000090", payout: 600 }),
-      }),
-    ]);
-    expect(appendCampaignEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        campaign_id: "new-campaign",
-        type: "life_narration",
-        data: expect.objectContaining({ day: 58, at: "little_europe" }),
-      }),
-    );
-    expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
-  });
+      expect(setCampaignFlag).toHaveBeenCalledWith("new-campaign", "opening_choice", "just_living");
+      expect(setCampaignClock).toHaveBeenCalledExactlyOnceWith("new-campaign", {
+        day: 58,
+        minute: 18 * 60,
+      });
+      expect(updateCampaignVitals).toHaveBeenCalledExactlyOnceWith("new-campaign", {
+        eurobucks: 995,
+        hp_current: 18,
+        wound_state: "serious",
+      });
+      expect(upsertSituations).toHaveBeenCalledExactlyOnceWith("new-campaign", [
+        expect.objectContaining({
+          category: "hook",
+          status: "live",
+          ...(dueDay !== undefined ? { dueDay } : {}),
+          data: expect.objectContaining({ missionId: "job-00000090", payout: 600 }),
+        }),
+      ]);
+      if (dueDay === undefined) {
+        expect(vi.mocked(upsertSituations).mock.calls[0]?.[1][0]?.dueDay).toBeUndefined();
+      }
+      expect(appendCampaignEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          campaign_id: "new-campaign",
+          type: "life_narration",
+          data: expect.objectContaining({ day: 58, at: "little_europe" }),
+        }),
+      );
+      expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
+    },
+  );
 
   it("cleans up the disposable rent character if seeding vitals fails", async () => {
     vi.mocked(getCampaign).mockResolvedValue({

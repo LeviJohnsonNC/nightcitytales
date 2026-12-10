@@ -102,6 +102,11 @@ jobs:
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
         run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/chat-inventory.test.sql
+
+      - name: Timed offer persistence regression
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/timed-hook.test.sql
       - name: Office extraction rendezvous persistence
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
