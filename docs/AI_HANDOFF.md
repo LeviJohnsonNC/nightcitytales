@@ -1,3 +1,11 @@
+# Office extraction security door — 2026-12-10 14:49 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/office-security-door` in `/tmp/nct-melee`, based on #439 at `864d03d`. Implementation `d5439ee` is pushed. `extractionScene.ts`, `officeExtraction.ts`, `battlefieldSnapshot.ts` and the play adapter freeze the service threshold, preview both exits and sightlines, and save the door and spent Action together.
+
+The full suite passed 4,893 tests. Nine reached the default timeout under concurrent validation and passed in the seven-file rerun (103 tests). Typecheck, changed-code lint, formatting and build passed. Local Chromium on a replayed database used seeded positions to verify occupation refusal, both characters screened, Reception blocked and Service open, refresh, the guard's blocked turn, freeform reopening, and Service escape. The refreshed receipt and ledger showed one 2,500 eb settlement and a 3,000 eb balance.
+
+Next, after publication, start a fresh Office at `/combat?playtest=extraction` and see whether the marked door changes the Service escape plan with normal dice.
+
 # Battlefield cover narration — 2026-12-10 02:13 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/battlefield-cover-narration` in `/tmp/nct-melee`, based on merged #438 (`2a55e5f`). The hosted Perception and Tactics retest passed skill selection, persistence and story isolation. Perception incorrectly denied the mapped dumpster and pallets could provide cover. [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
@@ -105,15 +113,7 @@ Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-holdout` in `/tm
 Implementation `ce82a8b` is pushed in [PR #417](https://github.com/LeviJohnsonNC/nightcitytales/pull/417). Typecheck, code lint, production build, all 4,837 tests, and PostgreSQL replay of all 23 migrations passed. Desktop Chromium passed stalled and ready refresh checkpoints and extraction with one fee on both layouts. A separate withdrawal kept the 500 eb starting balance. Both scenic opening views were inspected. [Playtest evidence and hosted instructions](garage-holdout-playtest.md).
 
 The hosted normal-dice comparison passed both layouts and withdrawal. The workshop extracted in round 8 at 40 HP. Two vehicle halls extracted in round 5 at 16 HP with serious wounds. [Tester report summary](garage-holdout-playtest.md#hosted-results)
-
 # Tactical movement distance — 2026-12-07
-
 Repository `LeviJohnsonNC/nightcitytales`, branch `codex/combat-move-distance` in `/tmp/nct-warehouse-setup`, based on `a7f7fa7`. The hosted warehouse failure run verified the applied receipt migration, round and spent Action after refresh, western-lane extraction and one payment. It also reported 5.5-square previews with two different distances in metres. [Playtest evidence](warehouse-manifest-playtest.md#loading-shutter)
-
 Implementation `60304ac` shows the Move cost in squares across the preview, tactical readout and Move button. The path's rounded physical length can differ for equal tactical costs because diagonal steps cost 1.5 squares. Focused engine and board tests passed 82/82, all three desktop route browser tests passed in diagram mode, and build, lint and typecheck passed.
-
 A hosted desktop run then confirmed the successful shutter opening, spent Action, round and remaining Move after refresh. It extracted through the opening in round 4 with 36/40 HP and received one 500 eb payment.
-
-# Combat skill-check receipt migration — 2026-12-07 15:35 UTC
-
-Applied `20261207010000_combat_skill_check_receipt.sql` to the live Lovable database. `save_encounter_state(jsonb)` now accepts `skill_check` beside the existing combat receipt types; the old guard is absent and authenticated/service-role execution grants remain. No table or access-policy changes. Focused warehouse shutter and skill-check tests passed 10/10. No signed-in live combat write was attempted. The type generator's unrelated `NonNullable<Json>` churn was restored because this migration changes no data shapes.
