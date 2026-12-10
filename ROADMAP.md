@@ -1491,6 +1491,9 @@ A published Perception check kept one Journal roll, the spent Action, the full
 Move and the one-point Luck deduction after refresh. Arena playtests use a
 standalone Job grounded in the live battlefield. Close Quarters includes
 Tactics for checks about how the opposition might respond to a plan.
+The hosted retest kept both checks in the alley. Job narration now reads
+standing and destroyed cover from the same battlefield as the board. The
+standalone playtest uses those facts when scanning for cover.
 
 ## In progress: combat as an interactive tactical mode
 
