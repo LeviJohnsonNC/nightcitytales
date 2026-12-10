@@ -1454,6 +1454,15 @@ the contact’s position before combat entry. A published normal-dice run failed
 casing, kept the work-area meeting after refresh, changed plans to Reception
 and waited one extra round there before leaving together for the agreed fee.
 
+Fresh Office extractions have a security door at the interior service threshold.
+Inspect it on the objective strip or use `close the security door` or
+`open the security door` in combat. The preview compares both exits and guard
+sightlines for the player and contact. Operating it takes one Action from either
+side and waits for a clear doorway. Closing it can screen a Service escape, or
+split the player from the contact until the door is opened again. Routing and
+sightlines use the saved door state for the player, escort and guard. The hosted
+check is whether the door changes how the player times the Service escape.
+
 ## Generated warehouse extraction
 
 Eligible warehouse offers use the same escort and settlement rules. Meet the

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { tileOf, type Arena, type ExtractionCommand, type Point } from "@/engine";
 import type { extractionActions } from "../extractionCombat";
 import { points, squareCorners } from "./boardGeometry";
@@ -8,11 +8,13 @@ type Objective = NonNullable<ReturnType<typeof extractionActions>>;
 export function ExtractionControls({
   objective,
   onCommand,
+  securityDoor,
   error,
   onDismiss,
 }: {
   objective: Objective;
   onCommand?: ((command: ExtractionCommand) => void) | undefined;
+  securityDoor?: ReactNode;
   error?: string | undefined;
   onDismiss?: (() => void) | undefined;
 }) {
@@ -38,6 +40,7 @@ export function ExtractionControls({
                 : null}
         </span>
       </div>
+      {securityDoor}
       {onCommand && !objective.refusal(command) && (
         <button type="button" onClick={() => onCommand(command)}>
           {command === "follow" ? "Follow me" : "Wait here"}

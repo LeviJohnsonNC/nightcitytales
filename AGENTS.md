@@ -172,8 +172,11 @@ renderer. Interior walls remain permanent. The cross-aisle Warehouse Manifest
 has a shutter over part of its loading-aisle entrance. The frozen manifest
 layout holds the shutter and control positions. `battlefieldFor` reads the
 player's saved open flag to resolve movement and line of sight for both sides.
-`saveLiveEncounter` queues the skill check receipt with the Action and flag. See `docs/scene-composition.md` for
-the opt-in harness and acceptance evidence. `adventureScene.ts` binds coordinate-free
+`saveLiveEncounter` queues the skill check receipt with the Action and flag.
+Office extraction freezes its interior service doorway in `ExtractionLayout`.
+`battlefieldFor` overlays the closed door from the player's encounter data, and
+`saveLiveEncounter` stores the flag and Action together. See `docs/scene-composition.md`
+for the opt-in harness and acceptance evidence. `adventureScene.ts` binds coordinate-free
 `SceneFacts` to these recipes for normal Job encounter starts. Authored beat facts
 win over model suggestions; persisted scene facts win over both. Keep the normal
 route through `beginAdventureEncounter` and the guarded adventure RPCs: generic

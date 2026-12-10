@@ -50,6 +50,11 @@ export function extractionRendezvousOptions(
   const scene = composeInterior(recipe, seed, warehouse ? undefined : "office-rendezvous");
   const arena = scene.layout.arena;
   const environment = arena.environment!;
+  const securityDoorZone = warehouse
+    ? undefined
+    : environment.interior!.connections.find(
+        ({ from, to }) => to !== "outside" && (from === "service" || to === "service"),
+      )?.zoneId;
   const guardAt = scene.actors[0]!.position;
   const field = (from: Point, occupied: Point[]) =>
     [
@@ -127,7 +132,10 @@ export function extractionRendezvousOptions(
           narration: `${contact} is waiting ${meeting === "work" ? `in ${site.work}` : site.alternatePosition}. Leave together through ${warehouse ? "receiving or the loading exit" : "reception or the service exit"}.`,
           layout: snapshotBattlefield({
             ...arena,
-            environment: { ...environment, extraction: { exits, meeting } },
+            environment: {
+              ...environment,
+              extraction: { exits, meeting, ...(securityDoorZone ? { securityDoorZone } : {}) },
+            },
           }),
           actors: [
             {

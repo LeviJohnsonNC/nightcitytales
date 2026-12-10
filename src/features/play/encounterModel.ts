@@ -70,6 +70,7 @@ export type CombatantData = {
   garageEscaped?: true;
   escortFollowing?: true;
   warehouseShutterOpen?: true;
+  officeSecurityDoorClosed?: true;
 
   /** The GM's stable key for this hostile ("scav_1"); the player uses "player". */
   key: string;
@@ -244,6 +245,9 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     ...(row.is_player && raw.garageEscaped === true ? { garageEscaped: true as const } : {}),
     ...(row.is_player && raw.warehouseShutterOpen === true
       ? { warehouseShutterOpen: true as const }
+      : {}),
+    ...(row.is_player && raw.officeSecurityDoorClosed === true
+      ? { officeSecurityDoorClosed: true as const }
       : {}),
     ...(turn ? { turn } : {}),
     ...(raw.threatRole === "mook" || raw.threatRole === "lieutenant" || raw.threatRole === "boss"
