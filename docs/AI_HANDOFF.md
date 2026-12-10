@@ -1,12 +1,14 @@
-# Close-quarters combat — 2026-12-09 23:13 UTC
+# Combat Skill Check persistence — 2026-12-10 00:09 UTC
 
-[PR #435](https://github.com/LeviJohnsonNC/nightcitytales/pull/435) merged at `3765b700`. The hosted normal-dice playtest passed reach, opposed rolls, both armor treatments, the shared Action, ammo and NPC turn persistence. The player preferred the opening pistol shot. The full path around the pallet stack was untested.
+`LeviJohnsonNC/nightcitytales`, branch `codex/combat-check-recovery` in `/tmp/nct-melee`, based on `9c5bcc40`. Implementation `5a95d15` updates the existing Job check, encounter save and combat screen paths. The new migration commits the roll, Action and Luck together. The saved result can be narrated again from the combat screen.
 
-Follow-up branch `codex/combat-weapon-refresh` in `/tmp/nct-melee`, based on `3765b700`. Implementation `82a3169` changes `PlayScreen.tsx` and records the playtest in `ROADMAP.md`. The browser remembers the selected weapon per encounter. A pending attack keeps its own weapon.
+Signed-in desktop Chromium with disposable PostgreSQL verified rejected-save retry with identical dice, refresh during a simulated narration outage, and successful narration retry with the same Action, roll and Luck. Migration replay and the combat, scene and Life SQL regressions passed. Build, typecheck, changed-code lint and 74 focused tests passed. The full run passed 4,892 of 4,894 tests. Both failures came from the missing APPLIED.md entry. The pending entry is now present and all five schema tests passed on rerun.
 
-Signed-in local Chromium with disposable PostgreSQL reproduced the pistol reset on the merged baseline. With the fix, Brawling and the remaining attack survived refresh, switching to Medium Melee Weapon survived another refresh, and the second attack resolved once without spending pistol ammo. A fresh encounter in the same tab opened with the usual pistol default. Typecheck, changed-code lint, production build and all 116 focused tests passed.
+Apply the pending migration before publishing. Fresh-chat prompt after publishing: “Make an ordinary combat Skill Check through Try something in Close Quarters, spend one Luck, and verify the saved roll, Action and Luck after refresh.” The office security-door playtest is the next milestone.
 
-Fresh-chat prompt after merge and publication: “Make one Brawling attack at `/combat?playtest=melee`, refresh without changing weapons, and confirm Brawling and one available attack display immediately.”
+# Close-quarters weapon refresh
+
+[PR #436](https://github.com/LeviJohnsonNC/nightcitytales/pull/436) merged at `9c5bcc40`. The published normal-dice retest kept Brawling selected and showed one attack available immediately after refresh, with round, positions and HP unchanged.
 
 # Office extraction Aftermath and cash display — 2026-12-09
 
