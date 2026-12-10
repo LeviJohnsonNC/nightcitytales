@@ -632,6 +632,14 @@ retrieval on offer. Compare resting through the deadline with taking the job
 while injured. Use the existing bill, recovery and job rules to measure what
 the player can do when cash is short. [Playtest steps](docs/rent-deadline-playtest.md)
 
+Both hosted runs used normal dice. Resting brought the Solo from 18/40 to
+30/40 HP by day 60. The 1,100eb payment was refused at 995eb, and the same
+retrieval stayed available after refresh. Taking the job while Seriously
+Wounded cost five Luck to slip past the guard. Delivery paid 600eb, and
+rent and Lifestyle settled once, leaving 495eb. The tester preferred
+resting first once they saw the offer survive the deadline.
+[Rest first](https://nightcitytales.lovable.app/play/4c167a91-9906-46b6-bfba-ee0d2221fb81) · [Take the job](https://nightcitytales.lovable.app/play/44a65eec-d33d-4884-980c-90e2474511d3)
+
 ## Also shipped: the ripperdoc
 
 Chrome was the one thing the shop deliberately would not sell. It now has its

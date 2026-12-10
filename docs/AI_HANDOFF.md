@@ -1,10 +1,10 @@
-# Rent deadline playtest — 2026-12-10 21:23 UTC
+# Aftermath rent summary — 2026-12-10 22:01 UTC
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/rent-deadline-playtest` in `/tmp/nct-melee`, based on merged #445 at `ddb6682`. The hosted smoke test passed typed reload and home travel. No inquiry arrived in the three permitted attempts.
+`LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-rent-footer` in `/tmp/nct-melee`, based on merged #446 at `7f9c210`. The hosted normal-dice runs verified rent refusal, a successful payment and the offer surviving rest. Aftermath still said “Nothing owed” while the rent panel showed 1,100eb due. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
 
-Implementation `f9e9f0c` adds `/combat?playtest=rent` with a seeded 600eb retrieval, 995eb, a serious wound and a bill due in two days. All 168 focused tests passed, with typecheck, lint, formatting and the build. Local Chromium with scripted narration and seeded job dice verified two matching starts, the blocked 1,100eb payment after resting, and the paid work route settling the bill once with 495eb left after refresh. [Two-run test protocol](rent-deadline-playtest.md)
+Implementation `2390f62` shows current bills due in the status strip. The render regression reproduced the incorrect label before the fix. All 129 focused tests passed, with typecheck, changed-file lint, formatting and the build. Local Chromium with scripted narration and seeded dice displayed €1,100 due before payment and “Nothing owed” after one payment, with both checkpoints verified after refresh.
 
-GitHub CI and the normal-dice hosted runs remain. Fresh-chat prompt: “Run both rent-deadline campaigns and report what the bill changed about when you rested or took work.”
+GitHub CI and the published footer spot check remain. Fresh-chat prompt: “Check that Aftermath shows the amount due before rent payment and clears it once the bill is paid.”
 
 # Live campaign continuity — 2026-12-10 20:49 UTC
 
