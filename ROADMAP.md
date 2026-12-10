@@ -1487,6 +1487,11 @@ close-and-attack turn passed. The live playtest did not capture the full route
 around the pallet stack. The browser remembers the selected weapon for the
 encounter so the remaining attack is visible after refresh.
 
+A published Perception check kept one Journal roll, the spent Action, the full
+Move and the one-point Luck deduction after refresh. Arena playtests use a
+standalone Job grounded in the live battlefield. Close Quarters includes
+Tactics for checks about how the opposition might respond to a plan.
+
 ## In progress: combat as an interactive tactical mode
 
 `PRODUCT.md` makes the battlefield the fight and narration its support. Keep

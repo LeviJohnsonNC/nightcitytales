@@ -137,11 +137,14 @@ async function startPlaytest(
     skills: [
       { skill_id: "basic_tech", level: 3, specialization: null },
       ...(meleeKit
-        ? ["brawling", "evasion", "melee_weapon"].map((skill_id) => ({
-            skill_id,
-            level: 5,
-            specialization: null,
-          }))
+        ? [
+            ...["brawling", "evasion", "melee_weapon"].map((skill_id) => ({
+              skill_id,
+              level: 5,
+              specialization: null,
+            })),
+            { skill_id: "tactics", level: 2, specialization: null },
+          ]
         : []),
       ...(pistol.skillId
         ? [{ skill_id: pistol.skillId, level: handgunLevel, specialization: null }]

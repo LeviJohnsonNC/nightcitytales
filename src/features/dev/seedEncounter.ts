@@ -21,8 +21,8 @@ import { sceneFixtures } from "./sceneFixtures";
  */
 import {
   ARENAS,
+  BATTLEFIELD_PLAYTEST,
   DEFAULT_ARENA_KEY,
-  NIGHT_AT_THE_OPERA,
   buildForce,
   forceFor,
   runtimeAtBeat,
@@ -47,15 +47,6 @@ import {
   updateEncounter,
   type Character,
 } from "@/lib/backend";
-
-/**
- * The beat a seeded fight stands on.
- *
- * The starter mission's authored climax, which is already flagged
- * `encounter: true` and carries a full opposition list — so the GM context a
- * seeded fight produces looks like a real one rather than a blank.
- */
-export const SANDBOX_BEAT_ID = "monster_hunt";
 
 /** How hurt the character starts, for exercising the wound rules. */
 export type SeedWound = "none" | "light" | "serious" | "mortal";
@@ -125,7 +116,7 @@ export async function seedEncounter(options: SeedOptions): Promise<SeedResult> {
     existing?.id ??
     (await startCampaignForCharacter(character, {
       name: `${options.characterName} — battlefield test`,
-      missionId: NIGHT_AT_THE_OPERA.id,
+      missionId: BATTLEFIELD_PLAYTEST.id,
     }));
 
   // One fight at a time, the same rule the play loop enforces. Re-seeding over
@@ -135,7 +126,7 @@ export async function seedEncounter(options: SeedOptions): Promise<SeedResult> {
   if (live && scene) return { campaignId, encounterId: live.id };
   if (live) await endEncounter(live.id);
 
-  // Ordinary arena tests use the authored Job beat. The scene proof preserves
+  // Ordinary arena tests use a standalone Job beat. The scene proof preserves
   // the campaign phase: active combat takes the screen, then returns to it.
   if (scene) {
     await updateCampaign(campaignId, { location_key: scene.locationKey });
@@ -157,10 +148,13 @@ export async function seedEncounter(options: SeedOptions): Promise<SeedResult> {
     });
   } else {
     await updateCampaign(campaignId, {
-      current_mission_id: NIGHT_AT_THE_OPERA.id,
+      current_mission_id: BATTLEFIELD_PLAYTEST.id,
       status: "active",
     });
-    await saveMissionRuntime(campaignId, runtimeAtBeat(NIGHT_AT_THE_OPERA, SANDBOX_BEAT_ID));
+    await saveMissionRuntime(
+      campaignId,
+      runtimeAtBeat(BATTLEFIELD_PLAYTEST, BATTLEFIELD_PLAYTEST.startBeatId),
+    );
     await setCampaignPhase(campaignId, "job");
   }
 
@@ -204,7 +198,7 @@ export async function seedEncounter(options: SeedOptions): Promise<SeedResult> {
   const opened = await beginEncounter({
     campaignId,
     characterId: options.characterId,
-    beatId: scene ? null : SANDBOX_BEAT_ID,
+    beatId: scene ? null : BATTLEFIELD_PLAYTEST.startBeatId,
     name: scene ? scene.layout.arena.label : "Battlefield test",
     character: sheet,
     vitals: fresh.vitals,

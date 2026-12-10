@@ -32,6 +32,8 @@ import { carryOnLine, saidBefore } from "@/features/narration/narratorRules";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import { rollPendingCheck } from "./rollCheck";
 import {
+  BATTLEFIELD_PLAYTEST,
+  battlefieldFor,
   composeAdventureScene,
   DEFAULT_START,
   FACEDOWN_CHECK_ID,
@@ -203,6 +205,7 @@ export async function narrate(
   if (!bundle.mission || !bundle.runtime || !bundle.beat) {
     throw new Error("There is no active mission to play right now.");
   }
+  const battlefieldPlaytest = bundle.mission.id === BATTLEFIELD_PLAYTEST.id;
 
   // What the character can actually do right now. The GM sees it so it stops
   // proposing the impossible; the gate below still refuses anything that slips
@@ -239,7 +242,7 @@ export async function narrate(
   // Read now and SPENT only once the narrator has answered (below): spent
   // first, a failed model call took the threat and the answer with it.
   const due =
-    fightRunning || options.fixedResult || options.optionsRequested
+    battlefieldPlaytest || fightRunning || options.fixedResult || options.optionsRequested
       ? null
       : await firedClockDue(campaignId, { beatId });
   const arrived = due?.arrived ?? null;
@@ -247,14 +250,26 @@ export async function narrate(
   // Whatever the GM asked last turn, answered by dice it never saw. Skipped on
   // an options turn: the player is thinking, and nobody lived through anything.
   const pending =
-    options.optionsRequested || options.fixedResult ? null : await pendingAnswer(campaignId);
+    battlefieldPlaytest || options.optionsRequested || options.fixedResult
+      ? null
+      : await pendingAnswer(campaignId);
   const answered = pending?.answer ?? null;
 
   const turnMinutes = options.fixedResult || options.optionsRequested ? 0 : TIME_COSTS.quick;
   const jobPosition = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
   const jobDistrict = jobPosition ? getDistrict(jobPosition.districtKey) : undefined;
-  const savedScene = await loadCurrentScene(campaignId);
+  const savedScene = battlefieldPlaytest ? null : await loadCurrentScene(campaignId);
   const sceneIdentity = JSON.stringify([campaignId, bundle.mission.id, beatId]);
+  const playtestArena =
+    battlefieldPlaytest && bundle.encounter ? battlefieldFor(bundle.encounter) : null;
+  const encounterStart = battlefieldPlaytest
+    ? bundle.events.map((event) => event.type).lastIndexOf("encounter_started")
+    : 0;
+  const sceneEvents = battlefieldPlaytest
+    ? encounterStart === -1
+      ? []
+      : bundle.events.slice(encounterStart)
+    : bundle.events;
   const context = buildGmContext({
     ...(savedScene?.scene.anchor === `adventure-v1:${sceneIdentity}` && savedScene.scene.context
       ? {
@@ -268,7 +283,7 @@ export async function narrate(
     // Once this beat has been narrated, the scene was set on that turn, and
     // every turn after it is mid-scene.
     ...(needsOpeningScene(bundle) ? {} : { sceneSet: true }),
-    ...(jobDistrict
+    ...(!battlefieldPlaytest && jobDistrict
       ? {
           place: {
             where: describePosition(bundle.campaign.location_key ?? DEFAULT_START),
@@ -383,22 +398,31 @@ export async function narrate(
     },
     objectives: bundle.runtime.objectives,
     // With the day, so somebody who has closed up plays that way on a job too.
-    npcsPresent: npcSummaries(bundle.npcs, bundle.campaign.day),
-    recentEvents: recentEventLines(bundle.events),
-    capabilities: renderCapabilityLines(capability),
-    pressure: pressureLines(bundle.pressure),
-    standings: bundle.standings,
-    chronicle: chronicleFor({
-      day: bundle.campaign.day,
-      events: bundle.events,
-      standings: bundle.factionStandings,
-      pressure: pressureLines(bundle.pressure),
-      npcs: bundle.npcs,
-      situationKeys: [],
-      tally: bundle.tally,
-    }),
+    npcsPresent: battlefieldPlaytest ? [] : npcSummaries(bundle.npcs, bundle.campaign.day),
+    recentEvents: recentEventLines(sceneEvents),
+    capabilities: [
+      ...(playtestArena ? [`Live battlefield: ${playtestArena.label}.`] : []),
+      ...renderCapabilityLines(capability),
+    ],
+    ...(!battlefieldPlaytest
+      ? {
+          pressure: pressureLines(bundle.pressure),
+          standings: bundle.standings,
+          chronicle: chronicleFor({
+            day: bundle.campaign.day,
+            events: bundle.events,
+            standings: bundle.factionStandings,
+            pressure: pressureLines(bundle.pressure),
+            npcs: bundle.npcs,
+            situationKeys: [],
+            tally: bundle.tally,
+          }),
+        }
+      : {}),
     ...(arrived ? { arrived: arrived.payoff } : {}),
-    ...(bundle.complication ? { complication: bundle.complication.text } : {}),
+    ...(!battlefieldPlaytest && bundle.complication
+      ? { complication: bundle.complication.text }
+      : {}),
     ...(answered ? { oracle: { question: answered.question, answer: answered.answer } } : {}),
     ...(options.optionsRequested
       ? { optionsRequested: true, visibleActions: options.optionsRequested }
