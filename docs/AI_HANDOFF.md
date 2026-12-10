@@ -1,10 +1,8 @@
-# Office extraction security door — 2026-12-10 14:49 UTC
+# Office extraction security door — 2026-12-10 15:53 UTC
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/office-security-door` in `/tmp/nct-melee`, based on #439 at `864d03d`. Implementation `d5439ee` is pushed. `extractionScene.ts`, `officeExtraction.ts`, `battlefieldSnapshot.ts` and the play adapter freeze the service threshold, preview both exits and sightlines, and save the door and spent Action together.
+`LeviJohnsonNC/nightcitytales`, branch `codex/office-door-sightline-feedback` in `/tmp/nct-melee`, based on `e66d486` after [PR #440](https://github.com/LeviJohnsonNC/nightcitytales/pull/440). Hosted normal dice verified screening both characters, waiting for Mara to clear the threshold, refresh with spent Action, typed reopening and a Service escape for 2,500 eb. The occupied-door refusal passed locally in #440. The hosted run did not encounter a standing actor in the doorway or an open Reception route for Mara. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
 
-The full suite passed 4,893 tests. Nine reached the default timeout under concurrent validation and passed in the seven-file rerun (103 tests). Typecheck, changed-code lint, formatting and build passed. Local Chromium on a replayed database used seeded positions to verify occupation refusal, both characters screened, Reception blocked and Service open, refresh, the guard's blocked turn, freeform reopening, and Service escape. The refreshed receipt and ledger showed one 2,500 eb settlement and a 3,000 eb balance.
-
-Next, after publication, start a fresh Office at `/combat?playtest=extraction` and see whether the marked door changes the Service escape plan with normal dice.
+Implementation `76752c6` names the door when it is the only structural blocker and uses a general sightline line for other obstructions. The `sceneNpcCommit.test.ts` regression reproduced the old wording before the fix. All 90 focused tests passed, with typecheck, changed-code lint and formatting. The updated line remains for a hosted spot check. Fresh-chat prompt after publication: “Check the guard's Journal line in a fresh Office run with the closed door between guard and player.”
 
 # Battlefield cover narration — 2026-12-10 02:13 UTC
 
