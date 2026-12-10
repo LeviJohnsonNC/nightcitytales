@@ -501,13 +501,11 @@ own functions (`rollPayment`, `pickJobSeed`, `reputationFrom`, `jobTierFor`,
 - **A report.** `bun run tools/pacing/soak.ts` (about two minutes at 100 careers a
   row; `--careers`, `--horizon`, `--start`) prints the table below.
 
-What it plays: rent and Lifestyle, jobs at the crew's tier, the printed
+The baseline plays rent and Lifestyle, jobs at the crew's tier, the printed
 Reputation deeds, I.P. awards (job tiers 20–50, life tiers 10–30 every seventh
-day), and spending on the Role Rank or on Skills. What it does NOT: combat, so
-nothing about how often anybody dies; ammunition, armor repair, doctors or
-chrome, so every surplus below is an upper bound; how often work turns up,
-which is the cadence column and a week at a table. The playstyles (ghost, pro,
-brawler) are three guesses at how loud a crew is.
+day), and spending on the Role Rank or on Skills. The playstyles (ghost, pro,
+brawler) estimate how much attention a crew draws. The cadence sets how often
+work turns up. The baseline balances are upper bounds before kit and recovery.
 
 What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
 
@@ -518,16 +516,13 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
 | brawler | 7 days     | d21                 | d42          | d63        | 6               | never          |
 | pro     | 14 days    | d42                 | d126 (26%)   | d84        | 5               | never          |
 
-- **Money is not a constraint, anywhere.** No career in any of the nine
+- **The baseline leaves room for combat costs.** No career in any of the nine
   cadence-and-style rows was ever behind on rent, and at day 180 the median
   character holds 5,000–73,000eb. One job a month at steady pay covers a month's
   bills (1,100eb for every Role but the Exec, who pays 100). Even street work
   leaves about 570eb a job for kit and chrome at a job a week and 310 a
-  fortnight. The simulator charges no kit, so these are ceilings — but they are
-  the number the real costs have to beat. If a night's ammunition, armor and
-  doctor do not cost roughly that, "eurobucks that only go up" (`PRODUCT.md`) is
-  live. The next thing to build is a combat-cost model, so this stops being an
-  upper bound.
+  fortnight. These ceilings are the starting point for measuring whether
+  ammo, repairs, taking time off and forfeiting a fee constrain the next job.
 - **A crew that works clean never leaves street work.** A clean job earns no
   Reputation (`reputation-deeds.json`), and the better tiers need Reputation 3
   and 5. That is the stated trade between heat and fame, and a test now pins it
@@ -544,6 +539,45 @@ What it found, 100 careers a row, 180 days, 500eb to start, every Role evenly:
   Rank (4 at day 180). Both are choices a player makes, and now they have a price
   in days.
 - **No invariant was broken** over the nine rows and the gate's careers.
+
+### Combat costs in the career soak
+
+Run `bun run tools/pacing/soak.ts --combat` to compare three scripted encounter
+profiles based on the covered Office escape, contested Garage Holdout, and
+leaving the Office alone. Each row repeats the same profile. The clean escape
+uses cover throughout. The holdout budgets three exposed rounds against raiders.
+Withdrawal budgets one exposed round against a ganger. Each exposed round
+spends a shot if the player has one loaded and resolves incoming attacks with
+the normal damage, ablation and Death Save rules. The player forfeits the fee
+after withdrawal or death.
+
+The comparison uses one kit and BODY score across roles. Survivors rest to full
+HP, miss jobs while resting, and pay the current Aftermath rates for armor and
+ammunition they can afford. Low cash leaves the vest and magazine depleted.
+Surviving a Death Save assumes a successful retreat and access to rest. The
+comparison estimates the cost of stated exposure, including the chance it ends
+the career. Enemy responses, clinical treatment and injury-specific recovery
+remain open for later comparisons.
+
+Across 100 careers per profile with weekly offers over 180 days:
+
+| Profile       | Median kit spending per survived job | Median days of rest | Careers ended by death | Ever behind on rent |
+| ------------- | -----------------------------------: | ------------------: | ---------------------: | ------------------: |
+| Clean escape  |                                  0eb |                   0 |                     0% |                  0% |
+| Contested win |                                 45eb |                   3 |                    20% |                  0% |
+| Withdrawal    |                                 10eb |                   0 |                     0% |                100% |
+
+Repeated contested wins still left survivors cash ahead with the generated
+fees. At four-day offers, they missed a median of six offers over the run and
+30% of careers ended by death. These are results under the scripted exposure
+and fee assumptions. The separate agreed-fee column shows the effect of the
+playstyle on later offers.
+
+A local Office campaign reconciled the recovery plan against its saved job
+receipt and Life. Losing 3 HP, 1 SP and 1 round after a 2,500eb payout cost 5eb to
+patch Kevlar, 10eb to replace the round and one day to recover. After refresh,
+Life retained 2,985eb, 40 HP, SP 7 and a full magazine. The stored wound state
+remained Light after resting to full HP.
 
 ## Also shipped: the ripperdoc
 
