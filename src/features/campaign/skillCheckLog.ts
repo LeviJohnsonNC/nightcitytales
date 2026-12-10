@@ -21,6 +21,7 @@ export type SkillCheckContext = {
   /** The player's stated intent, e.g. "shoot the guard". */
   intent?: string;
   encounterId?: string;
+  combatNarration?: string;
   /**
    * The check_prompt row this roll answers. Recorded so more than one prompt can
    * be outstanding at once and each still be matched to the die that settled it.
@@ -51,6 +52,7 @@ export function skillCheckEvent(
   if (context.skillName) data["skill_name"] = context.skillName;
   if (context.intent) data["intent"] = context.intent;
   if (context.encounterId) data["encounter_id"] = context.encounterId;
+  if (context.combatNarration) data["combat_narration"] = context.combatNarration;
   if (context.promptEventId) data["prompt_event_id"] = context.promptEventId;
   if (context.luckSpent) data["luck_spent"] = context.luckSpent;
   if (context.auto) data["auto"] = true;
@@ -119,6 +121,8 @@ export function opposedCheckEvent(
   if (context.skillId) data["skill_id"] = context.skillId;
   if (context.skillName) data["skill_name"] = context.skillName;
   if (context.intent) data["intent"] = context.intent;
+  if (context.encounterId) data["encounter_id"] = context.encounterId;
+  if (context.combatNarration) data["combat_narration"] = context.combatNarration;
   if (context.promptEventId) data["prompt_event_id"] = context.promptEventId;
   if (context.luckSpent) data["luck_spent"] = context.luckSpent;
 
@@ -139,6 +143,32 @@ export async function logOpposedCheck(
   context: SkillCheckContext & { npcKey?: string } = {},
 ): Promise<CampaignEvent> {
   return appendCampaignEvent(opposedCheckEvent(campaignId, result, context));
+}
+
+export function combatCheckAwaitingNarration(events: CampaignEvent[], encounterId: string) {
+  const narrated = new Set(
+    events
+      .filter((event) => event.type === "gm_narration")
+      .map((event) => (event.data as { resolvedCheckId?: unknown } | null)?.resolvedCheckId),
+  );
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type !== "skill_check") continue;
+    const data = event.data as {
+      encounter_id?: unknown;
+      prompt_event_id?: unknown;
+      combat_narration?: unknown;
+    } | null;
+    if (
+      data?.encounter_id === encounterId &&
+      typeof data.prompt_event_id === "string" &&
+      typeof data.combat_narration === "string" &&
+      !narrated.has(data.prompt_event_id)
+    ) {
+      return { event, promptId: data.prompt_event_id, input: data.combat_narration };
+    }
+  }
+  return null;
 }
 
 /** An automatic roll, as the log shows it by default: one short line. */

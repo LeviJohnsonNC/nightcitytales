@@ -42,7 +42,12 @@ export {
   snapshotFor,
 } from "./combatOps";
 export { loadPlay, needsOpeningScene, type PlayBundle } from "./playBundleOps";
-export { MAX_CHECKS_PER_TURN, commitCheck, narrate } from "./playTurnOps";
+export {
+  MAX_CHECKS_PER_TURN,
+  commitCheck,
+  narrate,
+  retryCombatCheckNarration,
+} from "./playTurnOps";
 export { commitBackupCall, commitCharismaticImpact, commitPublishedStory } from "./playRoleOps";
 export { commitDeathSave, returnToLife, settleIp, type IpTally } from "./playSettleOps";
 export { latestSuggestions, newestPrompt, openScene, takeExit } from "./playSceneOps";

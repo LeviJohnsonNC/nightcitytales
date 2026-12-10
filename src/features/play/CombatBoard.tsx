@@ -106,6 +106,7 @@ type Props = {
   weaponId: string | null;
   onWeaponId: (id: string) => void;
   dice?: ReactNode;
+  checkRecovery?: ReactNode;
   busy?: boolean;
   statusText?: string | undefined;
   title?: string;
@@ -152,6 +153,7 @@ export function CombatBoard({
   weaponId,
   onWeaponId,
   dice,
+  checkRecovery,
   busy = false,
   statusText,
   title,
@@ -1497,6 +1499,7 @@ export function CombatBoard({
             </button>
           )}
           <div className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}>
+            {!playback && checkRecovery}
             {feedback && !playback && (
               <div className="combat-feedback" role="status">
                 <p>{feedback}</p>

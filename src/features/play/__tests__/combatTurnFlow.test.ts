@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions } from "../playSceneOps";
 import type { PlayBundle } from "../playOps";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+import type { SaveEncounterPayload } from "@/lib/backend";
 import {
   EMPTY_TURN_ECONOMY,
   NIGHT_AT_THE_OPERA,
@@ -10,6 +11,7 @@ import {
   composeWarehouseManifest,
   generateJob,
   getBeat,
+  resolveOpposedCheck,
   resolveSiteCombat,
   startMission,
   type CapabilitySnapshot,
@@ -31,12 +33,14 @@ const io = vi.hoisted(() => ({
   narrate: vi.fn(),
   close: vi.fn(),
   clock: vi.fn(),
+  saveNpc: vi.fn(),
   travel: vi.fn(),
   saveMission: vi.fn(),
 }));
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   setCampaignClock: io.clock,
+  saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
   getCampaign: vi.fn(async () => ({
     vitals: { hp_current: 30, wound_state: "none" },
@@ -57,8 +61,14 @@ vi.mock("@/features/campaign/missionState", async (importOriginal) => ({
 }));
 vi.mock("@/features/campaign/encounterState", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  saveLiveEncounter: (live: LiveEncounter, ammo?: { inventoryId: string; loaded: number }) => {
-    io.save(live);
+  saveLiveEncounter: async (
+    live: LiveEncounter,
+    ammo?: { inventoryId: string; loaded: number },
+    _events?: unknown[],
+    check?: SaveEncounterPayload["check"],
+  ) => {
+    await io.save(live);
+    if (check) io.events.push(check.event);
     if (ammo)
       io.inventory = io.inventory.map((r) =>
         r.id === ammo.inventoryId ? { ...r, ammo_loaded: ammo.loaded } : r,
@@ -113,10 +123,6 @@ vi.mock("@/features/gm/gmTurn.server", () => ({
       }
     );
   },
-}));
-vi.mock("@/features/campaign/skillCheckLog", () => ({
-  logSkillCheck: vi.fn(),
-  logOpposedCheck: vi.fn(),
 }));
 vi.mock("@/features/campaign/shopping", () => ({
   reloadWeapon: async () => {
@@ -192,6 +198,7 @@ function bundle(): PlayBundle {
       eurobucks: 0,
       humanity_current: 40,
       humanity_max: 40,
+      luck_current: 5,
     },
     inventory: io.inventory,
     cyberware: [],
@@ -234,6 +241,7 @@ const {
   commitBoardMove,
   commitReload,
   commitCheck,
+  retryCombatCheckNarration,
   endPlayerTurn,
   finishCombatAction,
   narrate,
@@ -566,7 +574,7 @@ describe("shipping turn orchestration", () => {
         beatId: b.beat.id,
       } as never,
       {
-        kind: "skill",
+        kind: "dv",
         luckSpent: 0,
         result: { success: false, total: 0, formula: "0 vs 13", critical: "failure" },
       } as never,
@@ -584,6 +592,7 @@ describe("shipping turn orchestration", () => {
     });
     expect(io.saveMission).not.toHaveBeenCalled();
     expect(io.events).toEqual([
+      expect.objectContaining({ type: "skill_check", beat_id: "recon" }),
       expect.objectContaining({
         type: "gm_narration",
         beat_id: "recon",
@@ -616,7 +625,7 @@ describe("shipping turn orchestration", () => {
         beatId: null,
       } as never,
       {
-        kind: "skill",
+        kind: "dv",
         luckSpent: 0,
         result: { success: true, total: 15, formula: "15 vs 13", critical: null },
       } as never,
@@ -631,9 +640,129 @@ describe("shipping turn orchestration", () => {
       commitCheck(
         b,
         { skillId: "athletics", intent: "do another thing" } as never,
-        { kind: "skill", luckSpent: 0 } as never,
+        { kind: "dv", luckSpent: 0 } as never,
       ),
     ).rejects.toThrow("already spent");
+  });
+  it("keeps one combat roll after a narration outage and retries only the prose", async () => {
+    const b = bundle();
+    io.narrate.mockImplementationOnce(() => {
+      throw new Error("model offline");
+    });
+    const pending = {
+      eventId: "prompt",
+      skillId: "athletics",
+      skillName: "Athletics",
+      intent: "pull the lever",
+      dv: 13,
+    } as never;
+    const roll = {
+      kind: "dv",
+      luckSpent: 2,
+      result: { success: true, total: 15, formula: "15 vs 13", critical: null },
+    } as never;
+
+    await commitCheck(b, pending, roll);
+    const reloaded = { ...b, encounter: io.latest, events: [...io.events] } as PlayBundle;
+    expect(reloaded.encounter?.data["p"]?.turn?.actionUsed).toBe(true);
+    expect(io.events).toEqual([
+      expect.objectContaining({
+        type: "skill_check",
+        data: expect.objectContaining({
+          encounter_id: b.encounter?.id,
+          prompt_event_id: "prompt",
+          luck_spent: 2,
+        }),
+        roll: expect.objectContaining({ total: 15 }),
+      }),
+    ]);
+    expect(io.npc).not.toHaveBeenCalled();
+
+    await retryCombatCheckNarration(reloaded, "prompt");
+    await retryCombatCheckNarration(reloaded, "prompt");
+    expect(io.narrate).toHaveBeenCalledTimes(2);
+    expect(io.narrate.mock.calls[1]?.[0]).toContain("15 vs 13");
+    expect(io.events).toHaveLength(2);
+    expect(io.events[1]).toMatchObject({
+      type: "gm_narration",
+      data: { resolvedCheckId: "prompt" },
+    });
+    expect(io.save).toHaveBeenCalledOnce();
+    expect(io.npc).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Action available and leaves narration alone when the check save fails", async () => {
+    const b = bundle();
+    io.save.mockRejectedValueOnce(new Error("save rejected"));
+    await expect(
+      commitCheck(
+        b,
+        {
+          eventId: "prompt",
+          skillId: "athletics",
+          skillName: "Athletics",
+          intent: "pull the lever",
+          dv: 13,
+        } as never,
+        {
+          kind: "dv",
+          luckSpent: 0,
+          result: { success: true, total: 15, formula: "15 vs 13", critical: null },
+        } as never,
+      ),
+    ).rejects.toThrow("save rejected");
+    expect(io.events).toHaveLength(0);
+    expect(io.latest).toBeNull();
+    expect(b.encounter?.data["p"]?.turn?.actionUsed).toBeUndefined();
+    expect(io.narrate).not.toHaveBeenCalled();
+  });
+
+  it("saves both opposed dice and hands over a spent turn even if narration fails", async () => {
+    const b = bundle();
+    b.encounter!.data["p"]!.turn = {
+      round: 1,
+      actionUsed: false,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 8,
+    };
+    const pending = {
+      eventId: "opposed-prompt",
+      skillId: "athletics",
+      skillName: "Athletics",
+      intent: "pull past the guard",
+      dv: null,
+      opposition: {
+        npcKey: "h",
+        npcName: "Guard",
+        skillId: "athletics",
+        skillName: "Athletics",
+        statValue: 5,
+        skillLevel: 1,
+      },
+    } as never;
+    const result = resolveOpposedCheck(
+      { name: "Red", statLabel: "DEX", statValue: 6, skillLabel: "Athletics", skillValue: 2 },
+      { name: "Guard", statLabel: "DEX", statValue: 5, skillLabel: "Athletics", skillValue: 1 },
+      () => 0.51,
+    );
+    io.narrate.mockImplementationOnce(() => {
+      throw new Error("model offline");
+    });
+
+    await commitCheck(b, pending, { kind: "opposed", result, luckSpent: 0 });
+    expect(io.events[0]).toMatchObject({ type: "skill_check", roll: result });
+    expect(io.saveNpc).toHaveBeenCalledOnce();
+    expect(io.npc).toHaveBeenCalledOnce();
+
+    await retryCombatCheckNarration(
+      { ...b, encounter: io.latest, events: [...io.events] } as PlayBundle,
+      "opposed-prompt",
+    );
+    expect(io.narrate.mock.calls[1]?.[0]).toContain(result.actor.formula);
+    expect(io.narrate.mock.calls[1]?.[0]).toContain(result.opponent.formula);
+    expect(io.saveNpc).toHaveBeenCalledOnce();
+    expect(io.npc).toHaveBeenCalledOnce();
   });
   it("closes a won fight without handing over to enemies", async () => {
     const b = bundle();

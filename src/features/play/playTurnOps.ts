@@ -65,7 +65,6 @@ import {
   turnProvenanceDataIfAny,
   type LegalityVerdict,
   type MissionRuntime,
-  type OpposedCheckResult,
   type Opposition,
   type WoundStateCode,
   type Observation,
@@ -92,7 +91,11 @@ import {
   firedClockDue,
 } from "@/features/campaign/pressure";
 import { recognitionRecord, reputationProp } from "@/features/campaign/recognition";
-import { logOpposedCheck, logSkillCheck } from "@/features/campaign/skillCheckLog";
+import {
+  combatCheckAwaitingNarration,
+  opposedCheckEvent,
+  skillCheckEvent,
+} from "@/features/campaign/skillCheckLog";
 import { applyInsight, insightLine } from "@/features/campaign/socialInsight";
 import { buildGmContext, renderGmUserPrompt } from "@/features/gm/gmContext";
 import { gmTurnFn } from "@/features/gm/gmTurn.server";
@@ -159,6 +162,7 @@ export async function narrate(
     requestId?: string;
     inventoryCheckSucceeded?: boolean;
     fixedResult?: boolean;
+    resolvedCheckId?: string;
     /** This turn narrates a check the engine rolled itself; see rollWhatIsSmall. */
     autoRolled?: boolean;
   } = {},
@@ -470,6 +474,7 @@ export async function narrate(
     data: {
       endsWithDecision: gm.endsWithDecision,
       suggestedActions: options.fixedResult ? [] : gm.suggestedActions,
+      ...(options.resolvedCheckId ? { resolvedCheckId: options.resolvedCheckId } : {}),
       ...(presence.length && presentPeopleEventData(presence)),
       // Resolved HERE, once, with the campaign+place seed the response schema
       // never sees — never re-picked on a later render, so a walk-on's face
@@ -1001,181 +1006,185 @@ async function rollWhatIsSmall(before: PlayBundle): Promise<void> {
   await resolveCheck(fresh, check, roll, { auto: true });
 }
 
-/**
- * Persist a rolled opposed check: the two rolls to the ledger, the NPC's numbers
- * to their row so the same face opposes the same way next time, and then the
- * result to the GM to narrate exactly as it landed.
- */
-async function commitOpposedCheck(
-  bundle: PlayBundle,
-  pending: PendingCheck,
-  result: OpposedCheckResult,
-  luckSpent: number,
-): Promise<void> {
-  const campaignId = bundle.campaign.id;
-  const opposition = pending.opposition;
-  if (!opposition) throw new Error("That check has no opposing side to resolve.");
-
-  await logOpposedCheck(campaignId, result, {
-    luckSpent,
-    skillId: pending.skillId,
-    skillName: pending.skillName,
-    intent: pending.intent,
-    promptEventId: pending.eventId,
-    npcKey: opposition.npcKey,
-    ...(pending.beatId ? { beatId: pending.beatId } : {}),
-  });
-  // Paid after the roll is on the ledger. If this write is the one that fails,
-  // the player keeps points they have already had the benefit of — better than
-  // charging them for a roll no record was kept of.
-  await payLuck(bundle, luckSpent);
-
-  const engineOpposition: Opposition = {
-    name: opposition.npcName,
-    skillId: opposition.skillId,
-    skillLevel: opposition.skillLevel,
-    statValue: opposition.statValue,
-  };
-  await rememberOpposition({
-    campaignId,
-    npcKey: opposition.npcKey,
-    npcName: opposition.npcName,
-    npc: findNpcByKey(bundle.npcs, opposition.npcKey, opposition.npcName),
-    opposition: engineOpposition,
-  });
-
-  const verdict = result.success
-    ? `SUCCESS by ${result.margin}`
-    : result.tie
-      ? "FAILURE on a tie — the totals matched and a tie goes to the one resisting"
-      : `FAILURE by ${Math.abs(result.margin)}`;
-
-  // Working somebody mid-job reads them, exactly as it does over breakfast.
-  // This only ran in Life until now, which meant the half of the game with the
-  // pressure in it — where most Social checks actually get rolled — was the
-  // half where leaning on a person told you nothing and cost you nothing.
-  const read = await applyInsight({
-    campaignId,
-    npcKey: opposition.npcKey,
-    skillId: pending.skillId,
-    success: result.success,
-    margin: result.margin,
-    today: bundle.campaign.day,
-  });
-
-  const fresh: PlayBundle = { ...bundle, events: await listCampaignEvents(campaignId) };
-  await narrate(
-    fresh,
-    `(ENGINE: the opposed ${pending.skillName} check against ${opposition.npcName} is RESOLVED. ` +
-      `Player: ${result.actor.formula} = ${result.actor.total}${critNote(result.actor.critical)}. ` +
-      `${opposition.npcName} (${opposition.skillName}): ${result.opponent.formula} = ${result.opponent.total}${critNote(result.opponent.critical)}. ` +
-      `Outcome: ${verdict}. Narrate this exact outcome for the intent "${pending.intent}", showing how ${opposition.npcName} met it. ` +
-      `Do not re-decide it, do not soften a failure, do not propose the same check again.${facedownOutcomeLine(pending, result.success)}${insightLine(read)}${carryOn(bundle, pending.eventId)} End on a decision.)`,
-    {
-      logInput: false,
-      fixedResult: bundle.encounter?.state.status === "active",
-      ...checkInventoryOptions(bundle, pending, result.success),
-    },
-  );
-}
-
 /** Checks use the same Action budget as shooting and reloading. */
 export async function commitCheck(
   bundle: PlayBundle,
   pending: PendingCheck,
   roll: CheckRoll,
 ): Promise<void> {
-  let live = bundle.encounter;
-  if (live?.state.status === "active") {
-    if (owesASave(bundle)) throw new Error("Resolve the Death Save first.");
-    const legal = judgeAction(snapshotFor(bundle), {
-      kind: roll.kind === "opposed" ? "opposed_check" : "skill_check",
-      skillId: pending.skillId,
-      intent: pending.intent,
-    });
-    if (!legal.ok) throw new Error(legal.reason);
-    const player = currentCombatant(live.state)!;
-    const data = live.data[player.id]!;
-    live = await saveLiveEncounter({
+  const live = bundle.encounter;
+  if (live?.state.status !== "active") return resolveCheck(bundle, pending, roll);
+
+  if (owesASave(bundle)) throw new Error("Resolve the Death Save first.");
+  const legal = judgeAction(snapshotFor(bundle), {
+    kind: roll.kind === "opposed" ? "opposed_check" : "skill_check",
+    skillId: pending.skillId,
+    intent: pending.intent,
+  });
+  if (!legal.ok) throw new Error(legal.reason);
+  const input = checkOutcomeInput(pending, roll);
+  const event = checkReceipt(bundle, pending, roll, {
+    encounterId: live.id,
+    combatNarration: input,
+  });
+  const player = currentCombatant(live.state)!;
+  const data = live.data[player.id]!;
+  const saved = await saveLiveEncounter(
+    {
       ...live,
       data: {
         ...live.data,
         [player.id]: { ...data, turn: spendTurn(data.turn, live.state.round, legal.cost) },
       },
-    });
-    bundle = { ...bundle, encounter: live };
+    },
+    null,
+    [],
+    { event, expectedLuck: bundle.vitals.luck_current },
+  );
+  const spent = { ...bundle, encounter: saved };
+  try {
+    // These consequences are handled once, after the roll. Narration retries
+    // read the receipt and never run the search or social effects again.
+    const extra = await checkOutcomeDetails(spent, pending, roll);
+    const fresh = { ...spent, events: await listCampaignEvents(bundle.campaign.id) };
+    try {
+      await narrateCombatCheck(fresh, pending.eventId, checkOutcomeInput(pending, roll, extra));
+    } catch {
+      // The receipt stays visible and offers a narration retry.
+    }
+  } finally {
+    await finishCombatAction(spent, saved, pending.beatId);
   }
-  await resolveCheck(bundle, pending, roll);
-  if (live?.state.status === "active") await finishCombatAction(bundle, live, pending.beatId);
 }
 
-/** Persist a rolled check and have the GM narrate the result, win or lose. */
+export async function retryCombatCheckNarration(
+  bundle: PlayBundle,
+  promptId: string,
+): Promise<void> {
+  if (bundle.encounter?.state.status !== "active") return;
+  const events = await listCampaignEvents(bundle.campaign.id);
+  const pending = combatCheckAwaitingNarration(events, bundle.encounter.id);
+  if (pending?.promptId === promptId) {
+    await narrateCombatCheck({ ...bundle, events }, promptId, pending.input);
+  }
+}
+
+async function narrateCombatCheck(bundle: PlayBundle, promptId: string, input: string) {
+  await narrate(bundle, input, { logInput: false, fixedResult: true, resolvedCheckId: promptId });
+}
+
+function checkReceipt(
+  bundle: PlayBundle,
+  pending: PendingCheck,
+  roll: CheckRoll,
+  options: { auto?: boolean; encounterId?: string; combatNarration?: string },
+) {
+  const context = {
+    luckSpent: roll.luckSpent,
+    skillId: pending.skillId,
+    skillName: pending.skillName,
+    intent: pending.intent,
+    promptEventId: pending.eventId,
+    beatId: pending.beatId,
+    ...options,
+  };
+  return roll.kind === "opposed"
+    ? opposedCheckEvent(bundle.campaign.id, roll.result, {
+        ...context,
+        ...(pending.opposition ? { npcKey: pending.opposition.npcKey } : {}),
+      })
+    : skillCheckEvent(bundle.campaign.id, roll.result, context);
+}
+
+/** Job checks outside combat can move the scene after narration. */
 async function resolveCheck(
   bundle: PlayBundle,
   pending: PendingCheck,
   roll: CheckRoll,
   opts: { auto?: boolean } = {},
 ): Promise<void> {
-  const luckSpent = roll.luckSpent;
-  if (roll.kind === "opposed") {
-    return commitOpposedCheck(bundle, pending, roll.result, luckSpent);
-  }
-  const result = roll.result;
   const campaignId = bundle.campaign.id;
-  if (pending.dv === null) throw new Error("That check has no DV to resolve against.");
-  await logSkillCheck(campaignId, result, {
-    luckSpent,
-    skillId: pending.skillId,
-    skillName: pending.skillName,
-    intent: pending.intent,
-    promptEventId: pending.eventId,
-    ...(pending.beatId ? { beatId: pending.beatId } : {}),
-    ...(opts.auto ? { auto: true } : {}),
-  });
-  await payLuck(bundle, luckSpent);
+  const input = checkOutcomeInput(pending, roll);
+  await appendCampaignEvent(checkReceipt(bundle, pending, roll, opts));
+  await payLuck(bundle, roll.luckSpent);
   if (
+    roll.kind === "dv" &&
     isRetrievalClimax(bundle.mission, pending.beatId) &&
     isQuietRetrievalPrompt(bundle.events, pending.eventId)
   )
     return;
 
-  const fresh: PlayBundle = {
-    ...bundle,
-    events: await listCampaignEvents(campaignId),
-  };
-  const found = await applyJobSearch(bundle, pending, result);
-  // A check aimed at a PERSON reads them whichever way it was settled. Only the
-  // opposed branch did this, which left the social model unreachable on the
-  // commoner path — and Human Perception, whose whole point is that watching
-  // somebody needs no contest, reachable only through a contest.
-  const read = pending.target
+  const extra =
+    (await checkOutcomeDetails(bundle, pending, roll)) + carryOn(bundle, pending.eventId);
+  const fresh = { ...bundle, events: await listCampaignEvents(campaignId) };
+  await narrate(fresh, extra ? checkOutcomeInput(pending, roll, extra) : input, {
+    logInput: false,
+    ...checkInventoryOptions(bundle, pending, roll.result.success === true),
+    ...(opts.auto ? { autoRolled: true } : {}),
+  });
+}
+
+function checkOutcomeInput(pending: PendingCheck, roll: CheckRoll, extra = ""): string {
+  if (roll.kind === "opposed") {
+    const { result } = roll;
+    const opposition = pending.opposition;
+    if (!opposition) throw new Error("That check has no opposing side to resolve.");
+    const verdict = result.success
+      ? `SUCCESS by ${result.margin}`
+      : result.tie
+        ? "FAILURE on a tie — the totals matched and a tie goes to the one resisting"
+        : `FAILURE by ${Math.abs(result.margin)}`;
+    return (
+      `(ENGINE: the opposed ${pending.skillName} check against ${opposition.npcName} is RESOLVED. ` +
+      `Player: ${result.actor.formula} = ${result.actor.total}${critNote(result.actor.critical)}. ` +
+      `${opposition.npcName} (${opposition.skillName}): ${result.opponent.formula} = ${result.opponent.total}${critNote(result.opponent.critical)}. ` +
+      `Outcome: ${verdict}. Narrate this exact outcome for the intent "${pending.intent}", showing how ${opposition.npcName} met it. ` +
+      `Do not re-decide it, do not soften a failure, do not propose the same check again.${facedownOutcomeLine(pending, result.success)}${extra} End on a decision.)`
+    );
+  }
+  if (pending.dv === null) throw new Error("That check has no DV to resolve against.");
+  return checkResolvedInput({
+    skillName: pending.skillName,
+    formula: roll.result.formula,
+    critical: roll.result.critical,
+    success: roll.result.success === true,
+    margin: roll.result.total - pending.dv,
+    intent: pending.intent,
+    extra,
+  });
+}
+
+async function checkOutcomeDetails(bundle: PlayBundle, pending: PendingCheck, roll: CheckRoll) {
+  const campaignId = bundle.campaign.id;
+  const opposition = pending.opposition;
+  if (roll.kind === "opposed" && opposition) {
+    const engineOpposition: Opposition = {
+      name: opposition.npcName,
+      skillId: opposition.skillId,
+      skillLevel: opposition.skillLevel,
+      statValue: opposition.statValue,
+    };
+    await rememberOpposition({
+      campaignId,
+      npcKey: opposition.npcKey,
+      npcName: opposition.npcName,
+      npc: findNpcByKey(bundle.npcs, opposition.npcKey, opposition.npcName),
+      opposition: engineOpposition,
+    });
+  }
+  const found = roll.kind === "dv" ? await applyJobSearch(bundle, pending, roll.result) : null;
+  const target = roll.kind === "opposed" ? opposition : pending.target;
+  const read = target
     ? await applyInsight({
         campaignId,
-        npcKey: pending.target.npcKey,
+        npcKey: target.npcKey,
         skillId: pending.skillId,
-        success: result.success === true,
-        margin: result.total - pending.dv,
+        success: roll.result.success === true,
+        margin: roll.kind === "opposed" ? roll.result.margin : roll.result.total - pending.dv!,
         today: bundle.campaign.day,
       })
     : null;
-  await narrate(
-    fresh,
-    checkResolvedInput({
-      skillName: pending.skillName,
-      formula: result.formula,
-      critical: result.critical,
-      success: result.success === true,
-      margin: result.total - pending.dv,
-      intent: pending.intent,
-      extra: `${found ? ` ${found}` : ""}${insightLine(read)}${carryOn(bundle, pending.eventId)}`,
-    }),
-    {
-      logInput: false,
-      fixedResult: bundle.encounter?.state.status === "active",
-      ...checkInventoryOptions(bundle, pending, result.success === true),
-      ...(opts.auto ? { autoRolled: true } : {}),
-    },
-  );
+  return `${found ? ` ${found}` : ""}${insightLine(read)}`;
 }
 
 function checkInventoryOptions(bundle: PlayBundle, pending: PendingCheck, success: boolean) {

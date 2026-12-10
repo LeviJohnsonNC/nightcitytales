@@ -112,6 +112,7 @@ import {
   needsOpeningScene,
   newestPrompt,
   openScene,
+  retryCombatCheckNarration,
   returnToLife,
   settleIp,
   takeExit,
@@ -120,8 +121,15 @@ import type { IpTally, PlayBundle } from "./playOps";
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { distinctSuggestions, suggestionSceneKey } from "./playSceneOps";
 import { lastStoryDayFor } from "@/features/campaign/publishing";
+import { combatCheckAwaitingNarration } from "@/features/campaign/skillCheckLog";
+import { EncounterChangedError } from "@/features/campaign/encounterState";
 
 type JobTurn = { input: string; requestId: string; operaAction?: OperaAction };
+type CheckRequest = {
+  pending: PendingCheck;
+  roll: CheckRoll;
+  encounter?: { id: string; version: number };
+};
 
 export function usePlay(campaignId: string) {
   const queryClient = useQueryClient();
@@ -224,13 +232,23 @@ export function usePlay(campaignId: string) {
   });
 
   const check = useMutation({
-    mutationFn: ({ pending, roll }: { pending: PendingCheck; roll: CheckRoll }) => {
+    mutationFn: ({ pending, roll, encounter }: CheckRequest) => {
       if (!query.data) throw new Error("Still loading.");
+      if (
+        encounter &&
+        (encounter.id !== query.data.encounter?.id ||
+          encounter.version !== query.data.encounter.version)
+      )
+        throw new EncounterChangedError();
       return commitCheck(query.data, pending, roll);
     },
-    // Settled, not success: a check saves the spent Action (and bumps the
-    // encounter version) before it narrates, so a failure after that save
-    // must still re-read, or every later combat write refuses as stale.
+    onSettled: invalidate,
+  });
+  const checkNarration = useMutation({
+    mutationFn: (promptId: string) => {
+      if (!query.data) throw new Error("Still loading.");
+      return retryCombatCheckNarration(query.data, promptId);
+    },
     onSettled: invalidate,
   });
 
@@ -337,6 +355,21 @@ export function usePlay(campaignId: string) {
   // Open a fresh beat automatically, once, so the player never faces a blank scene.
   const opened = useRef<string | null>(null);
   const bundle = query.data;
+  const live = bundle?.encounter;
+  const checkToNarrate =
+    bundle && live?.state.status === "active" && bundle.campaign.phase === "job"
+      ? combatCheckAwaitingNarration(bundle.events, live.id)
+      : null;
+  const failedCombatCheck =
+    check.isError &&
+    check.variables?.encounter &&
+    checkToNarrate?.promptId !== check.variables.pending.eventId
+      ? check.variables
+      : null;
+  const canRetryCombatCheck =
+    !!failedCombatCheck?.encounter &&
+    failedCombatCheck.encounter.id === live?.id &&
+    failedCombatCheck.encounter.version === live.version;
   useEffect(() => {
     if (!bundle || open.isPending || turn.isPending || choose.isPending) return;
     if (open.error) return; // A failed opening waits for an explicit retry.
@@ -351,7 +384,7 @@ export function usePlay(campaignId: string) {
     (turn.error as Error | null) ??
     (choose.error as Error | null) ??
     (open.error as Error | null) ??
-    (check.error as Error | null) ??
+    (checkToNarrate?.promptId === check.variables?.pending.eventId ? null : check.error) ??
     (combat.error as Error | null) ??
     // The board's own actions failed silently before this: they were never in
     // the list the screen reads.
@@ -510,7 +543,9 @@ export function usePlay(campaignId: string) {
       const last = choose.variables;
       choose.reset();
       if (last) choose.mutate(last);
+      return;
     }
+    if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
   };
 
   const opening = open.isPending || Boolean(bundle && needsOpeningScene(bundle) && !open.error);
@@ -760,8 +795,24 @@ export function usePlay(campaignId: string) {
       max: bundle ? luckPoolMax(statsRecord(bundle.character)) : 0,
     },
     /** Record the rolled check and let the GM narrate the outcome. */
-    commitCheck: (pending: PendingCheck, roll: CheckRoll) => check.mutate({ pending, roll }),
+    commitCheck: (pending: PendingCheck, roll: CheckRoll) =>
+      check.mutate({
+        pending,
+        roll,
+        ...(live?.state.status === "active"
+          ? { encounter: { id: live.id, version: live.version } }
+          : {}),
+      }),
     checkBusy: check.isPending,
+    checkToNarrate: checkToNarrate?.event ?? null,
+    retryCheckNarration: () => {
+      if (checkToNarrate && !checkNarration.isPending)
+        checkNarration.mutate(checkToNarrate.promptId);
+    },
+    checkNarrationBusy: checkNarration.isPending,
+    checkNarrationFailed:
+      checkNarration.isError && checkNarration.variables === checkToNarrate?.promptId,
+    dismissCheckError: failedCombatCheck ? check.reset : undefined,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
     /** The live fight, for the board and the initiative/status rail. */
@@ -849,6 +900,7 @@ export function usePlay(campaignId: string) {
       choose.isPending ||
       open.isPending ||
       check.isPending ||
+      checkNarration.isPending ||
       combatJob.isPending ||
       shutter.isPending ||
       combat.isPending ||
@@ -864,6 +916,7 @@ export function usePlay(campaignId: string) {
     // turn and the beat choice; offering the button for a failed encounter
     // write put a dead control under the error, which reads as "we tried" and
     // is worse than no button at all.
-    canRetry: Boolean(bundle) && Boolean(open.error ?? turn.error ?? choose.error),
+    canRetry:
+      Boolean(bundle) && (canRetryCombatCheck || Boolean(open.error ?? turn.error ?? choose.error)),
   };
 }

@@ -4,6 +4,7 @@
  */
 import { backendClient } from "./client";
 import type {
+  CampaignEventInsert,
   Encounter,
   EncounterCombatant,
   EncounterCombatantUpdate,
@@ -108,6 +109,7 @@ export type SaveEncounterPayload = {
     body_sp?: number | null;
   };
   ammo?: { inventory_id: string; loaded: number } | null;
+  check?: { event: CampaignEventInsert; expectedLuck: number | null };
 };
 
 /** Persist a fight in one transaction. Returns the new encounter id. */
@@ -141,6 +143,18 @@ export async function startEncounter(payload: StartEncounterPayload): Promise<st
 
 /** Persist an exchange and its campaign consequences atomically. */
 export async function saveEncounter(payload: SaveEncounterPayload): Promise<void> {
+  if (payload.check) {
+    const rpc = backendClient.rpc.bind(backendClient) as (
+      name: "record_combat_check",
+      args: { payload: Json },
+    ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+    const { data, error } = await rpc("record_combat_check", {
+      payload: payload as unknown as Json,
+    });
+    if (error) throw new Error(error.message);
+    if (data !== true) throw new Error("encounter changed");
+    return;
+  }
   const { error } = await backendClient.rpc("save_encounter_state", {
     payload: payload as unknown as Json,
   });
