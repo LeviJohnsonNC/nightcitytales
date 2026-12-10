@@ -223,6 +223,11 @@ export function fakeBackend(db: () => Db) {
       if (row) row.quantity = quantity;
       return clone(row);
     },
+    setInventoryAmmo: async (id: string, loaded: number | null) => {
+      const row = db().inventory.find((r) => r.id === id);
+      if (row) row.ammo_loaded = loaded;
+      return clone(row);
+    },
     // --- flags ------------------------------------------------------------
     listCampaignFlags: async () => clone(db().flags),
     setCampaignFlag: async (_id: string, flag: string, value: Json = true as unknown as Json) => {

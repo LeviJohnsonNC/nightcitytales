@@ -20,7 +20,7 @@ import {
   walkOnFacesSection,
 } from "@/features/narration/narratorRules";
 
-export const LIFE_PROMPT_VERSION = "2.31.0";
+export const LIFE_PROMPT_VERSION = "2.32.0";
 
 export const LIFE_SYSTEM_PROMPT = `${CYBERPUNK_STYLE_GUIDE}
 
@@ -113,7 +113,9 @@ ${INVENTORY_ACTION_GUIDANCE}
   - {"kind":"facedown","npcKey":"<stable key>","npcName":"...","opposingCool":1-10,"opposingReputation":0-10,"intent":"..."} — see REPUTATION AND FACEDOWNS
   - {"kind":"spend","amount":<eurobucks>,"reason":"..."}
   - {"kind":"use_item","item":"<the thing they are using, as the kit list names it>","quantity":<integer>} — the engine decides whether using it USES IT UP: paint, a meal, a flare, a vial, a round off the ammunition rows is spent; a guitar, a scanner, a lockpick set is not. Never narrate them running out, and never tell them how many are left — the engine counts and the sheet says.
+  - {"kind":"reload","weapon":"<weapon from the kit, if named>"} — when they want to reload a weapon, use this action once. Leave "weapon" out if they didn't identify one. Describe the attempt. The engine loads the gun and updates reserve ammunition together through the reload operation.
   - {"kind":"travel","destination":"<EXACT name from the travel list in WHERE YOU ARE>","seek":"<a kind of place>","direction":"north|northeast|east|southeast|south|southwest|west|northwest","extent":"near|far","mode":"foot|cab","blocks":<integer>,"minutes":<integer>} — propose this whenever the player says they are heading somewhere.
+    When the player asks to return to their own home, use "home" as the destination. The engine has their current address.
     When they ask for a KIND of place rather than a named one — "find a bar", "somewhere to eat", "a clinic" — set "seek" to that kind (bar, food, restaurant, club, shop, market, clinic, hotel, and the like) and leave "destination" out. The engine takes them to the nearest real one, preferring somewhere they already know. Never refuse, stall or ask which one: finding it is the engine's job.
     Set "blocks" when they put a DISTANCE on it — "about seven blocks", "a couple of streets down", "a few blocks that way". The engine walks or drives them that far along the heading and stops where they asked to stop, instead of carrying them to the next district. Leave it out when they only said which way.
     Set "mode" to how THEY said they were getting there — "foot" when they say they are walking, "cab" when they hail one or say they can take one. Leave it out when they did not say; the engine takes whichever gets them there sooner, which for a short errand is usually on foot. A cab is quicker over distance but you wait for it. The engine owns those numbers. When they name a DIRECTION rather than a place ("head west", "as far south as I can"), set "direction" (and "extent":"far" for "as far as I can") and LEAVE "destination" OUT: the engine walks the map and picks where they end up. Never guess which place lies which way. The engine owns the trip's cost, its direction and refuses anything that does not fit.

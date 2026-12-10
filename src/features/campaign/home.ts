@@ -12,10 +12,12 @@
  * and who you know there do not come with you in the van.
  */
 import {
+  DEFAULT_START,
   districtOfPlace,
   getPlace,
   housingById,
   lifestyleById,
+  resolveDestination,
   startingHomeOf,
   type Home,
 } from "@/engine";
@@ -36,6 +38,30 @@ export function campaignHome(campaign: Campaign, character: FullCharacter): Home
     lifestyleId: campaign.lifestyle_id || start.lifestyleId,
     placeKey: campaign.home_place_key || start.placeKey,
   };
+}
+
+/** A housing name is an address only when it refers to the character's own home. */
+export function homeTravelDestination(
+  campaign: Campaign,
+  character: FullCharacter,
+  destination: string | undefined,
+): string | undefined {
+  if (!destination || resolveDestination(destination)) return undefined;
+  const normalize = (name: string) =>
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/^(?:my|the|rented)\s+/, "")
+      .replace(/^rented\s+/, "");
+  const requested = normalize(destination);
+  const home = campaignHome(campaign, character);
+  const housing = housingById(home.housingId);
+  if (requested === "home" || (housing && requested === normalize(housing.name))) {
+    return (
+      home.placeKey ?? resolveDestination(character.finance?.home_district_key) ?? DEFAULT_START
+    );
+  }
+  return undefined;
 }
 
 /**
