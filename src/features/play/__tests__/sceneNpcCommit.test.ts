@@ -17,12 +17,16 @@ import { runNpcTurns } from "../combatFlow";
 import {
   arenaFor,
   composeGarageHoldout,
+  doorwayApproaches,
   GARAGE_LOOKOUT,
   garageEnemyIntent,
+  generateJob,
   composeWarehouseManifest,
+  officeSecurityDoor,
   shotObstacles,
   snapshotBattlefield,
 } from "@/engine";
+import { extractionRendezvousOptions } from "@/engine/extractionScene";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 function fixture(): LiveEncounter {
@@ -123,6 +127,34 @@ it("does not announce a civilian staying down as a withdrawal", async () => {
     expect.arrayContaining([
       expect.objectContaining({ text: expect.stringContaining("withdraws") }),
     ]),
+  );
+});
+
+it("names the closed office door when it screens the player from the guard", async () => {
+  vi.clearAllMocks();
+  const live = fixture();
+  const job = generateJob(15);
+  const { work } = extractionRendezvousOptions(job, "test", job.offer!.placeKey!);
+  live.layout = work.scene.layout;
+  const arena = live.layout.arena;
+  live.arena = arena.key;
+  const door = officeSecurityDoor(arena)!;
+  const environment = arena.environment!;
+  const connection = environment.interior!.connections.find(({ zoneId }) => zoneId === door.id)!;
+  const room = (id: string) => environment.zones.find((zone) => zone.id === id)!.rect;
+  const [guard, , player] = doorwayApproaches(
+    door.rect,
+    room(connection.from),
+    room(connection.to),
+  );
+  live.data["p"] = { ...live.data["p"]!, position: player!, officeSecurityDoorClosed: true };
+  live.data["h"] = { ...live.data["h"]!, position: guard!, move: 0 };
+
+  const text = "The closed security door blocks Ganger's line of sight.";
+  const result = await runNpcTurns("c", null, live, "current");
+  expect(result.lines).toContain(text);
+  expect(io.publish.mock.calls[0]?.[1]).toContainEqual(
+    expect.objectContaining({ kind: "status", text }),
   );
 });
 
