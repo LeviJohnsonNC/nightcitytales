@@ -1,3 +1,11 @@
+# Live campaign continuity — 2026-12-10 20:49 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/live-campaign-continuity` in `/tmp/nct-melee`, based on merged #444 at `2e0274d`. The hosted ordinary campaign showed real recovery and resupply tradeoffs over eight days. No rent payment or expired offer was observed. [Roadmap evidence](../ROADMAP.md#hosted-pacing-sample)
+
+Implementation `f4909c2` routes typed Life reloads through the Counter operation, shows the agreed inquiry fee in `JobCard.tsx` and resolves housing aliases through the current campaign home. All 387 focused tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium on disposable PostgreSQL with scripted Life replies saved 8/8 loaded, 21 spare and one reload receipt. The Character drawer and typed home arrival survived refresh.
+
+GitHub CI and a hosted spot check remain. Fresh-chat prompt: “On the published build, reload a partly spent pistol from Life, type a trip to your own home, and compare a Quiet Inquiry's Case file fee with the offer.”
+
 # Mixed-career balance — 2026-12-10 17:42 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/mixed-career-balance` in `/tmp/nct-melee`, based on merged #443 at `69ee7e4`. The hosted rest check passed at 38/40 → 40/40 HP and stayed unwounded after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
@@ -110,8 +118,4 @@ Next after merge and publication, use fresh garage campaigns to compare both ope
 
 # Aftermath wound wording — 2026-12-08
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-wound-wording` in `/tmp/nct-warehouse-setup`, based on merged #418 (`edf2227`). The hosted retest exposed “put in hospital” in settlement after a wounded raider withdrew. The engine counts observed wounds from damage through armor, and the receipt now says “wounded.” Older receipts use the corrected words in the Job log and Aftermath.
-
-Implementation `89dcbc2` passed typecheck, lint, production build and 110 focused tests. The full default run passed 4,840 of 4,842 with two unrelated five-second timeouts. Both timed-out tests passed with their files rerun in isolation (31/31). Desktop Chromium verified an older receipt and a new payment through the normal UI using a prepared boarding save. [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up).
-
-[PR #419](https://github.com/LeviJohnsonNC/nightcitytales/pull/419) merged at `c694837`. The full suite passed all 4,842 tests with two workers, and both GitHub checks passed.
+Implementation `89dcbc2` corrected “put in hospital” to “wounded” on new and older combat receipts. Desktop Chromium verified an older receipt and a new payment. All 4,842 tests passed with two workers, and both GitHub checks passed before merge at `c694837`. [PR #419](https://github.com/LeviJohnsonNC/nightcitytales/pull/419) · [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up)
