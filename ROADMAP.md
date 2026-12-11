@@ -642,12 +642,26 @@ resting first once they saw the offer survive the deadline.
 
 #### Expiring offer playtest
 
+**Complete.** The published normal-dice runs verified both sides of the cutoff.
+
 The signed-in launcher at `/combat?playtest=expiring-offer` uses the same
 starting wound, cash, rent, and retrieval. The fixer needs an answer by
 midnight at the start of day 59, before the first overnight recovery can clear
 the Serious wound. Acceptance keeps the agreed job and fee. Waiting past the
-cutoff leaves an expiry receipt, and the player returns to Life. Compare the
-two fresh saves with normal dice. [Playtest steps](docs/expiring-offer-playtest.md)
+cutoff leaves an expiry receipt, and the player returns to Life.
+[Playtest steps](docs/expiring-offer-playtest.md)
+
+Resting through midnight healed 6 HP and closed the offer. Refresh kept one
+expiry receipt, and a stale tab could not start the job. A second run accepted
+while wounded and withdrew for no fee. The follow-up accepted at 11:40 PM,
+resumed the same active job after refresh at 12:04 AM, and received 600eb once
+after extracting the shard. The Solo spent five Luck, lost 8 HP and one armor
+SP, and finished at 10/40 HP with 1,595eb.
+[Rest through cutoff](https://nightcitytales.lovable.app/play/d42727df-1fa8-4344-9cdb-6f824c066bec) · [Withdrawal](https://nightcitytales.lovable.app/play/3c5c4f26-13a1-427a-82fb-55aa9b533f4e) · [Delivery after midnight](https://nightcitytales.lovable.app/play/1abcae2f-9b07-45d5-850b-52de6fde9c5c)
+
+The deadline made recovery cost this opportunity. Global offer cadence, fee
+balance, and how often ordinary jobs need a deadline remain questions for
+longer campaign play.
 
 ## Also shipped: the ripperdoc
 

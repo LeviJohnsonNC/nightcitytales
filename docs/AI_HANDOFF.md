@@ -1,12 +1,10 @@
-# Expiring retrieval offer — 2026-12-10 22:27 UTC
+# Expiring retrieval offer complete — 2026-12-11 01:02 UTC
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/expiring-retrieval-offer` in `/tmp/nct-melee`, based on merged #447 at `7338b6f`. Levi reported the published footer check passed. The last rent experiment found that the offer survived rest through day 60. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
+`LeviJohnsonNC/nightcitytales`, branch `codex/close-expiring-offer` in `/tmp/nct-melee`, based on main at `c1eaf81`. Implementation `7fea73c` merged in [PR #448](https://github.com/LeviJohnsonNC/nightcitytales/pull/448). Main records the live migration as `drizzle/migrations/0019_timed_hook.sql` and includes regenerated types. Local validation at implementation included 332 focused tests, typecheck, lint, formatting, build, and replay of 26 migrations.
 
-Implementation `7fea73c` adds a midnight acceptance window to one retrieval fixture. Life shows the cutoff and expiry receipt, and the migration resolves responses against the saved clock. All 332 focused tests passed, with typecheck, lint, formatting, build, and replay of 26 migrations. The SQL regression covered the exact cutoff, stale quotes, repeated responses, and owner scoping.
+Hosted acceptance is complete. Normal dice verified expiry with stale-tab refusal, withdrawal for no fee, and a post-midnight delivery that paid 600eb once and kept 1,595eb after refresh. The documentation closeout passed formatting and all five migration ledger checks. [Runs and evidence](../ROADMAP.md#expiring-offer-playtest)
 
-Local Chromium with scripted narration and seeded dice verified both branches. Resting healed 6 HP, left one expiry receipt across refresh, and refused stale acceptance. Taking the job paid 600eb, and one 1,100eb bill left 495eb after refresh. Fresh-chat prompt: “Run both expiring-offer saves with normal dice and report whether the midnight deadline changed the decision.” [Playtest steps](expiring-offer-playtest.md)
-
-Live application — 2026-12-11 00:31 UTC: connected checkout `/dev-server`, branch `main`, base `3fed136e` (merged #448). Applied `20261210010000_timed_hook.sql` verbatim as `drizzle/migrations/0019_timed_hook.sql` to the project database. The live `resolve_timed_hook(jsonb)` body matches exactly (MD5 `e6efab94f99ff384917f3c109c1e3689`), returns text, uses invoker security and `search_path=public`, permits authenticated execution and denies anonymous execution. Generated types added only this function. Four focused Life/clock/playtest files passed 119/119 (exit 0; `/tmp/timed-hook-tests.log`); preview reports `build OK`. Fresh-database replay and its timed-hook SQL regression were not run: no disposable `PGURL` is available. No live player records were changed or signed-in offer flow exercised. Migration, generated metadata/types and this handoff are being committed locally; no manual push or publication was performed. Next action: publish and run both normal-dice offer branches from the linked playtest steps.
+Recommended next slice is a retry-safe combat reload. Fresh-chat prompt: “Make the magazine, reserve ammo, spent Action, and reload receipt commit together. Verify rollback, retry, and refresh in an active encounter.”
 
 # Aftermath rent summary — 2026-12-10 22:01 UTC
 
