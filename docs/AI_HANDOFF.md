@@ -6,7 +6,9 @@ Chromium on disposable PostgreSQL verified 5/8 and 21 spare → 8/8 and 18, Acti
 
 At `b85610d9`, typecheck, changed-code lint, production build and all 4,930 unit tests passed, including Life and Counter reloads. PostgreSQL 16 replay passed the baseline and 27 migrations. The reload, combat state, combat check, scene receipt and Life check SQL regressions passed. [SQL regression](../supabase/replay/combat-reload.test.sql)
 
-Deployment gate and fresh-chat prompt: “After review, apply `20261211010000_combat_reload.sql` before publishing. In a disposable hosted fight, reload a 5/8 pistol with 21 spare, refresh, and verify 8/8, 18 spare, Action spent, Move ready and one Journal receipt.”
+Applied `20261211010000_combat_reload.sql` verbatim to production on 2026-12-11 01:55 UTC from `/dev-server`, branch `main`, implementation base `2fbc1ec5` (after merged #450), as `drizzle/migrations/0020_combat_reload.sql`. The working tree was clean before application. Verified the exact live function body (MD5 `798f2f28de0c2a7e64bcfb5633e6c4d7`), JSONB return, invoker security, `search_path=public`, authenticated execution and anonymous denial. Generated types added `record_combat_reload`, resolving the missing-function preview error; the preview reported `build OK` at 01:54:51 UTC. Four focused combat/encounter/backend files passed 44/44 tests (exit 0; `/tmp/combat-reload-tests.log`). Migration, generated metadata/types and this handoff are being committed locally; no manual push or publication was performed. Fresh disposable replay remains unavailable without `PGURL`; no hosted gameplay write was attempted in this session.
+
+Remaining gate and fresh-chat prompt: “Publish the reviewed combat reload change. In a disposable hosted fight, reload a 5/8 pistol with 21 spare, refresh, and verify 8/8, 18 spare, Action spent, Move ready and one Journal receipt.”
 
 # Expiring retrieval offer complete — 2026-12-11 01:02 UTC
 
