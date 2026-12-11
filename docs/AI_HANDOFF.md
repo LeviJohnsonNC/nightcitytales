@@ -1,3 +1,11 @@
+# Warehouse Manifest ordinary Job — 2026-12-11 CST
+
+Implementation `e6fded28` on `codex/warehouse-manifest-job` in `/workspace/nightcitytales`, based on main `65abc12d` after #460. The existing scene read shows the Warehouse Manifest outcome in Life at the saved location. The final receipt correctly describes leaving with the manifest. The PR changes the scene reader, recap, focused tests, SQL replay and playtest docs. No new migration.
+
+Disposable Chromium with PostgreSQL and PostgREST went from a regular Life fixer offer through guarded entry to Cross aisle stockrooms. The test used scripted narration and dice. One pickup persisted in round 3. A Basic Tech 15 vs DV 13 opened the shutter in round 4. Refresh retained the position, spent Action, manifest and shutter state. Extraction paid 500 eb once, from 500 to 1,000 eb. Travel to The Glen hid the recap. Returning to North Heywood and refreshing restored it with one encounter and one settlement. The UI/engine regressions and the Warehouse SQL round trip passed. Clean PostgreSQL 16 replay applied all 32 migrations. All 4,938 tests, production build, typecheck, changed-code lint and formatting passed.
+
+Hosted acceptance needs a signed-in session. The Cloud browser reached sign-in. Fresh-chat prompt — “On the published build, take The Warehouse Manifest from the fixer's regular wire. Confirm both guarded entry requests, complete the delivery, leave North Heywood and return, then verify the recap after refresh and one payment.” [Deployment prerequisite](adventure-composition.md#deployment) · [Hosted playtest steps](warehouse-manifest-playtest.md#ordinary-fixer-offer-and-return-visit)
+
 # Retry-safe combat movement complete — 2026-12-11 CST
 
 Implementation `c448625d` merged at `7d746e8e`. Main `400f9aec` records production deployment of `20261211060000_combat_move.sql` at 14:35 CST as `drizzle/migrations/0025_combat_move.sql` with regenerated types. The SQL copy matches the source migration. Live deployment checks confirmed the function body, JSONB return, invoker security, public search path and signed-in execution. [Implementation PR #459](https://github.com/LeviJohnsonNC/nightcitytales/pull/459)
@@ -6,9 +14,7 @@ Hosted acceptance passed in signed-in desktop Chrome on macOS. All three `record
 
 Disposable Chromium verified rollback after a rejected Journal insert, identical Retry, replay after a lost response, HTTP 409 for a competing destination, and automatic handover. The turn harness verified typed movement and replay. The implementation passed all 4,936 tests, typecheck, build, lint, formatting and both GitHub checks. PostgreSQL 16 replay applied 32 migrations and passed legacy and scene-backed Move regressions plus adjacent combat SQL suites. [Movement SQL regression](../supabase/replay/combat-move.test.sql)
 
-The closeout updates this handoff, `ROADMAP.md` and the migration register on `codex/close-combat-move-playtest` in `/workspace/nightcitytales`, based on main `b96a2aee`. All five backend schema tests, Markdown formatting and the diff whitespace check passed. Hosted movement acceptance is complete.
-
-Fresh-chat prompt — “Confirm the guarded adventure-scene entry migration on the published build. Take an ordinary Warehouse Manifest fixer offer through combat, extraction and Aftermath, then revisit the warehouse and verify that the saved outcome persists and the delivery pays once.” [Adventure composition](adventure-composition.md)
+Hosted movement acceptance is complete. All five backend schema tests and both closeout GitHub checks passed. [Docs PR #460](https://github.com/LeviJohnsonNC/nightcitytales/pull/460)
 
 # Retry-safe Lawman radio calls complete — 2026-12-11 CST
 
