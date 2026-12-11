@@ -1426,8 +1426,10 @@ Phase 2b receipt/recovery slice:
   receipt after refresh. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-lawman-radio-calls-complete--2026-12-11-cst)
 - Board and typed combat movement commit the destination, spent Move and
   Journal receipt together. Exact replays recover the saved outcome and stale
-  competing moves are refused. Apply `20261211060000_combat_move.sql` before
-  publishing.
+  competing moves are refused. Migration `20261211060000_combat_move.sql` is
+  deployed. Published board and typed Moves preserved the destination, spent
+  Move, ready Action and one receipt after refresh. A board Move after Reload
+  advanced the turn once. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-combat-movement-complete--2026-12-11-cst)
 - Some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
