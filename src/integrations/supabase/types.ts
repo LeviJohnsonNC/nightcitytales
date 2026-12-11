@@ -1304,6 +1304,7 @@ export type Database = {
       read_campaign_scene: { Args: { payload: Json }; Returns: Json }
       record_combat_check: { Args: { payload: Json }; Returns: boolean }
       record_life_check: { Args: { payload: Json }; Returns: boolean }
+      resolve_timed_hook: { Args: { payload: Json }; Returns: string }
       restart_adventure_at_opening: {
         Args: {
           expected_campaign_id: string

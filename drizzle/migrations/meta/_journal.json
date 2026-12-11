@@ -134,6 +134,13 @@
       "when": 1796863972073,
       "tag": "0018_combat_check_record",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796949008700,
+      "tag": "0019_timed_hook",
+      "breakpoints": true
     }
   ]
 }
