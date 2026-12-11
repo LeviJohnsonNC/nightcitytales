@@ -10,9 +10,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ledger: { type: string; summary: string; data: Record<string, unknown> }[] = [];
-const saved: unknown[] = [];
+const saved: SaveEncounterPayload[] = [];
+const settledNpc: unknown[] = [];
+import type { CampaignEventInsert, SaveEncounterPayload } from "@/lib/backend";
 
-vi.mock("@/lib/backend", () => ({
+vi.mock("@/lib/backend", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recordCombatMove: vi.fn(
+    async (payload: SaveEncounterPayload & { move: { event: CampaignEventInsert } }) => {
+      saved.push(payload);
+      const event = payload.move.event;
+      ledger.push({
+        type: event.type,
+        summary: event.summary ?? "",
+        data: (event.data ?? {}) as Record<string, unknown>,
+      });
+      return { current: true, receipt: event };
+    },
+  ),
   appendCampaignEvent: vi.fn(async (row: Record<string, unknown>) => {
     ledger.push({
       type: row["type"] as string,
@@ -23,13 +38,14 @@ vi.mock("@/lib/backend", () => ({
   }),
 }));
 
-vi.mock("@/features/campaign/encounterState", () => ({
+vi.mock("@/features/campaign/encounterState", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   createLiveEncounter: vi.fn(),
   // Returns the encounter it was given, at the next version — the real one
   // advances the token so a multi-save sequence does not refuse its own second
   // write, and callers now use what comes back.
   saveLiveEncounter: vi.fn(async (live: { version?: number }) => {
-    saved.push(live);
+    settledNpc.push(live);
     return { ...live, version: (live.version ?? 0) + 1 };
   }),
 }));
@@ -187,12 +203,14 @@ const metres = (live: LiveEncounter) =>
 beforeEach(() => {
   ledger.length = 0;
   saved.length = 0;
+  settledNpc.length = 0;
   coverLog.length = 0;
   attackLog.length = 0;
 });
 
 const move = (live: LiveEncounter, towards: "closer" | "away", cap = capability()) =>
   movePlayer({
+    commandId: crypto.randomUUID(),
     campaignId: "c",
     beatId: null,
     live,
@@ -326,6 +344,7 @@ describe("the player moving", () => {
 describe("the player moving to a spot on the board", () => {
   const goTo = (live: LiveEncounter, to: { x: number; y: number }, cap = capability()) =>
     movePlayerTo({
+      commandId: crypto.randomUUID(),
       campaignId: "c",
       beatId: null,
       live,
@@ -375,6 +394,19 @@ describe("the player moving to a spot on the board", () => {
     expect(saved).toHaveLength(1);
     const row = ledger.find((e) => e.type === MOVE_EVENT)!;
     expect(row.data["metres"]).toBe(4);
+    expect(saved[0]).toMatchObject({
+      version: 0,
+      combatants: expect.arrayContaining([
+        expect.objectContaining({
+          id: "p",
+          data: expect.objectContaining({
+            position: row.data["to"],
+            turn: expect.objectContaining({ metresMoved: 4 }),
+          }),
+        }),
+      ]),
+      move: { event: { type: MOVE_EVENT, data: row.data } },
+    });
   });
 
   /**
@@ -592,7 +624,7 @@ describe("cover in a hostile's line", () => {
     const { live } = await runNpcTurns("c", null, fight(BEHIND));
     expect(Object.keys(live.cover)).toEqual(["car_east_engine"]);
     expect(live.cover["car_east_engine"]).toBeGreaterThan(0);
-    expect(saved).toHaveLength(1);
+    expect(settledNpc).toHaveLength(1);
   });
 
   it("accumulates across rounds rather than starting over", async () => {

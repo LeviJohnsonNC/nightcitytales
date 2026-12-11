@@ -235,6 +235,28 @@ export async function recordCombatAttack(
   return { current: outcome["current"], receipt: outcome["receipt"] };
 }
 
+/** Keep the original destination and path when the acknowledgment is lost. */
+export async function recordCombatMove(
+  payload: SaveEncounterPayload & { move: { commandId: string; event: CampaignEventInsert } },
+) {
+  const send = () =>
+    backendClient.rpc("record_combat_move", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    !outcome["receipt"]
+  ) {
+    throw new Error("Missing combat movement receipt.");
+  }
+  return { current: outcome["current"], receipt: outcome["receipt"] };
+}
+
 /** The Journal receipt ID identifies one click, including a retry after a lost response. */
 export async function recordCombatReload(
   payload: SaveEncounterPayload & {

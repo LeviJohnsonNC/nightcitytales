@@ -1,0 +1,130 @@
+BEGIN;
+CREATE FUNCTION pg_temp.reject_move_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.type = 'move' AND current_setting('test.reject_move', true) = 'on'
+    THEN RAISE EXCEPTION 'injected Move receipt failure'; END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER reject_move_receipt BEFORE INSERT ON public.campaign_events
+FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_move_receipt();
+
+DO $$
+DECLARE
+  scene boolean;
+  owner_id uuid := gen_random_uuid();
+  character_id uuid;
+  campaign uuid;
+  encounter uuid;
+  player_id uuid;
+  enemy_id uuid;
+  command_id uuid;
+  prior_turn jsonb;
+  moved_turn jsonb;
+  movement jsonb;
+  saved jsonb;
+BEGIN
+  IF has_function_privilege('anon', 'public.record_combat_move(jsonb)', 'execute') THEN
+    RAISE EXCEPTION 'anonymous execution granted'; END IF;
+  INSERT INTO auth.users (id) VALUES (owner_id);
+
+  FOREACH scene IN ARRAY ARRAY[false, true] LOOP
+    character_id := gen_random_uuid();
+    campaign := gen_random_uuid();
+    encounter := gen_random_uuid();
+    player_id := gen_random_uuid();
+    enemy_id := gen_random_uuid();
+    command_id := gen_random_uuid();
+    -- A scene board Move keeps its ready Action. The typed legacy Move keeps
+    -- the spent Action and both earlier attacks.
+    prior_turn := CASE WHEN scene THEN
+      '{"round":1,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null,"metresMoved":0}'::jsonb
+      ELSE '{"round":1,"actionUsed":true,"shotsThisRound":2,"shotWeaponId":"heavy_pistol","metresMoved":0}'::jsonb END;
+    moved_turn := prior_turn || '{"metresMoved":4}'::jsonb;
+
+    INSERT INTO public.characters (id, user_id, name, role, creation_method)
+      VALUES (character_id, owner_id, 'Player', 'solo', 'streetrat');
+    INSERT INTO public.campaigns (id, user_id, character_id, name)
+      VALUES (campaign, owner_id, character_id, 'Movement test');
+    INSERT INTO public.campaign_vitals (campaign_id, hp_current, hp_max, seriously_wounded_threshold,
+      humanity_current, humanity_max) VALUES (campaign, 40, 40, 20, 40, 40);
+    INSERT INTO public.encounters (id, campaign_id, beat_id, order_ids, origin, layout)
+      VALUES (encounter, campaign, 'fight', jsonb_build_array(player_id, enemy_id),
+        CASE WHEN scene THEN '{"version":1,"phase":"life"}'::jsonb END,
+        CASE WHEN scene THEN
+          '{"version":1,"arena":{"key":"scene:test","label":"Intersection","extent":{"width":24,"height":24},"playerStart":{"x":5,"y":5},"hostileSlots":[],"cover":[]}}'
+          ::jsonb END);
+    INSERT INTO public.encounter_combatants (id, encounter_id, is_player, name, side,
+      ref, body, hp_max, hp_current, seriously_wounded_threshold, initiative, data)
+      VALUES (player_id, encounter, true, 'Player', 'friendly', 6, 6, 40, 40, 20, 15,
+        jsonb_build_object('position', '{"x":5,"y":5}'::jsonb, 'turn', prior_turn)),
+        (enemy_id, encounter, false, 'Enemy', 'hostile', 5, 5, 30, 30, 15, 10,
+          '{"position":{"x":5,"y":17}}');
+    movement := jsonb_build_object('encounter_id', encounter, 'round', 1, 'version', 0,
+      'status', 'active', 'active_index', 0, 'order_ids', jsonb_build_array(player_id, enemy_id),
+      'player', '{"hp_current":40,"wound_state":"none","mortal_save_failures":0}'::jsonb,
+      'combatants', jsonb_build_array(
+        '{"hp_current":40,"wound_state":"none","death_save_penalty":0,"sp_head":0,"sp_body":0,"defeated":false,"initiative":15}'::jsonb
+          || jsonb_build_object('id', player_id, 'data', jsonb_build_object('position', '{"x":5,"y":9}'::jsonb, 'turn', moved_turn)),
+        '{"hp_current":30,"wound_state":"none","death_save_penalty":0,"sp_head":0,"sp_body":0,"defeated":false,"initiative":10,"data":{"position":{"x":5,"y":17}}}'::jsonb
+          || jsonb_build_object('id', enemy_id)),
+      'move', jsonb_build_object('commandId', command_id, 'event', jsonb_build_object(
+        'campaign_id', campaign, 'type', 'move', 'summary', 'Player moves 4 m.', 'beat_id', 'chosen-beat',
+        'data', CASE WHEN scene THEN
+          '{"metres":4,"to":{"x":5,"y":9},"path":[{"x":5,"y":5},{"x":5,"y":7},{"x":5,"y":9}],"coveredFrom":["Enemy"]}'::jsonb
+          ELSE '{"metres":4,"from":12,"to":8,"towards":"closer"}'::jsonb END)));
+    IF scene THEN movement := movement || '{"layout_version":1,"lifecycle_version":1,"events":[]}'; END IF;
+
+    PERFORM set_config('role', 'authenticated', true);
+    PERFORM set_config('request.jwt.claim.sub', owner_id::text, true);
+    PERFORM set_config('test.reject_move', 'on', true);
+    BEGIN
+      PERFORM public.record_combat_move(movement);
+      RAISE EXCEPTION 'receipt failure was ignored';
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected Move receipt failure' THEN RAISE; END IF; END;
+    PERFORM set_config('test.reject_move', 'off', true);
+
+    IF EXISTS (SELECT 1 FROM public.campaign_events WHERE campaign_id = campaign)
+      OR (SELECT version FROM public.encounters WHERE id = encounter) <> 0
+      OR NOT EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id = player_id
+        AND data->'position' = '{"x":5,"y":5}' AND data->'turn' = prior_turn)
+    THEN RAISE EXCEPTION 'movement failure left partial changes'; END IF;
+
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(movement, '{combatants,0,data,turn,actionUsed}', to_jsonb(NOT (prior_turn->>'actionUsed')::boolean)));
+      RAISE EXCEPTION 'move was allowed to alter the Action';
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid combat movement' THEN RAISE; END IF; END;
+
+    saved := public.record_combat_move(movement);
+    IF saved->'current' <> 'true' OR saved#>>'{receipt,id}' IS DISTINCT FROM command_id::text
+      OR saved#>>'{receipt,beat_id}' IS DISTINCT FROM (CASE WHEN scene THEN 'fight' ELSE 'chosen-beat' END)
+      OR NOT ((saved#>'{receipt,data}') @> (movement#>'{move,event,data}'))
+      OR public.record_combat_move(movement) IS DISTINCT FROM saved
+      OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id = campaign AND type = 'move') <> 1
+      OR NOT EXISTS (SELECT 1 FROM public.encounters WHERE id = encounter AND version = 1 AND round = 1 AND active_index = 0)
+      OR NOT EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id = player_id
+        AND data->'position' = '{"x":5,"y":9}' AND data->'turn' = moved_turn)
+    THEN RAISE EXCEPTION 'movement save or retry was inconsistent'; END IF;
+
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(movement, '{move,commandId}', to_jsonb(gen_random_uuid())));
+      RAISE EXCEPTION 'competing stale movement was accepted';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(movement || '{"version":1}', '{move,commandId}', to_jsonb(gen_random_uuid())));
+      RAISE EXCEPTION 'another movement was accepted with Move already spent';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(movement, '{move,event,summary}', '"changed"'));
+      RAISE EXCEPTION 'altered command replayed as the original';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+
+    PERFORM public.save_encounter_state((movement - 'move') || '{"version":1,"round":2}');
+    IF public.record_combat_move(movement) IS DISTINCT FROM (saved || '{"current":false}')
+      OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id = campaign AND type = 'move') <> 1
+    THEN RAISE EXCEPTION 'late replay lost the original movement'; END IF;
+    PERFORM set_config('role', 'none', true);
+  END LOOP;
+END;
+$$;
+ROLLBACK;

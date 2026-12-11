@@ -288,10 +288,8 @@ export function usePlay(campaignId: string) {
   // engine prices and resolves them, and the GM is told what happened after.
   const boardMove = useMutation({
     onError: onWriteError,
-    mutationFn: (to: Point) => {
-      if (!query.data) throw new Error("Still loading.");
-      return commitBoardMove(query.data, to);
-    },
+    mutationFn: ({ bundle, to, commandId }: { bundle: PlayBundle; to: Point; commandId: string }) =>
+      commitBoardMove(bundle, to, commandId),
     onSuccess: invalidate,
   });
 
@@ -523,6 +521,7 @@ export function usePlay(campaignId: string) {
 
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
+  const canRetryMove = boardMove.isError && !(boardMove.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
   const failedHandover = endTurn.variables?.encounter;
   const canRetryEndTurn =
@@ -553,6 +552,7 @@ export function usePlay(campaignId: string) {
     if (canRetryDeath) death.mutate(death.variables);
     else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    else if (canRetryMove) boardMove.mutate(boardMove.variables);
     else if (canRetryReload) reload.mutate(reload.variables);
     else if (canRetryEndTurn) endTurn.mutate(endTurn.variables);
   };
@@ -871,9 +871,11 @@ export function usePlay(campaignId: string) {
             ? check.reset
             : reload.isError
               ? reload.reset
-              : endTurn.isError
-                ? endTurn.reset
-                : undefined,
+              : boardMove.isError
+                ? boardMove.reset
+                : endTurn.isError
+                  ? endTurn.reset
+                  : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -883,7 +885,9 @@ export function usePlay(campaignId: string) {
      * Walk to a spot on the board. The engine decides how far they get; a
      * Move does not end the Turn, so the Action is still theirs afterwards.
      */
-    moveTo: (to: Point) => boardMove.mutate(to),
+    moveTo: (to: Point) => {
+      if (bundle) boardMove.mutate({ bundle, to, commandId: crypto.randomUUID() });
+    },
     /** Put rounds back in a gun, spending the Action the gate prices it at. */
     reload: (weaponItemId: string) => {
       if (bundle) reload.mutate({ bundle, weaponItemId, commandId: crypto.randomUUID() });
@@ -987,6 +991,7 @@ export function usePlay(campaignId: string) {
       (canRetryDeath ||
         canRetryAttack ||
         canRetryReload ||
+        canRetryMove ||
         canRetryEndTurn ||
         canRetryCombatCheck ||
         Boolean(open.error ?? turn.error ?? choose.error)),

@@ -40,6 +40,7 @@ const io = vi.hoisted(() => ({
   save: vi.fn(),
   reload: vi.fn(),
   attack: vi.fn(),
+  move: vi.fn(),
   npc: vi.fn(),
   narrate: vi.fn(),
   death: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   recordCombatReload: io.reload,
   recordCombatAttack: io.attack,
+  recordCombatMove: io.move,
   recordCombatDeathSave: io.death,
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
@@ -287,6 +289,13 @@ beforeEach(() => {
   io.events = [];
   io.latest = null;
   io.death.mockResolvedValue({ current: true, receipt: { id: "death-save" } });
+  io.move.mockImplementation(async (payload: SaveEncounterPayload) => {
+    io.latest = {
+      version: payload.version! + 1,
+      data: Object.fromEntries(payload.combatants.map((actor) => [actor.id, actor.data])),
+    };
+    return { current: true, receipt: { id: "move" } };
+  });
   io.attack.mockImplementation(async (payload: SaveEncounterPayload) => {
     io.latest = {
       version: payload.version! + 1,
@@ -591,8 +600,8 @@ describe("shipping turn orchestration", () => {
   });
   it("keeps the second shot after moving, then hands over exactly when it is spent", async () => {
     const b = bundle();
-    await commitBoardMove(b, { x: 2, y: 6 });
-    b.encounter = io.latest as LiveEncounter;
+    await commitBoardMove(b, { x: 2, y: 6 }, "move");
+    b.encounter = { ...b.encounter!, ...(io.latest as object) };
     await shoot(b);
     expect(io.npc).not.toHaveBeenCalled();
     b.encounter = io.latest as LiveEncounter;
@@ -602,6 +611,67 @@ describe("shipping turn orchestration", () => {
     expect(io.narrate).not.toHaveBeenCalled();
     expect(io.events.some((e) => e["type"] === "combat_exchange")).toBe(true);
   });
+  it("saves a typed Move under the original request ID", async () => {
+    const b = bundle();
+    const requestId = crypto.randomUUID();
+    io.narrate.mockReturnValueOnce({
+      narration: "You close on the guard.",
+      proposedActions: [{ kind: "move", targetId: "h", towards: "closer", intent: "close in" }],
+      stateDeltas: [],
+      observations: [],
+      suggestedActions: [],
+      question: null,
+    });
+    await narrate(b, "Move toward the guard", { requestId });
+    expect(io.move).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        move: {
+          commandId: requestId,
+          event: expect.objectContaining({
+            type: "move",
+            data: expect.objectContaining({ targetId: "h", towards: "closer" }),
+          }),
+        },
+      }),
+    );
+  });
+
+  it.each([true, false])(
+    "replays a typed Move without new narration or movement (current: %s)",
+    async (current) => {
+      const b = bundle();
+      const requestId = crypto.randomUUID();
+      b.encounter!.version = 2;
+      b.encounter!.data["p"]!.turn = {
+        round: b.encounter!.state.round,
+        actionUsed: true,
+        metresMoved: 2,
+        shotsThisRound: 0,
+        shotWeaponId: null,
+      };
+      b.events = [
+        {
+          id: requestId,
+          campaign_id: b.campaign.id,
+          beat_id: b.beat?.id ?? null,
+          type: "move",
+          seq: 1,
+          created_at: "2026-12-11T00:00:00Z",
+          summary: "Red moves.",
+          roll: null,
+          data: { encounterId: b.encounter!.id, finalVersion: current ? 2 : 1 },
+        },
+      ];
+      await narrate(b, "Move toward the guard", { requestId });
+      expect(io.move).not.toHaveBeenCalled();
+      expect(io.npc).toHaveBeenCalledTimes(current ? 1 : 0);
+      expect(io.narrate).not.toHaveBeenCalled();
+      expect(io.events.map((event) => event["type"])).toEqual(
+        current ? ["turn_ended", "combat_exchange"] : [],
+      );
+    },
+  );
+
   it("holds a spent pickup turn until the player explicitly ends it", async () => {
     const b = bundle();
     const scene = composeWarehouseManifest("pickup-turn", "north_heywood", 0);
@@ -643,7 +713,7 @@ describe("shipping turn orchestration", () => {
     await shoot(b);
     expect(io.npc).not.toHaveBeenCalled();
     b.encounter = io.latest as LiveEncounter;
-    await commitBoardMove(b, { x: 2, y: 6 });
+    await commitBoardMove(b, { x: 2, y: 6 }, "move");
     expect(io.npc).toHaveBeenCalledOnce();
   });
   it("ends explicitly even with unused choices, and duplicate handoff does not run enemies twice", async () => {

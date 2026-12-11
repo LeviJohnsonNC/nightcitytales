@@ -1424,8 +1424,11 @@ Phase 2b receipt/recovery slice:
   `20261211050000_backup_call.sql` is deployed. The published answered and
   unanswered calls each kept the die, spent Action, available Move and one
   receipt after refresh. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-lawman-radio-calls-complete--2026-12-11-cst)
-- Some player action logs still have separate writes. Combat movement saves its
-  position and Move budget before writing its Journal receipt.
+- Board and typed combat movement commit the destination, spent Move and
+  Journal receipt together. Exact replays recover the saved outcome and stale
+  competing moves are refused. Apply `20261211060000_combat_move.sql` before
+  publishing.
+- Some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.
