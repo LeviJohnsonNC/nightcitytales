@@ -1,3 +1,11 @@
+# Warehouse pickup deployment — 2026-12-11 22:10 UTC
+
+Applied `supabase/migrations/20261205010000_warehouse_manifest_pickup.sql` to production as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`, from `/dev-server`, main base `ff2b5b78` (#461). The new replay file is a disposable regression test, not a production migration; live inspection found its pickup function and trigger missing. Existing skill-check receipt support was present.
+
+Live verification confirmed exact body MD5, trigger condition, invoker security, `search_path=public`, authenticated/service execution and no anonymous execution. All 27 focused Warehouse, shutter, encounter-schema and backend tests passed (exit 0, `/tmp/warehouse-pickup-tests.log`). Preview reported build OK at 22:10:05 UTC. Generated types were unchanged. Migration, journal/snapshot and this handoff are saved with this deployment; publication is separate. Fresh PostgreSQL replay remains unavailable without disposable `PGURL`; no hosted gameplay write was attempted.
+
+Next action / fresh-chat prompt: “Run the ordinary Warehouse Manifest offer on the published build, take the manifest, refresh, and verify custody, spent Action and exactly one pickup Journal receipt; then complete delivery and confirm one payment.” See [hosted steps](warehouse-manifest-playtest.md#ordinary-fixer-offer-and-return-visit).
+
 # Warehouse Manifest ordinary Job — 2026-12-11 CST
 
 Implementation `e6fded28` on `codex/warehouse-manifest-job` in `/workspace/nightcitytales`, based on main `65abc12d` after #460. The existing scene read shows the Warehouse Manifest outcome in Life at the saved location. The final receipt correctly describes leaving with the manifest. The PR changes the scene reader, recap, focused tests, SQL replay and playtest docs. No new migration.
