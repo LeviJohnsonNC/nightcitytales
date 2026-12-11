@@ -7,6 +7,7 @@ import type {
   CampaignEventInsert,
   Encounter,
   EncounterCombatant,
+  EncounterCombatantInsert,
   EncounterCombatantUpdate,
   EncounterUpdate,
   FullEncounter,
@@ -262,34 +263,35 @@ export async function recordCombatReload(
   return { summary: outcome["summary"], current: outcome["current"] };
 }
 
-/**
- * Put a new combatant into a fight already in progress — a Lawman's Backup
- * turning up. start_encounter writes the opening roster in one transaction;
- * this is the only way anyone joins after that.
- */
-export async function addCombatant(
-  encounterId: string,
-  combatant: {
-    id: string;
-    name: string;
-    side: string;
-    is_player: boolean;
-    ref: number;
-    body: number;
-    hp_max: number;
-    hp_current: number;
-    seriously_wounded_threshold: number;
-    wound_state: string;
-    sp_head: number;
-    sp_body: number;
-    initiative: number | null;
-    data: Json;
-  },
-): Promise<void> {
-  const { error } = await backendClient
-    .from("encounter_combatants")
-    .insert({ encounter_id: encounterId, ...combatant });
-  if (error) throw new Error(error.message);
+export type BackupArrivalCommand = {
+  commandId: string;
+  pending: { tierName: string; arrivesOnRound: number; groups: number; callId?: string };
+  recruits: Omit<EncounterCombatantInsert, "encounter_id">[];
+  summary: string;
+  beatId?: string;
+  handoverRound?: number;
+};
+
+/** Resend the exact initiative and placement if the arrival response is lost. */
+export async function recordBackupArrival(
+  payload: SaveEncounterPayload & { arrival: BackupArrivalCommand },
+) {
+  const send = () =>
+    backendClient.rpc("record_backup_arrival", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    typeof outcome["summary"] !== "string"
+  ) {
+    throw new Error("Missing Backup arrival receipt.");
+  }
+  return { current: outcome["current"], summary: outcome["summary"] };
 }
 
 /** The active encounter for a campaign, if a fight is in progress. */

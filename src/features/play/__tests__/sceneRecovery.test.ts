@@ -22,6 +22,6 @@ it("resumes the current NPC after reload instead of advancing past it", async ()
     },
   };
   await endPlayerTurn({ campaign: { id: "c" }, beat: null, encounter: live } as never);
-  expect(runNpcTurns).toHaveBeenCalledWith("c", null, live, "current");
+  expect(runNpcTurns).toHaveBeenCalledWith("c", null, live, "current", null);
   expect(settleNpcTurns).toHaveBeenCalledWith("c", null, live);
 });

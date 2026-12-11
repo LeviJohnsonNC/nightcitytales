@@ -6,6 +6,7 @@
  * decides nothing mechanical, it only assembles what the engine needs.
  */
 import {
+  BACKUP_TIERS,
   combatAwarenessEffects,
   fieldExpertiseBonus,
   makerSpecialtyPool,
@@ -144,11 +145,17 @@ export function pendingBackup(campaign: Campaign): PendingBackup | null {
   const raw = abilityState(campaign, "backup")["pending"];
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
-  if (typeof p["tierName"] !== "string" || typeof p["arrivesOnRound"] !== "number") return null;
+  if (
+    typeof p["tierName"] !== "string" ||
+    !BACKUP_TIERS.some((tier) => tier.name === p["tierName"]) ||
+    typeof p["arrivesOnRound"] !== "number"
+  )
+    return null;
   return {
     tierName: p["tierName"],
     arrivesOnRound: p["arrivesOnRound"],
     groups: typeof p["groups"] === "number" ? p["groups"] : 1,
+    ...(typeof p["callId"] === "string" ? { callId: p["callId"] } : {}),
   };
 }
 

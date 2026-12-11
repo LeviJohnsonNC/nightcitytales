@@ -7,7 +7,6 @@ import {
   judgeAction,
   remainingCombatTurn,
   previewAttack,
-  BACKUP_TIERS,
   GARAGE_REPAIR_ROUNDS,
   LUCK_MODIFIER_LABEL,
   type CapabilitySnapshot,
@@ -24,7 +23,6 @@ import {
   getCampaign,
   getCharacter,
   listCampaignEvents,
-  updateCampaign,
   type Campaign,
   type CampaignVitals,
   type FullCharacter,
@@ -51,13 +49,7 @@ import {
   type PendingAttack,
 } from "./attackPrompt";
 import { deathSaveOwed, type PendingDeathSave } from "./deathSavePrompt";
-import {
-  pendingBackup,
-  withAbilityState,
-  combatRoleEffects,
-  withPlayerRoleEffects,
-} from "./roleAbilityModel";
-import { arriveBackup } from "./backupFlow";
+import { pendingBackup, combatRoleEffects, withPlayerRoleEffects } from "./roleAbilityModel";
 import { ammoAfterShot, buildCapabilitySnapshot, withAttackSpent } from "./capabilityModel";
 import { liveInventory } from "./liveInventory";
 import { spendTurn } from "./encounterModel";
@@ -444,7 +436,13 @@ export async function endPlayerTurn(bundle: CombatBundle): Promise<void> {
     if (!live.origin) return;
     // An interrupted opening has committed initiative but no NPC action yet.
     // Resolve the actor ON the clock; never skip them by advancing first.
-    const resumed = await runNpcTurns(bundle.campaign.id, bundle.beat?.id ?? null, live, "current");
+    const resumed = await runNpcTurns(
+      bundle.campaign.id,
+      bundle.beat?.id ?? null,
+      live,
+      "current",
+      pendingBackup(bundle.campaign),
+    );
     await settleNpcTurns(bundle.campaign.id, bundle.beat?.id ?? null, resumed.live);
     return;
   }
@@ -513,43 +511,16 @@ async function runTheTurnOver(
   campaignId: string,
   handover: "next" | "spent",
 ): Promise<void> {
-  let live = from;
-  const npc = await runNpcTurns(campaignId, beatId, live, handover);
-  live = npc.live;
+  const npc = await runNpcTurns(campaignId, beatId, from, handover, pendingBackup(bundle.campaign));
+  const live = npc.live;
   lines.push(...npc.lines);
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    beat_id: beatId,
-    type: "turn_ended",
-    data: { encounterId: from.id, round: from.state.round },
-  });
-
-  // Backup that was called earlier turns up once its Round comes round, and
-  // joins the order from there. Checked after the hostile Turns, because that
-  // is what advances the Round.
-  const inbound = pendingBackup(bundle.campaign);
-  if (inbound && live.state.status === "active" && live.state.round >= inbound.arrivesOnRound) {
-    // The call is answered BEFORE the group is added. Cleared after, a failure
-    // anywhere in the arrival (a combatant row, the save, the log) left the call
-    // pending, and the next handover added the whole group again. A group that
-    // fails to arrive is one the player has to call again; a group that arrives
-    // twice is a fight the engine never priced.
-    await updateCampaign(campaignId, {
-      role_state: withAbilityState(bundle.campaign, "backup", {}) as Json,
+  if (!npc.backupArrived)
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      beat_id: beatId,
+      type: "turn_ended",
+      data: { encounterId: from.id, round: from.state.round },
     });
-    const tier = BACKUP_TIERS.find((t) => t.name === inbound.tierName) ?? null;
-    if (tier) {
-      const arrival = await arriveBackup({
-        campaignId,
-        beatId,
-        live,
-        tier,
-        groups: inbound.groups,
-      });
-      live = arrival.live;
-      lines.push(arrival.line);
-    }
-  }
 
   // The fight's ending, and the Death Save a Mortally Wounded player owes
   // before they can act again — the same pair the opening writes.
