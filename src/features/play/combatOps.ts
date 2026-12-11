@@ -19,6 +19,8 @@ import {
   appendCampaignEvent,
   recordCombatReload,
   recordCombatAttack,
+  recordCombatDeathSave,
+  type DeathSaveCommand,
   getCampaign,
   getCharacter,
   listCampaignEvents,
@@ -31,23 +33,16 @@ import {
   type CampaignEvent,
   type Json,
 } from "@/lib/backend";
-import { attackEvent, deathSaveEvent, logDeathSave } from "@/features/campaign/combatLog";
+import { attackEvent, deathSaveEvent } from "@/features/campaign/combatLog";
 import { prepareReload } from "@/features/campaign/shopping";
 import {
   encounterSavePayload,
   loadLiveEncounter,
-  saveLiveEncounter,
+  encounterEndReceipt,
   EncounterChangedError,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import {
-  closeOutFight,
-  describeAttack,
-  encounterEndReceipt,
-  movePlayerTo,
-  runNpcTurns,
-  settleNpcTurns,
-} from "./combatFlow";
+import { describeAttack, movePlayerTo, runNpcTurns, settleNpcTurns } from "./combatFlow";
 import { publishCombatFrames } from "./combatPlayback";
 import {
   distanceToTarget,
@@ -162,8 +157,6 @@ export async function commitAttack({ bundle, pending, option, result, commandId 
     live,
     spent ? { inventoryId: spent.inventoryId, loaded: spent.ammoLoaded } : null,
   );
-  if (!live.origin && live.state.status !== "active")
-    payload.completion = encounterEndReceipt(live);
   const outcome = await recordCombatAttack({
     ...payload,
     attack: {
@@ -213,10 +206,7 @@ export async function finishCombatAction(
   beatId: string | null,
   lines: string[] = [],
 ): Promise<void> {
-  if (live.state.status !== "active") {
-    await closeOutFight(bundle.campaign.id, beatId, live);
-    return;
-  }
+  if (live.state.status !== "active") return;
   if (deathSaveOwed(live)) return;
   const environment = battlefieldFor(live).environment;
   const manifest = environment?.manifest;
@@ -579,27 +569,18 @@ async function runTheTurnOver(
   ]);
 }
 
-/** The character died, regardless of where the fight began. */
-async function settleDeath(bundle: CombatBundle): Promise<void> {
-  const campaignId = bundle.campaign.id;
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "campaign_ended",
-    summary: `${bundle.character.character.name} died in Night City.`,
-    data: { reason: "death" } as unknown as Json,
-  });
-  await updateCampaign(campaignId, { status: "lost" });
-}
+export type RolledDeathSave = {
+  bundle: CombatBundle;
+  pending: PendingDeathSave;
+  result: BeginTurnResult;
+  commandId: string;
+};
 
-/**
- * Persist the player's rolled Death Save. The engine already applied it; this
- * writes it down and reports the exact outcome without another model turn.
- */
+/** Commit the rolled outcome, campaign consequences and Journal rows together. */
 export async function commitDeathSave(
-  bundle: CombatBundle,
-  pending: PendingDeathSave,
-  result: BeginTurnResult,
-): Promise<void> {
+  { bundle, pending, result, commandId }: RolledDeathSave,
+  missionFailure?: DeathSaveCommand["missionFailure"],
+) {
   if (!bundle.encounter) throw new Error("There is no encounter to save against.");
   if (pending.encounterVersion !== bundle.encounter.version) throw new EncounterChangedError();
   if (deathSaveOwed(bundle.encounter)?.id !== pending.combatant.id) {
@@ -610,53 +591,54 @@ export async function commitDeathSave(
   const save = result.deathSave;
   if (!save) throw new Error("The engine did not roll a Death Save.");
 
-  const context = { combatantName: pending.combatant.name, died: result.died, beatId };
-  const extraction = bundle.encounter.state.requiresExtraction;
-  const live = await saveLiveEncounter(
-    {
-      ...bundle.encounter,
-      state: extraction ? { ...result.state, status: "friendlies_lost" } : result.state,
-      data: result.died
-        ? {
-            ...bundle.encounter.data,
-            [pending.combatant.id]: {
-              ...bundle.encounter.data[pending.combatant.id]!,
-              exitReason: "dead",
-            },
-          }
-        : bundle.encounter.data,
-    },
-    null,
-    bundle.encounter.origin ? [deathSaveEvent(campaignId, save, context)] : [],
-  );
-  if (!bundle.encounter.origin) await logDeathSave(campaignId, save, context);
-
-  publishCombatFrames(campaignId, [
-    {
-      live,
-      kind: "status",
-      actorId: pending.combatant.id,
-      text: result.died
-        ? `${pending.combatant.name} failed the Death Save.`
-        : `${pending.combatant.name} survived the Death Save.`,
-    },
-  ]);
-
-  // closeOutFight alone, never settleNpcTurns: the save has just been ROLLED.
-  // Surviving leaves the player Mortally Wounded on their own Turn. The saved
-  // round marker prevents another obligation until their next Turn.
-  const status = await closeOutFight(campaignId, beatId, live);
+  const live: LiveEncounter = {
+    ...bundle.encounter,
+    state: result.died ? { ...result.state, status: "friendlies_lost" } : result.state,
+    data: result.died
+      ? {
+          ...bundle.encounter.data,
+          [pending.combatant.id]: {
+            ...bundle.encounter.data[pending.combatant.id]!,
+            exitReason: "dead",
+          },
+        }
+      : bundle.encounter.data,
+  };
+  const event = deathSaveEvent(campaignId, save, {
+    combatantName: pending.combatant.name,
+    died: result.died,
+    beatId,
+  });
   const line = result.died
-    ? `${pending.combatant.name} failed the Death Save and is DEAD (d10 ${save.roll} + ${save.penalty} = ${save.effective} vs BODY ${pending.body}${save.autoFail ? ", a natural 10" : ""}).`
+    ? `${pending.combatant.name} failed the Death Save and is DEAD (d10 ${save.roll} + ${save.penalty} = ${save.effective} vs BODY ${pending.body}${save.autoFail ? ", a natural 10" : ""}). ${encounterEndReceipt(live).summary}`
     : `${pending.combatant.name} survived the Death Save (d10 ${save.roll} + ${save.penalty} = ${save.effective} vs BODY ${pending.body}); they are still Mortally Wounded and the next save is at +${save.penaltyAfter}.`;
 
-  if (result.died) await settleDeath(bundle);
-
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    beat_id: beatId,
-    type: "combat_exchange",
-    summary: `${line}${status ? ` ${status}` : ""}`,
-    data: { encounterId: live.id, round: live.state.round },
+  const outcome = await recordCombatDeathSave({
+    ...encounterSavePayload(live),
+    deathSave: {
+      commandId,
+      event,
+      exchange: line,
+      ...(result.died
+        ? {
+            campaignEnding: `${bundle.character.character.name} died in Night City.`,
+            ...(missionFailure ? { missionFailure } : {}),
+          }
+        : {}),
+    },
   });
+  if (!outcome) throw new EncounterChangedError();
+  if (outcome.current) {
+    publishCombatFrames(campaignId, [
+      {
+        live: { ...live, version: live.version + 1 },
+        kind: "status",
+        actorId: pending.combatant.id,
+        text: result.died
+          ? `${pending.combatant.name} failed the Death Save.`
+          : `${pending.combatant.name} survived the Death Save.`,
+      },
+    ]);
+  }
+  return outcome.receipt;
 }

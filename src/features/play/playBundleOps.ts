@@ -15,6 +15,7 @@ import {
   currentBeat,
   evidenceEnding,
   getMission,
+  startMission,
   reputationFromLedger,
   type Beat,
   type BeatExit,
@@ -25,7 +26,7 @@ import {
   type ReputationStanding,
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { loadMissionRuntime } from "@/features/campaign/missionState";
+import { progressToRuntime } from "@/features/campaign/missionState";
 import { secretComplicationFor, type ComplicationMemory } from "@/features/campaign/oracles";
 import {
   notableFrom,
@@ -57,6 +58,7 @@ export type PlayBundle = {
   character: FullCharacter;
   mission: Mission | null;
   runtime: MissionRuntime | null;
+  missionUpdatedAt?: string | null;
   beat: Beat | null;
   availableExits: BeatExit[];
   events: CampaignEvent[];
@@ -110,9 +112,10 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
   let runtime: MissionRuntime | null = null;
   let beat: Beat | null = null;
   let exits: BeatExit[] = [];
+  const progress = full.missions.find((row) => row.mission_id === full.campaign.current_mission_id);
   if (full.campaign.current_mission_id) {
     mission = getMission(full.campaign.current_mission_id);
-    runtime = await loadMissionRuntime(campaignId, mission);
+    runtime = progress ? progressToRuntime(mission, progress) : startMission(mission);
     beat = currentBeat(mission, runtime);
     exits = jobSceneExits(mission, runtime);
   }
@@ -151,6 +154,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     character,
     mission,
     runtime,
+    missionUpdatedAt: progress?.updated_at ?? null,
     beat,
     availableExits: exits,
     events,

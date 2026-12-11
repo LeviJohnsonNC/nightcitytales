@@ -1,10 +1,5 @@
 import type { SceneAttackIntent } from "@/engine";
-import {
-  battlefieldFor,
-  battlefieldResult,
-  battlefieldResultText,
-  encounterEndEventData,
-} from "@/engine";
+import { battlefieldFor } from "@/engine";
 import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
 /**
  * Sequencing a fight: the engine resolves, this module persists and logs.
@@ -84,6 +79,7 @@ import {
 import { logAttack, logCoverDamage, logDeathSave, logMorale } from "@/features/campaign/combatLog";
 import {
   createLiveEncounter,
+  encounterEndReceipt,
   saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
@@ -337,9 +333,8 @@ export async function runNpcTurns(
   from: "current" | "next" | "spent" = "next",
 ): Promise<{ live: LiveEncounter; lines: string[] }> {
   if (
-    live.origin &&
-    (live.state.status !== "active" ||
-      (from === "current" && currentCombatant(live.state)?.isPlayer))
+    live.state.status !== "active" ||
+    (from === "current" && currentCombatant(live.state)?.isPlayer)
   )
     return { live, lines: [] };
   let state = live.state;
@@ -357,11 +352,9 @@ export async function runNpcTurns(
   const lines: string[] = [];
   const frames: CombatFrame[] = [];
   const events: CampaignEventInsert[] = [];
-  const emit = live.origin
-    ? async (event: CampaignEventInsert) => {
-        events.push(event);
-      }
-    : undefined;
+  const emit = async (event: CampaignEventInsert) => {
+    events.push(event);
+  };
   const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) =>
     frames.push({ live: { ...live, state, data, cover }, kind, text, ...details });
 
@@ -892,57 +885,10 @@ export async function settleNpcTurns(
   beatId: string | null,
   live: LiveEncounter,
 ): Promise<{ status: string; owed: Combatant | null }> {
-  const status = await closeOutFight(campaignId, beatId, live);
+  const status = live.state.status === "active" ? "" : encounterEndReceipt(live).summary;
   const owed = deathSaveOwed(live);
   if (owed) await promptDeathSave(campaignId, beatId, owed.name);
   return { status, owed };
-}
-
-/** Build the completion receipt for a fight that ended. */
-export function encounterEndReceipt(live: LiveEncounter) {
-  const won = live.state.status === "friendlies_won";
-  // "All down" is no longer true of every win. They may have broken and run,
-  // or taken what they came for and gone — and the ledger already carries which
-  // it was, line by line. This says only the thing that is true in all three.
-  const result = live.layout
-    ? battlefieldResult({
-        state: live.state,
-        arena: battlefieldFor(live),
-        cover: live.cover,
-        data: live.data,
-      })
-    : null;
-  const summary = result
-    ? battlefieldResultText(result)
-    : won
-      ? "The opposition is finished; the fight is over."
-      : "The player is down; the fight is over.";
-  return {
-    summary,
-    data: encounterEndEventData({
-      encounterId: live.id,
-      status: live.state.status,
-      ...(result ? { sceneResult: result } : {}),
-    }) as unknown as Json,
-  };
-}
-
-/** Announce a finished fight in the ledger, and describe it for the GM. */
-export async function closeOutFight(
-  campaignId: string,
-  beatId: string | null,
-  live: LiveEncounter,
-): Promise<string> {
-  if (live.state.status === "active") return "";
-  const receipt = encounterEndReceipt(live);
-  if (!live.origin)
-    await appendCampaignEvent({
-      campaign_id: campaignId,
-      type: "encounter_ended",
-      ...receipt,
-      ...(beatId ? { beat_id: beatId } : {}),
-    });
-  return ` ${receipt.summary}`;
 }
 
 /** Post the prompt the DeathSaveCard renders. */

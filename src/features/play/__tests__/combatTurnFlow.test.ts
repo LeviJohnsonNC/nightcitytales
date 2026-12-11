@@ -42,7 +42,7 @@ const io = vi.hoisted(() => ({
   attack: vi.fn(),
   npc: vi.fn(),
   narrate: vi.fn(),
-  close: vi.fn(),
+  death: vi.fn(),
   clock: vi.fn(),
   saveNpc: vi.fn(),
   travel: vi.fn(),
@@ -52,6 +52,7 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   recordCombatReload: io.reload,
   recordCombatAttack: io.attack,
+  recordCombatDeathSave: io.death,
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
@@ -97,10 +98,6 @@ vi.mock("../combatFlow", async (importOriginal) => ({
     return { live: { ...live, state: { ...live.state, round: live.state.round + 1 } }, lines: [] };
   },
   settleNpcTurns: async () => ({ status: "", owed: false }),
-  closeOutFight: async () => {
-    io.close();
-    return "Finished";
-  },
 }));
 vi.mock("@/features/campaign/combatLog", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -191,6 +188,7 @@ function bundle(): PlayBundle {
     id: "p",
     name: "Red",
     isPlayer: true,
+    side: "friendly",
     hp: 30,
     hpMax: 30,
     woundState: "none",
@@ -287,6 +285,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   io.events = [];
   io.latest = null;
+  io.death.mockResolvedValue({ current: true, receipt: { id: "death-save" } });
   io.attack.mockImplementation(async (payload: SaveEncounterPayload) => {
     io.latest = {
       version: payload.version! + 1,
@@ -1003,51 +1002,92 @@ describe("shipping turn orchestration", () => {
     expect(io.saveNpc).toHaveBeenCalledOnce();
     expect(io.npc).toHaveBeenCalledOnce();
   });
-  it("closes a won fight without handing over to enemies", async () => {
+  it("leaves a committed win closed without handing over to enemies", async () => {
     const b = bundle();
     b.encounter!.state.status = "friendlies_won";
     await finishCombatAction(b, b.encounter!, null);
-    expect(io.close).toHaveBeenCalledOnce();
+    expect(io.events).toHaveLength(0);
     expect(io.npc).not.toHaveBeenCalled();
   });
 });
 
 describe("death-save commit", () => {
-  it("survives without a Job, a model call, or handing over the player's turn", async () => {
-    const { beginTurn } = await import("@/engine");
-    const { pendingDeathSaveFrom, deathSaveOwed } = await import("../deathSavePrompt");
-    const b = bundle();
-    b.mission = null;
-    b.runtime = null;
-    b.beat = null;
-    const p = b.encounter!.state.combatants["p"]!;
-    Object.assign(p, { hp: 0, woundState: "mortal", body: 6, deathSavePenalty: 0 });
-    const pending = pendingDeathSaveFrom(b.encounter)!;
-    await commitDeathSave(
-      b,
-      pending,
-      beginTurn(b.encounter!.state, () => 0),
-    );
-    expect(deathSaveOwed(io.latest as LiveEncounter)).toBeNull();
-    expect(io.narrate).not.toHaveBeenCalled();
-    expect(io.npc).not.toHaveBeenCalled();
-    expect(io.events.at(-1)?.["summary"]).toContain("survived the Death Save");
-  });
-
-  it("refuses a stale death-save card before saving", async () => {
+  async function rolledSave(b: PlayBundle, die: number) {
     const { beginTurn } = await import("@/engine");
     const { pendingDeathSaveFrom } = await import("../deathSavePrompt");
-    const b = bundle();
-    Object.assign(b.encounter!.state.combatants["p"]!, {
+    const live = b.encounter!;
+    Object.assign(live.state.combatants["p"]!, {
       hp: 0,
       woundState: "mortal",
       body: 6,
       deathSavePenalty: 0,
     });
-    const pending = pendingDeathSaveFrom(b.encounter)!;
-    const result = beginTurn(b.encounter!.state, () => 0);
+    return {
+      bundle: b,
+      pending: pendingDeathSaveFrom(live, b.beat?.id)!,
+      result: beginTurn(live.state, () => (die - 1) / 10),
+      commandId: "death-save",
+    };
+  }
+
+  it.each([false, true])(
+    "keeps a surviving player's turn and encounter active (extraction: %s)",
+    async (extraction) => {
+      const b = bundle();
+      b.mission = null;
+      b.runtime = null;
+      b.beat = null;
+      b.encounter!.state.requiresExtraction = extraction;
+      const request = await rolledSave(b, 1);
+      await expect(commitDeathSave(request)).resolves.toEqual({ id: "death-save" });
+      const payload = io.death.mock.calls[0]![0];
+      expect(payload).toMatchObject({
+        status: "active",
+        active_index: 0,
+        player: { mortal_save_failures: 1 },
+        deathSave: { event: { roll: { roll: 1 } }, exchange: expect.stringContaining("survived") },
+      });
+      expect(payload.combatants[0].data.deathSaveRound).toBe(1);
+      expect(io.events).toHaveLength(0);
+      expect(io.narrate).not.toHaveBeenCalled();
+      expect(io.npc).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sends the fatal ending and active Job failure with the roll, even with Backup alive", async () => {
+    const b = bundle();
+    b.campaign.phase = "job";
+    b.missionUpdatedAt = "2026-12-11T15:00:00Z";
+    const state = b.encounter!.state;
+    state.order.push("backup");
+    state.combatants["backup"] = { ...state.combatants["p"]!, id: "backup", isPlayer: false };
+    const request = await rolledSave(b, 10);
+    await commitDeathSave(request);
+    expect(io.death).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "friendlies_lost",
+        completion: {
+          summary: expect.any(String),
+          data: expect.objectContaining({ status: "friendlies_lost" }),
+        },
+        deathSave: expect.objectContaining({
+          campaignEnding: "Red died in Night City.",
+          missionFailure: {
+            updatedAt: b.missionUpdatedAt,
+            progress: expect.objectContaining({ mission_id: b.mission!.id, status: "failed" }),
+          },
+        }),
+      }),
+    );
+    expect(io.events).toHaveLength(0);
+    expect(io.saveMission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a stale death-save card before saving", async () => {
+    const b = bundle();
+    const request = await rolledSave(b, 1);
     b.encounter!.version += 1;
-    await expect(commitDeathSave(b, pending, result)).rejects.toThrow("fight moved on");
-    expect(io.save).not.toHaveBeenCalled();
+    await expect(commitDeathSave(request)).rejects.toThrow("fight moved on");
+    expect(io.death).not.toHaveBeenCalled();
   });
 });

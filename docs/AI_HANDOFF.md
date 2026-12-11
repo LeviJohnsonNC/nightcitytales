@@ -1,14 +1,20 @@
-# Retry-safe combat attacks — 2026-12-10 21:14 CST
+# Retry-safe Death Saves and fight endings — 2026-12-11 CST
 
-Implementation `e17670da` on `codex/retry-safe-combat-attacks` is based on main `247aea8e` in `/workspace/nightcitytales`. Board attacks and saved opening requests use the same command for the roll, Luck, magazine, Action, shots and damage. The Journal receipt returns the original roll on retry. Terminal attacks also save the encounter ending.
+Implementation `b0235710` on `codex/retry-safe-death-saves` in `/workspace/nightcitytales`, based on main `cc3f7149`. The task branch is pushed for review. The save keeps the original die and command through Retry. A fatal roll commits the Journal, encounter ending, scene result, campaign loss and active Job failure together. Surviving extraction keeps the fight active. Legacy terminal turns save their ending and queued NPC rolls together. [PR #453](https://github.com/LeviJohnsonNC/nightcitytales/pull/453)
 
-Disposable Chromium and PostgreSQL verified a Luck-assisted pistol hit and refresh, a competing tab refused with HTTP 409, and a second pistol shot preserving Move. A trigger rejected the Luck write after the other writes and the board's Retry sent the identical roll. Dropping a successful response also resent the original command once. Brawling preserved ammunition, a saved typed opening request resolved through the same control, and a one-shot pistol advanced to round 2 after Move was spent. Browser fixtures used deterministic dice and local authentication.
+Disposable Chromium passed a surviving save with Move retained, refresh and one receipt, plus a stale competing tab refused with HTTP 409. Rejecting the final Journal write rolled back a fatal Job save. Retry used the same natural 10 and saved the obituary and one of each receipt. A fatal Life save and a legacy NPC-turn win both recovered from a dropped HTTP 200 and persisted through refresh. The fixtures used deterministic dice and local authentication.
 
-All 4,931 unit tests, typecheck, lint, build and formatting passed. Clean PostgreSQL 16 replay passed all 28 migrations plus the attack, reload, combat state, combat check, scene receipt and Life check regressions. The attack regression covers both encounter protocols, rollback, late replay, stale Luck and ammo, and terminal receipt order. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)
+Typecheck, changed-code lint, formatting, build and all 4,933 tests passed with two workers and a 30-second timeout. Five unrelated simulation assertions exceeded the default five seconds on the first run. Clean PostgreSQL 16 replay applied all 29 migrations and passed the combat resolution, attack, Reload, combat check, combat state, scene receipt and Life check regressions. The generated RPC signature matched the replay schema. The resolution regression also runs in GitHub CI. [Resolution SQL regression](../supabase/replay/combat-resolution.test.sql)
 
-Production received `20261211020000_combat_attack.sql` at 14:12 UTC on December 11. The Lovable checkout was `/dev-server`, branch `main`, at `a4bd8c4e`; the migration is recorded as `drizzle/migrations/0021_combat_attack.sql` with regenerated types. Live verification matched the exact function body, JSONB return, invoker security, public search path and authenticated-only execution. The refreshed types also cleared the preview's missing-function type error (`build OK` at 14:12:18 UTC). All 45 focused combat-turn, combat-ops, encounter-state and backend-contract tests passed (exit 0). Fresh-database replay was unavailable without a disposable `PGURL`; hosted gameplay was not tested in this deployment session. These changes are saved in the deployment commit; publication and the normal-dice hosted check remain next.
+Apply `20261211030000_combat_resolution.sql` before publishing. No hosted changes made. Fresh-chat prompt after publication — "In signed-in /combat, choose a disposable character and the Mortally Wounded starting condition, then start the fight. Roll one natural Death Save and refresh before acting. Verify the original Journal die and one receipt, and check that the same turn resumes if they survive or that the Job failure and obituary persist if they die."
 
-Fresh-chat prompt after publication: “Open a disposable Close Quarters playtest, spend two Luck on a normal pistol shot, then refresh before moving. Check the magazine, remaining Luck, Action, Move, target outcome and one Journal receipt. Repeat with Brawling to check ammunition.”
+# Retry-safe combat attacks complete — 2026-12-11 CST
+
+Implementation `e17670da` merged in [PR #452](https://github.com/LeviJohnsonNC/nightcitytales/pull/452). Production records `20261211020000_combat_attack.sql` as `drizzle/migrations/0021_combat_attack.sql` on main `cc3f7149`.
+
+Both published tests used normal dice in signed-in desktop Chrome on macOS. Each posted `record_combat_attack` once with HTTP 200 and spent 2 Luck (5/5 to 3/5). The Very Heavy Pistol missed on a natural 1, went from 8/8 to 7/8, and spent its Action. Brawling hit but armor stopped the damage, one attack remained, and the pistol read 8/8 after refresh. In each run round 1, six squares of Move, target HP/SP at 25/25 and 4, and one player receipt persisted. [Pistol run](https://nightcitytales.lovable.app/play/a1860b2d-5e33-4c24-94ee-87665a8c7ed8) · [Brawling run](https://nightcitytales.lovable.app/play/f36647d0-446c-494f-bd3b-80acc01be861)
+
+Local validation covered rollback, competing commands, lost responses, typed opening requests, and handover after the last shot. All 4,931 unit tests, typecheck, lint, build, formatting and PostgreSQL replay passed. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)
 
 # Retry-safe combat Reload complete — 2026-12-10 20:58 CST
 
@@ -112,14 +118,8 @@ Build, typecheck, changed-code lint and 120 focused tests passed at `f5f49ab`. T
 
 Fresh-chat prompt after publication: “Run joint extraction and withdrawal with normal dice from /combat?playtest=extraction. Report when the contact’s position changes the route.” The next implementation milestone is to let legwork change where you meet the contact.
 
-# Hosted portrait model and refresh — 2026-12-09 16:48 UTC
+# Earlier checkpoints — December 8–9, 2026
 
-Implementation `a8d47776` sets Flare as the default image model and saves portrait attempts with the draft. Eighteen tests and desktop and phone Chromium passed the interruption, failed save, and manual Retake scenarios. The direct OpenAI text smoke passed seven calls for $0.34. [Portrait work](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) · [OpenAI migration](https://github.com/LeviJohnsonNC/nightcitytales/pull/427)
-
-# Retrieval narration time of day — 2026-12-09
-
-Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock. The hosted Office run passed arrival, the five-minute casing roll, refresh, and explicit pickup. The combined checkout passed 64 focused tests. [PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428)
-
-# Repeatable retrieval offer playtest — 2026-12-08
-
-Merged in [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423) at `5edad49`. Implementation `f7c7548` gives a signed-in `/combat?playtest=retrieval` campaign an office or warehouse offer on today's wire. Two scripted Life turns verified the broker and offer. Chromium verified both seeded campaigns after reload. The hosted Office outcome above supersedes Parcel’s blocked offer run.
+- Portrait attempts save with the draft and survive refresh. Eighteen tests, desktop and phone Chromium, and seven direct OpenAI text calls passed. [Portrait work](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) · [OpenAI migration](https://github.com/LeviJohnsonNC/nightcitytales/pull/427)
+- The Office retrieval narration gives the part of day and leaves precise time to the engine. Hosted arrival, five-minute casing, refresh and pickup passed with 64 focused tests. [PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428)
+- The repeatable retrieval harness covers an Office or Warehouse offer on today's wire. Two scripted Life turns and Chromium reloads passed at `f7c7548`. [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423)

@@ -211,6 +211,35 @@ export class EncounterChangedError extends Error {
 /** The Postgres message the transaction refuses a stale write with. */
 const CHANGED = "encounter changed";
 
+/** Build the completion receipt for a fight that ended. */
+export function encounterEndReceipt(live: LiveEncounter) {
+  const won = live.state.status === "friendlies_won";
+  // "All down" is no longer true of every win. They may have broken and run,
+  // or taken what they came for and gone — and the ledger already carries which
+  // it was, line by line. This says only the thing that is true in all three.
+  const result = live.layout
+    ? battlefieldResult({
+        state: live.state,
+        arena: battlefieldFor(live),
+        cover: live.cover,
+        data: live.data,
+      })
+    : null;
+  const summary = result
+    ? battlefieldResultText(result)
+    : won
+      ? "The opposition is finished; the fight is over."
+      : "The player is down; the fight is over.";
+  return {
+    summary,
+    data: encounterEndEventData({
+      encounterId: live.id,
+      status: live.state.status,
+      ...(result ? { sceneResult: result } : {}),
+    }) as unknown as Json,
+  };
+}
+
 export function encounterSavePayload(
   live: LiveEncounter,
   ammo: { inventoryId: string; loaded: number } | null = null,
@@ -271,26 +300,12 @@ export function encounterSavePayload(
     ...(ammo ? { ammo: { inventory_id: ammo.inventoryId, loaded: ammo.loaded } } : {}),
     ...(check ? { check } : {}),
   };
-  if (live.origin) {
-    payload.lifecycle_version = 1;
-    payload.events = events as unknown as Json[];
-    if (live.state.status !== "active") {
-      if (!live.layout) throw new Error("Scene encounter is missing its saved layout.");
-      const result = battlefieldResult({
-        state: live.state,
-        arena: battlefieldFor(live),
-        cover: live.cover,
-        data: live.data,
-      });
-      payload.completion = {
-        summary: battlefieldResultText(result),
-        data: encounterEndEventData({
-          encounterId: live.id,
-          status: live.state.status,
-          sceneResult: result,
-        }) as unknown as Json,
-      };
-    }
+  if (live.origin) payload.lifecycle_version = 1;
+  if (live.origin || events.length) payload.events = events;
+  if (live.state.status !== "active") {
+    if (live.origin && !live.layout)
+      throw new Error("Scene encounter is missing its saved layout.");
+    payload.completion = encounterEndReceipt(live);
   }
   return payload;
 }

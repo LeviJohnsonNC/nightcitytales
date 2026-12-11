@@ -1,18 +1,4 @@
-/**
- * What the ledger owes once the NPCs have finished acting.
- *
- * This pair — close the fight if it ended, prompt the Death Save if one is due
- * — used to live only in the play loop's handover, which meant the OPENING
- * wrote neither. The opening is a stretch of NPC Turns like any other: everyone
- * who beat the player on Initiative acts before the player does, and by the
- * time it hands over, a Mortally Wounded character is standing on their own
- * Turn owing a save.
- *
- * Nothing wrote the prompt row, and the Death Save card is rendered from that
- * row. So the fight arrived with a board that said it was the player's Turn,
- * no card, and every action refused behind the scenes. Seeding a mortal
- * character from /combat reached it on the first click.
- */
+/** Post the next Death Save prompt and describe an already committed ending. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ledger: { type: string; summary: string }[] = [];
@@ -22,10 +8,6 @@ vi.mock("@/lib/backend", () => ({
     ledger.push({ type: row["type"] as string, summary: (row["summary"] ?? "") as string });
     return row;
   }),
-}));
-vi.mock("@/features/campaign/encounterState", () => ({
-  createLiveEncounter: vi.fn(),
-  saveLiveEncounter: vi.fn(),
 }));
 vi.mock("@/features/campaign/combatLog", () => ({
   logAttack: vi.fn(),
@@ -113,15 +95,15 @@ describe("settleNpcTurns", () => {
       null,
       fight({ wound: "mortal", playerDefeated: true, status: "friendlies_lost" }),
     );
-    expect(types()).toEqual(["encounter_ended"]);
+    expect(types()).toEqual([]);
     expect(result.owed).toBeNull();
     // The GM is handed the closing line to narrate rather than left to guess.
     expect(result.status).toContain("the fight is over");
   });
 
-  it("closes a won fight too", async () => {
+  it("describes a committed win without appending another ending", async () => {
     const result = await settleNpcTurns("c", null, fight({ status: "friendlies_won" }));
-    expect(types()).toEqual(["encounter_ended"]);
+    expect(types()).toEqual([]);
     // Not "all down": a win can now mean they broke and ran, or took what they
     // came for and left. The line has to be true of all three.
     expect(result.status).toContain("opposition is finished");

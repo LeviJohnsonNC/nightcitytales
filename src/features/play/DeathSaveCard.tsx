@@ -12,12 +12,10 @@ import type { PendingDeathSave } from "./deathSavePrompt";
 export function DeathSaveCard({
   pending,
   roll,
-  onSettled,
   busy,
 }: {
   pending: PendingDeathSave;
-  roll: () => BeginTurnResult;
-  onSettled: (result: BeginTurnResult) => void;
+  roll: () => { result: BeginTurnResult; commit: () => void };
   busy: boolean;
 }) {
   const [result, setResult] = useState<BeginTurnResult | null>(null);
@@ -53,13 +51,13 @@ export function DeathSaveCard({
           disabled={busy || save !== null}
           tone={save === null ? null : save.survived ? "win" : "fumble"}
           roll={() => {
-            const rolled = roll();
+            const { result: rolled, commit } = roll();
             return {
               face: rolled.deathSave?.roll ?? 1,
               tone: rolled.deathSave && !rolled.deathSave.survived ? "fumble" : null,
               commit: () => {
                 setResult(rolled);
-                onSettled(rolled);
+                commit();
               },
             };
           }}
