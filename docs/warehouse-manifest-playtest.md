@@ -27,11 +27,11 @@ The recap disappeared in Heywood Docks and returned in North Heywood after
 refresh. The shutter check did not apply to this floor plan.
 [Published campaign](https://nightcitytales.lovable.app/play/35584ccf-9241-438e-8378-b5d6adf1fb7d)
 
-Apply [`20261205010000_warehouse_manifest_pickup.sql`](../supabase/migrations/20261205010000_warehouse_manifest_pickup.sql)
-to the production database through Lovable's migration workflow. It installs
-the `warehouse_manifest_pickup` trigger on `public.encounter_combatants`.
-The trigger writes `manifest_taken` in the same versioned save as custody and
-the Action. It fires when the character first picks up the manifest.
+Production received `20261205010000_warehouse_manifest_pickup.sql` at 16:10 CST
+on December 11. The `warehouse_manifest_pickup` trigger on
+`public.encounter_combatants` writes `manifest_taken` in the same versioned save
+as custody and the Action when the character first picks up the manifest.
+[Production migration](../drizzle/migrations/0026_warehouse_manifest_pickup.sql)
 
 Retest with a fresh Warehouse Job. The `/combat?playtest=warehouse` launcher can
 provide a fresh offer for this focused check. Enter the warehouse, move to the

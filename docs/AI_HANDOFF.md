@@ -1,10 +1,12 @@
 # Warehouse Manifest pickup receipt — 2026-12-11 CST
 
+Main `49382d73` records production deployment at 16:10 CST as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`, with its Drizzle journal and snapshot. The SQL matches the source migration. The deployment verified the function body, enabled trigger, invoker security, public search path and execution privileges. The deployment's 27 focused tests and preview build passed.
+
 Published #461 (`e6fded28`, merged at `ff2b5b78`) passed the ordinary fixer offer, both guarded entry requests, pickup custody and spent Action after refresh, extraction, one 500 eb payment, 20 IP and the return to the same recap. The pickup Journal receipt was absent in **Receiving and rack hall**. [Published campaign](https://nightcitytales.lovable.app/play/35584ccf-9241-438e-8378-b5d6adf1fb7d)
 
-On `codex/warehouse-pickup-receipt` in `/workspace/nightcitytales`, based on `ff2b5b78`. With the other 31 migrations, a disposable DB saved round 1 custody, spent Action and version 1 with zero receipts. Applying only `20261205010000_warehouse_manifest_pickup.sql` (`ec1c3e8e`) restored one receipt. The expanded SQL regression proved rejection rolls back custody, Action and version, and exact replay adds no duplicate. Chromium on that database used the normal pickup in **Receiving and rack hall** and showed one Journal receipt after refresh at `(13,5)`, round 1, with the manifest and spent Action. Five schema tests and Markdown formatting passed. The branch changes the test and deployment records.
+Regression revision `1e31e561` on `codex/warehouse-pickup-receipt` in `/workspace/nightcitytales` reproduces the zero-receipt save with the other 31 migrations. Applying `20261205010000_warehouse_manifest_pickup.sql` (`ec1c3e8e`) restored one receipt. The regression verifies rollback of custody, Action and version on a rejected receipt, then exact replay with one receipt. Disposable Chromium showed one Journal receipt after refresh at `(13,5)`, round 1, with the manifest and spent Action. The merged branch passed the Warehouse SQL regression, five schema tests and formatting. [PR #462](https://github.com/LeviJohnsonNC/nightcitytales/pull/462)
 
-Production deployment is pending. Fresh-chat prompt — “Apply the existing Warehouse pickup migration in Lovable. Run one fresh signed-in Warehouse pickup, refresh and verify Manifest in hand, Action spent, and exactly one `manifest_taken` Journal entry.” [Pickup receipt deployment and retest](warehouse-manifest-playtest.md#pickup-receipt-deployment-and-retest)
+Fresh-chat prompt — “Run one fresh signed-in Warehouse pickup on the published app. Refresh before ending the turn and verify Manifest in hand, Action spent and exactly one `manifest_taken` Journal entry.” [Pickup receipt deployment and retest](warehouse-manifest-playtest.md#pickup-receipt-deployment-and-retest)
 
 # Retry-safe combat movement complete — 2026-12-11 CST
 

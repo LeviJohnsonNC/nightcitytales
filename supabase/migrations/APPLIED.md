@@ -121,6 +121,11 @@ once it has actually been run.
   published ordinary Warehouse Manifest Job returned HTTP 200 from both
   guarded staging and entry RPCs.
 
+- `20261205010000_warehouse_manifest_pickup.sql` — applied to production on
+  December 11 as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`
+  (`49382d73`). Deployment confirmed the trigger. Disposable replay and Chromium
+  verified one receipt. The fresh hosted pickup check is pending.
+
 - `20261211030000_combat_resolution.sql` — applied to production on December 11
   as `drizzle/migrations/0022_combat_resolution.sql` (`0c562360`). Published
   survival, fatal Job closure and morale withdrawal all persisted after refresh.
@@ -184,11 +189,6 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261130010000_roster_activity_and_restart.sql` — pending deployment. Apply
   to enable recent roster activity, past adventures, and atomic first-night
   restarts. The roster uses a basic read until the database exposes the RPC.
-
-- `20261205010000_warehouse_manifest_pickup.sql` — pending deployment. Apply to
-  install the trigger that records pickup within the versioned encounter save.
-  The published Warehouse Manifest saved custody and the Action with a missing
-  receipt. Adding this migration restored one receipt in disposable replay.
 
 - `20261207010000_combat_skill_check_receipt.sql` — pending deployment. Apply
   before publishing the warehouse shutter. Allows the versioned fight save to
