@@ -226,7 +226,13 @@ export async function finishCombatAction(
   // pre-shot magazine would keep an empty weapon's second shot available.
   const full = await getCampaign(bundle.campaign.id);
   if (!full?.vitals) throw new Error("Campaign could not be reloaded after the action.");
-  const fresh = { ...bundle, vitals: full.vitals, inventory: full.inventory, encounter: live };
+  const fresh = {
+    ...bundle,
+    campaign: full.campaign,
+    vitals: full.vitals,
+    inventory: full.inventory,
+    encounter: live,
+  };
   if (remainingCombatTurn(snapshotFor(fresh)).exhausted) {
     await handOverTheTurn(fresh, live, beatId, lines, "spent");
   }

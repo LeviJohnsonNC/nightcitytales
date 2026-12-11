@@ -38,7 +38,6 @@ import {
   rollTeamMember,
   synthesisDoses,
   unlockedDrugs,
-  type BackupCall,
   type BelievabilityResult,
   type CharismaticImpactResult,
   type CombatAwarenessOption,
@@ -276,7 +275,7 @@ function BackupSection({ play }: { play: ReturnType<typeof usePlay> }) {
   const rank = play.roleAbility?.rank ?? 0;
   const tier = play.backupTier;
   const inbound = play.pendingBackup;
-  const [call, setCall] = useState<BackupCall | null>(null);
+  const call = play.backupResult;
   const inFight = play.encounter?.state.status === "active";
   const busy = play.backupBusy || play.busy;
 
@@ -292,7 +291,21 @@ function BackupSection({ play }: { play: ReturnType<typeof usePlay> }) {
           : "No agency will take your call at this Rank."}
       </p>
 
-      {inbound ? (
+      {play.backupError ? (
+        <div role="alert">
+          <p className="text-sm text-destructive">{play.backupError.message}</p>
+          {play.retryBackup && (
+            <Button size="sm" onClick={play.retryBackup} disabled={busy}>
+              Retry Backup call
+            </Button>
+          )}
+          {play.dismissBackupError && (
+            <Button size="sm" variant="ghost" onClick={play.dismissBackupError} disabled={busy}>
+              Dismiss
+            </Button>
+          )}
+        </div>
+      ) : inbound ? (
         <p className="text-sm font-semibold text-accent">
           {inbound.tierName} inbound — arriving Round {inbound.arrivesOnRound}.
         </p>
@@ -302,22 +315,18 @@ function BackupSection({ play }: { play: ReturnType<typeof usePlay> }) {
             sides={10}
             value={null}
             size={44}
-            disabled={busy || !tier}
+            disabled={busy || !tier || Boolean(play.backupRefusal)}
             label="Roll to reach Backup"
             roll={() => {
               const rolled = play.rollBackup();
-              return {
-                face: rolled.responseRoll,
-                commit: () => {
-                  setCall(rolled);
-                  play.commitBackupCall(rolled);
-                },
-              };
+              return { face: rolled.call.responseRoll, commit: rolled.commit };
             }}
           />
           <p className="text-xs text-muted-foreground">
-            Roll {rank} or under to be answered.
-            {!inFight && " You are not in a fight — they will have nothing to shoot."}
+            {play.backupRefusal ??
+              (inFight
+                ? `Spend your Action to call. Roll ${rank} or under to be answered.`
+                : `Roll ${rank} or under to be answered.`)}
           </p>
         </div>
       ) : (

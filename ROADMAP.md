@@ -1418,7 +1418,11 @@ Phase 2b receipt/recovery slice:
   `20261211040000_backup_arrival.sql` is deployed. In the published playtest the
   round 7 call stayed pending after refresh. Four Local Beat Cops arrived once
   in round 10, and the player kept the turn after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/b9e6d6f1-f56a-499d-8491-57b7d326cf8e)
-- Placing a Backup call and some player action logs still have separate writes.
+- Lawman radio calls save the dice, spent combat Action, pending squad and
+  Journal receipt together. An unanswered call commits its roll and Action.
+  The same command can safely retry and competing calls are refused. Apply
+  `20261211050000_backup_call.sql` before publishing.
+- Some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.

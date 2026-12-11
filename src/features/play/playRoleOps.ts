@@ -5,16 +5,27 @@
  */
 
 import {
+  currentCombatant,
   getFaction,
+  judgeAction,
   type BackupCall,
   type BelievabilityResult,
   type CharismaticImpactResult,
   type FactionId,
+  type LegalityVerdict,
 } from "@/engine";
 import { publishStory } from "@/features/campaign/publishing";
-import { appendCampaignEvent, listCampaignEvents, updateCampaign, type Json } from "@/lib/backend";
+import {
+  appendCampaignEvent,
+  listCampaignEvents,
+  recordBackupCall,
+  type Json,
+} from "@/lib/backend";
+import { encounterSavePayload, EncounterChangedError } from "@/features/campaign/encounterState";
 import { pendingBackupFrom } from "./backupFlow";
-import { liveRoleAbility, withAbilityState } from "./roleAbilityModel";
+import { finishCombatAction, owesASave, snapshotFor } from "./combatOps";
+import { spendTurn } from "./encounterModel";
+import { lastBackupCallId, liveRoleAbility, pendingBackup } from "./roleAbilityModel";
 import type { PlayBundle } from "./playBundleOps";
 import { narrate } from "./playTurnOps";
 
@@ -105,46 +116,91 @@ export async function commitPublishedStory(
   );
 }
 
-/**
- * Record a Lawman calling it in. A call that lands is not help yet — it is help
- * on its way, so what gets stored is the Round it turns up on.
- */
-export async function commitBackupCall(bundle: PlayBundle, call: BackupCall): Promise<void> {
-  const campaignId = bundle.campaign.id;
-  const beatId = bundle.beat?.id ?? null;
-  const round = bundle.encounter?.state.round ?? 0;
-  const pending = pendingBackupFrom(call, round);
+export type RolledBackupCall = {
+  bundle: PlayBundle;
+  call: BackupCall;
+  commandId: string;
+};
 
-  const receipt = await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "backup_called",
+function backupCallVerdict(bundle: PlayBundle): LegalityVerdict {
+  if (pendingBackup(bundle.campaign)) {
+    return { ok: false, code: "prerequisite_unmet", reason: "Backup is already inbound." };
+  }
+  if (owesASave(bundle)) {
+    return {
+      ok: false,
+      code: "physically_incapable",
+      reason: "Resolve the Death Save before calling Backup.",
+    };
+  }
+  return judgeAction(snapshotFor(bundle), { kind: "role_ability", abilityId: "backup" });
+}
+
+export function backupCallRefusal(bundle: PlayBundle): string | null {
+  const verdict = backupCallVerdict(bundle);
+  return verdict.ok ? null : verdict.reason;
+}
+
+/** A call's dice, Action, pending reply and receipt are one save. */
+export async function commitBackupCall({ bundle, call, commandId }: RolledBackupCall) {
+  const campaign = bundle.campaign;
+  const beatId = bundle.beat?.id ?? null;
+  const fight = bundle.encounter?.state.status === "active" ? bundle.encounter : null;
+  const verdict = backupCallVerdict(bundle);
+  if (!verdict.ok) throw new Error(verdict.reason);
+  const actor = fight && currentCombatant(fight.state);
+  const saved =
+    fight && actor
+      ? {
+          ...fight,
+          data: {
+            ...fight.data,
+            [actor.id]: {
+              ...fight.data[actor.id]!,
+              turn: spendTurn(fight.data[actor.id]?.turn, fight.state.round, verdict.cost),
+            },
+          },
+        }
+      : null;
+
+  const outcome = await recordBackupCall({
+    campaignId: campaign.id,
+    commandId,
+    lastCallId: lastBackupCallId(campaign),
+    context: {
+      phase: campaign.phase,
+      missionId: campaign.current_mission_id,
+      location: campaign.location_key,
+    },
+    beatId,
+    encounter: saved ? encounterSavePayload(saved) : null,
+    pending: pendingBackupFrom(call, fight?.state.round ?? 0),
+    roll: call,
     summary: call.responded
       ? `Called for Backup (rolled ${call.responseRoll}) — ${call.tier?.name} inbound, ` +
         `${call.roundsUntilArrival} Round${call.roundsUntilArrival === 1 ? "" : "s"} out` +
         (call.tierUp ? ", and they are sending better" : "") +
         (call.groups > 1 ? ", two groups" : "")
       : `Called for Backup (rolled ${call.responseRoll}) — nobody answers.`,
-    roll: call as unknown as Json,
-    data: { responded: call.responded } as unknown as Json,
-    ...(beatId ? { beat_id: beatId } : {}),
   });
-
-  if (pending) {
-    await updateCampaign(campaignId, {
-      role_state: withAbilityState(bundle.campaign, "backup", {
-        pending: { ...pending, callId: receipt.id },
-      }) as Json,
-    });
+  if (!outcome) throw new EncounterChangedError();
+  if (!outcome.current) return outcome.summary;
+  if (saved) {
+    await finishCombatAction(bundle, { ...saved, version: saved.version + 1 }, beatId, [
+      outcome.summary,
+    ]);
+  } else if (outcome.created && bundle.mission && bundle.runtime && bundle.beat) {
+    // Job narration can follow the saved receipt, even if the model is unavailable.
+    try {
+      const fresh = { ...bundle, events: await listCampaignEvents(campaign.id) };
+      await narrate(
+        fresh,
+        `(ENGINE: ${outcome.summary} Narrate the radio call as it happened. Any answering squad is still on its way.)`,
+        { logInput: false, fixedResult: true },
+      );
+    } catch {
+      // The committed radio outcome is already in the Journal.
+    }
   }
-
-  const fresh: PlayBundle = { ...bundle, events: await listCampaignEvents(campaignId) };
-  await narrate(
-    fresh,
-    `(ENGINE: the player called for Backup. ${
-      call.responded
-        ? `Someone answered: ${call.tier?.name} is ${call.roundsUntilArrival} Round(s) out. Narrate the call going out and the wait, and do NOT narrate them arriving yet.`
-        : `Nobody answered. Narrate the silence on the line. They can try again next Turn.`
-    } Do not re-decide it. End on a decision.)`,
-    { logInput: false },
-  );
+  return outcome.summary;
 }

@@ -76,7 +76,6 @@ import {
 } from "./roleAbilityModel";
 import { useCombatPlayback } from "./useCombatPlayback";
 import {
-  type BackupCall,
   type BeatExit,
   type CharismaticImpactResult,
   DEFAULT_START,
@@ -103,6 +102,7 @@ import { type Json, appendCampaignEvent, updateCampaign } from "@/lib/backend";
 import { operaActionFromText, type OperaAction } from "@/engine/missions/nightAtTheOpera";
 import { resolveOperaAction } from "./operaActions";
 import {
+  backupCallRefusal,
   commitBackupCall,
   commitCharismaticImpact,
   commitPublishedStory,
@@ -118,6 +118,7 @@ import {
   returnToLife,
   settleIp,
   takeExit,
+  type RolledBackupCall,
 } from "./playOps";
 import type { IpTally, PlayBundle } from "./playOps";
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
@@ -449,11 +450,8 @@ export function usePlay(campaignId: string) {
   });
 
   const backupMutation = useMutation({
-    mutationFn: (call: BackupCall) => {
-      if (!query.data) throw new Error("Still loading.");
-      return commitBackupCall(query.data, call);
-    },
-    onSuccess: invalidate,
+    mutationFn: commitBackupCall,
+    onSettled: invalidate,
   });
 
   const storyMutation = useMutation({
@@ -774,16 +772,39 @@ export function usePlay(campaignId: string) {
     commitCharismaticImpact: (result: CharismaticImpactResult) => charismaMutation.mutate(result),
     charismaBusy: charismaMutation.isPending,
 
-    /** Lawman: roll to see whether anyone answers the call. */
-    rollBackup: (): BackupCall => {
+    /** Freeze the radio command and dice before the animation. */
+    rollBackup: () => {
       if (!bundle) throw new Error("Still loading.");
       const ability = liveRoleAbility(bundle.character);
       if (!ability || ability.info.abilityId !== "backup") {
         throw new Error("That is not your Role Ability.");
       }
-      return callBackup(ability.rank);
+      const refusal = backupCallRefusal(bundle);
+      if (refusal) throw new Error(refusal);
+      const request: RolledBackupCall = {
+        bundle,
+        call: callBackup(ability.rank),
+        commandId: crypto.randomUUID(),
+      };
+      return { call: request.call, commit: () => backupMutation.mutate(request) };
     },
-    commitBackupCall: (call: BackupCall) => backupMutation.mutate(call),
+    backupRefusal:
+      bundle && liveRoleAbility(bundle.character)?.info.abilityId === "backup"
+        ? backupCallRefusal(bundle)
+        : null,
+    backupResult:
+      backupMutation.isSuccess &&
+      backupMutation.variables.bundle.encounter?.id === live?.id &&
+      backupMutation.variables.bundle.encounter?.state.round === live?.state.round
+        ? backupMutation.variables.call
+        : null,
+    backupError: backupMutation.error,
+    retryBackup:
+      backupMutation.isError && !(backupMutation.error instanceof EncounterChangedError)
+        ? () => backupMutation.mutate(backupMutation.variables)
+        : undefined,
+    dismissBackupError:
+      backupMutation.error instanceof EncounterChangedError ? backupMutation.reset : undefined,
     backupBusy: backupMutation.isPending,
     /** The group this Rank can call, for the panel to name before the roll. */
     backupTier: bundle ? backupTierFor(liveRoleAbility(bundle.character)?.rank ?? 0) : null,
@@ -956,6 +977,7 @@ export function usePlay(campaignId: string) {
       endTurn.isPending ||
       reload.isPending ||
       callShot.isPending ||
+      backupMutation.isPending ||
       cancelShot.isPending ||
       death.isPending,
     actionError,
