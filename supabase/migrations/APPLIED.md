@@ -190,3 +190,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   as `drizzle/migrations/0020_combat_reload.sql` (`78d156da`). The published
   Reload control saved the magazine, reserve ammunition, Action and one Journal
   receipt together. All four persisted after refresh.
+
+- `20261211020000_combat_attack.sql` — pending deployment. Apply before publishing
+  retry-safe attacks. The versioned command commits the roll, ammunition, Luck,
+  turn budget, damage and Journal receipt together.

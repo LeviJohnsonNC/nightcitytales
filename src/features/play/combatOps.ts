@@ -9,6 +9,7 @@ import {
   previewAttack,
   BACKUP_TIERS,
   GARAGE_REPAIR_ROUNDS,
+  LUCK_MODIFIER_LABEL,
   type CapabilitySnapshot,
   type Point,
   type BeginTurnResult,
@@ -17,6 +18,7 @@ import {
 import {
   appendCampaignEvent,
   recordCombatReload,
+  recordCombatAttack,
   getCampaign,
   getCharacter,
   listCampaignEvents,
@@ -29,12 +31,7 @@ import {
   type CampaignEvent,
   type Json,
 } from "@/lib/backend";
-import {
-  attackEvent,
-  deathSaveEvent,
-  logAttack,
-  logDeathSave,
-} from "@/features/campaign/combatLog";
+import { attackEvent, deathSaveEvent, logDeathSave } from "@/features/campaign/combatLog";
 import { prepareReload } from "@/features/campaign/shopping";
 import {
   encounterSavePayload,
@@ -46,6 +43,7 @@ import {
 import {
   closeOutFight,
   describeAttack,
+  encounterEndReceipt,
   movePlayerTo,
   runNpcTurns,
   settleNpcTurns,
@@ -68,7 +66,6 @@ import { arriveBackup } from "./backupFlow";
 import { ammoAfterShot, buildCapabilitySnapshot, withAttackSpent } from "./capabilityModel";
 import { liveInventory } from "./liveInventory";
 import { spendTurn } from "./encounterModel";
-import { payLuck } from "./rollCosts";
 
 /** The live inputs combat needs; a Life encounter has no beat. */
 export type CombatBundle = {
@@ -110,17 +107,16 @@ export function snapshotFor(bundle: CombatBundle): CapabilitySnapshot {
   });
 }
 
-/**
- * Persist the rolled attack and its costs, preserving the player's remaining
- * choices. Only a finished turn advances hostiles and narrates the exchange.
- */
-export async function commitAttack(
-  bundle: CombatBundle,
-  pending: PendingAttack,
-  option: AttackOption,
-  result: PerformAttackResult,
-  luckSpent = 0,
-): Promise<void> {
+export type RolledAttack = {
+  bundle: CombatBundle;
+  pending: PendingAttack;
+  option: AttackOption;
+  result: PerformAttackResult;
+  commandId: string;
+};
+
+/** Persist the rolled attack, its costs and its Journal receipt together. */
+export async function commitAttack({ bundle, pending, option, result, commandId }: RolledAttack) {
   if (!bundle.encounter) throw new Error("There is no encounter to attack in.");
   if (
     pending.encounterVersion !== undefined &&
@@ -146,36 +142,49 @@ export async function commitAttack(
     ),
   };
   const spent = ammoAfterShot(bundle.inventory, option.weapon.itemId);
-  // The saved encounter, at its new version: the hostile Turns this attack
-  // triggers save again, and sending the pre-attack token there would refuse
-  // the fight's own next write.
-  const attackArgs = [
-    campaignId,
-    { attack: result.attack, damage: result.damage, applied: result.applied },
-    {
-      attackerName: pending.attacker.name,
-      targetName: pending.target.name,
-      weapon: option.weapon.name,
-      ...(spent
-        ? {
-            ammo: {
-              inventoryId: spent.inventoryId,
-              before: spent.ammoLoaded + 1,
-              after: spent.ammoLoaded,
-            },
-          }
-        : {}),
-      ...(result.targetWoundState ? { targetWoundState: result.targetWoundState } : {}),
-      beatId,
-    },
-  ] as const;
-  const saved = await saveLiveEncounter(
+  const event = attackEvent(campaignId, result, {
+    attackerName: pending.attacker.name,
+    targetName: pending.target.name,
+    weapon: option.weapon.name,
+    ...(spent
+      ? {
+          ammo: {
+            inventoryId: spent.inventoryId,
+            before: spent.ammoLoaded + 1,
+            after: spent.ammoLoaded,
+          },
+        }
+      : {}),
+    ...(result.targetWoundState ? { targetWoundState: result.targetWoundState } : {}),
+    beatId,
+  });
+  const payload = encounterSavePayload(
     live,
     spent ? { inventoryId: spent.inventoryId, loaded: spent.ammoLoaded } : null,
-    live.origin ? [attackEvent(...attackArgs)] : [],
   );
-  if (!live.origin) await logAttack(...attackArgs);
-  await payLuck(bundle, luckSpent);
+  if (!live.origin && live.state.status !== "active")
+    payload.completion = encounterEndReceipt(live);
+  const outcome = await recordCombatAttack({
+    ...payload,
+    attack: {
+      commandId,
+      event,
+      luckSpent:
+        result.attack.modifiers?.find(({ label }) => label === LUCK_MODIFIER_LABEL)?.value ?? 0,
+      expectedLuck: bundle.vitals.luck_current,
+      weaponItemId: option.weapon.itemId,
+      expectedLoaded: spent?.expectedLoaded ?? null,
+    },
+  });
+  if (!outcome) throw new EncounterChangedError();
+  if (!outcome.current) return outcome.receipt;
+  const saved = { ...live, version: live.version + 1 };
+  const line = describeAttack(
+    pending.attacker.name,
+    pending.target.name,
+    option.weapon.name,
+    result,
+  );
   publishCombatFrames(campaignId, [
     {
       live: saved,
@@ -186,16 +195,15 @@ export async function commitAttack(
       hit: result.attack.hit,
       weaponRange: option.weapon.rangeType,
       attackStyle: option.weapon.melee ? "melee" : "ranged",
-      text: describeAttack(pending.attacker.name, pending.target.name, option.weapon.name, result),
+      text: line,
       impact: result.attack.hit
         ? `HIT · ${pending.target.hp} → ${result.state.combatants[pending.target.id]?.hp} HP`
         : "MISS",
     },
   ]);
 
-  await finishCombatAction(bundle, saved, beatId, [
-    describeAttack(pending.attacker.name, pending.target.name, option.weapon.name, result),
-  ]);
+  if (saved.state.status === "active") await finishCombatAction(bundle, saved, beatId, [line]);
+  return outcome.receipt;
 }
 
 /** Retain the player's remaining choices; only a spent turn advances initiative. */

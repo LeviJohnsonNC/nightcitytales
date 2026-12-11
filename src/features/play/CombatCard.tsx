@@ -81,8 +81,11 @@ export function CombatCard({
   pending: PendingAttack;
   character: FullCharacter;
   /** Ask the engine to resolve the attack with the chosen weapon. */
-  roll: (option: AttackOption, luckSpend: number) => PerformAttackResult;
-  onSettled: (option: AttackOption, result: PerformAttackResult, luckSpent: number) => void;
+  roll: (
+    option: AttackOption,
+    luckSpend: number,
+  ) => { result: PerformAttackResult; commit: () => void };
+  onSettled: () => void;
   busy: boolean;
   /** Luck Points left this session — an attack roll is a Check like any other. */
   luckRemaining: number;
@@ -201,14 +204,15 @@ export function CombatCard({
               size={48}
               disabled={busy || !ready}
               roll={() => {
-                const rolled = roll(chosen!, luck);
+                const { result: rolled, commit } = roll(chosen!, luck);
                 const crit = rolled.attack.critical;
                 return {
                   face: rolled.attack.rolls[0] ?? 1,
                   tone: crit === "success" ? "crit" : crit === "failure" ? "fumble" : null,
                   commit: () => {
                     setResult(rolled);
-                    onSettled(chosen!, rolled, luck);
+                    onSettled();
+                    commit();
                   },
                 };
               }}

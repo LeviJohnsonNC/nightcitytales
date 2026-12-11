@@ -17,6 +17,7 @@ import {
   playerCombatant,
   turnDeathSaveOwed,
   EMPTY_TURN_ECONOMY,
+  effectiveSlot,
   shotObstacles,
   describeWeapon,
   getCyberware,
@@ -415,8 +416,10 @@ export function withAttackSpent(
 export function ammoAfterShot(
   rows: CampaignInventoryItem[],
   weaponItemId: string,
-): { inventoryId: string; ammoLoaded: number } | null {
-  const row = rows.find((r) => r.slot === "weapon" && r.item_id === weaponItemId);
+): { inventoryId: string; ammoLoaded: number; expectedLoaded: number | null } | null {
+  const row = rows.find(
+    (row) => effectiveSlot(row) === "weapon" && row.item_id === weaponItemId && row.quantity > 0,
+  );
   if (!row) return null;
   let magazine: number | null;
   try {
@@ -426,5 +429,9 @@ export function ammoAfterShot(
   }
   if (magazine === null) return null;
   const loaded = row.ammo_loaded === null ? magazine : row.ammo_loaded;
-  return { inventoryId: row.id, ammoLoaded: Math.max(0, loaded - 1) };
+  return {
+    inventoryId: row.id,
+    ammoLoaded: Math.max(0, loaded - 1),
+    expectedLoaded: row.ammo_loaded,
+  };
 }
