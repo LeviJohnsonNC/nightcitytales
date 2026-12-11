@@ -1,3 +1,11 @@
+# Expiring retrieval offer — 2026-12-10 22:27 UTC
+
+`LeviJohnsonNC/nightcitytales`, branch `codex/expiring-retrieval-offer` in `/tmp/nct-melee`, based on merged #447 at `7338b6f`. Levi reported the published footer check passed. The last rent experiment found that the offer survived rest through day 60. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
+
+Implementation `7fea73c` adds a midnight acceptance window to one retrieval fixture. Life shows the cutoff and expiry receipt, and the migration resolves responses against the saved clock. All 332 focused tests passed, with typecheck, lint, formatting, build, and replay of 26 migrations. The SQL regression covered the exact cutoff, stale quotes, repeated responses, and owner scoping.
+
+Local Chromium with scripted narration and seeded dice verified both branches. Resting healed 6 HP, left one expiry receipt across refresh, and refused stale acceptance. Taking the job paid 600eb, and one 1,100eb bill left 495eb after refresh. Apply the pending migration before publishing. Fresh-chat prompt: “Run both expiring-offer saves with normal dice and report whether the midnight deadline changed the decision.” [Playtest steps](expiring-offer-playtest.md)
+
 # Aftermath rent summary — 2026-12-10 22:01 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-rent-footer` in `/tmp/nct-melee`, based on merged #446 at `7f9c210`. The hosted normal-dice runs verified rent refusal, a successful payment and the offer surviving rest. Aftermath still said “Nothing owed” while the rent panel showed 1,100eb due. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
@@ -84,19 +92,11 @@ Fresh-chat prompt after publication: “Run joint extraction and withdrawal with
 
 # Hosted portrait model and refresh — 2026-12-09 16:48 UTC
 
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/portrait-model-and-refresh` from merged [#429](https://github.com/LeviJohnsonNC/nightcitytales/pull/429) at `1bd84927`. The published wizard reported a configured-model access error on opening a Solo draft and repeated the POST on refresh. The Default project recorded zero images and lists `gpt-image-2.6-flare` as allowed. Its catalog search returned no match for the previous `gpt-image-1-mini`. The exact provider code remains unavailable.
-
-Implementation `a8d47776` sets Flare as the default, supports server-only `OPENAI_IMAGE_MODEL`, and saves an attempt with the draft before sending a paid request. Opening or refreshing the same stage and appearance after failure waits for Retake. The deployed behavior failed the new refresh browser regression before the fix. Typecheck, changed-code lint, production build and all 18 focused tests passed. Desktop and phone Chromium each passed all three fixture scenarios, including an interrupted request, a failed draft save and a manual Retake followed by a persisted image. The [review branch](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) carries the code and regression tests. Hosted access, timing, portrait quality and billing await merge and publication.
-
-The owner's text smoke test of [#427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) passed seven calls, 76,256 tokens and $0.34 in the Default project. Initial Life and Job replies took 11.0s and 8.1s. Fresh-chat prompt after publication: “Open the Solo draft for one portrait, refresh it without editing, and verify the POST count, portrait persistence and image usage in the Default project.”
+Implementation `a8d47776` sets Flare as the default image model and saves portrait attempts with the draft. Eighteen tests and desktop and phone Chromium passed the interruption, failed save, and manual Retake scenarios. The direct OpenAI text smoke passed seven calls for $0.34. [Portrait work](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) · [OpenAI migration](https://github.com/LeviJohnsonNC/nightcitytales/pull/427)
 
 # Retrieval narration time of day — 2026-12-09
 
-[PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428), branch `codex/retrieval-time-of-day` in `/tmp/nct-warehouse-setup`, now includes `main` at `8fe3e84`. The hosted Office run passed arrival, the five-minute casing roll, refresh, and the explicit pickup choice. The Legwork opening said “Six past six in Downtown” while the game showed 6:19 PM. Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock.
-
-The merge conflict was confined to this handoff. The combined checkout passed 64 focused tests covering the Legwork prompt and saved clock, direct OpenAI requests, portrait generation, and server boundaries. GitHub runs the full suite on the merge commit. Fresh-chat prompt after merge and publication: “Open Legwork in a fresh Office retrieval, compare the narration with the clock, and confirm the direct OpenAI turn in project usage.”
-
-[PR #427](https://github.com/LeviJohnsonNC/nightcitytales/pull/427) merged direct OpenAI billing in `8fe3e84` (implementation `0c8736b5`). Its text handlers, portrait route, and narrator eval use the direct API. Defaults are GPT-5.6 Sol at low effort and GPT Image 1 Mini at low quality. Mock requests verified auth, JSON mode, model attribution and portrait upload. Build, typecheck, lint and 4,861 tests passed before integration. The owner reported adding the Lovable secret. The hosted results are recorded above.
+Implementation `076a622` gives the narrator the part of day and leaves precise time to the engine clock. The hosted Office run passed arrival, the five-minute casing roll, refresh, and explicit pickup. The combined checkout passed 64 focused tests. [PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428)
 
 # Repeatable retrieval offer playtest — 2026-12-08
 

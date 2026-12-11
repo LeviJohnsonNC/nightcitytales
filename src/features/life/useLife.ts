@@ -52,6 +52,7 @@ import {
 } from "./lifeOps";
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
+import { askTagFrom } from "./hookOffer";
 
 export function useLife(campaignId: string) {
   const queryClient = useQueryClient();
@@ -141,7 +142,7 @@ export function useLife(campaignId: string) {
       if (!bundle) throw new Error("Still loading.");
       return acceptHook(bundle);
     },
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
 
   // What the character could work toward, measured against what they hold now.
@@ -243,7 +244,10 @@ export function useLife(campaignId: string) {
             resolvePosition(bundle.campaign.location_key ?? DEFAULT_START)?.districtKey ?? null,
           reputation: bundle.climb.reputation.level,
         },
-      )[0] ?? null)
+      ).find((pending) => {
+        const negotiation = askTagFrom(bundle.events.find((event) => event.id === pending.eventId));
+        return !negotiation || negotiation.situationKey === bundle.hook?.situationKey;
+      }) ?? null)
     : null;
 
   const atNeighborhoodScene =

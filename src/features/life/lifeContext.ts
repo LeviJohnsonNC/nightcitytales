@@ -74,6 +74,7 @@ export type LifeWireOffer = {
 
 /** The same offer once it is on the table, plus anything the player has bought. */
 export type LifeHookOnTable = LifeWireOffer & {
+  dueDay?: number;
   /** Facts the player has already prised out of the broker or the street. */
   learned: string[];
 };
@@ -726,6 +727,10 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
       line("Job", `${h.title}, from ${h.brokerName} — ${h.payout}eb`),
       line("What they are asking for", h.ask),
     );
+    if (h.dueDay !== undefined)
+      parts.push(
+        `The deadline to accept is midnight at the start of day ${h.dueDay}. This window applies to accepting the offer.`,
+      );
     if (h.learned.length) {
       parts.push("They have since found out:");
       for (const fact of h.learned) parts.push(`- ${fact}`);

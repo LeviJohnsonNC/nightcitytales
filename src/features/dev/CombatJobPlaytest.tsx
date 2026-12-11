@@ -13,7 +13,8 @@ import {
   type RetrievalPlaytestSite,
 } from "./startWarehousePlaytest";
 
-export type CombatPlaytest = "warehouse" | "garage" | "retrieval" | "extraction" | "melee" | "rent";
+export type CombatPlaytest =
+  "warehouse" | "garage" | "retrieval" | "extraction" | "melee" | "rent" | "expiring-offer";
 
 const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
   warehouse: "The Warehouse Manifest",
@@ -22,6 +23,7 @@ const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
   extraction: "Person extraction",
   melee: "Close quarters",
   rent: "Rent deadline",
+  "expiring-offer": "Expiring offer",
 };
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
@@ -39,6 +41,8 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
       switch (job) {
         case "rent":
           return startRentDeadlinePlaytest();
+        case "expiring-offer":
+          return startRentDeadlinePlaytest({ expiringOffer: true });
         case "melee":
           return startMeleePlaytest(opponent);
         case "retrieval":
@@ -61,13 +65,15 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
       </Link>
       <h1 className="font-display text-2xl font-bold">{PLAYTEST_TITLES[job]} playtest</h1>
       <p className="text-sm text-muted-foreground">
-        {rent
-          ? "Rent is due in two days. Each new save starts with the same wound, budget, and fixer offer. Rest first in one save and take the job while injured in another."
-          : melee
-            ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
-            : retrieval
-              ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
-              : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
+        {job === "expiring-offer"
+          ? "The retrieval offer closes at midnight. Try resting first in one save and accepting while wounded in another."
+          : rent
+            ? "Rent is due in two days. Each new save starts with the same wound, budget, and fixer offer. Rest first in one save and take the job while injured in another."
+            : melee
+              ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
+              : retrieval
+                ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
+                : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
       {(retrieval || extraction) && (
         <label className="grid gap-2 text-sm">

@@ -640,6 +640,15 @@ rent and Lifestyle settled once, leaving 495eb. The tester preferred
 resting first once they saw the offer survive the deadline.
 [Rest first](https://nightcitytales.lovable.app/play/4c167a91-9906-46b6-bfba-ee0d2221fb81) · [Take the job](https://nightcitytales.lovable.app/play/44a65eec-d33d-4884-980c-90e2474511d3)
 
+#### Expiring offer playtest
+
+The signed-in launcher at `/combat?playtest=expiring-offer` uses the same
+starting wound, cash, rent, and retrieval. The fixer needs an answer by
+midnight at the start of day 59, before the first overnight recovery can clear
+the Serious wound. Acceptance keeps the agreed job and fee. Waiting past the
+cutoff leaves an expiry receipt, and the player returns to Life. Compare the
+two fresh saves with normal dice. [Playtest steps](docs/expiring-offer-playtest.md)
+
 ## Also shipped: the ripperdoc
 
 Chrome was the one thing the shop deliberately would not sell. It now has its
