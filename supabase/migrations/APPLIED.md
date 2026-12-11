@@ -129,6 +129,11 @@ once it has actually been run.
   answered and unanswered calls kept their original dice and one receipt after
   refresh.
 
+- `20261211060000_combat_move.sql` — applied to production on December 11
+  as `drizzle/migrations/0025_combat_move.sql` (`400f9aec`). Published board and
+  typed Moves preserved the destination, spent Move and one receipt after
+  refresh. With the Action spent, a board Move handed over once.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -207,7 +212,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261211060000_combat_move.sql` — pending deployment. Apply before publishing
-  retry-safe combat movement. The command commits position, the spent Move and
-  the Journal receipt together.
