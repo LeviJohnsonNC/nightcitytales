@@ -116,6 +116,10 @@ once it has actually been run.
   confirmed by Levi. Equivalent composed-snapshot DDL is recorded in Drizzle 0008/0009.
   No additional migration is needed for recipe v2 or the review page.
 
+- `20261211030000_combat_resolution.sql` — applied to production on December 11
+  as `drizzle/migrations/0022_combat_resolution.sql` (`0c562360`). Published
+  survival, fatal Job closure and morale withdrawal all persisted after refresh.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -194,7 +198,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261211030000_combat_resolution.sql` — pending deployment. Apply before
-  publishing retry-safe Death Saves and fight endings. The RPC commits the
-  rolled outcome, Journal receipts, encounter ending and fatal Job consequences.

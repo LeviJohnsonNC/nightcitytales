@@ -1408,7 +1408,10 @@ Phase 2b receipt/recovery slice:
 - Death Saves save the die, outcome, penalty, current turn and Journal together.
   A fatal save also records the finish, campaign loss and active Job failure.
   Legacy terminal saves record their ending and queued NPC rolls in the same
-  transaction. Apply `20261211030000_combat_resolution.sql` before publishing.
+  transaction. Migration `20261211030000_combat_resolution.sql` is deployed.
+  Published normal-dice runs verified survival, fatal Job closure and a morale
+  withdrawal with the player alive. The survivor kept their turn and each
+  closed fight kept one ending receipt after refresh. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-death-saves-and-fight-endings-complete--2026-12-11-cst)
 - Backup and some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
