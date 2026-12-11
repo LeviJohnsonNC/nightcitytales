@@ -48,6 +48,12 @@ export {
   narrate,
   retryCombatCheckNarration,
 } from "./playTurnOps";
-export { commitBackupCall, commitCharismaticImpact, commitPublishedStory } from "./playRoleOps";
+export {
+  backupCallRefusal,
+  commitBackupCall,
+  commitCharismaticImpact,
+  commitPublishedStory,
+  type RolledBackupCall,
+} from "./playRoleOps";
 export { commitDeathSave, returnToLife, settleIp, type IpTally } from "./playSettleOps";
 export { latestSuggestions, newestPrompt, openScene, takeExit } from "./playSceneOps";

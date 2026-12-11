@@ -2,6 +2,7 @@
  * Backend adapter for encounters (the combat turn loop). Like every module in
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
+import type { BackupCall } from "@/engine";
 import { backendClient } from "./client";
 import type {
   CampaignEventInsert,
@@ -261,6 +262,38 @@ export async function recordCombatReload(
     throw new Error("Missing combat reload receipt.");
   }
   return { summary: outcome["summary"], current: outcome["current"] };
+}
+
+export type BackupCallCommand = {
+  campaignId: string;
+  commandId: string;
+  lastCallId: string | null;
+  context: { phase: string; missionId: string | null; location: string | null };
+  beatId: string | null;
+  encounter: SaveEncounterPayload | null;
+  pending: { tierName: string; arrivesOnRound: number; groups: number } | null;
+  summary: string;
+  roll: BackupCall;
+};
+
+export async function recordBackupCall(payload: BackupCallCommand) {
+  const send = () =>
+    backendClient.rpc("record_backup_call", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    typeof outcome["created"] !== "boolean" ||
+    typeof outcome["summary"] !== "string"
+  ) {
+    throw new Error("Missing Backup call receipt.");
+  }
+  return { current: outcome["current"], created: outcome["created"], summary: outcome["summary"] };
 }
 
 export type BackupArrivalCommand = {

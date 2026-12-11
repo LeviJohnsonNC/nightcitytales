@@ -1,14 +1,22 @@
+# Retry-safe Lawman radio calls — 2026-12-11 CST
+
+Implementation `e13d3cb5` on `codex/retry-safe-backup-call` in `/workspace/nightcitytales`, based on main `d861eb29` after #456. The radio roll, combat Action, pending squad and Journal receipt share one save. A silent call spends the Action and records its die. Combat uses the deterministic receipt. Outside combat, Job narration can follow the saved outcome.
+
+Five disposable Chromium runs passed with seeded dice. Answered and unanswered rolls survived refresh once, and the silent call could be tried again on the next turn. Rejecting the final Journal insert rolled back the Action and pending squad, and Retry sent the same dice. Dropping HTTP 200 replayed the same command. A competing tab received HTTP 409. With Move spent, the call advanced initiative once and the due squad arrived in round 2.
+
+Typecheck, build, changed-code lint, formatting and 103 focused tests passed. Clean PostgreSQL 16 replay applied 31 migrations. The radio, Backup arrival, combat resolution, attack, Reload, combat check, combat state and scene receipt regressions passed. The generated RPC signature matched the replay schema. [Radio SQL regression](../supabase/replay/backup-call.test.sql)
+
+Apply `20261211050000_backup_call.sql` before publishing. Hosted acceptance remains. Fresh-chat prompt — “Call Backup with normal dice in a disposable Lawman fight with Action and Move ready. Refresh and verify the original roll, spent Action, remaining Move, and one Journal receipt. Check a separate unanswered roll and its next-turn retry.”
+
 # Retry-safe Lawman Backup arrival complete — 2026-12-11 CST
 
-Implementation `c070810f` merged in [PR #455](https://github.com/LeviJohnsonNC/nightcitytales/pull/455) at `7bd9cb51`. Production received `20261211040000_backup_arrival.sql` at 17:15 UTC, recorded as `drizzle/migrations/0023_backup_arrival.sql` on main `16412b23` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. This docs closeout is on `codex/close-backup-arrival-playtest` in `/workspace/nightcitytales`, based on `16412b23`.
+Implementation `c070810f` merged in [PR #455](https://github.com/LeviJohnsonNC/nightcitytales/pull/455) at `7bd9cb51`. Production received `20261211040000_backup_arrival.sql` at 17:15 UTC, recorded as `drizzle/migrations/0023_backup_arrival.sql` on main `16412b23` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. [Docs PR #456](https://github.com/LeviJohnsonNC/nightcitytales/pull/456)
 
 Hosted acceptance passed in signed-in desktop Chrome on macOS with normal dice and zero Luck. A natural 1 on the round 7 call reached Local Beat Cops. The arrival die was 3, and the group stayed inbound after refresh and through round 8. Round 10 sent one `record_backup_arrival` request with HTTP 200. Four allies joined, the inbound state cleared, and exactly one Journal receipt appeared. After refresh the player was still active at 40/40 HP with initiative 10. All allies retained their squares and initiative of 18, 16, 14 and 12. Refresh sent no further arrival request. [Completed campaign](https://nightcitytales.lovable.app/play/b9e6d6f1-f56a-499d-8491-57b7d326cf8e)
 
 An earlier hosted fight verified the pending refresh. The thug fled before the due round and no arrival request was sent. [Earlier campaign](https://nightcitytales.lovable.app/play/2011fec9-b1db-4670-8b48-72702cd6d4f1)
 
 Rollback and Retry after a final-receipt rejection, HTTP 409 for a competing tab, and exact replay after a lost success response passed in disposable Chromium. The hosted run exercised the normal arrival and refresh. All 4,933 tests, typecheck, build and GitHub CI passed. PostgreSQL 16 replay applied all 30 migrations, and 98 focused deployment tests passed. [Arrival SQL regression](../supabase/replay/backup-arrival.test.sql)
-
-No hosted gate remains for this milestone. Fresh-chat prompt — “Make the Lawman radio call retry-safe. Trace the call roll, pending state, and Journal receipt first.”
 
 # Retry-safe Death Saves and fight endings complete — 2026-12-11 CST
 

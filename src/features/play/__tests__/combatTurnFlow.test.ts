@@ -57,6 +57,7 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
   getCampaign: vi.fn(async () => ({
+    campaign: { id: "c", role_state: {} },
     vitals: { hp_current: 30, wound_state: "none" },
     inventory: io.inventory,
   })),

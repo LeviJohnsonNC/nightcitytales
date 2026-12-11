@@ -140,6 +140,12 @@ export function withPlayerRoleEffects(
   };
 }
 
+/** Most recent committed radio call, including calls that went unanswered. */
+export function lastBackupCallId(campaign: Campaign): string | null {
+  const id = abilityState(campaign, "backup")["lastCallId"];
+  return typeof id === "string" ? id : null;
+}
+
 /** Backup that has answered and is on its way, if any. */
 export function pendingBackup(campaign: Campaign): PendingBackup | null {
   const raw = abilityState(campaign, "backup")["pending"];
