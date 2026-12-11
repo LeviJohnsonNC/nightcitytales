@@ -33,6 +33,15 @@ on December 11. The `warehouse_manifest_pickup` trigger on
 as custody and the Action when the character first picks up the manifest.
 [Production migration](../drizzle/migrations/0026_warehouse_manifest_pickup.sql)
 
+The signed-in desktop Chrome retest passed in **Cross aisle stockrooms**.
+**Take manifest** sent `save_encounter_state` once and returned HTTP 204.
+The player stayed at `(9,9)` in round 2. The manifest, spent Action and one
+Journal line reading “You took the warehouse manifest.” survived refresh.
+The one saved `manifest_taken` row recorded encounter
+`dcee504f-858b-44b1-9f1d-ad9953c7d85e` and round 2. Refresh sent zero additional
+pickup saves. The run stopped before moving, ending the turn or extracting.
+[Hosted retest campaign](https://nightcitytales.lovable.app/play/ff7772d8-da00-44b9-a4a8-8fbc0e340926)
+
 Retest with a fresh Warehouse Job. The `/combat?playtest=warehouse` launcher can
 provide a fresh offer for this focused check. Enter the warehouse, move to the
 rack, click **Take manifest** once and refresh before any other action. Verify
