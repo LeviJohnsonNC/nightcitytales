@@ -78,7 +78,6 @@ import { useCombatPlayback } from "./useCombatPlayback";
 import {
   type BackupCall,
   type BeatExit,
-  type BeginTurnResult,
   type CharismaticImpactResult,
   DEFAULT_START,
   type IpPlaystyle,
@@ -341,10 +340,7 @@ export function usePlay(campaignId: string) {
 
   const death = useMutation({
     onError: onWriteError,
-    mutationFn: ({ pending, result }: { pending: PendingDeathSave; result: BeginTurnResult }) => {
-      if (!query.data) throw new Error("Still loading.");
-      return commitDeathSave(query.data, pending, result);
-    },
+    mutationFn: commitDeathSave,
     onSuccess: invalidate,
   });
 
@@ -531,6 +527,7 @@ export function usePlay(campaignId: string) {
   });
 
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
+  const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
   const retry = () => {
     if (!bundle) return;
@@ -551,7 +548,8 @@ export function usePlay(campaignId: string) {
       if (last) choose.mutate(last);
       return;
     }
-    if (canRetryAttack) combat.mutate(combat.variables);
+    if (canRetryDeath) death.mutate(death.variables);
+    else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
     else if (canRetryReload) reload.mutate(reload.variables);
   };
@@ -838,13 +836,16 @@ export function usePlay(campaignId: string) {
     checkNarrationBusy: checkNarration.isPending,
     checkNarrationFailed:
       checkNarration.isError && checkNarration.variables === checkToNarrate?.promptId,
-    dismissCombatError: combat.isError
-      ? combat.reset
-      : failedCombatCheck
-        ? check.reset
-        : reload.isError
-          ? reload.reset
-          : undefined,
+    dismissCombatError:
+      death.error instanceof EncounterChangedError
+        ? death.reset
+        : combat.isError
+          ? combat.reset
+          : failedCombatCheck
+            ? check.reset
+            : reload.isError
+              ? reload.reset
+              : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -900,14 +901,19 @@ export function usePlay(campaignId: string) {
     combatBusy: combat.isPending,
     /** The Death Save the player owes before acting, if any. */
     pendingDeathSave,
-    /** Roll the Death Save — the engine rolls it and applies the outcome. */
-    rollDeathSave: (): BeginTurnResult => {
+    /** Preserve the roll and encounter snapshot from the moment the die was clicked. */
+    rollDeathSave: (pending: PendingDeathSave) => {
       if (!bundle?.encounter) throw new Error("There is no encounter to save against.");
-      return beginTurn(bundle.encounter.state);
+      if (pending.encounterVersion !== bundle.encounter.version) throw new EncounterChangedError();
+      const request = {
+        bundle,
+        pending,
+        commandId: crypto.randomUUID(),
+        result: beginTurn(bundle.encounter.state),
+      };
+      return { result: request.result, commit: () => death.mutate(request) };
     },
-    /** Record the rolled Death Save and report the engine outcome. */
-    commitDeathSave: (pending: PendingDeathSave, result: BeginTurnResult) =>
-      death.mutate({ pending, result }),
+    deathFailed: death.isError,
     deathBusy: death.isPending,
     rolls: bundle ? rollHistory(bundle.events) : [],
     /** Tally the session's Improvement Points once the job is over. */
@@ -947,7 +953,8 @@ export function usePlay(campaignId: string) {
     retry,
     canRetry:
       Boolean(bundle) &&
-      (canRetryAttack ||
+      (canRetryDeath ||
+        canRetryAttack ||
         canRetryReload ||
         canRetryCombatCheck ||
         Boolean(open.error ?? turn.error ?? choose.error)),

@@ -12,7 +12,7 @@ import {
  * here.
  */
 
-import { commitDeathSave as commitCombatDeathSave } from "./combatOps";
+import { commitDeathSave as commitCombatDeathSave, type RolledDeathSave } from "./combatOps";
 import {
   LEDGER_EVENTS,
   failMission,
@@ -24,7 +24,6 @@ import {
   missionPayout,
   nextPhase,
   phaseOf,
-  type BeginTurnResult,
   type FactionId,
   type IpPlaystyle,
   type Mission,
@@ -33,7 +32,7 @@ import {
 import { settleAftermath } from "@/features/campaign/aftermath";
 import { climbNews, milestoneWritten } from "@/features/campaign/climbNews";
 import { judgeAndAward, type IpTally } from "@/features/campaign/ipAward";
-import { saveMissionRuntime } from "@/features/campaign/missionState";
+import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
 import { revealComplication } from "@/features/campaign/oracles";
 import {
   appendCampaignEvent,
@@ -42,7 +41,6 @@ import {
   updateCampaign,
   type Json,
 } from "@/lib/backend";
-import type { PendingDeathSave } from "./deathSavePrompt";
 import { statsRecord } from "./playModel";
 import type { PlayBundle } from "./playBundleOps";
 
@@ -266,14 +264,16 @@ export async function returnToLife(bundle: PlayBundle): Promise<void> {
   }
 }
 
-/** Job-specific consequence of the shared combat death-save operation. */
-export async function commitDeathSave(
-  bundle: PlayBundle,
-  pending: PendingDeathSave,
-  result: BeginTurnResult,
-): Promise<void> {
-  await commitCombatDeathSave(bundle, pending, result);
-  if (result.died && bundle.mission && bundle.runtime) {
-    await saveMissionRuntime(bundle.campaign.id, failMission(bundle.runtime));
-  }
+/** An active Job fails as part of the fatal save. */
+export async function commitDeathSave(request: RolledDeathSave & { bundle: PlayBundle }) {
+  const { bundle, result } = request;
+  const runtime = bundle.runtime;
+  const failure =
+    result.died && bundle.campaign.phase === "job" && runtime?.status === "active"
+      ? {
+          updatedAt: bundle.missionUpdatedAt ?? null,
+          progress: runtimeToUpsert(bundle.campaign.id, failMission(runtime)),
+        }
+      : undefined;
+  return commitCombatDeathSave(request, failure);
 }

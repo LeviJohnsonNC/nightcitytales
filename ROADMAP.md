@@ -1402,10 +1402,14 @@ Phase 2b receipt/recovery slice:
   six squares of Move and one receipt after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/1ff83345-e993-4d21-b49a-46384b64db7e)
 - Player attacks commit the roll, Luck, ammunition, damage and turn budget with
   their Journal receipt. An attack that ends an encounter also saves its ending.
-  Retry reuses the original dice and command. Deploy `20261211020000_combat_attack.sql`
-  before publishing.
-- Backup, death narration/Job failure, and some player action logs still have
-  separate writes.
+  Retry reuses the original dice and command. The migration is deployed. The
+  published pistol and Brawling checks both preserved the roll, Luck, attack
+  budget and Journal after refresh. [PR #452](https://github.com/LeviJohnsonNC/nightcitytales/pull/452)
+- Death Saves save the die, outcome, penalty, current turn and Journal together.
+  A fatal save also records the finish, campaign loss and active Job failure.
+  Legacy terminal saves record their ending and queued NPC rolls in the same
+  transaction. Apply `20261211030000_combat_resolution.sql` before publishing.
+- Backup and some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.

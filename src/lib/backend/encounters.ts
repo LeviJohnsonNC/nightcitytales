@@ -11,6 +11,7 @@ import type {
   EncounterUpdate,
   FullEncounter,
   Json,
+  MissionProgressInsert,
 } from "./types";
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -155,10 +156,50 @@ export async function saveEncounter(payload: SaveEncounterPayload): Promise<void
     if (data !== true) throw new Error("encounter changed");
     return;
   }
+  if (payload.completion || (!payload.lifecycle_version && payload.events?.length)) {
+    unwrap(await sendCombatResolution(payload));
+    return;
+  }
   const { error } = await backendClient.rpc("save_encounter_state", {
     payload: payload as unknown as Json,
   });
   if (error) throw new Error(error.message);
+}
+
+export type DeathSaveCommand = {
+  commandId: string;
+  event: CampaignEventInsert;
+  exchange: string;
+  campaignEnding?: string;
+  missionFailure?: { updatedAt: string | null; progress: MissionProgressInsert };
+};
+
+async function sendCombatResolution(
+  payload: SaveEncounterPayload & { deathSave?: DeathSaveCommand },
+) {
+  const send = () =>
+    backendClient.rpc("record_combat_resolution", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  return result;
+}
+
+export async function recordCombatDeathSave(
+  payload: SaveEncounterPayload & { deathSave: DeathSaveCommand },
+) {
+  const result = await sendCombatResolution(payload);
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    !outcome["receipt"]
+  ) {
+    throw new Error("Missing Death Save receipt.");
+  }
+  return { current: outcome["current"], receipt: outcome["receipt"] };
 }
 
 /** Retain the original roll if the response is lost after the server commits. */

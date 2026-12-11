@@ -1168,12 +1168,11 @@ export function PlayScreen({
                   luckRemaining={play.luck.remaining}
                 />
               )}
-              {play.pendingDeathSave && (
+              {play.pendingDeathSave && !play.deathFailed && (
                 <DeathSaveCard
                   key={play.pendingDeathSave.eventId}
                   pending={play.pendingDeathSave}
-                  roll={() => play.rollDeathSave()}
-                  onSettled={(result) => play.commitDeathSave(play.pendingDeathSave!, result)}
+                  roll={() => play.rollDeathSave(play.pendingDeathSave!)}
                   busy={play.deathBusy}
                 />
               )}
@@ -1426,12 +1425,11 @@ export function PlayScreen({
           )}
         </div>
       )}
-      {play.pendingDeathSave && (
+      {play.pendingDeathSave && !play.deathFailed && (
         <DeathSaveCard
           key={play.pendingDeathSave.eventId}
           pending={play.pendingDeathSave}
-          roll={() => play.rollDeathSave()}
-          onSettled={(result) => play.commitDeathSave(play.pendingDeathSave!, result)}
+          roll={() => play.rollDeathSave(play.pendingDeathSave!)}
           busy={play.deathBusy}
         />
       )}

@@ -191,6 +191,10 @@ these tables must tolerate their absence until the line moves up to Applied.
   Reload control saved the magazine, reserve ammunition, Action and one Journal
   receipt together. All four persisted after refresh.
 
-- `20261211020000_combat_attack.sql` — pending deployment. Apply before publishing
-  retry-safe attacks. The versioned command commits the roll, ammunition, Luck,
-  turn budget, damage and Journal receipt together.
+- `20261211020000_combat_attack.sql` — applied to production on December 11
+  as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
+  pistol and Brawling checks passed and persisted after refresh.
+
+- `20261211030000_combat_resolution.sql` — pending deployment. Apply before
+  publishing retry-safe Death Saves and fight endings. The RPC commits the
+  rolled outcome, Journal receipts, encounter ending and fatal Job consequences.
