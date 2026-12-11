@@ -1,6 +1,16 @@
+# Retry-safe Lawman Backup arrival — 2026-12-11 CST
+
+Implementation `c070810f` on `codex/retry-safe-backup` in `/workspace/nightcitytales`, based on main `cd77abaf` after #454. End Turn commits the due call, recruits, positions, initiative and Journal receipts with the NPC exchange. The exact replay returns the saved arrival, and a competing write is rejected. A rolled-back End Turn offers Retry on the same encounter version. The existing radio flow still writes the call separately.
+
+Disposable Chromium with seeded pending calls verified a pre-due refresh, four allies and one arrival on schedule, a stale tab refused with HTTP 409 and Dismiss returning to the board, complete rollback and recovery through Retry after the final receipt was rejected, and an identical resend of positions and initiative after a successful response was dropped. The player kept their turn after refresh. [Arrival SQL regression](../supabase/replay/backup-arrival.test.sql)
+
+PostgreSQL 16 applied all 30 migrations. The arrival regression covered both encounter protocols, legacy pending calls, early refusal, rollback, and exact, stale and late replays. Combat resolution, attack, reload, combat check, combat state and scene receipt regressions passed. Build, typecheck, changed-file lint, formatting and 108 focused tests passed. All 4,933 tests passed locally before the final End Turn recovery change. GitHub verifies the complete PR.
+
+Apply `20261211040000_backup_arrival.sql` before publishing. Hosted acceptance remains. Fresh-chat prompt — “On the published build, start a disposable Lawman fight and call Backup from the Combat Journal. Refresh while the group is inbound, then use End Turn until the due round. Check the allies, initiative, and one arrival receipt after refresh.”
+
 # Retry-safe Death Saves and fight endings complete — 2026-12-11 CST
 
-Implementation `b0235710` merged in [PR #453](https://github.com/LeviJohnsonNC/nightcitytales/pull/453) at `f15a8cc5`. Production received `20261211030000_combat_resolution.sql` at 15:18 UTC, recorded as `drizzle/migrations/0022_combat_resolution.sql` on main `0c562360` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. This documentation closeout is on `codex/close-combat-resolution-playtest` in `/workspace/nightcitytales`, based on `0c562360`.
+Implementation `b0235710` merged in [PR #453](https://github.com/LeviJohnsonNC/nightcitytales/pull/453) at `f15a8cc5`. Production received `20261211030000_combat_resolution.sql` at 15:18 UTC, recorded as `drizzle/migrations/0022_combat_resolution.sql` on main `0c562360` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. [Docs PR #454](https://github.com/LeviJohnsonNC/nightcitytales/pull/454)
 
 All three hosted checks passed in signed-in desktop Chrome on macOS with normal dice and zero Luck. Every closing request returned HTTP 200 from `record_combat_resolution`.
 
@@ -9,8 +19,6 @@ All three hosted checks passed in signed-in desktop Chrome on macOS with normal 
 - **Win with player alive.** The raider broke morale in round 2 at 3/25 HP. The fight stayed closed, the player stayed at 38/40 HP with a Light wound, the campaign and Job stayed active, and the ending appeared once. [Morale ending campaign](https://nightcitytales.lovable.app/play/3aeb144e-7d2c-4f67-b02b-1c28a9b7a0e7)
 
 Rollback, stale-tab refusal, Retry with the same die, and recovery after lost success responses passed in local Chromium on disposable PostgreSQL. The hosted runs verified saved outcomes after refresh. GitHub CI passed. Local typecheck, changed-code lint, formatting, build, 4,933 tests on rerun, and 29 migrations passed at implementation. The deployment preview built and all 47 focused deployment tests passed. [Resolution SQL regression](../supabase/replay/combat-resolution.test.sql)
-
-No hosted check remains for this milestone. Fresh-chat prompt — “Make Lawman Backup arrival retry-safe. Trace the pending call, encounter placement, arrival receipt and round handover first.”
 
 # Retry-safe combat attacks complete — 2026-12-11 CST
 
@@ -88,39 +96,19 @@ Implementation `412d475` passes live cover and shot-blocking structures to the J
 
 Fresh-chat prompt after merge and publication: “In a fresh Close Quarters campaign, roll Perception to look for nearby cover and compare the narration with the dumpster and pallets on the board.”
 
-# Combat Skill Check persistence — 2026-12-10 00:53 UTC
+# Combat Skill Check persistence — 2026-12-10
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/combat-check-recovery` in `/tmp/nct-melee`, based on `9c5bcc40`. Implementation `5a95d15` updates the existing Job check, encounter save and combat screen paths. The new migration commits the roll, Action and Luck together. The saved result can be narrated again from the combat screen.
-
-Signed-in desktop Chromium with disposable PostgreSQL verified rejected-save retry with identical dice, refresh during a simulated narration outage, and successful narration retry with the same Action, roll and Luck. Migration replay and the combat, scene and Life SQL regressions passed. Build, typecheck, changed-code lint and 74 focused tests passed. The full run passed 4,892 of 4,894 tests. Both failures came from the missing APPLIED.md entry. The pending entry is now present and all five schema tests passed on rerun.
-
-Applied `20261209120000_combat_check_record.sql` verbatim to the live project database from connected checkout `/dev-server`, branch `main`, base `3de1cc6b`, as `drizzle/migrations/0018_combat_check_record.sql`. Verified the live function body, boolean return, invoker security, public search path, authenticated-only execution and unique narration index. The generated types added only `record_combat_check`. Migration, generated metadata/types and this handoff are being committed locally; no manual push or publication was performed.
-
-Migration commit `093ea799` is saved locally. Follow-up changes `src/lib/backend/types.ts` to expose non-null top-level application JSON, matching required generated JSONB fields while preserving nested nulls and explicitly nullable fields; generated files were not hand-edited. Backend schema, boundaries, encounterSchema, combatOps and checkPrompt tests passed 58/58 (exit 0), and the preview log reports `build OK` at 00:55:05 UTC. Fresh-database replay is blocked by unavailable disposable PGURL (exit 2); no signed-in live combat write was attempted.
-
-Published normal-dice playtest passed roll, Action and Luck persistence in round 1. Exactly one roll survived refresh, six squares of Move remained, and Luck went from five to four. Neither retry appeared. [Campaign](https://nightcitytales.lovable.app/play/7c66495d-79c0-442c-b96f-571b52422eef)
+Implementation `5a95d15` stores the roll, Action and Luck together and can retry narration from the saved roll. Disposable Chromium verified an identical retry after a save rejection and narration recovery after refresh. Migration `20261209120000_combat_check_record.sql` was deployed as `drizzle/migrations/0018_combat_check_record.sql` at `093ea799`. The live round 1 check kept one roll, six squares of Move, the spent Action and Luck at 4/5 after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7c66495d-79c0-442c-b96f-571b52422eef)
 
 # Close-quarters weapon refresh
 
 [PR #436](https://github.com/LeviJohnsonNC/nightcitytales/pull/436) merged at `9c5bcc40`. The published normal-dice retest kept Brawling selected and showed one attack available immediately after refresh, with round, positions and HP unchanged.
 
-# Office extraction Aftermath and cash display — 2026-12-09
+# Office extraction — 2026-12-09
 
-Branch `codex/extraction-aftermath-display` in `/tmp/nct-warehouse-setup`, based on `ec3b0df`. The extraction job shipped in PR #431. Hosted runs passed joint escape and withdrawal with normal dice. Waiting at Reception from rounds 4 to 5 allowed Mara to catch up. Both Aftermath screens showed a briefing error after reload. The Character drawer in Life showed 60 eb alongside the actual 3,000 eb balance. [Extraction PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/431)
+The generated offer and saved Office geometry supported joint extraction or withdrawal. Hosted runs with normal dice passed both outcomes. Disposable Chromium verified Follow, Wait, the Service escape for 2,500 eb, the Reception withdrawal for zero, and balances of 3,000 or 500 eb after reload. [PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431)
 
-Implementation `c73aacb` limits automatic scene opening to Job and passes the live balance to the Character drawer in Life, Job, combat, and Aftermath. The baseline failed three regression assertions. All 67 focused tests, typecheck, changed-code lint, formatting, and the production build passed. Desktop Chromium with disposable PostgreSQL exercised Tally IP using a fixed judgement and the actual award transaction. Both outcomes tallied once without a briefing banner, and the drawer showed 3,000 eb or 500 eb in Aftermath and Life after reload. [Review PR #432](https://github.com/LeviJohnsonNC/nightcitytales/pull/432)
-
-Fresh-chat prompt after publication: “Reload Office extraction Aftermath, tally IP, and check the Character drawer against the balance in Life.”
-
-# Generated Office extraction — 2026-12-09
-
-[PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431), branch `codex/office-extraction` in `/tmp/nct-warehouse-setup`, includes main at `f2776de`. Implementation `9d6f4cc` with follow-ups `84d9fcf` and `6db5477` covers the generated offer, explicit travel, saved Office geometry, contact movement, outcome receipt and one settlement. No migration is required.
-
-Signed-in desktop Chromium against disposable PostgreSQL verified acceptance, Follow and Wait after reload, movement on the contact’s turn, extraction through Service for 2,500 eb and withdrawal through Reception for zero. Aftermath and Life reloads retained balances of 3,000 and 500 eb. The fixture used controlled dice and a seeded IP award. A sweep composed 173 eligible jobs with reachable contacts and exits. The withdrawal retest verified the saved receipt names Mara Vale.
-
-Build, typecheck, changed-code lint and 120 focused tests passed at `f5f49ab`. The full run before the merge passed 4,862 of 4,867 tests, with five timeouts. All 45 tests in those three files passed in isolation. The seed follow-up passed all 47 generator and extraction tests.
-
-Fresh-chat prompt after publication: “Run joint extraction and withdrawal with normal dice from /combat?playtest=extraction. Report when the contact’s position changes the route.” The next implementation milestone is to let legwork change where you meet the contact.
+Implementation `c73aacb` limits automatic scene opening to Job and shows the live balance in the Character drawer across the play loop. All 67 focused tests, typecheck, lint, formatting and build passed. Disposable Chromium verified each outcome tallied once and refreshed without a briefing banner. [PR #432](https://github.com/LeviJohnsonNC/nightcitytales/pull/432)
 
 # Earlier checkpoints — December 8–9, 2026
 
