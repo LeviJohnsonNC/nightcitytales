@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { battlefieldResultText } from "@/engine";
 import { enterSceneCombat, loadCurrentScene } from "./sceneOps";
 
-/** Only scenes explicitly staged by the harness appear here for now. */
+/** Entry for staged scenes and the saved Warehouse Manifest result in Life. */
 export function SceneContact({
   campaignId,
   location,
@@ -37,8 +38,26 @@ export function SceneContact({
         Scene controls could not load. <button onClick={() => void scene.refetch()}>Retry</button>
       </div>
     );
-  if (!scene.data || scene.data.status === "resolved") return null;
   const saved = scene.data;
+  if (!saved || saved.scene.locationKey !== location) return null;
+  if (saved.status === "resolved") {
+    if (phase !== "life" || !saved.warehouseOutcome) return null;
+    const aftermath = battlefieldResultText({
+      battlefield: saved.scene.layout.arena.label,
+      manifest: { outcome: saved.warehouseOutcome },
+      actors: [],
+      objects: [],
+    });
+    return (
+      <section
+        aria-label="Warehouse Manifest aftermath"
+        className="rounded border border-border p-3"
+      >
+        <h2 className="text-sm font-semibold">Warehouse Manifest aftermath</h2>
+        <p className="text-sm text-muted-foreground">{aftermath}</p>
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Scene actions"
