@@ -1397,7 +1397,9 @@ Phase 2b receipt/recovery slice:
   fight is active resumes it instead of ending it.
 - Combat Reload now commits the magazine, reserve stacks, Action and Journal
   receipt in the versioned encounter transaction. Retrying a committed command
-  returns that receipt. Apply `20261211010000_combat_reload.sql` before publishing.
+  returns that receipt. Migration `20261211010000_combat_reload.sql` is deployed.
+  The published round 2 playtest preserved 8/8 loaded, 23 spare, spent Action,
+  six squares of Move and one receipt after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/1ff83345-e993-4d21-b49a-46384b64db7e)
 - Attack Luck, Backup, death narration/Job failure, and some player action logs
   still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
