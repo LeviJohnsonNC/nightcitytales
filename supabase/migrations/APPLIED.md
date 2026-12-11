@@ -124,6 +124,11 @@ once it has actually been run.
   as `drizzle/migrations/0023_backup_arrival.sql` (`16412b23`). The published
   check kept Backup pending after refresh and saved the due arrival once.
 
+- `20261211050000_backup_call.sql` — applied to production on December 11
+  as `drizzle/migrations/0024_backup_call.sql` (`f1f0d0d1`). The published
+  answered and unanswered calls kept their original dice and one receipt after
+  refresh.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -202,7 +207,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261211050000_backup_call.sql` — pending deployment. Apply before
-  publishing retry-safe Lawman radio calls. The command saves the roll, Action,
-  pending Backup and Journal receipt together.
