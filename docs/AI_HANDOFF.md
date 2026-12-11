@@ -1,12 +1,20 @@
+# Retry-safe combat movement — 2026-12-11 CST
+
+Implementation `c448625d` on `codex/retry-safe-combat-move` in `/workspace/nightcitytales`, based on main `b1a3dacd` after #458. Board and typed movement commit the destination, spent Move and Journal receipt together. A board Retry uses the original destination and version. A typed retry reads the saved receipt before asking the GM again.
+
+Four disposable Chromium runs passed through the board. A one-square Move retained the Action and one receipt after refresh. A stale tab with a different destination received HTTP 409. A rejected Journal insert rolled back the Move and Retry sent the same path. Dropping a successful response replayed the saved destination. With the Action already spent, one Move handed over to round 2. Typed movement and its replay were verified in the turn harness with a scripted GM response.
+
+Typecheck, changed-code lint, formatting and all 99 focused tests passed. Clean PostgreSQL 16 replay applied 32 migrations. The Move regression passed for both encounter protocols, rollback, exact and late replay, spent Move and stale competition. Radio call, Backup arrival, combat resolution, attack, Reload, combat check, combat state and scene receipt SQL regressions passed. The generated RPC signature matched the replay schema. [Movement SQL regression](../supabase/replay/combat-move.test.sql)
+
+Apply `20261211060000_combat_move.sql` before publishing. Hosted acceptance remains. Fresh-chat prompt — “Move one square on the published combat board with Action ready. Refresh and verify the same square, spent Move, ready Action and one Journal receipt.”
+
 # Retry-safe Lawman radio calls complete — 2026-12-11 CST
 
-Implementation `e13d3cb5` merged in [PR #457](https://github.com/LeviJohnsonNC/nightcitytales/pull/457) at `f864f5f6`. The production deployment is recorded on main `f1f0d0d1` with regenerated types and `drizzle/migrations/0024_backup_call.sql`. The deployed SQL copy matches `20261211050000_backup_call.sql`. This docs closeout is on `codex/close-backup-call-playtest` in `/workspace/nightcitytales`, based on `f1f0d0d1`.
+Implementation `e13d3cb5` merged in [PR #457](https://github.com/LeviJohnsonNC/nightcitytales/pull/457) at `f864f5f6`. The production deployment is recorded on main `f1f0d0d1` with regenerated types and `drizzle/migrations/0024_backup_call.sql`. The deployed SQL copy matches `20261211050000_backup_call.sql`. [Docs PR #458](https://github.com/LeviJohnsonNC/nightcitytales/pull/458)
 
 Hosted acceptance passed in three fresh round 1 fights in signed-in desktop Chrome on macOS. All used normal dice and zero Luck. Each save returned HTTP 200 and refresh preserved the spent Action, five squares of Move, the player's turn, and exactly one `backup_called` receipt. Refresh sent no additional call requests. The unanswered dice were 5 and 8. Both kept the pending state empty and offered a fresh call in round 2. The answered die was 2 with an arrival die of 2, and four Local Beat Cops remained inbound for round 3. [Natural 5](https://nightcitytales.lovable.app/play/ae2a4224-c14d-47fa-9f2b-e86629c63bbe) · [Natural 8](https://nightcitytales.lovable.app/play/f9b28093-2204-4b50-bee3-4f5e1aeeaa87) · [Answered campaign](https://nightcitytales.lovable.app/play/b9a891c6-851a-4748-90f8-2b153f44d99a)
 
 Disposable Chromium verified rollback and identical Retry after final Journal rejection, exact replay after a lost response, HTTP 409 from a competing tab, and automatic handover when Move was spent. All 4,933 tests, typecheck, build, lint, formatting and GitHub CI passed. PostgreSQL 16 replay applied all 31 migrations with radio, Backup arrival and adjacent combat regressions. [Radio SQL regression](../supabase/replay/backup-call.test.sql)
-
-No hosted gate remains for this milestone. Fresh-chat prompt — “Make combat movement safe to retry. Trace `movePlayerTo` and commit position, Move budget and its Journal receipt together.”
 
 # Retry-safe Lawman Backup arrival complete — 2026-12-11 CST
 
@@ -80,31 +88,12 @@ Implementation `cef79ca` adds the seeded mixes in `careerCombat.ts`, `careerSim.
 
 GitHub CI is the review gate. Fresh-chat prompt: “Use a longer Night City campaign to measure offer spacing, withdrawals and choices about taking work while injured, then compare it with the mixed career results.”
 
-# Wound state after recovery — 2026-12-10 16:39 UTC
+# Recovery, pacing and sightlines — 2026-12-10
 
-`LeviJohnsonNC/nightcitytales`, branch `codex/rest-wound-state` in `/tmp/nct-melee`, based on merged #442 at `5e7f72b`. Implementation `2f61579` updates `downtimeOps.ts`, `downtimeModel.ts`, `favours.ts` and the campaign adapter so recovery saves HP with wound state and older saves read their status from HP.
-
-Four assertions reproduced the old behavior. All 60 focused tests, typecheck, changed-file lint, formatting and the production build passed. Local Chromium on disposable PostgreSQL read the old 40/40 Light save as unwounded. A fresh Office campaign used seeded combat, a seeded serious wound in Aftermath and fixture I.P. The regular Rest controls saved 14/40 Serious → 20/40 Light → 40/40 None. Life reload showed no wound badge and 3,000 eb. GitHub CI and the hosted spot check remain. Fresh-chat prompt after publication: “Use a wounded campaign, rest to full HP, and confirm the wound badge stays cleared after Life refreshes.”
-
-# Career combat costs — 2026-12-10 16:27 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/career-combat-costs` in `/tmp/nct-melee`, based on merged #441 at `bcb2c8d`. Levi waived the hosted wording spot check. Implementation `8a050b8` adds scripted exposure and recovery to `careerCombat.ts`, optional combat progression to `careerSim.ts`, and `--combat` in `tools/pacing/soak.ts`. [Results and assumptions](../ROADMAP.md#combat-costs-in-the-career-soak)
-
-All 93 focused tests passed, with typecheck, changed-code lint, formatting, production build, a baseline CLI smoke and the 600-career comparison. Local Chromium on disposable PostgreSQL used seeded encounter positions and dice, and a fixture I.P. award to leave Aftermath. The wound receipt, patch, ammo purchase, reload and day of rest agreed with the quote. Refreshed Life showed 2,985 eb and 40/40 HP. The saved wound state was still Light. GitHub CI is the review gate. Fresh-chat prompt: “Update the wound state when rest changes HP, then verify the Life state after full recovery.”
-
-# Office extraction security door — 2026-12-10 15:53 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/office-door-sightline-feedback` in `/tmp/nct-melee`, based on `e66d486` after [PR #440](https://github.com/LeviJohnsonNC/nightcitytales/pull/440). Hosted normal dice verified screening both characters, waiting for Mara to clear the threshold, refresh with spent Action, typed reopening and a Service escape for 2,500 eb. The occupied-door refusal passed locally in #440. The hosted run did not encounter a standing actor in the doorway or an open Reception route for Mara. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
-
-Implementation `76752c6` names the door when it is the only structural blocker and uses a general sightline line for other obstructions. The `sceneNpcCommit.test.ts` regression reproduced the old wording before the fix. All 90 focused tests passed, with typecheck, changed-code lint and formatting. The updated line remains for a hosted spot check. Fresh-chat prompt after publication: “Check the guard's Journal line in a fresh Office run with the closed door between guard and player.”
-
-# Battlefield cover narration — 2026-12-10 02:13 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/battlefield-cover-narration` in `/tmp/nct-melee`, based on merged #438 (`2a55e5f`). The hosted Perception and Tactics retest passed skill selection, persistence and story isolation. Perception incorrectly denied the mapped dumpster and pallets could provide cover. [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
-
-Implementation `412d475` passes live cover and shot-blocking structures to the Job narrator through `battlefieldFor` and `coverStatuses`. The standalone fixture skips Job search directives. All 103 focused and packet-budget tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium with scripted GM replies and disposable PostgreSQL verified the packets for intact cover and a refreshed encounter with seeded pallet damage. The live eval requires credentials unavailable in this environment.
-
-Fresh-chat prompt after merge and publication: “In a fresh Close Quarters campaign, roll Perception to look for nearby cover and compare the narration with the dumpster and pallets on the board.”
+- Recovery implementation `2f61579` saves HP and wound state together. Local Chromium verified 14/40 Serious → 20/40 Light → 40/40 None and a refreshed Life balance of 3,000 eb. The hosted rest check also passed. [PR #443](https://github.com/LeviJohnsonNC/nightcitytales/pull/443)
+- Career costs at `8a050b8` added scripted combat and recovery to the soak. A disposable Chromium run verified the wound, patch, ammo, reload and rest costs, and the 600-career comparison passed. [Results and assumptions](../ROADMAP.md#combat-costs-in-the-career-soak)
+- Office extraction verified waiting for Mara, spent Action after refresh, typed door reopening and a 2,500 eb Service escape. The narrower guard sightline wording at `76752c6` passed 90 focused tests. Its hosted wording check remains. [Door PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/440) · [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
+- Battlefield cover narration at `412d475` includes live cover and permanent shot blockers. Local Chromium verified the GM packets before and after pallet damage. The hosted wording check remains. [PR #438](https://github.com/LeviJohnsonNC/nightcitytales/pull/438) · [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
 
 # Combat Skill Check persistence — 2026-12-10
 
