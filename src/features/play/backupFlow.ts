@@ -13,6 +13,7 @@ import { battlefieldFor } from "@/engine";
  * zero, so the arithmetic matches the book exactly.
  */
 import {
+  BACKUP_TIERS,
   clampToArena,
   freeTileNear,
   tileKey,
@@ -24,8 +25,17 @@ import {
   type Combatant,
   type Point,
 } from "@/engine";
-import { addCombatant, appendCampaignEvent, type Json } from "@/lib/backend";
-import { saveLiveEncounter, type LiveEncounter } from "@/features/campaign/encounterState";
+import {
+  recordBackupArrival,
+  type BackupArrivalCommand,
+  type CampaignEventInsert,
+  type Json,
+} from "@/lib/backend";
+import {
+  encounterSavePayload,
+  EncounterChangedError,
+  type LiveEncounter,
+} from "@/features/campaign/encounterState";
 import type { CombatantData } from "./encounterModel";
 
 /** What a landed call is waiting on, stored until the Round comes round. */
@@ -33,6 +43,7 @@ export type PendingBackup = {
   tierName: string;
   arrivesOnRound: number;
   groups: number;
+  callId?: string;
 };
 
 /** The state a call leaves behind for the encounter to honour. */
@@ -91,21 +102,20 @@ function backupCombatant(
   return { combatant, data };
 }
 
-/**
- * Bring a group in. Everyone rolls Initiative and takes their place in the
- * order, the rows are written so the fight survives a reload, and the ledger
- * records who turned up.
- */
+/** Place Backup and commit its arrival with the exchange that brought it due. */
 export async function arriveBackup(input: {
-  campaignId: string;
   beatId: string | null;
   live: LiveEncounter;
-  tier: BackupTier;
-  groups: number;
+  pending: PendingBackup;
+  events: CampaignEventInsert[];
+  handoverRound?: number;
 }): Promise<{ live: LiveEncounter; line: string }> {
+  const tier = BACKUP_TIERS.find((t) => t.name === input.pending.tierName);
+  if (!tier) throw new Error("Unknown Backup tier.");
   let state = input.live.state;
   const data = { ...input.live.data };
-  const members = input.tier.count * Math.max(1, input.groups);
+  const members = tier.count * Math.max(1, input.pending.groups);
+  const recruits: BackupArrivalCommand["recruits"] = [];
 
   // Backup turns up where the character is, spread along the line they came in
   // on. Nobody picks a distance: they arrive beside you and close from there
@@ -124,7 +134,6 @@ export async function arriveBackup(input: {
     if (!c.defeated && at) taken.add(tileKey(tileOf(arena, at)));
   }
 
-  let arrived = 0;
   for (let index = 0; index < members; index += 1) {
     const id = crypto.randomUUID();
     const wish = clampToArena(arena, {
@@ -135,11 +144,10 @@ export async function arriveBackup(input: {
     // A board with no free square left has no room for them: they do not come.
     if (!spot) break;
     taken.add(tileKey(tileOf(arena, spot)));
-    arrived += 1;
-    const built = backupCombatant(input.tier, index, id, spot);
+    const built = backupCombatant(tier, index, id, spot);
     state = joinEncounter(state, built.combatant);
     data[id] = built.data;
-    await addCombatant(input.live.id, {
+    recruits.push({
       id,
       name: built.combatant.name,
       side: built.combatant.side,
@@ -157,18 +165,21 @@ export async function arriveBackup(input: {
     });
   }
 
-  const live = await saveLiveEncounter({ ...input.live, state, data });
-
-  const line =
-    `${input.tier.name} arrives — ${arrived} of them, ` +
-    `Combat ${input.tier.combat}, SP ${input.tier.sp}, HP ${input.tier.hp}. ${input.tier.note}`;
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: "backup_arrived",
-    summary: line,
-    data: { tier: input.tier.name, members: arrived } as unknown as Json,
-    ...(input.beatId ? { beat_id: input.beatId } : {}),
+  const live = { ...input.live, state, data };
+  const line = recruits.length
+    ? `${tier.name} arrives — ${recruits.length} of them, Combat ${tier.combat}, SP ${tier.sp}, HP ${tier.hp}. ${tier.note}`
+    : `${tier.name} has no room to deploy.`;
+  const outcome = await recordBackupArrival({
+    ...encounterSavePayload(live, null, input.events),
+    arrival: {
+      commandId: crypto.randomUUID(),
+      pending: input.pending,
+      recruits,
+      summary: line,
+      ...(input.handoverRound === undefined ? {} : { handoverRound: input.handoverRound }),
+      ...(input.beatId ? { beatId: input.beatId } : {}),
+    },
   });
-
-  return { live, line };
+  if (!outcome?.current) throw new EncounterChangedError();
+  return { live: { ...live, version: live.version + 1 }, line: outcome.summary };
 }

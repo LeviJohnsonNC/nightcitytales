@@ -92,6 +92,7 @@ import {
   type FullCharacter,
   type Json,
 } from "@/lib/backend";
+import { arriveBackup, type PendingBackup } from "./backupFlow";
 import { deathSaveOwed } from "./deathSavePrompt";
 import {
   hostileCombatant,
@@ -331,7 +332,8 @@ export async function runNpcTurns(
    * owed their Turn rather than skipped. "spent" also explains automatic handover.
    */
   from: "current" | "next" | "spent" = "next",
-): Promise<{ live: LiveEncounter; lines: string[] }> {
+  inbound?: PendingBackup | null,
+): Promise<{ live: LiveEncounter; lines: string[]; backupArrived?: boolean }> {
   if (
     live.state.status !== "active" ||
     (from === "current" && currentCombatant(live.state)?.isPlayer)
@@ -817,13 +819,25 @@ export async function runNpcTurns(
     }
   }
 
-  const next = await saveLiveEncounter({ ...live, state, data, cover }, null, events);
+  const resolved = { ...live, state, data, cover };
+  const arrival =
+    inbound && state.status === "active" && state.round >= inbound.arrivesOnRound
+      ? await arriveBackup({
+          beatId,
+          live: resolved,
+          pending: inbound,
+          events,
+          ...(from === "current" ? {} : { handoverRound: live.state.round }),
+        })
+      : null;
+  const next = arrival?.live ?? (await saveLiveEncounter(resolved, null, events));
+  if (arrival) lines.push(arrival.line);
   // No visual result escapes until the authoritative save succeeds.
   publishCombatFrames(
     campaignId,
     frames.map((frame) => ({ ...frame, live: { ...frame.live, version: next.version } })),
   );
-  return { live: next, lines };
+  return { live: next, lines, backupArrived: Boolean(arrival) };
 }
 
 /** A flat, factual line the GM must narrate rather than re-decide. */

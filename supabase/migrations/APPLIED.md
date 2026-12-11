@@ -198,3 +198,7 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
+
+- `20261211040000_backup_arrival.sql` — pending deployment. Apply before
+  publishing retry-safe Backup arrival. It commits the due call, allies,
+  initiative, handover and Journal receipt with the versioned encounter.

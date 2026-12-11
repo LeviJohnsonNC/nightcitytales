@@ -331,10 +331,7 @@ export function usePlay(campaignId: string) {
 
   const endTurn = useMutation({
     onError: onWriteError,
-    mutationFn: () => {
-      if (!query.data) throw new Error("Still loading.");
-      return endPlayerTurn(query.data);
-    },
+    mutationFn: endPlayerTurn,
     onSuccess: invalidate,
   });
 
@@ -529,6 +526,13 @@ export function usePlay(campaignId: string) {
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
+  const failedHandover = endTurn.variables?.encounter;
+  const canRetryEndTurn =
+    endTurn.isError &&
+    !(endTurn.error instanceof EncounterChangedError) &&
+    !!failedHandover &&
+    failedHandover.id === live?.id &&
+    failedHandover.version === live.version;
   const retry = () => {
     if (!bundle) return;
     if (open.error) {
@@ -552,6 +556,7 @@ export function usePlay(campaignId: string) {
     else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
     else if (canRetryReload) reload.mutate(reload.variables);
+    else if (canRetryEndTurn) endTurn.mutate(endTurn.variables);
   };
 
   const opening = open.isPending || Boolean(bundle && needsOpeningScene(bundle) && !open.error);
@@ -845,7 +850,9 @@ export function usePlay(campaignId: string) {
             ? check.reset
             : reload.isError
               ? reload.reset
-              : undefined,
+              : endTurn.isError
+                ? endTurn.reset
+                : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -869,7 +876,9 @@ export function usePlay(campaignId: string) {
     callShot: (targetId: string, weaponItemId: string) =>
       callShot.mutate({ targetId, weaponItemId }),
     /** Give up the rest of the Turn and let the hostiles take theirs. */
-    endTurn: () => endTurn.mutate(),
+    endTurn: () => {
+      if (bundle) endTurn.mutate(bundle);
+    },
     /**
      * True while a Turn is being spent or handed over. The board is inert
      * throughout: a click landing mid-narration would be computed against a
@@ -956,6 +965,7 @@ export function usePlay(campaignId: string) {
       (canRetryDeath ||
         canRetryAttack ||
         canRetryReload ||
+        canRetryEndTurn ||
         canRetryCombatCheck ||
         Boolean(open.error ?? turn.error ?? choose.error)),
   };

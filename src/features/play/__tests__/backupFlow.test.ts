@@ -8,28 +8,24 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const added: { encounterId: string; row: Record<string, unknown> }[] = [];
-const events: Record<string, unknown>[] = [];
-const saved: unknown[] = [];
+import type { BackupArrivalCommand, SaveEncounterPayload } from "@/lib/backend";
 
-vi.mock("@/lib/backend", () => ({
-  addCombatant: vi.fn(async (encounterId: string, row: Record<string, unknown>) => {
-    added.push({ encounterId, row });
-    return row;
-  }),
-  appendCampaignEvent: vi.fn(async (row: Record<string, unknown>) => {
-    events.push(row);
-    return row;
-  }),
-}));
-vi.mock("@/features/campaign/encounterState", () => ({
-  saveLiveEncounter: vi.fn(async (live: unknown) => {
-    saved.push(live);
-    return { ...(live as object), version: 1 };
+type ArrivalPayload = SaveEncounterPayload & { arrival: BackupArrivalCommand };
+const added: { encounterId: string; row: BackupArrivalCommand["recruits"][number] }[] = [];
+const saved: ArrivalPayload[] = [];
+
+vi.mock("@/lib/backend", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recordBackupArrival: vi.fn(async (payload: ArrivalPayload) => {
+    added.push(
+      ...payload.arrival.recruits.map((row) => ({ encounterId: payload.encounter_id, row })),
+    );
+    saved.push(payload);
+    return { current: true, summary: payload.arrival.summary };
   }),
 }));
 
-const { arriveBackup, pendingBackupFrom } = await import("../backupFlow");
+const { arriveBackup: commitArrival, pendingBackupFrom } = await import("../backupFlow");
 const { BACKUP_TIERS, arenaFor, clampToArena, composeScene, readBattlefieldPositions } =
   await import("@/engine");
 import type { BackupCall, BackupTier } from "@/engine";
@@ -100,7 +96,6 @@ function fight(playerAt: { x: number; y: number } | null): LiveEncounter {
 
 beforeEach(() => {
   added.length = 0;
-  events.length = 0;
   saved.length = 0;
 });
 
@@ -132,11 +127,28 @@ describe("pendingBackupFrom", () => {
   });
 });
 
+function arriveBackup(input: {
+  beatId: string | null;
+  live: LiveEncounter;
+  tier: BackupTier;
+  groups: number;
+}) {
+  return commitArrival({
+    beatId: input.beatId,
+    live: input.live,
+    pending: {
+      tierName: input.tier.name,
+      arrivesOnRound: input.live.state.round,
+      groups: input.groups,
+    },
+    events: [],
+  });
+}
+
 describe("arriveBackup", () => {
   it("brings in count × groups friendly members and writes each one", async () => {
     const t = tier("Corporate");
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: t,
@@ -162,7 +174,6 @@ describe("arriveBackup", () => {
   it("treats groups below one as one group", async () => {
     const t = tier("Corporate");
     await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: t,
@@ -175,7 +186,6 @@ describe("arriveBackup", () => {
     for (const t of BACKUP_TIERS) {
       added.length = 0;
       const { live } = await arriveBackup({
-        campaignId: "c",
         beatId: null,
         live: fight({ x: 9, y: 9 }),
         tier: t,
@@ -203,7 +213,6 @@ describe("arriveBackup", () => {
   it("numbers members of a multi-person tier and gives each a distinct key", async () => {
     const t = BACKUP_TIERS.find((x) => x.count > 1)!;
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: t,
@@ -220,7 +229,6 @@ describe("arriveBackup", () => {
     const t = BACKUP_TIERS.find((x) => x.count === 1);
     if (!t) return;
     await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: t,
@@ -232,7 +240,6 @@ describe("arriveBackup", () => {
   it("spreads members either side of the player, two metres apart, on the player's line", async () => {
     const t = tier("Corporate");
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: t,
@@ -251,7 +258,6 @@ describe("arriveBackup", () => {
     const t = tier("Corporate");
     const arena = arenaFor("street");
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight(null),
       tier: t,
@@ -267,7 +273,6 @@ describe("arriveBackup", () => {
     const arena = arenaFor("street");
     const t = tier("Corporate");
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 1, y: 1 }),
       tier: t,
@@ -288,7 +293,6 @@ describe("arriveBackup", () => {
   it("never stacks two members on one spot at an arena edge", async () => {
     const t = tier("Corporate");
     const { live } = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 1, y: 1 }),
       tier: t,
@@ -310,9 +314,9 @@ describe("arriveBackup", () => {
     } as LiveEncounter;
     delete (live.state.combatants as Record<string, unknown>)["h"];
     live.state.order = ["p"];
+    live.state.requiresExtraction = true;
     live.state.activeIndex = 0;
     const result = await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live,
       tier: tier("Corporate"),
@@ -327,22 +331,24 @@ describe("arriveBackup", () => {
     ).not.toThrow();
   });
 
-  it("records who turned up, against the beat when there is one", async () => {
+  it("sends the recruits, pending call, initiative order and receipt together", async () => {
     const t = tier("Corporate");
     const { line } = await arriveBackup({
-      campaignId: "c",
       beatId: "b1",
       live: fight({ x: 9, y: 9 }),
       tier: t,
       groups: 1,
     });
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      campaign_id: "c",
-      type: "backup_arrived",
-      beat_id: "b1",
-      data: { tier: t.name, members: t.count },
-      summary: line,
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      version: 0,
+      round: 2,
+      order_ids: expect.arrayContaining(added.map(({ row }) => row.id)),
+      arrival: {
+        beatId: "b1",
+        pending: { tierName: t.name, arrivesOnRound: 2, groups: 1 },
+        summary: line,
+      },
     });
     expect(line).toContain(t.name);
     expect(line).toContain(`Combat ${t.combat}`);
@@ -352,34 +358,22 @@ describe("arriveBackup", () => {
 
   it("omits the beat id when there is none", async () => {
     await arriveBackup({
-      campaignId: "c",
       beatId: null,
       live: fight({ x: 9, y: 9 }),
       tier: tier("Corporate"),
       groups: 1,
     });
-    expect(events[0]).not.toHaveProperty("beat_id");
+    expect(saved[0]?.arrival).not.toHaveProperty("beatId");
   });
 
-  it("writes the ledger only after the fight is saved", async () => {
-    const order: string[] = [];
-    const backend = await import("@/lib/backend");
-    const state = await import("@/features/campaign/encounterState");
-    vi.mocked(state.saveLiveEncounter).mockImplementationOnce(async (live) => {
-      order.push("save");
-      return live;
-    });
-    vi.mocked(backend.appendCampaignEvent).mockImplementationOnce(async (row) => {
-      order.push("event");
-      return row as never;
-    });
-    await arriveBackup({
-      campaignId: "c",
-      beatId: null,
-      live: fight({ x: 9, y: 9 }),
-      tier: tier("Corporate"),
-      groups: 1,
-    });
-    expect(order).toEqual(["save", "event"]);
+  it("refuses to publish a locally planned arrival after a competing save", async () => {
+    const { recordBackupArrival } = await import("@/lib/backend");
+    vi.mocked(recordBackupArrival).mockResolvedValueOnce(null);
+    const live = fight({ x: 9, y: 9 });
+    await expect(
+      arriveBackup({ beatId: null, live, tier: tier("Corporate"), groups: 1 }),
+    ).rejects.toThrow("fight moved on");
+    expect(live.version).toBe(0);
+    expect(live.state.order).toEqual(["h", "p"]);
   });
 });

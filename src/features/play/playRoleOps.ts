@@ -115,7 +115,7 @@ export async function commitBackupCall(bundle: PlayBundle, call: BackupCall): Pr
   const round = bundle.encounter?.state.round ?? 0;
   const pending = pendingBackupFrom(call, round);
 
-  await appendCampaignEvent({
+  const receipt = await appendCampaignEvent({
     campaign_id: campaignId,
     type: "backup_called",
     summary: call.responded
@@ -131,7 +131,9 @@ export async function commitBackupCall(bundle: PlayBundle, call: BackupCall): Pr
 
   if (pending) {
     await updateCampaign(campaignId, {
-      role_state: withAbilityState(bundle.campaign, "backup", { pending }) as Json,
+      role_state: withAbilityState(bundle.campaign, "backup", {
+        pending: { ...pending, callId: receipt.id },
+      }) as Json,
     });
   }
 

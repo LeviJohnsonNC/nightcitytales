@@ -1412,7 +1412,11 @@ Phase 2b receipt/recovery slice:
   Published normal-dice runs verified survival, fatal Job closure and a morale
   withdrawal with the player alive. The survivor kept their turn and each
   closed fight kept one ending receipt after refresh. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-death-saves-and-fight-endings-complete--2026-12-11-cst)
-- Backup and some player action logs still have separate writes.
+- A due Lawman Backup arrival commits with the NPC exchange that reached its
+  round. The pending call clears with the ally rows, positions, initiative,
+  turn boundary and one arrival receipt. Apply
+  `20261211040000_backup_arrival.sql` before publishing.
+- Placing a Backup call and some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.
