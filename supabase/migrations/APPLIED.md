@@ -181,6 +181,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   publishing the combat Skill Check update. It commits the roll, Action and
   Luck together and keeps one narration receipt per check.
 
-- `20261210010000_timed_hook.sql` — pending deployment. Apply before opening
-  the expiring-offer playtest. It resolves responses and expiry against the
-  saved campaign day and commits the phase, offer status and receipt together.
+- `20261210010000_timed_hook.sql` — applied to the live project on December 11
+  as `drizzle/migrations/0019_timed_hook.sql` (`c1eaf81`). It resolves responses
+  and expiry against the saved campaign day and commits the phase, offer
+  status, and receipt together. Published expiry and acceptance checks passed.
