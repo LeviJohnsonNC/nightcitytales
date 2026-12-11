@@ -16,6 +16,7 @@ import {
 } from "@/engine";
 import {
   appendCampaignEvent,
+  recordCombatReload,
   getCampaign,
   getCharacter,
   listCampaignEvents,
@@ -34,8 +35,9 @@ import {
   logAttack,
   logDeathSave,
 } from "@/features/campaign/combatLog";
-import { reloadWeapon } from "@/features/campaign/shopping";
+import { prepareReload } from "@/features/campaign/shopping";
 import {
+  encounterSavePayload,
   loadLiveEncounter,
   saveLiveEncounter,
   EncounterChangedError,
@@ -64,6 +66,7 @@ import {
 } from "./roleAbilityModel";
 import { arriveBackup } from "./backupFlow";
 import { ammoAfterShot, buildCapabilitySnapshot, withAttackSpent } from "./capabilityModel";
+import { liveInventory } from "./liveInventory";
 import { spendTurn } from "./encounterModel";
 import { payLuck } from "./rollCosts";
 
@@ -367,8 +370,9 @@ export async function commitCallShot(
  * refuses it when the Action is spent, the gun is full, or there is nothing
  * left to load — and then spends what the gate priced.
  */
-export async function commitReload(bundle: CombatBundle, weaponItemId: string): Promise<void> {
-  if (owesASave(bundle)) return;
+export async function commitReload(bundle: CombatBundle, weaponItemId: string, commandId: string) {
+  const live = bundle.encounter;
+  if (!live || live.state.status !== "active" || owesASave(bundle)) return;
   const campaignId = bundle.campaign.id;
   const beatId = bundle.beat?.id ?? null;
   const verdict = judgeAction(snapshotFor(bundle), { kind: "reload", weapon: weaponItemId });
@@ -383,19 +387,15 @@ export async function commitReload(bundle: CombatBundle, weaponItemId: string): 
     return;
   }
 
-  const row = bundle.inventory.find((r) => r.slot === "weapon" && r.item_id === weaponItemId);
-  if (!row) return;
-  const done = await reloadWeapon(campaignId, row.id);
-  if (!done.ok) return;
-
-  // The Action, charged out of the fight's own economy. Outside combat there is
-  // no Turn to spend and nothing to write.
-  const live = bundle.encounter;
-  if (!live || live.state.status !== "active") return;
-  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
-  const existing = player ? live.data[player.id] : null;
-  if (!player || !existing) return;
-  const saved = await saveLiveEncounter({
+  const inventory = liveInventory(bundle.inventory, bundle.character);
+  const row = inventory.find((r) => r.slot === "weapon" && r.item_id === weaponItemId);
+  const player = currentCombatant(live.state);
+  if (!row || !player?.isPlayer) return;
+  const reload = prepareReload(inventory, row);
+  if (!reload.ok) throw new Error(reload.reason);
+  const existing = live.data[player.id];
+  if (!existing) throw new Error("Missing player combatant data.");
+  const next = {
     ...live,
     data: {
       ...live.data,
@@ -404,11 +404,26 @@ export async function commitReload(bundle: CombatBundle, weaponItemId: string): 
         turn: spendTurn(existing.turn, live.state.round, verdict.cost, weaponItemId),
       },
     },
+  };
+  const outcome = await recordCombatReload({
+    ...encounterSavePayload(next, { inventoryId: row.id, loaded: reload.data.loaded }),
+    reload: {
+      commandId,
+      expectedLoaded: row.ammo_loaded,
+      reserves: reload.reserves,
+      data: reload.data,
+      summary: reload.summary,
+    },
   });
+  if (!outcome) throw new EncounterChangedError();
+  // A delayed retry can recover its receipt even after another turn or the end of the fight.
+  if (!outcome.current) return outcome.summary;
+  const saved = { ...next, version: live.version + 1 };
   publishCombatFrames(campaignId, [
     { live: saved, kind: "reload", actorId: player.id, text: `${player.name} reloads.` },
   ]);
   await finishCombatAction(bundle, saved, beatId);
+  return outcome.summary;
 }
 
 /**

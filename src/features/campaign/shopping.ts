@@ -16,6 +16,7 @@
 import {
   LEDGER_EVENTS,
   haggleEventData,
+  isAmmoStack,
   haggleOn,
   advanceClock,
   canAfford,
@@ -953,66 +954,63 @@ export async function spendVisit(campaignId: string, vendorId: string): Promise<
 
 /** Loose rounds the character is carrying, across every ammunition row. */
 export function spareRounds(inventory: CampaignInventoryItem[]): number {
-  return inventory
-    .filter((row) => row.kind === "ammunition" || row.slot === "ammunition")
-    .reduce((sum, row) => sum + Math.max(0, row.quantity), 0);
+  return inventory.filter(isAmmoStack).reduce((sum, row) => sum + Math.max(0, row.quantity), 0);
 }
 
 export type ReloadOutcome = { ok: true; summary: string } | { ok: false; reason: string };
 
-/**
- * Put rounds back in a gun.
- *
- * The rounds come off the ammunition rows the character is actually carrying,
- * cheapest row first, so a reload spends real ammunition rather than a counter.
- */
-export async function reloadWeapon(
-  campaignId: string,
-  weaponRowId: string,
-): Promise<ReloadOutcome> {
-  // Live, for the same reason a purchase is: two quick presses against one
-  // snapshot would each load a full magazine from the same rounds.
-  const full = await getCampaign(campaignId);
-  if (!full) return { ok: false, reason: "Campaign not found." };
-  const inventory = full.inventory;
-  const weapon = inventory.find((row) => row.id === weaponRowId);
-  if (!weapon) return { ok: false, reason: "That weapon is not in your kit." };
-
+/** Plan the magazine and the exact reserve rows from one inventory snapshot. */
+export function prepareReload(inventory: CampaignInventoryItem[], weapon: CampaignInventoryItem) {
   const plan = planReload({
     itemId: weapon.item_id,
     loaded: weapon.ammo_loaded,
     spareRounds: spareRounds(inventory),
   });
-  if (!plan.possible) return { ok: false, reason: plan.reason ?? "Nothing to do." };
+  if (!plan.possible) return { ok: false as const, reason: plan.reason ?? "Nothing to do." };
 
-  await setInventoryAmmo(weapon.id, plan.loadedAfter);
-  await spendRounds(inventory, plan.rounds);
-  const summary = describeReload(weapon.item_id, plan);
+  let owed = plan.rounds;
+  const reserves = [];
+  for (const row of inventory) {
+    if (owed === 0) break;
+    if (!isAmmoStack(row) || row.quantity <= 0) continue;
+    const taken = Math.min(owed, row.quantity);
+    reserves.push({
+      id: row.id,
+      itemId: row.item_id,
+      before: row.quantity,
+      after: row.quantity - taken,
+    });
+    owed -= taken;
+  }
+  return {
+    ok: true as const,
+    reserves,
+    data: { itemId: weapon.item_id, rounds: plan.rounds, loaded: plan.loadedAfter },
+    summary: describeReload(weapon.item_id, plan),
+  };
+}
+
+/** Between fights, Life and the Counter reload from the current kit. */
+export async function reloadWeapon(
+  campaignId: string,
+  weaponRowId: string,
+): Promise<ReloadOutcome> {
+  const full = await getCampaign(campaignId);
+  if (!full) return { ok: false, reason: "Campaign not found." };
+  const weapon = full.inventory.find((row) => row.id === weaponRowId);
+  if (!weapon) return { ok: false, reason: "That weapon is not in your kit." };
+
+  const reload = prepareReload(full.inventory, weapon);
+  if (!reload.ok) return reload;
+  await setInventoryAmmo(weapon.id, reload.data.loaded);
+  for (const row of reload.reserves) await setInventoryQuantity(row.id, row.after);
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: RELOAD_EVENT,
-    summary,
-    data: {
-      itemId: weapon.item_id,
-      rounds: plan.rounds,
-      loaded: plan.loadedAfter,
-    } as unknown as Json,
+    summary: reload.summary,
+    data: reload.data,
   });
-  return { ok: true, summary };
-}
-
-/** Take rounds off the ammunition rows, in order, until the count is paid. */
-async function spendRounds(inventory: CampaignInventoryItem[], rounds: number): Promise<void> {
-  let owed = rounds;
-  const rows = inventory
-    .filter((row) => row.kind === "ammunition" || row.slot === "ammunition")
-    .filter((row) => row.quantity > 0);
-  for (const row of rows) {
-    if (owed <= 0) break;
-    const taken = Math.min(owed, row.quantity);
-    owed -= taken;
-    await setInventoryQuantity(row.id, Math.max(0, row.quantity - taken));
-  }
+  return { ok: true, summary: reload.summary };
 }
 
 /** Every weapon in the kit that could take a reload right now. */

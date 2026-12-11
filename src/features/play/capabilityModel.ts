@@ -49,14 +49,10 @@ import type {
   CampaignVitals,
   FullCharacter,
 } from "@/lib/backend";
+import { isAmmoStack } from "@/engine/inventorySlot";
 import { liveInventory } from "./liveInventory";
 import { effectiveStatsRecord } from "./playModel";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
-
-/** Inventory rows that are ammunition, by campaign slot or catalog id. */
-function isAmmunitionRow(row: CampaignInventoryItem): boolean {
-  return row.slot === "ammunition" || row.item_id.endsWith("_ammo");
-}
 
 /** The rows to read: live inventory, or the sheet for a campaign without any. */
 const inventoryFor = liveInventory;
@@ -64,7 +60,7 @@ const inventoryFor = liveInventory;
 /** Every carried weapon, with what is loaded in it and what is spare. */
 export function weaponCapabilities(rows: CampaignInventoryItem[]): WeaponCapability[] {
   const spareRounds = rows
-    .filter(isAmmunitionRow)
+    .filter(isAmmoStack)
     .reduce((sum, row) => sum + Math.max(0, row.quantity), 0);
 
   const out: WeaponCapability[] = [];

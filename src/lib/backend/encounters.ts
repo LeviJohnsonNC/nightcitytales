@@ -161,6 +161,35 @@ export async function saveEncounter(payload: SaveEncounterPayload): Promise<void
   if (error) throw new Error(error.message);
 }
 
+/** The Journal receipt ID identifies one click, including a retry after a lost response. */
+export async function recordCombatReload(
+  payload: SaveEncounterPayload & {
+    reload: {
+      commandId: string;
+      expectedLoaded: number | null;
+      reserves: { id: string; itemId: string; before: number; after: number }[];
+      data: { itemId: string; rounds: number; loaded: number };
+      summary: string;
+    };
+  },
+) {
+  const result = await backendClient.rpc("record_combat_reload", {
+    payload: payload as unknown as Json,
+  });
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["summary"] !== "string" ||
+    typeof outcome["current"] !== "boolean"
+  ) {
+    throw new Error("Missing combat reload receipt.");
+  }
+  return { summary: outcome["summary"], current: outcome["current"] };
+}
+
 /**
  * Put a new combatant into a fight already in progress — a Lawman's Backup
  * turning up. start_encounter writes the opening roster in one transaction;

@@ -331,10 +331,15 @@ export function usePlay(campaignId: string) {
 
   const reload = useMutation({
     onError: onWriteError,
-    mutationFn: (weaponItemId: string) => {
-      if (!query.data) throw new Error("Still loading.");
-      return commitReload(query.data, weaponItemId);
-    },
+    mutationFn: ({
+      bundle,
+      weaponItemId,
+      commandId,
+    }: {
+      bundle: PlayBundle;
+      weaponItemId: string;
+      commandId: string;
+    }) => commitReload(bundle, weaponItemId, commandId),
     onSuccess: invalidate,
   });
 
@@ -538,6 +543,7 @@ export function usePlay(campaignId: string) {
     onSuccess: invalidate,
   });
 
+  const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
   const retry = () => {
     if (!bundle) return;
     if (open.error) {
@@ -558,6 +564,7 @@ export function usePlay(campaignId: string) {
       return;
     }
     if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    else if (canRetryReload) reload.mutate(reload.variables);
   };
 
   const opening = open.isPending || Boolean(bundle && needsOpeningScene(bundle) && !open.error);
@@ -842,7 +849,7 @@ export function usePlay(campaignId: string) {
     checkNarrationBusy: checkNarration.isPending,
     checkNarrationFailed:
       checkNarration.isError && checkNarration.variables === checkToNarrate?.promptId,
-    dismissCheckError: failedCombatCheck ? check.reset : undefined,
+    dismissCombatError: failedCombatCheck ? check.reset : reload.isError ? reload.reset : undefined,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
     /** The live fight, for the board and the initiative/status rail. */
@@ -853,7 +860,9 @@ export function usePlay(campaignId: string) {
      */
     moveTo: (to: Point) => boardMove.mutate(to),
     /** Put rounds back in a gun, spending the Action the gate prices it at. */
-    reload: (weaponItemId: string) => reload.mutate(weaponItemId),
+    reload: (weaponItemId: string) => {
+      if (bundle) reload.mutate({ bundle, weaponItemId, commandId: crypto.randomUUID() });
+    },
     /** Call a shot on somebody, which posts the prompt the card resolves. */
     cancelShot: () => {
       if (pendingAttack) cancelShot.mutate(pendingAttack.eventId);
@@ -942,11 +951,8 @@ export function usePlay(campaignId: string) {
       death.isPending,
     actionError,
     retry,
-    // Only what `retry` can actually re-run. It re-fires the opening scene, the
-    // turn and the beat choice; offering the button for a failed encounter
-    // write put a dead control under the error, which reads as "we tried" and
-    // is worse than no button at all.
     canRetry:
-      Boolean(bundle) && (canRetryCombatCheck || Boolean(open.error ?? turn.error ?? choose.error)),
+      Boolean(bundle) &&
+      (canRetryReload || canRetryCombatCheck || Boolean(open.error ?? turn.error ?? choose.error)),
   };
 }
