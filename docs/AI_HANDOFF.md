@@ -6,7 +6,9 @@ Disposable Chromium and PostgreSQL verified a Luck-assisted pistol hit and refre
 
 All 4,931 unit tests, typecheck, lint, build and formatting passed. Clean PostgreSQL 16 replay passed all 28 migrations plus the attack, reload, combat state, combat check, scene receipt and Life check regressions. The attack regression covers both encounter protocols, rollback, late replay, stale Luck and ammo, and terminal receipt order. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)
 
-Before publishing, apply `20261211020000_combat_attack.sql` to production. Fresh-chat prompt after merge and publication: “Open a disposable Close Quarters playtest, spend two Luck on a normal pistol shot, then refresh before moving. Check the magazine, remaining Luck, Action, Move, target outcome and one Journal receipt. Repeat with Brawling to check ammunition.”
+Production received `20261211020000_combat_attack.sql` at 14:12 UTC on December 11. The Lovable checkout was `/dev-server`, branch `main`, at `a4bd8c4e`; the migration is recorded as `drizzle/migrations/0021_combat_attack.sql` with regenerated types. Live verification matched the exact function body, JSONB return, invoker security, public search path and authenticated-only execution. The refreshed types also cleared the preview's missing-function type error (`build OK` at 14:12:18 UTC). All 45 focused combat-turn, combat-ops, encounter-state and backend-contract tests passed (exit 0). Fresh-database replay was unavailable without a disposable `PGURL`; hosted gameplay was not tested in this deployment session. These changes are saved in the deployment commit; publication and the normal-dice hosted check remain next.
+
+Fresh-chat prompt after publication: “Open a disposable Close Quarters playtest, spend two Luck on a normal pistol shot, then refresh before moving. Check the magazine, remaining Luck, Action, Move, target outcome and one Journal receipt. Repeat with Brawling to check ammunition.”
 
 # Retry-safe combat Reload complete — 2026-12-10 20:58 CST
 
