@@ -1,3 +1,13 @@
+# Retry-safe combat Reload — 2026-12-10 19:20 CST
+
+[PR #450](https://github.com/LeviJohnsonNC/nightcitytales/pull/450) is open for review. Branch `codex/retry-safe-combat-reload` in `/workspace/nightcitytales` starts at verified main `985e964` (merged #449). Implementation `b85610d9` is pushed. The combat control keeps the command ID and original snapshot for Retry. The encounter adapter, shared inventory planner and `record_combat_reload` commit the magazine, reserve stacks, Action and Journal receipt together.
+
+Chromium on disposable PostgreSQL verified 5/8 and 21 spare → 8/8 and 18, Action spent, six squares of Move and one Journal receipt, including after refresh. Rejecting the final insert rolled back all four writes. Retry after rejection and after a lost success response sent the same command and applied it once. A stale second tab received HTTP 409. With Move spent and two spare, the pistol reached 7/8 and initiative advanced once to round 2.
+
+At `b85610d9`, typecheck, changed-code lint, production build and all 4,930 unit tests passed, including Life and Counter reloads. PostgreSQL 16 replay passed the baseline and 27 migrations. The reload, combat state, combat check, scene receipt and Life check SQL regressions passed. [SQL regression](../supabase/replay/combat-reload.test.sql)
+
+Deployment gate and fresh-chat prompt: “After review, apply `20261211010000_combat_reload.sql` before publishing. In a disposable hosted fight, reload a 5/8 pistol with 21 spare, refresh, and verify 8/8, 18 spare, Action spent, Move ready and one Journal receipt.”
+
 # Expiring retrieval offer complete — 2026-12-11 01:02 UTC
 
 `LeviJohnsonNC/nightcitytales`, branch `codex/close-expiring-offer` in `/tmp/nct-melee`, based on main at `c1eaf81`. Implementation `7fea73c` merged in [PR #448](https://github.com/LeviJohnsonNC/nightcitytales/pull/448). Main records the live migration as `drizzle/migrations/0019_timed_hook.sql` and includes regenerated types. Local validation at implementation included 332 focused tests, typecheck, lint, formatting, build, and replay of 26 migrations.
@@ -109,13 +119,3 @@ Implementation `f6f5a56` added office and warehouse retrievals with a quiet appr
 # Tactical board clarity — 2026-12-08
 
 Implementation `1341d3f` added movement click-through and garage plan markers. Four hosted runs extracted across both layouts and preserved the lookout's cue after refresh. [PR #421](https://github.com/LeviJohnsonNC/nightcitytales/pull/421) · [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)
-
-# Garage enemy plans — 2026-12-08
-
-Repository `LeviJohnsonNC/nightcitytales`, branch `codex/garage-enemy-intent` in `/tmp/nct-warehouse-setup`, based on merged #419 (`c694837`). The two new Garage Holdout layouts freeze a lookout post, connector and boarding post. The raider pressures the bay. The lookout changes position when the engine starts and uses the trained morale row with a later round trigger. The board reads the same paths as NPC turns and shows intent and lanes for enemies in sight.
-
-Implementation `e59da59` and edge-callout fix `e1f814a` passed typecheck, code lint, production build and all 4,847 unit tests. Desktop Chromium tested visible plans, line breaks, and the ready-state shift on both layouts, then extracted for one fee on both seeded-dice routes. The workshop boarded with an active lookout. The width fix passed the original workshop move and three desktop warehouse regressions. [Desktop evidence and tester steps](garage-holdout-playtest.md#enemy-intent).
-
-# Aftermath wound wording — 2026-12-08
-
-Implementation `89dcbc2` corrected “put in hospital” to “wounded” on new and older combat receipts. Desktop Chromium verified an older receipt and a new payment. All 4,842 tests passed with two workers, and both GitHub checks passed before merge at `c694837`. [PR #419](https://github.com/LeviJohnsonNC/nightcitytales/pull/419) · [Hosted and local evidence](garage-holdout-playtest.md#hosted-follow-up)
