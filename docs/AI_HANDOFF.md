@@ -6,7 +6,9 @@ Disposable Chromium with seeded pending calls verified a pre-due refresh, four a
 
 PostgreSQL 16 applied all 30 migrations. The arrival regression covered both encounter protocols, legacy pending calls, early refusal, rollback, and exact, stale and late replays. Combat resolution, attack, reload, combat check, combat state and scene receipt regressions passed. Build, typecheck, changed-file lint, formatting and 108 focused tests passed. All 4,933 tests passed locally before the final End Turn recovery change. GitHub verifies the complete PR.
 
-Apply `20261211040000_backup_arrival.sql` before publishing. Hosted acceptance remains. Fresh-chat prompt — “On the published build, start a disposable Lawman fight and call Backup from the Combat Journal. Refresh while the group is inbound, then use End Turn until the due round. Check the allies, initiative, and one arrival receipt after refresh.”
+Production received `20261211040000_backup_arrival.sql` at 17:15 UTC on December 11, recorded as `drizzle/migrations/0023_backup_arrival.sql` from checkout `4ec1c6e5` on main, with regenerated types. The deployment check confirmed the exact function body, JSONB return, invoker security, public search path and authenticated-only execution. The preview built clean. All 98 focused deployment tests passed (four files, exit 0; `/tmp/backup-arrival-tests.log` is temporary evidence); disposable database replay is unavailable without `PGURL`. These deployment records are local until the platform saves the commit; no GitHub PR state was checked in this session.
+
+Hosted acceptance remains. Fresh-chat prompt — “On the published build, start a disposable Lawman fight and call Backup from the Combat Journal. Refresh while the group is inbound, then use End Turn until the due round. Check the allies, initiative, and one arrival receipt after refresh.”
 
 # Retry-safe Death Saves and fight endings complete — 2026-12-11 CST
 
