@@ -120,6 +120,10 @@ once it has actually been run.
   as `drizzle/migrations/0022_combat_resolution.sql` (`0c562360`). Published
   survival, fatal Job closure and morale withdrawal all persisted after refresh.
 
+- `20261211040000_backup_arrival.sql` — applied to production on December 11
+  as `drizzle/migrations/0023_backup_arrival.sql` (`16412b23`). The published
+  check kept Backup pending after refresh and saved the due arrival once.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -198,7 +202,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261211040000_backup_arrival.sql` — pending deployment. Apply before
-  publishing retry-safe Backup arrival. It commits the due call, allies,
-  initiative, handover and Journal receipt with the versioned encounter.
