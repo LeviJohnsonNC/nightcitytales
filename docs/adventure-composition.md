@@ -34,17 +34,15 @@ and completion status so it does not reinterpret the scene on a subsequent turn.
 
 ## Deployment
 
-**Apply `supabase/migrations/20261003160000_adventure_scene_context.sql` before
-shipping this client.** It adds two security-invoker RPCs with authenticated owner
+Apply `supabase/migrations/20261003160000_adventure_scene_context.sql` on a new
+environment before shipping this client. It adds two security-invoker RPCs with authenticated owner
 checks and locked campaign/mission-progress validation. Automatic staging may not
 teleport a campaign back to a stale narrator location. Entry also refuses a stale
 beat. Existing authored fixture RPCs and saved encounters remain supported.
 
-The migration ledger marks this pending until deployment is confirmed. There are
-no new tables or columns. RPC types remain isolated in the backend adapter, as
-with existing scene functions; deployed generated types have not been regenerated
-without access to that database. An older server refuses this new route instead
-of silently dropping scene facts.
+The published ordinary Warehouse Manifest Job saved both guarded entry requests
+with HTTP 200. The deployment copy is `drizzle/migrations/0010_adventure_scene_context.sql`.
+[Published verification](warehouse-manifest-playtest.md#pickup-receipt-deployment-and-retest)
 
 ## Verification
 

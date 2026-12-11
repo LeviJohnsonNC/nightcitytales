@@ -16,6 +16,30 @@ For a first play, try the board before reading the table. Where did you expect t
 
 This route uses the existing [guarded adventure-scene entry migration](adventure-composition.md#deployment).
 
+### Pickup receipt deployment and retest
+
+The signed-in ordinary Job on the published build accepted Ilsa's 500 eb offer.
+Both guarded entry requests returned HTTP 200. In **Receiving and rack hall**,
+round 1 preserved the player at `(13,5)`, the guard at `(13,9)`, the manifest and
+the spent Action after refresh. The Journal and saved event response had zero
+pickup receipts. Extraction in round 4 paid once, raising the balance to 1,000 eb.
+The recap disappeared in Heywood Docks and returned in North Heywood after
+refresh. The shutter check did not apply to this floor plan.
+[Published campaign](https://nightcitytales.lovable.app/play/35584ccf-9241-438e-8378-b5d6adf1fb7d)
+
+Apply [`20261205010000_warehouse_manifest_pickup.sql`](../supabase/migrations/20261205010000_warehouse_manifest_pickup.sql)
+to the production database through Lovable's migration workflow. It installs
+the `warehouse_manifest_pickup` trigger on `public.encounter_combatants`.
+The trigger writes `manifest_taken` in the same versioned save as custody and
+the Action. It fires when the character first picks up the manifest.
+
+Retest with a fresh Warehouse Job. The `/combat?playtest=warehouse` launcher can
+provide a fresh offer for this focused check. Enter the warehouse, move to the
+rack, click **Take manifest** once and refresh before any other action. Verify
+**Manifest in hand**, **Action spent**, the same round, and exactly one Journal
+line reading “You took the warehouse manifest.” If inspecting saved events,
+verify exactly one `manifest_taken` row with the same encounter ID and round.
+
 ## Opening measurements
 
 These are the lowest walking costs from the Job's spawn to a rack-side square, with intact cover and the guard at their original post. A diagonal costs 1.5 squares. The sight columns refer only to the pickup square. The move preview reports sight at the square the character can reach **this turn**. The guard can move before a later pickup.

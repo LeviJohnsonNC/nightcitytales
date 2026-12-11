@@ -11,6 +11,16 @@ VALUES ('00000000-0000-0000-0000-000000000003', 30, 40, 20, 40, 40, 100);
 INSERT INTO public.mission_progress (campaign_id, mission_id, current_beat_id, status)
 VALUES ('00000000-0000-0000-0000-000000000003', 'warehouse_manifest', 'receiving', 'active');
 
+CREATE FUNCTION pg_temp.reject_manifest_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.type='manifest_taken' AND current_setting('test.reject_manifest_receipt', true)='on'
+  THEN RAISE EXCEPTION 'injected manifest receipt failure'; END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER reject_manifest_receipt BEFORE INSERT ON public.campaign_events
+FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_manifest_receipt();
+
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 DO $$
@@ -60,9 +70,27 @@ BEGIN
     'combatants',jsonb_set(roster,'{0,data}',
       '{"position":{"x":3,"y":1},"manifestTakenRound":1,"turn":{"round":1,"actionUsed":true}}'),
     'player','{"hp_current":30,"wound_state":"light","mortal_save_failures":0}'::jsonb);
+  PERFORM set_config('test.reject_manifest_receipt','on',true);
+  BEGIN
+    PERFORM public.save_encounter_state(pickup);
+    RAISE EXCEPTION 'pickup succeeded while its receipt was rejected';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'injected manifest receipt failure' THEN RAISE; END IF;
+  END;
+  IF (SELECT version FROM public.encounters WHERE id=enc) IS DISTINCT FROM 0
+    OR EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id=pc AND
+      (data ? 'manifestTakenRound' OR data #> '{turn,actionUsed}'='true'::jsonb))
+    OR EXISTS (SELECT 1 FROM public.campaign_events WHERE campaign_id=campaign AND type='manifest_taken')
+  THEN RAISE EXCEPTION 'pickup or its Action persisted after the receipt was rejected'; END IF;
+  PERFORM set_config('test.reject_manifest_receipt','off',true);
+
   PERFORM public.save_encounter_state(pickup);
   PERFORM public.save_encounter_state(pickup);
-  IF (SELECT count(*) FROM public.campaign_events WHERE type='manifest_taken' AND data->>'encounterId'=enc::text) <> 1
+  IF (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='manifest_taken') <> 1
+    OR NOT EXISTS (SELECT 1 FROM public.campaign_events WHERE campaign_id=campaign AND type='manifest_taken'
+      AND beat_id='receiving' AND data->>'encounterId'=enc::text AND data->'round'='1'::jsonb)
+    OR (SELECT version FROM public.encounters WHERE id=enc) IS DISTINCT FROM 1
+    OR (SELECT data->'manifestTakenRound' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM '1'::jsonb
     OR (SELECT data #> '{turn,actionUsed}' FROM public.encounter_combatants WHERE id=pc) IS DISTINCT FROM 'true'::jsonb
   THEN RAISE EXCEPTION 'pickup and its Action did not commit exactly once'; END IF;
 
