@@ -1414,8 +1414,10 @@ Phase 2b receipt/recovery slice:
   closed fight kept one ending receipt after refresh. [Hosted verification](docs/AI_HANDOFF.md#retry-safe-death-saves-and-fight-endings-complete--2026-12-11-cst)
 - A due Lawman Backup arrival commits with the NPC exchange that reached its
   round. The pending call clears with the ally rows, positions, initiative,
-  turn boundary and one arrival receipt. Apply
-  `20261211040000_backup_arrival.sql` before publishing.
+  turn boundary and one arrival receipt. Migration
+  `20261211040000_backup_arrival.sql` is deployed. In the published playtest the
+  round 7 call stayed pending after refresh. Four Local Beat Cops arrived once
+  in round 10, and the player kept the turn after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/b9e6d6f1-f56a-499d-8491-57b7d326cf8e)
 - Placing a Backup call and some player action logs still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
