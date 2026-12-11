@@ -1523,8 +1523,11 @@ phone playtesting is deferred.
 
 In Life, the saved warehouse scene shows the Manifest outcome at its location.
 The return visit reads the original outcome after travelling away and back.
-Published acceptance from an ordinary fixer offer through the return visit is
-pending. [Ordinary Job playtest](docs/warehouse-manifest-playtest.md#ordinary-fixer-offer-and-return-visit)
+The ordinary fixer route passed guarded entry, pickup state, single payment and
+the return visit on the published build. Production has the pickup receipt
+migration `20261205010000_warehouse_manifest_pickup.sql`. A fresh hosted pickup
+with one Journal receipt after refresh is the remaining gate.
+[Hosted evidence and retest](docs/warehouse-manifest-playtest.md#pickup-receipt-deployment-and-retest)
 
 Pickup controls now report exposure at the square this Move reaches. A guard
 who spots the manifest explains the shift to the loading exit in playback, and

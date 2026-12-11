@@ -116,6 +116,16 @@ once it has actually been run.
   confirmed by Levi. Equivalent composed-snapshot DDL is recorded in Drizzle 0008/0009.
   No additional migration is needed for recipe v2 or the review page.
 
+- `20261003160000_adventure_scene_context.sql` — production copy is
+  `drizzle/migrations/0010_adventure_scene_context.sql` (`6d4ab0fd`). The
+  published ordinary Warehouse Manifest Job returned HTTP 200 from both
+  guarded staging and entry RPCs.
+
+- `20261205010000_warehouse_manifest_pickup.sql` — applied to production on
+  December 11 as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`
+  (`49382d73`). Deployment confirmed the trigger. Disposable replay and Chromium
+  verified one receipt. The fresh hosted pickup check is pending.
+
 - `20261211030000_combat_resolution.sql` — applied to production on December 11
   as `drizzle/migrations/0022_combat_resolution.sql` (`0c562360`). Published
   survival, fatal Job closure and morale withdrawal all persisted after refresh.
@@ -151,10 +161,6 @@ these tables must tolerate their absence until the line moves up to Applied.
   is that the database would still accept a value the app cannot produce. No
   code depends on it having run.
 
-- `20261003160000_adventure_scene_context.sql` — pending deployment. Adds guarded
-  Job-scene staging and entry RPCs. Apply before deploying Phase 3; old servers
-  refuse automatic composition rather than silently dropping its facts.
-
 - `20261011120000_portraits_bucket.sql` — pending. Creates the private
   `portraits` bucket the 20260822203710 policies are written against. The
   deployed project already has it (made by hand), so applying it there changes
@@ -183,9 +189,6 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261130010000_roster_activity_and_restart.sql` — pending deployment. Apply
   to enable recent roster activity, past adventures, and atomic first-night
   restarts. The roster uses a basic read until the database exposes the RPC.
-
-- `20261205010000_warehouse_manifest_pickup.sql` — pending deployment. Records
-  pickup in the campaign ledger within the versioned encounter save.
 
 - `20261207010000_combat_skill_check_receipt.sql` — pending deployment. Apply
   before publishing the warehouse shutter. Allows the versioned fight save to
