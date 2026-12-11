@@ -1139,7 +1139,7 @@ export function PlayScreen({
                   )}
                 </div>
               )}
-              {play.pendingAttack && (
+              {play.pendingAttack && !play.attackFailed && (
                 <CombatCard
                   key={play.pendingAttack.eventId}
                   pending={play.pendingAttack}
@@ -1149,10 +1149,7 @@ export function PlayScreen({
                     setRollingAttack(true);
                     return result;
                   }}
-                  onSettled={(option, result, luckSpent) => {
-                    setRollingAttack(false);
-                    play.commitAttack(play.pendingAttack!, option, result, luckSpent);
-                  }}
+                  onSettled={() => setRollingAttack(false)}
                   onCancel={play.cancelShot}
                   busy={locked}
                   capability={play.capability}

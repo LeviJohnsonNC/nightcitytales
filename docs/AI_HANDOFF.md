@@ -1,3 +1,13 @@
+# Retry-safe combat attacks — 2026-12-10 21:14 CST
+
+Implementation `e17670da` on `codex/retry-safe-combat-attacks` is based on main `247aea8e` in `/workspace/nightcitytales`. Board attacks and saved opening requests use the same command for the roll, Luck, magazine, Action, shots and damage. The Journal receipt returns the original roll on retry. Terminal attacks also save the encounter ending.
+
+Disposable Chromium and PostgreSQL verified a Luck-assisted pistol hit and refresh, a competing tab refused with HTTP 409, and a second pistol shot preserving Move. A trigger rejected the Luck write after the other writes and the board's Retry sent the identical roll. Dropping a successful response also resent the original command once. Brawling preserved ammunition, a saved typed opening request resolved through the same control, and a one-shot pistol advanced to round 2 after Move was spent. Browser fixtures used deterministic dice and local authentication.
+
+All 4,931 unit tests, typecheck, lint, build and formatting passed. Clean PostgreSQL 16 replay passed all 28 migrations plus the attack, reload, combat state, combat check, scene receipt and Life check regressions. The attack regression covers both encounter protocols, rollback, late replay, stale Luck and ammo, and terminal receipt order. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)
+
+Before publishing, apply `20261211020000_combat_attack.sql` to production. Fresh-chat prompt after merge and publication: “Open a disposable Close Quarters playtest, spend two Luck on a normal pistol shot, then refresh before moving. Check the magazine, remaining Luck, Action, Move, target outcome and one Journal receipt. Repeat with Brawling to check ammunition.”
+
 # Retry-safe combat Reload complete — 2026-12-10 20:58 CST
 
 Implementation `b85610d9` merged at `fba25910`. The combat control keeps the command ID and original snapshot for Retry. The versioned save commits the magazine, reserve stacks, Action and Journal receipt together. [PR #450](https://github.com/LeviJohnsonNC/nightcitytales/pull/450)
@@ -111,11 +121,3 @@ Implementation `076a622` gives the narrator the part of day and leaves precise t
 # Repeatable retrieval offer playtest — 2026-12-08
 
 Merged in [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423) at `5edad49`. Implementation `f7c7548` gives a signed-in `/combat?playtest=retrieval` campaign an office or warehouse offer on today's wire. Two scripted Life turns verified the broker and offer. Chromium verified both seeded campaigns after reload. The hosted Office outcome above supersedes Parcel’s blocked offer run.
-
-# Generated fixer retrieval — 2026-12-08
-
-Implementation `f6f5a56` added office and warehouse retrievals with a quiet approach and tactical pickup. The 55 focused tests passed. Chromium verified custody after reload and one settlement. The office run also returned to Life at the agreed 1,375 eb fee. [PR #422](https://github.com/LeviJohnsonNC/nightcitytales/pull/422)
-
-# Tactical board clarity — 2026-12-08
-
-Implementation `1341d3f` added movement click-through and garage plan markers. Four hosted runs extracted across both layouts and preserved the lookout's cue after refresh. [PR #421](https://github.com/LeviJohnsonNC/nightcitytales/pull/421) · [Hosted evidence](garage-holdout-playtest.md#hosted-enemy-plan-results)

@@ -32,6 +32,7 @@ import {
   endPlayerTurn,
   owesASave,
   snapshotFor,
+  type RolledAttack,
 } from "./combatOps";
 /**
  * The play loop, bound to React.
@@ -81,7 +82,6 @@ import {
   type CharismaticImpactResult,
   DEFAULT_START,
   type IpPlaystyle,
-  type PerformAttackResult,
   type Point,
   type WoundStateCode,
   backupTierFor,
@@ -280,20 +280,7 @@ export function usePlay(campaignId: string) {
 
   const combat = useMutation({
     onError: onWriteError,
-    mutationFn: ({
-      pending,
-      option,
-      result,
-      luckSpent,
-    }: {
-      pending: PendingAttack;
-      option: AttackOption;
-      result: PerformAttackResult;
-      luckSpent: number;
-    }) => {
-      if (!query.data) throw new Error("Still loading.");
-      return commitAttack(query.data, pending, option, result, luckSpent);
-    },
+    mutationFn: commitAttack,
     onSuccess: invalidate,
   });
 
@@ -543,6 +530,7 @@ export function usePlay(campaignId: string) {
     onSuccess: invalidate,
   });
 
+  const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
   const retry = () => {
     if (!bundle) return;
@@ -563,7 +551,8 @@ export function usePlay(campaignId: string) {
       if (last) choose.mutate(last);
       return;
     }
-    if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    if (canRetryAttack) combat.mutate(combat.variables);
+    else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
     else if (canRetryReload) reload.mutate(reload.variables);
   };
 
@@ -849,7 +838,14 @@ export function usePlay(campaignId: string) {
     checkNarrationBusy: checkNarration.isPending,
     checkNarrationFailed:
       checkNarration.isError && checkNarration.variables === checkToNarrate?.promptId,
-    dismissCombatError: failedCombatCheck ? check.reset : reload.isError ? reload.reset : undefined,
+    dismissCombatError: combat.isError
+      ? combat.reset
+      : failedCombatCheck
+        ? check.reset
+        : reload.isError
+          ? reload.reset
+          : undefined,
+    attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
     /** The live fight, for the board and the initiative/status rail. */
@@ -881,12 +877,9 @@ export function usePlay(campaignId: string) {
      */
     turnBusy: boardMove.isPending || endTurn.isPending || reload.isPending || callShot.isPending,
     /** Roll the attack — the engine resolves To-Hit, damage and armor. */
-    rollAttack: (
-      pending: PendingAttack,
-      option: AttackOption,
-      luckSpend = 0,
-    ): PerformAttackResult => {
+    rollAttack: (pending: PendingAttack, option: AttackOption, luckSpend = 0) => {
       if (!bundle?.encounter) throw new Error("There is no encounter to attack in.");
+      if (pending.encounterVersion !== bundle.encounter.version) throw new EncounterChangedError();
       const preview = previewAttack(snapshotFor(bundle), pending.target.id, option.weapon.itemId);
       if (preview.gap) throw new Error(preview.gap);
       if (owesASave(bundle)) throw new Error("Resolve the Death Save first.");
@@ -894,15 +887,16 @@ export function usePlay(campaignId: string) {
         luckSpend,
         luckRemaining(bundle.vitals.luck_current, statsRecord(bundle.character)),
       );
-      return rollPlayerShot(bundle.encounter.state, pending, option, preview.dv, luck);
+      // Freeze the version, Luck pool and dice before animation begins.
+      const request: RolledAttack = {
+        bundle,
+        pending,
+        option,
+        commandId: crypto.randomUUID(),
+        result: rollPlayerShot(bundle.encounter.state, pending, option, preview.dv, luck),
+      };
+      return { result: request.result, commit: () => combat.mutate(request) };
     },
-    /** Record the rolled attack, run the hostile turns, and narrate the result. */
-    commitAttack: (
-      pending: PendingAttack,
-      option: AttackOption,
-      result: PerformAttackResult,
-      luckSpent = 0,
-    ) => combat.mutate({ pending, option, result, luckSpent }),
     combatBusy: combat.isPending,
     /** The Death Save the player owes before acting, if any. */
     pendingDeathSave,
@@ -953,6 +947,9 @@ export function usePlay(campaignId: string) {
     retry,
     canRetry:
       Boolean(bundle) &&
-      (canRetryReload || canRetryCombatCheck || Boolean(open.error ?? turn.error ?? choose.error)),
+      (canRetryAttack ||
+        canRetryReload ||
+        canRetryCombatCheck ||
+        Boolean(open.error ?? turn.error ?? choose.error)),
   };
 }

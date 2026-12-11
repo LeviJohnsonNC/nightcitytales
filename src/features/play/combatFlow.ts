@@ -898,13 +898,8 @@ export async function settleNpcTurns(
   return { status, owed };
 }
 
-/** Announce a finished fight in the ledger, and describe it for the GM. */
-export async function closeOutFight(
-  campaignId: string,
-  beatId: string | null,
-  live: LiveEncounter,
-): Promise<string> {
-  if (live.state.status === "active") return "";
+/** Build the completion receipt for a fight that ended. */
+export function encounterEndReceipt(live: LiveEncounter) {
   const won = live.state.status === "friendlies_won";
   // "All down" is no longer true of every win. They may have broken and run,
   // or taken what they came for and gone — and the ledger already carries which
@@ -922,19 +917,32 @@ export async function closeOutFight(
     : won
       ? "The opposition is finished; the fight is over."
       : "The player is down; the fight is over.";
+  return {
+    summary,
+    data: encounterEndEventData({
+      encounterId: live.id,
+      status: live.state.status,
+      ...(result ? { sceneResult: result } : {}),
+    }) as unknown as Json,
+  };
+}
+
+/** Announce a finished fight in the ledger, and describe it for the GM. */
+export async function closeOutFight(
+  campaignId: string,
+  beatId: string | null,
+  live: LiveEncounter,
+): Promise<string> {
+  if (live.state.status === "active") return "";
+  const receipt = encounterEndReceipt(live);
   if (!live.origin)
     await appendCampaignEvent({
       campaign_id: campaignId,
       type: "encounter_ended",
-      summary,
-      data: encounterEndEventData({
-        encounterId: live.id,
-        status: live.state.status,
-        ...(result ? { sceneResult: result } : {}),
-      }) as unknown as Json,
+      ...receipt,
       ...(beatId ? { beat_id: beatId } : {}),
     });
-  return ` ${summary}`;
+  return ` ${receipt.summary}`;
 }
 
 /** Post the prompt the DeathSaveCard renders. */

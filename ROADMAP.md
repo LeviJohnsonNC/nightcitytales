@@ -1400,8 +1400,12 @@ Phase 2b receipt/recovery slice:
   returns that receipt. Migration `20261211010000_combat_reload.sql` is deployed.
   The published round 2 playtest preserved 8/8 loaded, 23 spare, spent Action,
   six squares of Move and one receipt after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/1ff83345-e993-4d21-b49a-46384b64db7e)
-- Attack Luck, Backup, death narration/Job failure, and some player action logs
-  still have separate writes.
+- Player attacks commit the roll, Luck, ammunition, damage and turn budget with
+  their Journal receipt. An attack that ends an encounter also saves its ending.
+  Retry reuses the original dice and command. Deploy `20261211020000_combat_attack.sql`
+  before publishing.
+- Backup, death narration/Job failure, and some player action logs still have
+  separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.

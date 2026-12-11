@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions } from "../playSceneOps";
+import type { RolledAttack } from "../combatOps";
 import type { PlayBundle } from "../playOps";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { SaveEncounterPayload } from "@/lib/backend";
@@ -38,6 +39,7 @@ const io = vi.hoisted(() => ({
   events: [] as Record<string, unknown>[],
   save: vi.fn(),
   reload: vi.fn(),
+  attack: vi.fn(),
   npc: vi.fn(),
   narrate: vi.fn(),
   close: vi.fn(),
@@ -49,6 +51,7 @@ const io = vi.hoisted(() => ({
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   recordCombatReload: io.reload,
+  recordCombatAttack: io.attack,
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
@@ -99,7 +102,8 @@ vi.mock("../combatFlow", async (importOriginal) => ({
     return "Finished";
   },
 }));
-vi.mock("@/features/campaign/combatLog", () => ({
+vi.mock("@/features/campaign/combatLog", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   logAttack: vi.fn(),
   logSkillCheck: vi.fn(),
   logOpposedCheck: vi.fn(),
@@ -257,7 +261,7 @@ const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
   await import("../officeSecurityDoor");
 
-async function shoot(b: PlayBundle) {
+function rolledShot(b: PlayBundle): RolledAttack {
   const pending = pendingAttackFrom(
     [{ type: "attack_prompt", data: { targetId: "h" } } as never],
     b.character,
@@ -267,16 +271,30 @@ async function shoot(b: PlayBundle) {
   const option = attackOption(pending, pending.weapons[0]!, b.character, capability());
   const result = {
     state: b.encounter!.state,
-    attack: { hit: false, formula: "Miss", total: 8, dv: 15, rolls: [1] },
+    attack: { hit: false, formula: "Miss", total: 8, dv: 15, rolls: [1], modifiers: [] },
     damage: null,
     applied: null,
   } as unknown as PerformAttackResult;
-  await commitAttack(b, pending, option, result);
+  return { bundle: b, pending, option, result, commandId: "shot" };
+}
+
+async function shoot(b: PlayBundle) {
+  const receipt = await commitAttack(rolledShot(b));
+  io.latest = { ...b.encounter, ...(io.latest as object) };
+  return receipt;
 }
 beforeEach(() => {
   vi.clearAllMocks();
   io.events = [];
   io.latest = null;
+  io.attack.mockImplementation(async (payload: SaveEncounterPayload) => {
+    io.latest = {
+      version: payload.version! + 1,
+      data: Object.fromEntries(payload.combatants.map((actor) => [actor.id, actor.data])),
+    };
+    if (payload.ammo) io.inventory[0]!.ammo_loaded = payload.ammo.loaded;
+    return { current: true, receipt: { id: "shot" } };
+  });
   io.inventory = [
     { id: "gun", item_id: "heavy_pistol", slot: "weapon", ammo_loaded: 8, quantity: 1 },
   ];
@@ -508,17 +526,42 @@ describe("shipping turn orchestration", () => {
   });
   it("rejects a rolled shot if the encounter changed after its preview", async () => {
     const b = bundle();
-    const pending = pendingAttackFrom(
-      [{ type: "attack_prompt", data: { targetId: "h" } } as never],
-      b.character,
-      b.encounter,
-      b.inventory,
-    )!;
-    const option = attackOption(pending, pending.weapons[0]!, b.character, capability());
+    const request = rolledShot(b);
     b.encounter = { ...b.encounter!, version: 1 };
-    await expect(commitAttack(b, pending, option, {} as PerformAttackResult)).rejects.toThrow();
-    expect(io.save).not.toHaveBeenCalled();
+    await expect(commitAttack(request)).rejects.toThrow();
+    expect(io.attack).not.toHaveBeenCalled();
   });
+  it("retries the same roll and Luck spend and skips handoff once the encounter advances", async () => {
+    const b = bundle();
+    b.encounter!.data["p"]!.turn = { ...EMPTY_TURN_ECONOMY, round: 1, metresMoved: 4 };
+    const request = rolledShot(b);
+    request.result.attack.modifiers = [{ label: "Luck", value: 2 }];
+    io.attack.mockRejectedValueOnce(new Error("save rejected"));
+    await expect(commitAttack(request)).rejects.toThrow("save rejected");
+    expect(io.npc).not.toHaveBeenCalled();
+    const receipt = { id: "shot", roll: { rolls: [1] } };
+    io.attack.mockResolvedValueOnce({ current: false, receipt });
+    await expect(commitAttack(request)).resolves.toEqual(receipt);
+    expect(io.attack.mock.calls[1]?.[0]).toEqual(io.attack.mock.calls[0]?.[0]);
+    expect(io.attack).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        version: 0,
+        ammo: { inventory_id: "gun", loaded: 7 },
+        attack: expect.objectContaining({
+          commandId: "shot",
+          luckSpent: 2,
+          expectedLuck: 5,
+          expectedLoaded: 8,
+          event: expect.objectContaining({
+            type: "attack",
+            roll: expect.objectContaining({ rolls: [1] }),
+          }),
+        }),
+      }),
+    );
+    expect(io.npc).not.toHaveBeenCalled();
+  });
+
   it("cancels only the named shot preview without resurrecting an older prompt", () => {
     const b = bundle();
     const events = [
