@@ -1306,6 +1306,7 @@ export type Database = {
       record_backup_call: { Args: { payload: Json }; Returns: Json }
       record_combat_attack: { Args: { payload: Json }; Returns: Json }
       record_combat_check: { Args: { payload: Json }; Returns: boolean }
+      record_combat_move: { Args: { payload: Json }; Returns: Json }
       record_combat_reload: { Args: { payload: Json }; Returns: Json }
       record_combat_resolution: { Args: { payload: Json }; Returns: Json }
       record_life_check: { Args: { payload: Json }; Returns: boolean }

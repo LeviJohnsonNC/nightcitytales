@@ -176,6 +176,13 @@
       "when": 1797017112231,
       "tag": "0024_backup_call",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797021333181,
+      "tag": "0025_combat_move",
+      "breakpoints": true
     }
   ]
 }

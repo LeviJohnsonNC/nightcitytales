@@ -6,7 +6,9 @@ Four disposable Chromium runs passed through the board. A one-square Move retain
 
 Typecheck, changed-code lint, formatting and all 99 focused tests passed. Clean PostgreSQL 16 replay applied 32 migrations. The Move regression passed for both encounter protocols, rollback, exact and late replay, spent Move and stale competition. Radio call, Backup arrival, combat resolution, attack, Reload, combat check, combat state and scene receipt SQL regressions passed. The generated RPC signature matched the replay schema. [Movement SQL regression](../supabase/replay/combat-move.test.sql)
 
-Apply `20261211060000_combat_move.sql` before publishing. Hosted acceptance remains. Fresh-chat prompt — “Move one square on the published combat board with Action ready. Refresh and verify the same square, spent Move, ready Action and one Journal receipt.”
+Production received `20261211060000_combat_move.sql` at 20:35 UTC on December 11 from `/dev-server`, main base `15090d06`, recorded as `drizzle/migrations/0025_combat_move.sql` with regenerated types. Live verification confirmed the exact function body (MD5 `990a534b3e76890695ca54bbfe8db2fe`), JSONB return, invoker security, public search path, and signed-in execution with anonymous execution denied. All 94 focused movement/combat/backend tests passed (5 files, exit 0; `/tmp/combat-move-tests.log`). These deployment changes are local until the session commit; publication is separate. No disposable `PGURL` was available for fresh replay, no GitHub PR state was checked, and no hosted gameplay was exercised in this deployment session.
+
+Hosted acceptance remains. Fresh-chat prompt — “Move one square on the published combat board with Action ready. Refresh and verify the same square, spent Move, ready Action and one Journal receipt.”
 
 # Retry-safe Lawman radio calls complete — 2026-12-11 CST
 
