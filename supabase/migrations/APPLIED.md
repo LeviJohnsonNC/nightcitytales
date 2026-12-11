@@ -185,3 +185,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   as `drizzle/migrations/0019_timed_hook.sql` (`c1eaf81`). It resolves responses
   and expiry against the saved campaign day and commits the phase, offer
   status, and receipt together. Published expiry and acceptance checks passed.
+
+- `20261211010000_combat_reload.sql` — pending deployment. Apply before publishing
+  the combat Reload control. It commits the magazine, reserve ammunition, Action
+  and Journal receipt together and returns the saved receipt on retry.

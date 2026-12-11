@@ -132,6 +132,11 @@ jobs:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
         run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/combat-state.test.sql
 
+      - name: Combat reload persistence regression
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/combat-reload.test.sql
+
       - name: Combat skill check persistence regression
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres

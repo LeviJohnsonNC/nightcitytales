@@ -37,6 +37,7 @@ const io = vi.hoisted(() => ({
   }[],
   events: [] as Record<string, unknown>[],
   save: vi.fn(),
+  reload: vi.fn(),
   npc: vi.fn(),
   narrate: vi.fn(),
   close: vi.fn(),
@@ -47,6 +48,7 @@ const io = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  recordCombatReload: io.reload,
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
@@ -132,12 +134,6 @@ vi.mock("@/features/gm/gmTurn.server", () => ({
     );
   },
 }));
-vi.mock("@/features/campaign/shopping", () => ({
-  reloadWeapon: async () => {
-    io.inventory[0]!.ammo_loaded = 8;
-    return { ok: true };
-  },
-}));
 // Use the real turn adapter; keep this fixture independent of character-creation data.
 vi.mock("../capabilityModel", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../capabilityModel")>();
@@ -145,7 +141,7 @@ vi.mock("../capabilityModel", async (importOriginal) => {
     ...actual,
     buildCapabilitySnapshot: ({ encounter, inventory }: PlayBundle) => ({
       ...capability(),
-      weapons: [{ ...capability().weapons[0]!, roundsLoaded: inventory[0]?.ammo_loaded ?? 8 }],
+      weapons: actual.weaponCapabilities(inventory),
       turn: actual.turnEconomy(encounter, 8),
     }),
   };
@@ -619,15 +615,75 @@ describe("shipping turn orchestration", () => {
     await endPlayerTurn(b);
     expect(io.npc).not.toHaveBeenCalled();
   });
-  it("reloads without losing the Move, then hands over when the Move is used", async () => {
-    io.inventory[0]!.ammo_loaded = 0;
-    const b = bundle();
-    await commitReload(b, "heavy_pistol");
-    expect(io.npc).not.toHaveBeenCalled();
-    b.encounter = io.latest as LiveEncounter;
-    await commitBoardMove(b, { x: 2, y: 6 });
-    expect(io.npc).toHaveBeenCalledOnce();
-  });
+  it.each([
+    { loaded: 5, spare: 21, moved: 0, rounds: 3 },
+    { loaded: 5, spare: 2, moved: 2, rounds: 2 },
+  ])(
+    "submits one reload with $spare spare and $moved metres moved",
+    async ({ loaded, spare, moved, rounds }) => {
+      io.inventory[0]!.ammo_loaded = loaded;
+      io.inventory.push({
+        id: "rounds",
+        item_id: "basic_ammo",
+        slot: "ammunition",
+        ammo_loaded: 0,
+        quantity: spare,
+      });
+      const b = bundle();
+      b.encounter!.data["p"]!.turn = { ...EMPTY_TURN_ECONOMY, round: 1, metresMoved: moved };
+      io.reload.mockResolvedValueOnce({ current: true, summary: "saved receipt" });
+      expect(await commitReload(b, "heavy_pistol", "command")).toBe("saved receipt");
+      expect(io.reload).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          encounter_id: b.encounter!.id,
+          version: 0,
+          combatants: expect.arrayContaining([
+            expect.objectContaining({
+              id: "p",
+              data: expect.objectContaining({
+                turn: expect.objectContaining({ actionUsed: true, metresMoved: moved }),
+              }),
+            }),
+          ]),
+          ammo: { inventory_id: "gun", loaded: loaded + rounds },
+          reload: expect.objectContaining({
+            commandId: "command",
+            expectedLoaded: loaded,
+            reserves: [
+              { id: "rounds", itemId: "basic_ammo", before: spare, after: spare - rounds },
+            ],
+            data: { itemId: "heavy_pistol", rounds, loaded: loaded + rounds },
+          }),
+        }),
+      );
+      expect(io.save).not.toHaveBeenCalled();
+      expect(io.npc).toHaveBeenCalledTimes(moved ? 1 : 0);
+    },
+  );
+
+  it.each([
+    { loaded: 8, spare: 21, spent: false },
+    { loaded: 5, spare: 0, spent: false },
+    { loaded: 5, spare: 21, spent: true },
+  ])(
+    "refuses reload with $loaded loaded, $spare spare, Action spent $spent",
+    async ({ loaded, spare, spent }) => {
+      io.inventory[0]!.ammo_loaded = loaded;
+      io.inventory.push({
+        id: "rounds",
+        item_id: "basic_ammo",
+        slot: "ammunition",
+        ammo_loaded: 0,
+        quantity: spare,
+      });
+      const b = bundle();
+      b.encounter!.data["p"]!.turn = { ...EMPTY_TURN_ECONOMY, round: 1, actionUsed: spent };
+      await commitReload(b, "heavy_pistol", "command");
+      expect(io.events).toContainEqual(expect.objectContaining({ type: "action_refused" }));
+      expect(io.reload).not.toHaveBeenCalled();
+      expect(io.npc).not.toHaveBeenCalled();
+    },
+  );
   it("leaves starting legwork to the player even when the arrival narration proposes advancing", async () => {
     const b = bundle();
     b.encounter = null;

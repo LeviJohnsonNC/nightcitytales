@@ -1127,11 +1127,11 @@ export function PlayScreen({
                       Retry
                     </Button>
                   )}
-                  {play.dismissCheckError && (
+                  {play.dismissCombatError && (
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={play.dismissCheckError}
+                      onClick={play.dismissCombatError}
                       disabled={play.busy}
                     >
                       Dismiss

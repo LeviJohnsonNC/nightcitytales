@@ -1395,8 +1395,11 @@ Phase 2b receipt/recovery slice:
 - A reload on an NPC's turn offers **Continue combat**, resolving the current
   actor rather than skipping them. Re-seeding the North Heywood fixture while a
   fight is active resumes it instead of ending it.
-- This is not whole-command atomicity: Luck, reload inventory, Backup, death
-  narration/Job failure, and some player action logs still have separate writes.
+- Combat Reload now commits the magazine, reserve stacks, Action and Journal
+  receipt in the versioned encounter transaction. Retrying a committed command
+  returns that receipt. Apply `20261211010000_combat_reload.sql` before publishing.
+- Attack Luck, Backup, death narration/Job failure, and some player action logs
+  still have separate writes.
   General persistent noncombat scene instances and mission-runtime revisions
   remain outstanding. Origin metadata is not that scene lifecycle.
 - Migration `20261002070000_scene_combat_receipts.sql` was applied October 2, 2026.

@@ -90,3 +90,8 @@ export function effectiveSlot(row: { item_id: string; slot: string | null }): st
   const kind = resolveItemKind(row.item_id);
   return kind ? slotFor(kind, row.item_id) : row.slot;
 }
+
+/** Older kits can identify a stack by its slot or catalog ID alone. */
+export function isAmmoStack(row: { kind: string; slot: string | null; item_id: string }): boolean {
+  return row.kind === "ammunition" || row.slot === "ammunition" || row.item_id.endsWith("_ammo");
+}

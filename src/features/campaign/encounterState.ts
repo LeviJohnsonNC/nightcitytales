@@ -211,20 +211,12 @@ export class EncounterChangedError extends Error {
 /** The Postgres message the transaction refuses a stale write with. */
 const CHANGED = "encounter changed";
 
-/**
- * Write the fight and the player's durable campaign state in one transaction.
- *
- * Returns the encounter at its NEW version. Every caller must carry that
- * forward: a sequence that saves more than once — an attack, then the hostile
- * Turns it triggers, then Backup arriving — would otherwise send the same stale
- * token on its second write and refuse itself.
- */
-export async function saveLiveEncounter(
+export function encounterSavePayload(
   live: LiveEncounter,
   ammo: { inventoryId: string; loaded: number } | null = null,
   events: CampaignEventInsert[] = [],
   check?: SaveEncounterPayload["check"],
-): Promise<LiveEncounter> {
+): SaveEncounterPayload {
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
   if (!player) throw new Error("The encounter has no player combatant.");
   const armor = live.data[player.id]?.armor;
@@ -300,8 +292,25 @@ export async function saveLiveEncounter(
       };
     }
   }
+  return payload;
+}
+
+/**
+ * Write the fight and the player's durable campaign state in one transaction.
+ *
+ * Returns the encounter at its NEW version. Every caller must carry that
+ * forward: a sequence that saves more than once — an attack, then the hostile
+ * Turns it triggers, then Backup arriving — would otherwise send the same stale
+ * token on its second write and refuse itself.
+ */
+export async function saveLiveEncounter(
+  live: LiveEncounter,
+  ammo: { inventoryId: string; loaded: number } | null = null,
+  events: CampaignEventInsert[] = [],
+  check?: SaveEncounterPayload["check"],
+): Promise<LiveEncounter> {
   try {
-    await saveEncounter(payload);
+    await saveEncounter(encounterSavePayload(live, ammo, events, check));
   } catch (error) {
     if (
       error instanceof Error &&
