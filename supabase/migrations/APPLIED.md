@@ -186,6 +186,7 @@ these tables must tolerate their absence until the line moves up to Applied.
   and expiry against the saved campaign day and commits the phase, offer
   status, and receipt together. Published expiry and acceptance checks passed.
 
-- `20261211010000_combat_reload.sql` — pending deployment. Apply before publishing
-  the combat Reload control. It commits the magazine, reserve ammunition, Action
-  and Journal receipt together and returns the saved receipt on retry.
+- `20261211010000_combat_reload.sql` — applied to production on December 11
+  as `drizzle/migrations/0020_combat_reload.sql` (`78d156da`). The published
+  Reload control saved the magazine, reserve ammunition, Action and one Journal
+  receipt together. All four persisted after refresh.
