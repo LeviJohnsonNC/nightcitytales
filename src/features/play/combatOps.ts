@@ -259,11 +259,16 @@ export function owesASave(bundle: CombatBundle): boolean {
  * is told afterwards. An unused Action remains available; a move that spends
  * the final remaining choice hands the Turn over.
  */
-export async function commitBoardMove(bundle: CombatBundle, to: Point): Promise<void> {
+export async function commitBoardMove(
+  bundle: CombatBundle,
+  to: Point,
+  commandId: string,
+): Promise<void> {
   if (!bundle.encounter) throw new Error("There is no fight to move in.");
   if (owesASave(bundle)) return;
   const beatId = bundle.beat?.id ?? null;
   const moved = await movePlayerTo({
+    commandId,
     campaignId: bundle.campaign.id,
     beatId,
     live: bundle.encounter,
@@ -281,7 +286,7 @@ export async function commitBoardMove(bundle: CombatBundle, to: Point): Promise<
       data: { code: moved.refusal.code } as unknown as Json,
       ...(beatId ? { beat_id: beatId } : {}),
     });
-  } else {
+  } else if (moved.live !== bundle.encounter) {
     await finishCombatAction(bundle, moved.live, beatId);
   }
 }

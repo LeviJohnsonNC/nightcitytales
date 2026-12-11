@@ -47,6 +47,7 @@ export const LEDGER_EVENTS = {
   deathSave: "death_save",
   skillCheck: "skill_check",
   backupCalled: "backup_called",
+  move: "move",
   encounterStarted: "encounter_started",
   skillRaised: "skill_raised",
   ipAwarded: "ip_awarded",
@@ -344,6 +345,17 @@ export function readCheckHighlightEventData(
         ? str((opposed as RawPayload)["npc_name"])
         : null,
   };
+}
+
+/** The encounter revision recorded alongside a committed Move. */
+export function readMoveReceiptData(
+  raw: unknown,
+): { encounterId: string; finalVersion: number } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const data = raw as RawPayload;
+  const encounterId = str(data["encounterId"]);
+  const finalVersion = num(data["finalVersion"]);
+  return encounterId !== null && finalVersion !== null ? { encounterId, finalVersion } : null;
 }
 
 // ---------------------------------------------------------------------------

@@ -55,6 +55,7 @@ import {
   getSkill,
   isCombatZone,
   judgeAction,
+  readMoveReceiptData,
   knownTruths,
   mayRollItself,
   neighboursOf,
@@ -122,7 +123,7 @@ import {
   type CheckRoll,
   type PendingCheck,
 } from "./checkPrompt";
-import { movePlayer } from "./combatFlow";
+import { MOVE_EVENT, movePlayer } from "./combatFlow";
 import { beginAdventureEncounter } from "@/features/scenes/adventureEncounter";
 import { spendTurn } from "./encounterModel";
 import {
@@ -170,6 +171,20 @@ export async function narrate(
     autoRolled?: boolean;
   } = {},
 ): Promise<void | GmSuggestedAction[]> {
+  // A typed request whose Move committed can be retried after the turn advances.
+  // Recover its position from the loaded encounter and finish only the saved turn.
+  const moveId = options.logInput === false ? undefined : options.requestId;
+  const priorMove = moveId
+    ? bundle.events.find(({ id, type }) => id === moveId && type === MOVE_EVENT)
+    : undefined;
+  if (priorMove) {
+    const saved = readMoveReceiptData(priorMove.data);
+    const live = bundle.encounter;
+    if (live && saved?.encounterId === live.id && saved.finalVersion === live.version) {
+      await finishCombatAction(bundle, live, bundle.beat?.id ?? null);
+    }
+    return;
+  }
   if (
     isSiteCombatBriefing(bundle.mission, bundle.beat?.id) ||
     (bundle.mission?.extraction && !bundle.encounter)
@@ -914,6 +929,7 @@ export async function narrate(
       const target = findTarget(live, action.targetId);
       if (!target) continue;
       const moved = await movePlayer({
+        commandId: moveId ?? crypto.randomUUID(),
         campaignId,
         beatId,
         live,

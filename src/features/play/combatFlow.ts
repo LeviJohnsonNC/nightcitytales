@@ -8,6 +8,7 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
  */
 import {
   advanceTurn,
+  LEDGER_EVENTS,
   advanceGarageRepair,
   GARAGE_LOOKOUT,
   EXTRACTION_CONTACT,
@@ -79,6 +80,8 @@ import {
 import { logAttack, logCoverDamage, logDeathSave, logMorale } from "@/features/campaign/combatLog";
 import {
   createLiveEncounter,
+  encounterSavePayload,
+  EncounterChangedError,
   encounterEndReceipt,
   saveLiveEncounter,
   type LiveEncounter,
@@ -86,6 +89,7 @@ import {
 import type { GmEnemy } from "@/features/gm/gmResponse";
 import {
   appendCampaignEvent,
+  recordCombatMove,
   type CampaignInventoryItem,
   type CampaignEventInsert,
   type CampaignVitals,
@@ -964,6 +968,47 @@ function planStep(input: {
   return plan.ok ? plan : { ok: false, refusal: plan };
 }
 
+/** Persist the same planned move for either entry point. */
+async function savePlayerMove(input: {
+  live: LiveEncounter;
+  player: Combatant;
+  plan: Extract<PlannedStep, { ok: true }>;
+  commandId: string;
+  event: CampaignEventInsert;
+}): Promise<MovePlayerResult> {
+  const { live, player, plan, commandId, event } = input;
+  const from = live.data[player.id]!;
+  const next = {
+    ...live,
+    data: {
+      ...live.data,
+      [player.id]: {
+        ...from,
+        position: plan.position,
+        turn: spendTurn(from.turn, live.state.round, plan.cost),
+      },
+    },
+  };
+  const outcome = await recordCombatMove({
+    ...encounterSavePayload(next),
+    move: { commandId, event },
+  });
+  if (!outcome) throw new EncounterChangedError();
+  if (!outcome.current) return { live, refusal: null };
+
+  const saved = { ...next, version: live.version + 1 };
+  publishCombatFrames(event.campaign_id, [
+    {
+      live: saved,
+      kind: "move",
+      text: `${player.name} moves ${plan.moved} m.`,
+      actorId: player.id,
+      path: plan.path,
+    },
+  ]);
+  return { live: saved, refusal: null };
+}
+
 /**
  * The character breaking for somewhere, relative to somebody.
  *
@@ -972,6 +1017,7 @@ function planStep(input: {
  * length. The board's own path (movePlayerTo) is where a player picks the spot.
  */
 export async function movePlayer(input: {
+  commandId: string;
   campaignId: string;
   beatId: string | null;
   live: LiveEncounter;
@@ -1007,44 +1053,29 @@ export async function movePlayer(input: {
   if (!plan.ok) return { live, refusal: plan.refusal };
   const { position, moved } = plan;
 
-  const movedData = {
-    ...from,
-    position,
-    turn: spendTurn(from.turn, live.state.round, plan.cost),
-  };
-  const next = await saveLiveEncounter({
-    ...live,
-    data: { ...live.data, [player.id]: movedData },
-  });
-
-  const after = metresApart(movedData, to);
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: MOVE_EVENT,
-    summary:
-      `${player.name} moves ${moved} m ${input.towards === "closer" ? "toward" : "away from"} ` +
-      `${input.targetName} — ${before} m to ${after} m.`,
-    data: {
-      targetId: input.targetId,
-      metres: moved,
-      towards: input.towards,
-      from: before,
-      to: after,
-      intent: input.intent,
-    } as unknown as Json,
-    ...(input.beatId ? { beat_id: input.beatId } : {}),
-  });
-
-  publishCombatFrames(input.campaignId, [
-    {
-      live: next,
-      kind: "move",
-      text: `${player.name} moves ${moved} m.`,
-      actorId: player.id,
-      path: plan.path,
+  const after = metresApart({ ...from, position }, to);
+  return savePlayerMove({
+    live,
+    player,
+    plan,
+    commandId: input.commandId,
+    event: {
+      campaign_id: input.campaignId,
+      type: MOVE_EVENT,
+      summary:
+        `${player.name} moves ${moved} m ${input.towards === "closer" ? "toward" : "away from"} ` +
+        `${input.targetName} — ${before} m to ${after} m.`,
+      data: {
+        targetId: input.targetId,
+        metres: moved,
+        towards: input.towards,
+        from: before,
+        to: after,
+        intent: input.intent,
+      },
+      ...(input.beatId ? { beat_id: input.beatId } : {}),
     },
-  ]);
-  return { live: next, refusal: null };
+  });
 }
 
 /**
@@ -1059,6 +1090,7 @@ export async function movePlayer(input: {
  * coverBlocking what that changed.
  */
 export async function movePlayerTo(input: {
+  commandId: string;
   campaignId: string;
   beatId: string | null;
   live: LiveEncounter;
@@ -1085,16 +1117,6 @@ export async function movePlayerTo(input: {
   if (!plan.ok) return { live, refusal: plan.refusal };
   const { position, moved } = plan;
 
-  const movedData = {
-    ...from,
-    position,
-    turn: spendTurn(from.turn, live.state.round, plan.cost),
-  };
-  const next = await saveLiveEncounter({
-    ...live,
-    data: { ...live.data, [player.id]: movedData },
-  });
-
   // What the ground they chose is worth: who can still see them, and what is
   // standing in the way of everyone who cannot. Measured after the fact by the
   // same function the attack gate reads, so the board, the refusal and the
@@ -1111,35 +1133,30 @@ export async function movePlayerTo(input: {
     shielding = shielding ?? between[0]!.label;
   }
 
-  await appendCampaignEvent({
-    campaign_id: input.campaignId,
-    type: MOVE_EVENT,
-    summary:
-      `${player.name} moves ${moved} m.` +
-      (shielding
-        ? ` ${shielding} is now between them and ${blocked.join(", ")} — no shot either way.`
-        : ""),
-    data: {
-      metres: moved,
-      to: position,
-      path: plan.path,
-      intent: input.intent,
-      ...(blocked.length > 0 ? { coveredFrom: blocked, behind: shielding } : {}),
-    } as unknown as Json,
-    ...(input.beatId ? { beat_id: input.beatId } : {}),
-  });
-
-  publishCombatFrames(input.campaignId, [
-    {
-      live: next,
-      kind: "move",
-      text: `${player.name} moves ${moved} m.`,
-      actorId: player.id,
-      path: plan.path,
+  return savePlayerMove({
+    live,
+    player,
+    plan,
+    commandId: input.commandId,
+    event: {
+      campaign_id: input.campaignId,
+      type: MOVE_EVENT,
+      summary:
+        `${player.name} moves ${moved} m.` +
+        (shielding
+          ? ` ${shielding} is now between them and ${blocked.join(", ")} — no shot either way.`
+          : ""),
+      data: {
+        metres: moved,
+        to: position,
+        path: plan.path,
+        intent: input.intent,
+        ...(blocked.length > 0 ? { coveredFrom: blocked, behind: shielding } : {}),
+      },
+      ...(input.beatId ? { beat_id: input.beatId } : {}),
     },
-  ]);
-  return { live: next, refusal: null };
+  });
 }
 
 /** The ledger type a Move is written under. */
-export const MOVE_EVENT = "move";
+export const MOVE_EVENT = LEDGER_EVENTS.move;
