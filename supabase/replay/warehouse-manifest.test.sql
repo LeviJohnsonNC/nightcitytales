@@ -109,6 +109,20 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.campaigns WHERE id=campaign AND phase='life' AND current_mission_id IS NULL)
     OR NOT EXISTS (SELECT 1 FROM public.campaign_vitals WHERE campaign_id=campaign AND eurobucks=600 AND hp_current=30)
   THEN RAISE EXCEPTION 'the return to Life lost the campaign result'; END IF;
+
+  UPDATE public.campaigns SET location_key='the_glen' WHERE id=campaign;
+  IF public.read_campaign_scene(jsonb_build_object('campaign_id',campaign)) IS NOT NULL
+  THEN RAISE EXCEPTION 'the warehouse scene is visible away from its location'; END IF;
+
+  UPDATE public.campaigns SET location_key='north_heywood' WHERE id=campaign;
+  receipt := public.read_campaign_scene(jsonb_build_object('campaign_id',campaign));
+  IF receipt->>'status' IS DISTINCT FROM 'resolved'
+    OR receipt->>'encounter_id' IS DISTINCT FROM enc::text
+    OR receipt->>'summary' IS DISTINCT FROM 'You brought out the manifest.'
+    OR receipt #>> '{result,manifest,outcome}' IS DISTINCT FROM 'delivered'
+    OR (SELECT count(*) FROM public.encounters WHERE campaign_id=campaign) <> 1
+    OR (SELECT eurobucks FROM public.campaign_vitals WHERE campaign_id=campaign) <> 600
+  THEN RAISE EXCEPTION 'the same warehouse result and balance did not persist on return'; END IF;
 END;
 $$;
 ROLLBACK;

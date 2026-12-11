@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attackPercent,
+  battlefieldResultText,
   composeWarehouseManifest,
   manifestAction,
   manifestCommand,
@@ -22,6 +23,25 @@ describe("the warehouse manifest", () => {
     expect(validateMission(WAREHOUSE_MANIFEST)).toEqual([]);
     expect(manifestPayment(575, true).paid).toBe(575);
     expect(manifestPayment(575, false)).toMatchObject({ paid: 0, withheld: 575 });
+  });
+
+  it("describes the player leaving with the signed original in the fight receipt", () => {
+    const receipt = battlefieldResultText({
+      battlefield: "Warehouse",
+      manifest: { outcome: "delivered" },
+      actors: [
+        {
+          entityId: "player",
+          name: "Player",
+          isPlayer: true,
+          disposition: "present",
+          hp: 30,
+          woundState: "light",
+        },
+      ],
+      objects: [],
+    });
+    expect(receipt).toBe("You brought the manifest out through the loading door.");
   });
 
   it("freezes three floor plans and both furnishing programs across campaign identities", () => {

@@ -133,7 +133,7 @@ export function battlefieldResultText(result: {
       (isPlayer &&
         (garage === "escaped" ||
           garage === "withdrew" ||
-          (item && result.manifest?.outcome !== "defeated"))) ||
+          (result.manifest && result.manifest.outcome !== "defeated"))) ||
       (garage === "escaped" && entityId === GARAGE_MECHANIC)
     )
       return [];

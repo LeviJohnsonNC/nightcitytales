@@ -1521,6 +1521,11 @@ Hosted desktop runs verified pickup, spent Action and round after reload, explic
 End turn, extraction, a single 500 eb payment and its persistence in Life. Hosted
 phone playtesting is deferred.
 
+In Life, the saved warehouse scene shows the Manifest outcome at its location.
+The return visit reads the original outcome after travelling away and back.
+Published acceptance from an ordinary fixer offer through the return visit is
+pending. [Ordinary Job playtest](docs/warehouse-manifest-playtest.md#ordinary-fixer-offer-and-return-visit)
+
 Pickup controls now report exposure at the square this Move reaches. A guard
 who spots the manifest explains the shift to the loading exit in playback, and
 the objective strip retains that information after reload. The opening view

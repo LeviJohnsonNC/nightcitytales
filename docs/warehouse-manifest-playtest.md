@@ -6,6 +6,16 @@ For route inspection, open `/scene-review?job=manifest&seed=1`. Select a pickup 
 
 For a first play, try the board before reading the table. Where did you expect the guard to see you? Could you take the manifest on arrival? On the second layout, what made you keep or change your plan?
 
+## Ordinary fixer offer and return visit
+
+1. Sign in and start a disposable campaign in Life. Use the normal dice and ask the fixer for work. Accept **The Warehouse Manifest** when it comes up through the wire. Record the accepted fee and your balance. If another offer comes up, continue through the normal offer cycle. Use the ordinary campaign screen for this check.
+2. Read **The receiving floor** briefing and choose **Enter warehouse**. With Preserve log enabled, record the status of `stage_adventure_scene` and `start_adventure_scene_encounter`. Check that the board shows the depot guard, manifest rack and loading exit. Record the floor plan. On **Cross aisle stockrooms**, also check the shutter and control beside the rack.
+3. Move to the rack and **Take manifest**. Refresh and confirm the pawn positions, round, **Manifest in hand**, spent Action and one pickup receipt. On the shutter layout, try the Basic Tech check from beside the control on a fresh Action if you can. Refresh and record the saved roll and whether the passage opened. The western lane is available if the roll fails.
+4. At the loading exit, choose **Extract**, then **Confirm extraction**. Choose **Deliver the manifest** once. Refresh in Aftermath and confirm there is one delivery payment at the agreed fee. Tally IP, then choose **Back to the street**.
+5. In Life, check **Warehouse Manifest aftermath**. Travel from North Heywood to another district and verify the recap disappears. Return to North Heywood and refresh. Confirm the same recap has returned, the guard encounter has stayed closed, and there is still one settlement and the same balance. Record the campaign link and mark any skipped step separately.
+
+This route uses the existing [guarded adventure-scene entry migration](adventure-composition.md#deployment).
+
 ## Opening measurements
 
 These are the lowest walking costs from the Job's spawn to a rack-side square, with intact cover and the guard at their original post. A diagonal costs 1.5 squares. The sight columns refer only to the pickup square. The move preview reports sight at the square the character can reach **this turn**. The guard can move before a later pickup.
