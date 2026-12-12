@@ -1,3 +1,9 @@
+# Combat presentation · 2026-12-12 08:33 CST
+
+Workspace /workspace/nightcitytales, LeviJohnsonNC/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. #472 merged as 1a2a49bc and published. The hosted report passed lighting on all seven venues, restoration, crew labels and saved movement. It caught a zero-height landscape board, obstructed portrait previews and garage starting ring, plus an animated figure behind its ring. Focus uses all available zoom. Desktop was 125%, phone emulated. Expanded feedback and physical device checks remain pending.
+
+Local, uncommitted. Reproduced at 844×390 (4px map) and 390×844 (142px) with readout. src/features/play changes cover the compact layout, preview placement, movement overlay and zoom. The initial browser pass restored 355px portrait and 227–232px landscape. Fixed readout priority and crew disclosure after inspection, plus stronger character lighting, bounded distant sizing, work jackets and a route mask. First typecheck caught a CSS variable type, moved into the stylesheet. Profiled the outdoor environment phase in Chromium. Replacing full scans with row edge detection cut 19.1s to 9.6s for intersection in one profiled run. These are local software-rendered timings. Next validate revised phone layouts and sample saved playback. Keep attachments untracked. No change to rules, saves or database.
+
 # Combat lighting · 2026-12-12 10:52 UTC
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [Combined graphics PR #472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) on codex/combat-lighting targets verified main 32f490cf. #471 landed in #470's old task branch 17 seconds after #470 merged to main. Merge 4991ac9a preserves the exact #471 tree at 844f3a21. Review #472 for both. No changes to game rules, persistence or SQL. Leave user attachments untracked.
@@ -99,19 +105,3 @@ Production received `20261211010000_combat_reload.sql` at 01:55 UTC on December 
 Hosted acceptance is complete. Normal dice verified expiry with stale-tab refusal, withdrawal for no fee, and a post-midnight delivery that paid 600eb once and kept 1,595eb after refresh. The documentation closeout passed formatting and all five migration ledger checks. [Runs and evidence](../ROADMAP.md#expiring-offer-playtest)
 
 Recommended next slice is a retry-safe combat reload. Fresh-chat prompt: “Make the magazine, reserve ammo, spent Action, and reload receipt commit together. Verify rollback, retry, and refresh in an active encounter.”
-
-# Aftermath rent summary — 2026-12-10 22:01 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-rent-footer` in `/tmp/nct-melee`, based on merged #446 at `7f9c210`. The hosted normal-dice runs verified rent refusal, a successful payment and the offer surviving rest. Aftermath still said “Nothing owed” while the rent panel showed 1,100eb due. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
-
-Implementation `2390f62` shows current bills due in the status strip. The render regression reproduced the incorrect label before the fix. All 129 focused tests passed, with typecheck, changed-file lint, formatting and the build. Local Chromium with scripted narration and seeded dice displayed €1,100 due before payment and “Nothing owed” after one payment, with both checkpoints verified after refresh.
-
-GitHub CI and the published footer spot check remain. Fresh-chat prompt: “Check that Aftermath shows the amount due before rent payment and clears it once the bill is paid.”
-
-# Live campaign continuity — 2026-12-10 20:49 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/live-campaign-continuity` in `/tmp/nct-melee`, based on merged #444 at `2e0274d`. The hosted ordinary campaign showed real recovery and resupply tradeoffs over eight days. No rent payment or expired offer was observed. [Roadmap evidence](../ROADMAP.md#hosted-pacing-sample)
-
-Implementation `f4909c2` routes typed Life reloads through the Counter operation, shows the agreed inquiry fee in `JobCard.tsx` and resolves housing aliases through the current campaign home. All 387 focused tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium on disposable PostgreSQL with scripted Life replies saved 8/8 loaded, 21 spare and one reload receipt. The Character drawer and typed home arrival survived refresh.
-
-GitHub CI and a hosted spot check remain. Fresh-chat prompt: “On the published build, reload a partly spent pistol from Life, type a trip to your own home, and compare a Quiet Inquiry's Case file fee with the offer.”

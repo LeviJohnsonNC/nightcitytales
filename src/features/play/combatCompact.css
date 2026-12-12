@@ -1,0 +1,285 @@
+/* A dedicated map cell. On desktop a card is anchored to its square. On
+   small screens it takes a row of its own, outside the pointer surface. */
+.combat-screen {
+  position: relative;
+}
+.combat-utilities,
+.combat-objectives {
+  display: contents;
+}
+.combat-screen .combat-header {
+  order: -1;
+}
+.combat-tools-toggle {
+  display: none;
+}
+.combat-callout[data-placed="false"] {
+  visibility: hidden;
+}
+.combat-main {
+  position: relative;
+}
+@media (max-width: 900px), (max-height: 550px) {
+  .combat-screen {
+    min-height: 0;
+    --strip-height: 44px;
+  }
+  .combat-screen .combat-turn-strip {
+    flex: none;
+    height: var(--strip-height);
+    min-height: 0;
+    padding: 3px 8px;
+    gap: 10px;
+  }
+  .combat-tools-toggle {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 12px;
+    border: 1px solid #395462;
+    background: #13252f;
+    color: #cfe1e8;
+  }
+  .combat-tools-toggle[aria-expanded="true"] {
+    color: var(--tac-cyan);
+    border-color: currentColor;
+  }
+  .combat-utilities {
+    display: none;
+  }
+  .combat-utilities[data-open="true"] {
+    display: block;
+    position: absolute;
+    z-index: 15;
+    inset: var(--strip-height) 0 auto;
+    overflow: auto;
+    max-height: 70dvh;
+    background: #0b171e;
+    box-shadow: 0 16px 24px #03090fc9;
+    border-bottom: 1px solid #45606c;
+  }
+  .combat-utilities .combat-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .combat-utilities .combat-brand {
+    min-width: 135px;
+  }
+  .combat-objectives {
+    display: block;
+    flex: none;
+    max-height: min(25dvh, 170px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .combat-screen .combat-stage {
+    min-height: 0;
+  }
+  .combat-screen .combat-main,
+  .combat-screen .combat-main.has-readout {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .combat-main .combat-intel {
+    grid-row: 3;
+  }
+  .combat-screen .combat-intel {
+    max-height: 23dvh;
+  }
+  .combat-intel:has(.combat-destination-readout) {
+    display: grid;
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  .combat-main .combat-destination-readout {
+    order: -1;
+  }
+  .combat-screen .combat-main:has(.combat-callout.is-pass-through) .combat-intel {
+    max-height: 17dvh;
+  }
+  .combat-main .combat-destination-readout {
+    padding: 8px 12px;
+    gap: 3px 8px;
+  }
+  .combat-main .combat-destination-readout .combat-confirm {
+    grid-area: 1 / 2 / 3;
+  }
+  .combat-main .combat-destination-readout .combat-big-number {
+    grid-area: 2 / 1;
+    justify-self: start;
+    font-size: 22px;
+  }
+  .combat-main .combat-destination-readout p {
+    grid-column: 1/-1;
+    font-size: 11px;
+  }
+  .combat-main .combat-callout {
+    visibility: visible;
+    grid-row: 2;
+    --card-x: auto;
+    --card-y: auto;
+    position: relative;
+    transform: none;
+    max-width: none;
+    width: 100%;
+    filter: none;
+    max-height: 14dvh;
+    overflow: auto;
+    pointer-events: auto;
+    background: #0b1d26;
+    border-block: 1px solid #28424c;
+  }
+  .combat-main .combat-callout::after {
+    display: none;
+  }
+  .combat-main .combat-callout-act {
+    width: 100%;
+    padding: 7px 10px;
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: 2px 10px;
+    border: 0;
+    border-left: 3px solid var(--callout-edge, #65eee0);
+    clip-path: none;
+    text-align: left;
+    min-height: 44px;
+  }
+  .combat-main .combat-callout-act span {
+    font:
+      12px/1.25 "IBM Plex Sans",
+      sans-serif;
+    color: #cee1e7;
+  }
+  .combat-main .combat-callout-act strong {
+    font-size: 11px;
+  }
+  .combat-main .combat-callout-dismiss {
+    top: 5px;
+    right: 6px;
+  }
+  .combat-main:has(.combat-callout) .combat-map-hint:not(.has-feedback) .combat-eyebrow {
+    display: none;
+  }
+  .combat-main .combat-map-hint.has-feedback {
+    max-width: 58%;
+    max-height: 28%;
+    overflow: auto;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .combat-main .combat-callout:has(.combat-callout-dismiss) .combat-callout-act {
+    padding-right: 42px;
+  }
+}
+@media (max-width: 375px) {
+  .combat-tools-toggle span {
+    display: none;
+  }
+  .combat-screen .combat-turn-strip {
+    gap: 6px;
+  }
+}
+@media (max-width: 900px) and (max-height: 680px) {
+  .combat-screen .combat-command {
+    padding: 4px 6px max(4px, env(safe-area-inset-bottom));
+  }
+  .combat-screen .combat-operator-info > strong {
+    display: none;
+  }
+  .combat-screen .combat-operator-info {
+    gap: 1px;
+  }
+  .combat-screen .combat-equipped {
+    min-height: 32px;
+  }
+  .combat-screen .combat-operator {
+    min-height: 0;
+  }
+  .combat-screen .combat-operator > .combat-portrait {
+    display: none;
+  }
+  .combat-screen .combat-equipped .combat-weapon-stats {
+    display: none;
+  }
+  .combat-screen .combat-main:has(.combat-callout.is-pass-through) .combat-intel {
+    max-height: 64px;
+  }
+  .combat-screen .combat-destination-readout {
+    padding: 5px 8px;
+  }
+  .combat-screen .combat-destination-readout h2 {
+    font-size: 14px;
+  }
+  .combat-screen .combat-actions > button {
+    gap: 3px;
+    padding: 4px 0;
+  }
+  .combat-screen .combat-actions svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (min-width: 600px) and (max-height: 550px) {
+  .combat-screen .combat-main {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .combat-screen .combat-main.has-readout,
+  .combat-screen .combat-main:has(.combat-callout) {
+    grid-template-columns: minmax(0, 1fr) clamp(205px, 28vw, 270px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .combat-main .combat-stage {
+    grid-column: 1;
+    grid-row: 1/-1;
+  }
+  .combat-main .combat-callout {
+    grid-column: 2;
+    grid-row: 1;
+    max-height: 21dvh;
+  }
+  .combat-main:not(.has-readout) .combat-callout {
+    grid-row: 1/-1;
+    max-height: none;
+  }
+  .combat-screen .combat-main.has-readout .combat-intel:not([hidden]) {
+    max-height: none;
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+    overflow: auto;
+  }
+  .combat-screen .combat-main .combat-assessment {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .combat-main .combat-destination-readout .combat-confirm {
+    order: -1;
+  }
+  .combat-screen .combat-command {
+    grid-template-columns: minmax(93px, 0.7fr) minmax(270px, 3fr) minmax(134px, 1fr) 68px;
+    gap: 6px;
+  }
+  .combat-command :is(.combat-operator, .combat-actions, .combat-equipped, .combat-end) {
+    grid-row: 1;
+    grid-column: auto;
+    margin: 0;
+    max-width: none;
+    min-width: 0;
+  }
+  .combat-screen .combat-command .combat-operator > .combat-portrait {
+    display: none;
+  }
+  .combat-command .combat-equipped {
+    order: 1;
+  }
+  .combat-command .combat-end {
+    order: 2;
+  }
+  .combat-screen .combat-actions > button {
+    flex-direction: column;
+    gap: 3px;
+  }
+}

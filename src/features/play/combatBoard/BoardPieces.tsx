@@ -8,7 +8,7 @@ import { combatantDisposition, tileKey, tileOf, type Tile } from "@/engine";
 import { actorColor } from "../actorMarkers";
 import { dispositionLabel } from "../combatDisposition";
 import type { InteractionEvent } from "../combatInteraction";
-import { frameDuration, type PlaybackFrame } from "../combatPlayback";
+import type { MovementOverlay } from "./useMovementOverlay";
 import { points } from "./boardGeometry";
 import type {
   BlockedSquares,
@@ -151,7 +151,7 @@ export function ActorUnit({
   dispatch,
   setFocused,
   focused,
-  playback,
+  movement,
   scenic,
   scenicUnitTop,
   protectedActor,
@@ -164,12 +164,13 @@ export function ActorUnit({
   dispatch: (event: InteractionEvent) => void;
   setFocused: Dispatch<SetStateAction<string | null>>;
   focused: string | null;
-  playback: PlaybackFrame | null | undefined;
+  movement: MovementOverlay;
   scenic: boolean;
   scenicUnitTop: number;
   protectedActor: boolean;
 }) {
   const p = project(data.position);
+  const moving = movement?.actorId === actor.id;
   const color = actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
   const exitLabel = dispositionLabel(disposition, data.safeRound);
@@ -178,7 +179,9 @@ export function ActorUnit({
   const chosen = pointedId === actor.id;
   return (
     <g
-      transform={`translate(${p.x},${p.y})`}
+      ref={moving ? movement.unit : undefined}
+      transform={moving ? undefined : `translate(${p.x},${p.y})`}
+      data-player={actor.isPlayer || undefined}
       className={`combat-unit ${actor.defeated ? "is-out" : ""} ${locked ? "is-locked" : ""}`}
       data-disposition={disposition}
       pointerEvents={takeable ? undefined : "none"}
@@ -222,25 +225,6 @@ export function ActorUnit({
         }
       }}
     >
-      {playback?.animate !== false &&
-        playback?.kind === "move" &&
-        playback.actorId === actor.id &&
-        playback.path && (
-          <animateTransform
-            key={playback.sequence}
-            attributeName="transform"
-            type="translate"
-            values={playback.path
-              .map((point) => {
-                const p = project(point);
-                return `${p.x} ${p.y}`;
-              })
-              .join(";")}
-            dur={`${frameDuration(playback)}ms`}
-            calcMode="paced"
-            fill="freeze"
-          />
-        )}
       <rect
         x="-30"
         y={scenic ? -scenicUnitTop : -65}

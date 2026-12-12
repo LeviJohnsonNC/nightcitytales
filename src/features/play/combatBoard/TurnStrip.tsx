@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Crosshair } from "lucide-react";
+import { Crosshair, Menu, X } from "lucide-react";
 import { combatantDisposition, type Combatant } from "@/engine";
 import { CombatPortrait } from "../CombatPortrait";
 import { dispositionLabel } from "../combatDisposition";
@@ -9,6 +9,9 @@ import type { BoardActor, TurnBudget } from "./boardTypes";
 
 /** Whose turn it is, what is left of it, the readout's toggle and the initiative order. */
 export function TurnStrip({
+  toolsId,
+  toolsOpen,
+  toggleTools,
   busy,
   statusText,
   acting,
@@ -29,6 +32,9 @@ export function TurnStrip({
   playerPortrait,
   live,
 }: {
+  toolsId: string;
+  toolsOpen: boolean;
+  toggleTools: () => void;
   busy: boolean;
   statusText: string | undefined;
   acting: Combatant | null | undefined;
@@ -51,6 +57,17 @@ export function TurnStrip({
 }) {
   return (
     <div className="combat-turn-strip">
+      <button
+        type="button"
+        aria-label="Field tools and locations"
+        aria-expanded={toolsOpen}
+        aria-controls={toolsId}
+        onClick={toggleTools}
+        className="combat-tools-toggle"
+      >
+        {toolsOpen ? <X size={18} /> : <Menu size={18} />}
+        <span>Tools</span>
+      </button>
       <div
         className={`combat-turn ${busy && !statusText ? "is-busy" : ""} ${acting?.side === "hostile" ? "is-enemy" : ""}`}
         key={turnKey}

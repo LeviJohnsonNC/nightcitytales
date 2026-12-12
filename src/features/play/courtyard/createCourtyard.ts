@@ -23,7 +23,7 @@ import {
   type ArchitectureArt,
   type ArchitectureArtKey,
 } from "./architecturePack";
-import { figureShadow, lightAt, propTints, tintFor } from "./nightLighting";
+import { figureShadow, figureTints, lightAt, propTints, tintFor } from "./nightLighting";
 import {
   STOREFRONT_ART_FILES,
   storefrontAssetKey,
@@ -41,6 +41,7 @@ import {
 import { battlefieldFor } from "@/engine";
 import { scenicTheme, STREET_PROPS, civilianCell } from "./scenicPresentation";
 import { createStreetGround } from "./streetGround";
+import { crewIndex } from "../crewAppearance";
 import { createCivilianAtlas } from "./civilianTextures";
 import Phaser from "phaser";
 import {
@@ -123,6 +124,7 @@ export type CourtyardModel = {
    * or `hidden`, or `skip` (not built; read once, when the board is made). */
   reflections?: ReflectionMode;
   playback?: PlaybackFrame | null | undefined;
+  onMovement?: ((foot: Point) => void) | undefined;
   aimTargetId?: string | null;
   camera: { x: number; y: number; zoom: number };
   grid?: GridOverlay | null;
@@ -161,7 +163,8 @@ export function createCourtyard(
     parked.map((p) => p.clusterId!),
     parkedAt(parked.flatMap((p) => arena.cover?.find((c) => c.id === p.coverId)?.rect ?? [])),
   );
-  const unitScale = composed ? composedUnitMetrics(arena).scale : street ? 0.65 : 1;
+  let unitScale = street ? 0.65 : 1;
+  let unitTop = street ? 58 : 88;
   const kinds = composed
     ? arena.environment!.props.map((p) => p.art)
     : street
@@ -327,7 +330,7 @@ export function createCourtyard(
         if (contactShading) finishStreetProps(this);
         createCharacterAtlas(this, "mercenary");
         createCharacterAtlas(this, "hostile");
-        if (street) createCivilianAtlas(this);
+        if (street) createCivilianAtlas(this, !!model.live.sceneContext?.evacuation);
       } catch {
         onFailure();
         return;
@@ -411,6 +414,9 @@ export function createCourtyard(
           ? frame.coverBefore
           : model.live.cover,
       );
+      const crewMoving =
+        !!model.live.sceneContext?.evacuation &&
+        Object.values(model.live.data).some((d) => !!d.evacuationSignal);
       for (const [id, unit] of units) {
         const actor = model.live.state.combatants[id],
           data = model.live.data[id];
@@ -431,6 +437,7 @@ export function createCourtyard(
         }
         const p = project(position);
         unit.container.setPosition(p.x, p.y);
+        if (moving) model.onMovement?.(p);
         if (!composed) unit.container.setDepth(p.y);
         let aim =
           actor.isPlayer && model.aimTargetId ? model.live.data[model.aimTargetId]?.position : null;
@@ -446,13 +453,26 @@ export function createCourtyard(
           reducedMotion: motion.matches,
         });
         const civilian = street && actor.side === "neutral";
-        const cell = civilian
-          ? {
-              frame: civilianCell(pose === "dead" || pose === "fall", data.key === "worker_two"),
-              flipX: false,
-            }
-          : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
-        unit.sprite.setFrame(cell.frame).setFlipX(cell.flipX);
+        const crew = civilian && model.live.sceneContext?.evacuation ? crewIndex(data.key) : -1;
+        const cell =
+          crew >= 0
+            ? {
+                frame:
+                  6 +
+                  crew * 3 +
+                  (pose === "dead" || pose === "fall" ? 2 : pose === "walk" || crewMoving ? 0 : 1),
+                flipX: unit.facing.endsWith("w"),
+              }
+            : civilian
+              ? {
+                  frame: civilianCell(
+                    pose === "dead" || pose === "fall",
+                    data.key === "worker_two",
+                  ),
+                  flipX: false,
+                }
+              : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
+        unit.sprite.setScale(unitScale).setFrame(cell.frame).setFlipX(cell.flipX);
         const animated = !motion.matches && frame?.animate !== false;
         // A small recoil/settle supports the authored pose; feet never drive position.
         const recoil =
@@ -484,19 +504,18 @@ export function createCourtyard(
           .setAngle(pose === "hurt" && animated ? -side * 4 : 0);
         unit.sprite.setAlpha(actor.defeated && data.exitReason !== "dead" ? 0.4 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
-        // People stand in the same light as the pavement under their feet.
-        const shade = figureTint(position, under);
-        if (shade !== null) unit.sprite.setTint(shade);
+        const cast =
+          night && lightsOn() && !actor.defeated && pose !== "fall"
+            ? figureShadow(night.lights, position)
+            : null;
+        const end = cast && project(cast.end);
+        const shade = figureTint(position, under, end ? (end.x - p.x) / unitTop : 0);
+        if (shade) unit.sprite.setTint(...shade);
         else if (under !== 0xffffff) unit.sprite.setTint(under);
         else unit.sprite.clearTint();
         if (unit.cast) {
-          const cast =
-            night && lightsOn() && !actor.defeated && pose !== "fall"
-              ? figureShadow(night.lights, position)
-              : null;
           unit.cast.setVisible(!!cast);
-          if (cast) {
-            const end = project(cast.end);
+          if (cast && end) {
             const dx = end.x - p.x,
               dy = end.y - p.y;
             unit.cast
@@ -588,7 +607,7 @@ export function createCourtyard(
           const windows = cartWindows(
             prop.getData("inkBounds"),
             [...units.values()].map((u) => u.container),
-            composed ? composedUnitMetrics(arena).top : 58,
+            unitTop,
             prop.getData("occlusionMask"),
           );
           const stamp = windows
@@ -612,7 +631,7 @@ export function createCourtyard(
           sceneryOccludes(
             prop.getData("inkBounds") ?? prop,
             unit,
-            composed ? composedUnitMetrics(arena).top : street ? 58 : 88,
+            unitTop,
             prop.getData("occlusionMask"),
           ),
         );
@@ -700,15 +719,13 @@ export function createCourtyard(
   const dark = () => !!night && model.night !== false;
   const lightsOn = () => dark() && model.lights !== false;
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
-  function figureTint(p: Point, under: number): number | null {
+  function figureTint(p: Point, under: number, shadowX: number) {
     if (!night || !dark()) return null;
     // The same light the pavement shows, at the same gain; the tint caps it at the art.
     const light = lightsOn()
       ? lightAt(night.lights, arena.environment!.structures, p).map((v) => v * night!.config.gain)
       : undefined;
-    const ambient = night.config.ambient;
-    // Retain a little fill on people out of the light, especially on a dark floor.
-    return tintFor([ambient[0] + 0.3, ambient[1] + 0.26, ambient[2] + 0.21], light, under);
+    return figureTints(night.config.ambient, light, under, shadowX);
   }
   /**
    * The night, each frame, after visibility, sorting and fading are settled: every
@@ -1036,6 +1053,11 @@ export function createCourtyard(
       game.canvas.style.height = "100%";
     }
     const camera = courtyardCamera(w, h, model.camera);
+    if (composed) {
+      const metrics = composedUnitMetrics(arena, camera.zoom);
+      unitScale = metrics.scale;
+      unitTop = metrics.top;
+    }
     scene.cameras.main.setZoom(camera.zoom * pixelRatio).centerOn(camera.x, camera.y);
     paintGrid(scene);
   }

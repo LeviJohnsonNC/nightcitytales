@@ -77,16 +77,13 @@ export function placeCallout(
     { mode: "beside", left: under.left + BODY + GAP + card.width / 2, top: middle },
     { mode: "beside", left: under.left - BODY - GAP - card.width / 2, top: middle },
   );
-  // the first clear place that covers nobody, else the clear place covering fewest
-  let best: { c: CalloutPlacement; covered: number } | null = null;
+  // First try the four natural positions, then slide along obstacles before covering anyone.
   for (const c of candidates) {
     const b = at(c.mode, c.left, c.top);
     if (b.left < EDGE - 0.5 || b.right > board.width - EDGE + 0.5 || !clear(b)) continue;
     const covered = people.filter((p) => !apart(b, p)).length;
     if (!covered) return c;
-    if (!best || covered < best.covered) best = { c, covered };
   }
-  if (best) return best.c;
   // Short boards can have obstacles on every side. Slide the card up to the
   // nearest free edge, without a tail that would point at the wrong square.
   // A free rectangle can always slide until it meets a boundary on each axis.
@@ -94,7 +91,7 @@ export function placeCallout(
   const halfH = card.height / 2;
   const xs = new Set([centre(over.left), EDGE + halfW, board.width - EDGE - halfW]);
   const ys = new Set([middle, EDGE + halfH, board.height - EDGE - halfH]);
-  for (const box of controls) {
+  for (const box of [...controls, ...people]) {
     xs.add(box.left - halfW).add(box.right + halfW);
     ys.add(box.top - halfH).add(box.bottom + halfH);
   }

@@ -35,6 +35,7 @@ export function CameraControls({
   focusPlayer: (() => void) | undefined;
   legend?: ReactNode;
 }) {
+  const maxZoom = arena.environment ? 3.5 : 2.5;
   return (
     <div className="combat-map-chrome">
       <div className="combat-map-caption">
@@ -81,8 +82,8 @@ export function CameraControls({
         <button
           className="combat-icon"
           aria-label="Zoom in"
-          disabled={camera.zoom >= 2.5}
-          onClick={() => setCamera({ ...camera, zoom: Math.min(2.5, camera.zoom + 0.25) })}
+          disabled={camera.zoom >= maxZoom}
+          onClick={() => setCamera({ ...camera, zoom: Math.min(maxZoom, camera.zoom + 0.25) })}
         >
           <Plus size={17} />
         </button>

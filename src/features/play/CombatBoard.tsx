@@ -95,12 +95,14 @@ import { ScenicFeed } from "./combatBoard/ScenicFeed";
 import { CameraControls } from "./combatBoard/CameraControls";
 import { BoardDefs, DiagramFloor, MoveSquares, ShotPlayback } from "./combatBoard/BoardLayers";
 import { ActorUnit, CoverPieceView } from "./combatBoard/BoardPieces";
+import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
 import { ActorMarkersLayer } from "./combatBoard/ActorMarkersLayer";
 import { CombatReadout } from "./combatBoard/CombatReadout";
 import { CombatCommand } from "./combatBoard/CombatCommand";
 import { CombatDialogs } from "./combatBoard/CombatDialogs";
 import "./combat.css";
 import "./combatLayout.css";
+import "./combatCompact.css";
 
 type Props = {
   playerPortrait?: string | null;
@@ -260,6 +262,8 @@ export function CombatBoard({
   const readoutRequired = !!dice || !!openingRequest;
   const showReadout = readoutOpen || readoutRequired;
   const readoutId = useId();
+  const toolsId = useId();
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [panel, setPanel] = useState<"journal" | "improvise" | null>(null);
   /** The combatant whose dossier is open. Their art is on file; the fight is not. */
   const [dossier, setDossier] = useState<string | null>(null);
@@ -420,6 +424,7 @@ export function CombatBoard({
     }
     return found;
   }, [live, capability, moveField, assessedId, weaponForField]);
+  const movement = useMovementOverlay(playback, artEnabled && artReady);
   if (!live) return null;
   const arena = battlefieldFor(live);
   const theme = scenicTheme(arena);
@@ -429,8 +434,6 @@ export function CombatBoard({
       ? battlefieldActionCamera(arena, actionFrame.points, boardSize)
       : { x: 0, y: 0, zoom: theme ? 1.25 : 1 });
   const hasScenicArt = theme !== null;
-  const scenicUnitTop =
-    theme === "composed" ? composedUnitMetrics(arena).top : theme === "street" ? 58 : 88;
   const scenic = hasScenicArt && artEnabled && artReady;
   const { project, unproject, pixelsPerMetre } = battlefieldProjection(
     arena.extent.width,
@@ -562,6 +565,8 @@ export function CombatBoard({
    */
   const pxPerUnit = Math.min(boardSize.width / cameraWidth, boardSize.height / cameraHeight);
   const ui = 1 / pxPerUnit;
+  const scenicUnitTop =
+    theme === "composed" ? composedUnitMetrics(arena, pxPerUnit).top : theme === "street" ? 58 : 88;
   const viewOrigin = {
     x: 550 - cameraWidth / 2 + displayCamera.x,
     y: 340 - cameraHeight / 2 + displayCamera.y,
@@ -765,23 +770,22 @@ export function CombatBoard({
     }
     setManifestHint("");
     setLandmarkId(undefined);
-    setCamera(
-      battlefieldActionCamera(
-        arena,
-        [
-          objective.at,
-          centreOf(next),
-          approach.destination,
-          // Keep the other exits and people visible while comparing routes.
-          ...(evacuation || evidence
-            ? framingPoints(live)
-            : actors
-                .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
-                .map(({ data }) => data.position)),
-        ],
-        boardSize,
-      ),
-    );
+    // Refitting after a rotation or a dock opening needs the framing points,
+    // not the camera calculated with the previous map dimensions.
+    setCamera(null);
+    setActionFrame({
+      id: live.id,
+      points: [
+        objective.at,
+        centreOf(next),
+        approach.destination,
+        ...(evacuation || evidence
+          ? framingPoints(live)
+          : actors
+              .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
+              .map(({ data }) => data.position)),
+      ],
+    });
     dispatch({ kind: "preview-approach", tile: next, approach: kind });
   };
   /** A second click, Enter or the readout all share the same commit guard. */
@@ -1050,16 +1054,21 @@ export function CombatBoard({
     <section
       className={`combat-screen ${scenic ? "combat-scenic" : ""}`}
       aria-label="Tactical combat"
+      onPointerDownCapture={(event) => {
+        if (
+          toolsOpen &&
+          !(event.target as Element).closest(".combat-utilities, .combat-tools-toggle")
+        )
+          setToolsOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && toolsOpen) setToolsOpen(false);
+      }}
     >
-      <CombatHeader
-        title={title}
-        objective={objective}
-        arena={arena}
-        tools={tools}
-        effects={effects}
-        setPanel={setPanel}
-      />
       <TurnStrip
+        toolsId={toolsId}
+        toolsOpen={toolsOpen}
+        toggleTools={() => setToolsOpen(!toolsOpen)}
         busy={busy}
         statusText={statusText}
         acting={acting}
@@ -1080,118 +1089,132 @@ export function CombatBoard({
         playerPortrait={playerPortrait}
         live={live}
       />
-      <SceneLandmarks
-        landmarks={landmarks}
-        selected={landmark}
-        locate={(place) => {
-          if (!place) return frameAction();
-          const center = project(landmarkCenter(place));
-          setLandmarkId(place.id);
-          setCamera({ x: center.x - 550, y: center.y - 340, zoom: Math.max(camera.zoom, 1.7) });
-        }}
-      />
-      {evacuation && (
-        <EvacuationControls
-          key={live.id + "-" + live.state.round + "-" + evacuation.exit?.label}
-          action={evacuation}
-          selected={selectedSignal}
-          plans={plans}
-          routes={canCommit && canMove ? approaches : null}
-          onRoute={previewObjectiveRoute}
-          choose={setPreviewSignal}
-          onCommand={onEvacuation}
-          error={evidenceError}
-          dismiss={onDismissEvidenceError}
+      <div id={toolsId} className="combat-utilities" data-open={toolsOpen}>
+        <CombatHeader
+          title={title}
+          objective={objective}
+          arena={arena}
+          tools={tools}
+          effects={effects}
+          setPanel={setPanel}
         />
-      )}
-      {evidence && (
-        <EvidenceControls
-          action={evidence}
-          spotted={actors
-            .filter(
-              ({ actor, data }) => actor.side === "hostile" && !actor.defeated && data.evidenceSeen,
-            )
-            .map(({ actor }) => actor.name)}
-          busy={!canCommit}
-          canMove={canMove}
-          selected={selection}
-          routes={approaches}
-          onCommand={onEvidence}
-          onRoute={previewObjectiveRoute}
-          onDoor={onSecurityDoor}
-          error={evidenceError}
-          dismiss={onDismissEvidenceError}
-        />
-      )}
-      {manifest && (
-        <ManifestControls
-          item={item}
-          exitName={exitName}
-          taken={manifest.taken}
-          pickupAtStop={pickupAtStop}
-          shutter={
-            shutter &&
-            onShutter && (
-              <ShutterButton
-                open={shutterOpen}
-                busy={busy}
-                result={shutterResult}
-                onInspect={onShutter}
-              />
-            )
-          }
-          guard={
-            guard
-              ? { name: guard.actor.name, spotted: guard.data.manifestSeen === true }
-              : undefined
-          }
-          pickup={!manifest.refusal("pickup")}
-          atExit={!manifest.refusal(manifest.taken ? "extract" : "withdraw")}
-          finish={!manifest.refusal("finish")}
-          busy={busy || !!dice}
-          routes={canMove && canCommit ? approaches : null}
-          selected={approach ? selection : undefined}
-          onCommand={onManifest}
-          onRoute={previewObjectiveRoute}
-          error={manifestError || manifestHint || undefined}
-          onDismiss={() => {
-            setManifestHint("");
-            onDismissManifestError?.();
+        <SceneLandmarks
+          landmarks={landmarks}
+          selected={landmark}
+          locate={(place) => {
+            setToolsOpen(false);
+            if (!place) return frameAction();
+            const center = project(landmarkCenter(place));
+            setLandmarkId(place.id);
+            setCamera({ x: center.x - 550, y: center.y - 340, zoom: Math.max(camera.zoom, 1.7) });
           }}
         />
-      )}
-      {extraction && (
-        <ExtractionControls
-          objective={extraction}
-          securityDoor={
-            securityDoor &&
-            onSecurityDoor && (
-              <SecurityDoorButton
-                closed={securityDoorClosed}
-                busy={busy || !!dice}
-                onInspect={onSecurityDoor}
-              />
-            )
-          }
-          onCommand={onExtraction}
-          error={manifestError}
-          onDismiss={onDismissManifestError}
-        />
-      )}
-      {garage && (
-        <GarageControls
-          objective={garage}
-          plans={garagePlans}
-          inspected={inspectedGaragePlan?.id}
-          onInspect={(id) => {
-            dispatch({ kind: "cancel" });
-            setInspectedGarageId((current) => (current === id ? null : id));
-          }}
-          onCommand={onGarage}
-          error={manifestError}
-          onDismiss={onDismissManifestError}
-        />
-      )}
+      </div>
+      <div className="combat-objectives">
+        {evacuation && (
+          <EvacuationControls
+            key={live.id + "-" + live.state.round + "-" + evacuation.exit?.label}
+            action={evacuation}
+            selected={selectedSignal}
+            plans={plans}
+            routes={canCommit && canMove ? approaches : null}
+            onRoute={previewObjectiveRoute}
+            choose={setPreviewSignal}
+            onCommand={onEvacuation}
+            error={evidenceError}
+            dismiss={onDismissEvidenceError}
+          />
+        )}
+        {evidence && (
+          <EvidenceControls
+            action={evidence}
+            spotted={actors
+              .filter(
+                ({ actor, data }) =>
+                  actor.side === "hostile" && !actor.defeated && data.evidenceSeen,
+              )
+              .map(({ actor }) => actor.name)}
+            busy={!canCommit}
+            canMove={canMove}
+            selected={selection}
+            routes={approaches}
+            onCommand={onEvidence}
+            onRoute={previewObjectiveRoute}
+            onDoor={onSecurityDoor}
+            error={evidenceError}
+            dismiss={onDismissEvidenceError}
+          />
+        )}
+        {manifest && (
+          <ManifestControls
+            item={item}
+            exitName={exitName}
+            taken={manifest.taken}
+            pickupAtStop={pickupAtStop}
+            shutter={
+              shutter &&
+              onShutter && (
+                <ShutterButton
+                  open={shutterOpen}
+                  busy={busy}
+                  result={shutterResult}
+                  onInspect={onShutter}
+                />
+              )
+            }
+            guard={
+              guard
+                ? { name: guard.actor.name, spotted: guard.data.manifestSeen === true }
+                : undefined
+            }
+            pickup={!manifest.refusal("pickup")}
+            atExit={!manifest.refusal(manifest.taken ? "extract" : "withdraw")}
+            finish={!manifest.refusal("finish")}
+            busy={busy || !!dice}
+            routes={canMove && canCommit ? approaches : null}
+            selected={approach ? selection : undefined}
+            onCommand={onManifest}
+            onRoute={previewObjectiveRoute}
+            error={manifestError || manifestHint || undefined}
+            onDismiss={() => {
+              setManifestHint("");
+              onDismissManifestError?.();
+            }}
+          />
+        )}
+        {extraction && (
+          <ExtractionControls
+            objective={extraction}
+            securityDoor={
+              securityDoor &&
+              onSecurityDoor && (
+                <SecurityDoorButton
+                  closed={securityDoorClosed}
+                  busy={busy || !!dice}
+                  onInspect={onSecurityDoor}
+                />
+              )
+            }
+            onCommand={onExtraction}
+            error={manifestError}
+            onDismiss={onDismissManifestError}
+          />
+        )}
+        {garage && (
+          <GarageControls
+            objective={garage}
+            plans={garagePlans}
+            inspected={inspectedGaragePlan?.id}
+            onInspect={(id) => {
+              dispatch({ kind: "cancel" });
+              setInspectedGarageId((current) => (current === id ? null : id));
+            }}
+            onCommand={onGarage}
+            error={manifestError}
+            onDismiss={onDismissManifestError}
+          />
+        )}
+      </div>
       <div className={`combat-main ${showReadout ? "has-readout" : ""}`}>
         <div className={`combat-stage tool-${tool}`}>
           <ScenicFeed
@@ -1205,6 +1228,7 @@ export function CombatBoard({
             night={night}
             reflections={reflections}
             playback={playback}
+            onMovement={movement?.draw}
             displayCamera={displayCamera}
             aimed={aimed}
             scenic={scenic}
@@ -1519,7 +1543,7 @@ export function CombatBoard({
                     dispatch={dispatch}
                     setFocused={setFocused}
                     focused={focused}
-                    playback={playback}
+                    movement={movement}
                     scenic={scenic}
                     scenicUnitTop={scenicUnitTop}
                     protectedActor={
@@ -1603,6 +1627,8 @@ export function CombatBoard({
             )}
             {evacuation && (
               <EvacuationMap
+                unitTop={scenic ? scenicUnitTop : 54}
+                movement={movement}
                 reserved={pinObstacles}
                 boardSize={boardSize}
                 toScreen={toScreen}
@@ -1622,6 +1648,7 @@ export function CombatBoard({
                 as much as each person's part in the fight calls for. */}
             {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
+              movement={movement}
               actors={actors.filter(({ data }) => !data.safeRound)}
               lockedId={lockedId}
               pointedId={pointedId}
@@ -1666,32 +1693,6 @@ export function CombatBoard({
               )}
             </div>
           )}
-          {callout && (
-            <BattlefieldCallout
-              anchor={calloutAnchor}
-              under={calloutUnder}
-              onDismiss={() => dispatch({ kind: "cancel" })}
-              tone={callout.tone}
-              title={callout.title}
-              lines={callout.lines}
-              hint={callout.hint}
-              onConfirm={callout.confirm}
-              passThrough={movementCallout}
-            >
-              {callout.scout && (
-                <button
-                  type="button"
-                  className="combat-callout-scout"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    dispatch({ kind: "find-firing-position" });
-                  }}
-                >
-                  Find firing position
-                </button>
-              )}
-            </BattlefieldCallout>
-          )}
           {offscreenActors > 0 && (
             <button type="button" className="combat-frame-notice" onClick={frameAction}>
               <Crosshair size={14} /> Frame {offscreenActors} offscreen{" "}
@@ -1719,6 +1720,32 @@ export function CombatBoard({
             )}
           </div>
         </div>
+        {callout && (
+          <BattlefieldCallout
+            anchor={calloutAnchor}
+            under={calloutUnder}
+            onDismiss={() => dispatch({ kind: "cancel" })}
+            tone={callout.tone}
+            title={callout.title}
+            lines={callout.lines}
+            hint={callout.hint}
+            onConfirm={callout.confirm}
+            passThrough={movementCallout}
+          >
+            {callout.scout && (
+              <button
+                type="button"
+                className="combat-callout-scout"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  dispatch({ kind: "find-firing-position" });
+                }}
+              >
+                Find firing position
+              </button>
+            )}
+          </BattlefieldCallout>
+        )}
         <CombatReadout
           readoutId={readoutId}
           showReadout={showReadout}

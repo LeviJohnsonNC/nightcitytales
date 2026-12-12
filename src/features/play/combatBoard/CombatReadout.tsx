@@ -143,7 +143,7 @@ export function CombatReadout({
           </p>
         </div>
       ) : spotTile ? (
-        <div className="combat-assessment">
+        <div className="combat-assessment combat-destination-readout">
           <h2>{route?.ok ? "Reposition" : "Cannot move here"}</h2>
           <div className="combat-big-number">
             {route?.ok && spotSquares !== undefined ? spotSquares : "—"}
