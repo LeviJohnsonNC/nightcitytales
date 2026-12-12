@@ -1079,6 +1079,9 @@
 }
 .courtyard-canvas canvas {
   display: block;
+  /* The CSS box follows the SVG, independent of the WebGL backing size. */
+  width: 100%;
+  height: 100%;
 }
 .combat-arena-overlay {
   position: relative;
@@ -1088,71 +1091,17 @@
      after page scrolling, despite there being only one ring in the DOM. */
   transform: translateZ(0);
 }
-/* ---------------------------------------------------------------------------
-   Holding the screen while the courtyard renders.
-
-   The scenic layer needs a beat to build its atlases, and the SVG diagram is
-   sitting right there underneath — so without this the player watches a
-   wireframe resolve into a photograph, which reads as a mistake rather than as
-   loading. This covers both until the art says it is ready, then dissolves. It
-   is painted opaque, so nothing shows through it, and it is removed from the
-   tree entirely if the renderer fails: the diagram is the real view then.
---------------------------------------------------------------------------- */
-.combat-boot {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 55%, #12242f 0%, #0a151e 55%, #060d14 100%);
-  transition:
-    opacity 480ms ease-out,
-    visibility 0s linear 480ms;
-}
-.combat-boot.is-live {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.combat-boot-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-}
-.combat-boot-label strong {
+/* Show the tactical map throughout the build. The camera button is
+   already reserved in label placement and stays usable during loading. */
+.combat-building {
+  display: block;
   font:
-    600 15px Archivo,
-    sans-serif;
-  color: #9dc3cb;
-  letter-spacing: 0.02em;
-}
-.combat-boot .combat-eyebrow {
+    9px/1.2 "IBM Plex Mono",
+    monospace;
   color: var(--tac-cyan);
 }
-/* A survey line running the floor, on the same isometric diagonal the board is
-   drawn on, so the wait belongs to this screen rather than to a spinner. */
-.combat-boot-scan {
-  position: absolute;
-  inset: -40%;
-  background: repeating-linear-gradient(-30deg, transparent 0 22px, #65eee00e 22px 23px);
-  animation: combat-boot-sweep 2.4s linear infinite;
-}
-@keyframes combat-boot-sweep {
-  to {
-    transform: translateX(26px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .combat-boot-scan {
-    animation: none;
-  }
-  .combat-boot {
-    transition-duration: 1ms;
-    transition-delay: 0s;
-  }
+.combat-boot.is-live {
+  visibility: hidden;
 }
 .combat-view-toggle {
   padding: 0 12px;

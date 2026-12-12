@@ -51,8 +51,9 @@ export function propSource(kind: PropKind) {
 }
 
 /** Crop inspected atlas cells once; preserve supplied alpha and key opaque light mattes. */
-export function createPropTextures(
+export function* createPropTextures(
   scene: Phaser.Scene,
+  sources: ReadonlyMap<string, HTMLImageElement>,
   kinds: PropKind[],
   /** False where the board draws each prop's contact shade (`contactShade.ts`). */
   bakedShadow = true,
@@ -66,6 +67,7 @@ export function createPropTextures(
       for (const rotation of [0, 90] as const) {
         const missing = (key: string) =>
           (!needed || needed.has(key)) && !scene.textures.exists(key);
+        yield;
         createInteriorPropTextures(
           scene,
           kind,
@@ -79,9 +81,8 @@ export function createPropTextures(
       }
       continue;
     }
-    const source = scene.textures
-      .get(`source-${propSource(kind)}`)
-      .getSourceImage() as HTMLImageElement;
+    const source = sources.get(propSource(kind))!;
+    yield;
     const vehicle = kind.startsWith("truck-");
     const conditions: PropCondition[] = ["intact", "damaged", "wrecked"];
     conditions.forEach((condition, index) => {
@@ -114,6 +115,4 @@ export function createPropTextures(
       texture.refresh();
     });
   }
-  for (const source of new Set(kinds.filter((k) => !isInteriorProp(k)).map(propSource)))
-    scene.textures.remove(`source-${source}`);
 }

@@ -37,8 +37,11 @@ export function clearMatte(ctx: CanvasRenderingContext2D, width: number, height:
 }
 
 /** Normalize contact points once at upload; frame swaps then allocate nothing. */
-export function createCharacterAtlas(scene: Phaser.Scene, key: "mercenary" | "hostile") {
-  const source = scene.textures.get(`source-${key}-animation`).getSourceImage() as HTMLImageElement;
+export function* createCharacterAtlas(
+  scene: Phaser.Scene,
+  key: "mercenary" | "hostile",
+  source: HTMLImageElement,
+) {
   const atlas = scene.textures.createCanvas(
     key,
     8 * CHARACTER_FRAME.size,
@@ -107,11 +110,11 @@ export function createCharacterAtlas(scene: Phaser.Scene, key: "mercenary" | "ho
       atlas.context.drawImage(cell, dx, dy, width * scale, height * scale);
       atlas.context.restore();
       atlas.add(row * 8 + col, 0, col * 128, row * 128, 128, 128);
+      yield;
     }
   }
   finishFigure(atlas.context, key);
   atlas.refresh();
-  scene.textures.remove(`source-${key}-animation`);
 }
 
 /** A narrow painted edge at the shoulders and crown preserves the silhouette

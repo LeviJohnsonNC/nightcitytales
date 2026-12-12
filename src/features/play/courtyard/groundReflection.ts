@@ -426,8 +426,7 @@ export class GroundReflection {
   /** How long reading the surface took, once, at load. */
   buildMs = 0;
 
-  constructor(readonly setup: ReflectionSetup) {
-    const built = performance.now();
+  private constructor(readonly setup: ReflectionSetup) {
     const { ground, origin, resolution: res, sources, ppm } = setup;
     const { from, to } = REFLECTION.stretch;
     // each layer's box: a group's flipped pictures, grown by the streak's blur, or the
@@ -474,6 +473,43 @@ export class GroundReflection {
     const W = this.width;
     const H = this.height;
     const n = W * H;
+    this.cls = new Uint8Array(n);
+    this.highlight = new Float32Array(n);
+    this.wet = new Float32Array(n);
+    this.dx = new Float32Array(n);
+    this.dy = new Float32Array(n);
+    // a prop touches a group when it stands in front of one of its sources and its
+    // flipped body, standing, reaches that source's picture
+    for (const group of this.groups) {
+      const ids = new Set<string>();
+      for (const source of sources.filter((x) => x.group === group)) {
+        const bb = bounds(pictureOf(source));
+        for (const o of setup.occluders) {
+          if (!inFrontOf(centreOf(o.body.map(setup.project)), source.a, source.b)) continue;
+          const body = bounds(flippedBody(setup.project, o.body, o.height, ppm));
+          if (body.x1 >= bb.x0 && body.x0 <= bb.x1 && body.y1 >= bb.y0 && body.y0 <= bb.y1)
+            ids.add(o.id);
+        }
+      }
+      this.touching.set(group, [...ids].sort());
+    }
+  }
+
+  /** Finish the surface in bounded strips before exposing it for rendering. */
+  static *build(setup: ReflectionSetup) {
+    const built = performance.now();
+    const layer = new GroundReflection(setup);
+    yield* layer.readSurface();
+    layer.buildMs = performance.now() - built;
+    performance.measure("ground-reflection-build", { start: built });
+    return layer;
+  }
+
+  private *readSurface() {
+    const setup = this.setup;
+    const { ground, resolution: res, ppm } = setup;
+    const { x: x0, y: y0, w: W, h: H } = this.px;
+    const n = W * H;
     // the albedo's luminance at a few scales: for markings, joints and grains only
     const lum = (blur: number) => {
       const c = canvasOf(W, H);
@@ -487,8 +523,11 @@ export class GroundReflection {
       return out;
     };
     const L = lum(0);
+    yield;
     const near = lum(Math.max(1, 0.06 * ppm * res));
+    yield;
     const wide = lum(Math.max(2, 0.35 * ppm * res));
+    yield;
     // the surface classes, painted in scene pixels
     const classes = canvasOf(W, H);
     const cctx = classes.getContext("2d", { willReadFrequently: true })!;
@@ -499,11 +538,6 @@ export class GroundReflection {
     setup.paintClasses(cctx);
     cctx.restore();
     const cd = cctx.getImageData(0, 0, W, H).data;
-    this.cls = new Uint8Array(n);
-    this.highlight = new Float32Array(n);
-    this.wet = new Float32Array(n);
-    this.dx = new Float32Array(n);
-    this.dy = new Float32Array(n);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -519,6 +553,7 @@ export class GroundReflection {
           k = SurfaceClass.joint;
         this.cls[i] = k;
       }
+    yield;
     // where the street is wet: world-space noise, wetter in the gutter, never the albedo
     {
       const o = setup.project({ x: 0, y: 0 });
@@ -553,7 +588,8 @@ export class GroundReflection {
       const gx = new Float32Array(gw * gh);
       const gy = new Float32Array(gw * gh);
       const e = 0.05;
-      for (let j = 0; j < gh; j++)
+      for (let j = 0; j < gh; j++) {
+        if (j % 16 === 0) yield;
         for (let i = 0; i < gw; i++) {
           const sx = this.box.x + (i * STEP + 0.5) / res - o.x;
           const sy = this.box.y + (j * STEP + 0.5) / res - o.y;
@@ -568,6 +604,7 @@ export class GroundReflection {
           gx[g] = ripple((wx + e) / R.cell, wy / R.cell) - ripple((wx - e) / R.cell, wy / R.cell);
           gy[g] = ripple(wx / R.cell, (wy + e) / R.cell) - ripple(wx / R.cell, (wy - e) / R.cell);
         }
+      }
       const lerp = (grid: Float32Array, x: number, y: number) => {
         const fx = x / STEP;
         const fy = y / STEP;
@@ -584,7 +621,8 @@ export class GroundReflection {
         );
       };
       const slope = (R.cell / (2 * e)) * ppm * res;
-      for (let y = 0; y < H; y++)
+      for (let y = 0; y < H; y++) {
+        if (y % 32 === 0) yield;
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
           let v = lerp(gv, x, y);
@@ -613,24 +651,8 @@ export class GroundReflection {
           this.dx[i] = lerp(gx, x, y) * slope * R.across;
           this.dy[i] = lerp(gy, x, y) * slope * R.along;
         }
-    }
-    // a prop touches a group when it stands in front of one of its sources and its
-    // flipped body, standing, reaches that source's picture
-    for (const group of this.groups) {
-      const ids = new Set<string>();
-      for (const source of sources.filter((x) => x.group === group)) {
-        const bb = bounds(pictureOf(source));
-        for (const o of setup.occluders) {
-          if (!inFrontOf(centreOf(o.body.map(setup.project)), source.a, source.b)) continue;
-          const body = bounds(flippedBody(setup.project, o.body, o.height, ppm));
-          if (body.x1 >= bb.x0 && body.x0 <= bb.x1 && body.y1 >= bb.y0 && body.y0 <= bb.y1)
-            ids.add(o.id);
-        }
       }
-      this.touching.set(group, [...ids].sort());
     }
-    this.buildMs = performance.now() - built;
-    performance.measure("ground-reflection-build", { start: built });
   }
 
   private sceneBox(b: PixelBox): Box {
@@ -666,6 +688,15 @@ export class GroundReflection {
    * rendered only when a prop that touches it changes, and cached by that state.
    */
   render(destroyed: ReadonlySet<string>): ReflectionLayers {
+    const steps = this.renderSteps(destroyed);
+    let result = steps.next();
+    while (!result.done) result = steps.next();
+    return result.value;
+  }
+
+  /** Initial load can share time with input. Subsequent wreck updates use
+   * the same cached layers, synchronously, to keep cover and light in step. */
+  *renderSteps(destroyed: ReadonlySet<string>): Generator<void, ReflectionLayers> {
     const started = performance.now();
     let work = false;
     const cached = (key: string, make: () => ReflectionLayer) => {
@@ -682,10 +713,18 @@ export class GroundReflection {
     for (const group of this.groups) {
       const ids = this.touching.get(group) ?? [];
       if (!this.layerBox.has(group)) continue;
+      if (!this.cache.has(`${group}#${stateOf(ids)}`)) {
+        for (const source of this.setup.sources) {
+          if (source.group !== group || this.flips.has(source)) continue;
+          this.flipOf(source);
+          yield;
+        }
+      }
       groups.set(
         group,
         cached(`${group}#${stateOf(ids)}`, () => this.pictures(group, destroyed, ids)),
       );
+      yield;
     }
     const glints = cached(`${GLINTS}#${stateOf(this.setup.glintCasters ?? [])}`, () =>
       this.glints(destroyed),

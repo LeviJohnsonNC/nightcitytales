@@ -112,18 +112,19 @@ export function streetPropFiles(
 }
 
 /**
- * Swap each loaded file in for the procedural texture it replaces. The frame is drawn
+ * Apply available paintings before generating any missing procedural textures. The frame is drawn
  * at twice the procedural size. Its contact with the ground is the board's contact
  * shade (`contactShade.ts`), made from the art itself: never a shadow in the artwork,
  * and no longer a flat footprint under it.
  */
-export function applyStreetPropArt(scene: Phaser.Scene, files: readonly StreetPropFile[]) {
+export function* applyStreetPropArt(
+  scene: Phaser.Scene,
+  files: readonly StreetPropFile[],
+  sources: ReadonlyMap<string, HTMLImageElement>,
+) {
   for (const file of files) {
-    if (!scene.textures.exists(file.key)) continue;
-    const image = scene.textures.get(file.key).getSourceImage() as CanvasImageSource & {
-      width: number;
-      height: number;
-    };
+    const image = sources.get(file.key);
+    if (!image) continue;
     const sx = file.atlasCell === undefined ? 0 : Math.round((image.width * file.atlasCell) / 3);
     const width =
       file.atlasCell === undefined
@@ -144,6 +145,6 @@ export function applyStreetPropArt(scene: Phaser.Scene, files: readonly StreetPr
             : atlasPropRegistration(file.kind, file.condition!),
       };
     }
-    scene.textures.remove(file.key);
+    yield;
   }
 }

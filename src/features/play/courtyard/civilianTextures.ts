@@ -19,8 +19,11 @@ const CROPS = [
 ] as const;
 
 /** Two workers × standing/crouching/prone. Preserve pose scale relative to standing. */
-export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
-  const source = scene.textures.get("source-workers").getSourceImage() as HTMLImageElement;
+export function createCivilianAtlas(
+  scene: Phaser.Scene,
+  source: HTMLImageElement,
+  hasCrew = false,
+) {
   if (source.width !== 1536 || source.height !== 1024)
     throw new Error("Civilian atlas dimensions changed; inspect crop metadata before shipping");
   const atlas = scene.textures.createCanvas(
@@ -72,5 +75,4 @@ export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
     });
   finishFigure(atlas.context, "civilian");
   atlas.refresh();
-  scene.textures.remove("source-workers");
 }

@@ -15,31 +15,13 @@ import { isInteriorProp } from "./interiorPropArt";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
-import { applyStreetPropArt, streetPropFiles, scenePropKeys } from "./streetPropArt";
+import { applyStreetPropArt } from "./streetPropArt";
 import { OVERLAY, type OverlayMode } from "../overlayModel";
-import {
-  ARCHITECTURE_ART_FILES,
-  architectureAssetKey,
-  type ArchitectureArt,
-  type ArchitectureArtKey,
-} from "./architecturePack";
 import { figureShadow, figureTints, lightAt, propTints, tintFor } from "./nightLighting";
-import {
-  STOREFRONT_ART_FILES,
-  storefrontAssetKey,
-  type StorefrontArt,
-  type StorefrontArtKey,
-} from "./storefront";
-import {
-  MATERIAL_KEYS,
-  prepareMaterials,
-  materialAssetKey,
-  materialUrl,
-  type MaterialKey,
-  type TileSource,
-} from "./surfaceMaterials";
-import { battlefieldFor } from "@/engine";
-import { scenicTheme, STREET_PROPS, civilianCell } from "./scenicPresentation";
+import { prepareMaterials } from "./surfaceMaterials";
+import { STREET_PROPS, civilianCell } from "./scenicPresentation";
+import type { SceneSources } from "./sceneSources";
+import { buildScene } from "./sceneBuild";
 import { createStreetGround } from "./streetGround";
 import { crewIndex } from "../crewAppearance";
 import { createCivilianAtlas } from "./civilianTextures";
@@ -69,16 +51,14 @@ import {
 } from "./characterAnimation";
 import { createCharacterAtlas } from "./characterTextures";
 
-import { createPropTextures, propSource, propInkBounds } from "./propTextures";
+import { createPropTextures, propInkBounds } from "./propTextures";
 import { CONTACT, contactCanvas, contactPad } from "./contactShade";
-import { paintedTexture, parkedAt, sedanPaints } from "./sedanPaint";
+import { paintedTexture } from "./sedanPaint";
 /** Contact shade lies on the ground: over its light and grade, under the cutaway
  * floors, the grid and everything standing. */
 const CONTACT_DEPTH = -960;
 import {
   GRID_DEPTH,
-  PROP_KINDS,
-  hasYardProps,
   propKind,
   propCondition,
   propTexture,
@@ -109,6 +89,7 @@ export type GridOverlay = {
 
 export type CourtyardModel = {
   live: LiveEncounter;
+  paused?: boolean;
   /** Inspection only; callers remount when switching the composition layer. */
   structureOnly?: boolean;
   /** Presentation only; solid geometry and targeting remain authoritative. */
@@ -142,6 +123,7 @@ type Unit = {
 export function createCourtyard(
   host: HTMLElement,
   initial: CourtyardModel,
+  sources: SceneSources,
   onReady: () => void,
   onFailure: () => void,
 ): CourtyardRenderer {
@@ -149,51 +131,22 @@ export function createCourtyard(
   let ready = false;
   let disposed = false;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // The interactive shutter is drawn by the board over the immutable scene art.
-  const arena = initial.live.layout?.arena ?? battlefieldFor(initial.live);
-  const theme = scenicTheme(arena);
-  if (!theme) throw new Error("No scenic art for this layout");
-  const composed = theme === "composed";
-  const street = theme === "street" || composed;
-  // each street car's paint, from the saved layout (`sedanPaint.ts`)
-  const parked = (arena.environment?.props ?? []).filter(
-    (p) => p.art.startsWith("sedan-") && p.clusterId,
-  );
-  const carPaints = sedanPaints(
-    parked.map((p) => p.clusterId!),
-    parkedAt(parked.flatMap((p) => arena.cover?.find((c) => c.id === p.coverId)?.rect ?? [])),
-  );
+  const {
+    arena,
+    composed,
+    street,
+    carPaints,
+    contactShading,
+    kinds,
+    streetProps,
+    neededProps,
+    sheets,
+    tiles,
+    storefrontArt,
+    architectureArt,
+  } = sources;
   let unitScale = street ? 0.65 : 1;
   let unitTop = street ? 58 : 88;
-  const kinds = composed
-    ? arena.environment!.props.map((p) => p.art)
-    : street
-      ? Object.values(STREET_PROPS)
-      : hasYardProps(arena.key)
-        ? PROP_KINDS
-        : ["cargo" as const];
-  const assets = [
-    ...(street ? ["workers"] : ["ground"]),
-    "mercenary-animation",
-    "hostile-animation",
-    ...new Set(kinds.map(propSource).filter((source) => source !== "procedural-interior")),
-  ];
-  // Finished exterior streets share materials, art and contact shade.
-  const materialKeys: readonly MaterialKey[] =
-    composed &&
-    ["intersection", "alley", "warehouse", "garage", "office", "nightclub", "residential"].includes(
-      arena.environment!.recipe,
-    )
-      ? MATERIAL_KEYS
-      : [];
-  const storefrontKeys = Object.keys(STOREFRONT_ART_FILES) as StorefrontArtKey[];
-  const withStorefront = materialKeys.length > 0 && !arena.environment?.interior;
-  const architectureKeys = Object.keys(ARCHITECTURE_ART_FILES) as ArchitectureArtKey[];
-  // The painted street props, like the materials, belong to the intersection so far.
-  const neededProps = composed ? scenePropKeys(arena.environment!.props, carPaints) : undefined;
-  const streetProps = materialKeys.length > 0 ? streetPropFiles(kinds, neededProps) : [];
-  // Contact shade from each prop's own picture (`contactShade.ts`), on the intersection.
-  const contactShading = materialKeys.length > 0;
   const { project, unproject } = battlefieldProjection(arena.extent.width, arena.extent.height);
   let started = 0;
   let previousLive: LiveEncounter | null = null;
@@ -261,126 +214,63 @@ export function createCourtyard(
     grid!: Phaser.GameObjects.Graphics;
     weather!: Phaser.GameObjects.Graphics;
     flash!: Phaser.GameObjects.Graphics;
-    preload() {
-      for (const key of assets)
-        // WebP, encoded losslessly and unresized by tools/art/webp.mjs: these
-        // are atlases Phaser slices into frames, so nothing may move and no
-        // colour may bleed across a frame boundary.
-        this.load.image(
-          `source-${key}`,
-          `/images/combat/${
-            key === "street-props" || key === "workers" ? "north-heywood" : "night-shift"
-          }/${key === "cargo-states" ? "cargo-states-v2" : key}.webp`,
-        );
-      // Surface materials are presentation: a tile that fails to load leaves its
-      // surface flat, and never fails the scene the way a missing atlas does.
-      if (materialKeys.length)
-        for (const key of materialKeys) this.load.image(materialAssetKey(key), materialUrl(key));
-      // The storefront's art is the same kind of thing: missing, the shop keeps its look.
-      if (withStorefront)
-        for (const key of storefrontKeys)
-          this.load.image(storefrontAssetKey(key), STOREFRONT_ART_FILES[key]);
-      // So is the architectural pilot's: missing, the drawn boxes and bays stay.
-      if (withStorefront)
-        for (const key of architectureKeys)
-          this.load.image(architectureAssetKey(key), ARCHITECTURE_ART_FILES[key]);
-      // A painted prop that fails to load leaves the procedural one: never a failure.
-      for (const file of streetProps) this.load.image(file.key, file.url);
-      this.load.on("loaderror", (file: { key?: string }) => {
-        if (
-          !file.key?.startsWith("material-") &&
-          !file.key?.startsWith("storefront-") &&
-          !file.key?.startsWith("architecture-") &&
-          !file.key?.startsWith("streetprop-")
-        )
-          onFailure();
-      });
-    }
     create() {
       if (disposed) return;
-      if (assets.some((key) => !this.textures.exists(`source-${key}`))) {
-        onFailure();
-        return;
-      }
-      try {
-        // where the board draws contact shade, the kit bakes no flat shadow of its own
-        const propTiles: Partial<Record<MaterialKey, TileSource>> = {};
-        if (
-          ["warehouse", "garage", "office", "nightclub", "residential"].includes(
-            arena.environment?.recipe ?? "",
-          )
-        )
-          for (const key of materialKeys)
-            if (this.textures.exists(materialAssetKey(key)))
-              propTiles[key] = this.textures
-                .get(materialAssetKey(key))
-                .getSourceImage() as TileSource;
-        applyStreetPropArt(this, streetProps);
-        createPropTextures(
-          this,
-          [...new Set(kinds)],
-          !contactShading,
-          ["warehouse", "garage", "office", "nightclub", "residential"].includes(
-            arena.environment?.recipe ?? "",
-          )
-            ? prepareMaterials(propTiles, 74)
-            : undefined,
-          arena.environment?.recipe === "office",
-          arena.environment?.recipe === "nightclub",
-          neededProps,
-        );
-        if (contactShading) finishStreetProps(this);
-        createCharacterAtlas(this, "mercenary");
-        createCharacterAtlas(this, "hostile");
-        if (street) createCivilianAtlas(this, !!model.live.sceneContext?.evacuation);
-      } catch {
-        onFailure();
-        return;
-      }
+      this.scene.setVisible(false);
+      void buildScene(this.prepare(), () => disposed).catch(() => {
+        if (!disposed) onFailure();
+      });
+    }
+    private *prepare() {
+      const start = performance.now();
+      const furnish = ["warehouse", "garage", "office", "nightclub", "residential"].includes(
+        arena.environment?.recipe ?? "",
+      );
+      yield* applyStreetPropArt(this, streetProps, sheets);
+      yield* createPropTextures(
+        this,
+        sheets,
+        kinds,
+        !contactShading,
+        furnish ? prepareMaterials(tiles, 74) : undefined,
+        arena.environment?.recipe === "office",
+        arena.environment?.recipe === "nightclub",
+        neededProps,
+      );
+      if (contactShading) yield* finishStreetProps(this);
+      yield* createCharacterAtlas(this, "mercenary", sheets.get("mercenary-animation")!);
+      yield* createCharacterAtlas(this, "hostile", sheets.get("hostile-animation")!);
+      if (street)
+        createCivilianAtlas(this, sheets.get("workers")!, !!model.live.sceneContext?.evacuation);
+      else this.textures.addImage("source-ground", sheets.get("ground")!);
+      sheets.clear();
+      performance.measure("courtyard-atlases", { start });
+      yield;
       if (composed) {
         const visibleArena = model.structureOnly
           ? { ...arena, environment: { ...arena.environment!, dressing: [] } }
           : arena;
-        const tiles: Partial<Record<MaterialKey, TileSource>> = {};
-        for (const key of materialKeys)
-          if (this.textures.exists(materialAssetKey(key)))
-            tiles[key] = this.textures.get(materialAssetKey(key)).getSourceImage() as TileSource;
-        const storefrontArt: StorefrontArt = {};
-        for (const key of storefrontKeys)
-          if (this.textures.exists(storefrontAssetKey(key)))
-            storefrontArt[key] = this.textures
-              .get(storefrontAssetKey(key))
-              .getSourceImage() as TileSource;
-        const architectureArt: ArchitectureArt = {};
-        for (const key of architectureKeys)
-          if (this.textures.exists(architectureAssetKey(key)))
-            architectureArt[key] = this.textures
-              .get(architectureAssetKey(key))
-              .getSourceImage() as CanvasImageSource;
-        // timed for `tools/scenes/scene-perf.mjs`: the composed scene's build, apart from loading
-        performance.mark("courtyard-environment-start");
-        let built: ReturnType<typeof createComposedEnvironment>;
-        try {
-          built = createComposedEnvironment(
-            this,
-            visibleArena,
-            project,
-            materialKeys.length && Object.keys(tiles).length ? tiles : undefined,
-            withStorefront && Object.keys(storefrontArt).length ? storefrontArt : undefined,
-            withStorefront && Object.keys(architectureArt).length ? architectureArt : undefined,
-            { reflections: (model.reflections ?? REFLECTION_MODE_DEFAULT) !== "skip" },
-          );
-        } catch {
-          // Thousands of lines of canvas work. A throw here once left the board
-          // with no art and no fallback; the board's art-failure path is the
-          // same one a missing texture takes.
-          onFailure();
-          return;
-        }
-        performance.measure("courtyard-environment", "courtyard-environment-start");
+        const environment = performance.mark("courtyard-environment-start");
+        const built = yield* createComposedEnvironment(
+          this,
+          visibleArena,
+          project,
+          Object.keys(tiles).length ? tiles : undefined,
+          Object.keys(storefrontArt).length ? storefrontArt : undefined,
+          Object.keys(architectureArt).length ? architectureArt : undefined,
+          { reflections: (model.reflections ?? REFLECTION_MODE_DEFAULT) !== "skip" },
+        );
+        performance.measure("courtyard-environment", { start: environment.startTime });
         structures.push(...built.objects);
         lit = built.lit;
         night = built.night;
+        if (
+          night?.reflection &&
+          lightsOn() &&
+          reflectionView(model.reflections ?? REFLECTION_MODE_DEFAULT)
+        ) {
+          yield* night.reflection.layer.renderSteps(destroyedCover());
+        }
       } else if (street) createStreetGround(this, project);
       else this.add.image(550, 350, "source-ground").setDisplaySize(1200, 800).setDepth(-1000);
       // Only the legacy illustration needs its baked accent. The composed
@@ -396,11 +286,19 @@ export function createCourtyard(
       this.grid = this.add.graphics().setDepth(GRID_DEPTH);
       this.weather = this.add.graphics().setDepth(2000);
       this.flash = this.add.graphics().setDepth(1500);
+      yield;
       ready = true;
       reconcile(this);
       resize();
+      this.scene.setVisible(true);
       performance.mark("courtyard-ready");
-      onReady();
+      // Wait for the first completed frame so the playable diagram is never
+      // replaced by a partially painted board.
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+        if (disposed) return;
+        performance.mark("courtyard-rendered");
+        onReady();
+      });
     }
     override update(time: number) {
       if (!ready || disposed) return;
@@ -719,6 +617,13 @@ export function createCourtyard(
     }
   }
   const dark = () => !!night && model.night !== false;
+  function destroyedCover() {
+    return new Set(
+      (arena.cover ?? [])
+        .filter((piece) => coverDestroyed(piece, model.live.cover))
+        .map((piece) => piece.id),
+    );
+  }
   const lightsOn = () => dark() && model.lights !== false;
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
   function figureTint(p: Point, under: number, shadowX: number) {
@@ -756,21 +661,12 @@ export function createCourtyard(
     }
     // the ground's lamp shadows follow the street's complete destruction state
     // (`groundShadows.ts`): never a prop's fading, only what still stands
+    const destroyed = destroyedCover();
     if (night.shadows) {
-      const destroyed = new Set(
-        (arena.cover ?? [])
-          .filter((piece) => coverDestroyed(piece, model.live.cover))
-          .map((piece) => piece.id),
-      );
       night.shadows.sync(destroyed, lights);
     }
     // so do the shop corner's reflections (`groundReflection.ts`), and they go with the lights
     if (night.reflection) {
-      const destroyed = new Set(
-        (arena.cover ?? [])
-          .filter((piece) => coverDestroyed(piece, model.live.cover))
-          .map((piece) => piece.id),
-      );
       night.reflection.sync(
         destroyed,
         lights && reflectionView(model.reflections ?? REFLECTION_MODE_DEFAULT),
@@ -931,16 +827,7 @@ export function createCourtyard(
       const painted = paint ? paintedTexture(own, paint) : own;
       let texture = current.textures.exists(painted) ? painted : own;
       if (isVendorStock(arena.environment, binding))
-        texture = vendorStockTexture(
-          current,
-          texture,
-          condition,
-          current.textures.exists(storefrontAssetKey("awning"))
-            ? (current.textures
-                .get(storefrontAssetKey("awning"))
-                .getSourceImage() as CanvasImageSource)
-            : undefined,
-        );
+        texture = vendorStockTexture(current, texture, condition, storefrontArt.awning);
       const image = current.textures.get(texture).getSourceImage() as HTMLCanvasElement;
       const registration = procedural
         ? ((current.textures.get(texture).customData as { registration?: PropRegistration })
@@ -1044,16 +931,16 @@ export function createCourtyard(
   }
   let pixelRatio = 1;
   function resize() {
-    if (disposed || !ready || !host.clientWidth || !host.clientHeight) return;
+    if (disposed || !ready || model.paused || !host.clientWidth || !host.clientHeight) return;
     const { clientWidth: w, clientHeight: h } = host;
     pixelRatio = scenicPixelRatio(w, h, window.devicePixelRatio);
     const width = Math.round(w * pixelRatio);
     const height = Math.round(h * pixelRatio);
     if (game.scale.width !== width || game.scale.height !== height) {
       game.scale.resize(width, height);
-      game.canvas.style.width = "100%";
-      game.canvas.style.height = "100%";
     }
+    game.canvas.style.width = "100%";
+    game.canvas.style.height = "100%";
     const camera = courtyardCamera(w, h, model.camera);
     if (composed) {
       const metrics = composedUnitMetrics(arena, camera.zoom);
@@ -1083,9 +970,19 @@ export function createCourtyard(
   game.canvas.addEventListener("webglcontextlost", lost);
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  // Browser zoom and phone viewport changes can alter backing density while
+  // the CSS box stays the same. Re-read it even when ResizeObserver is quiet.
+  window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
   return {
     sync(next) {
+      const wasPaused = model.paused;
       model = next;
+      if (model.paused) {
+        if (!wasPaused) game.loop.sleep();
+        return;
+      }
+      if (wasPaused) game.loop.wake();
       reconcile(scene);
       resize();
     },
@@ -1093,6 +990,9 @@ export function createCourtyard(
       if (disposed) return;
       disposed = true;
       observer.disconnect();
+      window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+      if (model.paused) game.loop.wake();
       game.canvas.removeEventListener("webglcontextlost", lost);
       // Removing a canvas does not release its WebGL context. Repeated scene
       // reviews otherwise depend on GC and can evict a live renderer. Phaser

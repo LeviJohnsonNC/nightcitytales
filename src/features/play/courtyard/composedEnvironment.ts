@@ -146,7 +146,7 @@ export function wallPaintBounds(building: Rect, part: Rect, scale: number): Rect
   };
 }
 
-export function createComposedEnvironment(
+export function* createComposedEnvironment(
   scene: Phaser.Scene,
   arena: Arena,
   project: Project,
@@ -158,7 +158,7 @@ export function createComposedEnvironment(
   architectureArt?: ArchitectureArt,
   /** `false` builds no reflections at all, for measuring what they cost. */
   options: { reflections?: boolean } = {},
-): ComposedEnvironment {
+): Generator<void, ComposedEnvironment> {
   // Ground must extend with saved continuation geometry, not stop at the old
   // 1100x700 art sheet while building sprites float beyond its edge.
   const groundRect = arena.environment!.interior
@@ -292,6 +292,7 @@ export function createComposedEnvironment(
     uploadSurface(scene, "floor-section", section.canvas);
     scene.add.image(gx + gw / 2, gy + gh / 2, "floor-section").setDepth(-1001);
   }
+  yield;
   const ground = paintSurface(Math.ceil(gw * resolution), Math.ceil(gh * resolution))!;
   const groundFrame = (ctx: CanvasRenderingContext2D) => {
     ctx.scale(resolution, resolution);
@@ -350,7 +351,8 @@ export function createComposedEnvironment(
     });
   }
   if (night && materialised && !env.interior) {
-    const wet = createRainSurface(env, project, { x: gx, y: gy, width: gw, height: gh });
+    yield;
+    const wet = yield* createRainSurface(env, project, { x: gx, y: gy, width: gw, height: gh });
     ground.context.drawImage(wet, gx, gy, gw, gh);
   }
   if (env.interior && materials) paintWallContact(ground.context, arena, project);
@@ -367,6 +369,7 @@ export function createComposedEnvironment(
     night && materialised
       ? [...shadowCasters(arena), ...architecturalCasters(env, allCanopies)]
       : [];
+  yield;
   const { shadows, groundLightSetup } = buildGroundLight(scene, {
     ground,
     groundFrame,
@@ -383,6 +386,7 @@ export function createComposedEnvironment(
     gh,
     resolution,
   });
+  yield;
   const grade = buildNightGrade(scene, arena, project, night, gx, gy, gw, gh);
   const objects: Phaser.GameObjects.Image[] = [];
   // The shop corner's lit things, for their reflections in the street (`groundReflection.ts`).
@@ -485,6 +489,7 @@ export function createComposedEnvironment(
     return image;
   };
   for (const light of fixtures) {
+    yield;
     const paintFixture = env.recipe === "office" ? paintOfficeFixture : paintIndustrialFixture;
     const p = project(light.centre);
     const lift = light.sourceZ! * metre;
@@ -517,6 +522,7 @@ export function createComposedEnvironment(
   // Narrow jambs sit at opening boundaries. Each has its own depth so actors
   // remain correctly sorted; these are trim, not new collision objects.
   for (const threshold of interiorThresholds(arena)) {
+    yield;
     if (threshold.role === "passage") continue;
     const lamp = headers.find((h) => h.id === threshold.id);
     const frameHeight = (lamp?.sourceZ ?? 2.2) * metre;
@@ -600,6 +606,7 @@ export function createComposedEnvironment(
           });
     } else pieces.push(structure);
     for (const s of pieces) {
+      yield;
       const corners = [
         { x: s.rect.x, y: s.rect.y },
         { x: s.rect.x + s.rect.width, y: s.rect.y },
@@ -840,6 +847,7 @@ export function createComposedEnvironment(
           activity,
         ).entries()) {
           const r = part.rect;
+          yield;
           add(
             `cutaway-${s.id}-wall-${index}`,
             (ctx) =>
@@ -922,6 +930,7 @@ export function createComposedEnvironment(
       if (materialised && building && occluders.has(s.id)) {
         const parts = cutawayWalls(s, arena.environment!.entrances);
         for (const [index, part] of parts.entries()) {
+          yield;
           const r = part.rect;
           const north = r.y === s.rect.y;
           const east = r.x + r.width === s.rect.x + s.rect.width;
@@ -1255,6 +1264,7 @@ export function createComposedEnvironment(
     }
   }
   for (const d of arena.environment!.dressing) {
+    yield;
     if (d.kind === "litter" || d.kind === "drain") continue;
     const p = project(d.position);
     const shopLamp =
@@ -1384,7 +1394,8 @@ export function createComposedEnvironment(
         : undefined,
     )?.setData("sortRect", { ...d.position, width: 0, height: 0 });
   }
-  const reflection = buildReflection(scene, {
+  yield;
+  const reflection = yield* buildReflection(scene, {
     reflects,
     mirrorSources,
     mirrorOwners,

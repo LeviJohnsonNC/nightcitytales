@@ -52,7 +52,7 @@ export function finishPropPixels(
   return out;
 }
 
-export function finishStreetProps(scene: Phaser.Scene) {
+export function* finishStreetProps(scene: Phaser.Scene) {
   for (const key of scene.textures.getTextureKeys()) {
     if (
       !/^prop-(cargo|generator|dumpster|barrier|pallet|truck-|sedan-|food-cart|planter|mailboxes|shop-display)/.test(
@@ -71,5 +71,6 @@ export function finishStreetProps(scene: Phaser.Scene) {
     );
     ctx.putImageData(data, 0, 0);
     (texture as Phaser.Textures.CanvasTexture).refresh();
+    yield;
   }
 }

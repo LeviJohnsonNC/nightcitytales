@@ -1246,7 +1246,7 @@ export function CombatBoard({
             hasScenicArt={hasScenicArt}
             artEnabled={artEnabled}
             setArtEnabled={setArtEnabled}
-            setArtReady={setArtReady}
+            artReady={artReady}
             revealActivity={revealActivity}
             setRevealActivity={setRevealActivity}
             camera={camera}

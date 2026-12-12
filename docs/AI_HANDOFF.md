@@ -1,6 +1,8 @@
-# Combat load time · 2026-12-12 11:15 CST
+# Combat load time · 2026-12-12 11:24 CST
 
-LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. Local codex/combat-load-time starts with retest notes 6c2cd322 on verified main 37d63ce9 (#473 merged). Goal keep the board usable during startup, cut repeated work, measure the first usable frame and check phone reload geometry. First pass in src/features/play/courtyard cuts overdraw, static texture uploads and redundant reflection work. Local, no push yet. Chromium seed 4 Intersection build 9.38 → 5.22 s, canvas reads 377 → 90 MP. Five frame comparisons within 3/255. Typecheck passed before the last reflection change. Next keep the tactical diagram playable while building and validate the completed revision. Leave attachments untracked.
+LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. Local codex/combat-load-time starts with retest notes 6c2cd322 on verified main 37d63ce9 (#473 merged). Keep the board usable during startup, cut repeated work and check phone reload geometry. 159bace4 in src/features/play/courtyard cuts overdraw, static texture uploads and reflection work. Local Chromium seed 4 Intersection build 9.38 → 5.22 s, canvas reads 377 → 90 MP. Five frame comparisons within 3/255.
+
+Second implementation checkpoint in src/features/play and tools/scenes. Keep the diagram interactive, decode images alongside Phaser, yield during scene construction, wait for first render, retain the same scene when switching views and recheck CSS sizing on viewport changes. Typecheck passed. Running delayed and failed image browser checks. Full verification, seven scenes and emulated signed-in phone reload pending. No database changes. Local only until review branch push. Leave attachments untracked.
 
 # Published Last Call retest · 2026-12-12 11:06 CST
 

@@ -386,7 +386,7 @@ export function buildNightGrade(
 }
 
 /** The shop corner's reflections in the street, built from the lit sprites' mirrors. */
-export function buildReflection(
+export function* buildReflection(
   scene: Phaser.Scene,
   {
     reflects,
@@ -424,7 +424,7 @@ export function buildReflection(
 ) {
   let reflection: ComposedReflection | undefined;
   if (reflects && mirrorSources.length) {
-    const layer = new GroundReflection({
+    const layer = yield* GroundReflection.build({
       ground: ground.canvas,
       origin: { x: gx, y: gy },
       resolution,

@@ -95,7 +95,7 @@ export function rainField(env: SceneEnvironment) {
   };
 }
 /** One cached albedo film, with existing paint and cracks visible underneath. */
-export function createRainSurface(
+export function* createRainSurface(
   env: SceneEnvironment,
   project: (p: Point) => Point,
   bounds: Rect,
@@ -122,7 +122,8 @@ export function createRainSurface(
     (s) => s.style !== "mesh-fence" && s.style !== "interior-wall",
   );
   const wet = rainField(env);
-  for (let j = 0; j < canvas.height; j++)
+  for (let j = 0; j < canvas.height; j++) {
+    if (j % 32 === 0) yield;
     for (let i = 0; i < canvas.width; i++) {
       const sx = bounds.x + i + 0.5 - o.x,
         sy = bounds.y + j + 0.5 - o.y,
@@ -138,6 +139,7 @@ export function createRainSurface(
       pixels.data[k + 2] = road ? 13 : 27;
       pixels.data[k + 3] = Math.round(w * (road ? 58 : 44));
     }
+  }
   ctx.putImageData(pixels, 0, 0);
   return canvas;
 }

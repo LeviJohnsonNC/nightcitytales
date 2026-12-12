@@ -1,0 +1,111 @@
+import { battlefieldFor } from "@/engine";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { scenicTheme, STREET_PROPS } from "./scenicPresentation";
+import { PROP_KINDS, hasYardProps } from "./propPresentation";
+import { parkedAt, sedanPaints } from "./sedanPaint";
+import { propSource } from "./propTextures";
+import { scenePropKeys, streetPropFiles } from "./streetPropArt";
+import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials";
+import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
+import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
+
+/** These images are inputs to 2D painters. Decode alongside the Phaser import,
+ * without ever uploading the source sheets to WebGL. Only the finished
+ * textures are drawn. The same file may supply several damage states. */
+export async function loadSceneSources(live: LiveEncounter) {
+  const arena = live.layout?.arena ?? battlefieldFor(live);
+  const theme = scenicTheme(arena);
+  if (!theme) throw new Error("No scenic art for this layout");
+  const composed = theme === "composed";
+  const street = theme === "street" || composed;
+  const env = arena.environment;
+  const parked = (env?.props ?? []).filter((p) => p.art.startsWith("sedan-") && p.clusterId);
+  const carPaints = sedanPaints(
+    parked.map((p) => p.clusterId!),
+    parkedAt(parked.flatMap((p) => arena.cover?.find((c) => c.id === p.coverId)?.rect ?? [])),
+  );
+  const kinds = composed
+    ? env!.props.map((p) => p.art)
+    : street
+      ? Object.values(STREET_PROPS)
+      : hasYardProps(arena.key)
+        ? PROP_KINDS
+        : ["cargo" as const];
+  const assets = [
+    ...(street ? ["workers"] : ["ground"]),
+    "mercenary-animation",
+    "hostile-animation",
+    ...new Set(kinds.map(propSource).filter((source) => source !== "procedural-interior")),
+  ];
+  const contactShading =
+    composed &&
+    !!env &&
+    ["intersection", "alley", "warehouse", "garage", "office", "nightclub", "residential"].includes(
+      env.recipe,
+    );
+  const neededProps = composed ? scenePropKeys(env!.props, carPaints) : undefined;
+  const streetProps = contactShading ? streetPropFiles(kinds, neededProps) : [];
+
+  const files = new Map<string, Promise<HTMLImageElement>>();
+  function decode(url: string) {
+    let file = files.get(url);
+    if (!file) {
+      const image = new Image();
+      image.src = url;
+      file = image.decode().then(() => image);
+      files.set(url, file);
+    }
+    return file;
+  }
+
+  const sheets = new Map<string, HTMLImageElement>();
+  const tiles: MaterialSet = {};
+  const storefrontArt: StorefrontArt = {};
+  const architectureArt: ArchitectureArt = {};
+  const requests = assets.map(async (key) => {
+    const folder = key === "street-props" || key === "workers" ? "north-heywood" : "night-shift";
+    const name = key === "cargo-states" ? "cargo-states-v2" : key;
+    sheets.set(key, await decode(`/images/combat/${folder}/${name}.webp`));
+  });
+  // A missing optional paint retains the material or procedural fallback.
+  function optional(url: string, accept: (image: HTMLImageElement) => void) {
+    requests.push(decode(url).then(accept, () => {}));
+  }
+  if (contactShading) {
+    for (const key of MATERIAL_KEYS)
+      optional(materialUrl(key), (image) => {
+        tiles[key] = image;
+      });
+    if (!env?.interior) {
+      for (const key of Object.keys(STOREFRONT_ART_FILES) as (keyof StorefrontArt)[])
+        optional(STOREFRONT_ART_FILES[key], (image) => {
+          storefrontArt[key] = image;
+        });
+      for (const key of Object.keys(ARCHITECTURE_ART_FILES) as (keyof ArchitectureArt)[])
+        optional(ARCHITECTURE_ART_FILES[key], (image) => {
+          architectureArt[key] = image;
+        });
+    }
+    for (const file of streetProps)
+      optional(file.url, (image) => {
+        sheets.set(file.key, image);
+      });
+  }
+  await Promise.all(requests);
+  return {
+    arena,
+    composed,
+    street,
+    kinds: [...new Set(kinds)],
+    carPaints,
+    contactShading,
+    neededProps,
+    streetProps,
+    sheets,
+    tiles,
+    storefrontArt,
+    architectureArt,
+  };
+}
+
+export type SceneSources = Awaited<ReturnType<typeof loadSceneSources>>;

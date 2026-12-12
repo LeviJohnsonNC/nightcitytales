@@ -100,7 +100,10 @@ const result = await page.evaluate(async () => {
   };
   const rows = [];
   for (const samples of [2, 8, 24, 96, 400]) {
-    const layer = new gr.GroundReflection(setupFor(samples));
+    const steps = gr.GroundReflection.build(setupFor(samples));
+    let surface = steps.next();
+    while (!surface.done) surface = steps.next();
+    const layer = surface.value;
     const a = layer.flipOf(wallSource);
     const b = layer.flipOf(overlapSource);
     const both = (which, x0, x1) => {

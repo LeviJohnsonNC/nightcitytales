@@ -9,7 +9,7 @@ export function CameraControls({
   hasScenicArt,
   artEnabled,
   setArtEnabled,
-  setArtReady,
+  artReady,
   revealActivity,
   setRevealActivity,
   camera,
@@ -24,7 +24,7 @@ export function CameraControls({
   hasScenicArt: boolean;
   artEnabled: boolean;
   setArtEnabled: (enabled: boolean) => void;
-  setArtReady: (ready: boolean) => void;
+  artReady: boolean;
   revealActivity: boolean;
   setRevealActivity: (reveal: boolean) => void;
   camera: CameraView;
@@ -60,13 +60,17 @@ export function CameraControls({
         {hasScenicArt && (
           <button
             className="combat-view-toggle"
-            onClick={() => {
-              setArtEnabled(!artEnabled);
-              setArtReady(false);
-            }}
+            onClick={() => setArtEnabled(!artEnabled)}
+            aria-label={artEnabled ? "Diagram view" : "Scenic view"}
+            title={
+              artEnabled && !artReady
+                ? "Scenery loading. Select to stay in diagram view."
+                : undefined
+            }
             aria-pressed={artEnabled}
           >
             {artEnabled ? "Diagram view" : "Scenic view"}
+            {artEnabled && !artReady && <span className="combat-building">Loading art…</span>}
           </button>
         )}
         {focusPlayer && (

@@ -19,14 +19,35 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
     const element = host.current;
     if (!element) return;
     onReady(false);
-    import("./createCourtyard")
-      .then(({ createCourtyard }) => {
+    const start = performance.mark("courtyard-start").startTime;
+    // Two animation frames give the interactive SVG a paint opportunity.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!cancelled) performance.mark("courtyard-diagram");
+      }),
+    );
+    const live = latest.current.live;
+    const images = import("./sceneSources")
+      .then(({ loadSceneSources }) => loadSceneSources(live))
+      .then((sources) => {
+        if (!cancelled) performance.measure("courtyard-assets", { start });
+        return sources;
+      });
+    Promise.all([import("./createCourtyard"), images])
+      .then(([{ createCourtyard }, sources]) => {
         if (cancelled) return;
         renderer.current = createCourtyard(
           element,
           latest.current,
+          sources,
           () => {
-            if (!cancelled) onReady(true);
+            if (cancelled) return;
+            onReady(true);
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                if (!cancelled) performance.measure("courtyard-start-to-display", { start });
+              }),
+            );
           },
           () => {
             if (!cancelled) onFailure();
