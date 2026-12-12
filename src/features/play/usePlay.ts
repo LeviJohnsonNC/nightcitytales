@@ -19,6 +19,8 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
+import { commitEvacuation } from "./evacuationCombat";
+import { signalIntent, type EvacuationCommand } from "@/engine";
 import { commitEvidence } from "./evidenceCombat";
 import { commitManifest } from "./manifestCombat";
 import { proceedAuthoredCombatJob } from "./authoredCombatJob";
@@ -208,9 +210,12 @@ export function usePlay(campaignId: string) {
       commandId,
     }: {
       bundle: PlayBundle;
-      command: EvidenceCommand;
+      command: EvacuationCommand | EvidenceCommand;
       commandId: string;
-    }) => commitEvidence(bundle, command, commandId),
+    }) =>
+      command === "escape" || command === "secure"
+        ? commitEvidence(bundle, command, commandId)
+        : commitEvacuation(bundle, command, commandId),
     onSettled: invalidate,
   });
   const combatJob = useMutation({
@@ -585,7 +590,7 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
-  const evidenceRequest = (bundle: PlayBundle, command: EvidenceCommand) => {
+  const evidenceRequest = (bundle: PlayBundle, command: EvacuationCommand | EvidenceCommand) => {
     const prior = evidence.variables;
     if (
       evidence.isError &&
@@ -629,6 +634,12 @@ export function usePlay(campaignId: string) {
         }
         if (warehouseShutterIntent(input) && warehouseShutterPresent(bundle)) {
           inspectTerrain({ kind: "shutter" });
+          return true;
+        }
+        const rescue = bundle?.encounter?.sceneContext?.evacuation;
+        const signal = rescue && signalIntent(rescue, input);
+        if (bundle && signal && !pendingCheck && !pendingAttack && !pendingDeathSave) {
+          await evidence.mutateAsync(evidenceRequest(bundle, signal));
           return true;
         }
         const interaction = evidenceIntent(input);
@@ -676,7 +687,7 @@ export function usePlay(campaignId: string) {
         return false;
       }
     },
-    evidenceCommand: (command: EvidenceCommand) => {
+    evidenceCommand: (command: EvacuationCommand | EvidenceCommand) => {
       if (bundle && !pendingCheck && !pendingDeathSave && !pendingAttack && !evidence.isPending)
         evidence.mutate(evidenceRequest(bundle, command));
     },

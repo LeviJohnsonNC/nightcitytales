@@ -1,4 +1,4 @@
-import { WAREHOUSE_OFFERED } from "@/engine";
+import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
 /**
  * Loading a Life turn's bundle: the campaign, the people, the situation funnel,
  * the job on the wire and the climb, plus the small bundle-level writes (pinned
@@ -295,6 +295,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     // across the city, before they have accepted anything.
     (districtKey) => localExpertIn(character, districtKey),
     !full.flags.some((flag) => flag.flag === WAREHOUSE_OFFERED),
+    !full.flags.some((flag) => flag.flag === LAST_CALL_OFFERED),
   );
 
   const hookRow = liveHookSituation(merged);

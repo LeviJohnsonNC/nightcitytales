@@ -220,3 +220,6 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
+
+- `20261212010000_crew_signals.sql` — pending production deployment. Apply before publishing
+  Last Call. Extends the existing interaction transaction to crew directions.

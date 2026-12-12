@@ -1,4 +1,6 @@
 import type { ExtractionOutcome } from "./officeExtraction";
+import { LAST_CALL_CREW, lastCallSite, LAST_CALL_SITES } from "./missions/lastCall";
+import type { EvacuationResult } from "./evacuation";
 import { garageOutcome } from "./garageHoldout";
 import { manifestOutcome } from "./warehouseManifest";
 import { battlefieldResultText, type battlefieldResult } from "./battlefieldResult";
@@ -1158,6 +1160,51 @@ export function readExtractionCombatEnd(
     : null;
 }
 
+/** Require a venue, all three saved people and their actual withdrawal state
+ * before a rescue can authorize a payment. */
+function readRescue(
+  value: unknown,
+  actors: Parameters<typeof battlefieldResultText>[0]["actors"],
+  title: string,
+): EvacuationResult | null {
+  const raw = value as Partial<EvacuationResult> | null;
+  const site = LAST_CALL_SITES.find((s) => s.name === title);
+  if (!site || !raw || !Array.isArray(raw.crew) || raw.crew.length !== LAST_CALL_CREW.length)
+    return null;
+  const validExit = (via: unknown) => site.exits.some((label) => label === via);
+  if (raw.leftVia !== null && !validExit(raw.leftVia)) return null;
+  const crew: EvacuationResult["crew"] = [];
+  for (const person of LAST_CALL_CREW) {
+    const saved = raw.crew.find((c) => c?.id === person.id);
+    const actor = actors.find(
+      (a) => !a.isPlayer && a.entityId === person.id && a.name === person.name,
+    );
+    if (!saved || saved.name !== person.name || !actor) return null;
+    const safe = saved.safe;
+    if (
+      safe !== null &&
+      (!safe ||
+        !Number.isSafeInteger(safe.round) ||
+        safe.round < 1 ||
+        !validExit(safe.via) ||
+        actor.disposition !== "withdrawn" ||
+        actor.hp <= 0)
+    )
+      return null;
+    crew.push({ ...person, safe: safe ? { round: safe.round, via: safe.via } : null });
+  }
+  const outcome = !raw.leftVia ? "defeated" : crew.every((c) => c.safe) ? "escaped" : "withdrew";
+  return raw.outcome === outcome ? { outcome, crew, leftVia: raw.leftVia ?? null } : null;
+}
+export function readRescueCombatEnd(data: unknown) {
+  const row = data as { origin?: { missionId?: unknown }; sceneResult?: unknown } | null;
+  const id = row?.origin?.missionId;
+  const recap = readBattlefieldRecap(row?.sceneResult);
+  return typeof id === "string" && recap?.rescue && lastCallSite(id)?.name === recap.title
+    ? { missionId: id, ...recap.rescue }
+    : null;
+}
+
 /** A garage ending comes from the committed encounter receipt. */
 export function readGarageCombatEnd(data: unknown) {
   if (!data || typeof data !== "object") return null;
@@ -1178,6 +1225,7 @@ export function readBattlefieldRecap(result: unknown) {
   const raw = result as {
     version?: unknown;
     battlefield?: unknown;
+    rescue?: unknown;
     evidence?: Partial<NonNullable<ReturnType<typeof battlefieldResult>["evidence"]>>;
     actors?: unknown;
     objects?: unknown;
@@ -1220,7 +1268,14 @@ export function readBattlefieldRecap(result: unknown) {
       (file.takenRound && (file.leftVia === "Reception" || file.leftVia === "Staff entrance")))
       ? { takenRound: file.takenRound, doorClosed: file.doorClosed, leftVia: file.leftVia }
       : null;
-  return { title: raw.battlefield, actors, objects, ...(evidence ? { evidence } : {}) };
+  const rescue = readRescue(raw.rescue, actors, raw.battlefield);
+  return {
+    title: raw.battlefield,
+    actors,
+    objects,
+    ...(rescue ? { rescue } : {}),
+    ...(evidence ? { evidence } : {}),
+  };
 }
 
 /** Only scene-backed endings supersede a Life narration. */

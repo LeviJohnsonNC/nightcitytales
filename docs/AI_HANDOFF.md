@@ -1,12 +1,14 @@
-# Interactive dispatch office hosted verification complete — 2026-12-11 21:18 CST
+# Last Call — interactive battlefields in review · 2026-12-11 21:55 CST
 
-[PR #467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467) implemented at `7c4c115f`, merged at `b4bf3c5e`. Main `5c15fb12` records production deployment at 20:48 CST. The [SQL copy](../drizzle/migrations/0027_scene_interaction.sql) matches the source. Deployment verified invoker security, public search path, JSONB return and authenticated-only access. The build and 61 deployment tests passed.
+[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) in LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, codex/last-call-evacuation from verified main 1ec5d442 (#468). Pushed implementation 726ed5c3 follows 9bcd142b. The final documentation commit adds the [playtest, screenshots and art inventory](last-call.md), ROADMAP.md and this handoff. User attachments remain untracked.
+src/engine, src/features, src/routes and src/lib/backend add an authored evacuation, Life offer, launcher, previews, crew turns, atomic radio signals, free departure and settlement. SQL and regression in supabase and .github. Run bun tools/scenes/art-coverage.ts for the seven-recipe inventory.
 
-The [published report](adventure-composition.md#published-interactive-office-results) passed all seven checks across four campaigns. Pickup, Reception escape, blocked passage, reopening, post-fight choice, peaceful delivery and the location report persisted. Both deliveries paid once. B's entry status and Preserve log setting were unobserved. Pickup after Move and Staff entrance escape passed [locally](adventure-composition.md#local-verification). No hosted check remains for #467.
+726ed5c3 passed 4,973 tests in 393 files, typecheck, build, changed-code formatting and lint with ten existing warnings. Fixed two offer collisions with prior retrieval playtests. Fresh PostgreSQL 16 replay applied 34 migrations after baseline. Signal, office interaction, resolution and adventure SQL passed. [Local verification](last-call.md#local-verification) used signed-in disposable Chromium, fixed dice and scripted opening Life narration. Nightclub rescue with lost response and single payment, warehouse withdrawal, garage split relay, street typed signal and redirection passed. Check the PR for current CI.
 
-Docs closeout for review in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`, branch `codex/close-dispatch-office-playtest` from verified main `5c15fb12`. Updated `ROADMAP.md`, `docs/adventure-composition.md`, `supabase/migrations/APPLIED.md` and this handoff. All 60 focused schema, combat turn and interactive office tests passed. Raw reports remain untracked. No new migration or publication required.
+No hosted changes. Review and merge, apply [crew signals](../supabase/migrations/20261212010000_crew_signals.sql) before publishing, then run the [hosted playtest](last-call.md#hosted-playtest).
+Fresh-chat prompt — “Check #469 and the deployed crew signal migration against main, then reconcile the Last Call hosted playtest with docs/last-call.md.”
 
-Fresh-chat prompt — “Check the roadmap and choose a second Job for interactive battlefields. Start with a player decision that differs from retrieving the office file.”
+[Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 

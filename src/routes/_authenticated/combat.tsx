@@ -40,7 +40,8 @@ export const Route = createFileRoute("/_authenticated/combat")({
   }),
   validateSearch: (search: Record<string, unknown>): { playtest?: CombatPlaytest } => {
     const playtest = search["playtest"];
-    return playtest === "warehouse" ||
+    return playtest === "last-call" ||
+      playtest === "warehouse" ||
       playtest === "inquiry" ||
       playtest === "garage" ||
       playtest === "retrieval" ||
@@ -196,6 +197,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run The Warehouse Manifest playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "last-call" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the Last Call playtest
         </Link>
         <Link
           to="/combat"

@@ -1,3 +1,7 @@
+import { EvacuationControls, EvacuationMap } from "./combatBoard/EvacuationControls";
+import { evacuationActions } from "./evacuationCombat";
+import { crewPreview } from "./crewRoute";
+import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
 import { evidenceActions, evidenceRouteLabels } from "./evidenceCombat";
 import { evidencePosition, rectContains } from "@/engine";
@@ -106,6 +110,7 @@ type Props = {
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
+  onEvacuation?: (command: EvacuationCommand) => void;
   onEvidence?: (command: EvidenceCommand) => void;
   evidenceError?: string | undefined;
   onDismissEvidenceError?: () => void;
@@ -154,6 +159,7 @@ export function CombatBoard({
   onReload,
   onAttack,
   shotChance,
+  onEvacuation,
   onEvidence,
   evidenceError,
   onDismissEvidenceError,
@@ -208,6 +214,7 @@ export function CombatBoard({
   const revealActivity = controlledRevealActivity ?? localRevealActivity;
   const setRevealActivity = onRevealActivityChange ?? setLocalRevealActivity;
   const [intent, setIntent] = useState<Interaction>(IDLE);
+  const [previewSignal, setPreviewSignal] = useState<Signal | null>(null);
   const [manifestHint, setManifestHint] = useState("");
   const [inspectedGarageId, setInspectedGarageId] = useState<string | null>(null);
   const [landmarkId, setLandmarkId] = useState<string>();
@@ -323,18 +330,32 @@ export function CombatBoard({
       occupied,
     });
   }, [live, capability, occupied]);
+  const rescueLayout = live?.sceneContext?.evacuation;
+  const { activeSignal, selectedSignal, plans } = useMemo(
+    () => crewPreview(live, previewSignal),
+    [live, previewSignal],
+  );
+  // A typed signal commits through the same channel. Return to its live routes
+  // only after the new signal is visible in saved state.
+  useEffect(() => {
+    setPreviewSignal(null);
+    if (activeSignal) setPanel((current) => (current === "improvise" ? null : current));
+  }, [activeSignal, live?.id]);
   const approaches = useMemo(() => {
     if (!live || !moveField) return null;
     const arena = battlefieldFor(live);
     const file = live.sceneContext?.evidence;
-    const layout = file
-      ? {
-          pickup: file.pickup,
-          exit: file.exits[0]!.squares,
-          service: file.exits[1]!.squares,
-          controls: file.controls,
-        }
-      : arena.environment?.manifest;
+    const evac = live.sceneContext?.evacuation;
+    const layout = evac
+      ? { pickup: evac.controls, exit: evac.exits[0]!.squares, service: evac.exits[1]!.squares }
+      : file
+        ? {
+            pickup: file.pickup,
+            exit: file.exits[0]!.squares,
+            service: file.exits[1]!.squares,
+            controls: file.controls,
+          }
+        : arena.environment?.manifest;
     if (!layout) return null;
     const player = Object.values(live.state.combatants).find((actor) => actor.isPlayer);
     const from = player && live.data[player.id]?.position;
@@ -447,6 +468,7 @@ export function CombatBoard({
     ({ actor, data }) =>
       !actor.isPlayer &&
       !actor.defeated &&
+      !(rescueLayout && actor.side === "neutral") &&
       !(arena.environment?.garageHoldout && data.key === GARAGE_MECHANIC),
   );
   // Only a card demanding a roll takes the board out of play. A write in
@@ -571,6 +593,7 @@ export function CombatBoard({
 
   const garage = garageActions(live, canCommit);
   const extraction = extractionActions(live, canCommit);
+  const evacuation = evacuationActions(live, canCommit, remaining?.action === true);
   const evidence = evidenceActions(live, canCommit, remaining?.action === true);
   const securityDoor = officeSecurityDoor(arena, evidence?.layout.securityDoorZone);
   const securityDoorClosed = player?.data.officeSecurityDoorClosed === true;
@@ -609,13 +632,17 @@ export function CombatBoard({
       ? selectedRoute
       : null;
   const goalLabel =
-    evidence && selection
-      ? evidenceRouteLabels[selection]
-      : selection === "screened"
-        ? "Pickup out of sight"
-        : selection === "exit"
-          ? exitName
-          : (item ?? "Manifest pickup");
+    evacuation && selection
+      ? selection === "pickup"
+        ? evacuation.layout.station
+        : evacuation.layout.exits[selection === "exit" ? 0 : 1]!.label
+      : evidence && selection
+        ? evidenceRouteLabels[selection]
+        : selection === "screened"
+          ? "Pickup out of sight"
+          : selection === "exit"
+            ? exitName
+            : (item ?? "Manifest pickup");
   const laterGoal = approach?.continuation.length ? project(approach.destination) : null;
   const laterNote =
     laterGoal && approach
@@ -624,6 +651,17 @@ export function CombatBoard({
   const objectiveAtDestination = (() => {
     if (!route?.ok) return null;
     const at = route.position;
+    if (evacuation) {
+      const pickup = evacuationExit(evacuation.layout, at);
+      if (pickup)
+        return (
+          pickup.label +
+          (evacuation.allSafe ? " · leave for free" : " · leave early and forfeit the fee")
+        );
+      if (onSquare(evacuation.layout.controls, at))
+        return evacuation.layout.station + " · split routes for 1 Action";
+      return null;
+    }
     if (evidence) {
       const { exit, atDesk, atDoor } = evidencePosition(evidence.layout, at);
       if (evidence.taken && exit) return `${exit} · escape with the file for free`;
@@ -695,7 +733,7 @@ export function CombatBoard({
       ];
     }) ?? [];
   const previewObjectiveRoute = (kind: ManifestRouteKind) => {
-    const objective = manifest ?? evidence;
+    const objective = manifest ?? evidence ?? evacuation;
     if (!objective || !moveField || !canMove || !canCommit) {
       setManifestHint(
         kind === "pickup" && manifest
@@ -993,6 +1031,7 @@ export function CombatBoard({
   const offscreenActors =
     arena.environment?.recipe === "intersection" ||
     arena.environment?.manifest ||
+    evacuation ||
     evidence ||
     garage ||
     extraction
@@ -1049,6 +1088,20 @@ export function CombatBoard({
           setCamera({ x: center.x - 550, y: center.y - 340, zoom: Math.max(camera.zoom, 1.7) });
         }}
       />
+      {evacuation && (
+        <EvacuationControls
+          key={live.id + "-" + live.state.round + "-" + evacuation.exit?.label}
+          action={evacuation}
+          selected={selectedSignal}
+          plans={plans}
+          routes={canCommit && canMove ? approaches : null}
+          onRoute={previewObjectiveRoute}
+          choose={setPreviewSignal}
+          onCommand={onEvacuation}
+          error={evidenceError}
+          dismiss={onDismissEvidenceError}
+        />
+      )}
       {evidence && (
         <EvidenceControls
           action={evidence}
@@ -1460,6 +1513,7 @@ export function CombatBoard({
                     scenic={scenic}
                     scenicUnitTop={scenicUnitTop}
                     protectedActor={
+                      (!!evacuation && actor.side === "neutral") ||
                       (!!garage && data.key === GARAGE_MECHANIC) ||
                       extraction?.contact.id === actor.id
                     }
@@ -1479,6 +1533,19 @@ export function CombatBoard({
                 pixelsPerMetre={pixelsPerMetre}
                 ui={ui}
                 onInspect={busy ? undefined : onShutter}
+              />
+            )}
+            {evacuation && (
+              <EvacuationMap
+                boardSize={boardSize}
+                toScreen={toScreen}
+                actors={actors}
+                action={evacuation}
+                arena={arena}
+                project={project}
+                scale={ui}
+                plans={plans}
+                selected={selectedSignal}
               />
             )}
             {evidence && (

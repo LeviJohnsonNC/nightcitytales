@@ -9,6 +9,8 @@
 import type { Mission } from "../mission";
 import { NIGHT_AT_THE_OPERA } from "./nightAtTheOpera";
 import { BATTLEFIELD_PLAYTEST } from "./battlefieldPlaytest";
+import { LAST_CALL_SITES, lastCallMission, lastCallSite } from "./lastCall";
+export * from "./lastCall";
 import { GARAGE_HOLDOUT } from "./garageHoldout";
 import { WAREHOUSE_MANIFEST } from "./warehouseManifest";
 import { jobFromId } from "./generator";
@@ -24,6 +26,12 @@ export const MISSIONS: Record<string, Mission> = {
   [NIGHT_AT_THE_OPERA.id]: NIGHT_AT_THE_OPERA,
   [WAREHOUSE_MANIFEST.id]: WAREHOUSE_MANIFEST,
   [GARAGE_HOLDOUT.id]: GARAGE_HOLDOUT,
+  ...Object.fromEntries(
+    LAST_CALL_SITES.map((site) => {
+      const m = lastCallMission(site);
+      return [m.id, m];
+    }),
+  ),
 };
 
 /** Look up a mission by id — authored or generated. Throws if it is neither. */
@@ -60,5 +68,5 @@ export function listMissions(): Mission[] {
 }
 
 export function isAuthoredCombatJob(id: string) {
-  return id === WAREHOUSE_MANIFEST.id || id === GARAGE_HOLDOUT.id;
+  return id === WAREHOUSE_MANIFEST.id || id === GARAGE_HOLDOUT.id || !!lastCallSite(id);
 }

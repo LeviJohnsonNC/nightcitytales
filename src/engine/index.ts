@@ -120,6 +120,8 @@ export * from "./adventureScene";
 export * from "./warehouseManifest";
 export * from "./warehouseScene";
 export * from "./garageHoldout";
+export * from "./evacuation";
+export * from "./evacuationScene";
 export * from "./garageScene";
 export * from "./officeExtraction";
 export * from "./melee";

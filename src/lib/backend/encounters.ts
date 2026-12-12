@@ -403,7 +403,7 @@ export async function recordSceneInteraction(payload: {
   encounter_id: string;
   version: number;
   commandId: string;
-  command: "secure" | "open" | "close";
+  command: "secure" | "open" | "close" | import("@/engine/evacuation").Signal;
   turn: Json;
 }) {
   const send = () => backendClient.rpc("record_scene_interaction", { payload });

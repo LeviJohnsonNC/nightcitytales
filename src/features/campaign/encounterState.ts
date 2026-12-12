@@ -88,6 +88,7 @@ function liveFrom(full: FullEncounter): LiveEncounter {
     ...stateFromRows(full),
     ...(ground.environment?.manifest ||
     ground.environment?.garageHoldout ||
+    sceneContext?.evacuation ||
     ground.environment?.extraction
       ? { requiresExtraction: true }
       : {}),
@@ -226,6 +227,7 @@ export function encounterEndReceipt(live: LiveEncounter) {
     ? battlefieldResult({
         state: live.state,
         evidence: live.sceneContext?.evidence,
+        evacuation: live.sceneContext?.evacuation,
         arena: battlefieldFor(live),
         cover: live.cover,
         data: live.data,

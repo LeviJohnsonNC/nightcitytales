@@ -16,6 +16,9 @@ import {
   composeWarehouseManifest,
   bindEvidence,
   composeAdventureScene,
+  composeEvacuation,
+  LAST_CALL_SITES,
+  lastCallMission,
   coverMaxHp,
   doorwayApproaches,
   generateJob,
@@ -269,6 +272,7 @@ const {
   takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
+const { commitEvacuation } = await import("../evacuationCombat");
 const { commitEvidence } = await import("../evidenceCombat");
 const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
@@ -801,6 +805,65 @@ describe("shipping turn orchestration", () => {
       );
     },
   );
+
+  it("spends one Action on a signal, rejects a stale result and never hands off twice", async () => {
+    const b = bundle();
+    const mission = lastCallMission(LAST_CALL_SITES[0]);
+    const scene = composeEvacuation("test", "north_heywood", LAST_CALL_SITES[0]);
+    b.mission = mission;
+    b.beat = mission.beats[0]!;
+    const live = b.encounter!;
+    live.layout = scene.layout;
+    live.sceneContext = scene.context!;
+    live.origin = { version: 1, missionId: mission.id };
+    live.state.requiresExtraction = true;
+    const player = live.data["p"]!;
+    player.position = scene.layout.arena.playerStart;
+    live.data["h"]!.position = scene.actors[0]!.position;
+    await expect(commitEvacuation(b, "split", "bad")).rejects.toThrow(/Reach/);
+    await expect(commitEvacuation(b, "depart", "bad")).rejects.toThrow(/pickup/);
+    expect(io.interact).not.toHaveBeenCalled();
+    const receipt = { id: "signal", summary: "Stage door." };
+    io.interact.mockResolvedValueOnce({ current: true, receipt, line: receipt.summary });
+    expect(await commitEvacuation(b, "secondary", "signal")).toEqual(receipt);
+    expect(io.interact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        version: 0,
+        command: "secondary",
+        commandId: "signal",
+        turn: expect.objectContaining({ actionUsed: true, metresMoved: 0 }),
+      }),
+    );
+    expect(player.evacuationSignal).toBeUndefined();
+    player.turn = {
+      round: 1,
+      actionUsed: false,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 2,
+    };
+    io.interact.mockResolvedValueOnce({ current: false, receipt });
+    expect(await commitEvacuation(b, "secondary", "signal")).toEqual(receipt);
+    io.interact.mockResolvedValueOnce(null);
+    await expect(commitEvacuation(b, "primary", "competing")).rejects.toThrow(/fight moved on/);
+    expect(io.npc).not.toHaveBeenCalled();
+    player.position = scene.context!.evacuation!.controls[0]!;
+    io.interact.mockResolvedValueOnce({ current: true, receipt: {}, line: "Split routes." });
+    await commitEvacuation(b, "split", "split");
+    expect(io.npc).toHaveBeenCalledOnce();
+    expect(io.npc).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          p: expect.objectContaining({ evacuationSignal: "split" }),
+        }),
+      }),
+    );
+    player.turn.actionUsed = true;
+    await expect(commitEvacuation(b, "primary", "bad")).rejects.toThrow(/Action spent/);
+    player.position = scene.context!.evacuation!.exits[0]!.squares[0]!;
+    await commitEvacuation(b, "depart", "free");
+    expect(io.latest).toMatchObject({ state: { status: "resolved" } });
+  });
 
   function dispatchFight() {
     const b = bundle();

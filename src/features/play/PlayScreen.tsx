@@ -1,5 +1,8 @@
+import { LastCallBrief } from "./LastCallBrief";
 import {
   GARAGE_HOLDOUT,
+  lastCallSite,
+  readRescueCombatEnd,
   isAuthoredCombatJob,
   isSiteCombatBriefing,
   isSiteCombatClimax,
@@ -969,6 +972,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onAttack={play.callShot}
         shotChance={play.shotChance}
         onEvidence={play.evidenceCommand}
+        onEvacuation={play.evidenceCommand}
         evidenceError={play.evidenceError?.message}
         onDismissEvidenceError={play.dismissEvidenceError}
         onManifest={play.combatJobCommand}
@@ -1073,6 +1077,18 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                 showOptions={false}
                 busy={locked || Boolean(play.pendingAttack)}
               />
+              {bundle.encounter?.sceneContext?.evacuation &&
+                (play.evidenceError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {play.evidenceError.message}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Radio commands cost 1 Action. Try “Send the crew to{" "}
+                    {bundle.encounter.sceneContext.evacuation.exits[0]!.label}” or “Split the crew”
+                    at the {bundle.encounter.sceneContext.evacuation.station}.
+                  </p>
+                ))}
               {turnWait}
               <div className="combat-intent-result" aria-live="polite">
                 <NarrativeLog
@@ -1298,6 +1314,26 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       bundle.mission.id,
       bundle.mission.startBeatId,
     );
+    const venue = lastCallSite(bundle.mission.id);
+    if (venue) {
+      const report = outcome
+        ? bundle.events
+            .slice()
+            .reverse()
+            .filter((e) => e.type === "encounter_ended")
+            .map((e) => readRescueCombatEnd(e.data))
+            .find((r) => r?.missionId === bundle.mission?.id)
+        : null;
+      return (
+        <LastCallBrief
+          site={venue}
+          report={report ?? null}
+          busy={play.busy}
+          error={play.combatJobError?.message}
+          onContinue={() => play.combatJobCommand("continue")}
+        />
+      );
+    }
     const result =
       outcome ?? (bundle.runtime?.status === "completed" ? bundle.runtime.currentBeatId : null);
     return (

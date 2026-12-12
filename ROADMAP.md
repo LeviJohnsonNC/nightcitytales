@@ -194,9 +194,20 @@ still present. Closing the security door physically blocked the passage and
 reopening it restored access. The post-fight choice and peaceful route survived.
 The Staff entrance escape and pickup after Move passed locally.
 
-The next step is to choose a second Job whose objective and surroundings give
-the player a different decision. Peaceful Life scene staging, artwork and
-tactical height remain separate work.
+### Interactive battlefields — Last Call
+
+[Last Call](docs/last-call.md) takes one evacuation Job across a nightclub,
+warehouse, garage and street market. Preview three routes, direct the shift to
+a pickup or reach the local relay to split up. The crew moves in initiative
+order. The exit report and the fee depend on who actually made it out.
+
+**In review.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
+needs the crew signal migration before publication, then the
+[hosted playtest](docs/last-call.md#hosted-playtest). The
+[graphics inventory](docs/last-call.md#where-the-detailed-graphics-appear)
+identifies which older arenas use diagrams and which composed environments
+still rely on procedural furniture. Peaceful Life staging, expanded artwork,
+crowd simulation and tactical height remain separate work.
 
 ## Composition quality — dense default pass
 

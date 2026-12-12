@@ -16,6 +16,12 @@ vi.mock("../combatPlayback", () => ({ publishCombatFrames: io.publish }));
 import { runNpcTurns } from "../combatFlow";
 import {
   arenaFor,
+  composeEvacuation,
+  LAST_CALL_SITES,
+  lastCallId,
+  battlefieldResult,
+  readRescueCombatEnd,
+  crewStatus,
   composeGarageHoldout,
   doorwayApproaches,
   GARAGE_LOOKOUT,
@@ -279,4 +285,70 @@ it("keeps the lookout on their lane at round five, then executes the ready-car p
   expect(after.live.data["h"]?.position).toEqual(intent?.path.at(-1));
   expect(after.lines).toContain("Ganger moves to cover the boarding squares.");
   expect(onPost.live.data["h"]?.moraleSpent ?? []).not.toContain("round");
+});
+
+it("waits for the radio, recalculates between turns and counts only living crew who reached a pickup", async () => {
+  vi.clearAllMocks();
+  const site = LAST_CALL_SITES[0];
+  const scene = composeEvacuation("shift", "north_heywood", site);
+  const arena = scene.layout.arena;
+  const layout = scene.context!.evacuation!;
+  let live = fixture();
+  live.layout = scene.layout;
+  live.origin = { version: 1, missionId: lastCallId(site) };
+  live.sceneContext = scene.context!;
+  live.state.requiresExtraction = true;
+  live.state.order = ["p"];
+  delete live.state.combatants["h"];
+  delete live.data["h"];
+  live.data["p"]!.position = arena.playerStart;
+  for (const { id, position, name } of scene.actors.filter((a) => a.side === "neutral")) {
+    live.state.combatants[id] = {
+      ...live.state.combatants["p"]!,
+      id,
+      name,
+      isPlayer: false,
+      side: "neutral",
+    };
+    live.state.order.push(id);
+    live.data[id] = { ...live.data["p"]!, position, key: id, move: 5 };
+  }
+  const advance = async () => {
+    live = (await runNpcTurns("c", "evacuate", live)).live;
+  };
+  const report = () =>
+    readRescueCombatEnd({
+      origin: live.origin,
+      sceneResult: battlefieldResult({
+        arena,
+        evacuation: layout,
+        cover: {},
+        state: { ...live.state, status: "resolved" },
+        data: { ...live.data, p: { ...live.data["p"]!, position: layout.exits[0]!.squares[0]! } },
+      }),
+    });
+  const rows = () => crewStatus(layout, Object.values(live.state.combatants), live.data);
+  const before = structuredClone(live.data);
+  await advance();
+  expect(live.data).toEqual(before);
+  expect(report()?.outcome).toBe("withdrew");
+  live.data["p"]!.evacuationSignal = "secondary";
+  await advance();
+  expect(live.data).not.toEqual({ ...before, p: live.data["p"] });
+  live.data["p"]!.evacuationSignal = "split";
+  for (let i = 0; i < 10 && rows().some((c) => !c.safe); i++) {
+    await advance();
+    const standing = Object.values(live.state.combatants).filter((a) => !a.defeated);
+    expect(new Set(standing.map((a) => JSON.stringify(live.data[a.id]!.position))).size).toBe(
+      standing.length,
+    );
+  }
+  expect(rows().every((c) => c.safe)).toBe(true);
+  expect(live.state.status).toBe("active");
+  const saved = report();
+  expect(saved?.outcome).toBe("escaped");
+  await advance();
+  expect(report()).toEqual(saved);
+  live.state.combatants[rows()[0]!.actorId!]!.hp = 0;
+  expect(report()?.outcome).toBe("withdrew");
 });
