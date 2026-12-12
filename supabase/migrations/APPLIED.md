@@ -159,6 +159,10 @@ once it has actually been run.
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
+- `20261212020000_evacuation_decoy.sql` — apply before publishing the Last Call
+  relay decoy. It extends `record_scene_interaction` to save the Action, Luck,
+  skill roll and the enforcer’s response together.
+
 - `20260919050000_opening_premise_not_a_commitment.sql` — data only. Clears
   `due_day` on the opening's `opening_just_living` situation and marks it
   `data.premise`, so campaigns started before the fix stop being told one thing

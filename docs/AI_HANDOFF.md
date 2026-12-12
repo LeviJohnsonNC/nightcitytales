@@ -1,8 +1,12 @@
-# Last Call — The opposition fights back · 2026-12-12 12:32 CST
+# Last Call — The opposition fights back · 2026-12-12 12:39 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/last-call-opposition from verified main e5963096. #474 merged and published. The tester reports the loading changes passed functional and timing goals on their configuration, especially continued play in Diagram. No fresh numbers or physical phone claim. Keep attachments/ untracked.
 
-First checkpoint updates PRODUCT.md, ROADMAP.md and [combat direction](combat-direction.md). Combat now leads, with the other campaign tracks retained for later. Design only, no gameplay implemented in this checkpoint. Next build [the showcase](combat-direction.md#first-proof--last-call--the-opposition-fights-back) across the four [Last Call](last-call.md) venues, then verify the actual turns, persistence and presentation before user review, merge and publishing.
+Plans 0ffefe7a pushed first. PRODUCT.md, ROADMAP.md and [combat direction](combat-direction.md) prioritize combat while keeping the wider campaign tracks for later. [Original rescue and playtest](last-call.md).
+
+Database checkpoint adds supabase/migrations/20261212020000_evacuation_decoy.sql, APPLIED.md, crew signal replay and src/lib/backend/encounters.ts with adapter tests. The migration extends record_scene_interaction in place. Apply before publishing the client. Disposable PostgreSQL 16 replay passed 35 migrations, scene interaction, crew signal and combat check regressions including rejection, stale requests, lost response, Luck and attempts. 16 adapter/schema tests passed. No hosted changes.
+
+Local work in src/engine, src/data/rules and src/features/play implements lookout observations, enforcer turns, cast art, decoy preview and execution. Not yet fully verified. First typecheck flagged nullable check success and an appearance fallback. Next check ordinary controls against disposable inquiry_phase3, assess challenge, finish tests and review. No user campaigns or hosted writes. User reviews, merges and publishes.
 
 # Combat startup · 2026-12-12 11:45 CST
 
