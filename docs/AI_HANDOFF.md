@@ -1,12 +1,11 @@
-# Last Call — interactive battlefields in review · 2026-12-11 21:55 CST
+# Crew signals production deployment — 2026-12-12 05:22 UTC
 
-[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) in LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, codex/last-call-evacuation from verified main 1ec5d442 (#468). Pushed implementation 726ed5c3 follows 9bcd142b. The final documentation commit adds the [playtest, screenshots and art inventory](last-call.md), ROADMAP.md and this handoff. User attachments remain untracked.
-src/engine, src/features, src/routes and src/lib/backend add an authored evacuation, Life offer, launcher, previews, crew turns, atomic radio signals, free departure and settlement. SQL and regression in supabase and .github. Run bun tools/scenes/art-coverage.ts for the seven-recipe inventory.
+Applied [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) to production from `/dev-server`, main `4e1393b0` (merged #469). It is recorded as `drizzle/migrations/0028_crew_signals.sql`; the migration record and these notes are local until the deployment commit. Publication remains separate.
 
-726ed5c3 passed 4,973 tests in 393 files, typecheck, build, changed-code formatting and lint with ten existing warnings. Fixed two offer collisions with prior retrieval playtests. Fresh PostgreSQL 16 replay applied 34 migrations after baseline. Signal, office interaction, resolution and adventure SQL passed. [Local verification](last-call.md#local-verification) used signed-in disposable Chromium, fixed dice and scripted opening Life narration. Nightclub rescue with lost response and single payment, warehouse withdrawal, garage split relay, street typed signal and redirection passed. Check the PR for current CI.
+The deployed `record_scene_interaction(jsonb)` body exactly matches the source MD5 `c05f17f6861e19ef251ef3644e9c7766`. Verification confirmed JSONB return, invoker security, `search_path=public`, authenticated execution and no anonymous execution. Its signature and generated client types are unchanged. Four focused test files passed 44 tests, and the preview build reported OK at 05:22:33 UTC. Fresh PostgreSQL replay was unavailable without a disposable `PGURL`; the implementation's earlier replay and SQL regression evidence remains in [Last Call local verification](last-call.md#local-verification).
 
-No hosted changes. Review and merge, apply [crew signals](../supabase/migrations/20261212010000_crew_signals.sql) before publishing, then run the [hosted playtest](last-call.md#hosted-playtest).
-Fresh-chat prompt — “Check #469 and the deployed crew signal migration against main, then reconcile the Last Call hosted playtest with docs/last-call.md.”
+Next publish the merged Last Call client, then run the [hosted normal-dice playtest](last-call.md#hosted-playtest). No hosted gameplay is claimed by this deployment.
+Fresh-chat prompt — “Check the published Last Call build against the deployed crew signal migration, then reconcile the hosted playtest with docs/last-call.md.”
 
 [Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 

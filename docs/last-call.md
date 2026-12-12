@@ -26,7 +26,7 @@ Three people are on the radio. They know two pickups, but nobody will move until
 
 ## Persistence and deployment
 
-Apply [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) after the dispatch office migration and **before publishing this client**. It replaces the existing `public.record_scene_interaction(jsonb)` in place. Its signature and grants stay the same. No new tables or client type regeneration. Verify authenticated execution, no public or anonymous execution, invoker security and the public search path. Publishing the client alone leaves the new calls unsupported.
+Applied [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) to production at 05:22 UTC on December 12, recorded as `drizzle/migrations/0028_crew_signals.sql`. It replaced the existing `public.record_scene_interaction(jsonb)` in place after the dispatch office migration. The deployed body exactly matches the source. Verification confirmed authenticated execution, no public or anonymous execution, invoker security, the public search path and an unchanged JSONB signature. Client types were unchanged; 44 focused tests and the preview build passed. Fresh PostgreSQL replay was unavailable during deployment, and hosted normal-dice acceptance remains open.
 
 The frozen scene supplies the access squares. The RPC checks the current owner, active Job, encounter version, player turn and Action. It stores the command fingerprint, signal, Action, version and one `crew_directed` Journal event together. A transient failure retries the same command. An exact replay returns the receipt. Reusing its ID with a different payload or sending a stale alternative is rejected.
 
