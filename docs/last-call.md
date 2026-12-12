@@ -1,0 +1,75 @@
+# Last Call · the night shift
+
+Three people are on the radio. They know two pickups, but nobody will move until you make the call. In one run at The Undertow, standing just inside the front door blocked it for the entire crew. Calling the stage door kept everyone moving while the player waited near the front.
+
+![Midnight Market showing the two pickups and a preview of three crew paths](last-call/midnight-market.jpg)
+
+| Venue                    | Radio pickups            | Split routes from |
+| ------------------------ | ------------------------ | ----------------- |
+| The Undertow · nightclub | Front door, Stage door   | DJ booth          |
+| Pier Nine · warehouse    | Receiving, Loading dock  | Dispatch desk     |
+| Redline Motors · garage  | Reception, Vehicle bay   | Shop bench        |
+| Midnight Market · street | West pickup, East pickup | Vendor relay      |
+
+**One Job, four locations.** The ordinary fixer wire can offer one variant per campaign. The venue comes from the saved Job seed. The offer is consumed when posted. Each venue has a different floor plan, introduction, relay and pickup geometry. Earlier Jobs keep their own mechanics. A Last Call warehouse does not also run Warehouse Manifest.
+
+## Reading the board
+
+- Select a pickup to preview the whole crew's routes. The colored lines match Ren, Kit and Val on the radio. Solid lines show each person's next move. A ring marks the expected stop. Dashes show the remaining path. An open stop has a clear sightline from an opponent. A screened stop does not.
+- **Send signal** costs one Action and leaves Move alone. The crew takes turns in initiative order. Each route is recalculated with current occupancy. The forecast cannot reserve a tile. If a route closes, the person waits. Clear the path or spend another Action to redirect them.
+- **Split routes** requires the highlighted squares around the relay. Each person picks the nearest open pickup each turn. Sometimes everyone takes the same exit. Stepping away after the signal leaves the relay active.
+- **Your Move** previews your own route to a relay or pickup. Confirm the destination as for any board Move. On a phone, use **Crew radio** to return to the signals.
+- A safe person leaves the board. The status panel keeps their name, exit and round. With all three safe, leave via either pickup for free, including after spending Move and Action. An early departure requires confirmation and forfeits the fee. Only reporting a full rescue pays the agreed amount.
+- The Job uses ordinary initiative and the existing opponent behavior. Opponents pursue the player. The crew are neutral evacuees. There is no extra danger roll, crowd simulation or new time limit.
+
+![Redline Motors after the relay sent Kit toward Reception and the other two toward the bay](last-call/redline-motors.jpg)
+
+## Persistence and deployment
+
+Apply [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) after the dispatch office migration and **before publishing this client**. It replaces the existing `public.record_scene_interaction(jsonb)` in place. Its signature and grants stay the same. No new tables or client type regeneration. Verify authenticated execution, no public or anonymous execution, invoker security and the public search path. Publishing the client alone leaves the new calls unsupported.
+
+The frozen scene supplies the access squares. The RPC checks the current owner, active Job, encounter version, player turn and Action. It stores the command fingerprint, signal, Action, version and one `crew_directed` Journal event together. A transient failure retries the same command. An exact replay returns the receipt. Reusing its ID with a different payload or sending a stale alternative is rejected.
+
+Crew movement and arrival use the normal versioned turn save. Each person's saved exit position, withdrawal reason, living state and arrival round establish safety. The combat resolution saves a rescue report. The report drives the existing Job settlement. A radio receipt alone cannot pay a fee.
+
+## Hosted playtest
+
+Use signed-in Chrome after deployment. Open [the disposable launcher](https://nightcitytales.lovable.app/combat?playtest=last-call), choose the venue and click **Create test campaign**. Use a fresh disposable character for each run. Take the Job at the listed fee with no negotiation. Enter the venue. Use normal dice and zero Luck. Keep Network open with Preserve log enabled. Record each campaign link and avoid sharing tokens.
+
+1. **Nightclub, full rescue.** Check three crew members, two pickups, a DJ booth and a rendered floor. Record round, positions, cash, Action and Move. Compare both route previews without committing. Choose a reachable pickup. Send once before moving. Expect one successful `record_scene_interaction`, a spent Action, unchanged Move and one matching Journal entry. Refresh before ending the turn. Expect the same signal, crew positions, budget and receipt count with no fresh call. End turns as needed. Stay off the crew's path and redirect anyone blocked. Once all three are safe, refresh and check their exits and rounds. Move to either pickup and leave. Refresh the report. Report the rescue once. Expect a single `record_combat_resolution`, a single `settle_job`, no active fight and the full fee once after refresh.
+2. **Garage, relay.** Preview Split routes away from the bench. Check the reason it is unavailable. Use the Shop bench Move shortcut, confirm and repeat as needed. At the relay spend an Action on Split routes. If Move was spent, allow the turn to advance. Refresh. Check one receipt, the live split signal and unchanged positions or safe statuses. Different destinations are possible but depend on occupancy and distance.
+3. **Street, change of plan.** Preview Split routes. Open Try something and submit “Send the crew to East pickup.” Check that the panel closes and the live signal says East pickup. End the turn. While somebody is still traveling, choose West pickup and redirect once. After refresh expect two signal receipts total, West pickup active, and anyone already safe still safe.
+4. **Warehouse, early withdrawal.** Before giving a signal, use Your Move to reach Receiving or the Loading dock. Choose Leave crew behind, then Stay. Check the encounter remains active. Confirm early departure on the second attempt. Refresh the report before reporting the withdrawal. Expect one settlement and no payment after another refresh.
+5. **Report any variation.** Include before, after and refreshed state, Journal text, failed request names and status codes, and a screenshot if pins overlap or scenery is missing. A blocked route is a valid observation. If the character falls before a checkpoint, mark that check pending and use a fresh campaign. No forced failures or direct writes are needed on the hosted game.
+
+## Where the detailed graphics appear
+
+The [renderer selector](../src/features/play/courtyard/scenicPresentation.ts) recognizes composed scenes, the three Night Shift courtyard layouts and the geometry-matched North Heywood street proof. The [Job composer](../src/engine/adventureScene.ts) maps street, alley, club interior, warehouse and parking structure to compositions for new encounters. Explicit scene facts can select other recipes. Legacy versions of those five arenas, open ground and rooftop without a composed snapshot still use the diagram. Players can also select Diagram view and a failed scenic load can fall back to it.
+
+All seven composed recipes use the shared material and shadow systems. Street and residential scenes can also use the storefront and architecture packs. Painted prop coverage varies considerably. Run `bun tools/scenes/art-coverage.ts` at the repository root to reproduce this inventory for seeds 4, 5 and 7 per recipe. It checks local material and replacement files and compares intact texture keys including rotation. A section is a saved 2 m piece of cover. The counts exclude people, floors, buildings, effects and lighting.
+
+| Recipe       | Scenic samples | Painted replacements | Procedural kit | Other sprite sheets |
+| ------------ | -------------: | -------------------: | -------------: | ------------------: |
+| Nightclub    |            3/3 |                    0 |             58 |                   0 |
+| Warehouse    |            3/3 |                    4 |             63 |                  10 |
+| Garage       |            3/3 |                   24 |             21 |                   0 |
+| Intersection |            3/3 |                   51 |              0 |                  12 |
+| Alley        |            3/3 |                    3 |              0 |                  30 |
+| Office       |            3/3 |                    6 |             48 |                   0 |
+| Residential  |            3/3 |                   39 |              0 |                   0 |
+
+The nightclub's colored floor, walls and lighting are present even though its furniture comes from the shared kit. Good candidates for the next art pass are bar and DJ equipment, warehouse stock and shelving, and office desks and chairs. Last Call reuses existing art and adds a tactical overlay. The sample counts describe asset selection, not visual quality or the proportion of all campaigns using each renderer.
+
+## Local verification
+
+[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) · implementation `726ed5c3`. The nightclub, garage and first warehouse run were checked during development. Street redirection and the second warehouse run used the final code. Runs used signed-in Chromium, disposable local PostgreSQL and PostgREST, local session fixtures, scripted opening Life narration and fixed dice. They used the actual launcher, offer acceptance, board, Journal writes, versioned saves and settlement. The ordinary wire was tested separately through the in-memory Life turn. The following are local results. Hosted normal-dice acceptance remains open.
+
+| Scenario                                                   | Evidence                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Nightclub](last-call/undertow.jpg)                        | The first signal committed. The browser received an injected 502 and repeated the identical payload. One receipt survived refresh. Val left in round 1, Ren in 3 and Kit in 5 via Stage door. The player left through Front door in round 6. The refreshed report listed all three. One settlement took cash from 500 to 1,500 eb. A [phone run](last-call/undertow-phone.jpg) also retained its signal. |
+| [Warehouse](last-call/pier-nine.jpg)                       | At 390 px, previewed a Move to Receiving, canceled an early departure, then confirmed it. Refreshed the report and settled once. Cash stayed at 500 eb. A second run spent Move and Action at Receiving. Free departure remained available after refresh. Ended the turn and withdrew in round 2 with no payment.                                                                                        |
+| [Garage](last-call/redline-motors.jpg)                     | Remote split was disabled. Reached the Shop bench over two Moves. Sending the signal after moving advanced the turn. Refresh kept the signal and positions. A later preview routed Kit to Reception and Ren and Val to Vehicle bay.                                                                                                                                                                      |
+| [Street](last-call/midnight-market.jpg)                    | With Split routes previewed, typed “Send the crew to East pickup.” The panel closed on success. Changed to West pickup on round 2. Two successful calls, two receipts and the correct active signal after refresh.                                                                                                                                                                                       |
+| [SQL regression](../supabase/replay/crew-signals.test.sql) | Verified grants and owner scope, out-of-reach relay, rollback on receipt rejection, exact and delayed retries, competing version, changed payload, spent Action, duplicate signal, redirection and refusal of office commands. Fresh PostgreSQL 16 replay applied all 34 migrations after baseline. Office interactions, combat resolution and generated adventure SQL passed.                           |
+
+![The refreshed report lists all three arrivals and the player's own exit](last-call/rescue-report.jpg)
