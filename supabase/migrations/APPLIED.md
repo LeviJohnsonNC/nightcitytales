@@ -123,8 +123,8 @@ once it has actually been run.
 
 - `20261205010000_warehouse_manifest_pickup.sql` — applied to production on
   December 11 as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`
-  (`49382d73`). Deployment confirmed the trigger. Disposable replay and Chromium
-  verified one receipt. The fresh hosted pickup check is pending.
+  (`49382d73`). The hosted retest preserved the pickup, spent Action and exactly
+  one Journal receipt and `manifest_taken` row after refresh.
 
 - `20261211030000_combat_resolution.sql` — applied to production on December 11
   as `drizzle/migrations/0022_combat_resolution.sql` (`0c562360`). Published
