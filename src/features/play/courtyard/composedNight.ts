@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { paintSurface, uploadSurface } from "./staticTexture";
 import type { Arena, Point, SceneEnvironment } from "@/engine";
 import { rainField } from "./afterRain";
 import { COMMERCIAL_BASE } from "./commercialUpper";
@@ -259,7 +260,7 @@ export function buildGroundLight(
     gh,
     resolution,
   }: {
-    ground: Phaser.Textures.CanvasTexture;
+    ground: { canvas: HTMLCanvasElement };
     groundFrame: (ctx: CanvasRenderingContext2D) => void;
     groundImage: Phaser.GameObjects.Image;
     project: Project;
@@ -299,8 +300,7 @@ export function buildGroundLight(
     };
     groundLightSetup = setup;
     const canvas = renderGroundLight(setup, new Set());
-    const texture = scene.textures.addCanvas("composed-ground-light", canvas)!;
-    texture.refresh();
+    uploadSurface(scene, "composed-ground-light", canvas);
     groundImage.setData(
       "light",
       scene.add
@@ -338,8 +338,7 @@ export function buildGroundLight(
             const patch = groundShadows.patch(p.region, destroyed);
             if (patch) {
               const textureKey = `composed-ground-shadow-${p.index}-${key}`;
-              if (!scene.textures.exists(textureKey))
-                scene.textures.addCanvas(textureKey, patch)!.refresh();
+              if (!scene.textures.exists(textureKey)) uploadSurface(scene, textureKey, patch);
               p.image
                 .setTexture(textureKey)
                 .setDisplaySize(p.region.box.width / resolution, p.region.box.height / resolution);
@@ -372,10 +371,10 @@ export function buildNightGrade(
 ) {
   let grade: Phaser.GameObjects.Image | undefined;
   if (night) {
-    const g = scene.textures.createCanvas("composed-night-grade", gw, gh)!;
+    const g = paintSurface(gw, gh);
     g.context.translate(-gx, -gy);
     paintNightGrade(g.context, arena, project, night);
-    g.refresh();
+    uploadSurface(scene, "composed-night-grade", g.canvas);
     grade = scene.add
       .image(gx + gw / 2, gy + gh / 2, "composed-night-grade")
       .setDisplaySize(gw, gh)
@@ -387,7 +386,7 @@ export function buildNightGrade(
 }
 
 /** The shop corner's reflections in the street, built from the lit sprites' mirrors. */
-export function buildReflection(
+export function* buildReflection(
   scene: Phaser.Scene,
   {
     reflects,
@@ -409,7 +408,7 @@ export function buildReflection(
     reflects: boolean;
     mirrorSources: MirrorSource[];
     mirrorOwners: Map<string, Phaser.GameObjects.Image>;
-    ground: Phaser.Textures.CanvasTexture;
+    ground: { canvas: HTMLCanvasElement };
     gx: number;
     gy: number;
     resolution: number;
@@ -425,7 +424,7 @@ export function buildReflection(
 ) {
   let reflection: ComposedReflection | undefined;
   if (reflects && mirrorSources.length) {
-    const layer = new GroundReflection({
+    const layer = yield* GroundReflection.build({
       ground: ground.canvas,
       origin: { x: gx, y: gy },
       resolution,
@@ -495,7 +494,7 @@ export function buildReflection(
             if (!textureKey) {
               textureKey = `composed-reflection-${uploaded.size}`;
               uploaded.set(l.canvas, textureKey);
-              scene.textures.addCanvas(textureKey, l.canvas)!.refresh();
+              uploadSurface(scene, textureKey, l.canvas);
             }
             if (image.texture.key !== textureKey)
               image

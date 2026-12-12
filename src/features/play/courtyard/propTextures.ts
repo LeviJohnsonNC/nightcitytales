@@ -1,3 +1,5 @@
+import { finishStreetProp } from "./propFinish";
+import { paintSurface, uploadSurface } from "./staticTexture";
 import type { MaterialSet } from "./surfaceMaterials";
 import { isInteriorProp, createInteriorPropTextures } from "./interiorPropArt";
 import type Phaser from "phaser";
@@ -51,24 +53,38 @@ export function propSource(kind: PropKind) {
 }
 
 /** Crop inspected atlas cells once; preserve supplied alpha and key opaque light mattes. */
-export function createPropTextures(
+export function* createPropTextures(
   scene: Phaser.Scene,
+  sources: ReadonlyMap<string, HTMLImageElement>,
   kinds: PropKind[],
   /** False where the board draws each prop's contact shade (`contactShade.ts`). */
   bakedShadow = true,
   materials?: MaterialSet,
   office = false,
   nightclub = false,
+  needed?: ReadonlySet<string>,
 ) {
   for (const kind of kinds) {
     if (isInteriorProp(kind)) {
-      createInteriorPropTextures(scene, kind, 0, bakedShadow, materials, office, nightclub);
-      createInteriorPropTextures(scene, kind, 90, bakedShadow, materials, office, nightclub);
+      for (const rotation of [0, 90] as const) {
+        const missing = (key: string) =>
+          (!needed || needed.has(key)) && !scene.textures.exists(key);
+        yield;
+        createInteriorPropTextures(
+          scene,
+          kind,
+          rotation,
+          bakedShadow,
+          materials,
+          office,
+          nightclub,
+          missing,
+        );
+      }
       continue;
     }
-    const source = scene.textures
-      .get(`source-${propSource(kind)}`)
-      .getSourceImage() as HTMLImageElement;
+    const source = sources.get(propSource(kind))!;
+    yield;
     const vehicle = kind.startsWith("truck-");
     const conditions: PropCondition[] = ["intact", "damaged", "wrecked"];
     conditions.forEach((condition, index) => {
@@ -90,17 +106,17 @@ export function createPropTextures(
       const cell = document.createElement("canvas");
       cell.width = width;
       cell.height = height;
-      const ctx = cell.getContext("2d")!;
+      const ctx = cell.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(source, sx, sy, width, height, 0, 0, width, height);
       clearMatte(ctx, width, height);
       // Preserve cell coordinates across conditions. Ground registration lives in
       // explicit asset metadata rather than a new alpha crop on every HP state.
       const h = Math.round((256 * height) / width);
-      const texture = scene.textures.createCanvas(propTexture(kind, condition), 256, h)!;
-      texture.context.drawImage(cell, 0, 0, width, height, 0, 0, 256, h);
-      texture.refresh();
+      const key = propTexture(kind, condition);
+      const { canvas, context } = paintSurface(256, h);
+      context.drawImage(cell, 0, 0, width, height, 0, 0, 256, h);
+      if (!bakedShadow) finishStreetProp(key, context);
+      uploadSurface(scene, key, canvas);
     });
   }
-  for (const source of new Set(kinds.filter((k) => !isInteriorProp(k)).map(propSource)))
-    scene.textures.remove(`source-${source}`);
 }

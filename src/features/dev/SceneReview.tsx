@@ -1,3 +1,4 @@
+import { SceneTimings } from "./SceneTimings";
 import { compositionDescription } from "@/engine/sceneComposition";
 import {
   readReviewQuery,
@@ -90,6 +91,7 @@ export function SceneReview() {
     lights,
     night,
     reflections,
+    timings: initial.timings,
     camera: initial.camera,
     player: initial.player,
     foe: initial.foe,
@@ -514,6 +516,7 @@ export function SceneReview() {
           <span key={i}> · {reason}</span>
         ))}
       </p>
+      {initial.timings && actors && <SceneTimings />}
       {scene.context && (
         <details>
           <summary>Established adventure facts</summary>

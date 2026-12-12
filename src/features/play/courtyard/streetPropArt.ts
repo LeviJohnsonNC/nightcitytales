@@ -1,3 +1,5 @@
+import { finishStreetProp } from "./propFinish";
+import { paintSurface, uploadSurface } from "./staticTexture";
 /**
  * The street-prop art (`docs/street-props-pack.md`) in the renderer: painted
  * replacements for the procedural sedan, planter, mailbox cabinet and merchandise stand.
@@ -14,7 +16,7 @@ import type Phaser from "phaser";
 import { propTexture, type PropCondition, type PropKind } from "./propPresentation";
 import { atlasPropRegistration } from "./atlasPropRegistration";
 import { propArtRegistration } from "./streetPropPack";
-import { paintedTexture, SEDAN_PAINT_ORDER } from "./sedanPaint";
+import { paintedTexture, SEDAN_PAINT_ORDER, type SedanPaint } from "./sedanPaint";
 
 const CONDITIONS: readonly PropCondition[] = ["intact", "damaged", "wrecked"];
 
@@ -47,8 +49,29 @@ export interface StreetPropFile {
   condition?: PropCondition;
 }
 
+/** Keep every damage state, but only orientations and car paints in this
+ * layout. Always retain the unpainted keys for missing art and wrecks. */
+export function scenePropKeys(
+  props: readonly { art: PropKind; rotation?: number; clusterId?: string }[],
+  paints: ReadonlyMap<string, SedanPaint>,
+) {
+  const keys = new Set<string>();
+  for (const prop of props) {
+    const paint = prop.clusterId && paints.get(prop.clusterId);
+    for (const state of CONDITIONS) {
+      const own = propTexture(prop.art, state) + (prop.rotation === 90 ? "-90" : "");
+      keys.add(own);
+      if (paint && state !== "wrecked") keys.add(paintedTexture(own, paint));
+    }
+  }
+  return keys;
+}
+
 /** The files a scene with these prop kinds can use. */
-export function streetPropFiles(kinds: readonly PropKind[]): StreetPropFile[] {
+export function streetPropFiles(
+  kinds: readonly PropKind[],
+  needed?: ReadonlySet<string>,
+): StreetPropFile[] {
   const files: StreetPropFile[] = [];
   for (const kind of new Set(kinds)) {
     const rotations = COVERAGE[kind];
@@ -84,22 +107,26 @@ export function streetPropFiles(kinds: readonly PropKind[]): StreetPropFile[] {
       }
     }
   }
-  return files;
+  if (!needed) return files;
+  return files
+    .map((file) => ({ ...file, textures: file.textures.filter((key) => needed.has(key)) }))
+    .filter((file) => file.textures.length);
 }
 
 /**
- * Swap each loaded file in for the procedural texture it replaces. The frame is drawn
+ * Apply available paintings before generating any missing procedural textures. The frame is drawn
  * at twice the procedural size. Its contact with the ground is the board's contact
  * shade (`contactShade.ts`), made from the art itself: never a shadow in the artwork,
  * and no longer a flat footprint under it.
  */
-export function applyStreetPropArt(scene: Phaser.Scene, files: readonly StreetPropFile[]) {
+export function* applyStreetPropArt(
+  scene: Phaser.Scene,
+  files: readonly StreetPropFile[],
+  sources: ReadonlyMap<string, HTMLImageElement>,
+) {
   for (const file of files) {
-    if (!scene.textures.exists(file.key)) continue;
-    const image = scene.textures.get(file.key).getSourceImage() as CanvasImageSource & {
-      width: number;
-      height: number;
-    };
+    const image = sources.get(file.key);
+    if (!image) continue;
     const sx = file.atlasCell === undefined ? 0 : Math.round((image.width * file.atlasCell) / 3);
     const width =
       file.atlasCell === undefined
@@ -107,10 +134,10 @@ export function applyStreetPropArt(scene: Phaser.Scene, files: readonly StreetPr
         : Math.round((image.width * (file.atlasCell + 1)) / 3) - sx;
     for (const key of file.textures) {
       if (scene.textures.exists(key)) scene.textures.remove(key);
-      const texture = scene.textures.createCanvas(key, width, image.height)!;
-      const ctx = texture.context;
+      const { canvas, context: ctx } = paintSurface(width, image.height);
       ctx.drawImage(image, sx, 0, width, image.height, 0, 0, width, image.height);
-      texture.refresh();
+      finishStreetProp(key, ctx);
+      const texture = uploadSurface(scene, key, canvas);
       // where the 2 m frame sits in padded art: the board reads this to place it
       texture.customData = {
         ...texture.customData,
@@ -120,6 +147,6 @@ export function applyStreetPropArt(scene: Phaser.Scene, files: readonly StreetPr
             : atlasPropRegistration(file.kind, file.condition!),
       };
     }
-    scene.textures.remove(file.key);
+    yield;
   }
 }

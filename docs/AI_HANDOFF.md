@@ -1,3 +1,23 @@
+# Combat startup · 2026-12-12 11:45 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time from verified main 37d63ce9 (#473 merged). Includes the hosted retest notes in 6c2cd322. Release through user review, merge and publish only. Leave user attachments untracked.
+
+Implementation 159bace4, 5abcf56d and 1bf00c24 in src/features/play, src/features/dev, e2e and tools/scenes. Keep the diagram playable until the first render. Decode alongside Phaser, trim redundant texture and reflection work, yield between batches, reuse finished scenery and respond to viewport changes. Tool-only 26cb34ce checks both sides of the existing reflection threshold. This review push includes ROADMAP.md, [measurements and screenshots](combat-presentation/startup.md) and this handoff. No rules, persistence or database changes.
+
+1bf00c24 passed 75 focused and 5,019 total tests, code lint (10 existing warnings), typecheck, build, and 16 desktop and phone Playwright cases. One Move saved during a blocked download in a disposable local garage persisted once after refresh. Emulated signed-in Pier Nine at 3× kept its canvas and SVG aligned after reload and rotation. Seven seed 4 comparisons against main stayed within 3/255 per channel. The updated reflection probe passed at all five sampling depths. See the PR for final shadow checks and CI.
+
+All 16 CI checks passed at c3a65f86. Four live shadow frames exactly matched fresh loads. The timing line exposed two image attempts during a development remount. Final implementation 2b17dc31 in CourtyardLayer and the regression test stops retired effects before decoding. Typecheck, affected lint, build, four desktop/phone loading and recovery tests passed. The timing line on Residential showed one build after reload and still one after two view switches and zoom. Final check status belongs on the PR.
+
+Next check #474 status, then [retest the published build](combat-presentation/startup.md#hosted-recheck) on the affected Chrome installation. Verify timing, view reuse and the tiny-view report before rotating. A physical phone remains unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
+
+# Published Last Call retest · 2026-12-12 11:06 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified #473 merged to main 37d63ce9, same tree as e20e6fdb (implementation ab186318). All 16 checks passed. Documentation checkpoint incorporated into #474. No app or database edits. Leave user attachments untracked.
+
+[Hosted evidence](combat-presentation/README.md#published-retest) closes the four earlier defects. Both moves persisted once. Performance failed. Pier Nine took 54.9 s to clear the feed and appeared scaled down on reload. Outdoor scenes took the tester 182–246 s. Nine independent public fixture loads with Chromium and SwiftShader completed with working zoom. The six matched outdoor visits cleared the feed in 9.5–23.1 s. External font stylesheets failed through the tunnel. Public warehouse checks cannot stand in for a signed-in reload. No campaign changes.
+
+The follow-up implementation and outstanding hosted checks are above. Expanded roll details remain unverified on hosted.
+
 # Combat presentation · 2026-12-12 08:51 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. [#472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) merged and published. Hosted checks passed seven venues, lighting, cover restoration, crew labels and movement saves. The tester found a collapsed landscape board, portrait and garage preview overlaps and a marker jumping ahead of the player.
@@ -6,7 +26,7 @@ LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-p
 
 ab186318 passed 5,012 tests, typecheck, lint with 10 existing warnings, build and both final browser layout cases. Camera and Manifest preview checks passed on desktop and phone. All 2,885 layer bounds matched an exhaustive scan. Four local signed-in moves persisted once each. The reported 11 m walk held the ring within 0.06 CSS px. The local landscape map grew from 4 to 232 px. Test sessions, emulated touch and software rendering limit the comparison.
 
-Next check final CI, review, merge and publish #473. Run the [hosted recheck](combat-presentation/README.md#hosted-recheck) with the two disposable venues, physical phone if available and end-to-end reload timing. Further character and residential art remain separate.
+The hosted verdict is recorded above. Further character and residential art remain separate.
 
 # Combat lighting · 2026-12-12 10:52 UTC
 
@@ -91,21 +111,3 @@ Implementation `e17670da` merged in [PR #452](https://github.com/LeviJohnsonNC/n
 Both published tests used normal dice in signed-in desktop Chrome on macOS. Each posted `record_combat_attack` once with HTTP 200 and spent 2 Luck (5/5 to 3/5). The Very Heavy Pistol missed on a natural 1, went from 8/8 to 7/8, and spent its Action. Brawling hit but armor stopped the damage, one attack remained, and the pistol read 8/8 after refresh. In each run round 1, six squares of Move, target HP/SP at 25/25 and 4, and one player receipt persisted. [Pistol run](https://nightcitytales.lovable.app/play/a1860b2d-5e33-4c24-94ee-87665a8c7ed8) · [Brawling run](https://nightcitytales.lovable.app/play/f36647d0-446c-494f-bd3b-80acc01be861)
 
 Local validation covered rollback, competing commands, lost responses, typed opening requests, and handover after the last shot. All 4,931 unit tests, typecheck, lint, build, formatting and PostgreSQL replay passed. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)
-
-# Retry-safe combat Reload complete — 2026-12-10 20:58 CST
-
-Implementation `b85610d9` merged at `fba25910`. The combat control keeps the command ID and original snapshot for Retry. The versioned save commits the magazine, reserve stacks, Action and Journal receipt together. [PR #450](https://github.com/LeviJohnsonNC/nightcitytales/pull/450)
-
-The published playtest passed in signed-in desktop Chrome on macOS. One click in round 2 returned HTTP 200 from `record_combat_reload`. The Very Heavy Pistol went from 7/8 to 8/8, reserves from 24 to 23, and Action from ready to spent. Six squares of Move remained. The Journal gained exactly one receipt, “Reloaded the Very Heavy Pistol — 1 round, 8/8.” Refreshing before moving or ending the turn preserved all five results in round 2. [Disposable campaign](https://nightcitytales.lovable.app/play/1ff83345-e993-4d21-b49a-46384b64db7e)
-
-Chromium on disposable PostgreSQL also verified 5/8 and 21 spare → 8/8 and 18. Rejecting the final insert rolled back all four writes. Retry after rejection or a lost success response applied the reload once. A stale second tab received HTTP 409. With Move spent and two spare, the pistol reached 7/8 and initiative advanced once. Typecheck, changed-code lint, build, all 4,930 unit tests, replay of 27 migrations and the focused SQL regressions passed at the implementation revision. [SQL regression](../supabase/replay/combat-reload.test.sql)
-
-Production received `20261211010000_combat_reload.sql` at 01:55 UTC on December 11. Commit `78d156da` records the deployed migration as `drizzle/migrations/0020_combat_reload.sql` and includes the generated types. The deployment check verified the exact function body, JSONB return, invoker security, public search path and authenticated-only execution. All 44 focused deployment tests passed.
-
-# Expiring retrieval offer complete — 2026-12-11 01:02 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/close-expiring-offer` in `/tmp/nct-melee`, based on main at `c1eaf81`. Implementation `7fea73c` merged in [PR #448](https://github.com/LeviJohnsonNC/nightcitytales/pull/448). Main records the live migration as `drizzle/migrations/0019_timed_hook.sql` and includes regenerated types. Local validation at implementation included 332 focused tests, typecheck, lint, formatting, build, and replay of 26 migrations.
-
-Hosted acceptance is complete. Normal dice verified expiry with stale-tab refusal, withdrawal for no fee, and a post-midnight delivery that paid 600eb once and kept 1,595eb after refresh. The documentation closeout passed formatting and all five migration ledger checks. [Runs and evidence](../ROADMAP.md#expiring-offer-playtest)
-
-Recommended next slice is a retry-safe combat reload. Fresh-chat prompt: “Make the magazine, reserve ammo, spent Action, and reload receipt commit together. Verify rollback, retry, and refresh in an active encounter.”

@@ -426,8 +426,7 @@ export class GroundReflection {
   /** How long reading the surface took, once, at load. */
   buildMs = 0;
 
-  constructor(readonly setup: ReflectionSetup) {
-    const built = performance.now();
+  private constructor(readonly setup: ReflectionSetup) {
     const { ground, origin, resolution: res, sources, ppm } = setup;
     const { from, to } = REFLECTION.stretch;
     // each layer's box: a group's flipped pictures, grown by the streak's blur, or the
@@ -474,6 +473,43 @@ export class GroundReflection {
     const W = this.width;
     const H = this.height;
     const n = W * H;
+    this.cls = new Uint8Array(n);
+    this.highlight = new Float32Array(n);
+    this.wet = new Float32Array(n);
+    this.dx = new Float32Array(n);
+    this.dy = new Float32Array(n);
+    // a prop touches a group when it stands in front of one of its sources and its
+    // flipped body, standing, reaches that source's picture
+    for (const group of this.groups) {
+      const ids = new Set<string>();
+      for (const source of sources.filter((x) => x.group === group)) {
+        const bb = bounds(pictureOf(source));
+        for (const o of setup.occluders) {
+          if (!inFrontOf(centreOf(o.body.map(setup.project)), source.a, source.b)) continue;
+          const body = bounds(flippedBody(setup.project, o.body, o.height, ppm));
+          if (body.x1 >= bb.x0 && body.x0 <= bb.x1 && body.y1 >= bb.y0 && body.y0 <= bb.y1)
+            ids.add(o.id);
+        }
+      }
+      this.touching.set(group, [...ids].sort());
+    }
+  }
+
+  /** Finish the surface in bounded strips before exposing it for rendering. */
+  static *build(setup: ReflectionSetup) {
+    const built = performance.now();
+    const layer = new GroundReflection(setup);
+    yield* layer.readSurface();
+    layer.buildMs = performance.now() - built;
+    performance.measure("ground-reflection-build", { start: built });
+    return layer;
+  }
+
+  private *readSurface() {
+    const setup = this.setup;
+    const { ground, resolution: res, ppm } = setup;
+    const { x: x0, y: y0, w: W, h: H } = this.px;
+    const n = W * H;
     // the albedo's luminance at a few scales: for markings, joints and grains only
     const lum = (blur: number) => {
       const c = canvasOf(W, H);
@@ -487,8 +523,11 @@ export class GroundReflection {
       return out;
     };
     const L = lum(0);
+    yield;
     const near = lum(Math.max(1, 0.06 * ppm * res));
+    yield;
     const wide = lum(Math.max(2, 0.35 * ppm * res));
+    yield;
     // the surface classes, painted in scene pixels
     const classes = canvasOf(W, H);
     const cctx = classes.getContext("2d", { willReadFrequently: true })!;
@@ -499,11 +538,6 @@ export class GroundReflection {
     setup.paintClasses(cctx);
     cctx.restore();
     const cd = cctx.getImageData(0, 0, W, H).data;
-    this.cls = new Uint8Array(n);
-    this.highlight = new Float32Array(n);
-    this.wet = new Float32Array(n);
-    this.dx = new Float32Array(n);
-    this.dy = new Float32Array(n);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -519,6 +553,7 @@ export class GroundReflection {
           k = SurfaceClass.joint;
         this.cls[i] = k;
       }
+    yield;
     // where the street is wet: world-space noise, wetter in the gutter, never the albedo
     {
       const o = setup.project({ x: 0, y: 0 });
@@ -526,15 +561,23 @@ export class GroundReflection {
       const ey = setup.project({ x: 0, y: 1 });
       const [a, b, c, d] = [ex.x - o.x, ex.y - o.y, ey.x - o.x, ey.y - o.y];
       const det = a * d - b * c;
-      const noise = valueNoise();
+      const ripple = valueNoise(91);
+      const ridge = valueNoise(103);
+      const facet = valueNoise(113);
+      const offset = valueNoise(127);
       const Wt = REFLECTION.wet;
       const gutterPx = Wt.gutterReach * ppm * res;
-      const kerb = chamfer(
-        this.cls,
-        W,
-        H,
-        (k) => k === SurfaceClass.paving || k === SurfaceClass.concrete || k === SurfaceClass.joint,
-      );
+      // The authored rain field already includes kerbs, drains and aprons.
+      const fallback = setup.wetness ? [] : Wt.cells.map((_, k) => valueNoise(71 + k));
+      const kerb = setup.wetness
+        ? null
+        : chamfer(
+            this.cls,
+            W,
+            H,
+            (k) =>
+              k === SurfaceClass.paving || k === SurfaceClass.concrete || k === SurfaceClass.joint,
+          );
       const R = REFLECTION.ripple;
       // the noise is smooth over a few centimetres: evaluate it on a grid of STEP pixels
       // and interpolate (the mask is thresholded after, so its edges stay sharp)
@@ -545,23 +588,23 @@ export class GroundReflection {
       const gx = new Float32Array(gw * gh);
       const gy = new Float32Array(gw * gh);
       const e = 0.05;
-      for (let j = 0; j < gh; j++)
+      for (let j = 0; j < gh; j++) {
+        if (j % 16 === 0) yield;
         for (let i = 0; i < gw; i++) {
           const sx = this.box.x + (i * STEP + 0.5) / res - o.x;
           const sy = this.box.y + (j * STEP + 0.5) / res - o.y;
           const wx = (d * sx - c * sy) / det;
           const wy = (a * sy - b * sx) / det;
           let v = 0;
-          for (let k = 0; k < Wt.cells.length; k++)
-            v += Wt.weights[k]! * noise(wx / Wt.cells[k]!, wy / Wt.cells[k]!, 71 + k);
+          for (let k = 0; k < fallback.length; k++)
+            v += Wt.weights[k]! * fallback[k]!(wx / Wt.cells[k]!, wy / Wt.cells[k]!);
           const g = j * gw + i;
           gv[g] = setup.wetness ? setup.wetness(wx, wy) : v;
           // the film's ripple: the slope of its own noise, not of the albedo
-          gx[g] =
-            noise((wx + e) / R.cell, wy / R.cell, 91) - noise((wx - e) / R.cell, wy / R.cell, 91);
-          gy[g] =
-            noise(wx / R.cell, (wy + e) / R.cell, 91) - noise(wx / R.cell, (wy - e) / R.cell, 91);
+          gx[g] = ripple((wx + e) / R.cell, wy / R.cell) - ripple((wx - e) / R.cell, wy / R.cell);
+          gy[g] = ripple(wx / R.cell, (wy + e) / R.cell) - ripple(wx / R.cell, (wy - e) / R.cell);
         }
+      }
       const lerp = (grid: Float32Array, x: number, y: number) => {
         const fx = x / STEP;
         const fy = y / STEP;
@@ -578,51 +621,38 @@ export class GroundReflection {
         );
       };
       const slope = (R.cell / (2 * e)) * ppm * res;
-      for (let y = 0; y < H; y++)
+      for (let y = 0; y < H; y++) {
+        if (y % 32 === 0) yield;
         for (let x = 0; x < W; x++) {
           const i = y * W + x;
           let v = lerp(gv, x, y);
-          if (this.cls[i] === SurfaceClass.asphalt || this.cls[i] === SurfaceClass.marking)
+          if (
+            kerb &&
+            (this.cls[i] === SurfaceClass.asphalt || this.cls[i] === SurfaceClass.marking)
+          )
             v += Wt.gutter * Math.max(0, 1 - kerb[i]! / gutterPx);
-          let w = setup.wetness ? lerp(gv, x, y) : smoothstep(Wt.lo, Wt.hi, v);
+          let w = setup.wetness ? v : smoothstep(Wt.lo, Wt.hi, v);
           if (this.cls[i] === SurfaceClass.threshold) w = Math.max(w, REFLECTION.threshold);
           // Broken horizontal facets are stable in world projection, never screen pixels.
           const sx = this.box.x + (x + 0.5) / res,
             sy = this.box.y + (y + 0.5) / res;
-          const ridges = smoothstep(0.27, 0.74, noise(sx / (ppm * 0.38), sy / (ppm * 0.055), 103));
+          const ridges = smoothstep(0.27, 0.74, ridge(sx / (ppm * 0.38), sy / (ppm * 0.055)));
           this.wet[i] = w * (0.48 + 0.52 * ridges);
           // Broad, broken microfacets read as wet brush strokes at play zoom.
           // Raw aggregate peaks alone produced distracting isolated glitter dots.
           this.highlight[i] = smoothstep(
             REFLECTION.highlight.lo,
             REFLECTION.highlight.hi,
-            noise(
-              sx / (ppm * 0.5) + noise(sx / (ppm * 1.8), sy / (ppm * 0.7), 127),
+            facet(
+              sx / (ppm * 0.5) + offset(sx / (ppm * 1.8), sy / (ppm * 0.7)),
               sy / (ppm * 0.075),
-              113,
             ),
           );
           this.dx[i] = lerp(gx, x, y) * slope * R.across;
           this.dy[i] = lerp(gy, x, y) * slope * R.along;
         }
-    }
-    // a prop touches a group when it stands in front of one of its sources and its
-    // flipped body, standing, reaches that source's picture
-    for (const group of this.groups) {
-      const ids = new Set<string>();
-      for (const source of sources.filter((x) => x.group === group)) {
-        const bb = bounds(pictureOf(source));
-        for (const o of setup.occluders) {
-          if (!inFrontOf(centreOf(o.body.map(setup.project)), source.a, source.b)) continue;
-          const body = bounds(flippedBody(setup.project, o.body, o.height, ppm));
-          if (body.x1 >= bb.x0 && body.x0 <= bb.x1 && body.y1 >= bb.y0 && body.y0 <= bb.y1)
-            ids.add(o.id);
-        }
       }
-      this.touching.set(group, [...ids].sort());
     }
-    this.buildMs = performance.now() - built;
-    performance.measure("ground-reflection-build", { start: built });
   }
 
   private sceneBox(b: PixelBox): Box {
@@ -658,6 +688,15 @@ export class GroundReflection {
    * rendered only when a prop that touches it changes, and cached by that state.
    */
   render(destroyed: ReadonlySet<string>): ReflectionLayers {
+    const steps = this.renderSteps(destroyed);
+    let result = steps.next();
+    while (!result.done) result = steps.next();
+    return result.value;
+  }
+
+  /** Initial load can share time with input. Subsequent wreck updates use
+   * the same cached layers, synchronously, to keep cover and light in step. */
+  *renderSteps(destroyed: ReadonlySet<string>): Generator<void, ReflectionLayers> {
     const started = performance.now();
     let work = false;
     const cached = (key: string, make: () => ReflectionLayer) => {
@@ -674,10 +713,19 @@ export class GroundReflection {
     for (const group of this.groups) {
       const ids = this.touching.get(group) ?? [];
       if (!this.layerBox.has(group)) continue;
+      const key = `${group}#${stateOf(ids)}`;
+      if (!this.cache.has(key)) {
+        for (const source of this.setup.sources) {
+          if (source.group !== group || this.flips.has(source)) continue;
+          this.flipOf(source);
+          yield;
+        }
+      }
       groups.set(
         group,
-        cached(`${group}#${stateOf(ids)}`, () => this.pictures(group, destroyed, ids)),
+        cached(key, () => this.pictures(group, destroyed, ids)),
       );
+      yield;
     }
     const glints = cached(`${GLINTS}#${stateOf(this.setup.glintCasters ?? [])}`, () =>
       this.glints(destroyed),
@@ -781,29 +829,7 @@ export class GroundReflection {
     const stretched = new Float32Array(box.w * box.h * 3);
     const depths = stretchDepths(this.setup.stretchSamples);
     const m = (source.b.y - source.a.y) / (source.b.x - source.a.x);
-    const sample = (
-      xs: number,
-      ys: number,
-      out: Float32Array,
-      o: number,
-      w: number,
-      linear = false,
-    ) => {
-      const u = (xs - ex0) * res - 0.5;
-      const v = (ys - ey0) * res - 0.5;
-      // The already-prefiltered rough field is averaged over 24 depths and blurred
-      // again at ground scale. Nearest lookup here avoids four reads per depth;
-      // only the tight image needs bilinear reconstruction.
-      if (!linear) {
-        const xx = Math.round(u),
-          yy = Math.round(v);
-        if (xx < 0 || yy < 0 || xx >= ew || yy >= eh) return;
-        const j = (yy * ew + xx) * 3;
-        out[o] = out[o]! + E[j]! * w;
-        out[o + 1] = out[o + 1]! + E[j + 1]! * w;
-        out[o + 2] = out[o + 2]! + E[j + 2]! * w;
-        return;
-      }
+    const sampleSharp = (u: number, v: number, o: number) => {
       const x0 = Math.floor(u),
         y0 = Math.floor(v);
       const fx = u - x0,
@@ -814,23 +840,42 @@ export class GroundReflection {
           const xx = x0 + dx,
             yy = y0 + dy;
           if (xx < 0 || yy < 0 || xx >= ew || yy >= eh) continue;
-          const weight = w * (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy);
+          const weight = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy);
           const j = (yy * ew + xx) * 3;
-          for (let c = 0; c < 3; c++) out[o + c] = out[o + c]! + E[j + c]! * weight;
+          for (let c = 0; c < 3; c++) tight[o + c] = tight[o + c]! + E[j + c]! * weight;
         }
     };
     const share = 1 / depths.length;
-    for (let y = 0; y < box.h; y++)
-      for (let x = 0; x < box.w; x++) {
-        const sx = this.setup.origin.x + (box.x + x + 0.5) / res;
+    // Each depth samples the same source column. Preserve the original
+    // depth order and Float32 rounding of the sum, including transparent taps.
+    for (let x = 0; x < box.w; x++) {
+      const sx = this.setup.origin.x + (box.x + x + 0.5) / res;
+      const yl = source.a.y + m * (sx - source.a.x);
+      const u = (sx - ex0) * res - 0.5;
+      const xx = Math.round(u);
+      for (let y = 0; y < box.h; y++) {
         const sy = this.setup.origin.y + (box.y + y + 0.5) / res;
-        const yl = source.a.y + m * (sx - source.a.x);
         const d = sy - yl;
         if (d <= 0) continue;
         const o = (y * box.w + x) * 3;
-        sample(sx, yl - d, tight, o, 1, true);
-        for (const k of depths) sample(sx, yl - d / k, stretched, o, share);
+        sampleSharp(u, (yl - d - ey0) * res - 0.5, o);
+        if (xx < 0 || xx >= ew) continue;
+        let r = 0,
+          g = 0,
+          b = 0;
+        for (let i = 0; i < depths.length; i++) {
+          const yy = Math.round((yl - d / depths[i]! - ey0) * res - 0.5);
+          if (yy < 0 || yy >= eh) continue;
+          const j = (yy * ew + xx) * 3;
+          r = Math.fround(r + E[j]! * share);
+          g = Math.fround(g + E[j + 1]! * share);
+          b = Math.fround(b + E[j + 2]! * share);
+        }
+        stretched[o] = r;
+        stretched[o + 1] = g;
+        stretched[o + 2] = b;
       }
+    }
     const made = { box, tight, stretched };
     this.flips.set(source, made);
     return made;
@@ -918,30 +963,32 @@ export class GroundReflection {
 const GLINTS = "glints";
 
 /**
- * Value noise in [0, 1] on a unit lattice, smoothly interpolated; the lattice is hashed
- * once per cell. Deterministic: the same world point always gives the same value.
+ * Samples run along rows. Cache the current lattice cell per field, so
+ * consecutive pixels use its four exact hash values without map lookups.
  */
-function valueNoise() {
-  const lattice = new Map<number, number>();
-  const h = (i: number, j: number, seed: number) => {
-    const key = (seed * 8192 + i + 4096) * 8192 + j + 4096;
-    let v = lattice.get(key);
-    if (v === undefined) lattice.set(key, (v = hash(i, j, seed)));
-    return v;
-  };
-  return (x: number, y: number, seed: number) => {
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    return (
-      h(ix, iy, seed) * (1 - sx) * (1 - sy) +
-      h(ix + 1, iy, seed) * sx * (1 - sy) +
-      h(ix, iy + 1, seed) * (1 - sx) * sy +
-      h(ix + 1, iy + 1, seed) * sx * sy
-    );
+export function valueNoise(seed: number) {
+  let left = NaN,
+    top = NaN,
+    a = 0,
+    b = 0,
+    c = 0,
+    d = 0;
+  return (x: number, y: number) => {
+    const ix = Math.floor(x),
+      iy = Math.floor(y);
+    if (ix !== left || iy !== top) {
+      left = ix;
+      top = iy;
+      a = hash(ix, iy, seed);
+      b = hash(ix + 1, iy, seed);
+      c = hash(ix, iy + 1, seed);
+      d = hash(ix + 1, iy + 1, seed);
+    }
+    const fx = x - ix,
+      fy = y - iy;
+    const sx = fx * fx * (3 - 2 * fx),
+      sy = fy * fy * (3 - 2 * fy);
+    return a * (1 - sx) * (1 - sy) + b * sx * (1 - sy) + c * (1 - sx) * sy + d * sx * sy;
   };
 }
 

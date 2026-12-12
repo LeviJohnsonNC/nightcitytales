@@ -1,13 +1,14 @@
 /**
- * How the intersection performs, measured apart from the benchmark's own waits.
+ * How a composed scene performs, measured apart from the benchmark's own waits.
  *
  *     node tools/scenes/scene-perf.mjs [port] [out.json]
  *
  * For seeds 7, 0 and 8 at play framing with characters, each run reports:
  *
- * - **Scene ready.** The board's own `courtyard-ready` mark, in ms since navigation
- *   began. This is when the scene is drawn and playable, not when this script stopped
- *   waiting. `environment` is the composed scene's build alone (`courtyard-environment`).
+ * - **Startup.** Diagram, scene ready and first render in ms since navigation.
+ *   Board to display counts from art startup through two frame callbacks after
+ *   first render. Assets, atlases and environment are durations within it.
+ *   The diagram accepts input throughout.
  * - **Idle.** Frame times over a fixed few seconds with nothing touched.
  * - **Zooming.** Frame times while the board zooms in twice and out three times.
  *
@@ -22,6 +23,9 @@
  * - `--headed`: show the window.
  * - `--runs N`: runs per seed (default 3).
  * - `--seeds 7,0,8`.
+ * - `--place residential` (default intersection).
+ * - `--viewport 1382x721` and `--dpr 2` to match a specific screen.
+ * - `--startup` skips idle and zoom sampling.
  *
  * On a Mac:
  *
@@ -40,12 +44,14 @@ const option = (name, fallback) => {
 const positional = argv.filter(
   (a, i) =>
     !a.startsWith("--") &&
-    !argv[i - 1]?.startsWith("--runs") &&
-    !argv[i - 1]?.startsWith("--seeds"),
+    !["--runs", "--seeds", "--place", "--viewport", "--dpr"].includes(argv[i - 1]),
 );
 const [port = "5180", out] = positional;
 const runs = Number(option("--runs", "3"));
 const seeds = option("--seeds", "7,0,8").split(",").map(Number);
+const place = option("--place", "intersection");
+const [width, height] = option("--viewport", "1600x1000").split("x").map(Number);
+const deviceScaleFactor = Number(option("--dpr", "1"));
 const useChrome = flag("--chrome");
 
 const browser = await chromium.launch(
@@ -75,34 +81,49 @@ const results = [];
 let renderer = "";
 for (const seed of seeds)
   for (let run = 1; run <= runs; run++) {
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(
-      `http://127.0.0.1:${port}/scene-review?place=intersection&seed=${seed}&actors=1&reveal=0`,
+      `http://127.0.0.1:${port}/scene-review?place=${encodeURIComponent(place)}&seed=${seed}&actors=1&reveal=0&timings=1`,
     );
     // wait for the board's own mark, however long it takes; nothing below is timed from here
     await page.waitForFunction(
-      () => performance.getEntriesByName("courtyard-ready").length > 0,
+      () => performance.getEntriesByName("courtyard-start-to-display").length > 0,
       null,
       {
-        timeout: 120000,
+        timeout: 300000,
       },
     );
     const ready = await page.evaluate(() => {
       const gl = document.createElement("canvas").getContext("webgl");
       const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+      const time = (name, field = "startTime") =>
+        Math.round(performance.getEntriesByName("courtyard-" + name)[0]?.[field] ?? NaN);
       return {
-        sceneReadyMs: Math.round(performance.getEntriesByName("courtyard-ready")[0].startTime),
-        environmentMs: Math.round(
-          performance.getEntriesByName("courtyard-environment")[0]?.duration ?? NaN,
-        ),
+        sceneReadyMs: time("ready"),
+        diagramMs: time("diagram"),
+        renderedMs: time("rendered"),
+        boardToDisplayMs: time("start-to-display", "duration"),
+        assetsMs: time("assets", "duration"),
+        atlasesMs: time("atlases", "duration"),
+        environmentMs: time("environment", "duration"),
         renderer: ext
           ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
           : (gl?.getParameter(gl.RENDERER) ?? "none"),
       };
     });
-    renderer = ready.renderer;
+    const { renderer: name, ...timings } = ready;
+    renderer = name;
+    const row = { place, width, height, deviceScaleFactor, seed, run, ...timings, errors };
+    console.log(
+      `${place} seed ${seed} run ${run}: diagram ${row.diagramMs} ms, art ${row.renderedMs} ms from navigation, board to display ${row.boardToDisplayMs} ms (environment ${row.environmentMs} ms)`,
+    );
+    if (flag("--startup")) {
+      results.push(row);
+      await page.close();
+      continue;
+    }
     const sample = async (during, ms) => {
       await page.evaluate(() => {
         window.__frames = [];
@@ -133,19 +154,11 @@ for (const seed of seeds)
         await page.waitForTimeout(800);
       }
     }, 1000);
-    const row = {
-      seed,
-      run,
-      sceneReadyMs: ready.sceneReadyMs,
-      environmentMs: ready.environmentMs,
-      idle: stats(idle),
-      zooming: stats(zooming),
-      errors,
-    };
+    row.idle = stats(idle);
+    row.zooming = stats(zooming);
     results.push(row);
     console.log(
-      `seed ${seed} run ${run}: ready ${row.sceneReadyMs} ms (environment ${row.environmentMs} ms); ` +
-        `idle ${row.idle.frames} frames p50 ${row.idle.p50Ms} p90 ${row.idle.p90Ms} p99 ${row.idle.p99Ms} ms; ` +
+      `idle ${row.idle.frames} frames p50 ${row.idle.p50Ms} p90 ${row.idle.p90Ms} p99 ${row.idle.p99Ms} ms; ` +
         `zooming ${row.zooming.frames} frames p50 ${row.zooming.p50Ms} p90 ${row.zooming.p90Ms} p99 ${row.zooming.p99Ms} ms` +
         (errors.length ? `; errors: ${errors.join(" | ")}` : ""),
     );

@@ -220,12 +220,26 @@ cutaway walls and lit entrances, with distinct service bays, handling aisles
 and a club floor. The hosted check passed seven venues, lighting and cover restoration, saved
 movement and rescued crew labels. It caught four presentation problems.
 
-**In review.** [#473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473)
+**Published.** [#473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473)
 keeps the map available in landscape, docks phone previews, clears the garage
 starting ring and keeps the ring and chevron with the moving figure. It also
-adds zoom beyond Focus, improves distant figures and speeds up outdoor scene
-construction. See the [comparisons and hosted recheck](docs/combat-presentation/README.md).
-Measure the full Pier Nine reload separately and check a physical phone.
+adds zoom beyond Focus and improves distant figures. The
+[published retest](docs/combat-presentation/README.md#published-retest) passed
+all four fixes and both saved moves. Keep those fixes.
+
+**In review.** [#474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474)
+keeps the diagram playable while scenery loads, shares image decoding,
+reduces texture uploads and reuses the built scene across view changes.
+The [local comparison](docs/combat-presentation/startup.md) found a first
+diagram paint opportunity 102–211 ms after board insertion and full art in
+2.3–2.8 s indoors and 6.4–11.5 s outdoors. A Move confirmed during a delayed
+download persisted once. Intersection still exceeded the 10 s goal.
+
+**Next gate.** [Recheck published load times and phone reloads](docs/combat-presentation/startup.md#hosted-recheck)
+on the affected browser. Pier Nine previously took 54.9 s and the outdoor
+reviews 182–246 s. Record the new timing line, actual input response and any
+scaled-down reload before rotating. Check a physical phone when available.
+
 Distinct character art, residential entrances and rooftop variation, small
 prop detail, painted furniture replacements, peaceful Life staging, crowd
 simulation and tactical height remain separate work.

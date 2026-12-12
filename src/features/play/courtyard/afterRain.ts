@@ -68,16 +68,23 @@ export function roadEdges(env: SceneEnvironment): { a: Point; b: Point }[] {
 }
 /** The same world field drives dark substrate and source-image reflections. */
 export function rainField(env: SceneEnvironment) {
-  const edges = roadEdges(env);
+  const edges = roadEdges(env).map(({ a, b }) => ({
+    x0: Math.min(a.x, b.x),
+    x1: Math.max(a.x, b.x),
+    y0: Math.min(a.y, b.y),
+    y1: Math.max(a.y, b.y),
+  }));
   const drains = env.recipe === "alley" ? env.dressing.filter((d) => d.kind === "drain") : [];
   const aprons = env.recipe === "alley" ? env.zones.filter((z) => z.kind === "loading") : [];
   return (x: number, y: number) => {
-    let distance = 1.1;
-    for (const { a, b } of edges) {
-      const px = Math.max(Math.min(a.x, b.x), Math.min(Math.max(a.x, b.x), x));
-      const py = Math.max(Math.min(a.y, b.y), Math.min(Math.max(a.y, b.y), y));
-      distance = Math.min(distance, Math.hypot(x - px, y - py));
+    let nearest = 1.1 * 1.1;
+    for (const { x0, x1, y0, y1 } of edges) {
+      const dx = x - Math.max(x0, Math.min(x1, x));
+      if (dx * dx >= nearest) continue;
+      const dy = y - Math.max(y0, Math.min(y1, y));
+      nearest = Math.min(nearest, dx * dx + dy * dy);
     }
+    const distance = Math.sqrt(nearest);
     const drain = drains.reduce(
       (wet, d) => Math.max(wet, 1 - smooth(Math.hypot(x - d.position.x, y - d.position.y) / 1.8)),
       0,
@@ -88,7 +95,7 @@ export function rainField(env: SceneEnvironment) {
   };
 }
 /** One cached albedo film, with existing paint and cracks visible underneath. */
-export function createRainSurface(
+export function* createRainSurface(
   env: SceneEnvironment,
   project: (p: Point) => Point,
   bounds: Rect,
@@ -115,7 +122,8 @@ export function createRainSurface(
     (s) => s.style !== "mesh-fence" && s.style !== "interior-wall",
   );
   const wet = rainField(env);
-  for (let j = 0; j < canvas.height; j++)
+  for (let j = 0; j < canvas.height; j++) {
+    if (j % 32 === 0) yield;
     for (let i = 0; i < canvas.width; i++) {
       const sx = bounds.x + i + 0.5 - o.x,
         sy = bounds.y + j + 0.5 - o.y,
@@ -131,6 +139,7 @@ export function createRainSurface(
       pixels.data[k + 2] = road ? 13 : 27;
       pixels.data[k + 3] = Math.round(w * (road ? 58 : 44));
     }
+  }
   ctx.putImageData(pixels, 0, 0);
   return canvas;
 }

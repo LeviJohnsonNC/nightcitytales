@@ -19,23 +19,52 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
     const element = host.current;
     if (!element) return;
     onReady(false);
-    import("./createCourtyard")
-      .then(({ createCourtyard }) => {
-        if (cancelled) return;
-        renderer.current = createCourtyard(
-          element,
-          latest.current,
-          () => {
-            if (!cancelled) onReady(true);
-          },
-          () => {
-            if (!cancelled) onFailure();
-          },
+    // A same-task remount (including React Strict Mode) retires its first
+    // effect immediately. Don't count or decode an abandoned set of sheets.
+    async function startScene(element: HTMLDivElement) {
+      await Promise.resolve();
+      if (cancelled) return;
+      const start = performance.mark("courtyard-start").startTime;
+      // Two animation frames give the interactive SVG a paint opportunity.
+      if (element.closest(".combat-screen"))
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!cancelled) performance.mark("courtyard-diagram");
+          }),
         );
-      })
-      .catch(() => {
-        if (!cancelled) onFailure();
-      });
+      const live = latest.current.live;
+      const images = import("./sceneSources")
+        .then(({ loadSceneSources }) => (cancelled ? undefined : loadSceneSources(live)))
+        .then((sources) => {
+          if (!cancelled) performance.measure("courtyard-assets", { start });
+          return sources;
+        });
+      const [{ createCourtyard }, sources] = await Promise.all([
+        import("./createCourtyard"),
+        images,
+      ]);
+      if (cancelled || !sources) return;
+      renderer.current = createCourtyard(
+        element,
+        latest.current,
+        sources,
+        () => {
+          if (cancelled) return;
+          onReady(true);
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (!cancelled) performance.measure("courtyard-start-to-display", { start });
+            }),
+          );
+        },
+        () => {
+          if (!cancelled) onFailure();
+        },
+      );
+    }
+    void startScene(element).catch(() => {
+      if (!cancelled) onFailure();
+    });
     return () => {
       cancelled = true;
       renderer.current?.destroy();

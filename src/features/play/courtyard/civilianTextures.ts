@@ -1,3 +1,4 @@
+import { paintSurface, uploadPoses } from "./staticTexture";
 import { crewColors } from "../crewAppearance";
 import { finishFigure } from "./characterTextures";
 import type Phaser from "phaser";
@@ -19,22 +20,21 @@ const CROPS = [
 ] as const;
 
 /** Two workers × standing/crouching/prone. Preserve pose scale relative to standing. */
-export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
-  const source = scene.textures.get("source-workers").getSourceImage() as HTMLImageElement;
+export function createCivilianAtlas(
+  scene: Phaser.Scene,
+  source: HTMLImageElement,
+  hasCrew = false,
+) {
   if (source.width !== 1536 || source.height !== 1024)
     throw new Error("Civilian atlas dimensions changed; inspect crop metadata before shipping");
-  const atlas = scene.textures.createCanvas(
-    "civilian",
-    3 * 128,
-    (hasCrew ? 2 + crewColors.length : 2) * 128,
-  )!;
+  const atlas = paintSurface(3 * 128, (hasCrew ? 2 + crewColors.length : 2) * 128);
   CROPS.forEach((poses, row) => {
     const scale = CHARACTER_FRAME.height / poses[0][3];
     poses.forEach(([x, y, w, h], col) => {
       const cell = document.createElement("canvas");
       cell.width = w;
       cell.height = h;
-      const ctx = cell.getContext("2d")!;
+      const ctx = cell.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(source, col * 512 + x, row * 512 + y, w, h, 0, 0, w, h);
       const pixels = ctx.getImageData(0, 0, w, h);
       // A low-opacity generated light halo is not part of a body's silhouette.
@@ -50,7 +50,6 @@ export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
         width,
         height,
       );
-      atlas.add(row * 3 + col, 0, col * 128, row * 128, 128, 128);
     });
   });
   // Retain skin and warm leather. Dye only the cool fabric, keeping the
@@ -67,10 +66,7 @@ export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
         for (let c = 0; c < 3; c++) pixels[n + c] = value * 0.42 + (value * 1.35 + 20) * dye[c]!;
       }
       atlas.context.putImageData(strip, 0, row * 128);
-      for (let pose = 0; pose < 3; pose++)
-        atlas.add(row * 3 + pose, 0, pose * 128, row * 128, 128, 128);
     });
   finishFigure(atlas.context, "civilian");
-  atlas.refresh();
-  scene.textures.remove("source-workers");
+  uploadPoses(scene, "civilian", atlas.canvas, CHARACTER_FRAME.size);
 }

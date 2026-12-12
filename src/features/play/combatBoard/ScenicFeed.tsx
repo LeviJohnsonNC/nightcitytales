@@ -15,9 +15,8 @@ import type {
 } from "./boardTypes";
 
 /**
- * The Phaser scene under the board, and the boot screen held over it until it is
- * up. A renderer that fails is reported through `handleArtFailure`; the board then
- * falls back to the diagram.
+ * The interactive diagram stays visible until Phaser draws a frame.
+ * A failed renderer leaves it playable, with Scenic view available to retry.
  */
 export function ScenicFeed({
   hasScenicArt,
@@ -68,9 +67,10 @@ export function ScenicFeed({
 }) {
   return (
     <>
-      {hasScenicArt && artEnabled && (
+      {hasScenicArt && (artEnabled || artReady) && (
         <CourtyardLayer
           key={arena.key}
+          paused={!artEnabled}
           live={live}
           revealActivity={revealActivity}
           lights={lights !== false}
@@ -97,23 +97,12 @@ export function ScenicFeed({
           onFailure={handleArtFailure}
         />
       )}
-      {/* The art loads in a beat or two. Showing the wireframe underneath
-          while it does reads as the screen changing its mind, so hold a
-          deliberate one until the feed is up — and drop it, uncovering the
-          diagram for real, if the renderer never arrives. */}
+      {/* The SVG is playable immediately. Keep an already built scene
+          asleep in diagram view, and release it when this board unmounts. */}
       {hasScenicArt && artEnabled && (
-        <div
-          className={`combat-boot ${artReady ? "is-live" : ""}`}
-          role="status"
-          aria-live="polite"
-          {...(artReady ? { "aria-hidden": true } : {})}
-        >
-          <span className="combat-boot-scan" aria-hidden="true" />
-          <span className="combat-boot-label">
-            <span className="combat-eyebrow">Establishing feed</span>
-            <strong>{arena.label}</strong>
-          </span>
-        </div>
+        <span className={`combat-boot sr-only ${artReady ? "is-live" : ""}`} role="status">
+          {artReady ? "Scenery ready" : "Establishing feed"}
+        </span>
       )}
     </>
   );
