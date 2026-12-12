@@ -1,0 +1,72 @@
+import type { PersistentScene, SceneFacts } from "@/engine";
+import { dispositionLabel } from "@/features/play/combatDisposition";
+
+/** The same public relationships the composer uses, before anybody moves. */
+export function AdventureBrief({ facts }: { facts: SceneFacts }) {
+  const labels = new Map([
+    ...facts.entities.map(({ id, name }) => [id, name] as const),
+    ...[...facts.objects, ...facts.entrances].map(({ id, label }) => [id, label] as const),
+  ]);
+  return (
+    <section
+      aria-label="Scene briefing"
+      className="rounded border border-accent/40 bg-background/80 p-3 text-sm"
+    >
+      <h2 className="font-semibold text-accent">{facts.label ?? "On site"}</h2>
+      {facts.entities.map(({ id, name }) => {
+        const link = facts.relationships.find((r) => r.entity === id);
+        const relation =
+          link && { guards: "Guarding", works_at: "Working at", near: "Near" }[link.relation];
+        return (
+          <p key={id}>
+            {name}
+            {link && (
+              <>
+                {" "}
+                · {relation} <strong>{labels.get(link.target)}</strong>
+              </>
+            )}
+          </p>
+        );
+      })}
+    </section>
+  );
+}
+
+/** Keep the historical result separate from who is at the location today. */
+export function AdventureReport({ saved }: { saved: PersistentScene }) {
+  const recap = saved.aftermath;
+  const facts = saved.scene.context?.facts;
+  if (!recap || !facts) return null;
+  const cast = recap.actors.filter((actor) => facts.entities.some((e) => e.id === actor.entityId));
+  const damage = recap.objects.filter((piece) => piece.hp < piece.hpMax);
+  const landmarks = [...facts.objects, ...facts.entrances].map((f) => f.label);
+  return (
+    <section
+      aria-label="Fight aftermath"
+      className="rounded border border-border bg-background/80 p-3 text-sm [overflow-wrap:anywhere]"
+    >
+      <h2 className="font-semibold">{recap.title} · Fight over</h2>
+      {landmarks.length > 0 && <p className="text-muted-foreground">{landmarks.join(" · ")}</p>}
+      {(cast.length > 0 || damage.length > 0) && (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-accent">When the fight ended</summary>
+          <ul>
+            {cast.map((actor) => (
+              <li key={actor.entityId}>
+                {actor.name} · {dispositionLabel(actor.disposition)}
+                {actor.disposition === "present" && ` · ${actor.hp} HP`}
+              </li>
+            ))}
+            {damage.map((piece, index) => (
+              <li key={index}>
+                {piece.name} ·{" "}
+                {piece.destroyed ? "Destroyed" : `Damaged · ${piece.hp}/${piece.hpMax} HP`}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

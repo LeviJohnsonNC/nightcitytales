@@ -1171,25 +1171,17 @@ export function readGarageCombatEnd(data: unknown) {
     : null;
 }
 
-/** Only scene-backed endings supersede a Life narration. */
-export function readSceneCombatEnd(data: unknown): { title: string; summary?: string } | null {
-  if (!data || typeof data !== "object") return null;
-  const result = (data as { sceneResult?: unknown }).sceneResult;
+/** Shared projection for an encounter ending and its saved campaign scene.
+ * Unknown dispositions never become deaths and legacy results stay unprojected. */
+export function readBattlefieldRecap(result: unknown) {
   if (!result || typeof result !== "object") return null;
   const raw = result as {
     version?: unknown;
     battlefield?: unknown;
-    garage?: { outcome?: unknown };
     actors?: unknown;
     objects?: unknown;
   };
   if (raw.version !== 1 || typeof raw.battlefield !== "string") return null;
-  const title = raw.battlefield;
-  const outcome = garageOutcome(raw.garage?.outcome);
-  if (!outcome) return { title };
-
-  // Rebuild Garage Holdout recaps from their saved facts, including older
-  // results that wrote a generic "remains here" sentence after extraction.
   type Recap = Parameters<typeof battlefieldResultText>[0];
   const actors = Array.isArray(raw.actors)
     ? raw.actors.filter(
@@ -1215,6 +1207,20 @@ export function readSceneCombatEnd(data: unknown): { title: string; summary?: st
           typeof entry.destroyed === "boolean",
       )
     : [];
+  return { title: raw.battlefield, actors, objects };
+}
+
+/** Only scene-backed endings supersede a Life narration. */
+export function readSceneCombatEnd(data: unknown): { title: string; summary?: string } | null {
+  if (!data || typeof data !== "object") return null;
+  const result = (data as { sceneResult?: unknown }).sceneResult;
+  if (!result || typeof result !== "object") return null;
+  const recap = readBattlefieldRecap(result);
+  if (!recap) return null;
+  const { title, actors, objects } = recap;
+  const outcome = garageOutcome((result as { garage?: { outcome?: unknown } }).garage?.outcome);
+  if (!outcome) return { title };
+  // Older Garage results wrote a generic "remains here" sentence after extraction.
   return {
     title,
     summary: battlefieldResultText({ battlefield: title, garage: { outcome }, actors, objects }),

@@ -4,11 +4,12 @@ import {
   isSiteCombatBriefing,
   isSiteCombatClimax,
   RETRIEVAL_BEAT,
+  readSceneCombatEnd,
 } from "@/engine";
 import { ExtractionRendezvous } from "./ExtractionRendezvous";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
-import type { ReactNode } from "react";
+import { SceneContact } from "@/features/scenes/SceneContact";
 import { EvidenceDecision } from "./EvidenceDecision";
 import { CombatOpeningRecap } from "./CombatOpeningRecap";
 import { compactCombatFeedback } from "./combatFeedback";
@@ -840,13 +841,7 @@ function InputBar({
   );
 }
 
-export function PlayScreen({
-  campaignId,
-  sceneControls,
-}: {
-  campaignId: string;
-  sceneControls?: ReactNode;
-}) {
+export function PlayScreen({ campaignId }: { campaignId: string }) {
   const play = usePlay(campaignId);
   const appearance = play.bundle?.character.character;
   const generatedPortrait = usePortraitUrl(appearance?.portrait_path);
@@ -1440,14 +1435,35 @@ export function PlayScreen({
     play.opening ||
     Boolean(play.finished || play.pendingCheck || play.pendingAttack || play.pendingDeathSave);
 
+  const sceneControls = bundle.campaign.status === "active" && (
+    <SceneContact
+      campaignId={campaignId}
+      phase={bundle.campaign.phase}
+      location={bundle.campaign.location_key}
+      {...(jobScene
+        ? { job: { missionId: jobScene.mission.id, beat: jobScene.beat, busy: blocked } }
+        : {})}
+    />
+  );
+
   if (jobScene) {
     const { mission, beat } = jobScene;
     const isOpera = mission.id === NIGHT_AT_THE_OPERA.id;
     const jobEvents = eventsForThisJob(bundle.events);
     const sceneEvents = jobEvents.filter((event) => event.beat_id === beat.id);
-    const latestTurn = isSiteCombatBriefing(mission, beat.id)
-      ? undefined
-      : sceneEvents.filter((event) => event.type === "gm_narration").at(-1);
+    // A completed fight supersedes the narration that opened it. The next
+    // actual Job turn can take the lead again, and the Journal keeps both.
+    const latestScene = sceneEvents
+      .filter(
+        (event) =>
+          event.type === "gm_narration" ||
+          (event.type === "encounter_ended" && readSceneCombatEnd(event.data)),
+      )
+      .at(-1);
+    const latestTurn =
+      !isSiteCombatBriefing(mission, beat.id) && latestScene?.type === "gm_narration"
+        ? latestScene
+        : undefined;
     const actionEvents = sceneEvents.slice(
       sceneEvents.map(({ type }) => type).lastIndexOf("player_input") + 1,
     );

@@ -2,7 +2,7 @@
 import { readBattlefieldSnapshot, readBattlefieldPositions } from "./battlefieldSnapshot";
 import type { AuthoredScene } from "./authoredScene";
 import { readSceneContext } from "./sceneFacts";
-import { readManifestCombatEnd } from "./ledger";
+import { readBattlefieldRecap, readManifestCombatEnd } from "./ledger";
 import { WAREHOUSE_MANIFEST } from "./missions/warehouseManifest";
 import type { ManifestOutcome } from "./warehouseManifest";
 import type { ThreatProfile } from "./threats";
@@ -17,6 +17,7 @@ export type PersistentScene = {
   scene: AuthoredScene;
   summary: string | null;
   warehouseOutcome?: ManifestOutcome;
+  aftermath?: NonNullable<ReturnType<typeof readBattlefieldRecap>>;
 };
 
 function record(value: unknown): Record<string, unknown> {
@@ -117,10 +118,20 @@ export function readSceneManifest(value: unknown): AuthoredScene {
   return scene;
 }
 
+/** Read the bindings stored by the guarded entry RPC, even after refresh. */
+export function encounterSceneContext(origin: unknown) {
+  const manifest = (origin as { source?: { manifest?: { scene?: { context?: unknown } } } } | null)
+    ?.source?.manifest;
+  return manifest?.scene?.context === undefined ? undefined : readSceneManifest(manifest).context;
+}
+
 export function readPersistentScene(value: unknown): PersistentScene {
   const row = record(value);
   if (!["ready", "combat", "resolved"].includes(String(row["status"])))
     throw new Error("Invalid scene status.");
+  const scene = readSceneManifest(row["manifest"]);
+  const aftermath =
+    row["status"] === "resolved" && scene.context ? readBattlefieldRecap(row["result"]) : null;
   const manifest = readManifestCombatEnd({ sceneResult: row["result"], origin: row["origin"] });
   return {
     id: text(row["id"]),
@@ -132,6 +143,7 @@ export function readPersistentScene(value: unknown): PersistentScene {
     ...(manifest?.missionId === WAREHOUSE_MANIFEST.id
       ? { warehouseOutcome: manifest.outcome }
       : {}),
-    scene: readSceneManifest(row["manifest"]),
+    ...(aftermath && aftermath.title === scene.layout.arena.label ? { aftermath } : {}),
+    scene,
   };
 }

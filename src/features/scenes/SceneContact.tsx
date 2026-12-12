@@ -1,17 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { battlefieldResultText } from "@/engine";
+import { battlefieldResultText, type Beat } from "@/engine";
+import { AdventureBrief, AdventureReport } from "./AdventureReport";
 import { enterSceneCombat, loadCurrentScene } from "./sceneOps";
 
-/** Entry for staged scenes and the saved Warehouse Manifest result in Life. */
+/** Only the active beat can resume its scene. Life can revisit the last result here. */
 export function SceneContact({
   campaignId,
   location,
   phase,
+  job,
 }: {
   campaignId: string;
   location: string | null;
   phase: string;
+  job?: { missionId: string; beat: Beat; busy: boolean };
 }) {
   const client = useQueryClient();
   const scene = useQuery({
@@ -39,7 +42,28 @@ export function SceneContact({
       </div>
     );
   const saved = scene.data;
+  const sameBeat =
+    phase === "job" &&
+    job &&
+    saved?.scene.anchor ===
+      `adventure-v1:${JSON.stringify([campaignId, job.missionId, job.beat.id])}`;
+  if (phase === "job" && job?.beat.scene && !sameBeat)
+    return <AdventureBrief facts={job.beat.scene} />;
   if (!saved || saved.scene.locationKey !== location) return null;
+  if (saved.scene.template === "adventure-composition" && saved.scene.context) {
+    if (saved.status === "resolved")
+      return sameBeat || phase === "life" ? <AdventureReport saved={saved} /> : null;
+    if (!sameBeat || saved.status !== "ready") return null;
+    return (
+      <section aria-label="Staged encounter" className="space-y-2">
+        <AdventureBrief facts={saved.scene.context.facts} />
+        <Button onClick={() => start.mutate()} disabled={job.busy || start.isPending}>
+          {start.isPending ? "Entering combat…" : "Resume combat entry"}
+        </Button>
+        {start.error && <p role="alert">{start.error.message}</p>}
+      </section>
+    );
+  }
   if (saved.status === "resolved") {
     if (phase !== "life" || !saved.warehouseOutcome) return null;
     const aftermath = battlefieldResultText({
@@ -58,6 +82,8 @@ export function SceneContact({
       </section>
     );
   }
+  // Objective Jobs have their own entry controls and prerequisites.
+  if (saved.scene.template === "adventure-composition") return null;
   return (
     <section
       aria-label="Scene actions"

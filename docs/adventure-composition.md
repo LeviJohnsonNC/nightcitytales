@@ -44,18 +44,42 @@ The published ordinary Warehouse Manifest Job saved both guarded entry requests
 with HTTP 200. The deployment copy is `drizzle/migrations/0010_adventure_scene_context.sql`.
 [Published verification](warehouse-manifest-playtest.md#pickup-receipt-deployment-and-retest)
 
+## Quiet Inquiry
+
+In **The Hard Part**, the caller from dispatch works at the **Transfer desk**.
+The first member of the Job's existing cleanup crew guards the **Staff entrance**.
+The crew can have one, two or three members. These are public facts. The contents
+of the transfer order stay in the evidence decision. A player can still take the
+peaceful route without creating a battlefield.
+
+When the GM proposes a fight, the engine keeps the Job's crew and profiles, the
+neutral source and the office. A simultaneous request to advance the beat cannot
+skip the fight. If staging succeeded but entry failed, **Resume combat entry**
+uses the saved layout and combat goal on the same active Job beat. Older manifests
+can omit the goal. No new migration is required.
+
+**Locate** frames the actual doorway, all sections of the named furniture or
+the current square of a person. It is a camera control. Select the same item
+again to return to the action. The desk can span multiple sections with separate
+HP. After combat, **When the fight ended** reports saved dispositions and
+damaged cover. It appears on that beat and on returning in Life while this is
+the latest scene at that location. It records history and never starts a fight.
+
+![A Quiet Inquiry dispatch office on the normal Job board, with the transfer desk, staff entrance, Ivo Fen and a guard in Locate](adventure-composition/dispatch-office.jpg)
+
 ## Verification
 
-Local suite: 3,479 tests across 256 files pass; typecheck and production build pass;
-code lint has zero errors and twelve existing Fast Refresh warnings. Coverage
-includes all recipe families, deterministic snapshots, contextual object and
+The original composition tests cover all recipe families, deterministic snapshots, contextual object and
 entrance binding, blocked/impossible facts, duplicate/cyclic references, rejected
 model geometry, missing/corrupt saved bindings, retry reuse and no respawn.
 
 CI generates fifteen contextual scenes from the production composer and runs the
 actual staging/entry/save/completion/revisit lifecycle in disposable transactions.
 It additionally rejects stale locations and beats and checks entry replay identity.
-PostgreSQL is unavailable locally; migration replay in CI is the database gate.
+The Quiet Inquiry check also replayed 32 migrations and all 15 transactions on
+disposable PostgreSQL 16. The [regression test](../src/features/scenes/__tests__/quietInquiry.test.tsx)
+covers all three office layouts and crew sizes, conflicting proposals, saved
+bindings, movement, damage, withdrawal and recap scope.
 
 `/scene-review` → **Adventure context** exercises the production composer with
 Kiro at a named object and Mara guarding an entrance. The browser review restored
@@ -64,10 +88,58 @@ renderer and targeting UI show the resulting scene:
 
 ![Contextual garage review](adventure-composition/garage-context.jpg)
 
-After deployment, run a normal Job encounter at a supported location. Confirm
-that the people/objects match the preceding adventure, move and damage cover,
-reload, finish combat and revisit the saved aftermath. Live model interpretation
-quality and the deployed campaign round trip still need this acceptance pass.
+Four disposable Chromium campaigns used the normal play controls with scripted
+GM replies and dice. One entered directly. Two recovered from a rejected entry
+after staging. Refresh preserved the layout and one encounter. At 1440 × 1000
+and 390 × 844, inspecting the four landmarks left the turn unchanged. On the
+completed run, an office workstation was destroyed and a cabinet in the transfer
+desk group kept 10/25 HP. The guard withdrew in round 4 and Ivo Fen was present
+at 20 HP. The report matched in the Job and after leaving University District,
+returning and refreshing. One 600 eb payment took the balance from 500 to 1,100.
+The fourth campaign delivered peacefully with one payment and zero scenes or
+encounters. Live narration and the published round trip still need verification.
+
+## Hosted Quiet Inquiry playtest
+
+1. Use signed-in desktop Chrome on the [published game](https://nightcitytales.lovable.app/).
+   Use a fresh disposable campaign, normal dice, 0 Luck and Network with Preserve
+   log on. Use only the ordinary controls. Leave existing campaigns untouched.
+   Never share credentials, headers or full request bodies.
+2. In Life, ask the fixer for work and use the normal offer cycle until you see
+   **Quiet inquiry in …**. Record the campaign link, location, agreed fee and
+   balance. If it never appears, report setup pending and how many offers you saw.
+3. Take the job. Follow **Start the legwork → Follow who profited → Move on what
+   you found → See it through**. Note the dispatch caller. At **The Hard Part**,
+   capture the narration and **Dispatch office** briefing. Compare the source,
+   crew names, **Transfer desk** and **Staff entrance**. Flag any contradiction
+   or premature evidence reveal. Refresh and check the briefing again.
+4. Before securing the evidence, submit **I engage the cleanup crew in combat.**
+   once. Record whether the live GM starts the fight. If it does not, quote its
+   response and report entry pending. Expect one successful `stage_adventure_scene`
+   and one `start_adventure_scene_encounter`. Check the office, neutral caller
+   and named crew against the briefing. Note any NPC movement during initiative.
+5. On your turn record the round, actor, positions, HP, Move and Action. Use
+   **Locate** for the desk, doorway, caller and crew. Check the outlines and
+   that inspection costs nothing. Refresh. Compare the same values, geometry
+   and desk HP, one fight start and zero extra entry requests.
+6. Move with the board. If any cover takes damage in ordinary play, record the
+   sections and HP. Refresh during combat and compare positions and damage.
+   Finish the fight. If no cover was hit or the run ended early, mark only
+   the unobserved checks pending. Do not force a result.
+7. With the player alive, open **When the fight ended**. Compare each person's
+   outcome and any damage with the last turn and Journal. Refresh before the
+   next Job action. Expect one ending, no active fight and no restart button.
+8. Choose **Secure the signed evidence → Deliver the signed file and collect the fee**.
+   Check one settlement, the agreed payment and balance after refresh. Tally IP
+   and use **Back to the street**. Check the report at the fight location. Travel
+   away and verify it disappears. Return to the exact location and refresh.
+   Expect the same report, one payment and no new encounter.
+9. If another disposable inquiry is available, go straight from the briefing
+   to the evidence without requesting combat. Expect one settlement and no
+   staging, fight or fight report for that Job.
+
+Report PASS, FAIL or PENDING per step, the campaign links, before/after/refresh
+values, relevant HTTP statuses, exact discrepancies and the last checkpoint.
 
 ## Boundaries
 

@@ -83,7 +83,7 @@ function PlayPage() {
       <SceneContact campaignId={id} location={data.location} phase={data.phase} />
     ) : null;
   return screen === "play" ? (
-    <PlayScreen campaignId={id} sceneControls={sceneControls} />
+    <PlayScreen campaignId={id} />
   ) : (
     <LifeScreen campaignId={id} sceneControls={sceneControls} />
   );

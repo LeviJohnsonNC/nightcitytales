@@ -76,6 +76,8 @@ import { battlefieldProjection } from "./battlefieldProjection";
 import type { PlaybackFrame } from "./combatPlayback";
 import type { ReflectionMode } from "./courtyard/groundReflection";
 import { framingPoints, points, squareCorners } from "./combatBoard/boardGeometry";
+import { SceneLandmarks, LandmarkOutline } from "./combatBoard/SceneLandmarks";
+import { sceneLandmarks, landmarkCenter } from "./combatBoard/landmarkModel";
 import { CombatHeader } from "./combatBoard/CombatHeader";
 import { TurnStrip } from "./combatBoard/TurnStrip";
 import { ScenicFeed } from "./combatBoard/ScenicFeed";
@@ -199,6 +201,7 @@ export function CombatBoard({
   const [intent, setIntent] = useState<Interaction>(IDLE);
   const [manifestHint, setManifestHint] = useState("");
   const [inspectedGarageId, setInspectedGarageId] = useState<string | null>(null);
+  const [landmarkId, setLandmarkId] = useState<string>();
   const [inspected, setInspected] = useState<string | null>(null);
   /**
    * Who the readout is about, resolved before the early return so the firing
@@ -252,6 +255,7 @@ export function CombatBoard({
   if (actionFrame.id !== live?.id) {
     setActionFrame({ id: live?.id, points: framingPoints(live) });
     setCamera(initialCamera ?? null);
+    setLandmarkId(undefined);
   }
   const drag = useRef<Point | null>(null);
   const patternId = useId().replaceAll(":", "");
@@ -395,6 +399,8 @@ export function CombatBoard({
       data = live.data[id];
     return actor && data ? [{ actor, data }] : [];
   });
+  const landmarks = sceneLandmarks(live.sceneContext, arena, actors, cover);
+  const landmark = landmarks.find((place) => place.id === landmarkId && place.areas.length);
   const player = actors.find(({ actor }) => actor.isPlayer);
   const active = currentCombatant(live.state);
   const remaining = capability ? remainingCombatTurn(capability, weapon?.itemId) : null;
@@ -944,6 +950,7 @@ export function CombatBoard({
     };
   })();
   const frameAction = () => {
+    setLandmarkId(undefined);
     setActionFrame({ id: live.id, points: framingPoints(live) });
     setCamera(null);
   };
@@ -994,6 +1001,16 @@ export function CombatBoard({
         actors={actors}
         playerPortrait={playerPortrait}
         live={live}
+      />
+      <SceneLandmarks
+        landmarks={landmarks}
+        selected={landmark}
+        locate={(place) => {
+          if (!place) return frameAction();
+          const center = project(landmarkCenter(place));
+          setLandmarkId(place.id);
+          setCamera({ x: center.x - 550, y: center.y - 340, zoom: Math.max(camera.zoom, 1.7) });
+        }}
       />
       {manifest && (
         <ManifestControls
@@ -1448,6 +1465,7 @@ export function CombatBoard({
                 />
               </g>
             )}
+            {landmark && <LandmarkOutline place={landmark} project={project} />}
             {/* Who everybody is, in screen pixels and above everything standing:
                 one readable size at every zoom, kept on screen and apart, and saying
                 as much as each person's part in the fight calls for. */}

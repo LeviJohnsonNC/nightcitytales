@@ -1,3 +1,13 @@
+# Quiet Inquiry on the battlefield — 2026-12-11 18:18 CST
+
+[PR #464](https://github.com/LeviJohnsonNC/nightcitytales/pull/464) in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`. Pushed implementation `2d0bef3e` on `codex/quiet-inquiry-scene`. Base is the [Warehouse closeout #463](https://github.com/LeviJohnsonNC/nightcitytales/pull/463) at `aeb689c2` above verified main `55a0e889`. Review and merge #463 first, then #464. No new SQL.
+
+`engine/missions`, scene and ledger readers, `features/scenes` and the Job board now carry a named dispatch source, crew, desk and doorway through briefing, entry, Locate and a location-specific report. A staged fight can resume on its original beat. Peaceful evidence delivery remains available. [Scope, screenshot and checks](adventure-composition.md#quiet-inquiry)
+
+All 4,944 tests across 391 files passed, plus typecheck, production build and code lint with 10 existing warnings. PostgreSQL 16 replay passed 32 migrations and 15 adventure transactions. Four disposable Chromium campaigns with scripted narration and dice covered normal entry, two interrupted starts, desktop and phone Locate, persistent cover damage, a round 4 withdrawal, one agreed 600 eb payment, leaving and returning to University District, and a peaceful settlement with no fight.
+
+Pending user review, merge, publication and [signed-in live GM check](adventure-composition.md#hosted-quiet-inquiry-playtest). Fresh-chat prompt — “Compare the published Quiet Inquiry briefing, Locate targets and saved report with the live narration and Journal. Record the hosted results or fix the first discrepancy.”
+
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 
 Main `49382d73` records production deployment at 16:10 CST as `drizzle/migrations/0026_warehouse_manifest_pickup.sql`, with its Drizzle journal and snapshot. The SQL matches the source migration. The deployment verified the function body, enabled trigger, invoker security, public search path and execution privileges. The deployment's 27 focused tests and preview build passed.
@@ -105,22 +115,4 @@ GitHub CI is the review gate. Fresh-chat prompt: “Use a longer Night City camp
 - Office extraction verified waiting for Mara, spent Action after refresh, typed door reopening and a 2,500 eb Service escape. The narrower guard sightline wording at `76752c6` passed 90 focused tests. Its hosted wording check remains. [Door PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/440) · [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
 - Battlefield cover narration at `412d475` includes live cover and permanent shot blockers. Local Chromium verified the GM packets before and after pallet damage. The hosted wording check remains. [PR #438](https://github.com/LeviJohnsonNC/nightcitytales/pull/438) · [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
 
-# Combat Skill Check persistence — 2026-12-10
-
-Implementation `5a95d15` stores the roll, Action and Luck together and can retry narration from the saved roll. Disposable Chromium verified an identical retry after a save rejection and narration recovery after refresh. Migration `20261209120000_combat_check_record.sql` was deployed as `drizzle/migrations/0018_combat_check_record.sql` at `093ea799`. The live round 1 check kept one roll, six squares of Move, the spent Action and Luck at 4/5 after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7c66495d-79c0-442c-b96f-571b52422eef)
-
-# Close-quarters weapon refresh
-
-[PR #436](https://github.com/LeviJohnsonNC/nightcitytales/pull/436) merged at `9c5bcc40`. The published normal-dice retest kept Brawling selected and showed one attack available immediately after refresh, with round, positions and HP unchanged.
-
-# Office extraction — 2026-12-09
-
-The generated offer and saved Office geometry supported joint extraction or withdrawal. Hosted runs with normal dice passed both outcomes. Disposable Chromium verified Follow, Wait, the Service escape for 2,500 eb, the Reception withdrawal for zero, and balances of 3,000 or 500 eb after reload. [PR #431](https://github.com/LeviJohnsonNC/nightcitytales/pull/431)
-
-Implementation `c73aacb` limits automatic scene opening to Job and shows the live balance in the Character drawer across the play loop. All 67 focused tests, typecheck, lint, formatting and build passed. Disposable Chromium verified each outcome tallied once and refreshed without a briefing banner. [PR #432](https://github.com/LeviJohnsonNC/nightcitytales/pull/432)
-
-# Earlier checkpoints — December 8–9, 2026
-
-- Portrait attempts save with the draft and survive refresh. Eighteen tests, desktop and phone Chromium, and seven direct OpenAI text calls passed. [Portrait work](https://github.com/LeviJohnsonNC/nightcitytales/tree/codex/portrait-model-and-refresh) · [OpenAI migration](https://github.com/LeviJohnsonNC/nightcitytales/pull/427)
-- The Office retrieval narration gives the part of day and leaves precise time to the engine. Hosted arrival, five-minute casing, refresh and pickup passed with 64 focused tests. [PR #428](https://github.com/LeviJohnsonNC/nightcitytales/pull/428)
-- The repeatable retrieval harness covers an Office or Warehouse offer on today's wire. Two scripted Life turns and Chromium reloads passed at `f7c7548`. [PR #423](https://github.com/LeviJohnsonNC/nightcitytales/pull/423)
+[Earlier December checkpoints](https://github.com/LeviJohnsonNC/nightcitytales/blob/aeb689c2/docs/AI_HANDOFF.md#combat-skill-check-persistence--2026-12-10)

@@ -528,3 +528,73 @@
 .combat-extraction-route circle {
   vector-effect: non-scaling-stroke;
 }
+
+.combat-landmarks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 5px 12px;
+  background: #101f28;
+  border-bottom: 1px solid #2b4149;
+  scrollbar-width: thin;
+}
+.combat-landmarks > * {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.4rem;
+}
+.combat-landmarks button {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 13px;
+  border: 1px solid #3b535c;
+  border-radius: 4px;
+  background: #0b141c;
+}
+.combat-landmarks button span {
+  max-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.combat-landmarks button small {
+  color: #bbced6;
+}
+.combat-landmarks button svg,
+.combat-landmarks button:hover,
+.combat-landmarks button[aria-pressed="true"] {
+  color: var(--tac-cyan);
+  border-color: currentColor;
+}
+.combat-landmarks button[aria-pressed="true"] {
+  background: #12383c;
+}
+.combat-landmark-outline {
+  stroke: var(--tac-cyan);
+  stroke-width: 2.5px;
+  fill: #65eee02b;
+  filter: drop-shadow(0 1px 2px #001318);
+}
+@media (max-width: 680px) {
+  .combat-landmarks {
+    padding: 4px 8px;
+    gap: 6px;
+    scroll-padding-inline: 8px;
+  }
+  .combat-landmarks button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px 6px;
+    min-height: 44px;
+    text-align: left;
+  }
+  .combat-landmarks button svg {
+    grid-row: 1 / 3;
+  }
+  .combat-landmarks button span,
+  .combat-landmarks button small {
+    max-width: 64vw;
+  }
+}

@@ -46,13 +46,28 @@ export async function enterSceneCombat(
     throw new Error("The scene changed. Reload it before acting.");
   const full = await getCampaign(campaignId);
   if (!full?.vitals) throw new Error("Campaign vitals not found.");
+  const adventure = saved.scene.template === "adventure-composition";
+  const missionId = full.campaign.current_mission_id;
+  const progress = adventure && full.missions.find((p) => p.mission_id === missionId);
+  const beatId = progress ? progress.current_beat_id : null;
+  if (
+    adventure &&
+    (!saved.scene.context ||
+      !missionId ||
+      !beatId ||
+      full.campaign.phase !== "job" ||
+      !progress ||
+      progress.status !== "active" ||
+      saved.scene.anchor !== `adventure-v1:${JSON.stringify([campaignId, missionId, beatId])}`)
+  )
+    throw new Error("The Job has moved on. Reload the campaign.");
   const character = await getCharacter(full.campaign.character_id);
   if (!character) throw new Error("Character not found.");
   const effects = combatRoleEffects(full.campaign, character);
   await beginEncounter({
     campaignId,
     characterId: full.campaign.character_id,
-    beatId: null,
+    beatId,
     name: saved.scene.layout.arena.label,
     character,
     vitals: full.vitals,
@@ -62,7 +77,7 @@ export async function enterSceneCombat(
     sceneRef: { id: saved.id, revision: saved.revision },
     ...(initiatingIntent ? { initiatingIntent } : {}),
     ...(effects ? { roleEffects: effects } : {}),
-    goal: "repel",
+    goal: saved.scene.context?.goal ?? "repel",
   });
 }
 

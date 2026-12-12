@@ -28,6 +28,7 @@ export function sceneReviewEncounter(scene: AuthoredScene, atEntrances = false):
     id: "scene-review",
     arena: scene.layout.arena.key,
     layout: scene.layout,
+    ...(scene.context ? { sceneContext: scene.context } : {}),
     version: 0,
     cover: {},
     state: {

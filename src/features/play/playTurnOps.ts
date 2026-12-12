@@ -48,7 +48,6 @@ import {
   deductionOffer,
   describePosition,
   directionName,
-  findMission,
   getBeat,
   getDistrict,
   getPlace,
@@ -124,7 +123,7 @@ import {
   type PendingCheck,
 } from "./checkPrompt";
 import { MOVE_EVENT, movePlayer } from "./combatFlow";
-import { beginAdventureEncounter } from "@/features/scenes/adventureEncounter";
+import { adventureOpening, beginAdventureEncounter } from "@/features/scenes/adventureEncounter";
 import { spendTurn } from "./encounterModel";
 import {
   characterSummary,
@@ -275,8 +274,9 @@ export async function narrate(
   const turnMinutes = options.fixedResult || options.optionsRequested ? 0 : TIME_COSTS.quick;
   const jobPosition = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
   const jobDistrict = jobPosition ? getDistrict(jobPosition.districtKey) : undefined;
-  const savedScene = battlefieldPlaytest ? null : await loadCurrentScene(campaignId);
+  const current = battlefieldPlaytest ? null : await loadCurrentScene(campaignId);
   const sceneIdentity = JSON.stringify([campaignId, bundle.mission.id, beatId]);
+  const savedScene = current?.scene.anchor === `adventure-v1:${sceneIdentity}` ? current : null;
   const arena = liveFight ? battlefieldFor(liveFight) : null;
   const cover = arena && liveFight ? coverStatuses(arena, liveFight.cover) : [];
   const encounterStart = battlefieldPlaytest
@@ -308,7 +308,7 @@ export async function narrate(
           },
         }
       : {}),
-    ...(savedScene?.scene.anchor === `adventure-v1:${sceneIdentity}` && savedScene.scene.context
+    ...(savedScene?.scene.context
       ? {
           savedScene: {
             facts: savedScene.scene.context.facts,
@@ -474,6 +474,34 @@ export async function narrate(
   // Asking for ideas never records a turn or applies the model’s proposed changes.
   if (options.optionsRequested) return gm.suggestedActions;
 
+  // Validate the same opening we will commit before consuming pending events
+  // or posting a narration. Only one battle can own this beat.
+  const start = gm.proposedActions.find((action) => action.kind === "start_encounter");
+  const opening =
+    start &&
+    !options.fixedResult &&
+    !bundle.encounter &&
+    !bundle.mission.retrieval &&
+    !bundle.mission.extraction &&
+    !isAuthoredCombatJob(bundle.mission.id)
+      ? adventureOpening(bundle.mission, bundle.beat, start)
+      : null;
+  if (opening) {
+    if (savedScene?.status === "resolved")
+      throw new Error("This fight is already over. Continue the Job.");
+    const site = jobPosition?.placeKey ?? bundle.mission.offer?.placeKey;
+    if (!opening.arena && site) opening.arena = arenaForPlace(site);
+    if (!savedScene)
+      composeAdventureScene({
+        identity: sceneIdentity,
+        locationKey: inventoryLocation,
+        name: opening.name,
+        arena: opening.arena,
+        facts: opening.sceneFacts,
+        enemies: opening.enemies,
+      });
+  }
+
   const inventoryReady =
     !options.fixedResult &&
     !gm.proposedActions.some(
@@ -501,23 +529,6 @@ export async function narrate(
   await due?.commit();
   await pending?.commit();
 
-  if (
-    !options.fixedResult &&
-    !bundle.encounter &&
-    savedScene?.scene.anchor !== `adventure-v1:${sceneIdentity}`
-  ) {
-    for (const action of gm.proposedActions)
-      if (action.kind === "start_encounter") {
-        composeAdventureScene({
-          identity: sceneIdentity,
-          locationKey: bundle.campaign.location_key ?? DEFAULT_START,
-          name: action.name,
-          arena: action.arena,
-          facts: bundle.beat.scene ?? action.scene,
-          enemies: action.enemies,
-        });
-      }
-  }
   const namedHere = new Set(gm.presentPeople?.map((name) => name.trim().toLowerCase()));
   const presence =
     namedHere.size === 0
@@ -818,8 +829,10 @@ export async function narrate(
       kit = applyItemUse(kit, use);
       capability = snapshotFor({ ...bundle, inventory: kit });
     } else if (action.kind === "advance_beat") {
-      // Retrieval scene exits are committed by the player's choice in takeExit.
+      // A fight and a beat change cannot share a turn.
       if (
+        live ||
+        opening ||
         bundle.mission.retrieval ||
         bundle.mission.extraction ||
         isAuthoredCombatJob(bundle.mission.id) ||
@@ -852,42 +865,18 @@ export async function narrate(
         }
       }
     } else if (action.kind === "start_encounter") {
-      if (
-        live ||
-        bundle.mission.retrieval ||
-        bundle.mission.extraction ||
-        isAuthoredCombatJob(bundle.mission.id)
-      )
-        continue;
-      const standingIn = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
-      const jobPlace = bundle.campaign.current_mission_id
-        ? findMission(bundle.campaign.current_mission_id)?.offer?.placeKey
-        : undefined;
-      const arenaHere = standingIn?.placeKey
-        ? arenaForPlace(standingIn.placeKey)
-        : jobPlace
-          ? arenaForPlace(jobPlace)
-          : undefined;
-      // A Solo brings their Combat Awareness division into the fight with them.
+      if (live || !opening) continue;
       const roleEffects = combatRoleEffects(bundle.campaign, bundle.character);
       const opened = await beginAdventureEncounter({
+        ...opening,
         campaignId,
         characterId: bundle.campaign.character_id,
         beatId,
-        name: action.name,
-        locationKey: bundle.campaign.location_key ?? DEFAULT_START,
+        locationKey: inventoryLocation,
         missionId: bundle.mission.id,
-        sceneFacts: bundle.beat.scene ?? action.scene,
         character: bundle.character,
         vitals: bundle.vitals,
         inventory: kit,
-        enemies: action.enemies,
-        // Where the fight is decides its geometry. The model may still name an
-        // arena — it can see the room and this cannot — but when it does not,
-        // the ground answers instead of falling through to open ground: a club
-        // interior at a bar, a parking structure under a garage.
-        arena: action.arena ?? arenaHere,
-        goal: action.goal,
         ...(roleEffects ? { roleEffects } : {}),
       });
       // Anyone who beat the player on Initiative has already acted; what they

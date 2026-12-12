@@ -14,7 +14,7 @@
  * writing for this project — unlike the authored missions, it cites no book,
  * because there is none behind it.
  */
-import { investigationEndings } from "./investigation";
+import { dispatchOffice, investigationEndings } from "./investigation";
 import content from "@/data/missions/job-content.json";
 import { seededRng } from "../dice";
 import { tagsOf } from "../places";
@@ -347,6 +347,8 @@ export function generateJob(seed: number): Mission {
     };
   };
 
+  const force = forceFor(opposition.force);
+  const members = buildForce(force, forceSize);
   const beats: Beat[] = [
     {
       id: "background",
@@ -417,6 +419,7 @@ export function generateJob(seed: number): Mission {
       id: "climax",
       type: "climax",
       title: "The Hard Part",
+      ...(investigation ? { scene: dispatchOffice(investigation.source, members) } : {}),
       gmBrief: retrieval
         ? `One guard is posted near ${retrieval.item}. Recover it and get out.`
         : fill(archetype.climaxBrief),
@@ -463,12 +466,6 @@ export function generateJob(seed: number): Mission {
       exits: [],
     },
   ];
-
-  // WHO is waiting comes from the fiction that was already drawn, and HOW MANY
-  // from the seed. Both are settled here, before the offer below is written and
-  // long before anybody narrates the room.
-  const force = forceFor(opposition.force);
-  const members = buildForce(force, forceSize);
 
   const extractionBeats: Beat[] | undefined =
     extraction && extractionBrief

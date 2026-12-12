@@ -1,7 +1,28 @@
-import type { Beat, MissionRuntime } from "../mission";
+import type { Beat, MissionRuntime, MissionForce } from "../mission";
+import type { SceneFacts } from "../sceneFacts";
 
 export type Investigation = { source: string; subject: string };
 export type EvidenceEnding = "delivered" | "leaked" | "buried";
+
+/** The witness named on the phone and the crew already drawn for this Job.
+ * The contents of the order stay off the board until the evidence decision. */
+export function dispatchOffice(source: string, crew: MissionForce["members"]): SceneFacts {
+  return {
+    locationType: "office",
+    label: "Dispatch office",
+    crowd: "none",
+    entities: [
+      { id: "dispatcher", name: source, role: "worker" },
+      ...crew.map(({ key, name }) => ({ id: key, name, role: "guard" as const })),
+    ],
+    objects: [{ id: "desk", kind: "workstation", label: "Transfer desk" }],
+    entrances: [{ id: "staff", kind: "service", label: "Staff entrance" }],
+    relationships: [
+      { entity: "dispatcher", relation: "works_at", target: "desk" },
+      { entity: crew[0]!.key, relation: "guards", target: "staff" },
+    ],
+  };
+}
 
 // The original terminal beat stays addressable for old saves. Only a choice
 // from the evidence beat earns a new ending.

@@ -43,7 +43,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and freeform intent stay within reach. Saved actions play in sequence with
   skippable movement and shot feedback; routine exchanges use engine-written
   reports without waiting for generated narration.
-- A generated **investigation** ends with the signed evidence in your hands.
+- In a generated **Quiet inquiry**, the source who calls from dispatch is at
+  the transfer desk when you reach the office. If a fight starts, **Locate**
+  shows the crew, source, desk and staff entrance on the battlefield. Returning
+  to the site in Life brings up [what happened there](docs/adventure-composition.md).
+  You can also secure the signed evidence peacefully.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.

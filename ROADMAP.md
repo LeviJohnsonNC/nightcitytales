@@ -172,9 +172,14 @@ relationships persist with the scene. Saved snapshots win over later model outpu
 The engine owns geometry and validation; impossible requirements fail explicitly.
 See [adventure composition](docs/adventure-composition.md) for contracts and checks.
 
-Deploy the guarded staging/entry migration before this client, then accept through
-a normal campaign encounter. Peaceful Life scene staging, richer object actions,
-artwork and tactical height remain separate work.
+The guarded entry migration is deployed. **Quiet inquiry** now carries its
+dispatch source, cleanup crew, desk and entrance from the Job to the office
+board. Locate uses saved bindings and current positions. The fight report follows
+the player back to the same location in Life. Local play covered combat, an
+interrupted start, a peaceful delivery and a return trip. The next gate is the
+[published Job with live narration](docs/adventure-composition.md#hosted-quiet-inquiry-playtest).
+Peaceful Life scene staging, richer object actions, artwork and tactical height
+remain separate work.
 
 ## Composition quality — dense default pass
 

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { northHeywoodScene } from "@/engine";
+import { composeAdventureScene, northHeywoodScene } from "@/engine";
 const io = vi.hoisted(() => ({
   read: vi.fn(),
   campaign: vi.fn(),
@@ -110,4 +110,35 @@ it("does not hand resolved scene attacks to a narrator that could respawn the ca
   io.read.mockResolvedValue({ ...row(), status: "resolved", encounter_id: "e", revision: 2 });
   await expect(trySceneAttack("c", "open fire")).rejects.toThrow("fight is finished");
   expect(io.begin).not.toHaveBeenCalled();
+});
+
+it("resumes a Job with the saved goal and beat, refusing the same scene after the beat changes", async () => {
+  const scene = composeAdventureScene({
+    identity: JSON.stringify(["c", "job", "climax"]),
+    name: "Dispatch office",
+    locationKey: "north_heywood",
+    arena: "warehouse",
+    enemies: [{ key: "guard", name: "Guard", profile: "street_thug" }],
+  })!;
+  scene.context!.goal = "delay";
+  io.read.mockResolvedValue({ ...row(), manifest: { version: 1, scene } });
+  const progress = { mission_id: "job", current_beat_id: "climax", status: "active" };
+  io.campaign.mockResolvedValue({
+    campaign: { character_id: "p", phase: "job", current_mission_id: "job" },
+    missions: [progress],
+    vitals: { hp_current: 20 },
+    inventory: [],
+  });
+  await enterSceneCombat("c", "scene", 0);
+  expect(io.begin).toHaveBeenCalledWith(
+    expect.objectContaining({
+      beatId: "climax",
+      goal: "delay",
+      sceneRef: { id: "scene", revision: 0 },
+      scene,
+    }),
+  );
+  progress.current_beat_id = "evidence";
+  await expect(enterSceneCombat("c", "scene", 0)).rejects.toThrow("moved on");
+  expect(io.begin).toHaveBeenCalledTimes(1);
 });
