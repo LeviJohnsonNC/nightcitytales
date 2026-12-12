@@ -1,4 +1,5 @@
-import type { Arena, Rect } from "@/engine";
+import { rectsOverlap, type Arena, type Rect } from "@/engine";
+import type { PoolLight } from "./nightLighting";
 
 /** Presentation derives from saved connections; no new doors or movement rules. */
 export function interiorThresholds(arena: Arena) {
@@ -37,6 +38,62 @@ export function interiorThresholds(arena: Arena) {
       width: r.width - 0.3,
       height: r.height - 0.3,
     };
-    return { id: door.id, role, posts, mat, horizontal };
+    return {
+      id: door.id,
+      role,
+      posts,
+      mat,
+      horizontal,
+      opening: r,
+      rooms: [room.rect, other?.rect],
+    };
+  });
+}
+
+/** Keep one source, including for shadow repaints. A wide opening may
+ * receive either adjoining room's light up to the far edge of its sill.
+ * Skip the entire sill if a saved partition or shutter occupies any of it. */
+export function lightPassages<T extends PoolLight>(arena: Arena, fixtures: T[]): T[] {
+  const gaps = interiorThresholds(arena).filter(
+    (t) =>
+      t.role === "passage" &&
+      !arena.environment!.structures.some((s) => s.blocksShots && rectsOverlap(s.rect, t.opening)),
+  );
+  if (!gaps.length) return fixtures;
+  return fixtures.map((light) => {
+    // Both lists use the saved zone rectangles, by reference.
+    const passages = gaps
+      .filter((t) => light.bounds && t.rooms.includes(light.bounds))
+      .map((t) => t.opening);
+    return passages.length ? { ...light, passages } : light;
+  });
+}
+
+/** Light the exterior landing from the centre of the saved header. Two
+ * rectangular clips (landing and room) keep spill off its solid jambs. */
+export function thresholdLights(arena: Arena) {
+  const env = arena.environment;
+  return (env?.interior?.connections ?? []).flatMap((connection) => {
+    if (!env || connection.to !== "outside") return [];
+    const zone = env.zones.find((z) => z.id === connection.zoneId)!;
+    const room = env.zones.find((z) => z.id === connection.from)!;
+    const r = zone.rect;
+    const color =
+      room.kind === "reception"
+        ? ([0.14, 0.76, 1] as const)
+        : env.recipe === "nightclub"
+          ? ([1, 0.12, 0.56] as const)
+          : ([1, 0.24, 0.09] as const);
+    const sourceZ = room.kind === "reception" ? 2.6 : 2.2;
+    return [r, room.rect].map((bounds) => ({
+      id: zone.id,
+      kind: "pool" as const,
+      bounds,
+      sourceZ,
+      centre: { x: r.x + r.width / 2, y: r.y + r.height / 2 },
+      intensity: 0.51,
+      color,
+      radius: 3.8,
+    }));
   });
 }

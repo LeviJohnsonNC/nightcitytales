@@ -20,8 +20,8 @@ import { fixtureIndicator, fixtureLamp } from "./cityFixtures";
  * lit here. Painted into a surface's light pass, so it is multiplied by the
  * surface's own colour: light shows the material, never covers it.
  */
-import type { Point, SceneEnvironment, SceneStructure } from "@/engine";
-import type { NightLighting, Rgb } from "./nightLighting";
+import type { Point, Rect, SceneEnvironment, SceneStructure } from "@/engine";
+import type { NightLighting, PoolLight, Rgb } from "./nightLighting";
 import { blocksLight, lightColor, poolFalloff } from "./nightLighting";
 import type { Edge } from "./frontage";
 import { streetLamp, storefrontLights, type Storefront } from "./storefront";
@@ -31,6 +31,8 @@ type Project = (p: Point) => Point;
 
 /** A light at a height: a lamp head, a downlight, a sign. */
 export interface PointLight {
+  /** A bounded lamp belongs to just one saved room or landing. */
+  bounds?: Rect;
   at: Point;
   z: number;
   radius: number;
@@ -51,7 +53,23 @@ export function pointLights(
   env: SceneEnvironment,
   storefronts: readonly Storefront[],
   night: NightLighting,
+  rooms: readonly PoolLight[] = [],
 ): PointLight[] {
+  if (env.interior)
+    return rooms.flatMap((light) =>
+      light.bounds && light.sourceZ !== undefined
+        ? [
+            {
+              at: light.centre,
+              z: light.sourceZ,
+              bounds: light.bounds,
+              color: light.color,
+              intensity: light.intensity,
+              radius: light.radius,
+            },
+          ]
+        : [],
+    );
   const out: PointLight[] = [];
   const skip = new Set<string>();
   for (const light of occupiedLights(env))
@@ -142,6 +160,21 @@ export function lightOnFace(
   structures: readonly SceneStructure[],
 ) {
   const f = faceFrame(structure.rect, edge);
+  const room = light.bounds;
+  if ((structure.style === "interior-wall") !== !!room) return undefined;
+  // A room stops at the edge of its doorway tile. The half-metre wall
+  // occupies the middle of that tile. Only its inward face catches light.
+  let lo = 0,
+    hi = f.length;
+  if (room) {
+    const north = edge === "north";
+    const gap = north ? f.origin.y - room.y - room.height : room.x - f.origin.x;
+    const start = north ? room.x - f.origin.x : room.y - f.origin.y;
+    const end = start + (north ? room.width : room.height);
+    if (gap < -0.001 || gap > 0.751 || end <= -0.75 || start >= f.length + 0.75) return undefined;
+    lo = Math.max(lo, start - 0.75);
+    hi = Math.min(hi, end + 0.75);
+  }
   const dx = light.at.x - f.origin.x,
     dy = light.at.y - f.origin.y;
   const d = dx * f.out.x + dy * f.out.y; // in front of the wall: d > 0
@@ -149,7 +182,7 @@ export function lightOnFace(
   if (d <= 0.05 || d >= radius) return undefined;
   const s = dx * f.along.x + dy * f.along.y;
   // the nearest stretch of the face the light can see: past either end, its corner
-  const sNear = Math.max(0, Math.min(f.length, s));
+  const sNear = Math.max(lo, Math.min(hi, s));
   const disc = Math.sqrt(radius ** 2 - d ** 2);
   if (Math.abs(s - sNear) >= disc) return undefined;
   // nothing standing between the light and the wall, on the ground
@@ -157,9 +190,19 @@ export function lightOnFace(
     x: f.origin.x + f.along.x * sNear + f.out.x * 0.05,
     y: f.origin.y + f.along.y * sNear + f.out.y * 0.05,
   };
-  if (structures.some((o) => o !== structure && blocksLight(o) && crosses(light.at, foot, o.rect)))
+  if (
+    !room &&
+    structures.some((o) => o !== structure && blocksLight(o) && crosses(light.at, foot, o.rect))
+  )
     return undefined;
-  return { s, z: light.z, disc, peak: light.intensity * WALL.gain * poolFalloff(d / radius) };
+  return {
+    s,
+    z: light.z,
+    disc,
+    lo,
+    hi,
+    peak: light.intensity * WALL.gain * poolFalloff(d / radius),
+  };
 }
 
 /**
@@ -176,7 +219,7 @@ export function paintWallLights(
   structures: readonly SceneStructure[],
   clip?: { edge: Edge; s0: number; s1: number; zMax: number },
 ) {
-  if (!blocksLight(structure)) return;
+  if (!blocksLight(structure) && structure.style !== "interior-wall") return;
   const STOPS = 8;
   for (const edge of ["north", "east"] as const) {
     if (clip && clip.edge !== edge) continue;
@@ -192,12 +235,15 @@ export function paintWallLights(
     for (const light of lights) {
       const hit = lightOnFace(structure, edge, light, structures);
       if (!hit) continue;
+      const start = Math.max(s0, hit.lo),
+        end = Math.min(s1, hit.hi);
+      if (end <= start) continue;
       ctx.save();
       const o = at(0, 0),
         es = at(1, 0),
         ez = at(0, 1);
       ctx.beginPath();
-      [at(s0, 0), at(s1, 0), at(s1, zMax), at(s0, zMax)].forEach((p, i) =>
+      [at(start, 0), at(end, 0), at(end, zMax), at(start, zMax)].forEach((p, i) =>
         i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y),
       );
       ctx.closePath();
@@ -211,6 +257,8 @@ export function paintWallLights(
       }
       ctx.fillStyle = g;
       ctx.fillRect(hit.s - hit.disc, hit.z - hit.disc, hit.disc * 2, hit.disc * 2);
+      // The brushed upper lip faces the suspended lamp more directly.
+      if (light.bounds) ctx.fillRect(start, zMax - 0.13, end - start, 0.13);
       ctx.restore();
     }
   }

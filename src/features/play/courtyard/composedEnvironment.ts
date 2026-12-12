@@ -1,4 +1,5 @@
 /** World-building art from the same resolved parcels that constrain play. */
+import { paintSection, paintWallContact } from "./interiorFinish";
 import { nightclubLights } from "./nightclubFinish";
 import { officeLights, paintOfficeFixture } from "./officeFinish";
 import { industrialLights, paintIndustrialFixture } from "./industrialFinish";
@@ -20,7 +21,7 @@ import { commercialUpperWindows, COMMERCIAL_BASE } from "./commercialUpper";
 import { commercialTerrace } from "./commercialTerrace";
 import type Phaser from "phaser";
 import { attachmentPoint } from "@/engine";
-import { interiorThresholds } from "./interiorThresholds";
+import { interiorThresholds, lightPassages, thresholdLights } from "./interiorThresholds";
 import { activityGroundPoints, activityOccluders } from "./activityReveal";
 import { paintGroundFinish } from "./groundFinish";
 import {
@@ -30,6 +31,7 @@ import {
   pointLights,
   storefrontWindows,
 } from "./wallLight";
+import { streetWindows } from "./streetWindows";
 import { USE_WALL, buildingUse, litHomeWindows, facePainter, clipHomeFace } from "./buildingFaces";
 import { cutawayWalls } from "./cutawayGeometry";
 import {
@@ -226,11 +228,18 @@ export function createComposedEnvironment(
     };
   };
   const night = nightFor(env);
+  const windows = night && materials ? streetWindows(env) : [];
+  const headers = thresholdLights(arena);
+  const fixtures = lightPassages(arena, [
+    ...industrialLights(env),
+    ...officeLights(env),
+    ...nightclubLights(env),
+  ]);
+  const roomLights = [...headers, ...fixtures];
   const lights = night
     ? [
-        ...industrialLights(env),
-        ...officeLights(env),
-        ...nightclubLights(env),
+        ...roomLights,
+        ...windows.flatMap((w) => (w.pool ? [w.pool] : [])),
         ...storefronts.flatMap((sf) => storefrontLights(sf, night)),
         ...returnLights(returns?.faces ?? [], night),
         ...fixtureLights(env),
@@ -244,7 +253,7 @@ export function createComposedEnvironment(
       ]
     : [];
   // The same lights at their fixtures' heights, for the walls they reach (`wallLight.ts`).
-  const wallLights = night ? pointLights(env, storefronts, night) : [];
+  const wallLights = night ? pointLights(env, storefronts, night, roomLights) : [];
   const reachesWall = (s: SceneStructure) =>
     wallLights.some((l) =>
       (["north", "east"] as const).some((e) => lightOnFace(s, e, l, env.structures)),
@@ -252,6 +261,23 @@ export function createComposedEnvironment(
   const paintLitHomes = litHomesPainter(night, architecture);
   const lit: Phaser.GameObjects.Image[] = [];
   const lightCanvas = surfaceLightCanvas(night);
+  if (env.interior && materials) {
+    // Separate low-resolution backing, below every playable square. Keep the
+    // larger light/shadow textures cropped to the original ground rectangle.
+    const marginX = Math.ceil(gw * 0.4),
+      marginY = Math.ceil(gh * 0.52);
+    const section = scene.textures.createCanvas(
+      "floor-section",
+      gw + marginX * 2,
+      gh + marginY * 2,
+    )!;
+    section.context.save();
+    section.context.translate(marginX - gx, marginY - gy);
+    paintSection(section.context, arena, project);
+    section.context.restore();
+    section.refresh();
+    scene.add.image(gx + gw / 2, gy + gh / 2, "floor-section").setDepth(-1001);
+  }
   const ground = scene.textures.createCanvas(
     "composed-ground",
     Math.ceil(gw * resolution),
@@ -317,6 +343,7 @@ export function createComposedEnvironment(
     const wet = createRainSurface(env, project, { x: gx, y: gy, width: gw, height: gh });
     ground.context.drawImage(wet, gx, gy, gw, gh);
   }
+  if (env.interior && materials) paintWallContact(ground.context, arena, project);
   ground.context.restore();
   ground.refresh();
   const groundImage = scene.add
@@ -470,7 +497,7 @@ export function createComposedEnvironment(
     lit.push(image);
     return image;
   };
-  for (const light of [...industrialLights(env), ...officeLights(env), ...nightclubLights(env)]) {
+  for (const light of fixtures) {
     const paintFixture = env.recipe === "office" ? paintOfficeFixture : paintIndustrialFixture;
     const p = project(light.centre);
     const lift = light.sourceZ! * metre;
@@ -478,9 +505,16 @@ export function createComposedEnvironment(
       light.id,
       (ctx) => paintFixture(ctx, project, metre, light),
       p.y + 0.4,
-      { x: p.x - metre * 1.8, y: p.y - lift - metre, width: metre * 3.6, height: metre * 2 },
+      {
+        x: p.x - metre * 1.8,
+        y: p.y - lift - 1.6 * metre,
+        width: metre * 3.6,
+        height: metre * 3.2,
+      },
       2,
-      (ctx) => paintFixture(ctx, project, metre, light, true),
+      (ctx, pass) => {
+        if (pass === "glow") paintFixture(ctx, project, metre, light, true);
+      },
     );
     // Hanging fixtures sort above their ground position without acting as cover.
     fixture
@@ -497,7 +531,8 @@ export function createComposedEnvironment(
   // remain correctly sorted; these are trim, not new collision objects.
   for (const threshold of interiorThresholds(arena)) {
     if (threshold.role === "passage") continue;
-    const frameHeight = (threshold.role === "primary" ? 2.6 : 2.2) * metre;
+    const lamp = headers.find((h) => h.id === threshold.id);
+    const frameHeight = (lamp?.sourceZ ?? 2.2) * metre;
     const ends = threshold.posts.map(project);
     const cap = ends.map((p) => ({ x: p.x, y: p.y - frameHeight }));
     add(
@@ -509,11 +544,35 @@ export function createComposedEnvironment(
       },
       Math.max(...ends.map((p) => p.y)),
       {
-        x: Math.min(...cap.map((p) => p.x)) - 5,
-        y: Math.min(...cap.map((p) => p.y)) - 5,
-        width: Math.abs(cap[0]!.x - cap[1]!.x) + 10,
-        height: Math.abs(cap[0]!.y - cap[1]!.y) + 10,
+        x: Math.min(...cap.map((p) => p.x)) - 22,
+        y: Math.min(...cap.map((p) => p.y)) - 22,
+        width: Math.abs(cap[0]!.x - cap[1]!.x) + 44,
+        height: Math.abs(cap[0]!.y - cap[1]!.y) + 44,
       },
+      2,
+      lamp
+        ? (ctx, pass) => {
+            if (pass !== "glow") return;
+            const { line, glow } = painter(ctx, project);
+            const rgb = lamp.color.map((n) => Math.round(n * 255)).join(",");
+            const at = (t: number) => ({
+              x: cap[0]!.x + (cap[1]!.x - cap[0]!.x) * t,
+              y: cap[0]!.y + (cap[1]!.y - cap[0]!.y) * t,
+            });
+            const n = Math.max(
+              1,
+              Math.round(Math.hypot(cap[0]!.x - cap[1]!.x, cap[0]!.y - cap[1]!.y) / 2 / metre),
+            );
+            for (let i = 0; i < n; i++) {
+              const a = at((i + 0.13) / n),
+                b = at((i + 0.87) / n);
+              glow(at((i + 0.5) / n), metre * 1.3, `rgba(${rgb},.36)`);
+              line(a, b, `rgba(${rgb},.28)`, 7);
+              line(a, b, `rgb(${rgb})`, 3);
+              line(a, b, "#ffeec8", 1);
+            }
+          }
+        : undefined,
     )?.setData("groundY", Math.max(...ends.map((p) => p.y)));
     for (const [i, post] of threshold.posts.entries()) {
       const p = project(post);
@@ -614,6 +673,7 @@ export function createComposedEnvironment(
       const upperRooms = materials ? (commercialTerrace(s) ?? s) : s;
       const homes = night
         ? [
+            ...windows.filter((w) => w.structure === s),
             ...litHomeWindows(s, arena.environment!.entrances, env.structures),
             ...(["north", "east"] as const).flatMap((edge) =>
               commercialUpperWindows(upperRooms, edge)
@@ -623,7 +683,7 @@ export function createComposedEnvironment(
           ].map((h) => ({
             ...h,
             face: facePainter(
-              h.opening.z0 >= COMMERCIAL_BASE ? upperRooms : s,
+              h.opening.kind === "window" && h.opening.z0 >= COMMERCIAL_BASE ? upperRooms : s,
               h.edge,
               project,
               metre,
@@ -668,9 +728,7 @@ export function createComposedEnvironment(
             detailOf(structure),
             architecture,
             returns,
-            env.recipe === "office",
-            env.recipe === "nightclub",
-            env.recipe === "residential",
+            env.recipe,
           ),
         depth,
         bounds,

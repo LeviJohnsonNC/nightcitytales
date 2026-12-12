@@ -1,19 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { placeCallout, type CalloutPlacement } from "./calloutPlacement";
-
-/** Boxes of everything matching, in the host's own pixels, grown by `pad`. */
-function boxes(host: HTMLElement, selector: string, pad: number) {
-  const h = host.getBoundingClientRect();
-  return [...host.querySelectorAll(selector)].map((c) => {
-    const r = c.getBoundingClientRect();
-    return {
-      left: r.left - h.left - pad,
-      right: r.right - h.left + pad,
-      top: r.top - h.top - pad,
-      bottom: r.bottom - h.top + pad,
-    };
-  });
-}
+import { boxes } from "./useBoardAnchor";
 
 export type CalloutTone = "move" | "shoot" | "blocked";
 
@@ -76,7 +63,11 @@ export function BattlefieldCallout({
       { width: el.offsetWidth, height: el.offsetHeight },
       { width: host.clientWidth, height: host.clientHeight },
       // Reserve the printed pin rectangles, not the entire route or their leader lines.
-      boxes(host, ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop", 6),
+      boxes(
+        host,
+        ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop, .combat-frame-notice",
+        6,
+      ),
       [
         // the people standing on the board: the middle half of each hit area, the figure
         ...boxes(host, "g.combat-unit > rect", 0).map((b) => {

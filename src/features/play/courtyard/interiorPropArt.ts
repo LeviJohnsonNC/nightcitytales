@@ -1,3 +1,4 @@
+import { finishSlab, furnish } from "./furnitureFinish";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
 /** Small reusable furniture kit. Geometry is registered to one canonical 2m section. */
 import type Phaser from "phaser";
@@ -71,6 +72,21 @@ export function createInteriorPropTextures(
       ctx.lineWidth = materials ? 0.7 : 2;
       ctx.stroke();
     };
+    const metal = nightclub
+        ? ["#3d444b", "#222b35", "#687079"]
+        : office
+          ? ["#56605c", "#323f40", "#8c9387"]
+          : ["#4f626a", "#283c48", "#73878a"],
+      wood = nightclub
+        ? ["#644437", "#392d2b", "#96735a"]
+        : office
+          ? ["#795c42", "#4e3c30", "#b18d62"]
+          : ["#766656", "#493f39", "#ac9270"],
+      velvet = nightclub
+        ? ["#62364d", "#342638", "#8a536d"]
+        : office
+          ? ["#486359", "#2d423e", "#6e8775"]
+          : ["#624052", "#38293e", "#a56883"];
     const slab = (
       x: number,
       y: number,
@@ -107,16 +123,18 @@ export function createInteriorPropTextures(
         const origin = points[0]!,
           u = points[1]!,
           v = points[3]!;
+        const surface = colors === velvet ? "fabric" : colors === wood ? "wood" : "metal";
         fillMaterial(ctx, materials, points, {
-          key: "painted-metal",
+          key: surface === "metal" ? "painted-metal" : "painted-render",
           target: color,
-          strength: 0.35,
+          strength: surface === "metal" ? 0.51 : 0.32,
           basis: {
             origin,
             u: { x: (u.x - origin.x) / width, y: (u.y - origin.y) / width },
             v: { x: (v.x - origin.x) / depth, y: (v.y - origin.y) / depth },
           },
         });
+        if (width >= 0.38 && depth >= 0.2) finishSlab(ctx, origin, u, v, surface, origin === A);
         // A restrained worn edge gives the small parts thickness at play zoom.
         ctx.strokeStyle = "rgba(203,208,184,.26)";
         ctx.lineWidth = 0.65;
@@ -261,21 +279,6 @@ export function createInteriorPropTextures(
       texture.refresh();
       continue;
     }
-    const metal = nightclub
-        ? ["#3d444b", "#222b35", "#687079"]
-        : office
-          ? ["#56605c", "#323f40", "#8c9387"]
-          : ["#4f626a", "#283c48", "#73878a"],
-      wood = nightclub
-        ? ["#644437", "#392d2b", "#96735a"]
-        : office
-          ? ["#795c42", "#4e3c30", "#b18d62"]
-          : ["#766656", "#493f39", "#ac9270"],
-      velvet = nightclub
-        ? ["#62364d", "#342638", "#8a536d"]
-        : office
-          ? ["#486359", "#2d423e", "#6e8775"]
-          : ["#624052", "#38293e", "#a56883"];
     const carton = (
       x: number,
       y: number,
@@ -283,7 +286,7 @@ export function createInteriorPropTextures(
       d: number,
       z: number,
       h: number,
-      shade = wood,
+      shade = ["#a08054", "#785a3e", "#ceaa74"],
     ) => {
       slab(x, y, w, d, z, z + h, shade);
       // Packing tape on the lid, shipping labels on both visible orientations.
@@ -294,7 +297,16 @@ export function createInteriorPropTextures(
           point(x + w * 0.55, y + d, z + h + 0.1),
           point(x + w * 0.43, y + d, z + h + 0.1),
         ],
-        "#ac9970",
+        "#f3d497",
+        "transparent",
+      );
+      // A strip of dark tape across the seam, and a white scan label
+      // on the broad face that is still visible down the rack at play zoom.
+      const lid = (u: number, v: number) => point(x + w * u, y + d * v, z + h + 0.15);
+      poly([lid(0.48, 0), lid(0.52, 0), lid(0.52, 1), lid(0.48, 1)], "#77522b", "transparent");
+      poly(
+        [lid(0.62, 0.12), lid(0.93, 0.12), lid(0.93, 0.42), lid(0.62, 0.42)],
+        "#f2edd2",
         "transparent",
       );
       const label = (side: "x" | "y", lo: number, hi: number) => {
@@ -517,8 +529,8 @@ export function createInteriorPropTextures(
       slab(0.7, 0.85, 0.45, 0.35, 40, 42, ["#adb8b9", "#73888d", "#d0d5ce"]);
     } else if (kind === "shelf") {
       if (materials) {
-        const upright = ["#526c70", "#2f474e", "#8f9e94"];
-        const beam = ["#997344", "#664a32", "#b89864"];
+        const upright = ["#367595", "#14334a", "#a0b6b8"];
+        const beam = ["#c86921", "#8a451f", "#dd9845"];
         // Back uprights first; near uprights last, so boxes cannot erase them.
         const posts = [
           [0.1, 1.6],
@@ -698,6 +710,7 @@ export function createInteriorPropTextures(
         }
       }
     }
+    if (materials) furnish(ctx, kind, point, rotation);
     if (condition === "damaged") {
       const car = kind.startsWith("sedan-");
       const surface = car

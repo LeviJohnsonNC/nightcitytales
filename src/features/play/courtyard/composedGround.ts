@@ -1,3 +1,4 @@
+import { paintIndustrialAprons } from "./industrialAprons";
 import { residentialGround, groundSurfaceZones } from "./residentialFinish";
 import { paintNightclubFloor } from "./nightclubFinish";
 import { paintOfficeFloor } from "./officeFinish";
@@ -276,19 +277,20 @@ export function paintComposedGround(
   // debug markers. Main entries use a broad warm mat; service entries are metal.
   for (const threshold of interiorThresholds(arena)) {
     if (threshold.role === "passage") {
-      rect(threshold.mat, "#606366");
+      // Keep the continuous base material through open bays and dance
+      // floors. Only the flat fallback needs a separate passage fill.
+      if (!materials) rect(threshold.mat, "#606366");
       continue;
     }
     rect(
       threshold.mat,
       threshold.role === "primary"
-        ? "#ae9770"
+        ? "#857c66"
         : threshold.role === "service"
-          ? "#777d79"
-          : "#9aa5a0",
+          ? "#424b52"
+          : "#65747a",
       "#27343b",
     );
-    if (threshold.role !== "primary") continue;
     for (
       let t = 0.2;
       t < (threshold.horizontal ? threshold.mat.width : threshold.mat.height);
@@ -297,9 +299,9 @@ export function paintComposedGround(
       const r = threshold.mat;
       rect(
         threshold.horizontal
-          ? { x: r.x + t, y: r.y, width: 0.035, height: r.height }
-          : { x: r.x, y: r.y + t, width: r.width, height: 0.035 },
-        "#26333855",
+          ? { x: r.x + t, y: r.y, width: 0.072, height: r.height }
+          : { x: r.x, y: r.y + t, width: r.width, height: 0.072 },
+        "#0b151d9c",
       );
     }
   }
@@ -422,6 +424,7 @@ export function paintComposedGround(
       2,
     );
   }
+  if (materials) paintIndustrialAprons(ctx, arena, project);
   if (env.recipe === "garage" && materials) paintGarageWear(ctx, project, arena);
   let seed = env.seed + 417;
   const random = () => {
@@ -479,7 +482,8 @@ export function dressingLights(
 ): GroundLight[] {
   return env.dressing.flatMap((d): GroundLight[] => {
     if (skip.has(d.id) || d.kind !== "lamp") return [];
-    return [{ kind: "pool", centre: fixtureLamp(env, d.position).at, ...night.streetLamp }];
+    const lamp = fixtureLamp(env, d.position);
+    return [{ kind: "pool", centre: lamp.at, sourceZ: lamp.z, finish: "wet", ...night.streetLamp }];
   });
 }
 

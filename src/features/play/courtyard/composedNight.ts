@@ -6,7 +6,7 @@ import { paintWindowSurround, type PointLight } from "./wallLight";
 import { facePainter, HOME_DEPTH, homeInterior, clipHomeFace, type Opening } from "./buildingFaces";
 import { type ArchitectureArt } from "./architecturePack";
 import { awningFootprint, streetLamp, type Storefront } from "./storefront";
-import { lightColor, type GroundLight, type NightLighting } from "./nightLighting";
+import { lightColor, type GroundLight, type NightLighting, type Rgb } from "./nightLighting";
 import { LAMP_SHADOW, type Box, type ShadowCaster } from "./lampShadow";
 import {
   GroundShadows,
@@ -107,30 +107,46 @@ export function litHomesPainter(
     pass: "light" | "glow",
     homes: {
       opening: Opening;
+      color?: Rgb;
       face: ReturnType<typeof facePainter>;
     }[],
     clip?: { s0: number; s1: number; zMax: number },
   ) => {
     if (!night) return;
-    const warm = night.home.color;
-    for (const { opening: w, face } of homes) {
+    for (const { opening: w, face, color: warm = night.home.color } of homes) {
+      // Only the full industrial facade draws the high glazing. Retained
+      // cutaway pieces have no corresponding pane to illuminate.
+      const shed = w.kind === "clerestory";
+      if (shed && clip) continue;
       ctx.save();
       if (clip) clipHomeFace(ctx, face, clip);
       const x0 = w.s0 + 0.05,
         x1 = w.s1 - 0.05,
         y0 = w.z0 + 0.05,
         y1 = w.z1 - 0.05;
-      const middle = (x0 + x1) / 2;
-      // Light never erases the timber mullion or the frame.
+      // Register light between each pair of glazing bars. The residential
+      // privacy bays have a transom and three panes, shed lights have four.
+      const bay = w.kind === "bay";
+      const depth = shed ? 0.08 : HOME_DEPTH;
+      const panes = shed ? 4 : bay ? 3 : 2;
+      const width = (x1 - x0) / panes;
+      const bar = y0 + (y1 - y0) * 0.74;
+      const bands = bay
+        ? [
+            [y0, bar - 0.025],
+            [bar + 0.025, y1],
+          ]
+        : [[y0, y1]];
       ctx.beginPath();
-      for (const [a, b] of [
-        [x0, middle - 0.025],
-        [middle + 0.025, x1],
-      ]) {
-        face
-          .quad(a!, b!, y0, y1, -HOME_DEPTH)
-          .forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-        ctx.closePath();
+      for (let i = 0; i < panes; i++) {
+        const a = x0 + i * width + 0.022,
+          b = x0 + (i + 1) * width - 0.022;
+        for (const [lo, hi] of bands) {
+          face
+            .quad(a, b, lo!, hi!, -depth)
+            .forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+          ctx.closePath();
+        }
       }
       ctx.clip();
       const painted = homeInterior(w, architecture);
@@ -155,12 +171,25 @@ export function litHomesPainter(
       }
       // Painted upper rooms remain secondary to the street-level shops. Their
       // dim interiors must not become identical luminous orange rectangles.
-      const paintedUpper = w.z0 >= COMMERCIAL_BASE && architecture?.paintedMarketUpper;
+      const paintedUpper =
+        w.kind === "window" && w.z0 >= COMMERCIAL_BASE && architecture?.paintedMarketUpper;
       ctx.fillStyle = lightColor(
         warm,
         (pass === "light" ? night.home.room : night.home.glass) * (paintedUpper ? 0.5 : 1),
       );
-      const room = face.quad(x0, x1, y0, y1, -HOME_DEPTH);
+      if (bay || shed) {
+        // Uneven light behind the glazing. Multiplication on the light pass
+        // retains the painted curtain folds, mesh and darkened panes.
+        const a = face.at(x0, -depth, y1),
+          b = face.at(x0, -depth, y0);
+        const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        const gain = pass === "light" ? 0.64 : shed ? 0.06 : 0.13;
+        g.addColorStop(0, lightColor(warm, gain * 0.56));
+        g.addColorStop(0.44, lightColor(warm, gain));
+        g.addColorStop(1, lightColor(warm, gain * 0.32));
+        ctx.fillStyle = g;
+      }
+      const room = face.quad(x0, x1, y0, y1, -depth);
       ctx.beginPath();
       room.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.closePath();
