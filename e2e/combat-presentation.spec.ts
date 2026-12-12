@@ -166,6 +166,7 @@ test("a slow art download leaves the diagram playable and keeps the preview on f
       page.evaluate(() => performance.getEntriesByName("courtyard-start-to-display").length),
     )
     .toBe(1);
+  expect(await page.evaluate(() => performance.getEntriesByName("courtyard-start").length)).toBe(1);
   expect(await page.evaluate(() => performance.getEntriesByName("courtyard-ready").length)).toBe(1);
   expect(errors).toEqual([]);
 });
