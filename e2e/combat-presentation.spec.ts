@@ -5,34 +5,18 @@ test.use({
   launchOptions: { args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"] },
 });
 
-// Load an ordinary saved Last Call layout into the public review harness.
-// Keep this fixture out of production routes and exercise the shipping board.
+// Supply the full campaign controls to the shipping board without a session or any saves.
 async function loadShift(page: Page, recipe: "warehouse" | "garage") {
-  await page.goto("/scene-review?place=garage&seed=4&actors=1", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Load review", exact: true }).waitFor({ timeout: 90000 });
-  await page.evaluate(
-    async ({ module, recipe }) => {
-      const { composeEvacuation, LAST_CALL_SITES } = (await import(
-        module
-      )) as typeof import("../src/engine");
-      const scene = composeEvacuation(
-        "closing",
-        "north_heywood",
-        LAST_CALL_SITES.find((s) => s.recipe === recipe)!,
-      );
-      localStorage.setItem(
-        "nct-scene-review-v1",
-        JSON.stringify({
-          scene,
-          cover: {},
-          positions: [scene.layout.arena.playerStart, ...scene.actors.map((a) => a.position)],
-        }),
-      );
-    },
-    { module: "/src/engine/index.ts", recipe },
+  await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: 'export {SceneReview} from "/e2e/fixtures/combatShift.tsx";',
+    }),
   );
-  await page.getByRole("button", { name: "Load review", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Last Call evacuation" })).toBeVisible();
+  await page.goto("/scene-review?" + recipe, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("region", { name: "Last Call evacuation" })).toBeVisible({
+    timeout: 40000,
+  });
   await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 90000 });
   await page.getByRole("button", { name: /Tactical readout/ }).click();
 }
@@ -42,7 +26,13 @@ async function verifyBoard(page: Page, minHeight: number) {
     .poll(() =>
       page.locator(".combat-stage").evaluate((stage) => {
         const box = stage.getBoundingClientRect();
-        const card = document.querySelector(".combat-callout")!.getBoundingClientRect();
+        const card = document.querySelector(".combat-callout")?.getBoundingClientRect();
+        if (
+          !card?.width ||
+          !stage.querySelector(".combat-unit[data-player] ellipse") ||
+          !stage.querySelector(".evac-pin")
+        )
+          return 0;
         const overlaps = (b: DOMRect) =>
           Math.min(b.right, card.right) - Math.max(b.left, card.left) > 0.5 &&
           Math.min(b.bottom, card.bottom) - Math.max(b.top, card.top) > 0.5;
@@ -77,6 +67,8 @@ test("Last Call keeps the route preview clear through rotation and radio changes
     await button("Split routes").click();
     await button("Preview route to Shop bench").click();
     await verifyBoard(page, 340);
+    await page.locator(".combat-feedback summary").click();
+    await verifyBoard(page, 340);
     await button("Focus on your character").click();
     const svg = page.locator("svg.combat-arena");
     const width = () => svg.evaluate((el) => (el as SVGSVGElement).viewBox.baseVal.width);
@@ -100,11 +92,18 @@ test("Last Call keeps the route preview clear through rotation and radio changes
   await button("Crew").click();
   await page.getByRole("button", { name: /Tactical readout/ }).click();
   await verifyBoard(page, 200);
+  await expect(button("Confirm move")).toBeVisible();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await verifyBoard(page, 130);
+  await page.getByRole("button", { name: /Tactical readout/ }).click();
+  await verifyBoard(page, 130);
+  await expect(button("Confirm move")).toBeVisible();
+  await page.getByRole("button", { name: /Tactical readout/ }).click();
   await page.setViewportSize({ width: 320, height: 568 });
-  await verifyBoard(page, 180);
+  await verifyBoard(page, 150);
   await page.setViewportSize({ width: 390, height: 844 });
   await button("Field tools and locations").click();
   await expect(page.getByRole("region", { name: "Scene landmarks" })).toBeVisible();
   await button("Field tools and locations").click();
-  await verifyBoard(page, 360);
+  await verifyBoard(page, 350);
 });

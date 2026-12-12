@@ -303,7 +303,7 @@
     min-height: 36px;
   }
 }
-@media (min-width: 600px) and (max-width: 980px) and (max-height: 550px) {
+@media (min-width: 500px) and (max-width: 980px) and (max-height: 550px) {
   .evac {
     grid-template-columns: auto auto auto minmax(0, 1fr) auto;
     gap: 4px 6px;
@@ -311,6 +311,19 @@
   }
   .evac .evac-count {
     display: block;
+    max-width: 120px;
+  }
+  .evac .evac-crew[data-open="true"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .evac .evac-crew div {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .evac .evac-crew b {
+    width: auto;
   }
   .evac-count span,
   .evac-count small {
@@ -326,13 +339,28 @@
   .evac .evac-walk:not(.at-exit) small {
     display: none;
   }
-  .evac .evac-count {
-    max-width: 120px;
-  }
   .evac button.evac-send {
     grid-area: 1/5;
   }
   .evac:not(.walking) .evac-walk.at-exit {
     grid-area: 3/1 / auto/-1;
+  }
+}
+
+@media (min-width: 500px) and (max-width: 670px) and (max-height: 550px) {
+  .evac {
+    gap: 3px;
+  }
+  .evac .evac-count {
+    max-width: 72px;
+  }
+  .evac button svg {
+    display: none;
+  }
+  .evac button {
+    padding-inline: 3px;
+  }
+  .evac .evac-direction small {
+    font-size: 10px;
   }
 }

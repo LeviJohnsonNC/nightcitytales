@@ -13,6 +13,7 @@ export function BattlefieldCallout({
   lines,
   hint,
   onConfirm,
+  dockMove,
   passThrough,
   children,
 }: {
@@ -30,6 +31,8 @@ export function BattlefieldCallout({
   onConfirm?: (() => void) | undefined;
   /** Keep ground and unit input available through a movement preview. */
   passThrough?: boolean;
+  /** Compact layouts keep a dedicated confirm control when the readout is closed. */
+  dockMove?: (() => void) | undefined;
   /** Anything extra — the Find Firing Position offer, for instance. */
   children?: ReactNode;
 }) {
@@ -131,6 +134,11 @@ export function BattlefieldCallout({
         </button>
       ) : (
         <div className="combat-callout-act is-static">{body}</div>
+      )}
+      {dockMove && (
+        <button type="button" className="combat-confirm combat-dock-confirm" onClick={dockMove}>
+          Confirm move
+        </button>
       )}
       {onDismiss && (
         <button

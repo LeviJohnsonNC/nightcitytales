@@ -1731,6 +1731,15 @@ export function CombatBoard({
             hint={callout.hint}
             onConfirm={callout.confirm}
             passThrough={movementCallout}
+            dockMove={
+              !showReadout &&
+              onMoveTo &&
+              canCommit &&
+              route?.ok &&
+              interaction.type === "move-preview"
+                ? confirmMove
+                : undefined
+            }
           >
             {callout.scout && (
               <button

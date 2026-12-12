@@ -4,6 +4,7 @@
     "src/**/*.tsx",
     "evals/**/*.ts",
     "e2e/**/*.ts",
+    "e2e/**/*.tsx",
     "playwright.config.ts",
     "vite.config.ts",
     "vitest.evals.config.ts",
