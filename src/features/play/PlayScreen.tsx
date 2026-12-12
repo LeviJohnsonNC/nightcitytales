@@ -57,6 +57,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { CheckCard } from "./CheckCard";
 import { CombatBoard } from "./CombatBoard";
+import { DispatchDialog } from "./combatBoard/DispatchDialog";
 import { DecoyDialog } from "./combatBoard/DecoyDialog";
 import { ShutterDialog } from "./combatBoard/ShutterControls";
 import { SecurityDoorDialog } from "./combatBoard/SecurityDoorControls";
@@ -974,6 +975,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         shotChance={play.shotChance}
         onEvidence={play.evidenceCommand}
         onEvacuation={play.evidenceCommand}
+        onDispatch={play.pendingAttack ? undefined : play.dispatchPlan.open}
+        nextDispatch={play.dispatchPlan.next}
         onDecoy={play.pendingAttack ? undefined : play.requestDecoy}
         evidenceError={play.evidenceError?.message}
         onDismissEvidenceError={play.dismissEvidenceError}
@@ -984,7 +987,14 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onSecurityDoor={play.requestSecurityDoor}
         shutterResult={play.shutterResult}
         terrainDialog={
-          play.broadcast ? (
+          play.dispatchPlan.sheet ? (
+            <DispatchDialog
+              bundle={bundle}
+              sheet={play.dispatchPlan.sheet}
+              remaining={play.luck.remaining}
+              busy={locked}
+            />
+          ) : play.broadcast ? (
             <DecoyDialog
               bundle={bundle}
               channel={play.broadcast}

@@ -195,7 +195,9 @@ export function ActorUnit({
           : actor.isPlayer
             ? `${actor.name}, ${actor.hp} of ${actor.hpMax} HP, your character`
             : protectedActor
-              ? `${actor.name}, mechanic`
+              ? look?.id === "dispatcher"
+                ? `${actor.name}, neutral dispatcher`
+                : `${actor.name}, mechanic`
               : `${actor.name}, ${actor.hp} of ${actor.hpMax} HP. ${
                   locked ? "Selected; activate again to shoot" : "Activate to target"
                 }`

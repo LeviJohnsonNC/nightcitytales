@@ -99,3 +99,19 @@
     display: none;
   }
 }
+.dispatch-objective button.dispatch-switch {
+  color: #87ffe2;
+  border-color: #4d978d;
+  background: linear-gradient(110deg, #153d40, #112833);
+}
+.dispatch-objective button.dispatch-switch:hover:enabled {
+  background: #21514b;
+}
+.dispatch-objective .dispatch-status {
+  max-width: 300px;
+}
+@media (max-width: 680px) {
+  .dispatch-objective .dispatch-status {
+    max-width: 156px;
+  }
+}

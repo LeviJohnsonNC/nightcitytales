@@ -1,0 +1,148 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import {
+  bindEvidence,
+  composeAdventureScene,
+  composeEvacuation,
+  generateJob,
+  getBeat,
+  LAST_CALL_SITES,
+  type Point,
+} from "@/engine";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { ShiftBadge, ShiftDiagram } from "../ShiftCharacter";
+import { DispatchEffects, DispatchFileBadge } from "../combatBoard/DispatchEffects";
+import { dispatchLighting } from "../courtyard/dispatchLighting";
+import { nightFor } from "../courtyard/nightLighting";
+import { officeLights } from "../courtyard/officeFinish";
+import { crewFrame, shiftFrame, STEP_MS } from "../courtyard/shiftAnimation";
+import { dispatchGuards } from "../dispatchAppearance";
+import { dispatchCues } from "../dispatchCues";
+import { shiftLook } from "../lastCallAppearance";
+
+function office() {
+  const mission = generateJob(37587);
+  const scene = composeAdventureScene({
+    identity: "dispatch",
+    locationKey: "reclamation_zone",
+    name: "Inquiry",
+    facts: getBeat(mission, "climax").scene,
+    enemies: mission.force!.members.map(({ key, name, profile }) => ({
+      key,
+      name,
+      profile: profile.key,
+    })),
+  })!;
+  scene.context!.evidence = bindEvidence(scene.layout.arena, scene.context!);
+  const live = sceneReviewEncounter(scene);
+  const guards = live.state.order.filter((id) => live.state.combatants[id]!.side === "hostile");
+  const player = live.data["player"]!;
+  const attempt = { round: 1, success: true, at: player.position, observers: guards };
+  const render = (scenic = true) =>
+    renderToStaticMarkup(
+      <DispatchEffects live={live} project={(p: Point) => p} ui={1} scenic={scenic} />,
+    );
+  return { live, guards, player, attempt, render };
+}
+
+it("assigns individual looks from saved guard keys independently of initiative", () => {
+  const { live, guards } = office();
+  expect(guards.length).toBeGreaterThan(0);
+  live.state.order.reverse();
+  for (const id of [...guards, "player", "dispatcher"]) {
+    const actor = live.state.combatants[id]!;
+    const look = shiftLook(false, actor, live.data[id]!.key, live.sceneContext)!;
+    expect(look.id).toBe(
+      id === "player"
+        ? "runner"
+        : id === "dispatcher"
+          ? id
+          : dispatchGuards[guards.indexOf(id)]!.id,
+    );
+    expect(shiftLook(false, actor, live.data[id]!.key)).toBeUndefined();
+    for (const markup of [<ShiftBadge look={look} />, <ShiftDiagram look={look} />])
+      expect(renderToStaticMarkup(markup)).toContain(`data-shift="${look.id}"`);
+  }
+  expect(
+    dispatchCues(
+      sceneReviewEncounter(composeEvacuation("shift", "north_heywood", LAST_CALL_SITES[0]!)),
+    ),
+  ).toBeNull();
+});
+
+it("packs a six-frame dispatcher stride and up to three guard uniforms without disturbing ordinary actors", () => {
+  const frames = new Set<number>();
+  for (const look of [...dispatchGuards, undefined]) {
+    for (let base = 16; base < 32; base++) {
+      const cell = shiftFrame(base, look);
+      expect(cell % 8).toBe(base % 8);
+      frames.add(cell);
+    }
+  }
+  expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 64 }, (_, i) => i));
+  for (let i = 0; i < 6; i++) expect(crewFrame(0, "walk", true, i * STEP_MS, 1)).toBe(9 + i);
+  expect(crewFrame(0, "aim", true, 0, 1)).toBe(6);
+  expect(crewFrame(0, "dead", true, 0, 1)).toBe(8);
+});
+
+it("carries a single real file separately from a decoy, and retires each diversion with its last observer", () => {
+  const { live, player, attempt, guards, render } = office();
+  player.dispatch = {
+    handoff: { ...attempt, observers: [], exit: "staff" },
+    bluff: { ...attempt, exit: "reception" },
+  };
+  const cues = dispatchCues(live)!;
+  expect([...cues.files.entries()]).toEqual([
+    ["dispatcher", "original"],
+    ["player", "empty"],
+  ]);
+  for (const file of cues.files.values()) {
+    const markup = renderToStaticMarkup(
+      <DispatchFileBadge file={file} desk={cues.desk} foot={player.position} ui={1} />,
+    );
+    expect(markup).toContain(`data-folder="${file}"`);
+  }
+  expect(cues.diverted.size).toBe(guards.length);
+  expect(render().match(/data-lure="bluff"/g)).toHaveLength(1);
+  guards.forEach((id) => (live.data[id]!.dispatchResponded = ["bluff"]));
+  expect(render()).not.toContain("data-lure");
+  expect([...dispatchCues(live)!.files.keys()]).toEqual(["dispatcher"]);
+  player.dispatch.escaped = { round: 2, exit: "staff" };
+  expect(dispatchCues(live)!.files.size).toBe(0);
+});
+
+it("respects direct pickups, sleeves and failed checks, and never misdirects a witness to the switch", () => {
+  const { live, attempt, player, render } = office();
+  player.dispatch = { handoff: { ...attempt, success: false, exit: "staff" }, conceal: attempt };
+  expect(render()).toContain('data-folder="sleeve"');
+  player.evidenceTakenRound = 1;
+  expect(render()).not.toContain("data-folder");
+  expect([...dispatchCues(live)!.files.entries()]).toEqual([["player", "sleeve"]]);
+  delete player.evidenceTakenRound;
+  player.dispatch = { noise: attempt, handoff: { ...attempt, exit: "staff" } };
+  expect(dispatchCues(live)!.diverted.size).toBe(0);
+});
+
+it("renders a saved shutter and relights surfaces in place on a successful blackout only", () => {
+  const { live, player, attempt, render } = office();
+  player.dispatch = { blackout: { ...attempt, success: false } };
+  expect(render()).toContain('data-dispatch-power="normal"');
+  expect(render()).toContain('data-shutter="open"');
+  player.officeSecurityDoorClosed = true;
+  player.dispatch.blackout = attempt;
+  expect(render()).toContain('data-shutter="closed"');
+  expect(render()).toContain('data-dispatch-power="backup"');
+  const env = live.layout!.arena.environment!;
+  const panels = officeLights(env);
+  expect(render(false).match(/<ellipse/g)).toHaveLength(panels.length);
+  expect(render()).not.toContain("<ellipse");
+  const normal = nightFor(env)!;
+  const emergency = dispatchLighting(normal, panels);
+  expect(emergency.config.ambient[0]).toBeLessThan(normal.ambient[0]);
+  for (const [i, light] of emergency.lights.entries()) {
+    expect(light).toMatchObject({ ...panels[i], color: expect.any(Array) });
+    expect(light.color[0]).toBe(panels[i]!.color[0]);
+    expect(light.color[1]).toBeLessThan(panels[i]!.color[1]);
+    expect(light.color[2]).toBeLessThan(panels[i]!.color[2]);
+  }
+});

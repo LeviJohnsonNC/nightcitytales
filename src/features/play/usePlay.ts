@@ -1,3 +1,4 @@
+import { useDispatchPlan } from "./useDispatchPlan";
 import { evasionFor } from "./encounterModel";
 import {
   attackPercent,
@@ -604,6 +605,11 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
+  const dispatchPlan = useDispatchPlan(
+    bundle,
+    !!(pendingCheck || pendingDeathSave || pendingAttack),
+    invalidate,
+  );
   const evidenceRequest = (bundle: PlayBundle, command: EvacuationCommand | EvidenceCommand) => {
     const prior = evidence.variables;
     if (
@@ -657,6 +663,7 @@ export function usePlay(campaignId: string) {
 
   return {
     bundle,
+    dispatchPlan,
     isPending: query.isPending,
     error: query.error as Error | null,
     /** Resolves true when the turn landed, false when it failed. */
@@ -702,6 +709,7 @@ export function usePlay(campaignId: string) {
           inspectTerrain({ kind: "security-door", command: doorCommand });
           return true;
         }
+        if (live?.sceneContext?.evidence && (await dispatchPlan.submit(input))) return true;
         const command =
           bundle?.mission?.id === WAREHOUSE_MANIFEST.id &&
           bundle.encounter?.state.requiresExtraction &&
@@ -1112,6 +1120,7 @@ export function usePlay(campaignId: string) {
       checkNarration.isPending ||
       evidence.isPending ||
       decoy.isPending ||
+      dispatchPlan.pending ||
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||

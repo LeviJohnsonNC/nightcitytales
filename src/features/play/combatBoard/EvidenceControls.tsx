@@ -1,4 +1,4 @@
-import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, X } from "lucide-react";
+import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, Waypoints, X } from "lucide-react";
 import {
   evidencePosition,
   tileOf,
@@ -6,6 +6,8 @@ import {
   type ManifestRouteKind,
   type manifestRoutes,
 } from "@/engine";
+import { dispatchAudience, dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
+import { fileStatus, trickNames } from "./dispatchCopy";
 import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
 import { landmarkCenter, type Landmark } from "./landmarkModel";
@@ -29,6 +31,8 @@ export function EvidenceControls({
   onRoute,
   onCommand,
   onDoor,
+  onDispatch,
+  nextDispatch,
   error,
   dismiss,
 }: Props & {
@@ -37,10 +41,29 @@ export function EvidenceControls({
   selected: ManifestRouteKind | undefined;
   onCommand: ((command: EvidenceCommand) => void) | undefined;
   onDoor: (() => void) | undefined;
+  onDispatch?: (() => void) | undefined;
+  nextDispatch?: DispatchMove | undefined;
   error: string | undefined;
   dismiss: (() => void) | undefined;
 }) {
-  const { at, taken, layout, data, refusal } = action;
+  const { at, taken, layout, data, refusal, office, handoff, dispatcher } = action;
+  const courier = dispatcher?.name ?? "Dispatcher";
+  const waiting = handoff && !data.dispatch?.escaped;
+  const original = office && fileStatus(office, courier);
+  const intel =
+    office?.state.read?.success && !taken
+      ? dispatchAudience(office, "handoff")
+          .map((a) => a.name)
+          .join(", ")
+      : null;
+  const plan = data.dispatch?.handoff;
+  const label = handoff
+    ? waiting
+      ? courier + " has the file"
+      : "File outside"
+    : taken
+      ? "File secured"
+      : "Signed file";
   const { exit, atDesk, atDoor } = evidencePosition(layout, at);
   const Icon = taken ? FileCheck2 : FileText;
   const closed = !!data.officeSecurityDoorClosed;
@@ -82,20 +105,33 @@ export function EvidenceControls({
       <div className="dispatch-status" aria-live="polite">
         <Icon aria-hidden size={22} />
         <span>
-          <strong>{taken ? "File secured" : "Signed file"}</strong>
+          <strong>{label}</strong>
           <small>
-            {taken
-              ? spotted.length
-                ? `Spotted by ${spotted.join(", ")}`
-                : "Leave or finish the fight"
-              : atDesk
-                ? "At the desk"
-                : "Reach the transfer desk"}
+            {handoff
+              ? waiting && plan?.exit
+                ? "Trying " + dispatchExitLabel(plan.exit)
+                : original
+              : taken
+                ? spotted.length
+                  ? `Spotted by ${spotted.join(", ")}`
+                  : "Leave or finish the fight"
+                : intel !== null
+                  ? "Watching · " + (intel || "No guard")
+                  : original || (atDesk ? "At the desk" : "Reach the transfer desk")}
           </small>
         </span>
       </div>
+      {onDispatch && (
+        <button type="button" className="dispatch-switch" disabled={busy} onClick={onDispatch}>
+          <Waypoints size={17} aria-hidden />
+          <span>
+            {nextDispatch ? "Next step" : "The Switch"}
+            <small>{nextDispatch ? trickNames[nextDispatch] : "Plan a tactic"}</small>
+          </span>
+        </button>
+      )}
       {taken ? (
-        exit ? (
+        exit && !waiting ? (
           <button
             className="dispatch-commit"
             type="button"
@@ -104,7 +140,8 @@ export function EvidenceControls({
           >
             <LogOut size={17} />
             <span>
-              Leave with the file<small>{exit} · Free</small>
+              {handoff ? "Meet outside" : "Leave with the file"}
+              <small>{exit} · Free</small>
             </span>
           </button>
         ) : (

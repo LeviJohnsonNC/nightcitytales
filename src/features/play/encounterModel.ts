@@ -8,6 +8,12 @@
  * improvised NPCs, not rules data) and are stored on the combatant row so the
  * fight survives a reload.
  */
+import {
+  readDispatch,
+  isDispatchMove,
+  type DispatchState,
+  type DispatchMove,
+} from "@/engine/dispatch";
 import { isSignal, type Signal } from "@/engine/evacuation";
 import {
   isPickup,
@@ -76,6 +82,8 @@ export type CombatantData = {
   /** Pickup receipt for the warehouse delivery, saved with its Action. */
   manifestTakenRound?: number;
   manifestSeen?: true;
+  dispatch?: DispatchState;
+  dispatchResponded?: DispatchMove[];
   evidenceTakenRound?: number;
   evidenceSeen?: true;
   evacuationSignal?: Signal;
@@ -223,6 +231,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
   const raw = (row.data ?? {}) as Record<string, unknown> & Partial<CombatantData>;
   const intercept =
     !row.is_player && raw.key === LAST_CALL_ENFORCER && readIntercept(raw.intercept);
+  const dispatch = row.is_player && readDispatch(raw.dispatch);
   const decoy = row.is_player && raw.evacuationDecoy;
   const turn = turnStateOf(raw.turn);
   const armorRaw = raw.armor;
@@ -261,6 +270,10 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     Number.isSafeInteger(raw.evidenceTakenRound) &&
     raw.evidenceTakenRound > 0
       ? { evidenceTakenRound: raw.evidenceTakenRound }
+      : {}),
+    ...(dispatch ? { dispatch } : {}),
+    ...(!row.is_player && Array.isArray(raw.dispatchResponded)
+      ? { dispatchResponded: raw.dispatchResponded.filter(isDispatchMove) }
       : {}),
     ...(!row.is_player && raw.evidenceSeen === true ? { evidenceSeen: true as const } : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),

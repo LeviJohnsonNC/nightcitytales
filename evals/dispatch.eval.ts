@@ -1,0 +1,55 @@
+/** REPEAT=3 bun run eval evals/dispatch.eval.ts. Exercise only phrases that
+ * reach the paid fallback, with the same prompt, grammar and checks as play. */
+import { generateObject } from "ai";
+import { beforeAll, describe, expect, it } from "vitest";
+import { dispatchIntent } from "@/engine/dispatchIntent";
+import { dispatchRequest, normalizeDispatchProposal } from "@/features/gm/dispatchIdea";
+import { evalProvider, modelFor, providerFor } from "./runTurn";
+import { withRetry } from "./pacing";
+
+const witness = "Luz Vela";
+const only = process.env["ONLY"]?.split(",").map((id) => id.trim());
+const repeats = Math.max(1, Number(process.env["REPEAT"] ?? 3));
+const clarification = { clarification: expect.any(String) };
+
+describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative intent", () => {
+  beforeAll(() => {
+    evalProvider();
+  });
+  it.each([
+    [
+      "I trace every pair of eyes back to the paperwork to see who'd spot a switch.",
+      { move: "read" },
+    ],
+    [
+      "I bring the overheads down to a glimmer so nobody can see the exchange.",
+      { move: "blackout" },
+    ],
+    ["I drum on the desk so everyone turns to look at me.", { move: "noise" }],
+    ["I want the desk clerk to put that guard on the spot about whose stamp made the transfer legitimate.", { move: "verify" }],
+    [
+      "I want Luz as our courier for the signed order via the staff entrance. Then I parade a folder with nothing inside past Reception like it's worth a million.",
+      {
+        move: "handoff",
+        exit: "staff",
+        later: [{ move: "bluff", exit: "reception" }],
+      },
+    ],
+    ["Make the wall open into a tunnel beneath the office.", clarification],
+    ["I want to pull something clever here.", clarification],
+  ] as const)("%s", async (input, expected) => {
+    expect(dispatchIntent(input, witness)).toBe("interpret");
+    const provider = evalProvider();
+    const gateway = await providerFor(provider);
+    const model = gateway(provider.modelId(modelFor("gm")));
+    for (let i = 0; i < repeats; i++) {
+      const { object } = await withRetry(() =>
+        generateObject({
+          model,
+          ...dispatchRequest({ input, witness }),
+        }),
+      );
+      expect.soft(normalizeDispatchProposal(input, object), "Attempt " + (i + 1)).toEqual(expected);
+    }
+  });
+});

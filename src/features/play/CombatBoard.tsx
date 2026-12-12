@@ -97,6 +97,8 @@ import { BoardDefs, DiagramFloor, MoveSquares, ShotPlayback } from "./combatBoar
 import { ActorUnit, CoverPieceView } from "./combatBoard/BoardPieces";
 import { shiftLook } from "./lastCallAppearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
+import type { DispatchMove } from "@/engine/dispatch";
+import { DispatchEffects } from "./combatBoard/DispatchEffects";
 import { ActorMarkersLayer } from "./combatBoard/ActorMarkersLayer";
 import { CombatReadout } from "./combatBoard/CombatReadout";
 import { CombatCommand } from "./combatBoard/CombatCommand";
@@ -117,6 +119,8 @@ type Props = {
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
+  onDispatch?: (() => void) | undefined;
+  nextDispatch?: DispatchMove | undefined;
   onDecoy?: (() => void) | undefined;
   onEvacuation?: (command: EvacuationCommand) => void;
   onEvidence?: (command: EvidenceCommand) => void;
@@ -169,6 +173,8 @@ export function CombatBoard({
   shotChance,
   onEvacuation,
   onDecoy,
+  onDispatch,
+  nextDispatch,
   onEvidence,
   evidenceError,
   onDismissEvidenceError,
@@ -344,7 +350,7 @@ export function CombatBoard({
   const rescueLayout = live?.sceneContext?.evacuation;
   const { reserved: pinObstacles, controls: markerControls } = usePinObstacles(
     boardRef,
-    !!rescueLayout,
+    !!rescueLayout || !!live?.sceneContext?.evidence,
   );
   const { activeSignal, selectedSignal, plans } = useMemo(
     () => crewPreview(live, previewSignal),
@@ -449,7 +455,9 @@ export function CombatBoard({
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
       data = live.data[id];
-    return actor && data ? [{ actor, data, look: shiftLook(!!rescueLayout, actor, data.key) }] : [];
+    return actor && data
+      ? [{ actor, data, look: shiftLook(!!rescueLayout, actor, data.key, live.sceneContext) }]
+      : [];
   });
   const landmarks = sceneLandmarks(live.sceneContext, arena, actors, cover);
   const landmark = landmarks.find((place) => place.id === landmarkId && place.areas.length);
@@ -482,7 +490,7 @@ export function CombatBoard({
     ({ actor, data }) =>
       !actor.isPlayer &&
       !actor.defeated &&
-      !(rescueLayout && actor.side === "neutral") &&
+      !((rescueLayout || live.sceneContext?.evidence) && actor.side === "neutral") &&
       !(arena.environment?.garageHoldout && data.key === GARAGE_MECHANIC),
   );
   // Only a card demanding a roll takes the board out of play. A write in
@@ -680,6 +688,10 @@ export function CombatBoard({
     }
     if (evidence) {
       const { exit, atDesk, atDoor } = evidencePosition(evidence.layout, at);
+      if (evidence.handoff && exit)
+        return evidence.data.dispatch?.escaped
+          ? exit + " · rendezvous outside for free"
+          : exit + " · wait for the courier";
       if (evidence.taken && exit) return `${exit} · escape with the file for free`;
       if (!evidence.taken && atDesk)
         return remaining?.action
@@ -1135,6 +1147,8 @@ export function CombatBoard({
         )}
         {evidence && (
           <EvidenceControls
+            onDispatch={onDispatch}
+            nextDispatch={nextDispatch}
             action={evidence}
             spotted={actors
               .filter(
@@ -1556,7 +1570,7 @@ export function CombatBoard({
                     scenic={scenic}
                     scenicUnitTop={scenicUnitTop}
                     protectedActor={
-                      (!!evacuation && actor.side === "neutral") ||
+                      ((!!evacuation || !!evidence) && actor.side === "neutral") ||
                       (!!garage && data.key === GARAGE_MECHANIC) ||
                       extraction?.contact.id === actor.id
                     }
@@ -1578,6 +1592,7 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
+            {evidence && <DispatchEffects live={live} project={project} ui={ui} scenic={scenic} />}
             {evidence && (
               <EvidenceMap
                 action={evidence}
@@ -1657,7 +1672,8 @@ export function CombatBoard({
                 as much as each person's part in the fight calls for. */}
             {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
-              controls={rescueLayout ? markerControls : []}
+              live={live}
+              controls={rescueLayout || evidence ? markerControls : []}
               movement={movement}
               actors={actors.filter(({ data }) => !data.safeRound)}
               lockedId={lockedId}

@@ -14,6 +14,7 @@ import {
 } from "@/features/campaign/encounterState";
 import { recordSceneInteraction } from "@/lib/backend";
 import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { dispatchOfficeState } from "./dispatchCombat";
 import { publishCombatFrames } from "./combatPlayback";
 import { spendTurn } from "./encounterModel";
 
@@ -30,22 +31,34 @@ export function evidenceActions(live: LiveEncounter, canAct: boolean, actionRead
   const player = playerCombatant(live.state);
   const data = player && live.data[player.id];
   if (!layout || !player || !data || !live.origin) return null;
-  const taken = !!data.evidenceTakenRound;
+  const handoff = data.dispatch?.handoff?.success === true;
+  const taken = !!data.evidenceTakenRound || handoff;
+  const office = dispatchOfficeState(live, canAct, actionReady);
+  const dispatcher = Object.values(live.state.combatants).find(
+    (a) => a.side === "neutral" && live.data[a.id]?.key === "dispatcher",
+  );
   return {
     layout,
     player,
     data,
     taken,
+    handoff,
+    office,
+    dispatcher,
     at: data.position,
     refusal: (command: EvidenceCommand) =>
-      evidenceAction(
-        layout,
-        data.position,
-        taken,
-        canAct && live.state.status === "active" && player.hp > 0,
-        actionReady,
-        command,
-      ),
+      handoff && command === "secure"
+        ? "The dispatcher has the original."
+        : handoff && !data.dispatch?.escaped
+          ? "Wait for the dispatcher to get out."
+          : evidenceAction(
+              layout,
+              data.position,
+              taken,
+              canAct && live.state.status === "active" && player.hp > 0,
+              actionReady,
+              command,
+            ),
   };
 }
 

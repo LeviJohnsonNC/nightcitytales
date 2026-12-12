@@ -3,7 +3,12 @@ import { LAST_CALL_CREW, lastCallSite, LAST_CALL_SITES } from "./missions/lastCa
 import type { EvacuationResult } from "./evacuation";
 import { garageOutcome } from "./garageHoldout";
 import { manifestOutcome } from "./warehouseManifest";
-import { battlefieldResultText, type battlefieldResult } from "./battlefieldResult";
+import {
+  battlefieldResultText,
+  type battlefieldResult,
+  type DispatchReport,
+} from "./battlefieldResult";
+import { isDispatchExit, isDispatchMove, needsDispatchExit } from "./dispatch";
 /**
  * The payload contract for the ledger events the engine reads back.
  *
@@ -1230,6 +1235,82 @@ export function readGarageCombatEnd(data: unknown) {
     : null;
 }
 
+type Recap = Parameters<typeof battlefieldResultText>[0];
+
+/** A request to use an exit is never evidence the courier made it out.
+ * Ignore unrecognized tactics, and only repeat reactions from this cast. */
+function readEvidenceReport(value: unknown, actors: Recap["actors"]): Recap["evidence"] {
+  const file = value as Partial<NonNullable<Recap["evidence"]>> | null;
+  if (!file) return;
+  const { takenRound, doorClosed, leftVia, dispatch } = file;
+  if (
+    typeof doorClosed !== "boolean" ||
+    (takenRound !== null &&
+      (typeof takenRound !== "number" || !Number.isSafeInteger(takenRound) || takenRound < 1)) ||
+    (leftVia !== null && (!takenRound || (leftVia !== "Reception" && leftVia !== "Staff entrance")))
+  )
+    return;
+  const base = { takenRound, doorClosed, leftVia };
+  if (!dispatch) return base;
+
+  const actions: DispatchReport["actions"] = [];
+  for (const entry of Array.isArray(dispatch.actions) ? dispatch.actions : []) {
+    if (
+      !entry ||
+      !isDispatchMove(entry.move) ||
+      actions.some((a) => a.move === entry.move) ||
+      !Number.isSafeInteger(entry.round) ||
+      entry.round < 1 ||
+      typeof entry.success !== "boolean" ||
+      (needsDispatchExit(entry.move) ? !isDispatchExit(entry.exit) : entry.exit !== undefined)
+    )
+      continue;
+    const { move, round, success, exit } = entry;
+    const guards = entry.responders;
+    const responders =
+      success && Array.isArray(guards) && (move !== "verify" || guards.length === 1)
+        ? actors
+            .filter(
+              (a) =>
+                !a.isPlayer &&
+                a.side === "hostile" &&
+                guards.includes(a.entityId) &&
+                (move !== "verify" || a.disposition === "withdrawn"),
+            )
+            .map((a) => a.entityId)
+        : [];
+    actions.push({
+      move,
+      round,
+      success,
+      ...(exit ? { exit } : {}),
+      ...(responders.length ? { responders } : {}),
+    });
+  }
+  const report: DispatchReport = { actions };
+  const handoff = actions.find((a) => a.move === "handoff" && a.success);
+  const carrier = actors.find(
+    (a) => !a.isPlayer && a.side === "neutral" && a.entityId === "dispatcher" && a.hp > 0,
+  );
+  const escaped = dispatch.escaped;
+  if (escaped) {
+    if (
+      !handoff ||
+      takenRound !== handoff.round ||
+      carrier?.disposition !== "withdrawn" ||
+      !Number.isSafeInteger(escaped.round) ||
+      escaped.round < handoff.round ||
+      !isDispatchExit(escaped.exit)
+    )
+      return;
+    report.escaped = { round: escaped.round, exit: escaped.exit };
+  } else if (handoff && takenRound !== null) {
+    // The only other recovery is from a living courier inside after a win.
+    if (takenRound !== handoff.round || leftVia || carrier?.disposition !== "present") return;
+  }
+  return actions.length ? { ...base, dispatch: report } : base;
+}
+
 /** Shared projection for an encounter ending and its saved campaign scene.
  * Unknown dispositions never become deaths and legacy results stay unprojected. */
 export function readBattlefieldRecap(result: unknown) {
@@ -1238,12 +1319,11 @@ export function readBattlefieldRecap(result: unknown) {
     version?: unknown;
     battlefield?: unknown;
     rescue?: unknown;
-    evidence?: Partial<NonNullable<ReturnType<typeof battlefieldResult>["evidence"]>>;
+    evidence?: unknown;
     actors?: unknown;
     objects?: unknown;
   };
   if (raw.version !== 1 || typeof raw.battlefield !== "string") return null;
-  type Recap = Parameters<typeof battlefieldResultText>[0];
   const actors = Array.isArray(raw.actors)
     ? raw.actors.filter(
         (entry): entry is Recap["actors"][number] =>
@@ -1268,18 +1348,7 @@ export function readBattlefieldRecap(result: unknown) {
           typeof entry.destroyed === "boolean",
       )
     : [];
-  const file = raw.evidence;
-  const evidence =
-    file &&
-    typeof file.doorClosed === "boolean" &&
-    (file.takenRound === null ||
-      (typeof file.takenRound === "number" &&
-        Number.isSafeInteger(file.takenRound) &&
-        file.takenRound > 0)) &&
-    (file.leftVia === null ||
-      (file.takenRound && (file.leftVia === "Reception" || file.leftVia === "Staff entrance")))
-      ? { takenRound: file.takenRound, doorClosed: file.doorClosed, leftVia: file.leftVia }
-      : null;
+  const evidence = readEvidenceReport(raw.evidence, actors);
   const rescue = readRescue(raw.rescue, actors, raw.battlefield);
   return {
     title: raw.battlefield,

@@ -83,7 +83,7 @@ export function sceneLandmarks(
   return result;
 }
 
-export function landmarkCenter(place: Landmark) {
+export function landmarkCenter(place: Pick<Landmark, "areas">) {
   const left = Math.min(...place.areas.map((r) => r.x));
   const right = Math.max(...place.areas.map((r) => r.x + r.width));
   const top = Math.min(...place.areas.map((r) => r.y));

@@ -1,10 +1,12 @@
-# Dispatch — The Switch · 2026-12-12 14:55 CST
+# Dispatch — The Switch · 2026-12-12 15:02 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, branch codex/dispatch-the-switch from verified main ab1f8b5d after #475 and production migration 0029. Leave attachments/ untracked. The [hosted Last Call results](last-call-opposition.md#published-results) close the gameplay gate. The outstanding landscape and copy issues are deferred per user.
 
-In progress locally. Quiet Inquiry office has new checks in src/engine/dispatch.ts, src/data/rules/dispatch.json, src/features/play and src/lib/backend. Planning a single snapshot with the real handoff, observer IDs and subsequent independent guard responses. Working on the scene transaction, plan interpreter, dispatcher turns, character art, board interface and debrief. No checks claimed yet. Apply 20261212030000_dispatch_switch.sql only after review and before publication. No hosted edits.
+Last Call closeout a0c7381b pushed. First implementation checkpoint below is unverified as a whole. New rules and state in src/engine, src/data/rules, src/features/play and src/lib/backend, bounded intent and model fallback in src/features/gm, reports in src/features/scenes. The dispatch_switch migration and supabase/replay test cover retry and receipt ownership. See .github/workflows/ci.yml. Apply 20261212030000_dispatch_switch.sql after merge before publication. No hosted edits.
 
-Next finish integration, test the office via normal controls against disposable Postgres, check replay and verify the report and evidence choices. Live GM evaluation requires OPENAI_API_KEY, absent here. Preserve the existing route with door, ordinary pickup, peaceful and post-fight outcomes.
+Local PostgreSQL 16 baseline and 36 migrations passed plus scene-interaction, crew-signals, combat-check and dispatch-switch SQL on nct_switch_verify. Initial typecheck passed while work on tests and presentation continued. First blind ideas suggested a real appeal to the dispatcher and guards, now a Bureaucracy check with a response on the guard's turn. The model eval could not run without OPENAI_API_KEY. No live model claim.
+
+Next run the normal /combat?playtest=inquiry controls on a disposable database, check old and new outcomes, finish regression tests and update evidence, PR and deployment steps.
 
 # Last Call — The opposition fights back · 2026-12-12 13:00 CST
 
