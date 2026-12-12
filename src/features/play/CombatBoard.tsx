@@ -1,5 +1,5 @@
-import { EvidenceControls, EvidenceMap, evidenceRouteLabels } from "./combatBoard/EvidenceControls";
-import { evidenceActions } from "./evidenceCombat";
+import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
+import { evidenceActions, evidenceRouteLabels } from "./evidenceCombat";
 import { evidencePosition, rectContains } from "@/engine";
 import {
   GarageControls,
@@ -694,7 +694,7 @@ export function CombatBoard({
         },
       ];
     }) ?? [];
-  const previewManifestRoute = (kind: ManifestRouteKind) => {
+  const previewObjectiveRoute = (kind: ManifestRouteKind) => {
     const objective = manifest ?? evidence;
     if (!objective || !moveField || !canMove || !canCommit) {
       setManifestHint(
@@ -1062,7 +1062,7 @@ export function CombatBoard({
           selected={selection}
           routes={approaches}
           onCommand={onEvidence}
-          onRoute={previewManifestRoute}
+          onRoute={previewObjectiveRoute}
           onDoor={onSecurityDoor}
           error={evidenceError}
           dismiss={onDismissEvidenceError}
@@ -1097,7 +1097,7 @@ export function CombatBoard({
           routes={canMove && canCommit ? approaches : null}
           selected={approach ? selection : undefined}
           onCommand={onManifest}
-          onRoute={previewManifestRoute}
+          onRoute={previewObjectiveRoute}
           error={manifestError || manifestHint || undefined}
           onDismiss={() => {
             setManifestHint("");
@@ -1488,13 +1488,14 @@ export function CombatBoard({
                 project={project}
                 scale={ui}
                 desk={landmarks.find((l) => l.id === "desk")}
-                onRoute={previewManifestRoute}
+                onRoute={previewObjectiveRoute}
                 canMove={canCommit && canMove}
                 routes={approaches}
               />
             )}
             {securityDoor && (
               <SecurityDoorMap
+                onInspect={evidence && canCommit ? onSecurityDoor : undefined}
                 rect={securityDoor.rect}
                 closed={securityDoorClosed}
                 project={project}

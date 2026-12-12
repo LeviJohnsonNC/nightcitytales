@@ -1,6 +1,7 @@
 import type { Arena, Point } from "./battlefield";
 import { rectContains } from "./battlefield";
-import type { CoverDamage } from "./cover";
+import { manifestGuardMove } from "./warehouseManifest";
+import { shotObstacles, type CoverDamage } from "./cover";
 import {
   besideGridRect,
   blockedTiles,
@@ -142,4 +143,57 @@ export function escapePath(input: {
   return (pathTo(field, goal.tile) ?? [tileOf(arena, from)])
     .filter((tile) => field.get(tileKey(tile))!.cost <= allowance)
     .map(centreOf);
+}
+
+/** A sighting changes only the guard who saw the carrier. Split the crew
+ * across the two ways out in their saved roster order. */
+export function evidenceGuardPlan(input: {
+  arena: Arena;
+  cover: CoverDamage;
+  from: Point;
+  occupied: Point[];
+  allowance: number;
+  layout: EvidenceLayout;
+  roster: SceneContext["facts"]["entities"];
+  key: string;
+  runner: Point;
+  carrying: boolean;
+  seen: boolean;
+}) {
+  const { arena, cover, from, runner, carrying, seen, layout, roster, key } = input;
+  const visible = (p: Point) => shotObstacles(arena, p, runner, cover).length === 0;
+  const seesRunner = visible(from);
+  const spotted = seen || (carrying && seesRunner);
+  const index = roster.filter((e) => e.role === "guard").findIndex((e) => e.id === key);
+  const exit = layout.exits[Math.max(0, index) % layout.exits.length]!;
+  const circulation = [
+    ...layout.controls,
+    ...(arena.environment?.interior?.connections ?? []).flatMap(({ zoneId }) => {
+      const door = arena.environment!.zones.find((z) => z.id === zoneId);
+      return door
+        ? tilesFor(arena)
+            .map(centreOf)
+            .filter((p) => rectContains(door.rect, p))
+        : [];
+    }),
+  ];
+  const path = manifestGuardMove({
+    arena,
+    cover,
+    from,
+    occupied: input.occupied,
+    allowance: input.allowance,
+    circulation,
+    target: seesRunner ? runner : null,
+    toward: spotted ? exit.squares : layout.pickup,
+  });
+  const position = path.at(-1)!;
+  const spotsFile = !seen && carrying && (seesRunner || visible(position));
+  return {
+    path,
+    position,
+    spotsFile,
+    post: spotted ? exit.label : "the transfer desk",
+    exit: exit.label,
+  };
 }

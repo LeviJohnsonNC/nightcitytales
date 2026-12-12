@@ -272,6 +272,8 @@ export function manifestGuardMove(input: {
   from: Point;
   toward: Point[];
   target: Point | null;
+  /** Prefer a post off busy thresholds without making them impassable. */
+  circulation?: Point[];
   occupied: Point[];
   allowance: number;
 }) {
@@ -295,6 +297,7 @@ export function manifestGuardMove(input: {
       (seesGoal ? 0 : 5) +
       (losesSight ? 1.5 : 0) +
       cost * 0.15 +
+      (input.circulation?.some((at) => samePoint(at, p)) ? 12 : 0) +
       (distance === 0 ? 5 : 0)
     );
   };

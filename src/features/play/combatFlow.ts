@@ -10,6 +10,7 @@ import {
   advanceTurn,
   escapePath,
   evidencePosition,
+  evidenceGuardPlan,
   LEDGER_EVENTS,
   advanceGarageRepair,
   GARAGE_LOOKOUT,
@@ -602,35 +603,30 @@ export async function runNpcTurns(
           })
         : null;
     if (evidence && live_actor.side === "hostile" && target.isPlayer && stats.rangeType) {
-      // Each guard must actually see the carrier before leaving the desk.
-      const sees = shotObstacles(arena, stats.position, targetStats.position, cover).length === 0;
-      const spotted = stats.evidenceSeen || (!!targetStats.evidenceTakenRound && sees);
-      const guardIndex = live
-        .sceneContext!.facts.entities.filter((e) => e.role === "guard")
-        .findIndex((e) => e.id === stats!.key);
-      const exit = evidence.exits[Math.max(0, guardIndex) % evidence.exits.length]!;
-      const path = manifestGuardMove({
+      const { path, position, spotsFile, post, exit } = evidenceGuardPlan({
         arena,
         cover,
+        layout: evidence,
+        roster: live.sceneContext!.facts.entities,
+        key: stats.key,
         from: stats.position,
-        target: sees ? targetStats.position : null,
-        toward: spotted ? exit.squares : evidence.pickup,
+        runner: targetStats.position,
+        carrying: !!targetStats.evidenceTakenRound,
+        seen: stats.evidenceSeen === true,
         allowance: moveSquares(stats.move, live_actor.woundState),
         occupied: othersStanding({ ...live, state, data }, actor.id),
       });
-      const position = path.at(-1)!;
-      const spotsFile =
-        !stats.evidenceSeen &&
-        !!targetStats.evidenceTakenRound &&
-        (sees || shotObstacles(arena, position, targetStats.position, cover).length === 0);
       if (path.length > 1 || spotsFile) {
         stats = { ...stats, position, ...(spotsFile ? { evidenceSeen: true as const } : {}) };
         data = { ...data, [actor.id]: stats };
-        const movement =
-          path.length > 1 ? ` moves to cover ${spotted ? exit.label : "the transfer desk"}.` : "";
-        const line = `${actor.name}${movement}${spotsFile ? ` spots the file and watches ${exit.label}.` : ""}`;
-        lines.push(line);
+        const line = [
+          path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
+          spotsFile ? `${actor.name} spots the file and turns toward ${exit}.` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         capture(path.length > 1 ? "move" : "status", line, { actorId: actor.id, path });
+        lines.push(line);
       }
     } else if (guardsManifest && stats.rangeType) {
       const carrying = !!targetStats.manifestTakenRound;

@@ -6,19 +6,12 @@ import {
   type ManifestRouteKind,
   type manifestRoutes,
 } from "@/engine";
-import type { evidenceActions } from "../evidenceCombat";
+import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
 import { landmarkCenter, type Landmark } from "./landmarkModel";
 import { points, squareCorners } from "./boardGeometry";
 import "./evidence.css";
 
-export const evidenceRouteLabels = {
-  pickup: "Transfer desk",
-  screened: "Screened approach",
-  exit: "Reception",
-  service: "Staff entrance",
-  door: "Door controls",
-};
 type Props = {
   action: NonNullable<ReturnType<typeof evidenceActions>>;
   canMove: boolean;
@@ -53,7 +46,7 @@ export function EvidenceControls({
   const closed = !!data.officeSecurityDoorClosed;
   const preview = (key: ManifestRouteKind) => {
     const route = routes?.[key];
-    const Symbol = key === "screened" ? Shield : key === "door" ? DoorOpen : Route;
+    const RouteIcon = key === "screened" ? Shield : key === "door" ? DoorOpen : Route;
     return (
       <button
         type="button"
@@ -62,7 +55,7 @@ export function EvidenceControls({
         aria-pressed={selected === key}
         onClick={() => onRoute(key)}
       >
-        <Symbol size={16} aria-hidden />
+        <RouteIcon size={16} aria-hidden />
         <span>
           {evidenceRouteLabels[key]}
           <small>
@@ -187,6 +180,7 @@ export function EvidenceMap({
         const p = project(at);
         const enabled = canMove && !!routes?.[key]?.next;
         const Icon = taken ? LogOut : FileText;
+        const below = key === "service";
         const label = taken ? evidenceRouteLabels[key] : "Signed file";
         return (
           <g key={key} style={{ color: taken ? "#65eee0" : "#ffcf72" }}>
@@ -197,34 +191,39 @@ export function EvidenceMap({
                 points={points(squareCorners(tileOf(arena, point)).map(project))}
               />
             ))}
-            <g
-              transform={`translate(${p.x},${p.y}) scale(${scale})`}
-              className="dispatch-pin"
-              role="button"
-              aria-label={`Preview route to ${label}`}
-              aria-disabled={!enabled}
-              tabIndex={enabled ? 0 : -1}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (enabled) onRoute(key);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (enabled) onRoute(key);
-                }
-              }}
-            >
+            <g transform={`translate(${p.x},${p.y}) scale(${scale})`}>
               <path
-                d="M0 -6V-39"
+                d={below ? "M0 6V29" : "M0 -6V-50"}
                 stroke="currentColor"
                 strokeDasharray="3 2"
                 pointerEvents="none"
               />
-              <path d="M-5 -9L0 -4L5 -9Z" fill="currentColor" pointerEvents="none" />
-              <g transform="translate(0,-50)">
+              <path
+                d="M-5 -9L0 -4L5 -9Z"
+                transform={below ? "rotate(180)" : undefined}
+                fill="currentColor"
+                pointerEvents="none"
+              />
+              <g
+                transform={below ? "translate(0,42)" : "translate(0,-62)"}
+                className="dispatch-pin"
+                role="button"
+                aria-label={`Preview route to ${label}`}
+                aria-disabled={!enabled}
+                tabIndex={enabled ? 0 : -1}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (enabled) onRoute(key);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (enabled) onRoute(key);
+                  }
+                }}
+              >
                 <path className="dispatch-tag" d="M-63 -14H56L63 -7V14H-56L-63 7Z" />
                 <Icon x={-55} y={-8} width={16} height={16} aria-hidden />
                 <text x={9} y={4} textAnchor="middle">

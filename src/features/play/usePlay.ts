@@ -235,7 +235,7 @@ export function usePlay(campaignId: string) {
   });
 
   const [terrainRequest, setTerrainRequest] = useState<
-    (TerrainControl & { id: string; version: number }) | null
+    (TerrainControl & { id: string; version: number; commandId: string }) | null
   >(null);
   const terrain = useMutation({
     mutationFn: async ({
@@ -244,7 +244,7 @@ export function usePlay(campaignId: string) {
       version,
     }: {
       control: "shutter" | SecurityDoorCommand;
-      commandId: ReturnType<typeof crypto.randomUUID>;
+      commandId: string;
       version: number;
     }) => {
       if (!query.data) throw new Error("Still loading.");
@@ -585,10 +585,26 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
+  const evidenceRequest = (bundle: PlayBundle, command: EvidenceCommand) => {
+    const prior = evidence.variables;
+    if (
+      evidence.isError &&
+      prior?.command === command &&
+      prior.bundle.encounter?.id === bundle.encounter?.id &&
+      prior.bundle.encounter?.version === bundle.encounter?.version
+    )
+      return prior;
+    return { bundle, command, commandId: crypto.randomUUID() };
+  };
   const inspectTerrain = (control: TerrainControl) => {
     if (!bundle?.encounter) return;
     terrain.reset();
-    setTerrainRequest({ ...control, id: bundle.encounter.id, version: bundle.encounter.version });
+    setTerrainRequest({
+      ...control,
+      commandId: crypto.randomUUID(),
+      id: bundle.encounter.id,
+      version: bundle.encounter.version,
+    });
   };
   const activeTerrainRequest =
     terrainRequest && bundle?.encounter?.id === terrainRequest.id ? terrainRequest : null;
@@ -623,11 +639,7 @@ export function usePlay(campaignId: string) {
           !pendingAttack &&
           !pendingDeathSave
         ) {
-          await evidence.mutateAsync({
-            bundle,
-            command: interaction,
-            commandId: crypto.randomUUID(),
-          });
+          await evidence.mutateAsync(evidenceRequest(bundle, interaction));
           return true;
         }
         const doorCommand = officeSecurityDoorIntent(input);
@@ -666,7 +678,7 @@ export function usePlay(campaignId: string) {
     },
     evidenceCommand: (command: EvidenceCommand) => {
       if (bundle && !pendingCheck && !pendingDeathSave && !pendingAttack && !evidence.isPending)
-        evidence.mutate({ bundle, command, commandId: crypto.randomUUID() });
+        evidence.mutate(evidenceRequest(bundle, command));
     },
     evidenceError: evidence.error,
     dismissEvidenceError: evidence.reset,
@@ -695,7 +707,7 @@ export function usePlay(campaignId: string) {
         terrain.mutate({
           control,
           version: activeTerrainRequest.version,
-          commandId: crypto.randomUUID(),
+          commandId: activeTerrainRequest.commandId,
         });
     },
     shotChance: (weaponId: string, targetId: string, dv: number | null) => {

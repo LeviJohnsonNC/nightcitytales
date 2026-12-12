@@ -15,6 +15,14 @@ import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from ".
 import { publishCombatFrames } from "./combatPlayback";
 import { spendTurn } from "./encounterModel";
 
+export const evidenceRouteLabels = {
+  pickup: "Transfer desk",
+  screened: "Screened approach",
+  exit: "Reception",
+  service: "Staff entrance",
+  door: "Door controls",
+};
+
 export function evidenceActions(live: LiveEncounter, canAct: boolean, actionReady: boolean) {
   const layout = live.sceneContext?.evidence;
   const player = playerCombatant(live.state);
@@ -90,6 +98,7 @@ export async function spendSceneAction(
   publishCombatFrames(bundle.campaign.id, [
     { live: saved, kind: "status", actorId: player.id, text: outcome.line },
   ]);
-  await finishCombatAction(bundle, saved, bundle.beat?.id ?? null, [outcome.line]);
+  // The interaction already has a Journal receipt. Only report the following turns.
+  await finishCombatAction(bundle, saved, bundle.beat?.id ?? null);
   return outcome.receipt;
 }

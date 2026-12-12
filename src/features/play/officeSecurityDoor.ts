@@ -60,6 +60,10 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
   const action = securityDoorAction(bundle, requested);
   if (!action) return null;
   const { live, frozen, layout, status, actors, command, closed, refusal } = action;
+  const destinations =
+    live.sceneContext?.evidence && !status.runner.evidenceTakenRound
+      ? [{ label: "Transfer desk", squares: live.sceneContext.evidence.pickup }, ...layout.exits]
+      : layout.exits;
   const before = officeExtractionGround(frozen, closed, layout.securityDoorZone);
   const after = officeExtractionGround(frozen, command === "close", layout.securityDoorZone);
   const hostiles = actors.filter(({ actor }) => actor.side === "hostile");
@@ -73,7 +77,7 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
         allowance: Infinity,
         occupied,
       });
-      return layout.exits.map(({ squares }) => {
+      return destinations.map(({ squares }) => {
         const cost = Math.min(
           ...squares.map((square) => field.get(tileKey(tileOf(arena, square)))?.cost ?? Infinity),
         );
@@ -90,7 +94,7 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
       id,
       name,
       exposure: hostiles.length ? { before: exposure(before), after: exposure(after) } : null,
-      routes: layout.exits.map(({ label }, i) => ({
+      routes: destinations.map(({ label }, i) => ({
         label,
         before: current[i]!,
         after: proposed[i]!,
@@ -119,7 +123,7 @@ export async function commitOfficeSecurityDoor(
   bundle: CombatBundle,
   version: number,
   command: SecurityDoorCommand,
-  commandId = crypto.randomUUID(),
+  commandId?: string,
 ) {
   if (bundle.encounter?.version !== version) throw new EncounterChangedError();
   const action = securityDoorAction(bundle, command);
@@ -127,7 +131,7 @@ export async function commitOfficeSecurityDoor(
     throw new Error(action?.refusal ?? "There is no security door here.");
   const { live, status } = action;
   if (live.sceneContext?.evidence) {
-    await spendSceneAction(bundle, live, command, commandId);
+    await spendSceneAction(bundle, live, command, commandId ?? crypto.randomUUID());
     return;
   }
   const { player, runner } = status;
