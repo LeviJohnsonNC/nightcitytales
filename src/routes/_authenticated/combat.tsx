@@ -41,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/combat")({
   validateSearch: (search: Record<string, unknown>): { playtest?: CombatPlaytest } => {
     const playtest = search["playtest"];
     return playtest === "warehouse" ||
+      playtest === "inquiry" ||
       playtest === "garage" ||
       playtest === "retrieval" ||
       playtest === "extraction" ||
@@ -209,6 +210,13 @@ function CombatHarness() {
           className="block text-neon-cyan underline"
         >
           Run the generated fixer retrieval playtest
+        </Link>
+        <Link
+          to="/combat"
+          search={{ playtest: "inquiry" }}
+          className="block text-neon-cyan underline"
+        >
+          Run the Quiet Inquiry playtest
         </Link>
         <Link
           to="/combat"

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { distinctSuggestions } from "../playSceneOps";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { distinctSuggestions, inquiryExit } from "../playSceneOps";
 import type { RolledAttack } from "../combatOps";
 import type { PlayBundle } from "../playOps";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -11,6 +11,7 @@ import {
   NIGHT_AT_THE_OPERA,
   TIME_COSTS,
   advance,
+  availableExits,
   arenaFor,
   composeWarehouseManifest,
   coverMaxHp,
@@ -48,6 +49,11 @@ const io = vi.hoisted(() => ({
   saveNpc: vi.fn(),
   travel: vi.fn(),
   saveMission: vi.fn(),
+  beginAdventure: vi.fn(),
+}));
+vi.mock("@/features/scenes/adventureEncounter", async (original) => ({
+  ...(await original<object>()),
+  beginAdventureEncounter: io.beginAdventure,
 }));
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -255,6 +261,7 @@ const {
   finishCombatAction,
   narrate,
   needsOpeningScene,
+  openScene,
   takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
@@ -307,6 +314,124 @@ beforeEach(() => {
   io.inventory = [
     { id: "gun", item_id: "heavy_pistol", slot: "weapon", ammo_loaded: 8, quantity: 1 },
   ];
+});
+
+describe("Quiet inquiry decisions", () => {
+  function inquiry(...path: string[]) {
+    const b = bundle();
+    b.encounter = null;
+    b.campaign.phase = "job";
+    b.mission = generateJob(37587);
+    b.runtime = path.reduce((r, to) => advance(b.mission!, r, to), startMission(b.mission));
+    b.beat = getBeat(b.mission, b.runtime.currentBeatId);
+    b.availableExits = availableExits(b.mission, b.runtime);
+    return b;
+  }
+  const fight = {
+    kind: "start_encounter",
+    name: "Cleanup",
+    enemies: [{ key: "dispatcher", name: "Wrong person", profile: "street_thug" }],
+  };
+  const response = (...proposedActions: unknown[]) => ({
+    narration: "Ganger 2 reaches across the desk for the signed order.",
+    proposedActions,
+    observations: [],
+    suggestedActions: [],
+    stateDeltas: [],
+    question: null,
+  });
+  const route = ["hook", "legwork", "money", "complication"];
+  beforeEach(() => {
+    io.narrate.mockReset();
+    io.beginAdventure.mockResolvedValue({ live: bundle().encounter, lines: [] });
+  });
+  afterEach(() => {
+    io.narrate.mockReset();
+  });
+
+  it("stops on both leads after Start the legwork, including on a fresh load", async () => {
+    const hook = inquiry("hook");
+    io.narrate.mockReturnValue(response({ kind: "advance_beat", to: "scene" }));
+    await takeExit(hook, hook.availableExits[0]!);
+    expect(io.saveMission.mock.calls.map(([, r]) => r.currentBeatId)).toEqual(["legwork"]);
+    const legwork = inquiry("hook", "legwork");
+    expect(legwork.availableExits.map((e) => e.label)).toEqual([
+      "Work the last known location",
+      "Follow who profited",
+    ]);
+    expect(legwork.beat?.playerBrief).toBeTruthy();
+    expect(needsOpeningScene(legwork)).toBe(false);
+    await openScene(legwork);
+    expect(io.narrate).not.toHaveBeenCalled();
+    expect(io.events.map(({ type }) => type)).toEqual(["beat_advanced"]);
+  });
+
+  it("accepts an explicit typed lead but leaves questions and unrelated actions to the GM", async () => {
+    const legwork = inquiry("hook", "legwork");
+    expect(inquiryExit(legwork, "I follow who profited.")).toEqual(legwork.availableExits[1]);
+    expect(inquiryExit(legwork, "Follow who profited?")).toBeUndefined();
+    expect(inquiryExit(legwork, "I ask about the money")).toBeUndefined();
+    io.narrate.mockReturnValue(response({ kind: "advance_beat", to: "scene" }));
+    await narrate(legwork, "I ask about the money");
+    expect(io.saveMission).not.toHaveBeenCalled();
+    expect(io.events.some(({ type }) => type === "beat_advanced")).toBe(false);
+    const office = inquiry(...route, "climax");
+    expect(inquiryExit(office, "Secure the evidence")?.to).toBe("evidence");
+    expect(
+      inquiryExit({ ...office, encounter: bundle().encounter }, "Secure the evidence"),
+    ).toBeUndefined();
+  });
+
+  it("keeps the named dispatch call and office separate from the player's combat request", async () => {
+    const lead = inquiry(...route.slice(0, -1));
+    const call = inquiry(...route);
+    const office = inquiry(...route, "climax");
+    io.narrate.mockReturnValue(response(fight, { kind: "advance_beat", to: "evidence" }));
+    await takeExit(lead, lead.availableExits[0]!);
+    await takeExit(call, call.availableExits[0]!);
+    expect(io.beginAdventure).not.toHaveBeenCalled();
+    expect(call.beat?.playerBrief).toContain("Luz Varela");
+    expect(call.beat?.playerBrief).not.toMatch(/signed|Odalys|signature/i);
+    expect(JSON.stringify([office.availableExits, office.beat?.scene])).not.toMatch(
+      /signed|Odalys|signature/i,
+    );
+    expect(inquiry(...route, "climax", "evidence").beat?.playerBrief).toContain("Odalys Ferrer");
+    expect(needsOpeningScene(call)).toBe(false);
+    expect(needsOpeningScene(office)).toBe(false);
+    await openScene(office);
+    expect(io.narrate).not.toHaveBeenCalled();
+    expect(io.clock).not.toHaveBeenCalled();
+    expect(io.saveMission.mock.calls.map(([, r]) => r.currentBeatId)).toEqual([
+      "complication",
+      "climax",
+    ]);
+    expect(io.events.map(({ type }) => type)).toEqual(["beat_advanced", "beat_advanced"]);
+
+    await narrate(office, "I engage the cleanup crew in combat.");
+    expect(io.narrate).toHaveBeenCalledOnce();
+    expect(io.beginAdventure).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        beatId: "climax",
+        sceneFacts: office.beat?.scene,
+        enemies: [
+          expect.objectContaining({ name: "Ganger 1" }),
+          expect.objectContaining({ name: "Ganger 2" }),
+        ],
+      }),
+    );
+    expect(io.saveMission).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(io.events)).not.toContain("reaches across the desk");
+  });
+
+  it("does not let opening a chosen lead or narrating a check take the next exit or start a fight", async () => {
+    const legwork = inquiry("hook", "legwork");
+    io.narrate.mockReturnValue(response(fight, { kind: "advance_beat", to: "complication" }));
+    await takeExit(legwork, legwork.availableExits[1]!);
+    await narrate(inquiry("hook", "legwork", "money"), "Check failed.", { logInput: false });
+    expect(io.saveMission.mock.calls.map(([, r]) => r.currentBeatId)).toEqual(["money"]);
+    expect(io.beginAdventure).not.toHaveBeenCalled();
+    expect(io.events.some(({ type }) => type === "player_input")).toBe(false);
+  });
 });
 
 describe("shipping turn orchestration", () => {

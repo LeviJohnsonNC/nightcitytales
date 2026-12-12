@@ -477,9 +477,12 @@ export async function narrate(
   // Validate the same opening we will commit before consuming pending events
   // or posting a narration. Only one battle can own this beat.
   const start = gm.proposedActions.find((action) => action.kind === "start_encounter");
+  // A scene introduction or a check result is not a new decision to fight.
+  const inquiry = bundle.mission.investigation;
   const opening =
     start &&
     !options.fixedResult &&
+    !(inquiry && options.logInput === false) &&
     !bundle.encounter &&
     !bundle.mission.retrieval &&
     !bundle.mission.extraction &&
@@ -529,41 +532,46 @@ export async function narrate(
   await due?.commit();
   await pending?.commit();
 
-  const namedHere = new Set(gm.presentPeople?.map((name) => name.trim().toLowerCase()));
-  const presence =
-    namedHere.size === 0
-      ? []
-      : npcsNamedIn(gm.narration)
-          .filter((npc) => namedHere.has(npc.name.toLowerCase()) || namedHere.has(npc.id))
-          .map((npc) => npc.name);
-  await appendCampaignEvent({
-    campaign_id: campaignId,
-    type: "gm_narration",
-    summary: gm.narration,
-    data: {
-      endsWithDecision: gm.endsWithDecision,
-      suggestedActions: options.fixedResult ? [] : gm.suggestedActions,
-      ...(options.resolvedCheckId ? { resolvedCheckId: options.resolvedCheckId } : {}),
-      ...(presence.length && presentPeopleEventData(presence)),
-      // Resolved HERE, once, with the campaign+place seed the response schema
-      // never sees — never re-picked on a later render, so a walk-on's face
-      // stays the same face across scrollback and reload.
-      walkOns: (() => {
-        const here = alsoHereAt(campaignId, bundle.campaign.location_key ?? DEFAULT_START);
-        return resolveWalkOns(gm.walkOns, here.seed, here.subjects, {
-          text: gm.narration,
-          known: knownWalkOnNames(bundle.events, bundle.campaign.location_key ?? DEFAULT_START),
-        });
-      })(),
-      // Where this was written, which is how a name learned here is found again.
-      at: bundle.campaign.location_key ?? DEFAULT_START,
-      // Which prompt, at which version, asked which model — and who answered.
-      // Built here rather than spelled out, per ledger.ts.
-      ...turnProvenanceDataIfAny(gm.provenance),
-      ...recognitionRecord(recognition),
-    } as unknown as Json,
-    ...beatFields,
-  });
+  // Entry already supplies the player's request and the encounter_started
+  // receipt. Speculative prose written before placement can contradict both
+  // the saved positions and the still-unread transfer order.
+  if (!(opening && inquiry && bundle.beat.scene)) {
+    const namedHere = new Set(gm.presentPeople?.map((name) => name.trim().toLowerCase()));
+    const presence =
+      namedHere.size === 0
+        ? []
+        : npcsNamedIn(gm.narration)
+            .filter((npc) => namedHere.has(npc.name.toLowerCase()) || namedHere.has(npc.id))
+            .map((npc) => npc.name);
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: "gm_narration",
+      summary: gm.narration,
+      data: {
+        endsWithDecision: gm.endsWithDecision,
+        suggestedActions: options.fixedResult ? [] : gm.suggestedActions,
+        ...(options.resolvedCheckId ? { resolvedCheckId: options.resolvedCheckId } : {}),
+        ...(presence.length && presentPeopleEventData(presence)),
+        // Resolved HERE, once, with the campaign+place seed the response schema
+        // never sees — never re-picked on a later render, so a walk-on's face
+        // stays the same face across scrollback and reload.
+        walkOns: (() => {
+          const here = alsoHereAt(campaignId, bundle.campaign.location_key ?? DEFAULT_START);
+          return resolveWalkOns(gm.walkOns, here.seed, here.subjects, {
+            text: gm.narration,
+            known: knownWalkOnNames(bundle.events, bundle.campaign.location_key ?? DEFAULT_START),
+          });
+        })(),
+        // Where this was written, which is how a name learned here is found again.
+        at: bundle.campaign.location_key ?? DEFAULT_START,
+        // Which prompt, at which version, asked which model — and who answered.
+        // Built here rather than spelled out, per ledger.ts.
+        ...turnProvenanceDataIfAny(gm.provenance),
+        ...recognitionRecord(recognition),
+      } as unknown as Json,
+      ...beatFields,
+    });
+  }
   if (options.fixedResult) return;
 
   // Held, not answered: the dice are thrown on the next turn, so the turn that
@@ -829,10 +837,12 @@ export async function narrate(
       kit = applyItemUse(kit, use);
       capability = snapshotFor({ ...bundle, inventory: kit });
     } else if (action.kind === "advance_beat") {
-      // A fight and a beat change cannot share a turn.
+      // Inquiry choices go through takeExit. A fight and a beat change
+      // cannot share a turn.
       if (
         live ||
         opening ||
+        inquiry ||
         bundle.mission.retrieval ||
         bundle.mission.extraction ||
         isAuthoredCombatJob(bundle.mission.id) ||

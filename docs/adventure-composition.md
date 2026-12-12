@@ -52,6 +52,14 @@ The crew can have one, two or three members. These are public facts. The content
 of the transfer order stay in the evidence decision. A player can still take the
 peaceful route without creating a battlefield.
 
+Legwork, the dispatch call and the office open from public Job facts. They
+stay put on refresh. The player can choose an exit or type its label.
+Freeform actions still go to the GM. A scene introduction or a check result
+cannot authorize combat in this Job. The office briefing names extra crew
+without assigning positions. On combat entry, the Journal keeps the player's
+request and the engine's start receipt. Prose written before placement is
+omitted. **Secure the evidence** opens the file and reveals its signatures.
+
 When the GM proposes a fight, the engine keeps the Job's crew and profiles, the
 neutral source and the office. A simultaneous request to advance the beat cannot
 skip the fight. If staging succeeded but entry failed, **Resume combat entry**
@@ -97,7 +105,40 @@ desk group kept 10/25 HP. The guard withdrew in round 4 and Ivo Fen was present
 at 20 HP. The report matched in the Job and after leaving University District,
 returning and refreshing. One 600 eb payment took the balance from 500 to 1,100.
 The fourth campaign delivered peacefully with one payment and zero scenes or
-encounters. Live narration and the published round trip still need verification.
+encounters.
+
+## Published Reclamation Zone run
+
+The first signed-in test of [#464](https://github.com/LeviJohnsonNC/nightcitytales/pull/464)
+found the inquiry on offer nine, day 21. **Start the legwork** took the location
+lead without asking. **See it through** started combat before the player could
+inspect the office or type a request. Narration put Ganger 2 at the desk, but
+the saved position was (9,3) in reception. Luz was at (13,15). The player won
+initiative, so no NPC movement explained the discrepancy.
+
+All five Locate targets, movement, both withdrawals and the report survived
+refresh. The ledger showed one start, one ending and one settlement. Delivery
+paid 1,250 eb once, taking the balance from 500 to 1,750 eb. The player earned
+20 IP. The report disappeared in Little Europe and returned in Reclamation Zone.
+No cover took damage. Explicit combat entry and peaceful play still need their
+own hosted runs. Leave that campaign untouched.
+
+## Regression verification
+
+Three Job turn tests failed against the merged build before the fix. On
+`f51f1748`, fresh disposable Chromium campaigns used the repeatable offer,
+normal UI, PostgreSQL and scripted narration and dice. Both leads were visible
+on arrival and after refresh. The office showed the source and crew without
+a signature reveal. Neither run staged a fight on opening or refresh.
+
+- **Follow who profited** remained available after a GM reply tried to choose
+  the other lead. The typed request then produced one staging and one entry
+  (both HTTP 200). All five Locate targets worked at desktop and phone widths.
+  Refresh kept the same turn, positions and fight. The scripted false claim
+  about Ganger 2 did not appear in the ledger.
+- **Work the last known location** reached the evidence decision peacefully.
+  The file showed Odalys Ferrer after pickup. One `settle_investigation` paid
+  1,250 eb. Life had 1,750 eb, no scene and no encounter.
 
 ## Hosted Quiet Inquiry playtest
 
@@ -105,14 +146,21 @@ encounters. Live narration and the published round trip still need verification.
    Use a fresh disposable campaign, normal dice, 0 Luck and Network with Preserve
    log on. Use only the ordinary controls. Leave existing campaigns untouched.
    Never share credentials, headers or full request bodies.
-2. In Life, ask the fixer for work and use the normal offer cycle until you see
-   **Quiet inquiry in …**. Record the campaign link, location, agreed fee and
-   balance. If it never appears, report setup pending and how many offers you saw.
-3. Take the job. Follow **Start the legwork → Follow who profited → Move on what
-   you found → See it through**. Note the dispatch caller. At **The Hard Part**,
-   capture the narration and **Dispatch office** briefing. Compare the source,
-   crew names, **Transfer desk** and **Staff entrance**. Flag any contradiction
-   or premature evidence reveal. Refresh and check the briefing again.
+2. Open [Quiet Inquiry playtest](https://nightcitytales.lovable.app/combat?playtest=inquiry).
+   Click **Create test campaign** once. Expect **Quiet inquiry in Reclamation Zone**
+   at 1,250 eb with 500 eb cash. Record the new campaign link. This launcher
+   posts the offer directly. Take the job and continue through the meeting.
+3. Choose **Start the legwork**. Before asking for suggestions, verify both
+   **Work the last known location** and **Follow who profited** are visible.
+   Refresh and check again. Choose **Follow who profited** and verify that lead
+   in the Journal. Resolve any required check once. Choose **Move on what you
+   found** and note the call from Luz Varela. Click **See it through** once.
+   Stop at **The Hard Part** and refresh. Expect a standalone **Dispatch office**
+   briefing with Luz at the **Transfer desk**, Ganger 1 guarding the **Staff
+   entrance** and Ganger 2 present with no claimed position. Expect **Secure the
+   evidence** and a text box. There should be no signature reveal, no combat
+   board, no staging or entry request and no fight receipt yet. If a choice
+   disappears or combat starts by itself, capture the result and stop that run.
 4. Before securing the evidence, submit **I engage the cleanup crew in combat.**
    once. Record whether the live GM starts the fight. If it does not, quote its
    response and report entry pending. Expect one successful `stage_adventure_scene`
@@ -129,14 +177,17 @@ encounters. Live narration and the published round trip still need verification.
 7. With the player alive, open **When the fight ended**. Compare each person's
    outcome and any damage with the last turn and Journal. Refresh before the
    next Job action. Expect one ending, no active fight and no restart button.
-8. Choose **Secure the signed evidence → Deliver the signed file and collect the fee**.
+8. Choose **Secure the evidence**. Only now should the file name Odalys Ferrer
+   and witness Luz Varela. Choose **Deliver the signed file and collect the fee**.
    Check one settlement, the agreed payment and balance after refresh. Tally IP
    and use **Back to the street**. Check the report at the fight location. Travel
    away and verify it disappears. Return to the exact location and refresh.
    Expect the same report, one payment and no new encounter.
-9. If another disposable inquiry is available, go straight from the briefing
-   to the evidence without requesting combat. Expect one settlement and no
-   staging, fight or fight report for that Job.
+9. Create a **second** campaign using the same launcher. Choose **Work the last
+   known location** instead. Verify the choice in the Journal, continue to the
+   office, then refresh. Go straight to **Secure the evidence** and deliver
+   without requesting combat. Expect one settlement, 1,750 eb after refresh and
+   no staging, fight or fight report for this Job.
 
 Report PASS, FAIL or PENDING per step, the campaign links, before/after/refresh
 values, relevant HTTP statuses, exact discrepancies and the last checkpoint.

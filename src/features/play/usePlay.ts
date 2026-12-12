@@ -122,7 +122,7 @@ import {
 } from "./playOps";
 import type { IpTally, PlayBundle } from "./playOps";
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
-import { distinctSuggestions, suggestionSceneKey } from "./playSceneOps";
+import { distinctSuggestions, inquiryExit, suggestionSceneKey } from "./playSceneOps";
 import { lastStoryDayFor } from "@/features/campaign/publishing";
 import { combatCheckAwaitingNarration } from "@/features/campaign/skillCheckLog";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
@@ -589,6 +589,11 @@ export function usePlay(campaignId: string) {
     /** Resolves true when the turn landed, false when it failed. */
     submit: async (input: string) => {
       try {
+        const exit = bundle && inquiryExit(bundle, input);
+        if (exit && !pendingCheck && !pendingAttack && !pendingDeathSave) {
+          await choose.mutateAsync(exit);
+          return true;
+        }
         if (warehouseShutterIntent(input) && warehouseShutterPresent(bundle)) {
           inspectTerrain({ kind: "shutter" });
           return true;
