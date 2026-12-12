@@ -1,6 +1,6 @@
 # Creative combat — Make Your Own Opening · 2026-12-12 17:13 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477), codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477), codex/creative-combat-openings from verified main 6ecac13d. #477 merged at 8bfbef6f; #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
 
 Pushed b88ab13a ([#476 closeout](dispatch-switch.md#published-results)), a35ce561 (supabase migration, APPLIED.md and replay), c6356d40 and 9dbabf0d (src/engine, src/data/rules, src/features/play, src/features/gm, src/features/scenes and evals). This docs checkpoint updates README.md, ROADMAP.md, the design brief, this handoff and [playtest guide with screenshots](creative-openings.md).
 
@@ -10,7 +10,7 @@ Dispatch now previews the tester’s exact plan. Six methods, timed guard attent
 
 Disposable local Chromium, scripted Life and Job entry, ordinary dice. Exact input, preview, pinning, method swap, two distinct replies, unseen handoff, failed bluff, Staff courier exit R6, player Reception, Life report. One payment 500 → 1,750 eb. Earlier c6356d40 run covered lost HTTP 200 with identical retry and one receipt, recovery when both guards withdrew, unsupported photo and failed warning. Phone sizes emulated.
 
-No production changes. Check final CI on the PR. After merge apply 20261212040000_creative_openings.sql after 0030 and before publish. Follow [release and hosted checks](creative-openings.md#release-order), including unfamiliar human and physical phone. Live classifier eval blocked by missing OPENAI_API_KEY, 12 cases skipped. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured provider. Revisit timing from player evidence before moving on to character art and motion. Other game tracks remain deferred.
+Applied 20261212040000_creative_openings.sql to production 2026-12-12 23:28 UTC on main 8bfbef6f (drizzle 0031; body MD5 f1f8b87b7298c6992860155d4ec7ac55; invoker security, search_path=public, anon execute false, authenticated true; 281 focused tests passed across 13 files; fresh-database replay not run, no disposable PGURL). supabase/migrations/APPLIED.md still lists this file as Pending: that whole directory is edit-protected, so the line cannot be moved up with the available tools. Publish then follow [release and hosted checks](creative-openings.md#release-order), including unfamiliar human and physical phone. Live classifier eval blocked by missing OPENAI_API_KEY, 12 cases skipped. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured provider. Revisit timing from player evidence before moving on to character art and motion. Other game tracks remain deferred.
 
 # Dispatch — The Switch · 2026-12-12 15:22 CST
 
