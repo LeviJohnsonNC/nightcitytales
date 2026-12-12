@@ -1,10 +1,16 @@
+# Combat lighting · 2026-12-12 10:32 UTC
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main 32f490cf. #471 landed in the old branch 17 seconds after #470 merged. New codex/combat-lighting starts on main, with #471 merge a0c4652e incorporated by ordinary local merge 4991ac9a. Verified that its tree matches 844f3a21 exactly. Open the combined PR against main. No SQL or saves affected.
+
+Lighting changes in src/features/play/courtyard and src/features/play/__tests__/scenicLighting.test.ts. Individual room and street lighting, local highlights and figure fill, cached prop shading, office, industrial and furniture textures. Typecheck and 161 focused tests passed locally. Initial Chromium inspection covered seven venues. Dock falloff, floor finishes and window lights refined. One ad hoc capture saw a Vite reload error during edits. Next verify against the stable dev server, run full validation, attach new evidence and promote the draft for review. Preserve docs/combat-scenery/after as the prior graphics comparison. User attachments stay untracked.
+
 # Scenic combat upgrade · 2026-12-12 01:09 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main eef43584. [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) ready with green CI. [Graphics #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) on codex/combat-scenic-detail starts at #470 tip b5afd388. Both are review branches. Merge #470 first, then check #471 targets main. Leave user attachments untracked.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main eef43584. [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) ready with green CI. [Graphics #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) on codex/combat-scenic-detail starts at #470 tip b5afd388. Both merged, but #471 merged into #470’s branch after #470 had already gone to main. See the lighting update above. Leave user attachments untracked.
 
 Camera a6b757a8 and renderer 7c4719a6 in CombatBoard, combatBoard, courtyard and SceneReview. CSS 4b2ec3dd keeps the toolbar in bounds at 320–390 px. Final implementation 3d79c47a measures controls and labels in useBoardAnchor, calloutPlacement and EvacuationControls to prevent close-up collisions. Tests in src/features/play and e2e. [Matched review](combat-scenery/README.md) contains 42 images, interactive comparison and five campaign screenshots. Updated ROADMAP.md and last-call.md. No rule, save or SQL changes.
 
-3d79c47a passed 4,993 tests, typecheck, code lint (10 existing warnings) and build. 77 focused Vitest checks passed. Local Chromium verified eight signed-in desktop/phone previews across three disposable campaigns. Another fresh campaign held focus through one move with expanded feedback checked, one HTTP 200 response and position kept after refresh. The earlier renderer and CSS passed 13 garage, route and camera browser checks. Check final CI on #471. After publication run the [hosted recheck](combat-scenery/README.md#hosted-check-after-publication) including a physical phone.
+3d79c47a passed 4,993 tests, typecheck, code lint (10 existing warnings) and build. 77 focused Vitest checks passed. Local Chromium verified eight signed-in desktop/phone previews across three disposable campaigns. Another fresh campaign held focus through one move with expanded feedback checked, one HTTP 200 response and position kept after refresh. The earlier renderer and CSS passed 13 garage, route and camera browser checks. All 16 checks passed on #471. After publication run the [hosted recheck](combat-scenery/README.md#hosted-check-after-publication) including a physical phone.
 
 # Last Call hosted results and board readability · 2026-12-12 00:34 CST
 
@@ -107,11 +113,3 @@ GitHub CI and the published footer spot check remain. Fresh-chat prompt: “Chec
 Implementation `f4909c2` routes typed Life reloads through the Counter operation, shows the agreed inquiry fee in `JobCard.tsx` and resolves housing aliases through the current campaign home. All 387 focused tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium on disposable PostgreSQL with scripted Life replies saved 8/8 loaded, 21 spare and one reload receipt. The Character drawer and typed home arrival survived refresh.
 
 GitHub CI and a hosted spot check remain. Fresh-chat prompt: “On the published build, reload a partly spent pistol from Life, type a trip to your own home, and compare a Quiet Inquiry's Case file fee with the offer.”
-
-# Mixed-career balance — 2026-12-10 17:42 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/mixed-career-balance` in `/tmp/nct-melee`, based on merged #443 at `69ee7e4`. The hosted rest check passed at 38/40 → 40/40 HP and stayed unwounded after refresh. [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
-
-Implementation `cef79ca` adds the seeded mixes in `careerCombat.ts`, `careerSim.ts` and `tools/pacing/soak.ts`. All 17 career tests passed, with typecheck including the CLI, lint, formatting, both original CLI modes and the 600-career comparison. The benchmark supports keeping current prices and recovery rates while measuring real offer spacing. [Assumptions and results](../ROADMAP.md#mixed-career-balance)
-
-GitHub CI is the review gate. Fresh-chat prompt: “Use a longer Night City campaign to measure offer spacing, withdrawals and choices about taking work while injured, then compare it with the mixed career results.”

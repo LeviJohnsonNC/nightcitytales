@@ -56,7 +56,22 @@ export function paintOfficeFloor(
     ctx.stroke();
     if (timber) {
       const offset = Math.round(y / pitch) % 2;
-      for (let x = r.x + offset; x < r.x + r.width; x += 2) {
+      for (let x = r.x + offset - 2; x < r.x + r.width; x += 2) {
+        // Each board has a different cut and a thin polished long edge.
+        const phase = Math.sin(31 * x + 12 * y);
+        ctx.fillStyle = phase < 0 ? "#28191b1f" : "#f0b87916";
+        ctx.fillRect(x, y, 2, pitch);
+        ctx.fillStyle = "#f9e1bf3d";
+        ctx.fillRect(x, y + 0.02, 2, 0.014);
+        ctx.fillStyle = "#3c242423";
+        for (let n = 0; n < 4; n++) {
+          ctx.fillRect(
+            x + 0.33 + phase * 0.26,
+            y + 0.07 + n * 0.07,
+            0.91 + Math.sin(n + phase) * 0.56,
+            0.018,
+          );
+        }
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x, y + pitch);
@@ -77,6 +92,11 @@ export function paintOfficeFloor(
       for (let y = Math.floor(r.y); y < r.y + r.height; y++) {
         ctx.fillStyle = (x + y) % 2 ? "rgba(18,30,27,.025)" : "rgba(186,186,157,.018)";
         ctx.fillRect(x + 0.015, y + 0.015, 0.97, 0.97);
+        ctx.fillStyle = "#1327291f";
+        for (let i = 0.07; i < 1; i += 0.14) {
+          if ((x + y) % 2) ctx.fillRect(x + i, y, 0.035, 1);
+          else ctx.fillRect(x, y + i, 1, 0.035);
+        }
       }
   ctx.restore();
 }
@@ -102,9 +122,10 @@ export function officeLights(env: SceneEnvironment): IndustrialLight[] {
           ? { x: r.x + r.width / 2, y: r.y + (length * (i + 0.5)) / count }
           : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height / 2 },
         sourceZ: 2.9,
+        ...(warm ? { finish: "timber" as const } : {}),
         radius: Math.max(3.5, Math.min(7, Math.max(r.width, r.height) * 0.65)),
-        color: warm ? ([1, 0.84, 0.65] as const) : ([0.84, 0.91, 0.96] as const),
-        intensity: z.kind === "corridor" ? 0.15 : warm ? 0.29 : 0.26,
+        color: warm ? ([1, 0.73, 0.43] as const) : ([0.52, 0.88, 1] as const),
+        intensity: z.kind === "corridor" ? 0.23 : warm ? 0.43 : 0.4,
       }));
     });
 }
@@ -127,9 +148,17 @@ export function paintOfficeFixture(
     ctx.fillStyle = color;
     ctx.fill();
   };
-  if (glow)
-    poly(0.56, 0.18, -0.02, `rgba(${light.color.map((c) => Math.round(c * 255)).join(",")},.18)`);
-  else {
+  if (glow) {
+    const rgb = light.color.map((c) => Math.round(c * 255)).join(",");
+    const centre = at(0, 0);
+    const g = ctx.createRadialGradient(centre.x, centre.y, 0, centre.x, centre.y, ppm * 1.25);
+    g.addColorStop(0, `rgba(${rgb},.48)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(centre.x - ppm * 1.25, centre.y - ppm * 1.25, ppm * 2.5, ppm * 2.5);
+    poly(0.56, 0.18, -0.02, `rgba(${rgb},.71)`);
+    poly(0.49, 0.112, -0.025, `rgba(${rgb},.38)`);
+  } else {
     poly(0.65, 0.25, 0.035, "#313e41");
     poly(0.61, 0.22, 0, "#9ea59b");
     poly(0.56, 0.18, -0.02, "#838a7c");

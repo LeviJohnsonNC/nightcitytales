@@ -480,7 +480,8 @@ export function dressingLights(
 ): GroundLight[] {
   return env.dressing.flatMap((d): GroundLight[] => {
     if (skip.has(d.id) || d.kind !== "lamp") return [];
-    return [{ kind: "pool", centre: fixtureLamp(env, d.position).at, ...night.streetLamp }];
+    const lamp = fixtureLamp(env, d.position);
+    return [{ kind: "pool", centre: lamp.at, sourceZ: lamp.z, finish: "wet", ...night.streetLamp }];
   });
 }
 

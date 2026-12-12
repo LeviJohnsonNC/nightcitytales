@@ -50,7 +50,21 @@ export function paintIndustrialFloor(
   ctx.rect(r.x, r.y, r.width, r.height);
   ctx.clip();
   // Large poured slabs, scuffed by handling; no outdoor paving or rain indoors.
-  ctx.lineWidth = 0.035;
+  // Catch light along one lip of the expansion joints. The chips cut
+  // into this edge at fixed world positions, including on a partial slab.
+  ctx.fillStyle = "#e0e4d535";
+  for (let x = Math.ceil(r.x / 4) * 4; x < r.x + r.width; x += 4)
+    ctx.fillRect(x + 0.033, r.y, 0.04, r.height);
+  for (let y = Math.ceil(r.y / 4) * 4; y < r.y + r.height; y += 4)
+    ctx.fillRect(r.x, y - 0.073, r.width, 0.04);
+  ctx.fillStyle = "#09151d4f";
+  for (let x = Math.ceil(r.x / 4) * 4; x < r.x + r.width; x += 4) {
+    for (let y = r.y; y < r.y + r.height; y += 2) {
+      const chip = Math.sin(x * 0.95 + y * 2.71);
+      ctx.fillRect(x - 0.034, y + 1 + chip, 0.086 + 0.032 * chip, 0.082 + 0.06 * chip);
+    }
+  }
+  ctx.lineWidth = 0.045;
   ctx.strokeStyle = "rgba(20,29,32,.3)";
   for (let x = Math.ceil(r.x / 4) * 4; x < r.x + r.width; x += 4) {
     ctx.beginPath();
@@ -96,23 +110,29 @@ export function industrialLights(env: SceneEnvironment): IndustrialLight[] {
       const length = alongY ? r.height : r.width;
       const count = Math.max(1, Math.ceil(length / 8));
       const warm = z.kind === "service" || z.kind === "reception";
+      const radius = Math.max(5, Math.min(9, length * 0.55));
+      // Loading aprons open along the long edge. Let the amber strips
+      // fall off at the threshold instead of cutting a bright pool in half.
+      const loading = z.kind === "staging";
       return Array.from({ length: count }, (_, i) => ({
         id: `${env.recipe}-strip-${room}-${i}`,
         kind: "pool" as const,
         centre: alongY
           ? { x: r.x + r.width * 0.48, y: r.y + (length * (i + 0.5)) / count }
-          : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height * 0.52 },
-        radius: Math.max(5, Math.min(9, Math.max(r.width, r.height) * 0.55)),
+          : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height * (loading ? 0.5 : 0.52) },
+        radius,
+        ...(loading ? { spreadY: Math.min(1, r.height / (2 * radius)) } : {}),
         sourceZ: 3.8,
+        finish: "resin" as const,
         bounds: r,
         color: warm
-          ? ([1, 0.59, 0.26] as const)
+          ? ([1, 0.54, 0.22] as const)
           : z.kind === "workbay"
-            ? ([0.37, 0.76, 1] as const)
+            ? ([0.28, 0.72, 1] as const)
             : z.kind === "staging"
               ? ([1, 0.52, 0.18] as const)
-              : ([0.52, 0.8, 1] as const),
-        intensity: warm ? 0.47 : z.kind === "workbay" ? 0.46 : 0.41,
+              : ([0.38, 0.75, 1] as const),
+        intensity: warm ? 0.54 : loading ? 0.59 : z.kind === "workbay" ? 0.53 : 0.47,
       }));
     });
 }
@@ -144,13 +164,26 @@ export function paintIndustrialFixture(
     line({ x: a.x, y: a.y + 1 }, { x: b.x, y: b.y + 1 }, "#b8bdab", ppm * 0.055);
   } else {
     const color = light.color.map((c) => Math.round(c * 255)).join(",");
-    line(a, b, `rgba(${color},.24)`, ppm * 0.29);
-    line(a, b, `rgba(${color},.94)`, ppm * 0.125);
-    line(a, b, "#ffe9dc", ppm * 0.038);
-    const halo = ctx.createRadialGradient(p.x, p.y - lift, 0, p.x, p.y - lift, ppm * 0.97);
-    halo.addColorStop(0, `rgba(${color},.22)`);
+    // The aluminium reflector sits above two short tubes. A narrow
+    // diffusing halo follows their axis, never the edge of a texture.
+    ctx.save();
+    ctx.translate(p.x, p.y - lift);
+    ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+    ctx.scale(ppm * 1.52, ppm * 0.87);
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    halo.addColorStop(0, `rgba(${color},.68)`);
+    halo.addColorStop(0.48, `rgba(${color},.23)`);
     halo.addColorStop(1, `rgba(${color},0)`);
     ctx.fillStyle = halo;
-    ctx.fillRect(p.x - ppm, p.y - lift - ppm, ppm * 2, ppm * 2);
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+    const at = (t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    for (const start of [0.025, 0.525]) {
+      const from = at(start),
+        to = at(start + 0.45);
+      line(from, to, `rgba(${color},.38)`, ppm * 0.32);
+      line(from, to, `rgba(${color},.92)`, ppm * 0.155);
+      line(from, to, "#ffcdb1", ppm * 0.048);
+    }
   }
 }

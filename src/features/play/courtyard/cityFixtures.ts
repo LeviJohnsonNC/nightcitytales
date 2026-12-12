@@ -48,8 +48,8 @@ export function fixtureLamp(env: SceneEnvironment, position: Point) {
 export function fixtureIndicator(env: SceneEnvironment) {
   return {
     color: CITY_FIXTURES.cyan,
-    intensity: env.recipe === "alley" ? 0.3 : 0.62,
-    radius: env.recipe === "alley" ? 2.6 : 3.7,
+    intensity: env.recipe === "alley" ? 0.54 : 0.72,
+    radius: env.recipe === "alley" ? 3.9 : 4.2,
   };
 }
 export function fixtureLights(env: SceneEnvironment): GroundLight[] {
@@ -58,6 +58,8 @@ export function fixtureLights(env: SceneEnvironment): GroundLight[] {
     .map((d) => ({
       kind: "pool",
       centre: d.position,
+      sourceZ: 1.95,
+      finish: "wet" as const,
       ...fixtureIndicator(env),
     }));
 }

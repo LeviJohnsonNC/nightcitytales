@@ -31,6 +31,7 @@ import {
   pointLights,
   storefrontWindows,
 } from "./wallLight";
+import { streetWindows } from "./streetWindows";
 import { USE_WALL, buildingUse, litHomeWindows, facePainter, clipHomeFace } from "./buildingFaces";
 import { cutawayWalls } from "./cutawayGeometry";
 import {
@@ -227,13 +228,14 @@ export function createComposedEnvironment(
     };
   };
   const night = nightFor(env);
+  const windows = night && materials ? streetWindows(env) : [];
   const headers = thresholdLights(arena);
+  const fixtures = [...industrialLights(env), ...officeLights(env), ...nightclubLights(env)];
+  const roomLights = [...headers, ...fixtures];
   const lights = night
     ? [
-        ...headers,
-        ...industrialLights(env),
-        ...officeLights(env),
-        ...nightclubLights(env),
+        ...roomLights,
+        ...windows.flatMap((w) => (w.pool ? [w.pool] : [])),
         ...storefronts.flatMap((sf) => storefrontLights(sf, night)),
         ...returnLights(returns?.faces ?? [], night),
         ...fixtureLights(env),
@@ -247,7 +249,7 @@ export function createComposedEnvironment(
       ]
     : [];
   // The same lights at their fixtures' heights, for the walls they reach (`wallLight.ts`).
-  const wallLights = night ? pointLights(env, storefronts, night) : [];
+  const wallLights = night ? pointLights(env, storefronts, night, roomLights) : [];
   const reachesWall = (s: SceneStructure) =>
     wallLights.some((l) =>
       (["north", "east"] as const).some((e) => lightOnFace(s, e, l, env.structures)),
@@ -491,7 +493,7 @@ export function createComposedEnvironment(
     lit.push(image);
     return image;
   };
-  for (const light of [...industrialLights(env), ...officeLights(env), ...nightclubLights(env)]) {
+  for (const light of fixtures) {
     const paintFixture = env.recipe === "office" ? paintOfficeFixture : paintIndustrialFixture;
     const p = project(light.centre);
     const lift = light.sourceZ! * metre;
@@ -499,9 +501,16 @@ export function createComposedEnvironment(
       light.id,
       (ctx) => paintFixture(ctx, project, metre, light),
       p.y + 0.4,
-      { x: p.x - metre * 1.8, y: p.y - lift - metre, width: metre * 3.6, height: metre * 2 },
+      {
+        x: p.x - metre * 1.8,
+        y: p.y - lift - 1.6 * metre,
+        width: metre * 3.6,
+        height: metre * 3.2,
+      },
       2,
-      (ctx) => paintFixture(ctx, project, metre, light, true),
+      (ctx, pass) => {
+        if (pass === "glow") paintFixture(ctx, project, metre, light, true);
+      },
     );
     // Hanging fixtures sort above their ground position without acting as cover.
     fixture
@@ -660,6 +669,7 @@ export function createComposedEnvironment(
       const upperRooms = materials ? (commercialTerrace(s) ?? s) : s;
       const homes = night
         ? [
+            ...windows.filter((w) => w.structure === s),
             ...litHomeWindows(s, arena.environment!.entrances, env.structures),
             ...(["north", "east"] as const).flatMap((edge) =>
               commercialUpperWindows(upperRooms, edge)
@@ -669,7 +679,7 @@ export function createComposedEnvironment(
           ].map((h) => ({
             ...h,
             face: facePainter(
-              h.opening.z0 >= COMMERCIAL_BASE ? upperRooms : s,
+              h.opening.kind === "window" && h.opening.z0 >= COMMERCIAL_BASE ? upperRooms : s,
               h.edge,
               project,
               metre,

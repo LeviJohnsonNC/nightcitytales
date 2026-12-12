@@ -17,6 +17,62 @@ function panel(ctx: Context, a: Point, b: Point, d: Point, draw: () => void) {
   ctx.restore();
 }
 
+/** Use the actual projected slab planes. The relief stays on each part
+ * when a chair turns round or a drawer is hidden by a desk. */
+export function finishSlab(
+  ctx: Context,
+  a: Point,
+  b: Point,
+  d: Point,
+  surface: "wood" | "fabric" | "metal",
+  top: boolean,
+) {
+  panel(ctx, a, b, d, () => {
+    const shade = ctx.createLinearGradient(0, 0, top ? 1 : 0, 1);
+    shade.addColorStop(0, top ? "#fff2d82e" : "#04091463");
+    shade.addColorStop(0.55, "#17233700");
+    shade.addColorStop(0.91, "#daedea24");
+    shade.addColorStop(1, "#0e172b44");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 1, 1);
+    if (surface === "wood") {
+      for (let n = 0; n < 18; n++) {
+        const t = (n + 0.5) / 18;
+        ctx.beginPath();
+        ctx.moveTo(0, t);
+        ctx.bezierCurveTo(0.36, t + 0.03 * Math.sin(n), 0.65, t - 0.025, 1, t);
+        ctx.lineWidth = n % 4 === 0 ? 0.025 : 0.012;
+        ctx.strokeStyle = n % 3 === 0 ? "#f7cfa338" : "#391c172b";
+        ctx.stroke();
+      }
+    }
+    if (surface === "fabric") {
+      // Piped edge, compressed seams and a glancing sheen on the nap.
+      ctx.strokeStyle = "#240f246e";
+      ctx.lineWidth = 0.055;
+      ctx.strokeRect(0.062, 0.06, 0.876, 0.88);
+      ctx.strokeStyle = "#ffd9da75";
+      ctx.lineWidth = 0.019;
+      ctx.strokeRect(0.08, 0.085, 0.84, 0.83);
+      ctx.fillStyle = "#220c2240";
+      for (let x = 0.125; x < 0.92; x += 0.064) ctx.fillRect(x, 0.1, 0.012, 0.8);
+      for (const x of [0.34, 0.66]) {
+        ctx.fillStyle = "#220e2340";
+        ctx.fillRect(x, 0.1, 0.025, 0.8);
+        ctx.fillStyle = "#ffcfd352";
+        ctx.fillRect(x + 0.025, 0.1, 0.019, 0.8);
+      }
+    }
+    if (surface === "metal" && top) {
+      ctx.strokeStyle = "#141d2975";
+      ctx.lineWidth = 0.017;
+      ctx.strokeRect(0.033, 0.045, 0.934, 0.91);
+      ctx.fillStyle = "#ecf2e481";
+      for (const x of [0.06, 0.91]) for (const y of [0.08, 0.89]) ctx.fillRect(x, y, 0.028, 0.032);
+    }
+  });
+}
+
 export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 0 | 90) {
   const box = (x: number, y: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c;
@@ -56,6 +112,18 @@ export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 
         i === 2 ? "#ffc563" : "#4adad9",
       );
   };
+  if (kind === "desk" || kind === "desk-reverse") {
+    const rear = kind === "desk-reverse";
+    if (rear) front(0.6, 0.25, 0.75, 38, 23, vents);
+    else front(0.65, 1.53, 0.7, 42, 15, consolePanel);
+    top(0.65, rear ? 0.65 : 1.05, 0.7, 0.3, 40, () => {
+      box(0, 0, 1, 1, "#12212c");
+      for (let row = 0; row < 3; row++)
+        for (let i = 0; i < 9; i++)
+          box(0.04 + i * 0.105, 0.08 + row * 0.22, 0.075, 0.145, "#99b7b9");
+      box(0.3, 0.78, 0.4, 0.12, "#80dbcd");
+    });
+  }
   if (kind === "workbench" || kind === "reception" || kind === "cabinet") {
     const x = kind === "cabinet" ? 0.12 : 0.05,
       y = kind === "cabinet" ? 0.35 : 0.15;

@@ -129,6 +129,15 @@ export function paintWallPanel(
   fill(0, 0.43, 1, 0.015, trim);
   fill(0, 0.87, 1, 0.13, "#121d28");
   fill(0.015, 0.93, 0.97, 0.028, "#88939a");
+  // Recessed cap, rolled flange and fasteners on the same face.
+  fill(0.075, 0.055, 0.925, 0.046, "#101722ab");
+  fill(0.075, 0.11, 0.925, 0.017, "#e4f8f75c");
+  for (const x of [0.11, 0.91]) {
+    for (const y of [0.18, 0.77]) {
+      fill(x, y, 0.042, 0.065, "#081a23a6");
+      fill(x, y, 0.035, 0.027, "#c1d4c7cc");
+    }
+  }
   if (section % 4 === 1) {
     fill(0.17, 0.48, 0.64, 0.34, steel);
     for (let row = 0; row < 4; row++) fill(0.195, 0.5 + 0.078 * row, 0.59, 0.034, "#526570");

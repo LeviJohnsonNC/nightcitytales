@@ -23,7 +23,7 @@ import {
   type ArchitectureArt,
   type ArchitectureArtKey,
 } from "./architecturePack";
-import { figureShadow, lightAt, tintFor } from "./nightLighting";
+import { figureShadow, lightAt, propTints, tintFor } from "./nightLighting";
 import {
   STOREFRONT_ART_FILES,
   storefrontAssetKey,
@@ -378,11 +378,13 @@ export function createCourtyard(
         night = built.night;
       } else if (street) createStreetGround(this, project);
       else this.add.image(550, 350, "source-ground").setDisplaySize(1200, 800).setDepth(-1000);
-      // Baked lighting establishes the look. Small additive pools support it.
-      this.add
-        .ellipse(295, 330, 300, 170, 0x17cced, 0.025)
-        .setBlendMode(Phaser.BlendModes.ADD)
-        .setDepth(-900);
+      // Only the legacy illustration needs its baked accent. The composed
+      // rooms have actual fixtures, including a neutral inspection mode.
+      if (!composed)
+        this.add
+          .ellipse(295, 330, 300, 170, 0x17cced, 0.025)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(-900);
       // Above the baked ground and its light pools, below everything standing
       // on the floor — which is every prop and every body, all of them sorted
       // by their own projected y.
@@ -483,7 +485,7 @@ export function createCourtyard(
         unit.sprite.setAlpha(actor.defeated && data.exitReason !== "dead" ? 0.4 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         // People stand in the same light as the pavement under their feet.
-        const shade = nightTint(position, under, true);
+        const shade = figureTint(position, under);
         if (shade !== null) unit.sprite.setTint(shade);
         else if (under !== 0xffffff) unit.sprite.setTint(under);
         else unit.sprite.clearTint();
@@ -698,7 +700,7 @@ export function createCourtyard(
   const dark = () => !!night && model.night !== false;
   const lightsOn = () => dark() && model.lights !== false;
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
-  function nightTint(p: Point, under = 0xffffff, figure = false): number | null {
+  function figureTint(p: Point, under: number): number | null {
     if (!night || !dark()) return null;
     // The same light the pavement shows, at the same gain; the tint caps it at the art.
     const light = lightsOn()
@@ -706,11 +708,7 @@ export function createCourtyard(
       : undefined;
     const ambient = night.config.ambient;
     // Retain a little fill on people out of the light, especially on a dark floor.
-    return tintFor(
-      figure ? [ambient[0] + 0.21, ambient[1] + 0.2, ambient[2] + 0.14] : ambient,
-      light,
-      under,
-    );
+    return tintFor([ambient[0] + 0.3, ambient[1] + 0.26, ambient[2] + 0.21], light, under);
   }
   /**
    * The night, each frame, after visibility, sorting and fading are settled: every
@@ -760,10 +758,9 @@ export function createCourtyard(
       );
     }
     for (const prop of scenery) {
-      const r: Rect = prop.getData("sortRect");
-      const shade = nightTint({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
-      if (shade === null) prop.clearTint();
-      else prop.setTint(shade);
+      if (!on) prop.clearTint();
+      else if (!lights) prop.setTint(tintFor(night.config.ambient));
+      else prop.setTint(...(prop.getData("localTints") as ReturnType<typeof propTints>));
     }
   }
   const scene = new CourtyardScene({ key: "courtyard" });
@@ -978,6 +975,19 @@ export function createCourtyard(
         displayHeight: (ink.bottom - ink.top) * height,
         depth: prop.depth,
       });
+      // Compute once per saved piece/condition. A lighting toggle only
+      // changes which of the cached vertex colours is displayed.
+      if (night)
+        prop.setData(
+          "localTints",
+          propTints(
+            night.config,
+            night.lights,
+            arena.environment!.structures,
+            status.piece.rect,
+            status.destroyed,
+          ),
+        );
       scenery.push(prop);
       if (contactShading) {
         // the prop's contact with the ground, from this condition's own picture: a

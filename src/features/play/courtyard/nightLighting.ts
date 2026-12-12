@@ -1,5 +1,5 @@
 /**
- * Night at the intersection: one ambient colour every surface is multiplied by, and a
+ * Night in composed scenes: one ambient colour every surface is multiplied by, and a
  * few local lights that add to it.
  *
  * Presentation only. The ambient is a tint on the scene's own sprites (ground,
@@ -66,26 +66,43 @@ export const INTERSECTION_NIGHT = {
   neon: [1, 0.12, 0.48] as Rgb,
   blade: { color: [1, 0.08, 0.42] as Rgb, intensity: 0.58, radius: 5.1 },
   /** The scene's other saved lamps and signs, which keep their small drawings. */
-  streetLamp: { color: [1, 0.78, 0.5] as Rgb, intensity: 0.64, radius: 4.6 },
+  streetLamp: { color: [1, 0.74, 0.43] as Rgb, intensity: 0.72, radius: 5.35 },
   sign: { color: [0.32, 0.8, 0.78] as Rgb, intensity: 0.28, radius: 2.6 },
-} as const;
+};
 export type NightLighting = typeof INTERSECTION_NIGHT;
 
-/** Dim hallways give the bays depth. Fixtures light props and actors with
- * the same falloff as the floor, including after the room is damaged. */
-const INDUSTRIAL_NIGHT: NightLighting = { ...INTERSECTION_NIGHT, ambient: [0.33, 0.41, 0.53] };
+// Keep the painted street's contrast. Give service lanes a colder sky
+// and hold the club's blacks down so the stage lights read from Overview.
+const profiles: Partial<Record<SceneEnvironment["recipe"], NightLighting>> = {
+  garage: { ...INTERSECTION_NIGHT, ambient: [0.31, 0.39, 0.5] },
+  warehouse: { ...INTERSECTION_NIGHT, ambient: [0.37, 0.43, 0.53] },
+  office: { ...INTERSECTION_NIGHT, ambient: [0.37, 0.44, 0.52] },
+  nightclub: { ...INTERSECTION_NIGHT, ambient: [0.37, 0.32, 0.51] },
+  intersection: INTERSECTION_NIGHT,
+  alley: {
+    ...INTERSECTION_NIGHT,
+    ambient: [0.45, 0.55, 0.69],
+    streetLamp: { color: [1, 0.61, 0.32], intensity: 0.92, radius: 6.7 },
+  },
+  residential: {
+    ...INTERSECTION_NIGHT,
+    ambient: [0.48, 0.54, 0.72],
+    streetLamp: { color: [1, 0.72, 0.39], intensity: 0.82, radius: 6.1 },
+  },
+};
 export function nightFor(env: Pick<SceneEnvironment, "recipe" | "interior"> | undefined) {
-  if (env?.interior && (env.recipe === "warehouse" || env.recipe === "garage"))
-    return INDUSTRIAL_NIGHT;
-  return env &&
-    ((["intersection", "alley", "residential"].includes(env.recipe) && !env.interior) ||
-      (["office", "nightclub"].includes(env.recipe) && !!env.interior))
-    ? INTERSECTION_NIGHT
-    : undefined;
+  if (!env) return undefined;
+  const outdoor = ["intersection", "alley", "residential"].includes(env.recipe);
+  if (outdoor === !!env.interior) return undefined;
+  return profiles[env.recipe];
 }
 
-/** A round pool on the ground: a light overhead. */
+/** A light overhead, round unless a strip has a directional diffuser. */
 export interface PoolLight {
+  /** Vertical extent in world y, as a fraction of radius (0, 1]. */
+  spreadY?: number;
+  /** Surface response of an overhead fixture. Diffuse materials omit it. */
+  finish?: "resin" | "glass" | "wet" | "timber";
   /** Interior room clipping, shared by surface light and actor tint. */
   bounds?: Rect;
   /** Height of the visible emitter, when different from a street lamp. */
@@ -125,7 +142,10 @@ export function lightAmount(light: GroundLight, p: Point): number {
     if (light.bounds && !inside(p, light.bounds)) return 0;
     return (
       light.intensity *
-      poolFalloff(Math.hypot(p.x - light.centre.x, p.y - light.centre.y) / light.radius)
+      poolFalloff(
+        Math.hypot(p.x - light.centre.x, (p.y - light.centre.y) / (light.spreadY ?? 1)) /
+          light.radius,
+      )
     );
   }
   const dx = p.x - light.origin.x;
@@ -204,6 +224,10 @@ export function paintGroundLight(
       ctx.clip();
     }
     const { x, y } = light.centre;
+    if (light.spreadY) {
+      ctx.translate(0, y * (1 - light.spreadY));
+      ctx.scale(1, light.spreadY);
+    }
     const g = ctx.createRadialGradient(x, y, 0, x, y, light.radius);
     for (let i = 0; i <= STOPS; i++) {
       const t = i / STOPS;
@@ -213,6 +237,10 @@ export function paintGroundLight(
     ctx.beginPath();
     ctx.arc(x, y, light.radius, 0, Math.PI * 2);
     ctx.fill();
+    if (light.finish && !lift) {
+      ctx.clip();
+      paintHighlights(ctx, light, light.finish);
+    }
   } else {
     // a window's fan has no hard side: its edges are feathered by the blur
     ctx.filter = `blur(${Math.max(1, Math.hypot(ex.x - o.x, ex.y - o.y) * 0.4)}px)`;
@@ -270,4 +298,89 @@ export function figureShadow(lights: readonly GroundLight[], p: Point) {
     end: { x: p.x + x * scale, y: p.y + y * scale },
     alpha: Math.min(0.36, weight * 0.9, length * 2),
   };
+}
+
+/** The top of a shelf sees the overhead light. Its base gets the same
+ * colour at lower exposure. Sample inside the two visible sides rather
+ * than tinting a whole rack from its centre. Screen x follows world x+y. */
+export function propTints(
+  night: NightLighting,
+  lights: readonly GroundLight[],
+  structures: readonly SceneStructure[],
+  r: Rect,
+  wreck: boolean,
+) {
+  const sample = (t: number) =>
+    lightAt(lights, structures, { x: r.x + r.width * t, y: r.y + r.height * t });
+  const left = sample(0.13),
+    right = sample(0.87);
+  const exposed = (light: Rgb, gain: number, ambient: number) =>
+    tintFor(
+      [night.ambient[0] * ambient, night.ambient[1] * ambient, night.ambient[2] * ambient],
+      light.map((v) => v * night.gain * gain),
+    );
+  const top = wreck ? 0.74 : 1.1,
+    foot = wreck ? 0.37 : 0.46;
+  return [
+    exposed(left, top, 1.08),
+    exposed(right, top, 1.08),
+    exposed(left, foot, 0.83),
+    exposed(right, foot, 0.83),
+  ] as const;
+}
+
+/** Broken highlights from a linear diffuser. Work in ground metres on the
+ * same clipped, shadowed pass as its lamp. Longitudinal scratches break up
+ * the return on resin, water gives short transverse ripples. No frame noise. */
+function paintHighlights(
+  ctx: CanvasRenderingContext2D,
+  light: PoolLight,
+  finish: NonNullable<PoolLight["finish"]>,
+) {
+  const wet = finish === "wet",
+    glass = finish === "glass",
+    timber = finish === "timber";
+  const { centre, sourceZ = 3 } = light;
+  const near = Math.min(sourceZ * 0.62, light.radius * 0.45);
+  const strength = light.intensity * (glass ? 1.12 : wet ? 1.03 : timber ? 0.42 : 0.68);
+  const [red, green, blue] = light.color;
+  const color: Rgb = [red * 0.8 + 0.2, green * 0.8 + 0.2, blue * 0.8 + 0.2];
+  ctx.save();
+  ctx.translate(centre.x + near, centre.y - near);
+  // Ground x + y is horizontal on the screen.
+  ctx.rotate(Math.PI / 4);
+  const length = Math.min(wet ? 2.3 : glass ? 1.6 : 1.85, light.radius * 0.44);
+  const width = wet ? 0.36 : glass ? 0.72 : 0.85;
+  ctx.save();
+  ctx.scale(width, length);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, css(color, strength * 0.63));
+  g.addColorStop(0.3, css(light.color, strength * 0.36));
+  g.addColorStop(1, css(light.color, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+  // Stable grain in world space, including cropped shadow patch replays.
+  const seed = Math.abs(centre.x * 0.621 + centre.y * 0.417);
+  for (let i = 0; i < 63; i++) {
+    const t = 2 * ((seed + i * 0.61803399) % 1) - 1;
+    const side = Math.sin(i * 13.39 + seed) * width * 0.52;
+    const span = width * (0.12 + (i % 7) * 0.083);
+    ctx.fillStyle = css(color, strength * (1 - t * t) * (0.15 + 0.085 * (i % 5)));
+    if (wet) ctx.fillRect(side - span / 2, t * length, span, 0.018 + (i % 5) * 0.012);
+    else ctx.fillRect(side * 0.95, t * length, 0.014 + (i % 3) * 0.012, span * 0.68);
+  }
+  if (glass || finish === "resin") {
+    ctx.rotate(-Math.PI / 4);
+    for (const [w, alpha] of [
+      [0.35, 0.16],
+      [0.14, 0.29],
+      [0.052, 0.58],
+    ] as const) {
+      ctx.fillStyle = css(color, strength * alpha);
+      ctx.fillRect(-0.66, -w / 2, 0.56, w);
+      ctx.fillRect(0.02, -w / 2, 0.6, w);
+    }
+  }
+  ctx.restore();
 }
