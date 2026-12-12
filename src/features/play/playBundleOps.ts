@@ -177,18 +177,26 @@ function agreedPayoutFrom(flags: CampaignFlag[]): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null;
 }
 
-/** True when the current beat has never been narrated (fresh campaign or beat). */
+/** The same decision must be waiting on entry and after a refresh. */
+export function hasAuthoredOpening(mission: Mission, beat: Beat): boolean {
+  return Boolean(
+    beat.evidenceDecision ||
+    (mission.investigation && (beat.playerBrief || beat.scene)) ||
+    isOperaAuthoredScene(mission, beat) ||
+    isSiteCombatBriefing(mission, beat.id) ||
+    isSiteCombatClimax(mission, beat.id),
+  );
+}
+
+/** True when the current beat still needs a narrated opening. */
 export function needsOpeningScene(bundle: PlayBundle): boolean {
   if (bundle.campaign.phase !== "job" || bundle.encounter || bundle.campaign.status === "lost")
     return false;
   if (
     !bundle.mission ||
     isAuthoredCombatJob(bundle.mission.id) ||
-    isSiteCombatBriefing(bundle.mission, bundle.beat?.id) ||
-    isSiteCombatClimax(bundle.mission, bundle.beat?.id) ||
     !bundle.beat ||
-    bundle.beat.evidenceDecision ||
-    isOperaAuthoredScene(bundle.mission, bundle.beat) ||
+    hasAuthoredOpening(bundle.mission, bundle.beat) ||
     (bundle.runtime && evidenceEnding(bundle.runtime))
   )
     return false;

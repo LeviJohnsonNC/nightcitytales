@@ -385,6 +385,11 @@ export function generateJob(seed: number): Mission {
       id: "legwork",
       type: "dev",
       title: "Legwork",
+      ...(investigation
+        ? {
+            playerBrief: `Where was ${investigation.subject} last seen? And who stood to profit from the disappearance?`,
+          }
+        : {}),
       gmBrief: fill(archetype.legworkBrief),
       exits: [
         { to: first.id, label: fill(first.label), sets: [first.flag] },
@@ -397,6 +402,11 @@ export function generateJob(seed: number): Mission {
       id: "complication",
       type: "cliff",
       title: retrieval ? "The pickup" : "It Goes Sideways",
+      ...(investigation
+        ? {
+            playerBrief: `A call comes in from dispatch. “${investigation.source} here. I've got the original paperwork on ${investigation.subject}. Meet me at the transfer desk. The cleanup crew's already on the way.”`,
+          }
+        : {}),
       ...(retrieval
         ? {
             playerBrief: `You have a window to move. Your target is ${retrieval.item}, still inside ${placeName}. One guard is watching the pickup point.`,

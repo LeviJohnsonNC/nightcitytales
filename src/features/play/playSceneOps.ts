@@ -1,4 +1,4 @@
-import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@/engine";
+import { isAuthoredCombatJob, isSiteCombatClimax } from "@/engine";
 /**
  * Moving through a job's scenes: taking an exit, opening a beat, and reading
  * which suggestions and prompts are live. Split out of playOps.ts, which
@@ -6,17 +6,30 @@ import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@
  */
 
 import { advance, getBeat, type BeatExit } from "@/engine";
-import { isOperaAuthoredScene, jobSceneExits } from "@/engine/missions/nightAtTheOpera";
+import { jobSceneExits } from "@/engine/missions/nightAtTheOpera";
 import { GmSuggestedActionSchema, type GmSuggestedAction } from "@/features/gm/gmResponse";
 import { z } from "zod";
 import { travelTo } from "@/features/atlas/travel";
 import { logBeatAdvanced } from "@/features/campaign/missionLog";
 import { saveMissionRuntime } from "@/features/campaign/missionState";
 import type { CampaignEvent } from "@/lib/backend";
-import type { PlayBundle } from "./playBundleOps";
+import { hasAuthoredOpening, needsOpeningScene, type PlayBundle } from "./playBundleOps";
 import { narrate } from "./playTurnOps";
 import { revealBeatTruths } from "./playTruthOps";
 import { settleMission } from "./playSettleOps";
+
+/** A typed choice takes the same path as the corresponding button. */
+export function inquiryExit(bundle: PlayBundle, input: string): BeatExit | undefined {
+  if (
+    !bundle.mission?.investigation ||
+    bundle.campaign.phase !== "job" ||
+    bundle.encounter ||
+    bundle.beat?.evidenceDecision
+  )
+    return;
+  const label = input.trim().replace(/^I\s+/i, "").replace(/[.!]$/, "").toLowerCase();
+  return bundle.availableExits.find((exit) => exit.label.toLowerCase() === label);
+}
 
 export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void> {
   if (!bundle.mission || !bundle.runtime || !bundle.beat) return;
@@ -53,6 +66,7 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
     await settleMission({ ...bundle, runtime: next }, next, bundle.mission);
   }
 
+  if (hasAuthoredOpening(bundle.mission, toBeat)) return;
   // Narrate the new scene from the fresh beat.
   const advanced: PlayBundle = {
     ...bundle,
@@ -61,18 +75,14 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
     beat: toBeat,
     availableExits: jobSceneExits(bundle.mission, next),
   };
-  if (
-    toBeat.evidenceDecision ||
-    isOperaAuthoredScene(bundle.mission, toBeat) ||
-    isSiteCombatBriefing(bundle.mission, toBeat.id) ||
-    isSiteCombatClimax(bundle.mission, toBeat.id)
-  )
-    return;
-  await narrate(advanced, `(You choose: ${exit.label}. Set the new scene.)`);
+  await narrate(advanced, `(You choose: ${exit.label}. Set the new scene.)`, {
+    logInput: !bundle.mission.investigation,
+  });
 }
 
 /** Ask the GM to open the current beat, without logging a fake player action. */
 export async function openScene(bundle: PlayBundle): Promise<void> {
+  if (!needsOpeningScene(bundle)) return;
   await narrate(
     bundle,
     "(ENGINE: open this scene. Dramatize the beat's read-aloud and brief, make clear how the character knows what they know and why they are involved, place them somewhere concrete, and end on a decision.)",

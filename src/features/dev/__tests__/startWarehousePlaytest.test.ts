@@ -22,6 +22,7 @@ import {
 } from "@/lib/backend";
 import {
   startGaragePlaytest,
+  startInquiryPlaytest,
   startRentDeadlinePlaytest,
   startWarehousePlaytest,
 } from "../startWarehousePlaytest";
@@ -76,6 +77,18 @@ describe("authored combat playtest setup", () => {
     );
     expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
     expect(deleteCharacter).not.toHaveBeenCalled();
+  });
+
+  it("offers the Reclamation Zone inquiry without accepting it or starting a fight", async () => {
+    await expect(startInquiryPlaytest()).resolves.toBe("new-campaign");
+    expect(setCampaignPhase).toHaveBeenCalledExactlyOnceWith("new-campaign", "hook");
+    expect(appendCampaignEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        type: "hook_offered",
+        summary: expect.stringContaining("Quiet inquiry in Reclamation Zone"),
+        data: expect.objectContaining({ missionId: "job-000092d3", payout: 1250 }),
+      }),
+    );
   });
 
   it("freezes the selected garage layout before posting its real offer", async () => {

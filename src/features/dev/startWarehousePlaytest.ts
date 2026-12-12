@@ -39,6 +39,14 @@ export function startWarehousePlaytest(): Promise<string> {
   return startCombatPlaytest(WAREHOUSE_MANIFEST, "Warehouse Playtest");
 }
 
+/** Match the Reclamation Zone playtest without waiting through the offer cycle. */
+export function startInquiryPlaytest(): Promise<string> {
+  const mission = generateJob(37587);
+  if (mission.investigation?.source !== "Luz Varela" || mission.force?.members.length !== 2)
+    return Promise.reject(new Error("The generated inquiry fixture has changed."));
+  return startCombatPlaytest(mission, "Quiet Inquiry Playtest");
+}
+
 export function startGaragePlaytest(seed: number): Promise<string> {
   if (!GARAGE_LAYOUTS.some((layout) => layout.seed === seed))
     return Promise.reject(new Error("Choose a garage layout."));
