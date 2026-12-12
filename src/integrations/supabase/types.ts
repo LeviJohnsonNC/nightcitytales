@@ -1310,7 +1310,6 @@ export type Database = {
       record_combat_reload: { Args: { payload: Json }; Returns: Json }
       record_combat_resolution: { Args: { payload: Json }; Returns: Json }
       record_life_check: { Args: { payload: Json }; Returns: boolean }
-      record_scene_interaction: { Args: { payload: Json }; Returns: Json }
       resolve_timed_hook: { Args: { payload: Json }; Returns: string }
       restart_adventure_at_opening: {
         Args: {
