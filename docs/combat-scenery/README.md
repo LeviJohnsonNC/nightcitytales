@@ -20,7 +20,7 @@ Both columns show the same seed, people and geometry through the shipping render
 
 ## At the controls
 
-[Redline Motors, split routes](play/garage.jpg) · [Pier Nine, Receiving](play/warehouse.jpg) · [Loading dock on a phone](play/warehouse-phone.jpg)
+[Redline Motors, split routes](play/garage.jpg) · [Player focus](play/garage-focus.jpg) · [Expanded Roll details](play/garage-expanded.jpg) · [Pier Nine, Receiving](play/warehouse.jpg) · [Loading dock on a phone](play/warehouse-phone.jpg)
 
 - On entry, **Play** fits the participants and saved objectives. A spread-out rescue can still open wide. **Focus on your character** takes you straight to your end of the floor. Pan and zoom stay put during movement and playback. **Overview** shows the site. **Reset camera** fits the current group.
 - Comparing evacuation and evidence routes keeps the other exits in frame. The garage holdout, manifest retrieval and intersection retain their existing camera margins. Unrecognized older arenas still use the Diagram. No new layout, prop placement, line of sight or save data is needed.
@@ -30,12 +30,13 @@ Both columns show the same seed, people and geometry through the shipping render
 
 ## Evidence and limits
 
-The pairs compare `b5afd388` and `7c4719a6` in local Chromium with reduced motion. Open `/scene-review?place=garage&seed=4&actors=1&reveal=0` and substitute the recipe name from the image filename. The intersection uses seed 8. Capture the board at 1382 × 721, click Overview, then Reset camera and resize to 390 × 844. The crops are 1382 × 506 and 390 × 630 at 1×. The review page uses fixtures. The three full-screen links above show actual campaign controls.
+The pairs compare `b5afd388` and `7c4719a6` in local Chromium with reduced motion. Open `/scene-review?place=garage&seed=4&actors=1&reveal=0` and substitute the recipe name from the image filename. The intersection uses seed 8. Capture the board at 1382 × 721, click Overview, then Reset camera and resize to 390 × 844. The crops are 1382 × 506 and 390 × 630 at 1×. The review page uses fixtures. The five full-screen links above show actual campaign controls at `3d79c47a`.
 
-- All 4,991 unit tests passed, including the 183 focused renderer and board tests. Typecheck, production build and code lint passed with ten existing lint warnings.
+- All 4,993 tests passed on `3d79c47a`, including two new regressions for pin placement at close zoom. Typecheck, production build and code lint passed with ten existing lint warnings.
 - Chromium checked Focus, Overview, Reset, lights, overlay alignment and resolution on desktop and emulated Pixel 7. A separate check on the intersection caught a clipped control at 320 px. The CSS fix in `4b2ec3dd` left 10 px of clearance at 320, 340, 360, 375 and 390 px.
 - The local garage browser suite passed all three seeds, including the lighting controls, cover destruction, restored geometry, camera clearance and SVG registration. Both desktop and phone gallery checks loaded all 42 images and exercised the comparison slider.
 - Eight normal-control previews in three signed-in disposable local campaigns covered Shop bench in two layouts, Receiving and Loading dock on both desktop and phone. The three pins stayed in bounds, with no duplicate destination text or card collisions. No movement or signal was submitted. These used a local session fixture, PostgREST, fixed dice and scripted Life narration.
+- A close-up uncovered the Shop bench pin under a camera button. The final pass measures the toolbar, details and fixed labels before placing the pins. A marker whose anchor has left the view disappears until it returns. The three campaign rechecks included Focus and Reset. In a further fresh garage campaign, Focus, pan, Overview, Reset and switching to Diagram and back kept the turn unchanged. Expanded Roll details and the preview stayed clear. Confirming one Move kept the camera in place and saved `(3,3) → (7,11)` with one HTTP 200 response. Refresh kept that position and sent no further Move.
 - A single software-rendered pass measured interior environment construction at 0.43–0.63 seconds before and 0.47–0.82 seconds after. Exterior times were 5.61–13.88 and 5.89–13.23 seconds. These are individual construction measurements, sensitive to CPU load. They exclude asset loading and cannot establish frame rate or phone GPU cost. External font requests were unavailable locally. No new remote art requests are required.
 
 ## Hosted check after publication
