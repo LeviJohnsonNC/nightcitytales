@@ -62,7 +62,38 @@ A local Chromium CPU profile measured scene construction from `courtyard-environ
 | Residential   |       14.24 s |   7.01 s |
 | Garage        |        0.72 s |   0.54 s |
 
-The published report's roughly 29-second Pier Nine reload still needs an end-to-end measurement. Physical-device performance, new character artwork, residential set dressing and finer furnishings remain open.
+## Published retest
+
+[PR #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) merged to main at `37d63ce9`. The published December 12 retest passed the four earlier defects. **Loading performance failed.** The following observations come from the tester's report in signed-in macOS Chrome with normal dice, normal motion and zero Luck.
+
+- **Garage** · Both 1382 × 721 at 100% and 1105 × 577 at 125% left the starting ring and Shop bench preview readable. Focus, further zoom, Overview and Reset worked. The tester reported that the ring and chevron followed the figure around the turns in the 206-frame capture.
+- **Pier Nine** · Emulated portrait at 390 × 844 kept 355 px of map above the preview. In 844 × 390 landscape the map retained 192–232 px across radio, roster and readout states. Invalid and valid selections, rotation, Tools and touch confirmation worked. Preview and camera changes sent zero moves or signals.
+- **Movement** · Garage (17,21) → (25,17) and warehouse (17,21) → (17,15) each produced one HTTP 200, one player receipt, Move spent, Action ready and no repeat on refresh. Both stayed in round 1. The warehouse state held through two reloads.
+- **Reload** · At 390 × 844 the turn controls appeared at 3.6 s. Establishing feed cleared at 54.9 s, a further 51.3 s. The interface appeared small in the upper left despite the reported viewport size. Rotation restored it. Distinguish the captured image from the actual layout by comparing visual viewport scale, stage, canvas and SVG bounds before rotating. Physical phone and expanded Roll details were untested in the hosted run.
+
+### Where the wait occurs
+
+Two visits per public seed 4 scene, 1382 × 721, actors on. All times in seconds. The tester timed usability in macOS Chrome. The independent run used a single fresh Linux Chromium 156 session with SwiftShader, device scale 1, normal motion and network recording. It measured from navigation until the loading overlay became hidden and verified that Zoom in changed the SVG view. These are different machines and endpoints for timing. The first visit to each venue shared the session's asset cache.
+
+| Scene         | Tester first / repeat | Independent feed hidden | Environment construction within those loads |
+| ------------- | --------------------: | ----------------------: | ------------------------------------------: |
+| Intersection  |         190.7 / 192.8 |             23.1 / 18.2 |                                 10.4 / 10.7 |
+| Service alley |         186.7 / 182.4 |              10.7 / 9.5 |                                   4.3 / 4.2 |
+| Residential   |         246.1 / 245.5 |             11.9 / 11.5 |                                   6.7 / 6.0 |
+
+All six independent visits recorded one environment build and a working zoom. Two external font stylesheets failed through the test environment's network tunnel. The minutes-long delay needs a trace from an affected session. The earlier local crop measurements do not establish end-to-end performance.
+
+An additional Residential run at device scale 2 cleared the feed in 15.2 s. On the public warehouse fixture at 390 × 844 with touch emulation and device scale 3, the feed cleared in 5.5 s and in 3.9 s on reload. The stage, canvas and overlay bounds agreed, with visual viewport scale 1 on both loads. This fixture omits the signed-in Last Call campaign and cannot resolve the Pier Nine scaling report.
+
+### Next diagnostic
+
+Use a single affected [Residential review](https://nightcitytales.lovable.app/scene-review?place=residential&seed=4&actors=1) tab. If it is still open, preserve its timing evidence before reloading. In DevTools Performance, look for these existing entries under Timings. Record the device pixel ratio, hardware acceleration, CPU and network throttling settings and whether screen recording was active. If a fresh measurement is needed, time one ordinary reload without recording and one with a short performance trace. No campaign actions are required.
+
+1. Navigation to `courtyard-environment-start` includes page startup, assets and atlas preparation.
+2. `courtyard-environment` measures the synchronous scene build. `ground-reflection-build`, when present, is **inside** that interval. Count repeated starts and ready marks.
+3. `courtyard-ready` follows reconciliation and resize. It precedes removal of the loading overlay. Record the first visible board and first responsive camera change separately.
+
+Compare these intervals in the same browser before choosing an optimization. For a recurrence on the phone, capture the scaled view and bounds before rotating, then compare them after rotation. Keep the movement checkpoints intact.
 
 ## Hosted recheck
 

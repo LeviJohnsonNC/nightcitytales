@@ -220,12 +220,20 @@ cutaway walls and lit entrances, with distinct service bays, handling aisles
 and a club floor. The hosted check passed seven venues, lighting and cover restoration, saved
 movement and rescued crew labels. It caught four presentation problems.
 
-**In review.** [#473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473)
+**Published.** [#473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473)
 keeps the map available in landscape, docks phone previews, clears the garage
 starting ring and keeps the ring and chevron with the moving figure. It also
-adds zoom beyond Focus, improves distant figures and speeds up outdoor scene
-construction. See the [comparisons and hosted recheck](docs/combat-presentation/README.md).
-Measure the full Pier Nine reload separately and check a physical phone.
+adds zoom beyond Focus and improves distant figures. The
+[published retest](docs/combat-presentation/README.md#published-retest) passed
+all four fixes and both saved moves. Keep those fixes.
+
+**Next combat presentation priority — time to a usable board.** Pier Nine
+showed controls at 3.6 s and cleared its loading screen at 54.9 s. The
+tester's outdoor scenes took 182–246 s, including on repeat. An independent
+hosted check also showed long waits but did not reproduce that magnitude.
+Separate startup, scene construction and the first usable frame before tuning.
+Investigate the scaled-down reload separately and check a physical phone.
+
 Distinct character art, residential entrances and rooftop variation, small
 prop detail, painted furniture replacements, peaceful Life staging, crowd
 simulation and tactical height remain separate work.

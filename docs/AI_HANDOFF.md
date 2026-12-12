@@ -1,3 +1,11 @@
+# Published Last Call retest · 2026-12-12 11:06 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified #473 merged to main 37d63ce9, same tree as e20e6fdb (implementation ab186318). All 16 checks passed. Local-only documentation checkpoint on codex/last-call-retest in ROADMAP.md, docs/combat-presentation/README.md and docs/AI_HANDOFF.md. No app or database edits. Leave user attachments untracked.
+
+[Hosted evidence](combat-presentation/README.md#published-retest) closes the four earlier defects. Both moves persisted once. Performance failed. Pier Nine took 54.9 s to clear the feed and appeared scaled down on reload. Outdoor scenes took the tester 182–246 s. Nine independent public fixture loads with Chromium and SwiftShader completed with working zoom. The six matched outdoor visits cleared the feed in 9.5–23.1 s. External font stylesheets failed through the tunnel. Public warehouse checks cannot stand in for a signed-in reload. No campaign changes.
+
+Next isolate startup, synchronous scene construction and first usable frame using [the existing timing marks](combat-presentation/README.md#next-diagnostic). Investigate mobile scaling separately. A physical phone and expanded roll details remain unverified on hosted. Leave further art work for later.
+
 # Combat presentation · 2026-12-12 08:51 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. [#472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) merged and published. Hosted checks passed seven venues, lighting, cover restoration, crew labels and movement saves. The tester found a collapsed landscape board, portrait and garage preview overlaps and a marker jumping ahead of the player.
@@ -6,7 +14,7 @@ LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-p
 
 ab186318 passed 5,012 tests, typecheck, lint with 10 existing warnings, build and both final browser layout cases. Camera and Manifest preview checks passed on desktop and phone. All 2,885 layer bounds matched an exhaustive scan. Four local signed-in moves persisted once each. The reported 11 m walk held the ring within 0.06 CSS px. The local landscape map grew from 4 to 232 px. Test sessions, emulated touch and software rendering limit the comparison.
 
-Next check final CI, review, merge and publish #473. Run the [hosted recheck](combat-presentation/README.md#hosted-recheck) with the two disposable venues, physical phone if available and end-to-end reload timing. Further character and residential art remain separate.
+The hosted verdict is recorded above. Further character and residential art remain separate.
 
 # Combat lighting · 2026-12-12 10:52 UTC
 
