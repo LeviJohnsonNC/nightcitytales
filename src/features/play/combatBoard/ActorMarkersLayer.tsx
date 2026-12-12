@@ -1,7 +1,6 @@
 import { combatantDisposition, type Point } from "@/engine";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { MovementOverlay } from "./useMovementOverlay";
-import { dispatchCues } from "../dispatchCues";
+import type { DispatchCues } from "../dispatchCues";
 import { DispatchFileBadge } from "./DispatchEffects";
 import { ActorMarker } from "../ActorMarker";
 import type { Box } from "../calloutPlacement";
@@ -14,7 +13,7 @@ import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from ".
  * decides what each marker says; `layoutMarkers` keeps them on screen and apart).
  */
 export function ActorMarkersLayer({
-  live,
+  cues,
   controls,
   actors,
   movement,
@@ -31,7 +30,7 @@ export function ActorMarkersLayer({
   cover,
   ui,
 }: {
-  live: LiveEncounter;
+  cues: DispatchCues | null;
   controls: Box[];
   actors: BoardActor[];
   movement: MovementOverlay;
@@ -48,7 +47,6 @@ export function ActorMarkersLayer({
   cover: BoardCover[];
   ui: number;
 }) {
-  const cues = dispatchCues(live);
   const attention = { locked: lockedId, pointed: pointedId, hovered, focused };
   const items = actors.map(({ actor, data, look }) => {
     const p = project(data.position);
@@ -65,6 +63,7 @@ export function ActorMarkersLayer({
       id: actor.id,
       foot: p,
       lure: cues?.diverted.get(actor.id)?.label,
+      standingDown: cues?.standingDown === actor.id,
       marker,
       head,
       inView,
@@ -125,6 +124,7 @@ export function ActorMarkersLayer({
                 marker={item.marker}
                 look={item.look}
                 lure={item.lure}
+                standingDown={item.standingDown}
                 color={item.color}
                 at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
                 shift={{ dx: 0, dy: 0 }}
@@ -140,6 +140,7 @@ export function ActorMarkersLayer({
             marker={item.marker}
             look={item.look}
             lure={item.lure}
+            standingDown={item.standingDown}
             color={item.color}
             at={item.head}
             shift={placed.get(item.id)!}

@@ -1,12 +1,14 @@
-# Dispatch — The Switch · 2026-12-12 15:02 CST
+# Dispatch — The Switch · 2026-12-12 15:13 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, branch codex/dispatch-the-switch from verified main ab1f8b5d after #475 and production migration 0029. Leave attachments/ untracked. The [hosted Last Call results](last-call-opposition.md#published-results) close the gameplay gate. The outstanding landscape and copy issues are deferred per user.
 
-Last Call closeout a0c7381b pushed. First implementation checkpoint below is unverified as a whole. New rules and state in src/engine, src/data/rules, src/features/play and src/lib/backend, bounded intent and model fallback in src/features/gm, reports in src/features/scenes. The dispatch_switch migration and supabase/replay test cover retry and receipt ownership. See .github/workflows/ci.yml. Apply 20261212030000_dispatch_switch.sql after merge before publication. No hosted edits.
+Last Call closeout a0c7381b pushed. [Draft PR #476](https://github.com/LeviJohnsonNC/nightcitytales/pull/476) includes be27061b and c95d5910. The following checkpoint adds a real appeal to authority, pins, distinct guard identities, route access and regression tests. New rules and state in src/engine, src/data/rules, src/features/play and src/lib/backend, bounded intent and model fallback in src/features/gm, reports in src/features/scenes. The dispatch_switch migration and supabase/replay test cover retry and receipt ownership. See .github/workflows/ci.yml. Apply 20261212030000_dispatch_switch.sql after merge before publication. No hosted edits.
 
 Local PostgreSQL 16 baseline and 36 migrations passed plus scene-interaction, crew-signals, combat-check and dispatch-switch SQL on nct_switch_verify. Initial typecheck passed while work on tests and presentation continued. First blind ideas suggested a real appeal to the dispatcher and guards, now a Bureaucracy check with a response on the guard's turn. The model eval could not run without OPENAI_API_KEY. No live model claim.
 
-Next run the normal /combat?playtest=inquiry controls on a disposable database, check old and new outcomes, finish regression tests and update evidence, PR and deployment steps.
+Disposable /combat?playtest=inquiry Chromium with scripted setup and real dice on the working tree. Handoff lost response recovered once with one Luck spend, then recovery on victory and 1,250 eb once. Blackout hid a second exchange. Bureaucracy sent one guard home. A natural 1 failed the handoff and allowed pickup. Peaceful route settled once. Phone dialog checks used emulation. 640 simulations and a 128-opening route sweep passed after repairing a blocked desk. Guard movement can contest the optional panel. Logs /tmp/nct-switch and /tmp/dispatch-sweep-final.log.
+
+Next finish full validation, inspect final browser behavior, record revisions, evidence, honest limits and hosted steps, and prepare review. No release or production database access.
 
 # Last Call — The opposition fights back · 2026-12-12 13:00 CST
 

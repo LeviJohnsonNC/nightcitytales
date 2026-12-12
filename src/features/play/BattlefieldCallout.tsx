@@ -71,7 +71,7 @@ export function BattlefieldCallout({
       [
         ...boxes(
           host,
-          ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop, .combat-frame-notice",
+          ".combat-camera > *, .evac-pin, .dispatch-pin, [data-folder], .combat-map-hint, .combat-this-stop, .combat-frame-notice",
           6,
         ),
         ...boxes(host, "g.combat-unit[data-player] > rect", 6),

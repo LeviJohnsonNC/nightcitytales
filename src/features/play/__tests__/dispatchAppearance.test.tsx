@@ -10,8 +10,13 @@ import {
   type Point,
 } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { CombatPortrait } from "../CombatPortrait";
 import { ShiftBadge, ShiftDiagram } from "../ShiftCharacter";
+import { ActorMarkersLayer } from "../combatBoard/ActorMarkersLayer";
 import { DispatchEffects, DispatchFileBadge } from "../combatBoard/DispatchEffects";
+import { dispatchPins } from "../combatBoard/dispatchPins";
+import { pinBox } from "../calloutPlacement";
+import { movementOverlay } from "../combatBoard/useMovementOverlay";
 import { dispatchLighting } from "../courtyard/dispatchLighting";
 import { nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
@@ -40,7 +45,12 @@ function office() {
   const attempt = { round: 1, success: true, at: player.position, observers: guards };
   const render = (scenic = true) =>
     renderToStaticMarkup(
-      <DispatchEffects live={live} project={(p: Point) => p} ui={1} scenic={scenic} />,
+      <DispatchEffects
+        cues={dispatchCues(live)!}
+        project={(p: Point) => p}
+        ui={1}
+        scenic={scenic}
+      />,
     );
   return { live, guards, player, attempt, render };
 }
@@ -60,7 +70,11 @@ it("assigns individual looks from saved guard keys independently of initiative",
           : dispatchGuards[guards.indexOf(id)]!.id,
     );
     expect(shiftLook(false, actor, live.data[id]!.key)).toBeUndefined();
-    for (const markup of [<ShiftBadge look={look} />, <ShiftDiagram look={look} />])
+    for (const markup of [
+      <ShiftBadge look={look} />,
+      <ShiftDiagram look={look} />,
+      <CombatPortrait name={actor.name} look={look} />,
+    ])
       expect(renderToStaticMarkup(markup)).toContain(`data-shift="${look.id}"`);
   }
   expect(
@@ -68,6 +82,120 @@ it("assigns individual looks from saved guard keys independently of initiative",
       sceneReviewEncounter(composeEvacuation("shift", "north_heywood", LAST_CALL_SITES[0]!)),
     ),
   ).toBeNull();
+});
+
+it("keeps the folder with the moving courier even when the neutral marker is quiet", () => {
+  const { live, player, attempt, guards } = office();
+  player.dispatch = {
+    handoff: { ...attempt, exit: "staff", observers: [] },
+    verify: attempt,
+    noise: attempt,
+  };
+  const movement = movementOverlay({
+    actorId: "dispatcher",
+    kind: "move",
+    sequence: 1,
+    live,
+    text: "Move",
+    path: [live.data["dispatcher"]!.position, live.sceneContext!.evidence!.exits[1]!.squares[0]!],
+  });
+  const render = () =>
+    renderToStaticMarkup(
+      <ActorMarkersLayer
+        cues={dispatchCues(live)}
+        actors={Object.values(live.state.combatants).map((actor) => ({
+          actor,
+          data: live.data[actor.id]!,
+        }))}
+        controls={[]}
+        movement={movement}
+        lockedId={null}
+        pointedId={null}
+        hovered={null}
+        focused={null}
+        project={movement!.project}
+        toScreen={(p) => p}
+        scenic
+        scenicUnitTop={38}
+        boardSize={{ width: 1100, height: 680 }}
+        blocker={null}
+        cover={[]}
+        ui={1}
+      />,
+    );
+  expect(render().match(/data-folder="original"/g)).toHaveLength(1);
+  expect(render()).toContain("Standing down on their turn");
+  const id = guards[0]!;
+  expect(dispatchCues(live)!.diverted.has(id)).toBe(false);
+  live.data[id]!.dispatchResponded = ["verify"];
+  live.state.combatants[id]!.defeated = true;
+  expect(render()).not.toContain("Standing down on their turn");
+});
+
+it("fits the full exit buttons on a portrait phone without floating over the camera or each other", () => {
+  const { live } = office();
+  const layout = live.sceneContext!.evidence!;
+  const camera = { left: 62, right: 384, top: 8, bottom: 52 };
+  const place = (p: Point) =>
+    p === layout.exits[0]!.squares[0] ? { x: 8, y: 78 } : { x: 384, y: 190 };
+  const { markers } = dispatchPins({
+    layout,
+    taken: true,
+    desk: undefined,
+    door: undefined,
+    project: place,
+    toScreen: (p) => p,
+    actors: [],
+    scale: 2,
+    unitTop: 54,
+    boardSize: { width: 390, height: 228 },
+    reserved: [camera],
+    stop: null,
+  });
+  for (const { at, offset } of markers) {
+    const p = place(at);
+    const box = pinBox({ x: p.x + offset!.x, y: p.y + offset!.y }, 126, 28);
+    expect(box.left).toBeGreaterThanOrEqual(5);
+    expect(box.right).toBeLessThanOrEqual(385);
+    expect(box.bottom).toBeLessThanOrEqual(223);
+    expect(box.top).toBeGreaterThan(camera.bottom);
+  }
+});
+
+it("routes the signed file pin away from a blocker, door and courier on top of the desk", () => {
+  const { live } = office();
+  const layout = live.sceneContext!.evidence!;
+  const blocker = pinBox({ x: 410, y: 132 }, 90, 16);
+  const area = { x: 459, y: 189, width: 2, height: 2 };
+  const { markers, doorOffset } = dispatchPins({
+    layout,
+    taken: false,
+    desk: { id: "desk", label: "Desk", detail: "", kind: "object", areas: [area] },
+    door: { ...area, x: 582 },
+    project: (p) => p,
+    toScreen: (p) => p,
+    actors: [
+      {
+        actor: live.state.combatants["dispatcher"]!,
+        data: { ...live.data["dispatcher"]!, position: { x: 380, y: 182 } },
+      },
+    ],
+    scale: 1,
+    unitTop: 54,
+    boardSize: { width: 1120, height: 408 },
+    reserved: [blocker],
+    stop: null,
+  });
+  const pin = markers[0]!;
+  const box = pinBox({ x: pin.at.x + pin.offset!.x, y: pin.at.y + pin.offset!.y }, 126, 28);
+  const door = pinBox({ x: 583 + doorOffset!.x, y: 190 + doorOffset!.y }, 86, 28);
+  for (const obstacle of [door, blocker, pinBox({ x: 380, y: 155 }, 54, 74)])
+    expect(
+      box.right <= obstacle.left ||
+        box.left >= obstacle.right ||
+        box.top >= obstacle.bottom ||
+        box.bottom <= obstacle.top,
+    ).toBe(true);
 });
 
 it("packs a six-frame dispatcher stride and up to three guard uniforms without disturbing ordinary actors", () => {
@@ -105,6 +233,19 @@ it("carries a single real file separately from a decoy, and retires each diversi
   expect(cues.diverted.size).toBe(guards.length);
   expect(render().match(/data-lure="bluff"/g)).toHaveLength(1);
   guards.forEach((id) => (live.data[id]!.dispatchResponded = ["bluff"]));
+  const frame = {
+    kind: "move" as const,
+    sequence: 1,
+    actorId: guards[0]!,
+    live,
+    text: "Moving",
+    radio: true,
+  };
+  expect(dispatchCues(live, frame)!.diverted.size).toBe(1);
+  expect(dispatchCues(live, frame)!.files.get("player")).toBe("empty");
+  expect(dispatchCues(live, { ...frame, animate: false })!.diverted.size).toBe(0);
+  expect(dispatchCues(live, { ...frame, radio: false })!.diverted.size).toBe(0);
+  expect(dispatchCues(live, { ...frame, kind: "status" })!.diverted.size).toBe(0);
   expect(render()).not.toContain("data-lure");
   expect([...dispatchCues(live)!.files.keys()]).toEqual(["dispatcher"]);
   player.dispatch.escaped = { round: 2, exit: "staff" };

@@ -76,7 +76,10 @@ export function DispatchDialog({
       ? "Save interrupted. Retry the same die and Luck."
       : preview.refusal;
   const legal = !!selected && !!check && !busy && !stale && (!reason || !!retry);
-  const [method, success, failure] = dispatchStakes(plan, name);
+  const [method, success, failure] = dispatchStakes(
+    action?.exit ? { ...plan, exit: action.exit } : plan,
+    name,
+  );
   const later = intent.move === selected && intent.exit === exit ? intent.later : null;
   const seen = room.state.handoff?.success && room.state.handoff.observers.length;
   const reveal = room.state.read?.success;
@@ -185,6 +188,11 @@ export function DispatchDialog({
                           ? audience.map((g) => g.name).join(", ")
                           : audience.length + " of " + room.guards.length
                         : "Nobody"}
+                      {selected === "handoff" &&
+                        audience.length > 0 &&
+                        (audience.length === room.guards.length
+                          ? " · Nobody will fall for a diversion. Hide the file first to keep that option."
+                          : " · Witnesses won’t fall for a diversion.")}
                       {diversion && !!seen && " · Eyewitnesses know better"}
                     </span>
                   </div>
@@ -222,7 +230,7 @@ export function DispatchDialog({
                     {reason}
                   </p>
                 )}
-                {!!later?.length && (
+                {!action && !!later?.length && (
                   <p className="switch-later">
                     If this works, preview next ·{" "}
                     {later

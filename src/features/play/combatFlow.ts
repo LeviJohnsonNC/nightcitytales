@@ -1,6 +1,7 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
-import { dispatcherStep, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
+import { dispatcherTurn, othersStanding } from "./dispatchRoute";
+import { dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
   ENFORCER_MENTALITY,
@@ -534,27 +535,18 @@ export async function runNpcTurns(
       const player = playerCombatant(state);
       if (!player) continue;
       const runner = data[player.id]!;
-      const step = dispatcherStep({
-        arena,
-        cover,
-        from: witness.position,
-        round: state.round,
-        runner: runner.position,
-        carrying: !!runner.evidenceTakenRound,
-        dispatch: runner.dispatch,
-        occupied: othersStanding({ ...live, state, data }, actor.id),
-        allowance: combatMoveSquares(witness.move, live_actor.woundState),
-        layout: evidence,
-      });
+      const step = dispatcherTurn({ ...live, state, data, cover }, actor.id);
       if (!step) continue;
       const { path, position, escaped } = step;
       data = { ...data, [actor.id]: { ...witness, position } };
       if (path.length > 1) {
-        const line = step.fallback
-          ? `${actor.name} — “${step.fallback} is blocked. Trying ${step.destination}!”`
-          : step.hasFile
-            ? `${actor.name} carries the signed file toward ${step.destination}.`
-            : `${actor.name} heads for a way out.`;
+        const line = step.makingRoom
+          ? `${actor.name} — “Let me make room. The file’s on the desk.”`
+          : step.fallback
+            ? `${actor.name} — “${step.fallback} is blocked. Trying ${step.destination}!”`
+            : step.hasFile
+              ? `${actor.name} carries the signed file toward ${step.destination}.`
+              : `${actor.name} heads for a way out.`;
         lines.push(line);
         capture("move", line, { actorId: actor.id, path, radio: !!step.fallback });
       } else if (!escaped && step.hasFile) {
@@ -1228,16 +1220,6 @@ async function promptDeathSave(
 // ---------------------------------------------------------------------------
 
 /** The Move and the refusal it might have earned. */
-/** Everybody except this one, so nobody walks onto an occupied square. */
-function othersStanding(live: LiveEncounter, selfId: string): Point[] {
-  return Object.values(live.state.combatants)
-    .filter((c) => c.id !== selfId && !c.defeated)
-    .flatMap((c) => {
-      const at = live.data[c.id];
-      return at ? [at.position] : [];
-    });
-}
-
 export type MovePlayerResult = {
   live: LiveEncounter;
   refusal: Extract<LegalityVerdict, { ok: false }> | null;

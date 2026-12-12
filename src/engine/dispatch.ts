@@ -124,8 +124,6 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
   if (!s.canAct) return "Wait until you can act.";
   if (!isDispatchMove(move)) return "Choose a tactic.";
   if (s.state[move]) return "Already tried this fight.";
-  if (needsDispatchExit(move) ? !isDispatchExit(exit) : exit !== undefined)
-    return "Choose a way out.";
   const fileTaken = s.taken || s.state.handoff?.success;
   if ((move === "handoff" || move === "verify" || move === "conceal") && fileTaken)
     return "The original has left the desk.";
@@ -153,6 +151,8 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
       ? "No guard here can see the folder and still be fooled."
       : "The remaining guards already know who has the file.";
   }
+  if (needsDispatchExit(move) ? !isDispatchExit(exit) : exit !== undefined)
+    return "Choose a way out.";
   if (!s.actionReady) return "Action spent. Try on your next turn.";
   return null;
 }

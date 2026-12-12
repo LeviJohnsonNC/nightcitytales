@@ -12,10 +12,12 @@ import {
   forceFor,
   generateJob,
   getBeat,
+  manifestRoutes,
   reachableTiles,
   seededRng,
   startEncounter,
   tileOf,
+  tileKey,
   type Combatant,
 } from "@/engine";
 import {
@@ -155,6 +157,78 @@ function refresh(live: LiveEncounter) {
     } as EncounterCombatant);
   return live;
 }
+
+function officeRoutes(live: LiveEncounter, allowance = live.data["p"]!.move) {
+  const s = situation(live);
+  const occupied = [...s.guards, ...(s.witness ? [s.witness] : [])].map((a) => a.position);
+  const moveField = reachableTiles({
+    arena: s.arena,
+    from: tileOf(s.arena, s.at),
+    cover: s.cover,
+    occupied,
+    allowance,
+  });
+  const routes = manifestRoutes({
+    arena: s.arena,
+    cover: s.cover,
+    from: s.at,
+    occupied,
+    hostiles: s.guards.map((g) => g.position),
+    moveField,
+    layout: {
+      pickup: s.layout.pickup,
+      controls: s.layout.controls,
+      exit: s.layout.exits[0]!.squares,
+      service: s.layout.exits[1]!.squares,
+    },
+  });
+  return { routes, moveField };
+}
+
+it.each([0, 2, 4, 5, 6, 7])(
+  "keeps the desk and panel accessible through the first player turn, placement %d",
+  async (seed) => {
+    vi.spyOn(Math, "random").mockImplementation(seededRng(seed + 100));
+    const live = office(seed);
+    for (const turn of [live, (await advance(live, "current")).live]) {
+      const { routes } = officeRoutes(turn);
+      expect(routes.pickup?.next).toBeDefined();
+      expect(routes.door?.next).toBeDefined();
+      expect(turn.data[courierId]!.position).toEqual(live.data[courierId]!.position);
+    }
+  },
+);
+
+it("opens an older blocked reception spine on the dispatcher's turn without rewriting the saved plan", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.2);
+  const live = office(6);
+  const guard1 = "id_ganger_1",
+    guard2 = "id_ganger_2";
+  live.layout!.arena.hostileSlots = [
+    { x: 21, y: 23 },
+    { x: 13, y: 21 },
+  ];
+  live.state.order = [guard1, "p", guard2, courierId];
+  live.state.activeIndex = 1;
+  live.data[guard1]!.position = { x: 17, y: 23 };
+  live.data[guard2]!.position = { x: 13, y: 21 };
+  live.data[courierId]!.position = { x: 7, y: 15 };
+  const before = structuredClone(live.layout);
+  const { routes, moveField } = officeRoutes(live, Infinity);
+  expect(routes.pickup).toBeNull();
+  expect(routes.door).toBeNull();
+  expect(moveField.get(tileKey(tileOf(live.layout!.arena, { x: 7, y: 13 })))?.cost).toBe(6.5);
+  const after = refresh((await advance(live)).live);
+  expect(after.layout).toEqual(before);
+  expect(officeRoutes(after).routes.pickup?.next).toBeDefined();
+  expect(
+    evidencePosition(after.sceneContext!.evidence!, after.data[courierId]!.position).atDesk,
+  ).toBe(true);
+  expect(after.data[courierId]!.position).not.toEqual(live.data[courierId]!.position);
+  expect(
+    io.publish.mock.calls[0]![1].filter((f) => f.actorId === courierId && f.kind === "move"),
+  ).toHaveLength(1);
+});
 
 it("waits at the desk, grants the extra desk turn and runs on refusal or ordinary pickup", () => {
   const live = office();
@@ -488,10 +562,30 @@ it("allows a legal sidestep to free the courier and use a different exit", async
 });
 
 if (process.env["DISPATCH_SWEEP"] === "1") {
+  const openings = Number(process.env["DISPATCH_OPENINGS"] ?? 24);
+  it("compares route access before and after opening initiative", async () => {
+    const blocked = { initial: [] as number[], desk: [] as number[], door: [] as number[] };
+    for (let seed = 0; seed < openings; seed++) {
+      vi.spyOn(Math, "random").mockImplementation(seededRng(seed + 100));
+      const live = office(seed);
+      const initial = officeRoutes(live).routes;
+      if (!initial.pickup?.next || !initial.door?.next) blocked.initial.push(seed);
+      const first = (await advance(live, "current")).live;
+      const active = officeRoutes(first).routes;
+      if (!active.pickup?.next) blocked.desk.push(seed);
+      // A responding guard may legitimately contest the panel after initiative.
+      if (!active.door?.next) blocked.door.push(seed);
+      io.save.mockClear();
+      io.publish.mockClear();
+    }
+    console.info("Blocked routes", JSON.stringify(blocked));
+    expect(blocked.initial).toEqual([]);
+    expect(blocked.desk).toEqual([]);
+  }, 60000);
   it.each(["staff", "reception", "conceal", "refused", "assist"] as const)(
-    "compares %s on 24 openings",
+    "compares %s on matched openings",
     async (plan) => {
-      for (let seed = 0; seed < 24; seed++) {
+      for (let seed = 0; seed < openings; seed++) {
         const result = await simulate(seed, plan);
         if (plan === "conceal" && result.observers !== undefined) expect(result.observers).toBe(0);
         if (plan === "refused")

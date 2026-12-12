@@ -3,6 +3,7 @@ import { UserRound } from "lucide-react";
 import { findNpcNumbered, npcArtwork, npcImage } from "@/features/cast/npcDirectory";
 import type { ShiftLook } from "./lastCallAppearance";
 import { ShiftBadge } from "./ShiftCharacter";
+import { dispatchGuards } from "./dispatchAppearance";
 
 /** Known identities use their own artwork; unknown combatants keep a neutral silhouette. */
 export function CombatPortrait({
@@ -16,7 +17,9 @@ export function CombatPortrait({
   hostile?: boolean;
   look?: ShiftLook | undefined;
 }) {
-  const npc = findNpcNumbered(name);
+  // Numbered guards resolve to the same generic dossier. Use each uniform's
+  // insignia for the turn order and targeting while retaining supplied art.
+  const npc = dispatchGuards.some((guard) => guard.id === look?.id) ? null : findNpcNumbered(name);
   const source = src === undefined ? (npc ? npcImage(npc) : null) : src;
   // Only the directory's own portraits have a narrow twin; a caller-supplied
   // src is whatever they handed us and gets no srcSet invented for it.

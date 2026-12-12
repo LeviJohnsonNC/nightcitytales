@@ -1,9 +1,8 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import type { Point } from "@/engine";
-import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { interiorThresholds } from "../courtyard/interiorThresholds";
 import { officeLights } from "../courtyard/officeFinish";
-import { dispatchCues, type DispatchFile } from "../dispatchCues";
+import type { DispatchCues, DispatchFile } from "../dispatchCues";
 import type { Project } from "./boardTypes";
 import "./dispatchEffects.css";
 
@@ -121,20 +120,19 @@ function Shutter({ posts, closed }: { posts: Point[]; closed: boolean }) {
 }
 
 export function DispatchEffects({
-  live,
+  cues,
   project,
   ui,
   scenic,
 }: {
-  live: LiveEncounter;
+  cues: DispatchCues;
   project: Project;
   ui: number;
   scenic: boolean;
 }) {
   const id = useId();
-  const cues = dispatchCues(live);
-  const arena = live.layout?.arena;
-  if (!cues || !arena?.environment) return null;
+  const { arena } = cues;
+  if (!arena?.environment) return null;
   const door = interiorThresholds(arena).find((t) => t.id === cues.door);
   const desk = cues.desk && project(cues.desk);
   const signals = new Map([...cues.diverted.values()].map((lure) => [lure.label, lure]));

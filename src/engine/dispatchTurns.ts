@@ -15,6 +15,7 @@ import {
   type EvidenceLayout,
 } from "./evidenceObjective";
 import { samePoint } from "./grid";
+import { makeRoomAtDesk } from "./dispatchLayout";
 import { manifestGuardMove } from "./warehouseManifest";
 
 function door(layout: EvidenceLayout, exit: DispatchExit) {
@@ -37,14 +38,16 @@ export function dispatcherStep(
   const lastRound = evidencePosition(layout, runner).atDesk
     ? DISPATCH_DESK_ROUND
     : DISPATCH_WAIT_ROUND;
-  if (!handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk)
-    return null;
+  const waiting =
+    !handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk;
+  const sidestep = waiting ? makeRoomAtDesk(input) : null;
+  if (waiting && !sidestep) return null;
 
   const requested = handoff?.success && handoff.exit ? door(layout, handoff.exit) : null;
   const route = requested && escapePath({ ...input, layout: { ...layout, exits: [requested] } });
   const blocked =
     requested && route?.length === 1 && !requested.squares.some((p) => samePoint(p, from));
-  const path = route && !blocked ? route : escapePath(input);
+  const path = sidestep ?? (route && !blocked ? route : escapePath(input));
   const position = path.at(-1)!;
   const exit = layout.exits.find((e) => e.squares.some((p) => samePoint(p, position)));
   const escaped: DispatchExit | null = !exit
@@ -65,6 +68,7 @@ export function dispatcherStep(
     position,
     escaped,
     playerInWay,
+    makingRoom: !!sidestep,
     label: exit?.label,
     fallback: blocked ? requested.label : null,
     destination: blocked ? layout.exits.find((e) => e !== requested)?.label : requested?.label,

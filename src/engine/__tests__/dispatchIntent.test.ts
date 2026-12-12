@@ -91,11 +91,65 @@ it.each([
 });
 
 it("does not execute a subsequent move or make it a tactic", () => {
-  expect(read("I tell Luz to take the file through reception and then I move to the desk")).toEqual({
-    move: "handoff", exit: "reception", clarification: expect.stringContaining("Move separately"),
-  });
+  expect(read("I tell Luz to take the file through reception and then I move to the desk")).toEqual(
+    {
+      move: "handoff",
+      exit: "reception",
+      clarification: expect.stringContaining("Move separately"),
+    },
+  );
 });
 
 it("keeps unfamiliar approaches available to the interpreter", () => {
   expect(read("I want to know whose eyes are on the paperwork.")).toBe("interpret");
+});
+
+// Verbatim blind playtest. These are interpretations, never automatic actions.
+it.each([
+  ["Ask Luz to explain to the guards why we need the original.", { move: "verify" }],
+  [
+    "Show the guards the signature and tell them this is an authorized transfer.",
+    { move: "verify" },
+  ],
+  [
+    "Ask Luz to carry the file out herself while I stay here.",
+    { move: "handoff", clarification: expect.stringContaining("Reception") },
+  ],
+  [
+    "Use the desk intercom to call reception and ask them to confirm the transfer.",
+    { clarification: expect.stringContaining("No clearance") },
+  ],
+  [
+    "Offer the guards a copy for their records if they let me take the original.",
+    { clarification: expect.stringContaining("copies") },
+  ],
+  [
+    "Photograph every page and send the pictures to my contact.",
+    { clarification: expect.stringContaining("photos") },
+  ],
+  [
+    "Ask both guards to look at the security door while I slip the file into my jacket.",
+    { clarification: expect.stringContaining("on the desk") },
+  ],
+  [
+    "Switch off the office lights, grab the file and head for the staff entrance.",
+    {
+      move: "blackout",
+      clarification: expect.stringContaining("Secure the evidence and Move separately"),
+    },
+  ],
+  [
+    "Tell Luz to keep the guards talking while I take the file through reception.",
+    { clarification: expect.stringContaining("can’t stall") },
+  ],
+  [
+    "Pick up the file and calmly walk toward the staff exit like I belong here.",
+    { clarification: expect.stringContaining("Move separately") },
+  ],
+] as const)("handles a blind tester’s plan — %s", (input, expected) => {
+  expect(read(input)).toEqual(expected);
+});
+
+it("never treats a page of the document as an intercom instruction", () => {
+  expect(read("I inspect every page of the transfer document.")).toBe("interpret");
 });

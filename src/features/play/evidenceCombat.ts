@@ -38,6 +38,7 @@ export function evidenceActions(live: LiveEncounter, canAct: boolean, actionRead
     (a) => a.side === "neutral" && live.data[a.id]?.key === "dispatcher",
   );
   return {
+    live,
     layout,
     player,
     data,

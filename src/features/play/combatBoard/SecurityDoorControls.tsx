@@ -88,12 +88,14 @@ export function SecurityDoorDialog({
 
 export function SecurityDoorMap({
   rect,
+  offset,
   onInspect,
   closed,
   project,
   scale,
 }: {
   rect: Rect;
+  offset?: Point | null | undefined;
   onInspect?: (() => void) | undefined;
   closed: boolean;
   project: (point: Point) => Point;
@@ -111,15 +113,28 @@ export function SecurityDoorMap({
   return (
     <g className={`combat-security-door ${closed ? "is-closed" : "is-open"}`}>
       <polygon pointerEvents="none" aria-hidden="true" points={points(corners)} />
-      {onInspect ? (
+      {offset && (
+        <line
+          x1={at.x}
+          y1={at.y}
+          x2={at.x + offset.x * scale}
+          y2={at.y + offset.y * scale}
+          stroke={closed ? "#ffcf72" : "#8ce6dd"}
+          strokeWidth={scale}
+          strokeDasharray={3 * scale}
+          pointerEvents="none"
+        />
+      )}
+      {offset === null ? null : onInspect ? (
         <g
           role="button"
           tabIndex={0}
           className="dispatch-pin"
           aria-label="Inspect security door"
           style={{ color: closed ? "#ffcf72" : "#8ce6dd" }}
-          transform={`translate(${at.x},${at.y - 24 * scale}) scale(${scale})`}
+          transform={`translate(${at.x + (offset?.x ?? 0) * scale},${at.y + (offset?.y ?? -24) * scale}) scale(${scale})`}
           onPointerDown={(e) => e.stopPropagation()}
+          onPointerMove={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             onInspect();
@@ -142,8 +157,8 @@ export function SecurityDoorMap({
       ) : (
         <text
           aria-hidden="true"
-          x={at.x}
-          y={at.y - 8 * scale}
+          x={at.x + (offset?.x ?? 0) * scale}
+          y={at.y + (offset?.y ?? -8) * scale}
           textAnchor="middle"
           style={{ fontSize: 12 * scale }}
         >

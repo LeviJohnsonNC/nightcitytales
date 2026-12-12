@@ -191,6 +191,7 @@ export function CombatReadout({
               >
                 <CombatPortrait
                   name={target.actor.name}
+                  look={target.look}
                   hostile={target.actor.side === "hostile"}
                 />
               </button>

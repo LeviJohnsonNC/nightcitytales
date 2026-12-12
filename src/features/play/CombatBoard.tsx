@@ -3,6 +3,8 @@ import { evacuationActions } from "./evacuationCombat";
 import { crewPreview } from "./crewRoute";
 import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
+import { dispatchPins } from "./combatBoard/dispatchPins";
+import { dispatchCues } from "./dispatchCues";
 import { evidenceActions, evidenceRouteLabels } from "./evidenceCombat";
 import { evidencePosition, rectContains } from "@/engine";
 import {
@@ -619,8 +621,25 @@ export function CombatBoard({
   const extraction = extractionActions(live, canCommit);
   const evacuation = evacuationActions(live, canCommit, remaining?.action === true);
   const evidence = evidenceActions(live, canCommit, remaining?.action === true);
+  const cues = evidence && dispatchCues(live, playback);
   const securityDoor = officeSecurityDoor(arena, evidence?.layout.securityDoorZone);
   const securityDoorClosed = player?.data.officeSecurityDoorClosed === true;
+  const officePins =
+    evidence &&
+    dispatchPins({
+      layout: evidence.layout,
+      taken: evidence.taken,
+      desk: landmarks.find((l) => l.id === "desk"),
+      door: securityDoor?.rect,
+      project,
+      toScreen,
+      actors,
+      boardSize,
+      scale: ui,
+      unitTop: scenic ? scenicUnitTop : 54,
+      stop: interaction.type === "move-preview" ? spot : null,
+      reserved: pinObstacles,
+    });
   const inspectedGaragePlan = garagePlans.find(
     (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
   );
@@ -1592,14 +1611,14 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
-            {evidence && <DispatchEffects live={live} project={project} ui={ui} scenic={scenic} />}
-            {evidence && (
+            {cues && <DispatchEffects cues={cues} project={project} ui={ui} scenic={scenic} />}
+            {evidence && officePins && (
               <EvidenceMap
                 action={evidence}
                 arena={arena}
                 project={project}
                 scale={ui}
-                desk={landmarks.find((l) => l.id === "desk")}
+                markers={officePins.markers}
                 onRoute={previewObjectiveRoute}
                 canMove={canCommit && canMove}
                 routes={approaches}
@@ -1607,6 +1626,7 @@ export function CombatBoard({
             )}
             {securityDoor && (
               <SecurityDoorMap
+                offset={officePins?.doorOffset}
                 onInspect={evidence && canCommit ? onSecurityDoor : undefined}
                 rect={securityDoor.rect}
                 closed={securityDoorClosed}
@@ -1628,8 +1648,8 @@ export function CombatBoard({
                       )}
                       className="combat-later-goal"
                     />
-                    {/* Last Call already has a named pin at each destination. */}
-                    {!evacuation && (
+                    {/* Keep a single label for destinations with their own pin. */}
+                    {!evacuation && !officePins && (
                       <text
                         x={laterGoal.x}
                         y={laterGoal.y + 24 * ui}
@@ -1672,7 +1692,7 @@ export function CombatBoard({
                 as much as each person's part in the fight calls for. */}
             {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
-              live={live}
+              cues={cues}
               controls={rescueLayout || evidence ? markerControls : []}
               movement={movement}
               actors={actors.filter(({ data }) => !data.safeRound)}

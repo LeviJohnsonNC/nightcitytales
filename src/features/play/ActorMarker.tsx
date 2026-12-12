@@ -13,6 +13,7 @@ export function ActorMarker({
   marker,
   look,
   lure,
+  standingDown,
   color,
   at,
   shift,
@@ -21,6 +22,7 @@ export function ActorMarker({
   marker: Marker;
   look?: ShiftLook | undefined;
   lure?: string | undefined;
+  standingDown?: boolean;
   color: string;
   at: Point;
   shift: { dx: number; dy: number };
@@ -95,6 +97,12 @@ export function ActorMarker({
               strokeWidth="2"
               fill="none"
             />
+          </g>
+        )}
+        {standingDown && (
+          <g>
+            <title>Standing down on their turn</title>
+            <path d="M-10 -8H-7V0H-10ZM7 -8H10V0H7Z" fill="#96fff3" />
           </g>
         )}
       </g>
