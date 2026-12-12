@@ -41,7 +41,7 @@ import {
 } from "./courtyard/courtyardPresentation";
 import { battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
-import { useBoardAnchor } from "./useBoardAnchor";
+import { useBoardAnchor, usePinObstacles } from "./useBoardAnchor";
 import {
   IDLE,
   interactionOf,
@@ -335,6 +335,7 @@ export function CombatBoard({
     });
   }, [live, capability, occupied]);
   const rescueLayout = live?.sceneContext?.evacuation;
+  const pinObstacles = usePinObstacles(boardRef, !!rescueLayout);
   const { activeSignal, selectedSignal, plans } = useMemo(
     () => crewPreview(live, previewSignal),
     [live, previewSignal],
@@ -1602,6 +1603,7 @@ export function CombatBoard({
             )}
             {evacuation && (
               <EvacuationMap
+                reserved={pinObstacles}
                 boardSize={boardSize}
                 toScreen={toScreen}
                 actors={actors}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Point } from "@/engine";
+import type { Box } from "./calloutPlacement";
 
 /**
  * A board position, in screen pixels, for UI that has to sit on the battlefield.
@@ -63,4 +64,59 @@ export function useBoardAnchor(
   void resizes;
 
   return anchor;
+}
+
+/** Boxes of everything matching, in the host's own pixels, grown by `pad`. */
+export function boxes(host: HTMLElement, selector: string, pad: number) {
+  const h = host.getBoundingClientRect();
+  return [...host.querySelectorAll(selector)].map((c) => {
+    const r = c.getBoundingClientRect();
+    return {
+      left: r.left - h.left - pad,
+      right: r.right - h.left + pad,
+      top: r.top - h.top - pad,
+      bottom: r.bottom - h.top + pad,
+    };
+  });
+}
+
+// The camera, message and other labels are in screen pixels. Exclude pins
+// and the information card itself so they never chase each other. Place pins
+// first, then let the card measure them, including after Roll details expands.
+export function usePinObstacles(svgRef: RefObject<SVGSVGElement | null>, active: boolean) {
+  const [reserved, setReserved] = useState<Box[]>([]);
+  const [, resize] = useState(0);
+  useLayoutEffect(() => {
+    const host = svgRef.current?.parentElement;
+    if (!active || !host || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => resize((n) => n + 1));
+    host
+      .querySelectorAll(".combat-map-hint, .combat-camera, .combat-map-caption")
+      .forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [active, svgRef]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the projected blocker and markers can move on every render
+  useLayoutEffect(() => {
+    const host = svgRef.current?.parentElement;
+    if (!active || !host) return;
+    const next = boxes(
+      host,
+      ".combat-camera, .combat-map-caption, .combat-map-hint, .combat-frame-notice, .combat-blocker text, g.combat-marker",
+      0,
+    );
+    if (
+      next.length !== reserved.length ||
+      next.some((b, i) => {
+        const old = reserved[i]!;
+        return (
+          Math.abs(old.left - b.left) > 0.5 ||
+          Math.abs(old.top - b.top) > 0.5 ||
+          Math.abs(old.right - b.right) > 0.5 ||
+          Math.abs(old.bottom - b.bottom) > 0.5
+        );
+      })
+    )
+      setReserved(next);
+  });
+  return reserved;
 }

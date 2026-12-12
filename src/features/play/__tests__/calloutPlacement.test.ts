@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeCallout } from "../calloutPlacement";
+import { pinBox, pinOffset, placeCallout } from "../calloutPlacement";
 
 const card = { width: 120, height: 60 };
 const board = { width: 390, height: 380 };
@@ -114,5 +114,28 @@ describe("Last Call route previews", () => {
       [{ left: 0, right: 360, top: 0, bottom: 148 }],
     );
     expect(placement.top + 41).toBeLessThanOrEqual(172);
+  });
+});
+
+describe("objective labels in close views", () => {
+  it("keeps Shop bench out from under the camera and the blocker", () => {
+    const anchor = { x: 736, y: 46 };
+    const avoid = [{ left: 754, right: 1104, top: 18, bottom: 56 }, pinBox({ x: 672, y: 20 }, 80)];
+    const offset = pinOffset(anchor, 90, { width: 1122, height: 390 }, avoid)!;
+    const box = pinBox({ x: anchor.x + offset.x, y: anchor.y + offset.y }, 90);
+    for (const b of avoid)
+      expect(
+        box.right <= b.left - 4 ||
+          box.left >= b.right + 4 ||
+          box.top >= b.bottom + 4 ||
+          box.bottom <= b.top - 4,
+      ).toBe(true);
+  });
+  it("keeps an edge pin in bounds until its anchor pans offscreen", () => {
+    const anchor = { x: 3, y: 9 };
+    const offset = pinOffset(anchor, 104, board, [{ left: 0, right: 390, top: 0, bottom: 76 }])!;
+    expect(anchor.x + offset.x).toBeGreaterThanOrEqual(57);
+    expect(anchor.y + offset.y).toBeGreaterThanOrEqual(90);
+    expect(pinOffset({ x: -1, y: 9 }, 104, board, [])).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import {
 import type { evacuationActions } from "../evacuationCombat";
 import type { crewRoute } from "../crewRoute";
 import type { BoardArena, Project, BoardSize, BoardActor } from "./boardTypes";
+import { pinOffset, pinBox, type Box } from "../calloutPlacement";
 import { points, squareCorners } from "./boardGeometry";
 import "./evacuation.css";
 
@@ -211,6 +212,7 @@ export function EvacuationMap({
   project,
   scale,
   boardSize,
+  reserved,
   toScreen,
   actors,
   stop,
@@ -221,6 +223,7 @@ export function EvacuationMap({
   project: Project;
   scale: number;
   boardSize: BoardSize;
+  reserved: readonly Box[];
   toScreen: Project;
   actors: BoardActor[];
   stop: Point | null;
@@ -238,16 +241,18 @@ export function EvacuationMap({
     .filter((a) => !a.actor.defeated)
     .map((a) => {
       const p = toScreen(project(a.data.position));
-      return { x: p.x, y: p.y - 13, width: 32, height: 46 };
+      return pinBox({ x: p.x, y: p.y - 13 }, 32, 46);
     });
-  if (stop) avoid.push({ ...toScreen(project(stop)), width: 18, height: 18 });
-  const pins = marks.map(({ squares, label, color }) => {
+  avoid.push(...reserved);
+  if (stop) avoid.push(pinBox(toScreen(project(stop)), 18, 18));
+  const pins = marks.flatMap(({ squares, label, color }) => {
     const p = project(squares[Math.floor(squares.length / 2)]!);
     const anchor = toScreen(p);
     const width = label.length * 7 + 20;
     const offset = pinOffset(anchor, width, boardSize, avoid);
-    avoid.push({ x: anchor.x + offset.x, y: anchor.y + offset.y, width, height: 20 });
-    return { p, width, label, color, offset };
+    if (!offset) return [];
+    avoid.push(pinBox({ x: anchor.x + offset.x, y: anchor.y + offset.y }, width));
+    return [{ p, width, label, color, offset }];
   });
   return (
     <g pointerEvents="none" aria-hidden="true">
@@ -305,27 +310,4 @@ export function EvacuationMap({
       })}
     </g>
   );
-}
-
-function pinOffset(anchor: Point, width: number, board: BoardSize, avoid: (Point & BoardSize)[]) {
-  const sign = anchor.y < board.height / 2 ? -1 : 1;
-  for (const distance of [26, 50, 74]) {
-    for (const direction of [sign, -sign]) {
-      for (const dx of [0, -width / 2, width / 2]) {
-        const x = anchor.x + dx,
-          y = anchor.y + direction * distance;
-        if (x < width / 2 + 5 || x > board.width - width / 2 - 5 || y < 15 || y > board.height - 15)
-          continue;
-        if (
-          !avoid.some(
-            (box) =>
-              Math.abs(x - box.x) < (width + box.width) / 2 + 4 &&
-              Math.abs(y - box.y) < (20 + box.height) / 2 + 4,
-          )
-        )
-          return { x: dx, y: y - anchor.y };
-      }
-    }
-  }
-  return { x: 0, y: 26 * sign };
 }
