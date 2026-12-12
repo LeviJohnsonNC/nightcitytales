@@ -6,6 +6,10 @@ it cannot supply coordinates, collision geometry, rotations or combat statistics
 Authored `Beat.scene` facts take precedence over a model proposal. Existing saved
 scenes take precedence over both. The model prompt is version 2.17.0.
 
+[Dispatch — The Switch](dispatch-switch.md) builds on the interactive office below.
+Use its release order and playtest for the new courier, guard observations and
+tactics. The original office results describe the earlier version.
+
 ## What reaches the board
 
 - Location type chooses one of the seven existing recipes. If omitted, known
