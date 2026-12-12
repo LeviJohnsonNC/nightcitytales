@@ -1,10 +1,12 @@
-# Creative combat — Make Your Own Opening · 2026-12-12 17:02 CST
+# Creative combat — Make Your Own Opening · 2026-12-12 17:08 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
 
 Pushed b88ab13a. Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). [Draft PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477). Pushed database a35ce561 in supabase/migrations and supabase/replay extends record_scene_interaction for six tactics. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals and combat check passed. Dispatch passed after correcting the fixture’s next-round Move reset. No production edits. Apply 20261212040000_creative_openings.sql before publication.
 
-Implementation checkpoint in src/engine, src/data/rules, src/features/play, src/features/gm and evals. Six tactics, timed attention, Morale, guard responses, witness deadline, debrief, local and model intent, partial-plan recovery, preview and board cues. 176 tests in four focused files and typecheck passed. Next do the initiative sweep, exercise normal controls with disposable local campaigns, inspect phone layouts, run full tests and build. No model key in environment. User handles deployment.
+Pushed c6356d40 in src/engine, src/data/rules, src/features/play, src/features/gm and evals. Six tactics, timed attention, Morale, guard responses, witness deadline, debrief, local and model intent, partial-plan recovery, preview and board cues. 176 tests in four focused files and typecheck passed. 768 scripted strategies over 128 openings passed. Local Chromium with scripted Life and Job entry, disposable database and normal dice. Exact freeform distraction succeeded, lost HTTP 200 retried identically with one receipt and Luck spend. Hidden Staff handoff survived refresh. Both guards withdrew, file recovered after combat, one payment 500 → 1,750 eb and matching Life report. Also partial preview, all six methods, failed warning and refresh.
+
+Follow-up checkpoint includes mobile preview, pinning before Move, distinct replies, intent and debrief tests. 220 focused tests passed. Next verify pinning on desktop and emulated phones, typecheck, lint, full tests, build and CI. No model key in environment. User handles deployment.
 
 # Dispatch — The Switch · 2026-12-12 15:22 CST
 

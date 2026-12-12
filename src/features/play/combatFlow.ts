@@ -1,5 +1,6 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
 import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
@@ -856,30 +857,19 @@ export async function runNpcTurns(
             : {}),
         };
         data = { ...data, [actor.id]: stats };
-        const line =
-          response === "talk"
-            ? `${actor.name} — “Hang on. Which way did you say you were going?”`
-            : response === "scatter"
-              ? `${actor.name} — “Hey! Those were in order!”`
-              : response === "reinforcements"
-                ? `${actor.name} — “More of them? I’ll check ${post}.”`
-                : response === "bluff"
-                  ? `${actor.name} — “The folder! Check ${post}!”`
-                  : response === "intercom"
-                    ? `${actor.name} — “Heard the page. Checking ${post}.”`
-                    : response === "noise"
-                      ? `${actor.name} — “What was that? I’ll check it out.”`
-                      : [
-                          response === "handoff"
-                            ? `${actor.name} — “Nice try. I saw the switch.”`
-                            : "",
-                          path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
-                          sightedFileAt
-                            ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ");
+        const second = response && targetStats.dispatch?.[response]?.observers[0] !== actor.id;
+        const reply = response && dispatchReply(response, post, !!second);
+        const line = reply
+          ? `${actor.name} — “${reply}”`
+          : [
+              response === "handoff" ? `${actor.name} — “Nice try. I saw the switch.”` : "",
+              path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
+              sightedFileAt
+                ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
         capture(path.length > 1 ? "move" : "status", line, {
           actorId: actor.id,
           path,

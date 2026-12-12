@@ -246,6 +246,33 @@ describe("Interactive dispatch office", () => {
       "You secured the signed file in round 2 and left via Staff entrance.",
     );
   });
+  it("carries the openings into Life, naming only the guard who actually answered", () => {
+    const { live, layout, player, arena } = office();
+    const guards = Object.values(live.state.combatants).filter((a) => a.side === "hostile");
+    const id = guards[0]!.id;
+    const attempt = {
+      round: 1,
+      success: true,
+      at: layout.pickup[0]!,
+      observers: guards.map((g) => g.id),
+    };
+    player.dispatch = {
+      talk: attempt,
+      doubt: { ...attempt, round: 2, observers: [id] },
+      reinforcements: { ...attempt, round: 3, exit: "staff" },
+    };
+    live.data[id]!.dispatchResponded = ["talk", "doubt"];
+    live.state.round = 3;
+    live.state.status = "friendlies_won";
+    const recap = readBattlefieldRecap(battlefieldResult({ ...live, arena, evidence: layout }))!;
+    const report = dispatchDebrief(recap.evidence, recap.actors)!;
+    expect(report.moments.map((m) => m.text)).toEqual([
+      "You kept " + guards[0]!.name + " talking through a critical moment.",
+      guards[0]!.name + " reconsidered the job after your warning.",
+      "You claimed help was coming through Staff entrance.",
+    ]);
+    expect(recap.evidence?.takenRound).toBeNull();
+  });
   it("distinguishes seeing a distraction from spending a turn on it", () => {
     const { live, layout, player, arena } = office();
     const guard = Object.values(live.state.combatants).find((actor) => actor.side === "hostile")!;

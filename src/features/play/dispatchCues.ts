@@ -1,5 +1,5 @@
 import { playerCombatant, type Point } from "@/engine";
-import { dispatchOpening, dispatchExitLabel } from "@/engine/dispatch";
+import { dispatchOpening, dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
 import { dispatchDoubt, dispatchStandDown, pendingDispatchDiversion } from "@/engine/dispatchTurns";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { landmarkCenter } from "./combatBoard/landmarkModel";
@@ -77,4 +77,29 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
     sleeved: !state?.handoff?.success && !data.evidenceTakenRound && !!state?.conceal?.success,
     door: layout.securityDoorZone,
   };
+}
+
+/** Give each guard their own line. Use the frozen audience so a departure
+ * or refresh cannot change the speaker. No guard knows the private plan. */
+export function dispatchReply(move: DispatchMove, post: string, second: boolean) {
+  switch (move) {
+    case "talk":
+      return second
+        ? "Wait, slow down. Start from the top."
+        : "You picked a hell of a time to ask.";
+    case "scatter":
+      return second ? "Watch your feet. They’re everywhere." : "Hey! Those were in order!";
+    case "reinforcements":
+      return second
+        ? `Covering ${post}. How many are coming?`
+        : `More of them? I’ll check ${post}.`;
+    case "bluff":
+      return second ? `I’m on it. ${post}.` : `The folder! Check ${post}!`;
+    case "intercom":
+      return second ? `Copy. Moving to ${post}.` : `Heard the page. Checking ${post}.`;
+    case "noise":
+      return second ? "I heard it too." : "What was that? I’ll check it out.";
+    default:
+      return null;
+  }
 }

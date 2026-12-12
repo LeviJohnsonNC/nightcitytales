@@ -76,7 +76,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     !guards
   )
     return "signal";
-  if (!dispatcher) {
+  if (!dispatcher && !authority.test(text)) {
     if (
       /\b(?:pretend|pose|posing|act|claim|impersonate|pass myself off|bluff|say|tell|announce)\b/.test(
         text,
@@ -86,7 +86,7 @@ function intent(text: string, witness: string): DispatchMove | null {
       return "inspect";
     if (
       /\b(?:warn|say|tell|convince|persuade|make|suggest|argue)\b/.test(text) &&
-      /\b(?:setup|set up|fall guys?|scapegoats?|taking the fall|double crossed|sold (?:them|you) out|framed)\b/.test(
+      /\b(?:setup|set up|hang them out to dry|fall guys?|scapegoats?|taking the fall|double crossed|sold (?:them|you) out|framed)\b/.test(
         text,
       )
     )
@@ -107,7 +107,7 @@ function intent(text: string, witness: string): DispatchMove | null {
       return "scatter";
     if (
       (guards &&
-        /\b(?:keep|engage|distract|stall|occupy|chat|delay|distracting|distract them|tie up|hold)\b.*\b(?:conversation|talking|chatting|questions?|occupied|busy|directions|small talk|attention)\b/.test(
+        /\b(?:keep|engage|distract|stall|occupy|chat|delay|distracting|tie up|hold)\b.*\b(?:conversation|talking|chatting|questions?|occupied|busy|directions|small talk|attention)\b/.test(
           text,
         )) ||
       /\b(?:ask|asking|stop|engage|chat up)\b.*\b(?:directions|small talk|conversation)\b/.test(
@@ -259,11 +259,7 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
  * compound request or is unavailable. This never runs a regular order. */
 export function recoverDispatch(input: string, witness: string): DispatchIdea | null {
   const parts = clauses(input);
-  if (
-    /\b(?:if|unless|dont|not|never|cancel|instead of|or)\b/.test(words(input)) ||
-    input.includes("?")
-  )
-    return null;
+  if (uncertain.test(words(input)) || input.includes("?")) return null;
   if (parts.length < 2 || parts.length > MAX_DISPATCH_STEPS) return null;
   const steps = parts.map((part): DispatchPlan | null => {
     if (
@@ -273,7 +269,7 @@ export function recoverDispatch(input: string, witness: string): DispatchIdea | 
     )
       return null;
     const move = intent(part, witness);
-    const exit = namedExit(part);
+    const exit = move === "talk" ? undefined : namedExit(part);
     if (
       !move ||
       exit === "both" ||
@@ -287,6 +283,8 @@ export function recoverDispatch(input: string, witness: string): DispatchIdea | 
   const recovered = reviewDispatch(steps, input);
   return recovered.move ? recovered : null;
 }
+const uncertain =
+  /\b(?:if|unless|dont|wont|cant|wouldnt|shouldnt|not|never|cancel|instead of|or)\b/;
 const remoteNoise = /\b(?:over there|across|away|throw|toss|remote)\b/;
 
 /** null leaves normal play alone. Only unfamiliar ideas need interpretation.
@@ -334,7 +332,7 @@ export function dispatchIntent(
     !text ||
     (input.includes("?") && !/^(?:i )?(?:ask|demand|challenge)\b/.test(text)) ||
     /^(?:what|where|when|why|how|can i|could i|should i|would|is|are)\b/.test(text) ||
-    /\b(?:if|unless|dont|not|never|cancel|instead of|or)\b/.test(text)
+    uncertain.test(text)
   )
     return { clarification: unclearDispatch };
   const parts = clauses(input);
@@ -363,7 +361,9 @@ export function dispatchIntent(
     const move = intent(part, witness);
     if (
       !move &&
-      mixed &&
+      (mixed ||
+        part.includes("dispatcher") ||
+        part.split(" ").includes(words(witness).split(" ")[0]!)) &&
       /\b(?:keep|distract|delay|stall)\b/.test(part) &&
       /\bguards?\b/.test(part)
     )
@@ -372,7 +372,7 @@ export function dispatchIntent(
           "The dispatcher can explain the order or carry it. They can’t stall the guards for you. Secure the evidence separately if you want to take it.",
       };
     if (!move) return mixed ? { clarification: separate } : "interpret";
-    const exit = namedExit(part);
+    const exit = move === "talk" ? undefined : namedExit(part);
     if (exit === "both") return { clarification: "Which exit is the target of this step?" };
     if (move === "noise" && (exit || remoteNoise.test(part)))
       return { clarification: "Noise draws attention where you stand. Is that where you want it?" };

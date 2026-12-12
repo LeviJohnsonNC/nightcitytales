@@ -199,3 +199,13 @@ it("can salvage a distraction without ever making a copy or assuming a condition
     clarification: expect.any(String),
   });
 });
+
+it("keeps the subject and the topic of conversation apart from the courier’s exit", () => {
+  expect(
+    read("I ask a guard for directions to reception while Luz takes the file out back"),
+  ).toEqual({ move: "talk", later: [{ move: "handoff", exit: "staff" }] });
+  expect(read("I tell Luz to keep the guards busy asking for directions")).toEqual({
+    clarification: expect.stringContaining("can’t stall"),
+  });
+  expect(read("I won't ask for directions")).toEqual({ clarification: expect.any(String) });
+});

@@ -61,6 +61,7 @@ export function EvidenceControls({
     [action.live, dispatcher, waiting],
   );
   const opening = office && dispatchOpening(office.state, office.round);
+  const distracted = opening && office?.guards.filter((g) => opening.guards.includes(g.id)).length;
   const original = office && fileStatus(office, courier);
   const intel =
     office?.state.read?.success && !taken
@@ -137,8 +138,8 @@ export function EvidenceControls({
               ) : (
                 "Leave or finish the fight"
               )
-            ) : opening && office?.guards.some((g) => opening.guards.includes(g.id)) && !plan ? (
-              "Distracted through R" + opening.through
+            ) : opening && distracted && !plan ? (
+              `${distracted} ${distracted === 1 ? "guard" : "guards"} busy through R${opening.through}`
             ) : intel !== null ? (
               "Watching · " + (intel || "No guard")
             ) : (

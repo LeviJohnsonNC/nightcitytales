@@ -74,6 +74,7 @@ export function DispatchDialog({
     retry?.action ?? intent.move ?? (intent.clarification ? undefined : "handoff"),
   );
   const [exit, setExit] = useState(retry?.exit ?? intent.exit);
+  const [expand, setExpand] = useState(!idea || !intent.move);
   const [keepNext, setKeepNext] = useState(true);
   const [luck, setLuck] = useState(retry?.luckSpent ?? 0);
   if (!live) return null;
@@ -98,8 +99,13 @@ export function DispatchDialog({
     action?.exit ? { ...plan, exit: action.exit } : plan,
     name,
   );
+  const attention = selected === "talk" || selected === "scatter";
+  const substitute = attention && (intent.move === "talk" || intent.move === "scatter");
   const later =
-    intent.move === selected && (!intent.exit || intent.exit === exit) ? intent.later : null;
+    (intent.move === selected || substitute) && (!intent.exit || intent.exit === exit)
+      ? intent.later
+      : null;
+  const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
   function choose(move: DispatchMove) {
     if (selected === move) return;
@@ -107,13 +113,12 @@ export function DispatchDialog({
     setExit(move === intent.move ? intent.exit : undefined);
     setLuck(0);
   }
-  const attention = selected === "talk" || selected === "scatter";
   const opening = dispatchOpening(room.state, room.round);
   const watchers =
     attention && !action
       ? dispatchAudience(room, "handoff").filter((g) => !audience.some((a) => a.id === g.id))
       : [];
-  const canSpeak = audience.map((g) => g.name).join(", ");
+  const affected = audience.map((g) => g.name).join(", ");
   const seen = room.state.handoff?.success && room.state.handoff.observers.length;
   const reveal = room.state.read?.success;
   const diversion =
@@ -168,7 +173,18 @@ export function DispatchDialog({
               </button>
             </div>
           ) : null}
-          <div className="switch-layout">
+          {idea && selected && (
+            <button
+              type="button"
+              className="switch-change"
+              aria-expanded={expand}
+              disabled={lock}
+              onClick={() => setExpand(!expand)}
+            >
+              {trickNames[selected]} <span>{expand ? "Hide tactics" : "Change tactic"}</span>
+            </button>
+          )}
+          <div className={expand ? "switch-layout" : "switch-layout compact-plan"}>
             <div role="group" aria-label="Office tactics" className="switch-menu">
               <div className="switch-groups" role="group" aria-label="Tactic group">
                 {(["File & room", "Openings"] as const).map((label) => (
@@ -236,12 +252,12 @@ export function DispatchDialog({
                 )}
                 {attention && !action && !!audience.length && (
                   <div className="switch-opening">
-                    <span>In reach · {canSpeak}</span>
+                    <span>In reach · {affected}</span>
                     {!room.taken && !room.state.handoff && room.witness && (
                       <strong>
                         {watchers.length
                           ? "Could still see a handoff · " + watchers.map((g) => g.name).join(", ")
-                          : "On success · nobody here sees the handoff"}
+                          : "On success · no witnesses from these positions"}
                       </strong>
                     )}
                   </div>
@@ -328,8 +344,7 @@ export function DispatchDialog({
                 )}
                 {!action && keepNext && !!later?.length && (
                   <p className="switch-later">
-                    If this works, preview the next step on your next turn. Each step needs a
-                    separate Action. Nothing runs automatically.
+                    One Action per step. Preview again next turn. Nothing runs automatically.
                   </p>
                 )}
               </section>
@@ -337,7 +352,22 @@ export function DispatchDialog({
           </div>
         </div>
         <footer>
-          <span>One try per tactic</span>
+          {selected && !action && !lock && (idea || sheet.pinned) ? (
+            <button
+              className="switch-pin"
+              type="button"
+              title={
+                sheet.pinned
+                  ? "Remove the suggestion"
+                  : "Keep this suggestion until refresh. No roll or Action."
+              }
+              onClick={() => sheet.pin(sheet.pinned ? [] : [plan, ...followUp])}
+            >
+              {sheet.pinned ? "Clear plan" : "Pin plan"}
+            </button>
+          ) : (
+            <span>One try per tactic</span>
+          )}
           <button type="button" disabled={busy} onClick={close}>
             Back
           </button>
@@ -345,7 +375,7 @@ export function DispatchDialog({
             type="button"
             disabled={!legal}
             onClick={() => {
-              if (legal) confirm(plan, luck, keepNext);
+              if (legal) confirm(plan, luck, followUp);
             }}
           >
             {retry ? "Retry same roll" : "Roll · 1 Action"}
