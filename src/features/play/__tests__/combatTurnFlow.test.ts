@@ -376,9 +376,9 @@ describe("Quiet inquiry decisions", () => {
     expect(io.saveMission).not.toHaveBeenCalled();
     expect(io.events.some(({ type }) => type === "beat_advanced")).toBe(false);
     const office = inquiry(...route, "climax");
-    expect(inquiryExit(office, "Secure the signed evidence")?.to).toBe("evidence");
+    expect(inquiryExit(office, "Secure the evidence")?.to).toBe("evidence");
     expect(
-      inquiryExit({ ...office, encounter: bundle().encounter }, "Secure the signed evidence"),
+      inquiryExit({ ...office, encounter: bundle().encounter }, "Secure the evidence"),
     ).toBeUndefined();
   });
 
@@ -392,6 +392,10 @@ describe("Quiet inquiry decisions", () => {
     expect(io.beginAdventure).not.toHaveBeenCalled();
     expect(call.beat?.playerBrief).toContain("Luz Varela");
     expect(call.beat?.playerBrief).not.toMatch(/signed|Odalys|signature/i);
+    expect(JSON.stringify([office.availableExits, office.beat?.scene])).not.toMatch(
+      /signed|Odalys|signature/i,
+    );
+    expect(inquiry(...route, "climax", "evidence").beat?.playerBrief).toContain("Odalys Ferrer");
     expect(needsOpeningScene(call)).toBe(false);
     expect(needsOpeningScene(office)).toBe(false);
     await openScene(office);

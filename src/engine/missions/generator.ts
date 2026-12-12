@@ -453,7 +453,7 @@ export function generateJob(seed: number): Mission {
             },
           ]
         : investigation
-          ? [{ to: "evidence", label: "Secure the signed evidence", completes: [JOB_OBJECTIVE] }]
+          ? [{ to: "evidence", label: "Secure the evidence", completes: [JOB_OBJECTIVE] }]
           : [{ to: "resolution", label: "Finish it", completes: [JOB_OBJECTIVE] }],
     },
     ...(investigation ? investigationEndings(investigation, patron.name) : []),

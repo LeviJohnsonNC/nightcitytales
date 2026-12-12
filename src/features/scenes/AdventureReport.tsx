@@ -13,22 +13,22 @@ export function AdventureBrief({ facts }: { facts: SceneFacts }) {
       className="rounded border border-accent/40 bg-background/80 p-3 text-sm"
     >
       <h2 className="font-semibold text-accent">{facts.label ?? "On site"}</h2>
-      {facts.entities.map(({ id, name }) => {
-        const link = facts.relationships.find((r) => r.entity === id);
-        const relation =
-          link && { guards: "Guarding", works_at: "Working at", near: "Near" }[link.relation];
-        return (
-          <p key={id}>
-            {name}
-            {link && (
-              <>
-                {" "}
-                · {relation} <strong>{labels.get(link.target)}</strong>
-              </>
-            )}
-          </p>
-        );
-      })}
+      <p className="mt-1 leading-relaxed">
+        {facts.entities.map(({ id, name }) => {
+          const link = facts.relationships.find((r) => r.entity === id);
+          if (!link) return <span key={id}>{name} is also here. </span>;
+          const relation = { guards: "guards", works_at: "works at", near: "is near" }[
+            link.relation
+          ];
+          const article = facts.entities.some((e) => e.id === link.target) ? "" : "the ";
+          return (
+            <span key={id}>
+              {name} {relation} {article}
+              <strong>{labels.get(link.target)}</strong>.{" "}
+            </span>
+          );
+        })}
+      </p>
     </section>
   );
 }
