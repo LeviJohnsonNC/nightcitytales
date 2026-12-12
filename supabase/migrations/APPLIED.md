@@ -154,14 +154,19 @@ once it has actually been run.
   [published Last Call checks](../../docs/last-call.md#published-results)
   verified crew directions and redirection after refresh.
 
+- `20261212020000_evacuation_decoy.sql` — deployed December 12 at 19:42 UTC as
+  `drizzle/migrations/0029_evacuation_decoy.sql`. See `ab1f8b5d` for the live
+  function verification. [Hosted Last Call](../../docs/last-call-opposition.md#published-results)
+  passed the successful and failed diversions and their refresh checks.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
-- `20261212020000_evacuation_decoy.sql` — apply before publishing the Last Call
-  relay decoy. It extends `record_scene_interaction` to save the Action, Luck,
-  skill roll and the enforcer’s response together.
+- `20261212030000_dispatch_switch.sql` — apply before publishing Dispatch — The Switch.
+  Extends `record_scene_interaction` with the check, Luck, Action, result and guard
+  observations for the Dispatch office.
 
 - `20260919050000_opening_premise_not_a_commitment.sql` — data only. Clears
   `due_day` on the opening's `opening_just_living` situation and marks it
