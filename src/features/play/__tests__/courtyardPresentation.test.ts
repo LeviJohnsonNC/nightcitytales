@@ -3,10 +3,12 @@ import { composeScene, arenaFor, rectContains, coverStatuses, placeHostiles } fr
 import { battlefieldProjection } from "../battlefieldProjection";
 import {
   battlefieldCameraPreset,
-  intersectionActionCamera,
+  battlefieldActionCamera,
   composedUnitMetrics,
   courtyardCamera,
   routePosition,
+  playerCamera,
+  scenicPixelRatio,
 } from "../courtyard/courtyardPresentation";
 
 describe("courtyard presentation remains registered to the tactical input surface", () => {
@@ -106,7 +108,7 @@ describe("intersection action composition", () => {
       const arena = composeScene("intersection", seed).layout.arena;
       const positions = [arena.playerStart, ...arena.hostileSlots];
       const before = JSON.stringify({ arena, positions });
-      const camera = intersectionActionCamera(arena, positions, { width, height });
+      const camera = battlefieldActionCamera(arena, positions, { width, height });
       const view = courtyardCamera(width, height, camera);
       const { project } = battlefieldProjection(arena.extent.width, arena.extent.height);
       const headHeight = composedUnitMetrics(arena).top;
@@ -131,7 +133,7 @@ describe("intersection action composition", () => {
       { x: 0, y: 32 },
       { x: 32, y: 0 },
     ];
-    const camera = intersectionActionCamera(arena, points, { width: 390, height: 400 });
+    const camera = battlefieldActionCamera(arena, points, { width: 390, height: 400 });
     const view = courtyardCamera(390, 400, camera);
     for (const point of points) {
       const p = battlefieldProjection(32, 32).project(point);
@@ -143,14 +145,58 @@ describe("intersection action composition", () => {
     for (const kind of ["office", "residential", "intersection"] as const) {
       const arena = composeScene(kind, 7).layout.arena;
       const size = { width: 1100, height: 680 };
-      expect(intersectionActionCamera(arena, [], size)).toEqual(battlefieldCameraPreset(arena));
-      expect(intersectionActionCamera(arena, [{ x: NaN, y: 1 }], size)).toEqual(
+      expect(battlefieldActionCamera(arena, [], size)).toEqual(battlefieldCameraPreset(arena));
+      expect(battlefieldActionCamera(arena, [{ x: NaN, y: 1 }], size)).toEqual(
         battlefieldCameraPreset(arena),
       );
       if (kind !== "intersection")
-        expect(intersectionActionCamera(arena, [arena.playerStart], size)).toEqual(
+        expect(battlefieldActionCamera(arena, [arena.playerStart], size)).toEqual(
           battlefieldCameraPreset(arena),
         );
     }
+  });
+});
+
+describe("framing a composed battlefield", () => {
+  it.each([
+    "warehouse",
+    "garage",
+    "office",
+    "nightclub",
+    "intersection",
+    "alley",
+    "residential",
+  ] as const)("fits the action in %s and lets the player inspect their corner", (recipe) => {
+    const arena = composeScene(recipe, 4).layout.arena;
+    const { project } = battlefieldProjection(arena.extent.width, arena.extent.height);
+    const group = [
+      { x: 10, y: 16 },
+      { x: 20, y: 12 },
+      { x: 21, y: 23 },
+    ];
+    for (const size of [
+      { width: 1122, height: 392 },
+      { width: 390, height: 440 },
+    ]) {
+      const { width, height } = size;
+      const action = battlefieldActionCamera(arena, group, size);
+      expect(action.zoom).toBeGreaterThan(battlefieldCameraPreset(arena, "overview").zoom);
+      const view = courtyardCamera(width, height, action);
+      for (const p of group.map(project)) {
+        expect(Math.abs((p.x - view.x) * view.zoom)).toBeLessThan(width / 2 - 12);
+        expect(Math.abs((p.y - view.y) * view.zoom)).toBeLessThan(height / 2 - 20);
+      }
+      const corner = { x: 1, y: 1 },
+        focus = playerCamera(arena, corner, size);
+      const close = courtyardCamera(width, height, focus);
+      expect(close.zoom).toBeGreaterThan(view.zoom);
+      expect(Math.abs((project(corner).x - close.x) * close.zoom)).toBeLessThan(width / 4);
+    }
+  });
+  it("keeps small high-DPI screens sharp without scaling up a full 4K canvas", () => {
+    expect(scenicPixelRatio(390, 640, 3)).toBe(2);
+    expect(scenicPixelRatio(1280, 810, 2) ** 2 * 1280 * 810).toBeCloseTo(2100000);
+    expect(scenicPixelRatio(3840, 2160, 2)).toBe(1);
+    expect(scenicPixelRatio(1080, 520, 1)).toBe(1);
   });
 });

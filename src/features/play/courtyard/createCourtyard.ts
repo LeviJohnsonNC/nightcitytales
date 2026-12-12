@@ -55,7 +55,7 @@ import {
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { battlefieldProjection } from "../battlefieldProjection";
 import { frameDuration, type PlaybackFrame } from "../combatPlayback";
-import { courtyardCamera, composedUnitMetrics } from "./courtyardPresentation";
+import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import {
   animationCell,
   facingFor,
@@ -390,7 +390,6 @@ export function createCourtyard(
       this.flash = this.add.graphics().setDepth(1500);
       ready = true;
       reconcile(this);
-      paintGrid(this);
       resize();
       performance.mark("courtyard-ready");
       onReady();
@@ -821,7 +820,7 @@ export function createCourtyard(
       GOLD = 0xffd166,
       INK = 0x061118;
     // Lines keep one width on screen at every zoom: a world-unit width scales.
-    const px = 1 / Math.max(0.01, current.cameras.main.zoom);
+    const px = pixelRatio / Math.max(0.01, current.cameras.main.zoom);
     const mode = overlay.mode ?? "plan";
     const level = OVERLAY[mode];
     const chosen = overlay.chosen ? tileKey(overlay.chosen) : null;
@@ -977,12 +976,21 @@ export function createCourtyard(
       }
     }
   }
+  let pixelRatio = 1;
   function resize() {
     if (disposed || !ready || !host.clientWidth || !host.clientHeight) return;
-    if (game.scale.width !== host.clientWidth || game.scale.height !== host.clientHeight)
-      game.scale.resize(host.clientWidth, host.clientHeight);
-    const camera = courtyardCamera(host.clientWidth, host.clientHeight, model.camera);
-    scene.cameras.main.setZoom(camera.zoom).centerOn(camera.x, camera.y);
+    const { clientWidth: w, clientHeight: h } = host;
+    pixelRatio = scenicPixelRatio(w, h, window.devicePixelRatio);
+    const width = Math.round(w * pixelRatio);
+    const height = Math.round(h * pixelRatio);
+    if (game.scale.width !== width || game.scale.height !== height) {
+      game.scale.resize(width, height);
+      game.canvas.style.width = "100%";
+      game.canvas.style.height = "100%";
+    }
+    const camera = courtyardCamera(w, h, model.camera);
+    scene.cameras.main.setZoom(camera.zoom * pixelRatio).centerOn(camera.x, camera.y);
+    paintGrid(scene);
   }
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
@@ -1008,7 +1016,6 @@ export function createCourtyard(
     sync(next) {
       model = next;
       reconcile(scene);
-      if (ready) paintGrid(scene);
       resize();
     },
     destroy() {

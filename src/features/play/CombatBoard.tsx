@@ -34,7 +34,11 @@ import {
   GARAGE_MECHANIC,
   type ManifestRouteKind,
 } from "@/engine";
-import { composedUnitMetrics, intersectionActionCamera } from "./courtyard/courtyardPresentation";
+import {
+  composedUnitMetrics,
+  battlefieldActionCamera,
+  playerCamera,
+} from "./courtyard/courtyardPresentation";
 import { battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
 import { useBoardAnchor } from "./useBoardAnchor";
@@ -421,7 +425,7 @@ export function CombatBoard({
   const camera =
     manualCamera ??
     (arena.environment
-      ? intersectionActionCamera(arena, actionFrame.points, boardSize)
+      ? battlefieldActionCamera(arena, actionFrame.points, boardSize)
       : { x: 0, y: 0, zoom: theme ? 1.25 : 1 });
   const hasScenicArt = theme !== null;
   const scenicUnitTop =
@@ -761,7 +765,7 @@ export function CombatBoard({
     setManifestHint("");
     setLandmarkId(undefined);
     setCamera(
-      intersectionActionCamera(
+      battlefieldActionCamera(
         arena,
         [
           objective.at,
@@ -1028,20 +1032,14 @@ export function CombatBoard({
     setActionFrame({ id: live.id, points: framingPoints(live) });
     setCamera(null);
   };
-  const offscreenActors =
-    arena.environment?.recipe === "intersection" ||
-    arena.environment?.manifest ||
-    evacuation ||
-    evidence ||
-    garage ||
-    extraction
-      ? actors.filter(({ actor, data }) => {
-          if (actor.defeated) return false;
-          const p = toScreen(project(data.position));
-          const head = p.y - scenicUnitTop * pxPerUnit;
-          return p.x < 16 || p.x > boardSize.width - 16 || head < 0 || p.y > boardSize.height - 16;
-        }).length
-      : 0;
+  const offscreenActors = arena.environment
+    ? actors.filter(({ actor, data }) => {
+        if (actor.defeated) return false;
+        const p = toScreen(project(data.position));
+        const head = p.y - scenicUnitTop * pxPerUnit;
+        return p.x < 16 || p.x > boardSize.width - 16 || head < 0 || p.y > boardSize.height - 16;
+      }).length
+    : 0;
   const turnKey = `${live.id}:${live.state.round}:${active?.id}`;
   const dossierNpc = dossier ? findNpcNumbered(dossier) : null;
   return (
@@ -1227,6 +1225,14 @@ export function CombatBoard({
             setCamera={setCamera}
             tool={tool}
             setTool={setTool}
+            focusPlayer={
+              player && arena.environment
+                ? () => {
+                    setLandmarkId(undefined);
+                    setCamera(playerCamera(arena, player.data.position, boardSize));
+                  }
+                : undefined
+            }
             frameAction={frameAction}
             legend={inspectedGaragePlan && <GarageIntentLegend plan={inspectedGaragePlan} />}
           />

@@ -86,20 +86,22 @@ export function routePosition(path: Point[], progress: number): Point | null {
   return path[path.length - 1]!;
 }
 
-/** A street composition fitted to a snapshot of the participants, not a tracking camera. */
-export function intersectionActionCamera(
+/** A composition fitted to a snapshot of the participants, not a tracking camera. */
+export function battlefieldActionCamera(
   arena: Arena,
   positions: readonly Point[],
   viewport: { width: number; height: number },
 ) {
   const fallback = battlefieldCameraPreset(arena);
-  if (
-    (arena.environment?.recipe !== "intersection" &&
-      !arena.environment?.manifest &&
-      !arena.environment?.garageHoldout) ||
-    !positions.length
-  )
-    return fallback;
+  if (!arena.environment || !positions.length) return fallback;
+  // The dedicated street, retrieval and holdout compositions keep their
+  // established margin. Other rooms used to show virtually the same view
+  // for both Play and Overview, regardless of how close the actors were.
+  const wideMargin =
+    arena.environment.recipe === "intersection" ||
+    !!arena.environment.manifest ||
+    !!arena.environment.garageHoldout;
+  if (!wideMargin && positions.length === 1) return fallback;
   const { width, height } = viewport;
   if (width <= 48 || height <= 0) return fallback;
   const { project, pixelsPerMetre: ppm } = battlefieldProjection(
@@ -112,14 +114,14 @@ export function intersectionActionCamera(
   if (!projected.length) return fallback;
   // Include nearby pavement as well as the complete standing figures. The upper
   // reserve keeps heads below the camera toolbar; the lower reserve clears hints.
-  const apron = 2.5 * ppm;
+  const apron = (wideMargin ? 2.5 : 1.6) * ppm;
   const left = Math.min(...projected.map((p) => p.x)) - apron;
   const right = Math.max(...projected.map((p) => p.x)) + apron;
   const top = Math.min(...projected.map((p) => p.y)) - SCENE_PERSON_HEIGHT * ppm - apron;
   const bottom = Math.max(...projected.map((p) => p.y)) + apron;
   const baseScale = Math.min(width / 1100, height / 680);
-  const topInset = Math.min(88, height * 0.22),
-    bottomInset = Math.min(48, height * 0.13);
+  const topInset = Math.min(!wideMargin && width > 600 ? 54 : 88, height * 0.22),
+    bottomInset = Math.min(wideMargin ? 48 : 32, height * 0.13);
   const fit = Math.min(
     (width - 48) / (right - left),
     (height - topInset - bottomInset) / (bottom - top),
@@ -130,4 +132,26 @@ export function intersectionActionCamera(
     y: (top + bottom) / 2 - 340 - (topInset - bottomInset) / (2 * baseScale * zoom),
     zoom,
   };
+}
+
+/** Frame the player's part of the floor once. Near a corner, keep more of
+ * the playable side of the room on screen. Panning afterwards is manual. */
+export function playerCamera(
+  arena: Arena,
+  position: Point,
+  viewport: { width: number; height: number },
+) {
+  const p = battlefieldProjection(arena.extent.width, arena.extent.height).project(position);
+  const zoom = 2.5;
+  const scale = Math.min(viewport.width / 1100, viewport.height / 680) * zoom;
+  const offset = (v: number, size: number) =>
+    Math.sign(v) * Math.max(0, Math.abs(v) - (size * 0.21) / scale);
+  return { x: offset(p.x - 550, viewport.width), y: offset(p.y - 340 - 14, viewport.height), zoom };
+}
+
+/** The HTML controls and SVG stay in CSS pixels. Only the scenery gets a
+ * denser backing store. Never allocate an unbounded phone/retina surface. */
+export function scenicPixelRatio(width: number, height: number, dpr: number) {
+  const limit = Math.sqrt(2_100_000 / (width * height));
+  return Math.max(1, Math.min(2, Math.max(1, dpr), limit));
 }
