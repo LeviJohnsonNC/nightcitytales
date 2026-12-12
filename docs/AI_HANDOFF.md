@@ -1,16 +1,12 @@
-# Interactive dispatch office — 2026-12-11 20:37 CST
+# Interactive dispatch office hosted verification complete — 2026-12-11 21:18 CST
 
-[PR #467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467) in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`. Task branch `codex/interactive-dispatch-office` from verified main `3d82ecfd`. Implementation `7c4c115f` and this documentation update are on the PR branch for review. No hosted changes. The [prior two-route retest](adventure-composition.md#published-quiet-inquiry-retest) passed. Raw tester reports remain untracked.
+[PR #467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467) implemented at `7c4c115f`, merged at `b4bf3c5e`. Main `5c15fb12` records production deployment at 20:48 CST. The [SQL copy](../drizzle/migrations/0027_scene_interaction.sql) matches the source. Deployment verified invoker security, public search path, JSONB return and authenticated-only access. The build and 61 deployment tests passed.
 
-New Quiet Inquiry offices have a recoverable file, two exits, an operable door, guards who react to sightings and a fleeing witness. Changes cover `src/engine`, campaign, play and scene features, backend types and adapter, SQL, CI and the roadmap. Older offices retain the original route. See the [board captures and play rules](adventure-composition.md#interactive-dispatch-office).
+The [published report](adventure-composition.md#published-interactive-office-results) passed all seven checks across four campaigns. Pickup, Reception escape, blocked passage, reopening, post-fight choice, peaceful delivery and the location report persisted. Both deliveries paid once. B's entry status and Preserve log setting were unobserved. Pickup after Move and Staff entrance escape passed [locally](adventure-composition.md#local-verification). No hosted check remains for #467.
 
-[Local checks](adventure-composition.md#local-verification) passed at `7c4c115f`. All 4,962 tests, typecheck, build, lint (ten existing warnings), PostgreSQL 16 replay of 33 migrations and six SQL regressions passed. Disposable Chromium with scripted narration and dice verified a lost pickup response, refresh, Reception escape with both guards present, door closure and reopening, ordinary and peaceful endings, one payment and the district report. The draft CI migration ledger omission is fixed in this revision.
+Docs closeout for review in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`, branch `codex/close-dispatch-office-playtest` from verified main `5c15fb12`. Updated `ROADMAP.md`, `docs/adventure-composition.md`, `supabase/migrations/APPLIED.md` and this handoff. All 60 focused schema, combat turn and interactive office tests passed. Raw reports remain untracked. No new migration or publication required.
 
-PR #467 merged at `b4bf3c5e`. Production received [20261211070000_scene_interaction.sql](../supabase/migrations/20261211070000_scene_interaction.sql) on 2026-12-12 at 02:48 UTC, from `/dev-server`, main `6a7a3421`, as `drizzle/migrations/0027_scene_interaction.sql`. The live function body matches exactly; it returns JSONB, uses invoker security and `search_path=public`, permits authenticated execution and denies anonymous execution. Regenerated types cleared the missing-function preview error; build OK at 02:48:21 UTC. All 61 focused tests passed across six files (exit 0; `/tmp/scene-interaction-tests.log`). Disposable PostgreSQL replay is unavailable without `PGURL`; no hosted gameplay write was attempted. The deployment commit contains this handoff, migration metadata and regenerated types; publication is separate.
-
-Next publish the reviewed change, then run the [hosted office test](adventure-composition.md#hosted-interactive-office-playtest) with a live GM and normal dice in fresh campaigns. Confirm both routes where possible. No hosted gameplay pass is claimed.
-
-Fresh-chat prompt — “Review the hosted interactive office results for #467 and close any gaps before extending the feature to more Jobs.”
+Fresh-chat prompt — “Check the roadmap and choose a second Job for interactive battlefields. Start with a player decision that differs from retrieving the office file.”
 
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 

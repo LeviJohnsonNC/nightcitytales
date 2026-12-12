@@ -244,12 +244,14 @@ peaceful route. Leaving the office never picks an evidence ending or pays the fe
 
 ### Deployment
 
-Apply [20261211070000_scene_interaction.sql](../supabase/migrations/20261211070000_scene_interaction.sql)
-before publishing the client. Verify that authenticated users can execute
-`public.record_scene_interaction(jsonb)` and anonymous users cannot. It runs as
-the caller and returns a JSON receipt. No backfill is required. Offices staged
-before this release keep their original play and post-fight evidence choice.
-Use a fresh Job to see the controls.
+Production received [20261211070000_scene_interaction.sql](../supabase/migrations/20261211070000_scene_interaction.sql)
+on December 11 at 20:48 CST. The [deployment copy](../drizzle/migrations/0027_scene_interaction.sql)
+in `5c15fb12` matches the source byte for byte. Deployment checks confirmed
+that `public.record_scene_interaction(jsonb)` runs as the caller with a public
+search path, returns JSONB and permits authenticated execution while denying
+anonymous access. New environments need this migration before serving the
+client. No backfill is required. Offices staged before this release keep their
+original play and post-fight evidence choice. Use a fresh Job to see the controls.
 
 ### How the office works
 
@@ -309,12 +311,48 @@ database, scripted narration and controlled dice. These are local results.
   The player escaped via Reception in round 2. Both guards were present at
   25 HP and Luz Varela had withdrawn. Delivery paid 1,250 eb once. The same
   report returned after leaving the district and coming back.
+- A second run collected the file after moving in round 4 and handed over
+  once. The player escaped through the Staff entrance in round 10. The
+  report kept the pickup round and exit after returning to Life.
 - Closing the door changed the staff route from six squares to unreachable.
   Refresh kept it closed. Reopening restored the route. Each operation spent
   one Action and saved one receipt.
 - An ordinary ending with the file offered **Read the signed file**. Without
   it, the player could still **Secure the evidence** after the fight. Peaceful
   delivery staged no office. Each route settled once at 1,750 eb total.
+
+### Published interactive office results
+
+All seven [playtest checks](#hosted-interactive-office-playtest) passed on
+the published build of [#467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467).
+The tester used four fresh campaigns in signed-in desktop Chrome, normal
+dice, zero Luck and ordinary controls. Both leads and the briefing survived
+refresh. All three fights began only after the player requested combat.
+
+| Campaign              | Observed on the published build                                                                                                                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A · Pickup and escape | The desk strip and marker previewed the same screened five-square route without saving. Remote door operation was disabled. In round 2 at `(7,13)`, pickup spent the Action and preserved six squares of Move and 40 HP. Refresh kept one `evidence_taken` receipt and sent no further interaction request. |
+| B · Blocked route     | The control route grew from 12.5 to 29 squares, became unavailable, then reopened after a guard withdrew. Closing in round 5 predicted loss of the Staff entrance route. The last guard withdrew on handover. Refresh kept the door closed, both guards withdrawn and Luz present.                          |
+| C · Reopening         | At `(13,19)`, closing in round 2 spent the Action and handed over. The closed door persisted into round 3 and blocked the square across it. Reopening spent the Action, preserved six squares of Move and restored a two-square route. The player crossed. Refresh preserved both door events.              |
+| D · Peaceful          | The other lead reached the evidence choice with no staging, encounter start or interaction requests. Delivery paid once. Aftermath refresh retained 1,750 eb, 40 HP and no fight report.                                                                                                                    |
+
+In A, **Leave with the file** remained free after both Move and Action were
+spent. The report read **Signed file secured in round 2 · Escaped via Reception**.
+Both guards remained present at 25 HP each, Luz withdrew and the destroyed
+workstation stayed destroyed. Escape paid nothing. Reading the file revealed
+the authorizer, witness and all three choices. Delivery paid 1,250 eb once, raising
+cash from 500 to 1,750 eb. The player earned 20 IP. The report disappeared in
+Little Europe and returned unchanged in Reclamation Zone, including on refresh.
+
+Each fight saved one ending and left no active encounter. B and C each kept
+**Secure the evidence** available with zero pickups. All four interaction
+requests returned HTTP 200. The pickup feedback and Journal showed the same
+sentence briefly, with only one saved event.
+
+The tester could not verify the Preserve log checkbox or recover B's entry
+HTTP status. B had one saved encounter. Pickup after spending Move and escape
+through the Staff entrance have [local coverage](#local-verification) only.
+No required gameplay check remains open.
 
 ### Hosted interactive office playtest
 
