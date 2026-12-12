@@ -105,6 +105,8 @@ export interface PoolLight {
   finish?: "resin" | "glass" | "wet" | "timber";
   /** Interior room clipping, shared by surface light and actor tint. */
   bounds?: Rect;
+  /** Open connections on the ground only. The room still bounds the wall wash. */
+  passages?: readonly Rect[];
   /** Height of the visible emitter, when different from a street lamp. */
   sourceZ?: number;
   kind: "pool";
@@ -139,7 +141,8 @@ export const spillFalloff = (t: number) => (t >= 1 || t < 0 ? 0 : (1 - t) ** 1.6
 /** How much of a light reaches a ground point, before colour. */
 export function lightAmount(light: GroundLight, p: Point): number {
   if (light.kind === "pool") {
-    if (light.bounds && !inside(p, light.bounds)) return 0;
+    if (light.bounds && !inside(p, light.bounds) && !light.passages?.some((r) => inside(p, r)))
+      return 0;
     return (
       light.intensity *
       poolFalloff(
@@ -221,6 +224,7 @@ export function paintGroundLight(
       const r = light.bounds;
       ctx.beginPath();
       ctx.rect(r.x, r.y, r.width, r.height);
+      for (const gap of light.passages ?? []) ctx.rect(gap.x, gap.y, gap.width, gap.height);
       ctx.clip();
     }
     const { x, y } = light.centre;

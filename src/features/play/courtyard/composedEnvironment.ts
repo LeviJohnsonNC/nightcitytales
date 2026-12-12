@@ -21,7 +21,7 @@ import { commercialUpperWindows, COMMERCIAL_BASE } from "./commercialUpper";
 import { commercialTerrace } from "./commercialTerrace";
 import type Phaser from "phaser";
 import { attachmentPoint } from "@/engine";
-import { interiorThresholds, thresholdLights } from "./interiorThresholds";
+import { interiorThresholds, lightPassages, thresholdLights } from "./interiorThresholds";
 import { activityGroundPoints, activityOccluders } from "./activityReveal";
 import { paintGroundFinish } from "./groundFinish";
 import {
@@ -230,7 +230,11 @@ export function createComposedEnvironment(
   const night = nightFor(env);
   const windows = night && materials ? streetWindows(env) : [];
   const headers = thresholdLights(arena);
-  const fixtures = [...industrialLights(env), ...officeLights(env), ...nightclubLights(env)];
+  const fixtures = lightPassages(arena, [
+    ...industrialLights(env),
+    ...officeLights(env),
+    ...nightclubLights(env),
+  ]);
   const roomLights = [...headers, ...fixtures];
   const lights = night
     ? [

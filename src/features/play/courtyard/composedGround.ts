@@ -277,7 +277,9 @@ export function paintComposedGround(
   // debug markers. Main entries use a broad warm mat; service entries are metal.
   for (const threshold of interiorThresholds(arena)) {
     if (threshold.role === "passage") {
-      rect(threshold.mat, "#606366");
+      // Keep the continuous base material through open bays and dance
+      // floors. Only the flat fallback needs a separate passage fill.
+      if (!materials) rect(threshold.mat, "#606366");
       continue;
     }
     rect(

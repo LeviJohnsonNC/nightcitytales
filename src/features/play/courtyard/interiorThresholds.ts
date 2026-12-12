@@ -1,4 +1,5 @@
-import type { Arena, Rect } from "@/engine";
+import { rectsOverlap, type Arena, type Rect } from "@/engine";
+import type { PoolLight } from "./nightLighting";
 
 /** Presentation derives from saved connections; no new doors or movement rules. */
 export function interiorThresholds(arena: Arena) {
@@ -37,7 +38,34 @@ export function interiorThresholds(arena: Arena) {
       width: r.width - 0.3,
       height: r.height - 0.3,
     };
-    return { id: door.id, role, posts, mat, horizontal };
+    return {
+      id: door.id,
+      role,
+      posts,
+      mat,
+      horizontal,
+      opening: r,
+      rooms: [room.rect, other?.rect],
+    };
+  });
+}
+
+/** Keep one source, including for shadow repaints. A wide opening may
+ * receive either adjoining room's light up to the far edge of its sill.
+ * Skip the entire sill if a saved partition or shutter occupies any of it. */
+export function lightPassages<T extends PoolLight>(arena: Arena, fixtures: T[]): T[] {
+  const gaps = interiorThresholds(arena).filter(
+    (t) =>
+      t.role === "passage" &&
+      !arena.environment!.structures.some((s) => s.blocksShots && rectsOverlap(s.rect, t.opening)),
+  );
+  if (!gaps.length) return fixtures;
+  return fixtures.map((light) => {
+    // Both lists use the saved zone rectangles, by reference.
+    const passages = gaps
+      .filter((t) => light.bounds && t.rooms.includes(light.bounds))
+      .map((t) => t.opening);
+    return passages.length ? { ...light, passages } : light;
   });
 }
 

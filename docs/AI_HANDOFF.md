@@ -1,8 +1,10 @@
-# Combat lighting · 2026-12-12 10:32 UTC
+# Combat lighting · 2026-12-12 10:39 UTC
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main 32f490cf. #471 landed in the old branch 17 seconds after #470 merged. New codex/combat-lighting starts on main, with #471 merge a0c4652e incorporated by ordinary local merge 4991ac9a. Verified that its tree matches 844f3a21 exactly. Open the combined PR against main. No SQL or saves affected.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main 32f490cf. #471 landed in the old branch 17 seconds after #470 merged. New codex/combat-lighting starts on main, with #471 merge a0c4652e incorporated by ordinary local merge 4991ac9a. Verified that its tree matches 844f3a21 exactly. PR target is main. No SQL or saves affected.
 
-Lighting changes in src/features/play/courtyard and src/features/play/__tests__/scenicLighting.test.ts. Individual room and street lighting, local highlights and figure fill, cached prop shading, office, industrial and furniture textures. Typecheck and 161 focused tests passed locally. Initial Chromium inspection covered seven venues. Dock falloff, floor finishes and window lights refined. One ad hoc capture saw a Vite reload error during edits. Next verify against the stable dev server, run full validation, attach new evidence and promote the draft for review. Preserve docs/combat-scenery/after as the prior graphics comparison. User attachments stay untracked.
+[Combined graphics PR #472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) pushed at a85a4e4d. Renderer in src/features/play/courtyard and src/features/play/__tests__/scenicLighting.test.ts. Typecheck, lint (10 existing warnings), 161 focused, 5,004 full tests and build passed. Local Chromium captured all seven venues in three framings. Light, night and restoration checks passed on all seven after a transient Vite hot reload error during edits. No hosted testing yet. User attachments stay untracked.
+
+A local follow-up restores the material and bounded lighting across wide open passages. All 162 focused tests passed. Next verify final code, refresh affected evidence, push docs and mark the draft ready for review.
 
 # Scenic combat upgrade · 2026-12-12 01:09 CST
 

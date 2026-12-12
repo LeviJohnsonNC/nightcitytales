@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { composeScene, type SceneStructure } from "@/engine";
+import { lightPassages, interiorThresholds } from "../courtyard/interiorThresholds";
 import { streetWindows } from "../courtyard/streetWindows";
 import { faceOpenings } from "../courtyard/buildingFaces";
 import { exposedSpans, edgeFrame } from "../courtyard/frontage";
@@ -129,4 +130,29 @@ describe("street window lighting", () => {
   it("keeps the commercial window and shop lighting independent", () => {
     expect(streetWindows(composeScene("intersection", 8).layout.arena.environment!)).toEqual([]);
   });
+});
+
+it("lets a real strip reach the open service passage, respecting a shutter on the same tile", () => {
+  const arena = composeScene("garage", 4).layout.arena;
+  const env = arena.environment!;
+  const lamps = industrialLights(env);
+  const opening = interiorThresholds(arena).find((t) => t.role === "passage")!.opening;
+  const p = { x: opening.x + opening.width / 2, y: opening.y + opening.height / 2 };
+  const reaches = (lights: typeof lamps) => lights.some((l) => lightAmount(l, p) > 0);
+  expect(reaches(lamps)).toBe(false);
+  const lit = lightPassages(arena, lamps);
+  expect(lit).toHaveLength(lamps.length);
+  expect(reaches(lit)).toBe(true);
+  expect(reaches(lamps)).toBe(false);
+  const closed = {
+    ...arena,
+    environment: {
+      ...env,
+      structures: [
+        ...env.structures,
+        { ...env.structures[0]!, rect: { ...opening, width: 0.5 }, blocksShots: true },
+      ],
+    },
+  };
+  expect(reaches(lightPassages(closed, lamps))).toBe(false);
 });
