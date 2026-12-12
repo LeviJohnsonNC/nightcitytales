@@ -97,7 +97,7 @@ function liveFrom(full: FullEncounter): LiveEncounter {
   );
   const currentLayout = layout && {
     ...layout,
-    arena: battlefieldFor({ arena, layout, state, data }),
+    arena: battlefieldFor({ arena, layout, state, data, sceneContext }),
   };
   for (const row of full.combatants) {
     const combatant = data[row.id]!;
@@ -225,6 +225,7 @@ export function encounterEndReceipt(live: LiveEncounter) {
   const result = live.layout
     ? battlefieldResult({
         state: live.state,
+        evidence: live.sceneContext?.evidence,
         arena: battlefieldFor(live),
         cover: live.cover,
         data: live.data,

@@ -87,16 +87,19 @@ export function officeSecurityDoorIntent(input: string): SecurityDoorCommand | n
   return /^(close|shut)$/i.test(match[1]!) ? "close" : "open";
 }
 
-export function officeSecurityDoor(arena: Arena) {
+export function officeSecurityDoor(
+  arena: Arena,
+  zoneId = arena.environment?.extraction?.securityDoorZone,
+) {
   const environment = arena.environment;
-  return environment?.zones.find((zone) => zone.id === environment.extraction?.securityDoorZone);
+  return environment?.zones.find((zone) => zone.id === zoneId);
 }
 
 /** A closed door uses the same collision and sightline rules as the walls around it. */
-export function officeExtractionGround(arena: Arena, doorClosed: boolean): Arena {
+export function officeExtractionGround(arena: Arena, doorClosed: boolean, zoneId?: string): Arena {
   const environment = arena.environment;
   if (!doorClosed || !environment) return arena;
-  const door = officeSecurityDoor(arena);
+  const door = officeSecurityDoor(arena, zoneId);
   if (!door) return arena;
   return {
     ...arena,

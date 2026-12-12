@@ -1,5 +1,6 @@
 import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
+  bindEvidence,
   composeAdventureScene,
   composeGarageHoldout,
   GARAGE_HOLDOUT,
@@ -73,6 +74,8 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
                 enemies: input.enemies,
               });
     if (!scene) return beginEncounter(input);
+    if (scene.context && mission?.investigation && input.beatId === "climax")
+      scene.context.evidence = bindEvidence(scene.layout.arena, scene.context);
     if (scene.context && input.goal) scene.context.goal = input.goal;
     saved = readPersistentScene(
       await stageAdventureScene(input.campaignId, scene, {

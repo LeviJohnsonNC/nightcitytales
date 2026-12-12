@@ -2,6 +2,8 @@ import { evasionFor } from "./encounterModel";
 import {
   attackPercent,
   manifestCommand,
+  evidenceIntent,
+  type EvidenceCommand,
   officeSecurityDoorIntent,
   weaponProfile,
   warehouseShutterIntent,
@@ -17,6 +19,7 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
+import { commitEvidence } from "./evidenceCombat";
 import { commitManifest } from "./manifestCombat";
 import { proceedAuthoredCombatJob } from "./authoredCombatJob";
 import { commitExtractionCommand } from "./extractionCombat";
@@ -198,6 +201,18 @@ export function usePlay(campaignId: string) {
     onSettled: invalidate,
   });
 
+  const evidence = useMutation({
+    mutationFn: ({
+      bundle,
+      command,
+      commandId,
+    }: {
+      bundle: PlayBundle;
+      command: EvidenceCommand;
+      commandId: string;
+    }) => commitEvidence(bundle, command, commandId),
+    onSettled: invalidate,
+  });
   const combatJob = useMutation({
     mutationFn: (
       command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
@@ -220,19 +235,21 @@ export function usePlay(campaignId: string) {
   });
 
   const [terrainRequest, setTerrainRequest] = useState<
-    (TerrainControl & { id: string; version: number }) | null
+    (TerrainControl & { id: string; version: number; commandId: string }) | null
   >(null);
   const terrain = useMutation({
     mutationFn: async ({
       control,
+      commandId,
       version,
     }: {
       control: "shutter" | SecurityDoorCommand;
+      commandId: string;
       version: number;
     }) => {
       if (!query.data) throw new Error("Still loading.");
       if (control === "shutter") await commitWarehouseShutter(query.data, version);
-      else await commitOfficeSecurityDoor(query.data, version, control);
+      else await commitOfficeSecurityDoor(query.data, version, control, commandId);
     },
     onSuccess: () => setTerrainRequest(null),
     onSettled: invalidate,
@@ -568,10 +585,26 @@ export function usePlay(campaignId: string) {
           ? { message: "Opening the scene.", action: undefined }
           : null;
 
+  const evidenceRequest = (bundle: PlayBundle, command: EvidenceCommand) => {
+    const prior = evidence.variables;
+    if (
+      evidence.isError &&
+      prior?.command === command &&
+      prior.bundle.encounter?.id === bundle.encounter?.id &&
+      prior.bundle.encounter?.version === bundle.encounter?.version
+    )
+      return prior;
+    return { bundle, command, commandId: crypto.randomUUID() };
+  };
   const inspectTerrain = (control: TerrainControl) => {
     if (!bundle?.encounter) return;
     terrain.reset();
-    setTerrainRequest({ ...control, id: bundle.encounter.id, version: bundle.encounter.version });
+    setTerrainRequest({
+      ...control,
+      commandId: crypto.randomUUID(),
+      id: bundle.encounter.id,
+      version: bundle.encounter.version,
+    });
   };
   const activeTerrainRequest =
     terrainRequest && bundle?.encounter?.id === terrainRequest.id ? terrainRequest : null;
@@ -598,10 +631,22 @@ export function usePlay(campaignId: string) {
           inspectTerrain({ kind: "shutter" });
           return true;
         }
+        const interaction = evidenceIntent(input);
+        if (
+          bundle?.encounter?.sceneContext?.evidence &&
+          interaction &&
+          !pendingCheck &&
+          !pendingAttack &&
+          !pendingDeathSave
+        ) {
+          await evidence.mutateAsync(evidenceRequest(bundle, interaction));
+          return true;
+        }
         const doorCommand = officeSecurityDoorIntent(input);
         if (
           doorCommand &&
-          bundle?.encounter?.layout?.arena.environment?.extraction?.securityDoorZone
+          (bundle?.encounter?.layout?.arena.environment?.extraction?.securityDoorZone ||
+            bundle?.encounter?.sceneContext?.evidence)
         ) {
           inspectTerrain({ kind: "security-door", command: doorCommand });
           return true;
@@ -631,6 +676,12 @@ export function usePlay(campaignId: string) {
         return false;
       }
     },
+    evidenceCommand: (command: EvidenceCommand) => {
+      if (bundle && !pendingCheck && !pendingDeathSave && !pendingAttack && !evidence.isPending)
+        evidence.mutate(evidenceRequest(bundle, command));
+    },
+    evidenceError: evidence.error,
+    dismissEvidenceError: evidence.reset,
     combatJobCommand: (
       command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
     ) => combatJob.mutate(command),
@@ -652,7 +703,12 @@ export function usePlay(campaignId: string) {
       if (!activeTerrainRequest || terrain.isPending) return;
       const control =
         activeTerrainRequest.kind === "shutter" ? "shutter" : securityDoorPreview?.command;
-      if (control) terrain.mutate({ control, version: activeTerrainRequest.version });
+      if (control)
+        terrain.mutate({
+          control,
+          version: activeTerrainRequest.version,
+          commandId: activeTerrainRequest.commandId,
+        });
     },
     shotChance: (weaponId: string, targetId: string, dv: number | null) => {
       if (!bundle?.encounter) return null;
@@ -979,6 +1035,7 @@ export function usePlay(campaignId: string) {
       open.isPending ||
       check.isPending ||
       checkNarration.isPending ||
+      evidence.isPending ||
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||

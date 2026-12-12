@@ -65,7 +65,7 @@ export function warehouseShutterInReach(at: Point, panel: Point): boolean {
 /** Compare pickup squares and the exposure at this Move's stopping point. */
 export function manifestRoutes(input: {
   arena: Arena;
-  layout: ManifestLayout;
+  layout: Pick<ManifestLayout, "pickup" | "exit"> & { service?: Point[]; controls?: Point[] };
   cover: CoverDamage;
   from: Point;
   occupied: Point[];
@@ -114,6 +114,8 @@ export function manifestRoutes(input: {
     pickup: approach(closest),
     screened: screened !== closest ? approach(screened) : null,
     exit: approach(destinations(layout.exit)[0]),
+    service: layout.service ? approach(destinations(layout.service)[0]) : null,
+    door: layout.controls ? approach(destinations(layout.controls)[0]) : null,
   };
 }
 export type ManifestRouteKind = keyof ReturnType<typeof manifestRoutes>;
@@ -270,6 +272,8 @@ export function manifestGuardMove(input: {
   from: Point;
   toward: Point[];
   target: Point | null;
+  /** Prefer a post off busy thresholds without making them impassable. */
+  circulation?: Point[];
   occupied: Point[];
   allowance: number;
 }) {
@@ -293,6 +297,7 @@ export function manifestGuardMove(input: {
       (seesGoal ? 0 : 5) +
       (losesSight ? 1.5 : 0) +
       cost * 0.15 +
+      (input.circulation?.some((at) => samePoint(at, p)) ? 12 : 0) +
       (distance === 0 ? 5 : 0)
     );
   };

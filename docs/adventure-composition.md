@@ -58,13 +58,15 @@ Freeform actions still go to the GM. A scene introduction or a check result
 cannot authorize combat in this Job. The office briefing names extra crew
 without assigning positions. On combat entry, the Journal keeps the player's
 request and the engine's start receipt. Prose written before placement is
-omitted. **Secure the evidence** opens the file and reveals its signatures.
+omitted. Outside combat, **Secure the evidence** opens the file and reveals
+its signatures. On the [interactive board](#interactive-dispatch-office) it
+picks up the file. The signatures remain hidden until **Read the signed file**.
 
 When the GM proposes a fight, the engine keeps the Job's crew and profiles, the
 neutral source and the office. A simultaneous request to advance the beat cannot
 skip the fight. If staging succeeded but entry failed, **Resume combat entry**
 uses the saved layout and combat goal on the same active Job beat. Older manifests
-can omit the goal. No new migration is required.
+can omit the goal. The original Locate and report features need only the guarded entry migration above.
 
 **Locate** frames the actual doorway, all sections of the named furniture or
 the current square of a person. It is a camera control. Select the same item
@@ -229,9 +231,131 @@ and stayed there after refresh.
 Report PASS, FAIL or PENDING per step, the campaign links, before/after/refresh
 values, relevant HTTP statuses, exact discrepancies and the last checkpoint.
 
+## Interactive dispatch office
+
+A newly staged Quiet Inquiry office offers a choice during the fight. Recover
+the transfer order and leave while the crew is still there, or stay and see the
+fight through. You can still collect the file after winning or take the entire
+peaceful route. Leaving the office never picks an evidence ending or pays the fee.
+
+![Previewing a five-square route to the signed file on the office board](adventure-composition/dispatch-route.jpg)
+
+[Phone view](adventure-composition/dispatch-mobile.jpg) · [The same fight after pickup with both exits marked](adventure-composition/dispatch-exits.png)
+
+### Deployment
+
+Apply [20261211070000_scene_interaction.sql](../supabase/migrations/20261211070000_scene_interaction.sql)
+before publishing the client. Verify that authenticated users can execute
+`public.record_scene_interaction(jsonb)` and anonymous users cannot. It runs as
+the caller and returns a JSON receipt. No backfill is required. Offices staged
+before this release keep their original play and post-fight evidence choice.
+Use a fresh Job to see the controls.
+
+### How the office works
+
+- The normal guarded Job entry binds the original desk group, the two outside
+  thresholds and the interior service door in the saved scene. The engine
+  checks that every stored access square still matches those bindings on read.
+  A GM suggestion cannot turn a different workstation into an objective.
+- Select the amber file marker or **Transfer desk** in the objective strip to
+  preview a walk. If there's another approach that ends out of sight, it has
+  its own preview. The route shows exposure at this Move's stop. A dashed line
+  is the remaining route, which may change as people move. Confirming a walk
+  spends only Move. A destroyed desk still leaves the file within reach.
+- **Secure the evidence** costs one Action from a marked desk square. The
+  dispatcher can leave on their own turn, taking the nearest reachable exit
+  within their movement budget. The file stays behind. Each ranged guard
+  who sees you carrying it switches from defending the desk to covering a
+  way out. Guards remember their own sightings.
+- **Door controls** previews a walk. **Security door** previews the effect on
+  routes and visibility. Opening or closing it costs one Action from beside
+  the interior doorway. The door blocks movement and sight for everyone.
+  An occupied threshold prevents closing. The separate staff entrance remains
+  a way out for anyone on its side of the door.
+- Once you have the file, preview **Reception** or **Staff entrance**. Move
+  onto a marked exit and choose **Leave with the file** for free. The fight
+  ends immediately. People still present stay present in the report. You
+  can also finish the fight normally. Either way, choose **Read the signed
+  file** afterward for the same delivery, leak and destruction choices.
+- In **Try something…**, “I secure the evidence.” and “Leave with the file”
+  issue the same commands as the buttons. “Close the security door” and
+  “Open the security door” open the same confirmation preview.
+
+The pickup and door operation each commit the player's turn, interaction flag,
+encounter version and one Journal receipt together. A lost response can replay
+the original command ID. A competing version cannot spend another Action.
+Escape uses the existing versioned scene completion transaction. The historical
+report records the pickup round, exit if used, and whether the door stayed shut.
+It never grants the file or pays the player on revisit.
+
+### Local verification
+
+At `7c4c115f`, all 4,962 tests in 392 files passed, along with typecheck,
+production build and lint (ten existing warnings). PostgreSQL 16 applied the
+baseline and 33 migrations. The [interaction regression](../supabase/replay/scene-interaction.test.sql)
+checks authorization, reach, turn costs, occupied doors, receipt failure and
+rollback, duplicate requests, stale writes and late retries. Investigation
+endings, office rendezvous, Warehouse Manifest, Move and combat resolution
+also passed their SQL checks.
+
+Disposable Chromium runs used the ordinary launcher and play controls, a local
+database, scripted narration and controlled dice. These are local results.
+
+- The game waited for explicit combat entry. The desk, doorway and three people
+  matched the briefing. Inspected the board at 1,440 and 390 pixels wide.
+- After a round 1 Move, the database accepted the pickup but the browser
+  received an injected 502. The retry returned 200. Refresh kept the file
+  and the new turn with one receipt, one pickup line and no extra request.
+  The player escaped via Reception in round 2. Both guards were present at
+  25 HP and Luz Varela had withdrawn. Delivery paid 1,250 eb once. The same
+  report returned after leaving the district and coming back.
+- Closing the door changed the staff route from six squares to unreachable.
+  Refresh kept it closed. Reopening restored the route. Each operation spent
+  one Action and saved one receipt.
+- An ordinary ending with the file offered **Read the signed file**. Without
+  it, the player could still **Secure the evidence** after the fight. Peaceful
+  delivery staged no office. Each route settled once at 1,750 eb total.
+
+### Hosted interactive office playtest
+
+1. Use fresh disposable campaigns in signed-in desktop Chrome, normal dice,
+   0 Luck and Network with Preserve log. Follow steps 1–4 of the
+   [original test](#hosted-quiet-inquiry-playtest) to start a fight explicitly.
+   Leave previous saves alone. No direct API calls or forced outcomes.
+2. In the objective strip preview **Transfer desk**, then try the amber map
+   marker. Verify no save and no resource cost until you confirm the Move.
+   Look at the door preview from a distance. It should show the costs and
+   refuse a remote operation. Use normal turns to get beside the file.
+3. For a clean pickup check, end the turn at the desk if safe. On a fresh
+   turn record actor, round, position and remaining Move. Choose **Secure the
+   evidence** once. Expect `record_scene_interaction` HTTP 200, **File secured**,
+   one `evidence_taken`, spent Action and unchanged Move. Refresh and compare.
+   If you used Move first, expect normal automatic handover. No second pickup.
+4. Reach either highlighted exit. Choose **Leave with the file** if the fight
+   is still active. Verify one ending, no active encounter, the correct pickup
+   round and exit, and accurate crew and witness outcomes after refresh. If
+   the crew withdraws first, verify the normal ending and mark early escape
+   unobserved. Never count withdrawal as a kill.
+5. Choose **Read the signed file**. Verify the signatures and all three choices.
+   Deliver once. Expect one settlement, 500 → 1,750 eb after refresh. Return
+   to Life and check that the report disappears in Little Europe and matches
+   again on returning to Reclamation Zone.
+6. In another fight, reach the door controls and inspect the routes. If clear,
+   close the security door, refresh, then reopen on a later turn. Expect a
+   blocked passage while closed, one Action and one `security_door` event
+   per operation. If an actor blocks the route, report what happened. Finish
+   without collecting the file in combat and check the original **Secure the
+   evidence** choice after the fight.
+7. Repeat the peaceful route from step 9 of the original test. Expect zero
+   staging, encounter and interaction requests, one settlement and no report.
+
+Report each check as passed, failed or unobserved. Include campaign links,
+rounds, before/after/refresh values, relevant HTTP statuses and Journal lines.
+Do not include headers, credentials or complete request bodies.
+
 ## Boundaries
 
-Composition currently occurs when an ordinary Job encounter starts. This does not
-add automatic scene staging on every peaceful Life turn, arbitrary prose-to-map
-conversion, procedural multi-floor buildings, interactive doors, new enemy goals,
-or story-object interaction/loot mechanics. Final artwork remains a separate pass.
+The new actions apply only to newly staged Quiet Inquiry offices. Other ordinary
+Job encounters keep their existing behavior. General item looting, automatic
+peaceful Life scene staging, arbitrary prose-to-map conversion, multi-floor
+buildings and final artwork remain separate work.

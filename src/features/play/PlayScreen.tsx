@@ -968,6 +968,9 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onReload={play.reload}
         onAttack={play.callShot}
         shotChance={play.shotChance}
+        onEvidence={play.evidenceCommand}
+        evidenceError={play.evidenceError?.message}
+        onDismissEvidenceError={play.dismissEvidenceError}
         onManifest={play.combatJobCommand}
         onGarage={play.combatJobCommand}
         onExtraction={play.combatJobCommand}

@@ -1,0 +1,239 @@
+import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, X } from "lucide-react";
+import {
+  evidencePosition,
+  tileOf,
+  type EvidenceCommand,
+  type ManifestRouteKind,
+  type manifestRoutes,
+} from "@/engine";
+import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
+import type { BoardArena, Project } from "./boardTypes";
+import { landmarkCenter, type Landmark } from "./landmarkModel";
+import { points, squareCorners } from "./boardGeometry";
+import "./evidence.css";
+
+type Props = {
+  action: NonNullable<ReturnType<typeof evidenceActions>>;
+  canMove: boolean;
+  routes: ReturnType<typeof manifestRoutes> | null;
+  onRoute: (route: ManifestRouteKind) => void;
+};
+
+export function EvidenceControls({
+  action,
+  spotted,
+  busy,
+  canMove,
+  routes,
+  selected,
+  onRoute,
+  onCommand,
+  onDoor,
+  error,
+  dismiss,
+}: Props & {
+  spotted: string[];
+  busy: boolean;
+  selected: ManifestRouteKind | undefined;
+  onCommand: ((command: EvidenceCommand) => void) | undefined;
+  onDoor: (() => void) | undefined;
+  error: string | undefined;
+  dismiss: (() => void) | undefined;
+}) {
+  const { at, taken, layout, data, refusal } = action;
+  const { exit, atDesk, atDoor } = evidencePosition(layout, at);
+  const Icon = taken ? FileCheck2 : FileText;
+  const closed = !!data.officeSecurityDoorClosed;
+  const preview = (key: ManifestRouteKind) => {
+    const route = routes?.[key];
+    const RouteIcon = key === "screened" ? Shield : key === "door" ? DoorOpen : Route;
+    return (
+      <button
+        type="button"
+        key={key}
+        disabled={busy || !canMove || !route?.next}
+        aria-pressed={selected === key}
+        onClick={() => onRoute(key)}
+      >
+        <RouteIcon size={16} aria-hidden />
+        <span>
+          {evidenceRouteLabels[key]}
+          <small>
+            {!route ? (
+              "No clear route"
+            ) : !canMove ? (
+              "Move spent"
+            ) : (
+              <>
+                {route.cost} sq · {route.stopExposed ? <em>Exposed</em> : "Screened"}
+                {!route.arrivesThisMove && " at stop"}
+              </>
+            )}
+          </small>
+        </span>
+      </button>
+    );
+  };
+  return (
+    <section
+      className={`dispatch-objective ${taken ? "is-secured" : ""}`}
+      aria-label="Evidence objective"
+    >
+      <div className="dispatch-status" aria-live="polite">
+        <Icon aria-hidden size={22} />
+        <span>
+          <strong>{taken ? "File secured" : "Signed file"}</strong>
+          <small>
+            {taken
+              ? spotted.length
+                ? `Spotted by ${spotted.join(", ")}`
+                : "Leave or finish the fight"
+              : atDesk
+                ? "At the desk"
+                : "Reach the transfer desk"}
+          </small>
+        </span>
+      </div>
+      {taken ? (
+        exit ? (
+          <button
+            className="dispatch-commit"
+            type="button"
+            disabled={!!refusal("escape") || !onCommand}
+            onClick={() => onCommand?.("escape")}
+          >
+            <LogOut size={17} />
+            <span>
+              Leave with the file<small>{exit} · Free</small>
+            </span>
+          </button>
+        ) : (
+          <>
+            {preview("exit")}
+            {preview("service")}
+          </>
+        )
+      ) : atDesk ? (
+        <button
+          className="dispatch-commit"
+          type="button"
+          disabled={!!refusal("secure") || !onCommand}
+          onClick={() => onCommand?.("secure")}
+        >
+          <FileText size={16} />
+          <span>
+            Secure the evidence<small>{refusal("secure") || "1 Action"}</small>
+          </span>
+        </button>
+      ) : (
+        <>
+          {preview("pickup")}
+          {routes?.screened && preview("screened")}
+        </>
+      )}
+      {!atDoor && preview("door")}
+      <button type="button" disabled={busy || !onDoor} onClick={onDoor}>
+        <DoorOpen size={16} />
+        <span>
+          Security door<small>{closed ? "Closed" : "Open"} · Inspect</small>
+        </span>
+      </button>
+      {error && (
+        <button type="button" onClick={dismiss}>
+          <span role="alert">{error}</span>
+          <X size={16} />
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** Pins only preview a walk. Pickup, leaving and opening a door all need an explicit command. */
+export function EvidenceMap({
+  action,
+  arena,
+  desk,
+  project,
+  scale,
+  canMove,
+  routes,
+  onRoute,
+}: Props & {
+  arena: BoardArena;
+  desk: Landmark | undefined;
+  project: Project;
+  scale: number;
+}) {
+  const { layout, taken } = action;
+  const markers = taken
+    ? layout.exits.map((exit, i) => ({
+        key: i === 0 ? ("exit" as const) : ("service" as const),
+        at: exit.squares[0]!,
+        squares: exit.squares,
+      }))
+    : desk
+      ? [{ key: "pickup" as const, at: landmarkCenter(desk), squares: layout.pickup }]
+      : [];
+  return (
+    <g className="dispatch-map">
+      {markers.map(({ key, at, squares }) => {
+        const p = project(at);
+        const enabled = canMove && !!routes?.[key]?.next;
+        const Icon = taken ? LogOut : FileText;
+        const below = key === "service";
+        const label = taken ? evidenceRouteLabels[key] : "Signed file";
+        return (
+          <g key={key} style={{ color: taken ? "#65eee0" : "#ffcf72" }}>
+            {squares.map((point) => (
+              <polygon
+                key={point.x + "-" + point.y}
+                pointerEvents="none"
+                points={points(squareCorners(tileOf(arena, point)).map(project))}
+              />
+            ))}
+            <g transform={`translate(${p.x},${p.y}) scale(${scale})`}>
+              <path
+                d={below ? "M0 6V29" : "M0 -6V-50"}
+                stroke="currentColor"
+                strokeDasharray="3 2"
+                pointerEvents="none"
+              />
+              <path
+                d="M-5 -9L0 -4L5 -9Z"
+                transform={below ? "rotate(180)" : undefined}
+                fill="currentColor"
+                pointerEvents="none"
+              />
+              <g
+                transform={below ? "translate(0,42)" : "translate(0,-62)"}
+                className="dispatch-pin"
+                role="button"
+                aria-label={`Preview route to ${label}`}
+                aria-disabled={!enabled}
+                tabIndex={enabled ? 0 : -1}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (enabled) onRoute(key);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (enabled) onRoute(key);
+                  }
+                }}
+              >
+                <path className="dispatch-tag" d="M-63 -14H56L63 -7V14H-56L-63 7Z" />
+                <Icon x={-55} y={-8} width={16} height={16} aria-hidden />
+                <text x={9} y={4} textAnchor="middle">
+                  {label}
+                </text>
+              </g>
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}

@@ -114,6 +114,7 @@ export * from "./sceneEnvironment";
 export * from "./sceneComposer";
 
 export * from "./sceneFacts";
+export * from "./evidenceObjective";
 export * from "./adventureScene";
 
 export * from "./warehouseManifest";

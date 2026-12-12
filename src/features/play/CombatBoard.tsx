@@ -1,4 +1,6 @@
-import { rectContains } from "@/engine";
+import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
+import { evidenceActions, evidenceRouteLabels } from "./evidenceCombat";
+import { evidencePosition, rectContains } from "@/engine";
 import {
   GarageControls,
   GarageIntentLegend,
@@ -21,6 +23,7 @@ import {
   officeSecurityDoor,
   samePoint,
   type ManifestCommand,
+  type EvidenceCommand,
   type GarageCommand,
   type ExtractionCommand,
   extractionAdjacent,
@@ -103,6 +106,9 @@ type Props = {
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
+  onEvidence?: (command: EvidenceCommand) => void;
+  evidenceError?: string | undefined;
+  onDismissEvidenceError?: () => void;
   manifestError?: string | undefined;
   onShutter?: () => void;
   onSecurityDoor?: () => void;
@@ -148,6 +154,9 @@ export function CombatBoard({
   onReload,
   onAttack,
   shotChance,
+  onEvidence,
+  evidenceError,
+  onDismissEvidenceError,
   onManifest,
   onGarage,
   onExtraction,
@@ -317,7 +326,15 @@ export function CombatBoard({
   const approaches = useMemo(() => {
     if (!live || !moveField) return null;
     const arena = battlefieldFor(live);
-    const layout = arena.environment?.manifest;
+    const file = live.sceneContext?.evidence;
+    const layout = file
+      ? {
+          pickup: file.pickup,
+          exit: file.exits[0]!.squares,
+          service: file.exits[1]!.squares,
+          controls: file.controls,
+        }
+      : arena.environment?.manifest;
     if (!layout) return null;
     const player = Object.values(live.state.combatants).find((actor) => actor.isPlayer);
     const from = player && live.data[player.id]?.position;
@@ -554,8 +571,9 @@ export function CombatBoard({
 
   const garage = garageActions(live, canCommit);
   const extraction = extractionActions(live, canCommit);
-  const securityDoor = extraction && officeSecurityDoor(arena);
-  const securityDoorClosed = extraction?.runner.officeSecurityDoorClosed === true;
+  const evidence = evidenceActions(live, canCommit, remaining?.action === true);
+  const securityDoor = officeSecurityDoor(arena, evidence?.layout.securityDoorZone);
+  const securityDoorClosed = player?.data.officeSecurityDoorClosed === true;
   const inspectedGaragePlan = garagePlans.find(
     (plan) => plan.id === (aimed?.actor.id ?? inspectedGarageId),
   );
@@ -591,11 +609,13 @@ export function CombatBoard({
       ? selectedRoute
       : null;
   const goalLabel =
-    selection === "screened"
-      ? "Pickup out of sight"
-      : selection === "exit"
-        ? exitName
-        : (item ?? "Manifest pickup");
+    evidence && selection
+      ? evidenceRouteLabels[selection]
+      : selection === "screened"
+        ? "Pickup out of sight"
+        : selection === "exit"
+          ? exitName
+          : (item ?? "Manifest pickup");
   const laterGoal = approach?.continuation.length ? project(approach.destination) : null;
   const laterNote =
     laterGoal && approach
@@ -604,6 +624,18 @@ export function CombatBoard({
   const objectiveAtDestination = (() => {
     if (!route?.ok) return null;
     const at = route.position;
+    if (evidence) {
+      const { exit, atDesk, atDoor } = evidencePosition(evidence.layout, at);
+      if (evidence.taken && exit) return `${exit} · escape with the file for free`;
+      if (!evidence.taken && atDesk)
+        return remaining?.action
+          ? "Secure the evidence on arrival · 1 Action"
+          : "Transfer desk · Action spent";
+      if (atDoor)
+        return remaining?.action
+          ? "Operate security door · 1 Action"
+          : "Security door · Action spent";
+    }
     if (garage) {
       if (garage.layout.board.some((p) => samePoint(p, at)))
         return garage.ready ? "On arrival · board the car" : "Boarding square · repair in progress";
@@ -662,8 +694,9 @@ export function CombatBoard({
         },
       ];
     }) ?? [];
-  const previewManifestRoute = (kind: ManifestRouteKind) => {
-    if (!manifest || !moveField || !canMove || !canCommit) {
+  const previewObjectiveRoute = (kind: ManifestRouteKind) => {
+    const objective = manifest ?? evidence;
+    if (!objective || !moveField || !canMove || !canCommit) {
       setManifestHint(
         kind === "pickup" && manifest
           ? (manifest.refusal("pickup") ?? "")
@@ -674,6 +707,8 @@ export function CombatBoard({
     const approach = approaches?.[kind];
     const next = approach?.next;
     if (!next) {
+      if (evidence) return;
+      if (!manifest) return;
       setManifestHint(
         approach?.cost === 0
           ? kind === "exit"
@@ -686,11 +721,12 @@ export function CombatBoard({
       return;
     }
     setManifestHint("");
+    setLandmarkId(undefined);
     setCamera(
       intersectionActionCamera(
         arena,
         [
-          manifest.at,
+          objective.at,
           centreOf(next),
           approach.destination,
           ...actors
@@ -957,6 +993,7 @@ export function CombatBoard({
   const offscreenActors =
     arena.environment?.recipe === "intersection" ||
     arena.environment?.manifest ||
+    evidence ||
     garage ||
     extraction
       ? actors.filter(({ actor, data }) => {
@@ -1012,6 +1049,25 @@ export function CombatBoard({
           setCamera({ x: center.x - 550, y: center.y - 340, zoom: Math.max(camera.zoom, 1.7) });
         }}
       />
+      {evidence && (
+        <EvidenceControls
+          action={evidence}
+          spotted={actors
+            .filter(
+              ({ actor, data }) => actor.side === "hostile" && !actor.defeated && data.evidenceSeen,
+            )
+            .map(({ actor }) => actor.name)}
+          busy={!canCommit}
+          canMove={canMove}
+          selected={selection}
+          routes={approaches}
+          onCommand={onEvidence}
+          onRoute={previewObjectiveRoute}
+          onDoor={onSecurityDoor}
+          error={evidenceError}
+          dismiss={onDismissEvidenceError}
+        />
+      )}
       {manifest && (
         <ManifestControls
           item={item}
@@ -1041,7 +1097,7 @@ export function CombatBoard({
           routes={canMove && canCommit ? approaches : null}
           selected={approach ? selection : undefined}
           onCommand={onManifest}
-          onRoute={previewManifestRoute}
+          onRoute={previewObjectiveRoute}
           error={manifestError || manifestHint || undefined}
           onDismiss={() => {
             setManifestHint("");
@@ -1425,8 +1481,21 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
+            {evidence && (
+              <EvidenceMap
+                action={evidence}
+                arena={arena}
+                project={project}
+                scale={ui}
+                desk={landmarks.find((l) => l.id === "desk")}
+                onRoute={previewObjectiveRoute}
+                canMove={canCommit && canMove}
+                routes={approaches}
+              />
+            )}
             {securityDoor && (
               <SecurityDoorMap
+                onInspect={evidence && canCommit ? onSecurityDoor : undefined}
                 rect={securityDoor.rect}
                 closed={securityDoorClosed}
                 project={project}

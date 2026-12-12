@@ -397,3 +397,33 @@ export async function updateCombatant(
       .single(),
   );
 }
+
+/** Keep the same command ID and turn snapshot across a lost acknowledgement. */
+export async function recordSceneInteraction(payload: {
+  encounter_id: string;
+  version: number;
+  commandId: string;
+  command: "secure" | "open" | "close";
+  turn: Json;
+}) {
+  const send = () => backendClient.rpc("record_scene_interaction", { payload });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  const receipt =
+    outcome && typeof outcome === "object" && !Array.isArray(outcome) ? outcome["receipt"] : null;
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    !receipt ||
+    typeof receipt !== "object" ||
+    Array.isArray(receipt) ||
+    receipt["id"] !== payload.commandId ||
+    typeof receipt["summary"] !== "string"
+  )
+    throw new Error("Missing scene interaction receipt.");
+  return { current: outcome["current"], receipt, line: receipt["summary"] };
+}

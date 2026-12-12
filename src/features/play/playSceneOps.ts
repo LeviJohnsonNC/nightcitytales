@@ -36,6 +36,8 @@ export async function takeExit(bundle: PlayBundle, exit: BeatExit): Promise<void
   if (isAuthoredCombatJob(bundle.mission.id) || isSiteCombatClimax(bundle.mission, bundle.beat.id))
     throw new Error("Resolve the job objective on the battlefield.");
   const campaignId = bundle.campaign.id;
+  if (bundle.encounter && bundle.mission.investigation)
+    throw new Error("Finish the current encounter first.");
   const next = advance(bundle.mission, bundle.runtime, exit.to);
   if (bundle.beat.evidenceDecision) {
     if (bundle.encounter)

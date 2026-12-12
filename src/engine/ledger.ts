@@ -1178,6 +1178,7 @@ export function readBattlefieldRecap(result: unknown) {
   const raw = result as {
     version?: unknown;
     battlefield?: unknown;
+    evidence?: Partial<NonNullable<ReturnType<typeof battlefieldResult>["evidence"]>>;
     actors?: unknown;
     objects?: unknown;
   };
@@ -1207,7 +1208,19 @@ export function readBattlefieldRecap(result: unknown) {
           typeof entry.destroyed === "boolean",
       )
     : [];
-  return { title: raw.battlefield, actors, objects };
+  const file = raw.evidence;
+  const evidence =
+    file &&
+    typeof file.doorClosed === "boolean" &&
+    (file.takenRound === null ||
+      (typeof file.takenRound === "number" &&
+        Number.isSafeInteger(file.takenRound) &&
+        file.takenRound > 0)) &&
+    (file.leftVia === null ||
+      (file.takenRound && (file.leftVia === "Reception" || file.leftVia === "Staff entrance")))
+      ? { takenRound: file.takenRound, doorClosed: file.doorClosed, leftVia: file.leftVia }
+      : null;
+  return { title: raw.battlefield, actors, objects, ...(evidence ? { evidence } : {}) };
 }
 
 /** Only scene-backed endings supersede a Life narration. */

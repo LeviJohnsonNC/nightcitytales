@@ -66,6 +66,8 @@ export type CombatantData = {
   /** Pickup receipt for the warehouse delivery, saved with its Action. */
   manifestTakenRound?: number;
   manifestSeen?: true;
+  evidenceTakenRound?: number;
+  evidenceSeen?: true;
   garageRepairRounds?: number;
   garageEscaped?: true;
   escortFollowing?: true;
@@ -235,6 +237,13 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
       ? { manifestTakenRound: raw.manifestTakenRound }
       : {}),
     ...(raw.escortFollowing === true && !row.is_player ? { escortFollowing: true as const } : {}),
+    ...(row.is_player &&
+    typeof raw.evidenceTakenRound === "number" &&
+    Number.isSafeInteger(raw.evidenceTakenRound) &&
+    raw.evidenceTakenRound > 0
+      ? { evidenceTakenRound: raw.evidenceTakenRound }
+      : {}),
+    ...(!row.is_player && raw.evidenceSeen === true ? { evidenceSeen: true as const } : {}),
     ...(raw.manifestSeen === true ? { manifestSeen: true as const } : {}),
     ...(row.is_player &&
     typeof raw.garageRepairRounds === "number" &&

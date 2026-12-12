@@ -14,6 +14,8 @@ import {
   availableExits,
   arenaFor,
   composeWarehouseManifest,
+  bindEvidence,
+  composeAdventureScene,
   coverMaxHp,
   doorwayApproaches,
   generateJob,
@@ -42,6 +44,7 @@ const io = vi.hoisted(() => ({
   reload: vi.fn(),
   attack: vi.fn(),
   move: vi.fn(),
+  interact: vi.fn(),
   npc: vi.fn(),
   narrate: vi.fn(),
   death: vi.fn(),
@@ -60,6 +63,7 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   recordCombatReload: io.reload,
   recordCombatAttack: io.attack,
   recordCombatMove: io.move,
+  recordSceneInteraction: io.interact,
   recordCombatDeathSave: io.death,
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
@@ -265,6 +269,7 @@ const {
   takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
+const { commitEvidence } = await import("../evidenceCombat");
 const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
   await import("../officeSecurityDoor");
@@ -796,6 +801,114 @@ describe("shipping turn orchestration", () => {
       );
     },
   );
+
+  function dispatchFight() {
+    const b = bundle();
+    const mission = generateJob(37587);
+    const beat = getBeat(mission, "climax");
+    const scene = composeAdventureScene({
+      identity: "dispatch",
+      locationKey: "reclamation_zone",
+      name: "Inquiry",
+      facts: beat.scene,
+      enemies: mission.force!.members.map(({ key, name, profile }) => ({
+        key,
+        name,
+        profile: profile.key,
+      })),
+    })!;
+    const layout = bindEvidence(scene.layout.arena, scene.context!);
+    b.mission = mission;
+    b.beat = beat;
+    const live = b.encounter!;
+    live.sceneContext = { ...scene.context!, evidence: layout };
+    live.origin = { version: 1, missionId: mission.id };
+    live.layout = scene.layout;
+    live.data["p"]!.position = layout.pickup[0]!;
+    live.data["h"]!.position = scene.actors[0]!.position;
+    return { b, live, layout, runner: live.data["p"]! };
+  }
+
+  it("charges only the Action at the desk, and retains the original result on a delayed retry", async () => {
+    const { b, runner } = dispatchFight();
+    const receipt = { id: "pick", summary: "File secured." };
+    io.interact.mockResolvedValueOnce({ current: true, receipt, line: receipt.summary });
+    expect(await commitEvidence(b, "secure", "pick")).toEqual(receipt);
+    expect(io.interact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commandId: "pick",
+        command: "secure",
+        version: 0,
+        turn: expect.objectContaining({ actionUsed: true, metresMoved: 0 }),
+      }),
+    );
+    expect(io.npc).not.toHaveBeenCalled();
+    expect(runner.evidenceTakenRound).toBeUndefined();
+    runner.turn = {
+      round: 1,
+      actionUsed: false,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 2,
+    };
+    io.interact.mockResolvedValueOnce({ current: false, receipt });
+    expect(await commitEvidence(b, "secure", "old")).toEqual(receipt);
+    expect(io.npc).not.toHaveBeenCalled();
+    io.interact.mockResolvedValueOnce(null);
+    await expect(commitEvidence(b, "secure", "stale")).rejects.toThrow(/fight moved on/);
+    expect(io.npc).not.toHaveBeenCalled();
+  });
+
+  it("hands over once on spent Move, but leaves a free escape decision at the exit", async () => {
+    const { b, live, layout, runner } = dispatchFight();
+    runner.turn = {
+      round: 1,
+      actionUsed: false,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 4,
+    };
+    io.interact.mockResolvedValueOnce({
+      current: true,
+      receipt: { id: "pick" },
+      line: "File secured.",
+    });
+    await commitEvidence(b, "secure", "pick");
+    expect(io.npc).toHaveBeenCalledOnce();
+    expect(io.npc.mock.calls[0]![0].data.p).toMatchObject({
+      evidenceTakenRound: 1,
+      turn: { metresMoved: 4, actionUsed: true },
+    });
+    runner.evidenceTakenRound = 1;
+    runner.position = layout.exits[1]!.squares[0]!;
+    runner.turn.actionUsed = true;
+    await finishCombatAction(b, live, "climax");
+    expect(io.npc).toHaveBeenCalledOnce();
+    await commitEvidence(b, "escape", "leave");
+    expect((io.latest as LiveEncounter).state.status).toBe("resolved");
+    expect(io.interact).toHaveBeenCalledOnce();
+  });
+
+  it("checks door range, occupancy and version before sending the interaction", async () => {
+    const { b, live, layout, runner } = dispatchFight();
+    runner.position = layout.controls[0]!;
+    live.data["h"]!.position = layout.threshold[0]!;
+    await expect(commitOfficeSecurityDoor(b, 0, "close")).rejects.toThrow(/doorway/);
+    live.data["h"]!.position = layout.exits[0]!.squares[0]!;
+    await expect(commitOfficeSecurityDoor(b, 1, "close")).rejects.toThrow(/fight moved on/);
+    expect(io.interact).not.toHaveBeenCalled();
+    expect(officeSecurityDoorPreview(b)?.subjects[0]?.routes.map((r) => r.label)).toEqual([
+      "Transfer desk",
+      "Reception",
+      "Staff entrance",
+    ]);
+    io.interact.mockResolvedValueOnce({ current: true, receipt: {}, line: "Door closed." });
+    await commitOfficeSecurityDoor(b, 0, "close");
+    expect(io.interact).toHaveBeenCalledWith(
+      expect.objectContaining({ command: "close", version: 0 }),
+    );
+    expect(io.save).not.toHaveBeenCalled();
+  });
 
   it("holds a spent pickup turn until the player explicitly ends it", async () => {
     const b = bundle();

@@ -1,12 +1,14 @@
-# Quiet Inquiry hosted verification complete — 2026-12-11 20:06 CST
+# Interactive dispatch office — 2026-12-11 20:37 CST
 
-[PR #465](https://github.com/LeviJohnsonNC/nightcitytales/pull/465) merged at verified main `d33c57db` in `LeviJohnsonNC/nightcitytales`. Implementation `f51f1748` keeps Legwork and combat entry under player control. All 4,949 tests in 391 files, typecheck, build, lint and two local Chromium routes passed. Both GitHub checks passed. No migration.
+[PR #467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467) in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`. Task branch `codex/interactive-dispatch-office` from verified main `3d82ecfd`. Implementation `7c4c115f` and this documentation update are on the PR branch for review. No hosted changes. The [prior two-route retest](adventure-composition.md#published-quiet-inquiry-retest) passed. Raw tester reports remain untracked.
 
-The tester's [published retest](adventure-composition.md#published-quiet-inquiry-retest) passed all nine steps. Both leads survived refresh and the office waited for input without inventing Ganger 2's position. Explicit entry started one fight. All five Locate targets, destroyed cover, the ending and the report on leaving and returning matched the saved state. Peaceful delivery created no encounter. Each route paid 1,250 eb once, leaving 1,750 eb after refresh. No hosted check remains for this milestone.
+New Quiet Inquiry offices have a recoverable file, two exits, an operable door, guards who react to sightings and a fleeing witness. Changes cover `src/engine`, campaign, play and scene features, backend types and adapter, SQL, CI and the roadmap. Older offices retain the original route. See the [board captures and play rules](adventure-composition.md#interactive-dispatch-office).
 
-Docs closeout on `codex/close-quiet-inquiry-playtest` in `/workspace/nightcitytales`, based on `d33c57db`. Only `ROADMAP.md`, `docs/adventure-composition.md` and this handoff change. Raw reports remain untracked.
+[Local checks](adventure-composition.md#local-verification) passed at `7c4c115f`. All 4,962 tests, typecheck, build, lint (ten existing warnings), PostgreSQL 16 replay of 33 migrations and six SQL regressions passed. Disposable Chromium with scripted narration and dice verified a lost pickup response, refresh, Reception escape with both guards present, door closure and reopening, ordinary and peaceful endings, one payment and the district report. The draft CI migration ledger omission is fixed in this revision.
 
-Fresh-chat prompt — “Start interactive battlefield objectives with Quiet Inquiry. Let the player secure the evidence at the transfer desk during combat. Reuse the Warehouse Manifest pickup and saved scene bindings, protect retries, and keep peaceful and post-fight delivery working.”
+Next review and merge, apply [20261211070000_scene_interaction.sql](../supabase/migrations/20261211070000_scene_interaction.sql) before publishing, then run the [hosted office test](adventure-composition.md#hosted-interactive-office-playtest) with a live GM and normal dice in fresh campaigns. Confirm both routes where possible. No production deployment or hosted pass is claimed.
+
+Fresh-chat prompt — “Review the hosted interactive office results for #467 and close any gaps before extending the feature to more Jobs.”
 
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 

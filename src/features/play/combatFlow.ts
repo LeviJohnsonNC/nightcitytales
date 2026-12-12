@@ -8,6 +8,9 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
  */
 import {
   advanceTurn,
+  escapePath,
+  evidencePosition,
+  evidenceGuardPlan,
   LEDGER_EVENTS,
   advanceGarageRepair,
   GARAGE_LOOKOUT,
@@ -352,6 +355,7 @@ export async function runNpcTurns(
   const arena = battlefieldFor(live);
   const garage = arena.environment?.garageHoldout;
   const extraction = arena.environment?.extraction;
+  const evidence = live.sceneContext?.evidence;
   const contactId =
     extraction && Object.keys(data).find((id) => data[id]?.key === EXTRACTION_CONTACT);
   const mechanicId = garage && Object.keys(data).find((id) => data[id]?.key === GARAGE_MECHANIC);
@@ -442,8 +446,40 @@ export async function runNpcTurns(
       continue;
     }
 
-    // Civilians have no implicit allegiance or weapon. Until scene exits exist,
-    // their conservative behavior is to stay down, without a morale withdrawal.
+    // The dispatcher uses the same occupied floor and movement budget as everyone else.
+    if (
+      evidence &&
+      actor.side === "neutral" &&
+      data[actor.id]?.key === "dispatcher" &&
+      live_actor.hp > 0
+    ) {
+      const witness = data[actor.id]!;
+      const path = escapePath({
+        arena,
+        cover,
+        from: witness.position,
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+        allowance: combatMoveSquares(witness.move, live_actor.woundState),
+        layout: evidence,
+      });
+      const position = path.at(-1)!;
+      const { exit } = evidencePosition(evidence, position);
+      data = { ...data, [actor.id]: { ...witness, position } };
+      if (path.length > 1) {
+        const line = `${actor.name} heads for a way out.`;
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path });
+      }
+      if (exit) {
+        state = defeatCombatant(state, actor.id);
+        data = { ...data, [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn" } };
+        const line = `${actor.name} escapes via ${exit}.`;
+        lines.push(line);
+        capture("status", line, { actorId: actor.id });
+      }
+      continue;
+    }
+    // Other civilians have no implicit allegiance or weapon.
     if (live_actor.side === "neutral") {
       lines.push(`${live_actor.name} stays down and does not engage.`);
       capture("status", lines.at(-1)!, { actorId: actor.id });
@@ -566,7 +602,33 @@ export async function runNpcTurns(
             occupied: othersStanding({ ...live, state, data }, actor.id),
           })
         : null;
-    if (guardsManifest && stats.rangeType) {
+    if (evidence && live_actor.side === "hostile" && target.isPlayer && stats.rangeType) {
+      const { path, position, spotsFile, post, exit } = evidenceGuardPlan({
+        arena,
+        cover,
+        layout: evidence,
+        roster: live.sceneContext!.facts.entities,
+        key: stats.key,
+        from: stats.position,
+        runner: targetStats.position,
+        carrying: !!targetStats.evidenceTakenRound,
+        seen: stats.evidenceSeen === true,
+        allowance: moveSquares(stats.move, live_actor.woundState),
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+      });
+      if (path.length > 1 || spotsFile) {
+        stats = { ...stats, position, ...(spotsFile ? { evidenceSeen: true as const } : {}) };
+        data = { ...data, [actor.id]: stats };
+        const line = [
+          path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
+          spotsFile ? `${actor.name} spots the file and turns toward ${exit}.` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        capture(path.length > 1 ? "move" : "status", line, { actorId: actor.id, path });
+        lines.push(line);
+      }
+    } else if (guardsManifest && stats.rangeType) {
       const carrying = !!targetStats.manifestTakenRound;
       const item = manifest.item ?? "the manifest";
       const exit = manifest.item ? "the escape route" : "the loading exit";

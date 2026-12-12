@@ -1,4 +1,5 @@
 /** Coordinate-free facts at the adventure/composer boundary. No mechanical values from prose. */
+import { readEvidence, type EvidenceLayout } from "./evidenceObjective";
 import { COMBAT_GOALS, type CombatGoal } from "./combatGoal";
 import type { AuthoredScene } from "./authoredScene";
 export const SCENE_LOCATION_TYPES = [
@@ -65,6 +66,7 @@ export type SceneContext = {
   facts: SceneFacts;
   /** Chosen before staging so entry can resume without asking the GM again. */
   goal?: CombatGoal;
+  evidence?: EvidenceLayout;
   objects: { id: string; coverIds: string[] }[];
   entrances: { id: string; targetId: string }[];
 };
@@ -206,6 +208,9 @@ export function readSceneContext(value: unknown, scene: AuthoredScene): SceneCon
     facts,
     objects,
     entrances,
+    ...(r["evidence"] === undefined
+      ? {}
+      : { evidence: readEvidence(r["evidence"], scene.layout.arena, { objects, entrances }) }),
     ...(r["goal"] === undefined ? {} : { goal: choice(r["goal"], COMBAT_GOALS) }),
   };
 }
