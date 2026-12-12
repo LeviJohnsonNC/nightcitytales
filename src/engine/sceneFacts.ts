@@ -1,4 +1,5 @@
 /** Coordinate-free facts at the adventure/composer boundary. No mechanical values from prose. */
+import { readEvacuation, type EvacuationLayout } from "./evacuation";
 import { readEvidence, type EvidenceLayout } from "./evidenceObjective";
 import { COMBAT_GOALS, type CombatGoal } from "./combatGoal";
 import type { AuthoredScene } from "./authoredScene";
@@ -67,6 +68,7 @@ export type SceneContext = {
   /** Chosen before staging so entry can resume without asking the GM again. */
   goal?: CombatGoal;
   evidence?: EvidenceLayout;
+  evacuation?: EvacuationLayout;
   objects: { id: string; coverIds: string[] }[];
   entrances: { id: string; targetId: string }[];
 };
@@ -208,6 +210,9 @@ export function readSceneContext(value: unknown, scene: AuthoredScene): SceneCon
     facts,
     objects,
     entrances,
+    ...(r["evacuation"] === undefined
+      ? {}
+      : { evacuation: readEvacuation(r["evacuation"], scene, objects) }),
     ...(r["evidence"] === undefined
       ? {}
       : { evidence: readEvidence(r["evidence"], scene.layout.arena, { objects, entrances }) }),

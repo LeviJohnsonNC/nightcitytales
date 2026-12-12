@@ -1,4 +1,4 @@
-import { GARAGE_HOLDOUT, garagePayment, manifestPayment } from "@/engine";
+import { lastCallSite, GARAGE_HOLDOUT, garagePayment, manifestPayment } from "@/engine";
 /**
  * The trip home from a job.
  *
@@ -182,19 +182,25 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     input.authoredObjectiveMet !== undefined
       ? {
           ...authoredPayment(input.agreed, input.authoredObjectiveMet),
-          ...(item
+          ...(lastCallSite(input.missionId)
             ? {
                 text: input.authoredObjectiveMet
-                  ? `The client paid for ${item}.`
-                  : `${item[0]!.toUpperCase() + item.slice(1)} stayed behind.`,
+                  ? "The whole shift got out."
+                  : "The whole shift had to make it out for the fee.",
               }
-            : contact
+            : item
               ? {
                   text: input.authoredObjectiveMet
-                    ? `The fixer paid for getting ${contact} out alive.`
-                    : `${contact} did not make it out with you.`,
+                    ? `The client paid for ${item}.`
+                    : `${item[0]!.toUpperCase() + item.slice(1)} stayed behind.`,
                 }
-              : {}),
+              : contact
+                ? {
+                    text: input.authoredObjectiveMet
+                      ? `The fixer paid for getting ${contact} out alive.`
+                      : `${contact} did not make it out with you.`,
+                  }
+                : {}),
         }
       : evidence
         ? investigationPayment(input.agreed, evidence.ending)

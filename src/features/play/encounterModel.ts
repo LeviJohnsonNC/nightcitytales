@@ -8,6 +8,7 @@
  * improvised NPCs, not rules data) and are stored on the combatant row so the
  * fight survives a reload.
  */
+import { isSignal, type Signal } from "@/engine/evacuation";
 import {
   DEFAULT_ARENA_KEY,
   arenaFor,
@@ -68,6 +69,8 @@ export type CombatantData = {
   manifestSeen?: true;
   evidenceTakenRound?: number;
   evidenceSeen?: true;
+  evacuationSignal?: Signal;
+  safeRound?: number;
   garageRepairRounds?: number;
   garageEscaped?: true;
   escortFollowing?: true;
@@ -250,6 +253,16 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     Number.isInteger(raw.garageRepairRounds) &&
     raw.garageRepairRounds >= 0
       ? { garageRepairRounds: raw.garageRepairRounds }
+      : {}),
+    ...(row.is_player && isSignal(raw.evacuationSignal)
+      ? { evacuationSignal: raw.evacuationSignal }
+      : {}),
+    ...(!row.is_player &&
+    raw.exitReason === "withdrawn" &&
+    typeof raw.safeRound === "number" &&
+    Number.isSafeInteger(raw.safeRound) &&
+    raw.safeRound > 0
+      ? { safeRound: raw.safeRound }
       : {}),
     ...(row.is_player && raw.garageEscaped === true ? { garageEscaped: true as const } : {}),
     ...(row.is_player && raw.warehouseShutterOpen === true

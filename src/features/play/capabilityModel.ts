@@ -152,6 +152,7 @@ export function targetCapabilities(
   for (const combatant of Object.values(live.state.combatants)) {
     if (combatant.isPlayer) continue;
     const data = live.data[combatant.id];
+    if (live.sceneContext?.evacuation && combatant.side === "neutral") continue;
     if (arena.environment?.garageHoldout && data?.key === GARAGE_MECHANIC) continue;
     // Line of sight is MEASURED against the arena's cover, the same way the
     // range is measured against its positions. A piece already shot to bits

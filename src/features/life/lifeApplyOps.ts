@@ -1,4 +1,4 @@
-import { WAREHOUSE_MANIFEST, WAREHOUSE_OFFERED } from "@/engine";
+import { WAREHOUSE_MANIFEST, WAREHOUSE_OFFERED, LAST_CALL_OFFERED, lastCallSite } from "@/engine";
 /**
  * Applying what the Life narrator proposed: the engine's half of a turn —
  * time, money, kit, travel, checks posted, the offer on the wire, pressure and
@@ -654,6 +654,7 @@ export async function applyResponse(
       const terms = offerTerms(mission);
       const key = hookKeyFor(offer, missionId);
       await upsertSituations(campaignId, [hookUpsert(key, mission, offer, terms)]);
+      if (lastCallSite(missionId)) await setCampaignFlag(campaignId, LAST_CALL_OFFERED, true);
       if (missionId === WAREHOUSE_MANIFEST.id)
         await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
       await appendCampaignEvent({

@@ -1,5 +1,7 @@
 import {
   evidenceAction,
+  isSignal,
+  type Signal,
   ONE_ACTION,
   playerCombatant,
   type EvidenceCommand,
@@ -70,18 +72,19 @@ export async function commitEvidence(
   return spendSceneAction(bundle, live, command, commandId);
 }
 
-/** Only reached after the engine checks a desk pickup or a door preview. */
+/** Only reached after the engine checks a pickup, a door command or a crew signal. */
 export async function spendSceneAction(
   bundle: CombatBundle,
   live: LiveEncounter,
-  command: "secure" | SecurityDoorCommand,
+  command: "secure" | SecurityDoorCommand | Signal,
   commandId: string,
 ) {
   const player = playerCombatant(live.state)!;
   const prior = live.data[player.id]!;
   const turn = spendTurn(prior.turn, live.state.round, ONE_ACTION);
   const next = { ...prior, turn };
-  if (command === "secure") next.evidenceTakenRound = live.state.round;
+  if (isSignal(command)) next.evacuationSignal = command;
+  else if (command === "secure") next.evidenceTakenRound = live.state.round;
   else if (command === "close") next.officeSecurityDoorClosed = true;
   else delete next.officeSecurityDoorClosed;
 

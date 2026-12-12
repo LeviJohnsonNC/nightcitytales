@@ -1,12 +1,10 @@
-# Interactive dispatch office hosted verification complete — 2026-12-11 21:18 CST
+# Last Call — interactive battlefields in progress · 2026-12-11 21:42 CST
 
-[PR #467](https://github.com/LeviJohnsonNC/nightcitytales/pull/467) implemented at `7c4c115f`, merged at `b4bf3c5e`. Main `5c15fb12` records production deployment at 20:48 CST. The [SQL copy](../drizzle/migrations/0027_scene_interaction.sql) matches the source. Deployment verified invoker security, public search path, JSONB return and authenticated-only access. The build and 61 deployment tests passed.
+Working in LeviJohnsonNC/nightcitytales at /workspace/nightcitytales on codex/last-call-evacuation from verified main 1ec5d442 (#468). First implementation checkpoint for draft review. Added an authored evacuation across four saved venues, a Job offer and playtest, live crew routes, board signals and departure, Journal, recap and settlement in src/engine, src/features and src/lib/backend. SQL and CI regression in supabase and .github. No hosted changes.
 
-The [published report](adventure-composition.md#published-interactive-office-results) passed all seven checks across four campaigns. Pickup, Reception escape, blocked passage, reopening, post-fight choice, peaceful delivery and the location report persisted. Both deliveries paid once. B's entry status and Preserve log setting were unobserved. Pickup after Move and Staff entrance escape passed [locally](adventure-composition.md#local-verification). No hosted check remains for #467.
+Fresh PostgreSQL replay through 20261212010000_crew_signals.sql and crew signal, office interaction, resolution and adventure SQL checks passed. Typecheck passed. Browser, art coverage and settlement checks pending. Next validate the integrated Job locally and open the PR. Deploy migration before publishing. Leave attachments untracked.
 
-Docs closeout for review in `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`, branch `codex/close-dispatch-office-playtest` from verified main `5c15fb12`. Updated `ROADMAP.md`, `docs/adventure-composition.md`, `supabase/migrations/APPLIED.md` and this handoff. All 60 focused schema, combat turn and interactive office tests passed. Raw reports remain untracked. No new migration or publication required.
-
-Fresh-chat prompt — “Check the roadmap and choose a second Job for interactive battlefields. Start with a player decision that differs from retrieving the office file.”
+[Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 

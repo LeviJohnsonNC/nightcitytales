@@ -3,6 +3,9 @@ import {
   DEFAULT_START,
   DOWNTIME_MONTH_DAYS,
   GARAGE_HOLDOUT,
+  LAST_CALL_OFFERED,
+  lastCallMission,
+  type LastCallSite,
   GARAGE_LAYOUTS,
   GARAGE_PLAYTEST_LAYOUT,
   WAREHOUSE_MANIFEST,
@@ -45,6 +48,13 @@ export function startInquiryPlaytest(): Promise<string> {
   if (mission.investigation?.source !== "Luz Varela" || mission.force?.members.length !== 2)
     return Promise.reject(new Error("The generated inquiry fixture has changed."));
   return startCombatPlaytest(mission, "Quiet Inquiry Playtest");
+}
+
+export function startLastCallPlaytest(site: LastCallSite) {
+  return startPlaytest("Last Call Playtest", 5, async (campaignId) => {
+    await setCampaignFlag(campaignId, LAST_CALL_OFFERED, true);
+    await postHookOffer(campaignId, "life", lastCallMission(site));
+  });
 }
 
 export function startGaragePlaytest(seed: number): Promise<string> {

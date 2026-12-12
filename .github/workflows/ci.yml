@@ -125,7 +125,9 @@ jobs:
       - name: Scene interaction persistence
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
-        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/scene-interaction.test.sql
+        run: |
+          psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/scene-interaction.test.sql
+          psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/crew-signals.test.sql
 
       - name: Investigation ending regression
         env:

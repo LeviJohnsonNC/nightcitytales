@@ -1,6 +1,8 @@
 import { composeRetrievalScene } from "@/engine/retrievalScene";
 import {
   bindEvidence,
+  composeEvacuation,
+  lastCallSite,
   composeAdventureScene,
   composeGarageHoldout,
   GARAGE_HOLDOUT,
@@ -58,8 +60,10 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
     const mission = findMission(input.missionId);
     if (mission?.extraction && isSiteCombatClimax(mission, input.beatId))
       throw new Error("Choose a meeting point before entering the site.");
-    const scene =
-      input.missionId === WAREHOUSE_MANIFEST.id
+    const evac = lastCallSite(input.missionId);
+    const scene = evac
+      ? composeEvacuation(identity, input.locationKey, evac)
+      : input.missionId === WAREHOUSE_MANIFEST.id
         ? composeWarehouseManifest(identity, input.locationKey)
         : input.missionId === GARAGE_HOLDOUT.id
           ? composeGarageHoldout(identity, input.locationKey, input.garageSeed)

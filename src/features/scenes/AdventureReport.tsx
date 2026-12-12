@@ -48,6 +48,21 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
     >
       <h2 className="font-semibold">{recap.title} · Fight over</h2>
       {landmarks.length > 0 && <p className="text-muted-foreground">{landmarks.join(" · ")}</p>}
+      {recap.rescue && (
+        <div className="mt-2 text-sm">
+          <strong className="text-accent">
+            {recap.rescue.leftVia ? "Left via " + recap.rescue.leftVia : "Rescue ended"}
+          </strong>
+          {recap.rescue.crew.map((c) => (
+            <p key={c.id}>
+              {c.name} ·{" "}
+              {c.safe
+                ? "Safe via " + c.safe.via + " · Round " + c.safe.round
+                : "Did not reach a pickup"}
+            </p>
+          ))}
+        </div>
+      )}
       {recap.evidence && (
         <p className="mt-2 text-accent">
           {recap.evidence.takenRound
@@ -61,12 +76,14 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
         <details className="mt-1">
           <summary className="cursor-pointer text-accent">When the fight ended</summary>
           <ul>
-            {cast.map((actor) => (
-              <li key={actor.entityId}>
-                {actor.name} · {dispositionLabel(actor.disposition)}
-                {actor.disposition === "present" && ` · ${actor.hp} HP`}
-              </li>
-            ))}
+            {cast
+              .filter((actor) => !recap.rescue?.crew.some((c) => c.id === actor.entityId && c.safe))
+              .map((actor) => (
+                <li key={actor.entityId}>
+                  {actor.name} · {dispositionLabel(actor.disposition)}
+                  {actor.disposition === "present" && ` · ${actor.hp} HP`}
+                </li>
+              ))}
             {damage.map((piece, index) => (
               <li key={index}>
                 {piece.name} ·{" "}

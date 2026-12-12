@@ -1,6 +1,8 @@
 import {
   advance,
   GARAGE_HOLDOUT,
+  lastCallSite,
+  readRescueCombatEnd,
   GARAGE_PLAYTEST_LAYOUT,
   isAuthoredCombatJob,
   isSiteCombatClimax,
@@ -34,8 +36,9 @@ export function authoredCombatResult(
     const event = events[i]!;
     if (event.type === "mission_started") break;
     if (event.type !== "encounter_ended" || event.beat_id !== beatId) continue;
-    const result =
-      missionId === GARAGE_HOLDOUT.id
+    const result = lastCallSite(missionId)
+      ? readRescueCombatEnd(event.data)
+      : missionId === GARAGE_HOLDOUT.id
         ? readGarageCombatEnd(event.data)
         : (readExtractionCombatEnd(event.data) ?? readManifestCombatEnd(event.data));
     if (result?.missionId === missionId) return result.outcome;
@@ -127,7 +130,11 @@ export async function proceedAuthoredCombatJob(
     return;
   }
   if (outcome) {
-    const prefix = mission.id === GARAGE_HOLDOUT.id ? "garage" : "manifest";
+    const prefix = lastCallSite(mission.id)
+      ? "evac"
+      : mission.id === GARAGE_HOLDOUT.id
+        ? "garage"
+        : "manifest";
     const next =
       runtime.status === "completed"
         ? runtime

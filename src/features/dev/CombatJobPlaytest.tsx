@@ -2,9 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { GARAGE_LAYOUTS } from "@/engine";
+import { GARAGE_LAYOUTS, LAST_CALL_SITES } from "@/engine";
 import {
   startGaragePlaytest,
+  startLastCallPlaytest,
   startInquiryPlaytest,
   startMeleePlaytest,
   startExtractionPlaytest,
@@ -17,6 +18,7 @@ import {
 export type CombatPlaytest =
   | "warehouse"
   | "garage"
+  | "last-call"
   | "retrieval"
   | "extraction"
   | "inquiry"
@@ -27,6 +29,7 @@ export type CombatPlaytest =
 const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
   warehouse: "The Warehouse Manifest",
   garage: "Garage Holdout",
+  "last-call": "Last Call",
   retrieval: "Generated fixer retrieval",
   extraction: "Person extraction",
   inquiry: "Quiet Inquiry",
@@ -36,6 +39,7 @@ const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
 };
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
+  const [venue, setVenue] = useState(0);
   const garage = job === "garage";
   const retrieval = job === "retrieval";
   const extraction = job === "extraction";
@@ -58,6 +62,8 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           return startMeleePlaytest(opponent);
         case "retrieval":
           return startRetrievalPlaytest(site);
+        case "last-call":
+          return startLastCallPlaytest(LAST_CALL_SITES[venue]!);
         case "garage":
           return startGaragePlaytest(seed);
         case "extraction":
@@ -76,17 +82,19 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
       </Link>
       <h1 className="font-display text-2xl font-bold">{PLAYTEST_TITLES[job]} playtest</h1>
       <p className="text-sm text-muted-foreground">
-        {job === "inquiry"
-          ? "Open a fresh Reclamation Zone offer. Choose a lead, then decide how to handle the crew at dispatch."
-          : job === "expiring-offer"
-            ? "The retrieval offer closes at midnight. Try resting first in one save and accepting while wounded in another."
-            : rent
-              ? "Rent is due in two days. Each new save starts with the same wound, budget, and fixer offer. Rest first in one save and take the job while injured in another."
-              : melee
-                ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
-                : retrieval
-                  ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
-                  : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
+        {job === "last-call"
+          ? "Start a disposable rescue Job in North Heywood. Three people are waiting for your signal."
+          : job === "inquiry"
+            ? "Open a fresh Reclamation Zone offer. Choose a lead, then decide how to handle the crew at dispatch."
+            : job === "expiring-offer"
+              ? "The retrieval offer closes at midnight. Try resting first in one save and accepting while wounded in another."
+              : rent
+                ? "Rent is due in two days. Each new save starts with the same wound, budget, and fixer offer. Rest first in one save and take the job while injured in another."
+                : melee
+                  ? "Compare Brawling, a melee weapon, and a pistol in the same service alley."
+                  : retrieval
+                    ? "Start a disposable Retrieval Playtest campaign in Life, then ask your fixer for work."
+                    : `Open the fixer’s offer in a new disposable campaign named ${garage ? "Garage Playtest" : extraction ? "Extraction Playtest" : "Warehouse Playtest"}.`}
       </p>
       {(retrieval || extraction) && (
         <label className="grid gap-2 text-sm">
@@ -118,6 +126,24 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
             <option value="weapon">Melee weapon</option>
             <option value="brawling">Brawling</option>
           </select>
+        </label>
+      )}
+      {job === "last-call" && (
+        <label className="grid gap-2 text-sm">
+          Venue
+          <select
+            disabled={start.isPending}
+            value={venue}
+            onChange={(e) => setVenue(Number(e.target.value))}
+            className="w-fit border border-border bg-background px-3 py-2"
+          >
+            {LAST_CALL_SITES.map((s, i) => (
+              <option key={s.recipe} value={i}>
+                {s.venue} · {s.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-muted-foreground">{LAST_CALL_SITES[venue]!.call}</span>
         </label>
       )}
       {garage && (

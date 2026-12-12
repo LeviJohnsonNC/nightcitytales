@@ -1,5 +1,6 @@
 import {
   GARAGE_HOLDOUT,
+  lastCallSite,
   isAuthoredCombatJob,
   RETRIEVAL_BEAT,
   type GarageOutcome,
@@ -84,27 +85,32 @@ export async function settleMission(
   const garage = mission.id === GARAGE_HOLDOUT.id;
   const item = mission.retrieval?.item;
   const contact = mission.extraction?.contact;
-  const combatSummary = contact
+  const rescue = lastCallSite(mission.id);
+  const combatSummary = rescue
     ? combatOutcome === "escaped"
-      ? `Got ${contact} out alive for ${total}eb.`
-      : combatOutcome === "defeated"
-        ? `Could not get ${contact} out. No fee was paid.`
-        : `Left without ${contact}. No fee was paid.`
-    : item
-      ? combatOutcome === "delivered"
-        ? `Delivered ${item} for ${total}eb.`
-        : `Left without ${item}. No delivery fee was paid.`
-      : combatOutcome === "escaped"
-        ? `Got Inez and her car out for ${total}eb.`
-        : combatOutcome === "delivered"
-          ? `Delivered the original freight manifest for ${total}eb.`
-          : combatOutcome === "withdrew"
-            ? garage
-              ? "Left without Inez. No fee was paid."
-              : "Left the warehouse without the manifest. No delivery fee was paid."
-            : garage
-              ? "The garage was overrun. No fee was paid."
-              : "The guard held the warehouse. No delivery fee was paid.";
+      ? `Got the whole shift out of ${rescue.name} for ${total}eb.`
+      : "The rescue was incomplete. No fee was paid."
+    : contact
+      ? combatOutcome === "escaped"
+        ? `Got ${contact} out alive for ${total}eb.`
+        : combatOutcome === "defeated"
+          ? `Could not get ${contact} out. No fee was paid.`
+          : `Left without ${contact}. No fee was paid.`
+      : item
+        ? combatOutcome === "delivered"
+          ? `Delivered ${item} for ${total}eb.`
+          : `Left without ${item}. No delivery fee was paid.`
+        : combatOutcome === "escaped"
+          ? `Got Inez and her car out for ${total}eb.`
+          : combatOutcome === "delivered"
+            ? `Delivered the original freight manifest for ${total}eb.`
+            : combatOutcome === "withdrew"
+              ? garage
+                ? "Left without Inez. No fee was paid."
+                : "Left the warehouse without the manifest. No delivery fee was paid."
+              : garage
+                ? "The garage was overrun. No fee was paid."
+                : "The guard held the warehouse. No delivery fee was paid.";
   const completionSummary = combatOutcome
     ? combatSummary
     : evidence
@@ -140,11 +146,13 @@ export async function settleMission(
         missionId: mission.id,
         payout,
         ...(combatOutcome
-          ? contact
-            ? { extraction: combatOutcome }
-            : garage
-              ? { garage: combatOutcome }
-              : { manifest: combatOutcome }
+          ? rescue
+            ? { rescue: combatOutcome }
+            : contact
+              ? { extraction: combatOutcome }
+              : garage
+                ? { garage: combatOutcome }
+                : { manifest: combatOutcome }
           : {}),
       } as unknown as Json,
     },

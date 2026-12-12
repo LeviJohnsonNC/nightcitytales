@@ -1,5 +1,11 @@
 import { EXTRACTION_CONTACT, extractionStatus, type ExtractionOutcome } from "./officeExtraction";
 import { GARAGE_MECHANIC, GARAGE_REPAIR_ROUNDS, type GarageOutcome } from "./garageHoldout";
+import {
+  rescueResult,
+  rescueSummary,
+  type EvacuationLayout,
+  type EvacuationResult,
+} from "./evacuation";
 import type { EvidenceLayout } from "./evidenceObjective";
 import { samePoint } from "./grid";
 import type { ManifestOutcome } from "./warehouseManifest";
@@ -18,6 +24,7 @@ export function combatantDisposition(
 
 export function battlefieldResult(input: {
   state: EncounterState;
+  evacuation?: EvacuationLayout | undefined;
   evidence?: EvidenceLayout | undefined;
   arena: Arena;
   cover: CoverDamage;
@@ -30,6 +37,7 @@ export function battlefieldResult(input: {
       manifestTakenRound?: number;
       evidenceTakenRound?: number;
       officeSecurityDoorClosed?: true;
+      safeRound?: number;
       garageEscaped?: true;
       escortFollowing?: true;
       garageRepairRounds?: number;
@@ -37,6 +45,7 @@ export function battlefieldResult(input: {
   >;
 }) {
   const player = Object.values(input.state.combatants).find((actor) => actor.isPlayer);
+  const rescue = input.evacuation && rescueResult(input.evacuation, input.state, input.data);
   const pickedUp = player ? (input.data[player.id]?.manifestTakenRound ?? null) : null;
   const layout = input.arena.environment?.manifest;
   const item = layout?.item;
@@ -87,6 +96,7 @@ export function battlefieldResult(input: {
           : "withdrew";
   return {
     version: 1,
+    ...(rescue ? { rescue } : {}),
     ...(evidence ? { evidence } : {}),
     ...(extraction && escort
       ? { extraction: { outcome: extraction, contact: escort.contact.name } }
@@ -127,6 +137,7 @@ type ResultObject = Pick<
 
 export function battlefieldResultText(result: {
   battlefield: string;
+  rescue?: EvacuationResult;
   evidence?: NonNullable<BattlefieldResult["evidence"]>;
   manifest?: { outcome: ManifestOutcome; item?: string };
   garage?: { outcome: GarageOutcome };
@@ -139,6 +150,9 @@ export function battlefieldResultText(result: {
   const extraction = result.extraction;
   const actors = result.actors.flatMap((actor) => {
     const { name, disposition, hp, woundState, isPlayer, entityId } = actor;
+    if (isPlayer && result.rescue?.leftVia) return [];
+    const safe = result.rescue?.crew.find((c) => c.id === entityId)?.safe;
+    if (safe) return [name + " reached " + safe.via + " in round " + safe.round + "."];
     if (isPlayer && result.evidence?.leftVia) return [];
     if (disposition === "dead") return [`${name} is dead.`];
     if (disposition === "withdrawn") return [`${name} has withdrawn.`];
@@ -189,9 +203,11 @@ export function battlefieldResultText(result: {
       defeated: `You could not get ${extraction.contact} out.`,
     }[extraction.outcome];
   return [
-    result.evidence?.leftVia
-      ? `You got out with the signed file via ${result.evidence.leftVia}.`
-      : (escort ?? objective ?? holdout ?? `The fight at ${result.battlefield} is over.`),
+    result.rescue
+      ? rescueSummary(result.rescue)
+      : result.evidence?.leftVia
+        ? `You got out with the signed file via ${result.evidence.leftVia}.`
+        : (escort ?? objective ?? holdout ?? `The fight at ${result.battlefield} is over.`),
     ...actors,
     ...objects,
   ].join(" ");

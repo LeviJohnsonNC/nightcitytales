@@ -69,8 +69,9 @@ export function sceneLandmarks(
       id,
       label: name,
       kind: "person",
-      detail:
-        disposition !== "present"
+      detail: data.safeRound
+        ? "Safe · R" + data.safeRound
+        : disposition !== "present"
           ? dispositionLabel(disposition)
           : actor.side === "hostile"
             ? "Hostile"

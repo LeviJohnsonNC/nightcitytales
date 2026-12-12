@@ -1,5 +1,6 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { crewRoute } from "./crewRoute";
 import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
 /**
  * Sequencing a fight: the engine resolves, this module persists and logs.
@@ -13,6 +14,7 @@ import {
   evidenceGuardPlan,
   LEDGER_EVENTS,
   advanceGarageRepair,
+  evacuationExit,
   GARAGE_LOOKOUT,
   EXTRACTION_CONTACT,
   OFFICE_SECURITY_DOOR,
@@ -446,6 +448,38 @@ export async function runNpcTurns(
       continue;
     }
 
+    const evacuation = live.sceneContext?.evacuation;
+    if (evacuation && actor.side === "neutral") {
+      const runner = playerCombatant(state);
+      const signal = runner && data[runner.id]?.evacuationSignal;
+      if (!signal || live_actor.hp <= 0) continue;
+      const route = crewRoute({ ...live, state, data, cover }, actor.id, evacuation, signal);
+      if (!route) {
+        const line = actor.name + " waits for a clear route.";
+        lines.push(line);
+        capture("status", line, { actorId: actor.id });
+        continue;
+      }
+      const { path, stop } = route;
+      data = { ...data, [actor.id]: { ...data[actor.id]!, position: stop } };
+      if (path.length > 1) {
+        const line = actor.name + " heads for " + route.label + ".";
+        lines.push(line);
+        capture("move", line, { actorId: actor.id, path });
+      }
+      const exit = evacuationExit(evacuation, stop);
+      if (exit && exit.label === route.label) {
+        state = defeatCombatant(state, actor.id);
+        data = {
+          ...data,
+          [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn", safeRound: state.round },
+        };
+        const line = actor.name + " reached " + exit.label + " safely.";
+        lines.push(line);
+        capture("status", line, { actorId: actor.id });
+      }
+      continue;
+    }
     // The dispatcher uses the same occupied floor and movement budget as everyone else.
     if (
       evidence &&
