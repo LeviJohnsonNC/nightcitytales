@@ -54,7 +54,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   With [The Switch](docs/dispatch-switch.md), ask the dispatcher to carry
   the signed order while you show the guards an empty folder. A guard who saw
   the exchange can call your bluff. Try hiding the paperwork first, challenging
-  the transfer or taking the file yourself. Peaceful collection still works.
+  the transfer or taking the file yourself. [Make Your Own Opening](docs/creative-openings.md)
+  lets you keep the guards talking, pose as an inspector, sow doubt or
+  arrange a signal with the dispatcher. Describe a longer idea, pin it
+  while you move, then decide one Action at a time. Peaceful collection still works.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.

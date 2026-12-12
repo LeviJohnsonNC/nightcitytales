@@ -73,7 +73,7 @@ export function mentalityFor(role: ThreatProfile["role"]): Mentality {
  * a moment, not a standing condition, and re-rolling it every Round would turn
  * a tense beat into a slot machine that eventually empties the room.
  */
-export type MoraleTrigger = "seriously_wounded" | "half_the_side_down" | "round";
+export type MoraleTrigger = "set_up" | "seriously_wounded" | "half_the_side_down" | "round";
 
 export function moraleTriggerFor(
   state: EncounterState,
@@ -150,6 +150,7 @@ export function rollMorale(
 
 /** What set them off, in words a narrator can use without re-deciding it. */
 export function describeTrigger(trigger: MoraleTrigger): string {
+  if (trigger === "set_up") return "suspecting a setup";
   return trigger === "seriously_wounded"
     ? "badly hurt"
     : trigger === "half_the_side_down"

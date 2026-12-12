@@ -159,14 +159,17 @@ once it has actually been run.
   function verification. [Hosted Last Call](../../docs/last-call-opposition.md#published-results)
   passed the successful and failed diversions and their refresh checks.
 
+- `20261212030000_dispatch_switch.sql` — applied to production on December 12 at
+  21:45 UTC as Drizzle 0030. See `6ecac13d` for the function verification and
+  [the published Dispatch results](../../docs/dispatch-switch.md#published-results).
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
-- `20261212030000_dispatch_switch.sql` — apply before publishing Dispatch — The Switch.
-  Extends `record_scene_interaction` with the check, Luck, Action, result and guard
-  observations for the Dispatch office.
+- `20261212040000_creative_openings.sql` — apply after Dispatch 0030 and before
+  publishing Make Your Own Opening. Extends `record_scene_interaction` in place.
 
 - `20260919050000_opening_premise_not_a_commitment.sql` — data only. Clears
   `due_day` on the opening's `opening_just_living` situation and marks it

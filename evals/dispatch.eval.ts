@@ -38,6 +38,17 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
         later: [{ move: "bluff", exit: "reception" }],
       },
     ],
+    ["I bend their ears about my nightmare commute to hold their attention.", { move: "talk" }],
+    [
+      "I flash an imaginary city audit badge to get the nearest uniform to back off.",
+      { move: "inspect" },
+    ],
+    ["I plant the idea that their boss means to leave them holding the bag.", { move: "doubt" }],
+    ["I tell Luz to give me a little longer before she bolts.", { move: "signal" }],
+    [
+      "I bend their ears about my commute then freeze time.",
+      { move: "talk", clarification: expect.stringContaining("freeze time") },
+    ],
     ["Make the wall open into a tunnel beneath the office.", clarification],
     ["I want to pull something clever here.", clarification],
   ] as const)("%s", async (input, expected) => {

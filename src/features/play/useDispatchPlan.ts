@@ -79,7 +79,14 @@ export function useDispatchPlan(
       close: () => {
         if (!pending) setSheet(null);
       },
-      confirm: (plan: DispatchPlan, luck: number) => {
+      pin: (next: DispatchPlan[]) => {
+        if (!pending && !blocked && active.version === live?.version && !prior) {
+          setProposal(next.length ? { id: active.id, next } : null);
+          setSheet(null);
+        }
+      },
+      pinned: !!next.length && !active.idea,
+      confirm: (plan: DispatchPlan, luck: number, later: DispatchPlan[]) => {
         if (
           !bundle ||
           !live ||
@@ -89,10 +96,6 @@ export function useDispatchPlan(
           resolve.error instanceof EncounterChangedError
         )
           return;
-        const later =
-          active.intent.move === plan.move && active.intent.exit === plan.exit
-            ? (active.intent.later ?? [])
-            : [];
         resolve.mutate(
           prior ?? { request: rollDispatch(bundle, active.version, plan, luck), later },
         );

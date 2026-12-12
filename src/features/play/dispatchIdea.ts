@@ -1,4 +1,4 @@
-import { dispatchIntent, type DispatchIdea } from "@/engine/dispatchIntent";
+import { dispatchIntent, recoverDispatch, type DispatchIdea } from "@/engine/dispatchIntent";
 import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 
 export type { DispatchIdea };
@@ -13,11 +13,14 @@ export async function interpretDispatch(
   const local = dispatchIntent(input, witness, kit);
   if (local !== "interpret") return local;
   try {
-    return await dispatchIdeaFn({ data: { input, witness } });
+    const idea = await dispatchIdeaFn({ data: { input, witness } });
+    return idea.move ? idea : (recoverDispatch(input, witness) ?? idea);
   } catch {
-    return {
-      clarification:
-        "Couldn’t check that idea. Try rephrasing it or choose a tactic. Nothing has been spent.",
-    };
+    return (
+      recoverDispatch(input, witness) ?? {
+        clarification:
+          "Couldn’t check that idea. Try rephrasing it or choose a tactic. Nothing has been spent.",
+      }
+    );
   }
 }

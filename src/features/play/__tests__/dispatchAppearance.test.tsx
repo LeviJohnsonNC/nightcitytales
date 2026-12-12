@@ -22,7 +22,7 @@ import { nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
 import { crewFrame, shiftFrame, STEP_MS } from "../courtyard/shiftAnimation";
 import { dispatchGuards } from "../dispatchAppearance";
-import { dispatchCues } from "../dispatchCues";
+import { dispatchCues, dispatchReply } from "../dispatchCues";
 import { shiftLook } from "../lastCallAppearance";
 
 function office() {
@@ -287,3 +287,27 @@ it("renders a saved shutter and relights surfaces in place on a successful black
     expect(light.color[2]).toBeLessThan(panels[i]!.color[2]);
   }
 });
+
+it("marks only the distracted guards, even after their replies, and retires the cue on time", () => {
+  const { live, guards, player, attempt } = office();
+  const id = guards[0]!;
+  player.dispatch = { talk: { ...attempt, observers: [id] } };
+  live.data[id]!.dispatchResponded = ["talk"];
+  live.state.round = 2;
+  expect([...dispatchCues(live)!.attention]).toEqual([[id, "Distracted through R2"]]);
+  live.state.round = 3;
+  expect(dispatchCues(live)!.attention.size).toBe(0);
+  player.dispatch.doubt = { ...attempt, round: 3, observers: [id] };
+  expect(dispatchCues(live)!.attention.get(id)).toMatch(/Morale/);
+  live.data[id]!.dispatchResponded!.push("doubt");
+  expect(dispatchCues(live)!.attention.size).toBe(0);
+});
+
+it.each(["talk", "scatter", "reinforcements"] as const)(
+  "uses different replies for two guards reacting to %s",
+  (move) => {
+    expect(dispatchReply(move, "Reception", true)).not.toEqual(
+      dispatchReply(move, "Reception", false),
+    );
+  },
+);

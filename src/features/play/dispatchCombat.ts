@@ -40,6 +40,7 @@ export function dispatchOfficeState(
   if (!layout || !live.origin || !player || !data) return null;
   return {
     layout,
+    round: live.state.round,
     arena: battlefieldFor(live),
     cover: live.cover,
     at: data.position,

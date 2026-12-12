@@ -22,6 +22,8 @@ import {
 } from "@/engine";
 import {
   dispatchAudience,
+  dispatchOpening,
+  DISPATCH_SIGNAL_ROUND,
   dispatchRefusal,
   type DispatchExit,
   type DispatchPlan,
@@ -114,6 +116,7 @@ function situation(live: LiveEncounter): DispatchSituation {
     .map((c) => ({ ...c, position: live.data[c.id]!.position }));
   const runner = live.data["p"]!;
   return {
+    round: live.state.round,
     arena: battlefieldFor(live),
     cover: live.cover,
     layout: live.sceneContext!.evidence!,
@@ -295,7 +298,7 @@ it("respects both closed and occupied exits, and records the actual fallback wit
   expect(rescued.data["p"]!.evidenceTakenRound).toBeUndefined();
 });
 
-it.each(["noise", "intercom", "bluff"] as const)(
+it.each(["noise", "intercom", "bluff", "reinforcements"] as const)(
   "only a guard unaware of the exchange loses a turn to %s",
   async (move) => {
     vi.spyOn(Math, "random").mockReturnValue(0.2);
@@ -411,6 +414,7 @@ it("a known carrier out of sight is not tracked through the door, and hidden pap
     from: from!,
     runner: from!,
     occupied: [],
+    round: s.round,
     guardId: id,
     roster: live.sceneContext!.facts.entities,
     key: live.data[id]!.key,
@@ -437,7 +441,7 @@ it("a known carrier out of sight is not tracked through the door, and hidden pap
 // and real NPC initiative, morale and combat rolls. No browser or RPC here.
 async function simulate(
   seed: number,
-  plan: "staff" | "reception" | "conceal" | "refused" | "assist",
+  plan: "staff" | "reception" | "conceal" | "refused" | "assist" | "talk",
 ) {
   vi.spyOn(Math, "random").mockImplementation(seededRng(seed + 100));
   let live = (await advance(office(seed), "current")).live;
@@ -472,7 +476,8 @@ async function simulate(
         evidencePosition(s.layout, s.witness.position).atDesk
       ) {
         arrival ??= live.state.round;
-        if (plan === "conceal" && !s.state.conceal) attempt(live, { move: "conceal" });
+        if (plan === "talk" && !s.state.talk) attempt(live, { move: "talk" });
+        else if (plan === "conceal" && !s.state.conceal) attempt(live, { move: "conceal" });
         else
           observers = attempt(
             live,
@@ -582,12 +587,13 @@ if (process.env["DISPATCH_SWEEP"] === "1") {
     expect(blocked.initial).toEqual([]);
     expect(blocked.desk).toEqual([]);
   }, 60000);
-  it.each(["staff", "reception", "conceal", "refused", "assist"] as const)(
+  it.each(["staff", "reception", "conceal", "refused", "assist", "talk"] as const)(
     "compares %s on matched openings",
     async (plan) => {
       for (let seed = 0; seed < openings; seed++) {
         const result = await simulate(seed, plan);
-        if (plan === "conceal" && result.observers !== undefined) expect(result.observers).toBe(0);
+        if ((plan === "conceal" || plan === "talk") && result.observers !== undefined)
+          expect(result.observers).toBe(0);
         if (plan === "refused")
           expect(result.ordinary || result.status === "friendlies_won").toBe(true);
         if (result.exit) expect(result.observers).toBeDefined();
@@ -597,3 +603,111 @@ if (process.env["DISPATCH_SWEEP"] === "1") {
     60000,
   );
 }
+
+it.each(["talk", "scatter"] as const)(
+  "freezes the %s audience across initiative and refresh for one opening",
+  async (move) => {
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    const live = office();
+    const [a, b] = situation(live).guards.map((g) => g.id) as [string, string];
+    live.state.order = [a, "p", b, courierId];
+    live.state.activeIndex = 1;
+    live.data["p"]!.position = { x: 7, y: 13 };
+    live.data[a]!.position = { x: 7, y: 11 };
+    live.data[b]!.position = { x: 9, y: 3 };
+    const ids = attempt(live, { move });
+    expect(ids).toContain(a);
+    if (move === "talk") expect(ids).toContain(b);
+    const saved = refresh((await advance(live)).live);
+    const s = situation(saved);
+    expect(s.round).toBe(2);
+    expect(dispatchOpening(s.state, s.round)?.guards).toEqual(ids);
+    expect(dispatchAudience(s, "handoff")).toEqual([]);
+    for (const id of ids) {
+      expect(saved.data[id]!.dispatchResponded).toEqual([move]);
+      expect(saved.data[id]!.position).toEqual(live.data[id]!.position);
+      expect(
+        io.publish.mock.calls[0]![1].filter((f) => f.actorId === id && f.kind !== "turn"),
+      ).toMatchObject([{ kind: "status", radio: true }]);
+    }
+    expect(dispatchRefusal(s, { move: move === "talk" ? "scatter" : "talk" })).toContain("already");
+    expect(dispatchAudience({ ...s, round: 3 }, "handoff").map((g) => g.id)).toContain(a);
+    expect(
+      dispatchAudience(
+        { ...s, state: { [move]: { ...s.state[move]!, success: false } } },
+        "handoff",
+      ).map((g) => g.id),
+    ).toContain(a);
+    const partial = { ...s, state: { [move]: { ...s.state[move]!, observers: [b] } } };
+    expect(dispatchAudience(partial, "handoff").map((g) => g.id)).toContain(a);
+    expect(attempt(saved, { move: "handoff", exit: "staff" })).toEqual([]);
+  },
+);
+
+it.each([true, false])(
+  "makes the nearest guard roll actual Morale once after a warning, breaks %s",
+  async (breaks) => {
+    vi.spyOn(Math, "random").mockReturnValue(breaks ? 0.02 : 0.95);
+    const live = office();
+    live.data["p"]!.position = { x: 7, y: 13 };
+    const [id] = attempt(live, { move: "doubt" }) as [string];
+    const other = situation(live).guards.find((g) => g.id !== id)!.id;
+    live.state.order = ["p", id, other, courierId];
+    live.state.activeIndex = 0;
+    const saved = refresh((await advance(live)).live);
+    expect(saved.data[id]!.dispatchResponded).toEqual(["doubt"]);
+    expect(saved.data[id]!.moraleSpent).toContain("set_up");
+    expect(saved.state.combatants[id]!.defeated).toBe(breaks);
+    expect(saved.data[other]!.moraleSpent ?? []).not.toContain("set_up");
+    if (!breaks) {
+      const next = refresh((await advance(saved)).live);
+      expect(next.data[id]!.moraleSpent?.filter((t) => t === "set_up")).toHaveLength(1);
+    }
+  },
+);
+
+it("binds an inspection to a visible guard and cannot stack a second negotiated withdrawal", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.2);
+  const live = office();
+  const [a, b] = situation(live).guards.map((g) => g.id) as [string, string];
+  live.data["p"]!.position = { x: 7, y: 13 };
+  live.data[a]!.position = { x: 7, y: 11 };
+  live.data[b]!.position = { x: 9, y: 3 };
+  live.state.order = ["p", a, b, courierId];
+  live.state.activeIndex = 0;
+  expect(attempt(live, { move: "inspect" })).toEqual([a]);
+  expect(dispatchRefusal(situation(live), { move: "verify" })).toContain("already agreed");
+  const saved = refresh((await advance(live)).live);
+  expect(saved.data[a]!.exitReason).toBe("withdrawn");
+  expect(saved.data[a]!.dispatchResponded).toEqual(["inspect"]);
+  expect(saved.data[b]!.dispatchResponded).toBeUndefined();
+});
+
+it("the agreed cue buys time but never moves the original or prevents a departure", () => {
+  const live = office();
+  const s = situation(live);
+  live.data["p"]!.position = s.layout.pickup[2]!;
+  expect(attempt(live, { move: "signal" })).toEqual([]);
+  const dispatch = live.data["p"]!.dispatch!;
+  const input = {
+    arena: s.arena,
+    cover: s.cover,
+    layout: s.layout,
+    from: s.witness!.position,
+    runner: s.at,
+    allowance: 5,
+    dispatch,
+    round: DISPATCH_SIGNAL_ROUND,
+    carrying: false,
+    occupied: [],
+  };
+  expect(dispatcherStep(input)).toBeNull();
+  expect(dispatcherStep({ ...input, round: input.round + 1 })?.hasFile).toBe(false);
+  expect(dispatcherStep({ ...input, carrying: true })?.hasFile).toBe(false);
+  expect(
+    dispatcherStep({ ...input, dispatch: { signal: { ...dispatch.signal!, success: false } } })
+      ?.hasFile,
+  ).toBe(false);
+  attempt(live, { move: "handoff", exit: "staff" });
+  expect(dispatcherStep({ ...input, dispatch: live.data["p"]!.dispatch })?.hasFile).toBe(true);
+});

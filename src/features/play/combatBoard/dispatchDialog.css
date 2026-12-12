@@ -274,3 +274,119 @@
     padding: 5px 10px;
   }
 }
+.switch-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-column: 1 / -1;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.switch-dialog .switch-menu .switch-groups button {
+  font-size: 12px;
+  justify-content: center;
+  color: #b5c7d4;
+  min-height: 34px;
+  padding: 4px;
+}
+.switch-dialog .switch-menu .switch-groups button[aria-pressed="true"] {
+  background: #fbd293;
+  border-color: var(--paper);
+  color: #21160a;
+  box-shadow: none;
+}
+.switch-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid #28404c;
+  background: #09131e;
+}
+.switch-sequence ol {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  list-style: none;
+}
+.switch-sequence li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #dfeaf2;
+  font-weight: 600;
+}
+.switch-sequence b {
+  border: 1px solid #526e79;
+  color: #bbd1dc;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font: 600 11px monospace;
+  padding: 3px 6px;
+}
+.switch-sequence li:first-child b {
+  color: #071714;
+  border-color: var(--ice);
+  background: var(--ice);
+}
+.switch-sequence button {
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-left: auto;
+  padding: 6px;
+  font-size: 12px;
+}
+.switch-opening {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  border-left: 2px solid var(--paper);
+  background: linear-gradient(90deg, #352d21, #172029);
+  color: var(--paper);
+  padding: 7px 10px;
+}
+.switch-opening strong {
+  color: #f6f1e9;
+}
+
+.switch-change {
+  display: none;
+}
+.switch-dialog footer button.switch-pin {
+  margin-right: auto;
+  border: 1px solid #48707c;
+  color: var(--ice);
+}
+@media (max-width: 620px) {
+  .switch-change {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: calc(100% - 20px);
+    margin: 10px 10px 0;
+    padding: 8px 10px;
+    color: #f2fffc;
+    border: 1px solid #48707c;
+    background: #123138;
+    font-weight: 600;
+  }
+  .switch-change span {
+    color: var(--ice);
+    font-size: 12px;
+  }
+  .switch-dialog .compact-plan .switch-menu {
+    display: none;
+  }
+  .switch-sequence {
+    padding: 8px 12px;
+  }
+  .switch-dialog footer button {
+    padding: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .switch-dialog footer button:last-child {
+    min-width: 106px;
+  }
+}

@@ -1,7 +1,7 @@
 import {
   dispatchExitLabel,
-  DISPATCH_DESK_ROUND,
-  DISPATCH_WAIT_ROUND,
+  dispatchDeadline,
+  DISPATCH_SIGNAL_ROUND,
   paperworkHidden,
   type DispatchMove,
   type DispatchSituation,
@@ -10,6 +10,12 @@ import {
 import { evidencePosition } from "@/engine";
 
 export const trickNames: Record<DispatchMove, string> = {
+  talk: "Keep them talking",
+  scatter: "Scatter papers",
+  inspect: "Pose as inspector",
+  doubt: "Plant doubt",
+  reinforcements: "Fake backup",
+  signal: "Arrange a signal",
   verify: "Challenge the order",
   handoff: "Pass the original",
   bluff: "Empty folder",
@@ -29,15 +35,51 @@ export function fileStatus(room: DispatchSituation, actorName = "Dispatcher") {
   if (!witness || !evidencePosition(layout, witness.position).atDesk || state.handoff)
     return "Left at the desk";
   return (
-    witness.name +
-    " waits through R" +
-    (evidencePosition(layout, at).atDesk ? DISPATCH_DESK_ROUND : DISPATCH_WAIT_ROUND)
+    witness.name + " waits through R" + dispatchDeadline(state, evidencePosition(layout, at).atDesk)
   );
 }
 
 export function dispatchStakes(plan: DispatchPlan, name: string) {
   const way = plan.exit ? dispatchExitLabel(plan.exit) : "the selected exit";
   switch (plan.move) {
+    case "talk":
+      return [
+        "Keep the guards busy with questions. At the desk, the intercom reaches the whole office.",
+        "They stay put and give up their next attack. They’ll miss a handoff through next round. This uses your one distraction.",
+        "They cut you off. You could still scatter papers at the desk.",
+      ];
+    case "scatter":
+      return [
+        "Knock loose papers off the transfer desk. Only guards watching the desk look down.",
+        "They hold position and miss their next attack. Pass the original by next round to escape their notice. This uses your one distraction.",
+        "Nothing shifts. You can still try talking to them.",
+      ];
+    case "inspect":
+      return [
+        "Pose as an inspector. The nearest guard who can see you gets the pitch.",
+        "They stand down on their turn. Only one guard can be talked into standing down.",
+        "They demand ID. You could challenge the order at the desk.",
+      ];
+    case "doubt":
+      return [
+        "Convince the nearest guard in earshot their boss is setting them up. The desk intercom reaches farther.",
+        "They test Morale on their turn. If they break, they withdraw. If they hold, they can still act.",
+        "They shrug off your warning and keep fighting.",
+      ];
+    case "reinforcements":
+      return [
+        "Bluff that help is coming through " + way + ". This calls no allies.",
+        "Guards who believe you give up their next attack to investigate the exit.",
+        "Nobody believes you. They stick to their posts.",
+      ];
+    case "signal":
+      return [
+        "Ask " + name + " to wait. Passing the original is your signal to go.",
+        "They agree to wait through R" +
+          DISPATCH_SIGNAL_ROUND +
+          ", even if you leave the desk. The handoff still needs its own Action and check.",
+        "You get no extra time. You can still try to pass the original while they’re here.",
+      ];
     case "handoff":
       return [
         "Ask " + name + " to carry the signed order out through " + way + ".",
@@ -71,7 +113,7 @@ export function dispatchStakes(plan: DispatchPlan, name: string) {
     case "verify":
       return [
         "Ask " + name + " to confirm the chain of custody to the nearest guard.",
-        "The guard agrees to stand down on their turn. You still need to collect the original.",
+        "The guard agrees to stand down on their turn. Only one guard can be talked into standing down.",
         "They refuse to recognize the order. The file stays on the desk.",
       ];
     case "read":

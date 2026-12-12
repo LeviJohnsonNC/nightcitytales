@@ -138,6 +138,63 @@ BEGIN
     PERFORM pg_temp.expect_dispatch_error(request,'PT409');
     UPDATE public.encounters SET active_index=0 WHERE id=fight;
 
+    -- Each opening starts from the same locked turn. A rejected receipt
+    -- rolls back the Action, Luck and observation. Replaying a committed
+    -- request returns the same receipt, even when the check failed.
+    FOR scenario IN SELECT * FROM (VALUES
+      ('talk','conversation','Conversation','EMP'),
+      ('scatter','athletics','Athletics','DEX'),
+      ('inspect','acting','Acting','COOL'),
+      ('doubt','persuasion','Persuasion','COOL'),
+      ('reinforcements','acting','Acting','COOL'),
+      ('signal','persuasion','Persuasion','COOL')
+    ) AS d(action,skill_id,skill_name,stat) LOOP
+      BEGIN
+        next_request := (request - 'exit') || jsonb_build_object('commandId',gen_random_uuid(),
+          'action',scenario.action,'skillId',scenario.skill_id,'roll',
+          replace(replace(trace::text,'COOL',scenario.stat),'Persuasion',scenario.skill_name)::jsonb);
+        IF scenario.action='reinforcements' THEN
+          PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch exit');
+          next_request := next_request || '{"exit":"reception"}';
+        END IF;
+        IF scenario.action='signal' THEN
+          PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch observers');
+          next_request := next_request || '{"observers":[]}';
+        ELSE
+          PERFORM pg_temp.expect_dispatch_error(next_request || '{"observers":[]}', 'invalid dispatch observers');
+        END IF;
+        PERFORM pg_temp.expect_dispatch_error(next_request || '{"skillId":"bureaucracy"}','invalid dispatch check');
+        PERFORM set_config('test.reject_dispatch','on',true);
+        PERFORM pg_temp.expect_dispatch_error(next_request,'receipt rejected');
+        PERFORM set_config('test.reject_dispatch','off',true);
+        IF (SELECT data FROM public.encounter_combatants WHERE id=player_id) IS DISTINCT FROM initial
+          OR (SELECT luck_current FROM public.campaign_vitals WHERE campaign_id=campaign) IS DISTINCT FROM before_luck
+          OR (SELECT version FROM public.encounters WHERE id=fight) <> 0
+          THEN RAISE EXCEPTION 'partial opening after rejection %',scenario.action; END IF;
+        next_receipt := public.record_scene_interaction(next_request);
+        PERFORM pg_temp.expect_dispatch_error(request,'PT409');
+        IF public.record_scene_interaction(next_request) IS DISTINCT FROM next_receipt
+          OR next_receipt#>>'{receipt,data,action}' IS DISTINCT FROM scenario.action
+          OR next_receipt#>>'{receipt,data,skill_name}' IS DISTINCT FROM scenario.skill_name
+          OR (SELECT data FROM public.encounter_combatants WHERE id=player_id) IS DISTINCT FROM
+            initial || jsonb_build_object('turn',next_turn,'dispatch',jsonb_build_object(scenario.action,
+              jsonb_strip_nulls(jsonb_build_object('round',2,'success',succeeds,'at',initial->'position',
+                'exit',next_request->>'exit','observers',next_request->'observers'))))
+          OR (SELECT luck_current FROM public.campaign_vitals WHERE campaign_id=campaign) IS DISTINCT FROM coalesce(before_luck,5)-2
+          OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND data->>'encounterId'=fight::text) <> 1
+          THEN RAISE EXCEPTION 'incorrect opening %',scenario.action; END IF;
+        UPDATE public.encounters SET round=3 WHERE id=fight;
+        retry := jsonb_set(jsonb_set(next_request,'{turn,round}','3'),'{turn,metresMoved}','0') || jsonb_build_object('version',1,'commandId',gen_random_uuid());
+        IF succeeds AND scenario.action IN ('talk','inspect') THEN
+          PERFORM pg_temp.expect_dispatch_error(retry || jsonb_build_object('action',
+            CASE scenario.action WHEN 'talk' THEN 'scatter' ELSE 'verify' END), 'invalid dispatch access');
+        END IF;
+        UPDATE public.encounter_combatants SET data=initial WHERE id=player_id;
+        PERFORM pg_temp.expect_dispatch_error(retry,'PT409');
+        RAISE SQLSTATE 'Z0001' USING MESSAGE='restore opening';
+      EXCEPTION WHEN SQLSTATE 'Z0001' THEN NULL; END;
+    END LOOP;
+
     -- Try the paperwork challenge from this same starting turn. Both outcomes
     -- leave the file in place and defer the guard's reaction to their turn.
     BEGIN
@@ -210,6 +267,9 @@ BEGIN
       PERFORM pg_temp.expect_dispatch_error(verify_request || jsonb_build_object('turn',next_turn,'version',1),
         'invalid dispatch access');
       PERFORM pg_temp.expect_dispatch_error(retry || '{"action":"bluff"}','invalid dispatch observers');
+      PERFORM pg_temp.expect_dispatch_error(retry || '{"action":"reinforcements"}','invalid dispatch observers');
+      PERFORM pg_temp.expect_dispatch_error((retry - 'exit') || '{"action":"talk"}','invalid dispatch observers');
+      PERFORM pg_temp.expect_dispatch_error((retry - 'exit') || '{"action":"signal"}','invalid dispatch access');
       PERFORM pg_temp.expect_dispatch_error(retry || '{"action":"intercom"}','invalid dispatch observers');
       PERFORM pg_temp.expect_dispatch_error((retry - 'exit') || '{"action":"noise"}','invalid dispatch observers');
       PERFORM pg_temp.expect_dispatch_error((retry - 'exit') || '{"action":"blackout"}','invalid dispatch access');

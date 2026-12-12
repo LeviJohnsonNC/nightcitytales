@@ -1,8 +1,8 @@
 import type { Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import {
-  DISPATCH_DESK_ROUND,
-  DISPATCH_WAIT_ROUND,
+  dispatchDeadline,
+  dispatchOpening,
   paperworkHidden,
   type DispatchExit,
   type DispatchMove,
@@ -35,9 +35,7 @@ export function dispatcherStep(
 ) {
   const { layout, from, runner, dispatch, round, carrying } = input;
   const handoff = dispatch?.handoff;
-  const lastRound = evidencePosition(layout, runner).atDesk
-    ? DISPATCH_DESK_ROUND
-    : DISPATCH_WAIT_ROUND;
+  const lastRound = dispatchDeadline(dispatch, evidencePosition(layout, runner).atDesk);
   const waiting =
     !handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk;
   const sidestep = waiting ? makeRoomAtDesk(input) : null;
@@ -78,6 +76,7 @@ export function dispatcherStep(
 
 type GuardInput = Parameters<typeof evidenceGuardPlan>[0] & {
   guardId: string;
+  round: number;
   courier: Point | null;
   dispatch: DispatchState | undefined;
   responded: DispatchMove[] | undefined;
@@ -101,8 +100,22 @@ export function dispatchStandDown(
   guardId: string,
   responded: DispatchMove[] | undefined,
 ) {
-  const verified = dispatch?.verify;
-  return verified?.success && verified.observers[0] === guardId && !responded?.includes("verify");
+  return (["verify", "inspect"] as const).find((move) => {
+    const attempt = dispatch?.[move];
+    return attempt?.success && attempt.observers[0] === guardId && !responded?.includes(move);
+  });
+}
+
+export function dispatchDoubt(
+  dispatch: DispatchState | undefined,
+  guardId: string,
+  responded: DispatchMove[] | undefined,
+) {
+  return (
+    dispatch?.doubt?.success &&
+    dispatch.doubt.observers[0] === guardId &&
+    !responded?.includes("doubt")
+  );
 }
 
 /** The board and the guard's turn consult the same saved audience. */
@@ -112,7 +125,7 @@ export function pendingDispatchDiversion(
   responded: DispatchMove[] | undefined,
 ) {
   if (sawSwitch(dispatch, guardId) || dispatchStandDown(dispatch, guardId, responded)) return null;
-  for (const move of ["bluff", "intercom", "noise"] as const) {
+  for (const move of ["bluff", "intercom", "noise", "reinforcements"] as const) {
     const attempt = dispatch?.[move];
     if (
       attempt?.success &&
@@ -157,6 +170,13 @@ export function dispatchGuardStep(input: GuardInput): GuardStep {
       skipAttack: false,
     };
   }
+  // A guard answers only on their own initiative. Attention can still
+  // mask a handoff next round after that one response has been consumed.
+  const opening = dispatchOpening(dispatch, input.round);
+  const busy = opening?.guards.includes(guardId);
+  if (opening && busy && !responded?.includes(opening.move)) {
+    return { path: [from], post: "their post", response: opening.move, skipAttack: true };
+  }
   const attempt = pendingDispatchDiversion(dispatch, guardId, responded);
   if (attempt) {
     const exit = attempt.exit && door(layout, attempt.exit);
@@ -169,7 +189,7 @@ export function dispatchGuardStep(input: GuardInput): GuardStep {
   }
   const plan = evidenceGuardPlan({
     ...input,
-    carrying: input.carrying && !paperworkHidden(dispatch ?? {}),
+    carrying: input.carrying && !busy && !paperworkHidden(dispatch ?? {}),
   });
   return {
     path: plan.path,

@@ -24,7 +24,7 @@ const DispatchWire = z
       .array(
         z
           .object({
-            move: z.enum(DISPATCH_MOVES),
+            move: z.enum([...DISPATCH_MOVES, "unresolved"]),
             exit: z.enum(["reception", "staff"]).nullable(),
           })
           .strict(),
@@ -43,14 +43,20 @@ Return JSON with kind and steps. Use "plan" only for one to ${MAX_DISPATCH_STEPS
 - handoff asks the witness to carry the original out.
 - bluff makes the player look like the carrier using an empty or dummy folder.
 - intercom sends a false announcement to draw attention to a way out.
+- reinforcements is a false claim that help is arriving through an exit. Never an actual call for help.
 For these moves use "reception" or "staff" for the named destination. Use null when missing.
 - blackout dims the lights to obscure the exchange.
 - conceal hides the document in a plain sleeve at the desk.
 - verify challenges the authority for the transfer at the desk, appealing to procedure or the dispatcher's explanation of why the signed original is required. Never a bribe or a copy.
 - read studies guard attention, sightlines or likely reactions.
 - noise makes a racket at the player's current spot.
-For these last five moves exit must be null. Example of the format for studying the room is {"kind":"plan","steps":[{"move":"read","exit":null}]}.
-Use "unclear" with empty steps for questions, ambiguity, hypothetical or conflicting instructions. Use "unsupported" with empty steps if ANY part needs a different action, person, object, exit or effect. Never truncate a plan, invent equipment, move a person, roll, narrate or claim success.`,
+- talk occupies guards with conversation, questions or small talk by the player.
+- scatter sweeps loose papers off the desk to distract the guards.
+- inspect impersonates an inspector to persuade a guard to stand down.
+- doubt tries to make a guard question their loyalty by suggesting a setup.
+- signal asks the dispatcher to wait for the player's cue before leaving. The handoff itself is the cue.
+For moves from blackout to signal exit must be null. Example of the format for studying the room is {"kind":"plan","steps":[{"move":"read","exit":null}]}.
+Use "unclear" with empty steps for questions, ambiguity, hypothetical or conflicting instructions. Use "unsupported" with empty steps if nothing fits. In a mixed plan preserve each independent supported step in order and mark every other step {"move":"unresolved","exit":null} in its original place. Do not split an indivisible request into a different plan. Never treat a request for the witness to distract guards as the player doing it. Never truncate a plan, invent equipment, move a person, roll, narrate or claim success.`,
     prompt: JSON.stringify(data),
     schema: DispatchWire,
     maxOutputTokens: 512,
@@ -62,6 +68,10 @@ export function normalizeDispatchProposal(input: string, value: unknown): Dispat
   const parsed = DispatchWire.safeParse(value);
   if (!parsed.success || parsed.data.kind === "unclear") return { clarification: unclearDispatch };
   if (parsed.data.kind !== "plan") return { clarification: unsupportedDispatch };
-  const plans = parsed.data.steps.map(({ move, exit }) => (exit ? { move, exit } : { move }));
+  if (parsed.data.steps.some((s) => s.move === "unresolved" && s.exit))
+    return { clarification: unclearDispatch };
+  const plans = parsed.data.steps.map(({ move, exit }) =>
+    move === "unresolved" ? null : exit ? { move, exit } : { move },
+  );
   return reviewDispatch(plans, input);
 }

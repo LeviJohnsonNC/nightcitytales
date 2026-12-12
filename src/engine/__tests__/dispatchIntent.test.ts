@@ -153,3 +153,59 @@ it.each([
 it("never treats a page of the document as an intercom instruction", () => {
   expect(read("I inspect every page of the transfer document.")).toBe("interpret");
 });
+
+it.each([
+  "I keep the guards busy asking for directions while Luz slips out the staff entrance with the signed original.",
+  "Luz carries the file out back while I keep the guards talking.",
+  "I ask for directions so the dispatcher can sneak out the rear door with the paperwork.",
+])("turns a simultaneous plan into a real opening before the exchange — %s", (text) => {
+  expect(read(text)).toEqual({ move: "talk", later: [{ move: "handoff", exit: "staff" }] });
+});
+
+it("keeps an unspecified exit open for the next decision", () => {
+  expect(read("I want Luz to slip out with the original while I keep the guards talking.")).toEqual(
+    { move: "talk", later: [{ move: "handoff" }] },
+  );
+});
+
+it.each([
+  ["I pretend to be an inspector", "inspect"],
+  ["I knock the paperwork off the desk", "scatter"],
+  ["I convince a guard they're being set up", "doubt"],
+  ["Ask Luz to wait for my signal", "signal"],
+  ["I ask the guards for directions", "talk"],
+] as const)("recognizes the player's method — %s", (text, move) =>
+  expect(read(text)).toEqual({ move }),
+);
+
+it("separates false reinforcements from a real call for Backup", () => {
+  expect(read("I bluff that reinforcements are coming through Reception")).toEqual({
+    move: "reinforcements",
+    exit: "reception",
+  });
+  expect(read("Tell them my backup is on the way")).toMatchObject({
+    move: "reinforcements",
+    clarification: expect.stringContaining("Reception"),
+  });
+  expect(read("Call for Backup")).toBeNull();
+});
+
+it("can salvage a distraction without ever making a copy or assuming a conditional plan", () => {
+  expect(read("Ask the guards for directions then photograph the file")).toEqual({
+    move: "talk",
+    clarification: expect.stringContaining("photograph the file"),
+  });
+  expect(read("Don't scatter the paperwork while Luz takes the file out back")).toEqual({
+    clarification: expect.any(String),
+  });
+});
+
+it("keeps the subject and the topic of conversation apart from the courier’s exit", () => {
+  expect(
+    read("I ask a guard for directions to reception while Luz takes the file out back"),
+  ).toEqual({ move: "talk", later: [{ move: "handoff", exit: "staff" }] });
+  expect(read("I tell Luz to keep the guards busy asking for directions")).toEqual({
+    clarification: expect.stringContaining("can’t stall"),
+  });
+  expect(read("I won't ask for directions")).toEqual({ clarification: expect.any(String) });
+});

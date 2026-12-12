@@ -58,6 +58,14 @@ original out. Record their first idea verbatim before suggesting a method.
 Did the game recognize the effect they wanted? Did the room change in a way
 they could read? A safely declined idea is still a gap in what they can play.
 
+[Make Your Own Opening](creative-openings.md) takes the first failed idea
+from that test through a second decision. The same temporary distraction
+can come from conversation or scattering papers. Test recognition with
+another unfamiliar phrasing, the chance to change course and the timing
+of a guard's reaction. Track witnessed exchanges, courier exits and recovery
+after victory separately. A quieter exchange can take long enough for the
+guards to quit before the courier gets out.
+
 ## How to widen the game
 
 **People with plans.** Start from current morale, guards who remember what they
