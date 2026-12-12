@@ -1,10 +1,12 @@
-# Combat startup · 2026-12-12 11:37 CST
+# Combat startup · 2026-12-12 11:45 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time from verified main 37d63ce9 (#473 merged). Includes the hosted retest notes in 6c2cd322. Release through user review, merge and publish only. Leave user attachments untracked.
 
 Implementation 159bace4, 5abcf56d and 1bf00c24 in src/features/play, src/features/dev, e2e and tools/scenes. Keep the diagram playable until the first render. Decode alongside Phaser, trim redundant texture and reflection work, yield between batches, reuse finished scenery and respond to viewport changes. Tool-only 26cb34ce checks both sides of the existing reflection threshold. This review push includes ROADMAP.md, [measurements and screenshots](combat-presentation/startup.md) and this handoff. No rules, persistence or database changes.
 
 1bf00c24 passed 75 focused and 5,019 total tests, code lint (10 existing warnings), typecheck, build, and 16 desktop and phone Playwright cases. One Move saved during a blocked download in a disposable local garage persisted once after refresh. Emulated signed-in Pier Nine at 3× kept its canvas and SVG aligned after reload and rotation. Seven seed 4 comparisons against main stayed within 3/255 per channel. The updated reflection probe passed at all five sampling depths. See the PR for final shadow checks and CI.
+
+All 16 CI checks passed at c3a65f86. Four live shadow frames exactly matched fresh loads. The timing line exposed two image attempts during a development remount. Final implementation 2b17dc31 in CourtyardLayer and the regression test stops retired effects before decoding. Typecheck, affected lint, build, four desktop/phone loading and recovery tests passed. The timing line on Residential showed one build after reload and still one after two view switches and zoom. Final check status belongs on the PR.
 
 Next check #474 status, then [retest the published build](combat-presentation/startup.md#hosted-recheck) on the affected Chrome installation. Verify timing, view reuse and the tiny-view report before rotating. A physical phone remains unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
 

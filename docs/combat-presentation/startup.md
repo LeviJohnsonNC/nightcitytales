@@ -39,6 +39,8 @@ In a second local campaign at Redline Motors the browser withheld the player ani
 - `1bf00c24` passed typecheck, code lint with 10 existing warnings, build and 5,019 tests. The six focused suites passed 75 cases.
 - Playwright passed all 16 desktop and phone cases in `combat-presentation`, `manifest-routes` and `scenic-camera`. The new cases withhold or reject an image, preserve the chosen destination and zoom, retry after failure and check that a completed scene uses the same canvas when switching views.
 - The synthetic reflection check initially failed. Its historic opaque wall used channels 62–72, which exceed the 0.18 threshold in main since `bf74a1aa`. The earlier material pilot used 0.30. Tool correction `26cb34ce` keeps the original swatch as a positive control and tests overlapping opaque walls at 36–45. At 2, 8, 24, 96 and 400 samples the control reached the expected 73.54 combined intensity, both wall layers gave zero in the test region and windows and signs remained visible. No threshold or lighting tuning changed.
+- The shadow check covered three intersection layouts and four live changes to mixed, destroyed, restored and destroyed cover. Each of the four rendered frames matched a direct load in that state exactly.
+- The new diagnostics caught a second image preparation attempt during React's development remount. Follow-up `2b17dc31` checks cancellation before asking for any images. The Residential timing line then showed one build on first visit, one after a full reload and still one after two view switches and a zoom. [Example timing line](startup-timing.png). The seven-scene table above was captured before this guard.
 
 ## Reading the timings
 
