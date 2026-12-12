@@ -63,6 +63,10 @@ export function CombatCommand({
   canResume: boolean;
   onEndTurn: (() => void) | undefined;
 }) {
+  // The compact dock hides the budget line visually. Keep it in the accessible name.
+  const moveBudget = remaining?.movementSquares
+    ? `${remaining.movementSquares} ${remaining.movementSquares === 1 ? "square" : "squares"}`
+    : "Spent";
   return (
     <footer className="combat-command">
       <div className="combat-operator">
@@ -90,17 +94,14 @@ export function CombatCommand({
             for both, so neither of these has to be pressed first. */}
         <button
           className={spotTile ? "is-selected" : ""}
+          aria-label={`Move ${moveBudget}`}
           disabled={!canMove}
           onClick={() => dispatch({ kind: "cancel" })}
         >
           <Footprints />
           <span>
             Move
-            <small>
-              {remaining?.movementSquares
-                ? `${remaining.movementSquares} ${remaining.movementSquares === 1 ? "square" : "squares"}`
-                : "Spent"}
-            </small>
+            <small>{moveBudget}</small>
           </span>
         </button>
         <button
