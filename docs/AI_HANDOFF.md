@@ -1,16 +1,20 @@
-# Combat load time · 2026-12-12 11:30 CST
+# Combat startup · 2026-12-12 11:37 CST
 
-LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. [Draft #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time starts with retest notes 6c2cd322 on verified main 37d63ce9 (#473 merged). Pushed 159bace4 and 5abcf56d reduce overdraw and reflection work, leave the diagram playable and reuse scenery. Local follow-up in src/features/play, src/features/dev, e2e and tools/scenes finishes props and poses before upload and adds optional timing diagnostics and tests.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time from verified main 37d63ce9 (#473 merged). Includes the hosted retest notes in 6c2cd322. Release through user review, merge and publish only. Leave user attachments untracked.
 
-75 focused tests passed. Delayed and failed image tests passed desktop and phone at the prior renderer checkpoint. Latest local Chromium comparison against main in /tmp/nct-fast/compare.log. Seven seed 4 stages within 3/255 per channel. Emulated Chrome 390 × 844 at 3× on a signed-in disposable Pier Nine matched canvas and SVG after reload and both rotations. No saves. Run full local and CI checks next. Hosted timing, mobile scale on the affected system and a physical phone remain open. No database changes. Leave attachments untracked.
+Implementation 159bace4, 5abcf56d and 1bf00c24 in src/features/play, src/features/dev, e2e and tools/scenes. Keep the diagram playable until the first render. Decode alongside Phaser, trim redundant texture and reflection work, yield between batches, reuse finished scenery and respond to viewport changes. Tool-only 26cb34ce checks both sides of the existing reflection threshold. This review push includes ROADMAP.md, [measurements and screenshots](combat-presentation/startup.md) and this handoff. No rules, persistence or database changes.
+
+1bf00c24 passed 75 focused and 5,019 total tests, code lint (10 existing warnings), typecheck, build, and 16 desktop and phone Playwright cases. One Move saved during a blocked download in a disposable local garage persisted once after refresh. Emulated signed-in Pier Nine at 3× kept its canvas and SVG aligned after reload and rotation. Seven seed 4 comparisons against main stayed within 3/255 per channel. The updated reflection probe passed at all five sampling depths. See the PR for final shadow checks and CI.
+
+Next check #474 status, then [retest the published build](combat-presentation/startup.md#hosted-recheck) on the affected Chrome installation. Verify timing, view reuse and the tiny-view report before rotating. A physical phone remains unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
 
 # Published Last Call retest · 2026-12-12 11:06 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified #473 merged to main 37d63ce9, same tree as e20e6fdb (implementation ab186318). All 16 checks passed. Local-only documentation checkpoint on codex/last-call-retest in ROADMAP.md, docs/combat-presentation/README.md and docs/AI_HANDOFF.md. No app or database edits. Leave user attachments untracked.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified #473 merged to main 37d63ce9, same tree as e20e6fdb (implementation ab186318). All 16 checks passed. Documentation checkpoint incorporated into #474. No app or database edits. Leave user attachments untracked.
 
 [Hosted evidence](combat-presentation/README.md#published-retest) closes the four earlier defects. Both moves persisted once. Performance failed. Pier Nine took 54.9 s to clear the feed and appeared scaled down on reload. Outdoor scenes took the tester 182–246 s. Nine independent public fixture loads with Chromium and SwiftShader completed with working zoom. The six matched outdoor visits cleared the feed in 9.5–23.1 s. External font stylesheets failed through the tunnel. Public warehouse checks cannot stand in for a signed-in reload. No campaign changes.
 
-Next isolate startup, synchronous scene construction and first usable frame using [the existing timing marks](combat-presentation/README.md#next-diagnostic). Investigate mobile scaling separately. A physical phone and expanded roll details remain unverified on hosted. Leave further art work for later.
+The follow-up implementation and outstanding hosted checks are above. Expanded roll details remain unverified on hosted.
 
 # Combat presentation · 2026-12-12 08:51 CST
 

@@ -227,12 +227,18 @@ adds zoom beyond Focus and improves distant figures. The
 [published retest](docs/combat-presentation/README.md#published-retest) passed
 all four fixes and both saved moves. Keep those fixes.
 
-**Next combat presentation priority — time to a usable board.** Pier Nine
-showed controls at 3.6 s and cleared its loading screen at 54.9 s. The
-tester's outdoor scenes took 182–246 s, including on repeat. An independent
-hosted check also showed long waits but did not reproduce that magnitude.
-Separate startup, scene construction and the first usable frame before tuning.
-Investigate the scaled-down reload separately and check a physical phone.
+**In review.** [#474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474)
+keeps the diagram playable while scenery loads, shares image decoding,
+reduces texture uploads and reuses the built scene across view changes.
+The [local comparison](docs/combat-presentation/startup.md) found a first
+diagram paint opportunity 102–211 ms after board insertion and full art in
+2.3–2.8 s indoors and 6.4–11.5 s outdoors. A Move confirmed during a delayed
+download persisted once. Intersection still exceeded the 10 s goal.
+
+**Next gate.** [Recheck published load times and phone reloads](docs/combat-presentation/startup.md#hosted-recheck)
+on the affected browser. Pier Nine previously took 54.9 s and the outdoor
+reviews 182–246 s. Record the new timing line, actual input response and any
+scaled-down reload before rotating. Check a physical phone when available.
 
 Distinct character art, residential entrances and rooftop variation, small
 prop detail, painted furniture replacements, peaceful Life staging, crowd

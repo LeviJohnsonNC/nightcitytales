@@ -1,6 +1,6 @@
 # Last Call · Keeping the battlefield in view
 
-[Review #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) · [Hosted recheck](#hosted-recheck) · [Previous lighting gallery](../combat-scenery/lighting.md)
+[Startup and hosted recheck for #474](startup.md) · [Review #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) · [Hosted recheck](#hosted-recheck) · [Previous lighting gallery](../combat-scenery/lighting.md)
 
 The published #472 test passed all seven scenery checks, 14 lighting cycles, three cover restorations, crew arrival labels and movement persistence. It also caught four problems during play. These screenshots come from local disposable campaigns in Chromium. Open an image for the full frame.
 
@@ -85,7 +85,7 @@ All six independent visits recorded one environment build and a working zoom. Tw
 
 An additional Residential run at device scale 2 cleared the feed in 15.2 s. On the public warehouse fixture at 390 × 844 with touch emulation and device scale 3, the feed cleared in 5.5 s and in 3.9 s on reload. The stage, canvas and overlay bounds agreed, with visual viewport scale 1 on both loads. This fixture omits the signed-in Last Call campaign and cannot resolve the Pier Nine scaling report.
 
-### Next diagnostic
+### Original diagnostic for #473
 
 Use a single affected [Residential review](https://nightcitytales.lovable.app/scene-review?place=residential&seed=4&actors=1) tab. If it is still open, preserve its timing evidence before reloading. In DevTools Performance, look for these existing entries under Timings. Record the device pixel ratio, hardware acceleration, CPU and network throttling settings and whether screen recording was active. If a fresh measurement is needed, time one ordinary reload without recording and one with a short performance trace. No campaign actions are required.
 
