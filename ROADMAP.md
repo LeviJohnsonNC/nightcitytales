@@ -15,9 +15,9 @@ The [combat design brief](docs/combat-direction.md) sets the playtest standard.
 Work in this order, proving a complete turn at a time. The first showcase
 combines the opening three priorities in one Job.
 
-1. **Opponents you can outsmart.** Start with **Last Call — The opposition fights back**. Give the lookout and enforcer a plan the player can read, disrupt or deceive.
-2. **Creative actions and interactive environments.** Make the first bluff consequential in Last Call. Take the same idea to Dispatch and expand what can change in a room.
-3. **Recognizable people and expressive animation.** Start with the evacuation cast, then carry character identity across the game.
+1. **Opponents you can outsmart.** [Last Call — The opposition fights back](docs/last-call-opposition.md) is in review. Playtest whether people read the lookout's guess, respond to it and can explain the outcome.
+2. **Creative actions and interactive environments.** Last Call now has a consequential bluff. After the playtest, take a second player idea through to a visible change in the Dispatch office.
+3. **Recognizable people and expressive animation.** Build on the evacuation cast and carry character identity across the game.
 4. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
 5. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
 6. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
@@ -222,6 +222,15 @@ The Staff entrance escape and pickup after Move passed locally.
 warehouse, garage and street market. Preview three routes, direct the shift to
 a pickup or reach the local relay to split up. The crew moves in initiative
 order. The exit report and the fee depend on who actually made it out.
+
+**In review in [#475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475).**
+A lookout guesses from visible movement. The enforcer can hold an exit or
+chase a false announcement. All four venues have a public channel, a private
+crew signal, named reactions and a report that remembers the call. In 128
+matched simulations, redirecting when an alternative was open brought all
+three out in 126 cases. Waiting did so in 105. Apply the
+[relay migration and run the hosted playtest](docs/last-call-opposition.md#release-order)
+before treating that difference as evidence about actual players.
 
 **Published.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
 and the crew signal migration are live. [All four hosted gameplay checks](docs/last-call.md#published-results)

@@ -20,7 +20,7 @@ Three people are on the radio. They know two pickups, but nobody will move until
 - **Split routes** requires the highlighted squares around the relay. Each person picks the nearest open pickup each turn. Sometimes everyone takes the same exit. Stepping away after the signal leaves the relay active.
 - **Your Move** previews your own route to a relay or pickup. Confirm the destination as for any board Move. On a phone, use **Crew radio** to return to the signals.
 - A safe person leaves the board. The status panel keeps their name, exit and round. With all three safe, leave via either pickup for free, including after spending Move and Action. An early departure requires confirmation and forfeits the fee. Only reporting a full rescue pays the agreed amount.
-- The Job uses ordinary initiative and the existing opponent behavior. Opponents pursue the player. The crew are neutral evacuees. There is no extra danger roll, crowd simulation or new time limit.
+- The lookout can spot a run and send the enforcer toward a pickup. Watch the radio, compare the next turns, redirect or use **False lead** at the relay. The crew remain neutral. There is no extra danger roll or time limit. See [The opposition fights back](last-call-opposition.md) for the new rules, release prerequisite and hosted test.
 
 ![Redline Motors after the relay sent Kit toward Reception and the other two toward the bay](last-call/redline-motors.jpg)
 
@@ -33,6 +33,8 @@ The frozen scene supplies the access squares. The RPC checks the current owner, 
 Crew movement and arrival use the normal versioned turn save. Each person's saved exit position, withdrawal reason, living state and arrival round establish safety. The combat resolution saves a rescue report. The report drives the existing Job settlement. A radio receipt alone cannot pay a fee.
 
 ## Hosted playtest
+
+These are the original rescue checks. For #475 start with the [opposition playtest](last-call-opposition.md#hosted-playtest).
 
 Use signed-in Chrome after deployment. Open [the disposable launcher](https://nightcitytales.lovable.app/combat?playtest=last-call), choose the venue and click **Create test campaign**. Use a fresh disposable character for each run. Take the Job at the listed fee with no negotiation. Enter the venue. Use normal dice and zero Luck. Keep Network open with Preserve log enabled. Record each campaign link and avoid sharing tokens.
 

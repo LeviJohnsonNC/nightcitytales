@@ -43,6 +43,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and freeform intent stay within reach. Saved actions play in sequence with
   skippable movement and shot feedback; routine exchanges use engine-written
   reports without waiting for generated narration.
+- In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
+  flee and guesses which pickup to cut off. Change their route over private
+  radio or bluff the enforcer over the venue's PA. The field report remembers
+  who got out and which call the opposition believed.
 - In a generated **Quiet inquiry**, the source who calls from dispatch is at
   the transfer desk when you reach the office. If a fight starts, **Locate**
   shows the crew, source, desk and staff entrance on the battlefield. Returning

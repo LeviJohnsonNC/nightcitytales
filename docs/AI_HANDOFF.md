@@ -1,16 +1,18 @@
-# Last Call — The opposition fights back · 2026-12-12 12:53 CST
+# Last Call — The opposition fights back · 2026-12-12 13:00 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/last-call-opposition from verified main e5963096. #474 merged and published. The tester reports the loading changes passed functional and timing goals on their configuration, especially continued play in Diagram. No fresh numbers or physical phone claim. Keep attachments/ untracked.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475) on codex/last-call-opposition from verified main e5963096. #474 merged and published. Its loading retest passed functional and timing goals on the tested configuration. Leave attachments/ untracked. User review, merge and publication only.
 
-Plans 0ffefe7a pushed first. PRODUCT.md, ROADMAP.md and [combat direction](combat-direction.md) prioritize combat while keeping the wider campaign tracks for later. [Original rescue and playtest](last-call.md).
+Plans 0ffefe7a pushed first. PRODUCT.md, ROADMAP.md, [combat direction](combat-direction.md) and the progression plan prioritize combat while keeping Life, character creation, city and narrator work for later.
 
-Database checkpoint 8e30530f adds supabase/migrations/20261212020000_evacuation_decoy.sql, APPLIED.md, crew signal replay and src/lib/backend/encounters.ts with adapter tests. The migration extends record_scene_interaction in place. Apply before publishing the client. Disposable PostgreSQL 16 replay passed 35 migrations, scene interaction, crew signal and combat check regressions including rejection, stale requests, lost response, Luck and attempts. 16 adapter/schema tests passed. No hosted changes.
+Database 8e30530f pushed. Pending migration in supabase/migrations/APPLIED.md. See [release order](last-call-opposition.md#release-order). Existing record_scene_interaction gains a retry-safe relay bluff. Clean PostgreSQL 16 baseline plus 35 migrations, scene interaction, crew signal and combat check SQL tests and 16 adapter/schema tests passed. No hosted changes.
 
-[Draft #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475). 9c292007 pushed in src/engine, src/data/rules, src/features/play and e2e adds visible intercepts, an escape fallback, false leads by voice and sound, typed previews, cast art and radio cues. First passive experiment was too easy. The paid enforcer now uses driven morale and can Run to hold an exit. No price changes.
+Implementation 9c292007 and 3d2066ad pushed in src/engine, src/data/rules, src/features/play, src/lib/backend and e2e. Real sightings, one pursuit, a viable fallback, two relay methods, typed previews, cast art, radio cues, initiative forecasts and a report read from the saved outcome. The bluff is a bounded local interpretation, no GM prompt changes. The enforcer uses driven morale and Run. Check the house rulings in the [playtest record](last-call-opposition.md).
 
-This checkpoint adds reproducible balance tests, crew dialogue, initiative forecasts and a debrief read from the saved radio outcome. Typecheck passed after correcting the sweep's result type. 78 focused tests passed. The earlier 5,069 tests, production build, lint and 6 desktop/phone browser cases preceded these final refinements. Full validation is running.
+3d2066ad passed typecheck, 78 focused and 5,070 total tests, lint with ten existing warnings, build, six desktop/phone Playwright cases and all 16 CI checks. 384 simulations across 128 matched openings gave 105 full crews waiting and 126 with conditional redirection. Two runs still incomplete at 15 handovers. No human fun verdict.
 
-Local Chromium via disposable inquiry_phase3 saw the typed DJ bluff fail, then a Pier Nine Basic Tech success survive a deliberately lost HTTP 200 response and exact retry. Midnight Market East held on round 4. The crew was redirected West and all three were safe after refresh in round 7. One earlier development run timed out after a garage handover during hot updates. Next verify final checks and settlement, document the hosted gate and mark the PR ready for user review. No hosted writes.
+Local signed-in Chromium, disposable PostgreSQL, scripted Life and software rendering. DJ bluff failed and stayed failed on reload. Pier Nine survived a dropped HTTP 200 with one die, Luck spend and receipt. Midnight Market East held in round 4 and all escaped West. Both rescues settled once for 1,000 eb each. Garage guessed the wrong exit, then withdrew. Fresh run finished after an earlier timeout during hot updates. Phone sizes emulated.
+
+This documentation checkpoint includes README.md, ROADMAP.md, docs/last-call.md, the design brief, this handoff and [evidence, screenshots and hosted instructions](last-call-opposition.md#hosted-playtest). Check final CI on the PR. After review and merge, apply supabase/migrations/20261212020000_evacuation_decoy.sql before publishing. Then run the hosted checks and ask a human to play one rescue blind. Record what changed their plan before expanding to Dispatch.
 
 # Combat startup · 2026-12-12 11:45 CST
 
@@ -22,7 +24,7 @@ Implementation 159bace4, 5abcf56d and 1bf00c24 in src/features/play, src/feature
 
 All 16 CI checks passed at c3a65f86. Four live shadow frames exactly matched fresh loads. The timing line exposed two image attempts during a development remount. Final implementation 2b17dc31 in CourtyardLayer and the regression test stops retired effects before decoding. Typecheck, affected lint, build, four desktop/phone loading and recovery tests passed. The timing line on Residential showed one build after reload and still one after two view switches and zoom. Final check status belongs on the PR.
 
-Next check #474 status, then [retest the published build](combat-presentation/startup.md#hosted-recheck) on the affected Chrome installation. Verify timing, view reuse and the tiny-view report before rotating. A physical phone remains unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
+Published [retest](combat-presentation/startup.md#hosted-recheck) passed the stated goals on the tester's configuration. Physical phone still unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
 
 # Published Last Call retest · 2026-12-12 11:06 CST
 

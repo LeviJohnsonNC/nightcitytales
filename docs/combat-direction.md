@@ -19,7 +19,8 @@ The proposals below are goals. See the linked playtest records for what ships.
 
 ## First proof · Last Call — The opposition fights back
 
-Start with [the existing rescue](last-call.md). A player once stood in a doorway
+See the [playable version, evidence and next test](last-call-opposition.md).
+In [the original rescue](last-call.md), a player once stood in a doorway
 and unintentionally blocked everyone. Redirecting three people to the other
 pickup saved the run. Build more opportunities for that kind of discovery.
 
