@@ -1,8 +1,8 @@
-# Last Call — interactive battlefields in progress · 2026-12-11 21:42 CST
+# Last Call — interactive battlefields in review · 2026-12-11 21:50 CST
 
-Working in LeviJohnsonNC/nightcitytales at /workspace/nightcitytales on codex/last-call-evacuation from verified main 1ec5d442 (#468). First implementation checkpoint for draft review. Added an authored evacuation across four saved venues, a Job offer and playtest, live crew routes, board signals and departure, Journal, recap and settlement in src/engine, src/features and src/lib/backend. SQL and CI regression in supabase and .github. No hosted changes.
+[Draft #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) in LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, codex/last-call-evacuation from verified main 1ec5d442 (#468). Pushed 9bcd142b adds an authored rescue, Life offer and playtest, route previews, live signals, departure and settlement in src/engine, src/features and src/lib/backend. SQL and CI regression in supabase and .github. Local follow-up adds phone controls, opening preview selection, route labels, regression tests and tools/scenes/art-coverage.ts.
 
-Fresh PostgreSQL replay through 20261212010000_crew_signals.sql and crew signal, office interaction, resolution and adventure SQL checks passed. Typecheck passed. Browser, art coverage and settlement checks pending. Next validate the integrated Job locally and open the PR. Deploy migration before publishing. Leave attachments untracked.
+Fresh PostgreSQL replay through 20261212010000_crew_signals.sql, signal, office interaction, resolution and adventure SQL checks passed. Local signed-in Chromium with deterministic dice and scripted Life narration verified nightclub rescue including dropped success and one payment, warehouse withdrawal without payment, and garage split relay. First full test run found two retrieval offer collisions. Changed seed selection, verified both retrieval cases and a new ordinary Life offer regression. Next finish street verification, repeat suite on corrected tree and document results. Deploy migration before publishing. No hosted changes. Leave attachments untracked.
 
 [Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 

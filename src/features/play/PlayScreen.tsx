@@ -1077,6 +1077,18 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                 showOptions={false}
                 busy={locked || Boolean(play.pendingAttack)}
               />
+              {bundle.encounter?.sceneContext?.evacuation &&
+                (play.evidenceError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {play.evidenceError.message}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Radio commands cost 1 Action. Try “Send the crew to{" "}
+                    {bundle.encounter.sceneContext.evacuation.exits[0]!.label}” or “Split the crew”
+                    at the {bundle.encounter.sceneContext.evacuation.station}.
+                  </p>
+                ))}
               {turnWait}
               <div className="combat-intent-result" aria-live="polite">
                 <NarrativeLog

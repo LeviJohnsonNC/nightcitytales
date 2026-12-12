@@ -238,7 +238,7 @@ export function wireOfferFor(
   const missionId =
     warehouseAvailable && seed % 4 === 0
       ? WAREHOUSE_MANIFEST.id
-      : lastCallAvailable && (seed >>> 0) % 8 === 3
+      : lastCallAvailable && (seed >>> 0) % 8 === 6
         ? lastCallId(LAST_CALL_SITES[(seed >>> 3) % LAST_CALL_SITES.length]!)
         : jobIdForSeed(seed);
   const mission = getMission(missionId);

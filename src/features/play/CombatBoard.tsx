@@ -1,6 +1,6 @@
 import { EvacuationControls, EvacuationMap } from "./combatBoard/EvacuationControls";
 import { evacuationActions } from "./evacuationCombat";
-import { crewRoute } from "./crewRoute";
+import { crewPreview } from "./crewRoute";
 import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
 import { evidenceActions, evidenceRouteLabels } from "./evidenceCombat";
@@ -331,17 +331,16 @@ export function CombatBoard({
     });
   }, [live, capability, occupied]);
   const rescueLayout = live?.sceneContext?.evacuation;
-  const activeSignal = live && Object.values(live.state.combatants).find((actor) => actor.isPlayer);
-  const selectedSignal =
-    previewSignal ?? (activeSignal && live?.data[activeSignal.id]?.evacuationSignal) ?? "primary";
-  const plans = useMemo(() => {
-    const rescue = live && evacuationActions(live, true, true);
-    return live && rescue
-      ? rescue.crew.map((person) =>
-          person.actorId ? crewRoute(live, person.actorId, rescue.layout, selectedSignal) : null,
-        )
-      : [];
-  }, [live, selectedSignal]);
+  const { activeSignal, selectedSignal, plans } = useMemo(
+    () => crewPreview(live, previewSignal),
+    [live, previewSignal],
+  );
+  // A typed signal commits through the same channel. Return to its live routes
+  // only after the new signal is visible in saved state.
+  useEffect(() => {
+    setPreviewSignal(null);
+    if (activeSignal) setPanel((current) => (current === "improvise" ? null : current));
+  }, [activeSignal, live?.id]);
   const approaches = useMemo(() => {
     if (!live || !moveField) return null;
     const arena = battlefieldFor(live);
@@ -1091,6 +1090,7 @@ export function CombatBoard({
       />
       {evacuation && (
         <EvacuationControls
+          key={live.id + "-" + live.state.round + "-" + evacuation.exit?.label}
           action={evacuation}
           selected={selectedSignal}
           plans={plans}
@@ -1537,6 +1537,9 @@ export function CombatBoard({
             )}
             {evacuation && (
               <EvacuationMap
+                boardSize={boardSize}
+                toScreen={toScreen}
+                actors={actors}
                 action={evacuation}
                 arena={arena}
                 project={project}

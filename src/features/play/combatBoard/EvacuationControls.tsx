@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { AudioLines, Check, LogOut, Radio, Route, Signpost, Split, X } from "lucide-react";
+import { AudioLines, LogOut, Radio, Route, Signpost, Split, X } from "lucide-react";
 import {
   SIGNALS,
   tileOf,
   type EvacuationCommand,
+  type Point,
   type Signal,
   type ManifestRouteKind,
   type manifestRoutes,
 } from "@/engine";
 import type { evacuationActions } from "../evacuationCombat";
 import type { crewRoute } from "../crewRoute";
-import type { BoardArena, Project } from "./boardTypes";
+import type { BoardArena, Project, BoardSize, BoardActor } from "./boardTypes";
 import { points, squareCorners } from "./boardGeometry";
 import "./evacuation.css";
 
@@ -45,6 +46,8 @@ export function EvacuationControls({
   const name = (signal: Signal) =>
     signal === "split" ? "Split routes" : layout.exits[signal === "primary" ? 0 : 1]!.label;
   const refusal = action.refusal(selected);
+  const noRoute = !plans.some(Boolean);
+  const [moving, setMoving] = useState(false);
   const walk = (kind: ManifestRouteKind, label: string) => (
     <button
       key={kind}
@@ -58,7 +61,10 @@ export function EvacuationControls({
     </button>
   );
   return (
-    <section className="evac" aria-label="Last Call evacuation">
+    <section
+      className={"evac" + (moving || allSafe ? " walking" : "")}
+      aria-label="Last Call evacuation"
+    >
       <div className="evac-count">
         <strong>
           <AudioLines size={18} /> Last Call
@@ -97,6 +103,17 @@ export function EvacuationControls({
         })}
       </div>
       {!allSafe && (
+        <button
+          className="evac-toggle"
+          aria-pressed={moving}
+          type="button"
+          onClick={() => setMoving(!moving)}
+        >
+          {moving ? <Radio size={15} /> : <Route size={15} />}
+          {moving ? "Crew radio" : "Your Move"}
+        </button>
+      )}
+      {!allSafe && (
         <div className="evac-direction">
           <div role="group" aria-label="Preview crew routes">
             {SIGNALS.map((signal) => (
@@ -115,11 +132,13 @@ export function EvacuationControls({
             ))}
           </div>
           <small>
-            {selected === active
-              ? "Live routes · choose another signal to redirect"
-              : selected === "split"
-                ? "Preview · nearest open pickup for each person"
-                : "Preview · everyone heads to " + name(selected)}
+            {noRoute
+              ? "Route blocked · clear the way or change pickup"
+              : selected === active
+                ? "Live routes · choose another signal to redirect"
+                : selected === "split"
+                  ? "Preview · nearest open pickup for each person"
+                  : "Preview · everyone heads to " + name(selected)}
           </small>
         </div>
       )}
@@ -140,7 +159,7 @@ export function EvacuationControls({
           </span>
         </button>
       )}
-      <div className="evac-walk">
+      <div className={"evac-walk" + (exit ? " at-exit" : "")}>
         {exit ? (
           <div className="evac-depart">
             {confirm && !allSafe && (
@@ -176,7 +195,7 @@ export function EvacuationControls({
         </div>
       </div>
       {error && (
-        <button className="risk" type="button" onClick={dismiss}>
+        <button className="risk evac-alert" type="button" onClick={dismiss}>
           <span role="alert">{error}</span>
           <X size={16} />
         </button>
@@ -191,12 +210,18 @@ export function EvacuationMap({
   arena,
   project,
   scale,
+  boardSize,
+  toScreen,
+  actors,
   plans,
   selected,
 }: Readout & {
   arena: BoardArena;
   project: Project;
   scale: number;
+  boardSize: BoardSize;
+  toScreen: Project;
+  actors: BoardActor[];
 }) {
   const { layout, allSafe } = action;
   const marks = [
@@ -206,6 +231,21 @@ export function EvacuationMap({
     })),
     ...(allSafe ? [] : [{ squares: layout.controls, label: layout.station, color: "#ffd78a" }]),
   ];
+  // Keep pins legible at phone scale, especially where two pickups share a wall.
+  const avoid = actors
+    .filter((a) => !a.actor.defeated)
+    .map((a) => {
+      const p = toScreen(project(a.data.position));
+      return { x: p.x, y: p.y - 13, width: 32, height: 46 };
+    });
+  const pins = marks.map(({ squares, label, color }) => {
+    const p = project(squares[Math.floor(squares.length / 2)]!);
+    const anchor = toScreen(p);
+    const width = label.length * 7 + 20;
+    const offset = pinOffset(anchor, width, boardSize, avoid);
+    avoid.push({ x: anchor.x + offset.x, y: anchor.y + offset.y, width, height: 20 });
+    return { p, width, label, color, offset };
+  });
   return (
     <g pointerEvents="none" aria-hidden="true">
       {marks.map(({ squares, label, color }) => (
@@ -239,13 +279,11 @@ export function EvacuationMap({
           </g>
         );
       })}
-      {marks.map(({ squares, label, color }, i) => {
-        const p = project(squares[Math.floor(squares.length / 2)]!);
-        const width = label.length * 7 + 20;
+      {pins.map(({ p, width, label, color, offset }) => {
         return (
           <g key={label} transform={"translate(" + p.x + " " + p.y + ") scale(" + scale + ")"}>
-            <path d={i === 1 ? "M0 0v16" : "M0 0v-16"} stroke={color} strokeWidth="1.5" />
-            <g transform={i === 1 ? "translate(0 25)" : "translate(0 -25)"}>
+            <line x2={offset.x} y2={offset.y} stroke={color} strokeWidth="1.5" />
+            <g transform={"translate(" + offset.x + " " + offset.y + ")"}>
               <rect
                 x={-width / 2}
                 y={-10}
@@ -264,4 +302,27 @@ export function EvacuationMap({
       })}
     </g>
   );
+}
+
+function pinOffset(anchor: Point, width: number, board: BoardSize, avoid: (Point & BoardSize)[]) {
+  const sign = anchor.y < board.height / 2 ? -1 : 1;
+  for (const distance of [26, 50, 74]) {
+    for (const direction of [sign, -sign]) {
+      for (const dx of [0, -width / 2, width / 2]) {
+        const x = anchor.x + dx,
+          y = anchor.y + direction * distance;
+        if (x < width / 2 + 5 || x > board.width - width / 2 - 5 || y < 15 || y > board.height - 15)
+          continue;
+        if (
+          !avoid.some(
+            (box) =>
+              Math.abs(x - box.x) < (width + box.width) / 2 + 4 &&
+              Math.abs(y - box.y) < (20 + box.height) / 2 + 4,
+          )
+        )
+          return { x: dx, y: y - anchor.y };
+      }
+    }
+  }
+  return { x: 0, y: 26 * sign };
 }

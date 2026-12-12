@@ -19,6 +19,9 @@ import {
   generateCast,
   generateJob,
   WAREHOUSE_OFFERED,
+  LAST_CALL_OFFERED,
+  LAST_CALL_SITES,
+  lastCallId,
   getArc,
   arcFor,
   freshArcState,
@@ -766,6 +769,22 @@ describe("what the model cannot do", () => {
     expect(ofType("hook_offered")).toHaveLength(0);
     expect(ofType("action_refused")[0]?.data).toMatchObject({ code: "no_work" });
     expect(db.campaign.phase).toBe("life");
+  });
+
+  it("offers the saved Last Call venue once through the ordinary fixer call", async () => {
+    const backend = fakeBackend(() => db);
+    await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, 6);
+    vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
+    db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
+    const bundle = await loadLife(CAMPAIGN_ID);
+    const id = lastCallId(LAST_CALL_SITES[0]);
+    expect(bundle.wireMissionId).toBe(id);
+    await liveTurn(bundle, "I call my fixer and ask what work is available.");
+    const saved = await loadLife(CAMPAIGN_ID);
+    expect(saved.hook?.missionId).toBe(id);
+    expect(saved.hook?.terms.payout).toBe(1000);
+    expect(db.flags.some((flag) => flag.flag === LAST_CALL_OFFERED)).toBe(true);
+    expect(ofType("hook_offered")).toHaveLength(1);
   });
 
   it.each(["office", "warehouse"] as const)(

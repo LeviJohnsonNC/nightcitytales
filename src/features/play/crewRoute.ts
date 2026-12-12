@@ -1,5 +1,7 @@
 import {
   battlefieldFor,
+  crewStatus,
+  playerCombatant,
   combatMoveSquares,
   evacuationPath,
   type EvacuationLayout,
@@ -30,4 +32,27 @@ export function crewRoute(
     occupied: others.map((a) => live.data[a.id]!.position),
     hostiles: others.filter((a) => a.side === "hostile").map((a) => live.data[a.id]!.position),
   });
+}
+
+/** Before a first call, favor the pickup that is reachable by more people.
+ * Never silently redirect an explicit preview or a saved command. */
+export function crewPreview(live: LiveEncounter | null | undefined, preview: Signal | null) {
+  const layout = live?.sceneContext?.evacuation;
+  if (!layout || !live)
+    return { activeSignal: undefined, selectedSignal: "primary" as const, plans: [] };
+  const crew = crewStatus(layout, Object.values(live.state.combatants), live.data);
+  const player = playerCombatant(live.state);
+  const activeSignal = player ? live.data[player.id]?.evacuationSignal : undefined;
+  const selected = preview ?? activeSignal;
+  const plan = (signal: Signal) => ({
+    activeSignal,
+    selectedSignal: signal,
+    plans: crew.map((person) =>
+      person.actorId ? crewRoute(live, person.actorId, layout, signal) : null,
+    ),
+  });
+  const first = plan(selected ?? "primary");
+  if (selected || first.plans.every(Boolean)) return first;
+  const other = plan("secondary");
+  return other.plans.filter(Boolean).length > first.plans.filter(Boolean).length ? other : first;
 }
