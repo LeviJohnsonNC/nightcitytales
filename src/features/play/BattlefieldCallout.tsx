@@ -50,6 +50,17 @@ export function BattlefieldCallout({
   // Kept inside the board and off the person it is about: above them, else under
   // their feet, else beside them (calloutPlacement.ts). Measured after layout.
   const [fit, setFit] = useState<CalloutPlacement | null>(null);
+  // Expanding Roll details resizes the hint without changing React state.
+  const visible = !!anchor;
+  const [, remeasure] = useState(0);
+  useLayoutEffect(() => {
+    const host = ref.current?.offsetParent;
+    const message = host?.querySelector(".combat-map-hint");
+    if (!visible || !message || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => remeasure((n) => n + 1));
+    observer.observe(message);
+    return () => observer.disconnect();
+  }, [visible]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measures every render, settles in one pass
   useLayoutEffect(() => {
     const el = ref.current;
@@ -64,8 +75,8 @@ export function BattlefieldCallout({
       laterLeg ? { ...feet, top: Math.max(feet.top, laterLeg.bottom) } : feet,
       { width: el.offsetWidth, height: el.offsetHeight },
       { width: host.clientWidth, height: host.clientHeight },
-      // the camera's buttons, as laid out on this screen: never covered
-      boxes(host, ".combat-camera > *", 6),
+      // Reserve the printed pin rectangles, not the entire route or their leader lines.
+      boxes(host, ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop", 6),
       [
         // the people standing on the board: the middle half of each hit area, the figure
         ...boxes(host, "g.combat-unit > rect", 0).map((b) => {

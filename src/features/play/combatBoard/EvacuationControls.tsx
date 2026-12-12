@@ -213,6 +213,7 @@ export function EvacuationMap({
   boardSize,
   toScreen,
   actors,
+  stop,
   plans,
   selected,
 }: Readout & {
@@ -222,6 +223,7 @@ export function EvacuationMap({
   boardSize: BoardSize;
   toScreen: Project;
   actors: BoardActor[];
+  stop: Point | null;
 }) {
   const { layout, allSafe } = action;
   const marks = [
@@ -238,6 +240,7 @@ export function EvacuationMap({
       const p = toScreen(project(a.data.position));
       return { x: p.x, y: p.y - 13, width: 32, height: 46 };
     });
+  if (stop) avoid.push({ ...toScreen(project(stop)), width: 18, height: 18 });
   const pins = marks.map(({ squares, label, color }) => {
     const p = project(squares[Math.floor(squares.length / 2)]!);
     const anchor = toScreen(p);
@@ -283,7 +286,7 @@ export function EvacuationMap({
         return (
           <g key={label} transform={"translate(" + p.x + " " + p.y + ") scale(" + scale + ")"}>
             <line x2={offset.x} y2={offset.y} stroke={color} strokeWidth="1.5" />
-            <g transform={"translate(" + offset.x + " " + offset.y + ")"}>
+            <g className="evac-pin" transform={"translate(" + offset.x + " " + offset.y + ")"}>
               <rect
                 x={-width / 2}
                 y={-10}

@@ -149,6 +149,11 @@ once it has actually been run.
   The published office saved one receipt per file pickup or door operation.
   The file and door state persisted after refresh.
 
+- `20261212010000_crew_signals.sql` — applied to production on December 12 at
+  05:22 UTC as `drizzle/migrations/0028_crew_signals.sql` (`eef43584`). The
+  [published Last Call checks](../../docs/last-call.md#published-results)
+  verified crew directions and redirection after refresh.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -220,6 +225,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261212010000_crew_signals.sql` — pending production deployment. Apply before publishing
-  Last Call. Extends the existing interaction transaction to crew directions.

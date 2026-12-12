@@ -14,7 +14,10 @@ export function CombatDepartures({ live }: { live: LiveEncounter }) {
         {departures.map((actor) => (
           <li key={actor.id}>
             <strong>{actor.name}</strong> —{" "}
-            {dispositionLabel(combatantDisposition(true, live.data[actor.id]?.exitReason))}
+            {dispositionLabel(
+              combatantDisposition(true, live.data[actor.id]?.exitReason),
+              live.data[actor.id]?.safeRound,
+            )}
             {live.data[actor.id]?.exitReason === "withdrawn" &&
               (live.data[actor.id]?.exitCause === "morale"
                 ? " — morale broke"

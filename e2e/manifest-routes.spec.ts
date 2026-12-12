@@ -145,6 +145,9 @@ test("clicking a different square through the move preview selects that square",
   const card = page.locator(".combat-callout");
   await expect(card).toBeVisible();
   await expect(page.locator(".combat-square.is-chosen")).toHaveCount(1);
+  // On phones the review controls can leave the map below the viewport.
+  // elementFromPoint only sees squares that are actually on screen.
+  await page.locator("svg.combat-arena").scrollIntoViewIfNeeded();
   const destination = await card.evaluate((preview) => {
     const host = (preview as HTMLElement).offsetParent!;
     const { left, top } = host.getBoundingClientRect();

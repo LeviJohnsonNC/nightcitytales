@@ -201,9 +201,10 @@ warehouse, garage and street market. Preview three routes, direct the shift to
 a pickup or reach the local relay to split up. The crew moves in initiative
 order. The exit report and the fee depend on who actually made it out.
 
-**In review.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
-needs the crew signal migration before publication, then the
-[hosted playtest](docs/last-call.md#hosted-playtest). The
+**Published.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
+and the crew signal migration are live. [All four hosted gameplay checks](docs/last-call.md#published-results)
+passed. The [visual recheck](docs/last-call.md#board-readability-recheck) covers
+preview placement, map labels and rescued crew in initiative. The
 [graphics inventory](docs/last-call.md#where-the-detailed-graphics-appear)
 identifies which older arenas use diagrams and which composed environments
 still rely on procedural furniture. Peaceful Life staging, expanded artwork,

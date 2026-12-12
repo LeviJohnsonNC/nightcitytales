@@ -172,7 +172,7 @@ export function ActorUnit({
   const p = project(data.position);
   const color = actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
-  const exitLabel = dispositionLabel(disposition);
+  const exitLabel = dispositionLabel(disposition, data.safeRound);
   const takeable = !actor.isPlayer && !actor.defeated && !protectedActor;
   const locked = lockedId === actor.id;
   const chosen = pointedId === actor.id;

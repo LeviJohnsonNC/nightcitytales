@@ -43,7 +43,7 @@ export function placeCallout(
   under: { left: number; top: number },
   card: { width: number; height: number },
   board: { width: number; height: number },
-  /** The board's own controls and caption, measured; a top band when not given. */
+  /** Reserved screen space, including controls, objective pins and the combat message. */
   controls: readonly Box[] = [{ left: 0, top: 0, right: board.width, bottom: CALLOUT_TOP }],
   /** Everyone else on screen: covered only when every clear place covers someone. */
   people: readonly Box[] = [],
@@ -85,7 +85,33 @@ export function placeCallout(
     if (!best || covered < best.covered) best = { c, covered };
   }
   if (best) return best.c;
-  // Nowhere clear: above, held under the controls, which is what it always did.
-  const floor = Math.max(CALLOUT_TOP, ...controls.map((c) => c.bottom + GAP));
-  return { mode: "above", left: centre(over.left), top: Math.max(over.top, floor + card.height) };
+  // Short boards can have obstacles on every side. Slide the card up to the
+  // nearest free edge, without a tail that would point at the wrong square.
+  // A free rectangle can always slide until it meets a boundary on each axis.
+  const halfW = card.width / 2;
+  const halfH = card.height / 2;
+  const xs = new Set([centre(over.left), EDGE + halfW, board.width - EDGE - halfW]);
+  const ys = new Set([middle, EDGE + halfH, board.height - EDGE - halfH]);
+  for (const box of controls) {
+    xs.add(box.left - halfW).add(box.right + halfW);
+    ys.add(box.top - halfH).add(box.bottom + halfH);
+  }
+  let nearest: CalloutPlacement | undefined;
+  let score = Infinity;
+  for (const left of xs) {
+    if (left < EDGE + halfW || left > board.width - EDGE - halfW) continue;
+    for (const top of ys) {
+      const b = at("beside", left, top);
+      if (!clear(b)) continue;
+      const covered = people.filter((p) => !apart(b, p)).length;
+      const cost =
+        covered * (board.width + board.height) + Math.hypot(left - over.left, top - middle);
+      if (cost < score) {
+        score = cost;
+        nearest = { mode: "beside", left, top };
+      }
+    }
+  }
+  // Even on a board too crowded to fit the card, never push it below the message.
+  return nearest ?? { mode: "beside", left: centre(over.left), top: middle };
 }
