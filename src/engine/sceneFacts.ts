@@ -1,4 +1,5 @@
 /** Coordinate-free facts at the adventure/composer boundary. No mechanical values from prose. */
+import { COMBAT_GOALS, type CombatGoal } from "./combatGoal";
 import type { AuthoredScene } from "./authoredScene";
 export const SCENE_LOCATION_TYPES = [
   "intersection",
@@ -62,6 +63,8 @@ export const CLUSTER_KINDS: Record<SceneFacts["objects"][number]["kind"], string
 export type SceneContext = {
   version: 1;
   facts: SceneFacts;
+  /** Chosen before staging so entry can resume without asking the GM again. */
+  goal?: CombatGoal;
   objects: { id: string; coverIds: string[] }[];
   entrances: { id: string; targetId: string }[];
 };
@@ -198,5 +201,11 @@ export function readSceneContext(value: unknown, scene: AuthoredScene): SceneCon
     )
   )
     throw new Error("Scene entrance binding is missing.");
-  return { version: 1, facts, objects, entrances };
+  return {
+    version: 1,
+    facts,
+    objects,
+    entrances,
+    ...(r["goal"] === undefined ? {} : { goal: choice(r["goal"], COMBAT_GOALS) }),
+  };
 }

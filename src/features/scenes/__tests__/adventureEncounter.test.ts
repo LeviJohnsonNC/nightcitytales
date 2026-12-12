@@ -59,13 +59,16 @@ it("stages at the expected beat and enters using the committed snapshot", async 
 });
 it("reuses saved facts even when the model changes its proposal", async () => {
   const saved = scene();
+  saved.context!.goal = "capture";
   io.read.mockResolvedValue({ id: "saved", status: "ready", revision: 0, scene: saved });
   await beginAdventureEncounter({
     ...input,
+    goal: "kill",
     sceneFacts: readSceneFacts({ locationType: "garage" }),
   });
   expect(io.stage).not.toHaveBeenCalled();
   expect(io.begin.mock.calls[0]![0].scene).toEqual(saved);
+  expect(io.begin.mock.calls[0]![0].goal).toBe("capture");
 });
 it("does not respawn a resolved beat", async () => {
   io.read.mockResolvedValue({ status: "resolved", scene: scene() });

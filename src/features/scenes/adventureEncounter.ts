@@ -4,6 +4,9 @@ import {
   composeGarageHoldout,
   GARAGE_HOLDOUT,
   findMission,
+  forceFor,
+  type Mission,
+  type Beat,
   isSiteCombatClimax,
   WAREHOUSE_MANIFEST,
   composeWarehouseManifest,
@@ -14,6 +17,26 @@ import { beginEncounter } from "@/features/play/combatFlow";
 import { loadLiveEncounter } from "@/features/campaign/encounterState";
 import { stageAdventureScene } from "@/lib/backend";
 import { loadCurrentScene } from "./sceneOps";
+import type { GmProposedAction } from "@/features/gm/gmResponse";
+
+/** Preflight and guarded entry must agree. A named civilian cannot be recast
+ * as a hostile or duplicated when the narrator supplies a different roster. */
+export function adventureOpening(
+  mission: Mission,
+  beat: Beat,
+  action: Extract<GmProposedAction, { kind: "start_encounter" }>,
+) {
+  const force = beat.scene && beat.encounter ? mission.force : undefined;
+  return {
+    name: action.name,
+    arena: action.arena,
+    sceneFacts: beat.scene ?? action.scene,
+    enemies: force
+      ? force.members.map(({ key, name, profile }) => ({ key, name, profile: profile.key }))
+      : action.enemies,
+    goal: force ? forceFor(force.forceKey).goal : action.goal,
+  };
+}
 
 type Input = Parameters<typeof beginEncounter>[0] & {
   locationKey: string;
@@ -50,6 +73,7 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
                 enemies: input.enemies,
               });
     if (!scene) return beginEncounter(input);
+    if (scene.context && input.goal) scene.context.goal = input.goal;
     saved = readPersistentScene(
       await stageAdventureScene(input.campaignId, scene, {
         missionId: input.missionId,
@@ -70,6 +94,7 @@ export async function beginAdventureEncounter(input: Input): ReturnType<typeof b
   }
   return beginEncounter({
     ...input,
+    ...(saved.scene.context?.goal ? { goal: saved.scene.context.goal } : {}),
     name: saved.scene.layout.arena.label,
     enemies: [],
     scene: saved.scene,

@@ -10,6 +10,8 @@ import {
   battlefieldResult,
   battlefieldResultText,
   encounterEndEventData,
+  encounterSceneContext,
+  type SceneContext,
   readBattlefieldSnapshot,
   readBattlefieldPositions,
   type BattlefieldSnapshot,
@@ -45,6 +47,7 @@ export type LiveEncounter = {
   arena: string | null;
   layout?: BattlefieldSnapshot;
   origin?: Json;
+  sceneContext?: SceneContext;
   /**
    * Damage taken by each piece of that arena's cover, keyed by its authored id.
    *
@@ -75,6 +78,7 @@ function liveFrom(full: FullEncounter): LiveEncounter {
     full.encounter.layout == null ? undefined : readBattlefieldSnapshot(full.encounter.layout);
   if (full.encounter.origin && (full.encounter.origin as { version?: unknown }).version !== 1)
     throw new Error("Unsupported scene origin. Refresh the game.");
+  const sceneContext = encounterSceneContext(full.encounter.origin);
   const ground = layout?.arena ?? arenaFor(arena);
   // Read against the authored arena: an id no arena knows is dropped rather
   // than trusted into a live fight. The database validated shape and sign;
@@ -117,6 +121,7 @@ function liveFrom(full: FullEncounter): LiveEncounter {
     data,
     arena,
     ...(layout ? { layout } : {}),
+    ...(sceneContext ? { sceneContext } : {}),
     ...(full.encounter.origin ? { origin: full.encounter.origin } : {}),
     cover,
     version: full.encounter.version ?? 0,
