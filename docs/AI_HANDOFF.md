@@ -10,7 +10,7 @@ Local signed-in Chromium used a disposable backend, scripted Life and Job setup 
 
 640 simulations across 128 matched openings. Every desk reachable on first player turn. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
 
-Next review and merge #476. Apply 20261212030000_dispatch_switch.sql after merge before publication. Verify and record deployment in supabase/migrations/APPLIED.md. Publish then follow the [hosted checks](dispatch-switch.md#hosted-playtest). Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured model. Use player feedback to guide the next combat step. Other game tracks remain deferred.
+Applied 20261212030000_dispatch_switch.sql to production 2026-12-12 21:45 UTC on main 27728a64 (drizzle 0030; body MD5 4225e2b0 exact, invoker, search_path=public, anon no, authenticated yes). APPLIED.md not updated. Next: Publish then follow the [hosted checks](dispatch-switch.md#hosted-playtest). Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured model. Use player feedback to guide the next combat step. Other game tracks remain deferred.
 
 # Last Call — The opposition fights back · 2026-12-12 13:00 CST
 
