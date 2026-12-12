@@ -2,7 +2,8 @@
  * Backend adapter for encounters (the combat turn loop). Like every module in
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
-import type { BackupCall } from "@/engine";
+import type { BackupCall, Signal, SkillCheckResult } from "@/engine";
+import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import { backendClient } from "./client";
 import type {
   CampaignEventInsert,
@@ -398,14 +399,23 @@ export async function updateCombatant(
   );
 }
 
-/** Keep the same command ID and turn snapshot across a lost acknowledgement. */
-export async function recordSceneInteraction(payload: {
+type SceneInteractionPayload = {
   encounter_id: string;
   version: number;
   commandId: string;
-  command: "secure" | "open" | "close" | import("@/engine/evacuation").Signal;
   turn: Json;
-}) {
+} & (
+  | { command: "secure" | "open" | "close" | Signal }
+  | (DecoyPlan & {
+      command: "decoy";
+      roll: SkillCheckResult;
+      expectedLuck: number | null;
+      luckSpent: number;
+    })
+);
+
+/** Keep the command ID, turn snapshot and original dice across a lost acknowledgement. */
+export async function recordSceneInteraction(payload: SceneInteractionPayload) {
   const send = () => backendClient.rpc("record_scene_interaction", { payload });
   let result = await send();
   if ([0, 502, 503, 504].includes(result.status)) result = await send();
@@ -425,5 +435,12 @@ export async function recordSceneInteraction(payload: {
     typeof receipt["summary"] !== "string"
   )
     throw new Error("Missing scene interaction receipt.");
-  return { current: outcome["current"], receipt, line: receipt["summary"] };
+  const data = receipt["data"];
+  const reaction =
+    data && typeof data === "object" && !Array.isArray(data) ? data["reaction"] : null;
+  return {
+    current: outcome["current"],
+    receipt,
+    line: typeof reaction === "string" ? reaction : receipt["summary"],
+  };
 }

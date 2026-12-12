@@ -95,6 +95,7 @@ import { ScenicFeed } from "./combatBoard/ScenicFeed";
 import { CameraControls } from "./combatBoard/CameraControls";
 import { BoardDefs, DiagramFloor, MoveSquares, ShotPlayback } from "./combatBoard/BoardLayers";
 import { ActorUnit, CoverPieceView } from "./combatBoard/BoardPieces";
+import { shiftLook } from "./lastCallAppearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
 import { ActorMarkersLayer } from "./combatBoard/ActorMarkersLayer";
 import { CombatReadout } from "./combatBoard/CombatReadout";
@@ -116,6 +117,7 @@ type Props = {
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
+  onDecoy?: (() => void) | undefined;
   onEvacuation?: (command: EvacuationCommand) => void;
   onEvidence?: (command: EvidenceCommand) => void;
   evidenceError?: string | undefined;
@@ -166,6 +168,7 @@ export function CombatBoard({
   onAttack,
   shotChance,
   onEvacuation,
+  onDecoy,
   onEvidence,
   evidenceError,
   onDismissEvidenceError,
@@ -339,7 +342,10 @@ export function CombatBoard({
     });
   }, [live, capability, occupied]);
   const rescueLayout = live?.sceneContext?.evacuation;
-  const pinObstacles = usePinObstacles(boardRef, !!rescueLayout);
+  const { reserved: pinObstacles, controls: markerControls } = usePinObstacles(
+    boardRef,
+    !!rescueLayout,
+  );
   const { activeSignal, selectedSignal, plans } = useMemo(
     () => crewPreview(live, previewSignal),
     [live, previewSignal],
@@ -443,7 +449,7 @@ export function CombatBoard({
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
       data = live.data[id];
-    return actor && data ? [{ actor, data }] : [];
+    return actor && data ? [{ actor, data, look: shiftLook(!!rescueLayout, actor, data.key) }] : [];
   });
   const landmarks = sceneLandmarks(live.sceneContext, arena, actors, cover);
   const landmark = landmarks.find((place) => place.id === landmarkId && place.areas.length);
@@ -669,7 +675,7 @@ export function CombatBoard({
           (evacuation.allSafe ? " · leave for free" : " · leave early and forfeit the fee")
         );
       if (onSquare(evacuation.layout.controls, at))
-        return evacuation.layout.station + " · split routes for 1 Action";
+        return evacuation.layout.station + " · split routes or fake a call";
       return null;
     }
     if (evidence) {
@@ -1053,6 +1059,7 @@ export function CombatBoard({
   return (
     <section
       className={`combat-screen ${scenic ? "combat-scenic" : ""}`}
+      data-rescue={evacuation ? "" : undefined}
       aria-label="Tactical combat"
       onPointerDownCapture={(event) => {
         if (
@@ -1121,6 +1128,7 @@ export function CombatBoard({
             onRoute={previewObjectiveRoute}
             choose={setPreviewSignal}
             onCommand={onEvacuation}
+            onDecoy={canCommit ? onDecoy : undefined}
             error={evidenceError}
             dismiss={onDismissEvidenceError}
           />
@@ -1528,13 +1536,14 @@ export function CombatBoard({
                   />
                 ),
               })),
-              ...actors.map(({ actor, data }) => ({
+              ...actors.map(({ actor, data, look }) => ({
                 key: actor.id,
                 depth: project(data.position).y,
                 render: () => (
                   <ActorUnit
                     actor={actor}
                     data={data}
+                    look={look}
                     project={project}
                     lockedId={lockedId}
                     pointedId={pointedId}
@@ -1648,6 +1657,7 @@ export function CombatBoard({
                 as much as each person's part in the fight calls for. */}
             {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
+              controls={rescueLayout ? markerControls : []}
               movement={movement}
               actors={actors.filter(({ data }) => !data.safeRound)}
               lockedId={lockedId}

@@ -1194,7 +1194,19 @@ function readRescue(
     crew.push({ ...person, safe: safe ? { round: safe.round, via: safe.via } : null });
   }
   const outcome = !raw.leftVia ? "defeated" : crew.every((c) => c.safe) ? "escaped" : "withdrew";
-  return raw.outcome === outcome ? { outcome, crew, leftVia: raw.leftVia ?? null } : null;
+  if (raw.outcome !== outcome) return null;
+  // Unrecognized optional radio details never invalidate a verified rescue.
+  const radio = raw.radio;
+  const known =
+    radio &&
+    validExit(radio.pickup) &&
+    (radio.kind === "fooled" || radio.kind === "exposed" || radio.kind === "reported");
+  return {
+    outcome,
+    crew,
+    leftVia: raw.leftVia ?? null,
+    ...(known ? { radio: { kind: radio.kind, pickup: radio.pickup } } : {}),
+  };
 }
 export function readRescueCombatEnd(data: unknown) {
   const row = data as { origin?: { missionId?: unknown }; sceneResult?: unknown } | null;

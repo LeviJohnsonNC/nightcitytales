@@ -618,18 +618,21 @@ Combat narration is short by default. `The round punches through his jacket and
 spins him into the vending machine.` Save the paragraph for the Critical Injury,
 the death, the collapse, the surrender.
 
-**Currently shipped:** continuous-metre positioning, arenas, threat profiles,
-initiative, attacks, damage, ablation, Death Saves, ammunition, a legality layer,
-cover and line of sight, and a read-only combat HUD. Cover follows the printed
-rules (pg. 182-183): it is all-or-nothing rather than a penalty, it has hit
-points and no SP, and a section of it is shot at exactly as a person is — so a
-firefight is not two people trading dice from behind permanent walls.
-**Direction, not yet built:** walls and doors as their own geometry, interactive
-scenery, hazards, in-fight objectives, a fully interactive tactical map, and the
-half of cover the player cannot yet reach — deliberately taking cover, and
-shooting a section apart, both of which need somewhere to click. New combat work
-should move toward that list without ever routing a mechanic through the model
-to get there.
+The fight should be fun to **read, play and retell**. Aim for the anticipation
+of XCOM while keeping RED's identity. Let a player recognize the people on the
+board at a glance, spot what an opponent is trying to do and surprise us with a
+different way through. Make a clever idea worth as much care in presentation
+and testing as a spectacular hit. Show what a successful check will change.
+Keep that promise in the simulation, on the board and after refresh.
+
+The interactive board already shares movement, targeting, cover destruction,
+walls, doors and objectives with the engine. Cover follows pp. 182–183. It
+blocks a shot completely, has HP and no SP, and can be attacked by section.
+The playable diagram remains available as scenery loads. Preserve that speed.
+The fuller RED options above remain goals where coverage is incomplete.
+
+See the [combat design brief](docs/combat-direction.md) for the next playable
+proof and the questions to ask a human after a fight.
 
 ---
 

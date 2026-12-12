@@ -26,6 +26,24 @@ const frame = {
 } as unknown as PlaybackFrame;
 afterEach(() => vi.useRealTimers());
 describe("saved combat feedback", () => {
+  it("cues the radio only on a marked playback frame and respects skipped animation", () => {
+    const call = { ...frame, kind: "status" as const, radio: true };
+    expect(feedbackCues(call).map((c) => c.sound)).toEqual(["radio"]);
+    expect(feedbackCues({ ...call, animate: false })).toEqual([]);
+    expect(feedbackCues({ ...call, radio: false })).toEqual([]);
+    const movement = feedbackCues({
+      ...call,
+      kind: "move",
+      path: [
+        { x: 1, y: 1 },
+        { x: 1, y: 3 },
+      ],
+    });
+    expect(movement.map((c) => c.sound)).toContain("step");
+    expect(movement.filter((c) => c.sound === "radio")).toHaveLength(1);
+    expect(soundSamples("radio", 44100).some((a) => a > 0.05)).toBe(true);
+  });
+
   it("distinguishes real wounds, armor, misses, melee, and material impacts without parsing prose", () => {
     expect(feedbackCues(frame).map((c) => c.sound)).toEqual(["pistol", "body"]);
     expect(feedbackCues({ ...frame, targetHpBefore: 24 }).map((c) => c.sound)).toEqual([

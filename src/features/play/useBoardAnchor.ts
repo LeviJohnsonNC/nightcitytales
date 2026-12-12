@@ -84,7 +84,10 @@ export function boxes(host: HTMLElement, selector: string, pad: number) {
 // and the information card itself so they never chase each other. Place pins
 // first, then let the card measure them, including after Roll details expands.
 export function usePinObstacles(svgRef: RefObject<SVGSVGElement | null>, active: boolean) {
-  const [reserved, setReserved] = useState<Box[]>([]);
+  const [space, setSpace] = useState<{ reserved: Box[]; controls: Box[] }>({
+    reserved: [],
+    controls: [],
+  });
   const [, resize] = useState(0);
   useLayoutEffect(() => {
     const host = svgRef.current?.parentElement;
@@ -99,12 +102,19 @@ export function usePinObstacles(svgRef: RefObject<SVGSVGElement | null>, active:
   useLayoutEffect(() => {
     const host = svgRef.current?.parentElement;
     if (!active || !host) return;
-    const next = boxes(
-      host,
-      ".combat-camera, .combat-map-caption, .combat-map-hint, .combat-frame-notice, .combat-blocker text, g.combat-marker",
-      0,
+    // Use only fixed controls to place markers. Include the resulting
+    // markers when placing pins, so the two passes never chase each other.
+    const controls = boxes(host, ".combat-camera, .combat-map-caption", 0);
+    const next = controls.concat(
+      boxes(
+        host,
+        ".combat-map-hint, .combat-frame-notice, .combat-blocker text, g.combat-marker",
+        0,
+      ),
     );
+    const { reserved } = space;
     if (
+      controls.length !== space.controls.length ||
       next.length !== reserved.length ||
       next.some((b, i) => {
         const old = reserved[i]!;
@@ -116,7 +126,7 @@ export function usePinObstacles(svgRef: RefObject<SVGSVGElement | null>, active:
         );
       })
     )
-      setReserved(next);
+      setSpace({ reserved: next, controls });
   });
-  return reserved;
+  return space;
 }

@@ -22,7 +22,7 @@ export function composeEvacuation(identity: string, locationKey: string, site: L
       relationships: [],
     },
     enemies: [
-      { key: "raider_one", name: "Street raider", profile: "street_thug" },
+      { key: "raider_one", name: "Street enforcer", profile: "street_thug" },
       { key: "raider_two", name: "Night lookout", profile: "street_thug" },
     ],
   })!;

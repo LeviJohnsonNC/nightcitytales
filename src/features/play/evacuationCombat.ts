@@ -12,6 +12,8 @@ import {
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
 import { owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { crewOpposition, rescueOpponent } from "./crewRoute";
+import { LAST_CALL_ENFORCER } from "@/engine/evacuationOpposition";
 import { spendSceneAction } from "./evidenceCombat";
 
 export function evacuationActions(live: LiveEncounter, canAct: boolean, actionReady: boolean) {
@@ -28,6 +30,10 @@ export function evacuationActions(live: LiveEncounter, canAct: boolean, actionRe
   const exit = evacuationExit(layout, at);
   return {
     layout,
+    order: crewOpposition(live),
+    enforcer: rescueOpponent(live, LAST_CALL_ENFORCER),
+    player,
+    data,
     at,
     crew,
     active,

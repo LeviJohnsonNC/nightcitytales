@@ -9,6 +9,28 @@ current state of the code.
 
 ---
 
+## Current priority · combat worth retelling
+
+The [combat design brief](docs/combat-direction.md) sets the playtest standard.
+Work in this order, proving a complete turn at a time. The first showcase
+combines the opening three priorities in one Job.
+
+1. **Opponents you can outsmart.** [Last Call — The opposition fights back](docs/last-call-opposition.md) is in review. Playtest whether people read the lookout's guess, respond to it and can explain the outcome.
+2. **Creative actions and interactive environments.** Last Call now has a consequential bluff. After the playtest, take a second player idea through to a visible change in the Dispatch office.
+3. **Recognizable people and expressive animation.** Build on the evacuation cast and carry character identity across the game.
+4. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
+5. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
+6. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
+7. **Dynamic encounters and mission variety.** Deepen the seven environments with different problems and routes to victory.
+8. **Injuries, survivors and lasting consequences.** Connect the fight to the next night in the city.
+
+Life, character creation, progression, city, social and narrator work remain
+on the roadmap. Return to those tracks after this combat focus. Earlier
+milestone headings below describe their individual workstreams. Keep the
+standing debt list here as the single register.
+
+## Milestone history and evidence
+
 The [environment consistency review](docs/environment-consistency.md) follows the
 seven approved material passes. It fixes compact map-header overlap, missing
 waiting-seat light shadows and residential driveway/planting paint order. PR370 is approved and merged. The current art variety pass separates furniture
@@ -201,6 +223,15 @@ warehouse, garage and street market. Preview three routes, direct the shift to
 a pickup or reach the local relay to split up. The crew moves in initiative
 order. The exit report and the fee depend on who actually made it out.
 
+**In review in [#475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475).**
+A lookout guesses from visible movement. The enforcer can hold an exit or
+chase a false announcement. All four venues have a public channel, a private
+crew signal, named reactions and a report that remembers the call. In 128
+matched simulations, redirecting when an alternative was open brought all
+three out in 126 cases. Waiting did so in 105. Apply the
+[relay migration and run the hosted playtest](docs/last-call-opposition.md#release-order)
+before treating that difference as evidence about actual players.
+
 **Published.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
 and the crew signal migration are live. [All four hosted gameplay checks](docs/last-call.md#published-results)
 passed. [PR #470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) merged the
@@ -227,7 +258,7 @@ adds zoom beyond Focus and improves distant figures. The
 [published retest](docs/combat-presentation/README.md#published-retest) passed
 all four fixes and both saved moves. Keep those fixes.
 
-**In review.** [#474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474)
+**Published.** [#474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474)
 keeps the diagram playable while scenery loads, shares image decoding,
 reduces texture uploads and reuses the built scene across view changes.
 The [local comparison](docs/combat-presentation/startup.md) found a first
@@ -235,12 +266,12 @@ diagram paint opportunity 102–211 ms after board insertion and full art in
 2.3–2.8 s indoors and 6.4–11.5 s outdoors. A Move confirmed during a delayed
 download persisted once. Intersection still exceeded the 10 s goal.
 
-**Next gate.** [Recheck published load times and phone reloads](docs/combat-presentation/startup.md#hosted-recheck)
-on the affected browser. Pier Nine previously took 54.9 s and the outdoor
-reviews 182–246 s. Record the new timing line, actual input response and any
-scaled-down reload before rotating. Check a physical phone when available.
+The published recheck passed functional and timing goals on the tested
+configuration. The diagram kept play available during scenery construction.
+No new measurements or physical-phone result were supplied. Preserve the
+[startup checks](docs/combat-presentation/startup.md#hosted-recheck).
 
-Distinct character art, residential entrances and rooftop variation, small
+Distinct character art moves up with Last Call. Residential entrances and rooftop variation, small
 prop detail, painted furniture replacements, peaceful Life staging, crowd
 simulation and tactical height remain separate work.
 
@@ -255,7 +286,7 @@ See [composition quality review](docs/composition-quality.md) for screenshots,
 checks and remaining visual limitations. This is a blockout/composition upgrade;
 facade variety, final artwork, lighting and deployed playtest acceptance remain.
 
-## Now: character creation as act one
+## Character creation as act one
 
 Creation was faithful, reasonably stylish, and a form: step one asked how much
 paperwork you wanted, twenty Lifepath tables sat in compact rows behind a "roll
@@ -992,7 +1023,7 @@ page and is the thing that would actually settle a hard choice.
 
 ---
 
-## Next: the climb — progression you can see
+## The climb — progression you can see
 
 D&D asks "how powerful have I become?" RED asks "how far have I climbed?" A
 veteran Solo is still a person a shotgun can end, and the Skill numbers move
@@ -1289,7 +1320,7 @@ damage one yet).
 
 ---
 
-## Next: make Life feel like the actual game
+## Make Life feel like the actual game
 
 Life is where the player spends most of their time and is currently the weakest
 expression of the product's identity. It still reads closer to a conversation
@@ -1789,9 +1820,9 @@ angled board is a presentation of the existing geometry. Freeform check
 responses still use the GM; routine combat no longer waits for generated prose.
 Playback is ephemeral and never writes state or replays historical turns on load.
 
-Success: the player wins by repositioning into the right range band, managing
-ammunition, and choosing the right target — not by describing an impressive
-attack to the model.
+Judge success by the plans a player can change. Include a win through
+positioning, a win through improvisation, and a rescue without defeating
+anyone. Ask what made the player reconsider. See the [play quality checks](docs/combat-direction.md#release-and-play-quality).
 
 ---
 

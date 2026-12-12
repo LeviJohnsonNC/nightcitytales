@@ -99,7 +99,13 @@ export async function spendSceneAction(
   if (!outcome.current) return outcome.receipt;
   const saved = { ...live, version: live.version + 1, data: { ...live.data, [player.id]: next } };
   publishCombatFrames(bundle.campaign.id, [
-    { live: saved, kind: "status", actorId: player.id, text: outcome.line },
+    {
+      live: saved,
+      kind: "status",
+      radio: isSignal(command),
+      actorId: player.id,
+      text: outcome.line,
+    },
   ]);
   // The interaction already has a Journal receipt. Only report the following turns.
   await finishCombatAction(bundle, saved, bundle.beat?.id ?? null);

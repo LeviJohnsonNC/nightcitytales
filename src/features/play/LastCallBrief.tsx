@@ -1,5 +1,6 @@
 import { ArrowRight, AudioLines, CircleCheck, Radio, Signpost } from "lucide-react";
 import { LAST_CALL_CREW, type EvacuationResult, type LastCallSite } from "@/engine";
+import { rescueRadioLine } from "@/engine/evacuation";
 import { Button } from "@/components/ui/button";
 
 export function LastCallBrief({
@@ -15,6 +16,8 @@ export function LastCallBrief({
   error: string | undefined;
   onContinue: () => void;
 }) {
+  const radio = report && rescueRadioLine(report);
+  const survivors = report?.crew.filter((person) => person.safe) ?? [];
   const rescued = report?.outcome === "escaped";
   return (
     <main className="mx-auto grid min-h-dvh max-w-3xl content-center gap-6 px-5 py-10">
@@ -54,9 +57,18 @@ export function LastCallBrief({
               ? (report.leftVia ? "You left via " + report.leftVia + ". " : "") +
                 (rescued
                   ? "The crew made it. Collect from the fixer."
-                  : "The crew didn’t all make it out. No fee.")
+                  : survivors.length
+                    ? survivors.map((person) => person.name).join(" and ") +
+                      " made it out. The fixer only pays for the whole shift."
+                    : "Nobody from the shift made it out. No fee.")
               : site.call}
           </p>
+          {radio && (
+            <p className="flex max-w-xl items-center gap-3 border-l-2 border-amber-300 pl-3 text-sm text-amber-100">
+              <AudioLines className="shrink-0" aria-hidden="true" />
+              {radio}
+            </p>
+          )}
           <div className="grid gap-2 sm:grid-cols-3">
             {LAST_CALL_CREW.map(({ id, name }) => {
               const safe = report?.crew.find((person) => person.id === id)?.safe;
@@ -94,9 +106,13 @@ export function LastCallBrief({
                 </div>
               </div>
               <p>
-                Spend an Action to call one pickup over the radio, or reach the {site.station} and
-                split the crew between the nearest open routes. They move on their own turns. Get
-                all three out, then leave by either pickup to earn the fee.
+                One Action on private radio sends everyone to a pickup. They move on their own
+                turns. At the {site.station} you can split the crew between the nearest open routes.
+                Get all three out, then leave by either pickup to earn the fee.
+              </p>
+              <p className="border-l-2 border-amber-300 pl-3 text-sm text-amber-100">
+                The lookout can spot the runners and call the enforcer to cut them off. Change
+                pickups or try a false lead. The {site.channel} at the {site.station} still works.
               </p>
             </>
           )}

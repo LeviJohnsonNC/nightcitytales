@@ -272,6 +272,7 @@ const {
   takeExit,
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
+const { previewDecoy, rollDecoy, commitDecoy } = await import("../evacuationDecoy");
 const { commitEvacuation } = await import("../evacuationCombat");
 const { commitEvidence } = await import("../evidenceCombat");
 const { commitManifest } = await import("../manifestCombat");
@@ -863,6 +864,126 @@ describe("shipping turn orchestration", () => {
     player.position = scene.context!.evacuation!.exits[0]!.squares[0]!;
     await commitEvacuation(b, "depart", "free");
     expect(io.latest).toMatchObject({ state: { status: "resolved" } });
+  });
+
+  function relayFight() {
+    const b = bundle();
+    const mission = lastCallMission(LAST_CALL_SITES[0]);
+    const scene = composeEvacuation("broadcast", "north_heywood", LAST_CALL_SITES[0]);
+    b.mission = mission;
+    b.beat = mission.beats[0]!;
+    b.character.stats = { cool: 6, tech: 7, luck: 5 } as PlayBundle["character"]["stats"];
+    const live = b.encounter!;
+    live.layout = scene.layout;
+    live.sceneContext = scene.context!;
+    live.origin = { version: 1, missionId: mission.id };
+    live.state.requiresExtraction = true;
+    const player = live.data["p"]!;
+    const enforcer = live.data["h"]!;
+    enforcer.key = "raider_one";
+    enforcer.position = scene.actors[0]!.position;
+    enforcer.intercept = { source: "lookout", target: "primary", phase: "warned" };
+    player.position = scene.context!.evacuation!.controls[0]!;
+    player.evacuationSignal = "primary";
+    return { b, live, player, enforcer };
+  }
+  const plan = { skillId: "acting", target: "secondary" } as const;
+
+  it.each([true, false])(
+    "resolves the promised decoy once with its original die and Luck, success %s",
+    async (success) => {
+      const { b, player, enforcer } = relayFight();
+      player.turn = {
+        round: 1,
+        actionUsed: false,
+        shotsThisRound: 0,
+        shotWeaponId: null,
+        metresMoved: 2,
+      };
+      const preview = previewDecoy(b, plan, 2)!;
+      expect(preview.refusal).toBeNull();
+      expect(preview.check).toMatchObject({ base: 8, against: 13 });
+      expect(previewDecoy(b, { ...plan, skillId: "basic_tech" }, 0)?.check?.base).toBe(7);
+      const rng = vi.fn(() => (success ? 0.65 : 0.25));
+      const request = rollDecoy(b, 0, plan, 2, rng);
+      expect(request.payload.roll).toMatchObject({ success, modifier: preview.check!.base });
+      expect(request.payload).toMatchObject({
+        command: "decoy",
+        luckSpent: 2,
+        expectedLuck: 5,
+        target: "secondary",
+        turn: { actionUsed: true, metresMoved: 2 },
+      });
+      const receipt = { id: request.payload.commandId };
+      io.interact
+        .mockRejectedValueOnce(new Error("interrupted"))
+        .mockResolvedValueOnce({ current: true, receipt, line: "Broadcast." })
+        .mockResolvedValueOnce({ current: false, receipt });
+      await expect(commitDecoy(request)).rejects.toThrow("interrupted");
+      expect(io.npc).not.toHaveBeenCalled();
+      expect(await commitDecoy(request)).toEqual(receipt);
+      expect(await commitDecoy(request)).toEqual(receipt);
+      expect(io.interact.mock.calls.map(([payload]) => payload)).toEqual(
+        Array(3).fill(request.payload),
+      );
+      expect(rng).toHaveBeenCalledOnce();
+      expect(player.evacuationDecoy).toBeUndefined();
+      expect(io.npc).toHaveBeenCalledOnce();
+      expect(io.npc).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            p: expect.objectContaining({
+              evacuationSignal: "primary",
+              evacuationDecoy: { target: "secondary", success },
+            }),
+            h: expect.objectContaining({
+              intercept: success
+                ? { source: "decoy", target: "secondary", phase: "warned" }
+                : enforcer.intercept,
+            }),
+          }),
+        }),
+      );
+    },
+  );
+
+  it("refuses a stale preview, missing enforcer, missed relay, spent action and second attempt before rolling", () => {
+    const { b, live, player } = relayFight();
+    const rng = vi.fn(() => 0.9);
+    const roll = () => rollDecoy(b, 0, plan, 0, rng);
+    expect(() => rollDecoy(b, -1, plan, 0, rng)).toThrow(/fight moved on/);
+    live.state.combatants["h"]!.defeated = true;
+    expect(roll).toThrow(/out of the fight/);
+    live.state.combatants["h"]!.defeated = false;
+    const relay = player.position;
+    player.position = live.layout!.arena.playerStart;
+    expect(roll).toThrow(/Reach/);
+    player.position = relay;
+    player.turn = {
+      round: 1,
+      actionUsed: true,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 0,
+    };
+    expect(roll).toThrow(/Action spent/);
+    player.turn.actionUsed = false;
+    player.evacuationDecoy = { target: "primary", success: false };
+    expect(roll).toThrow(/know the trick/);
+    expect(rng).not.toHaveBeenCalled();
+    expect(io.interact).not.toHaveBeenCalled();
+  });
+
+  it("leaves Move available after a false call and rejects a competing command", async () => {
+    const { b } = relayFight();
+    const request = rollDecoy(b, 0, plan, 0, () => 0.65);
+    expect(request.payload.turn).toMatchObject({ actionUsed: true, metresMoved: 0 });
+    io.interact
+      .mockResolvedValueOnce({ current: true, receipt: {}, line: "Broadcast." })
+      .mockResolvedValueOnce(null);
+    await commitDecoy(request);
+    await expect(commitDecoy(request)).rejects.toThrow(/fight moved on/);
+    expect(io.npc).not.toHaveBeenCalled();
   });
 
   function dispatchFight() {

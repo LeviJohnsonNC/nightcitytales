@@ -1,5 +1,6 @@
 import type { Point } from "@/engine";
 import { MARKER, type Marker } from "./actorMarkers";
+import type { ShiftLook } from "./lastCallAppearance";
 
 /**
  * One person's marker, drawn in screen pixels: `ui` is one screen pixel in scene
@@ -10,12 +11,14 @@ import { MARKER, type Marker } from "./actorMarkers";
  */
 export function ActorMarker({
   marker,
+  look,
   color,
   at,
   shift,
   ui,
 }: {
   marker: Marker;
+  look?: ShiftLook | undefined;
   color: string;
   at: Point;
   shift: { dx: number; dy: number };
@@ -44,6 +47,12 @@ export function ActorMarker({
       )}
       <g stroke="#061118" strokeWidth={1.4} strokeLinejoin="round">
         {marker.glyph === "caret" && <path d={`M-6 ${-G - 2}H6L0 -1Z`} fill={color} />}
+        {marker.glyph === "diamond" && look?.id === "enforcer" && (
+          <path d="M-11 -8L-6 -6L-3 -1L-10 -4ZM11 -8L6 -6L3 -1L10 -4Z" fill={look.color} />
+        )}
+        {marker.glyph === "diamond" && look?.id === "lookout" && (
+          <path d="M-10 -4Q0 -13 10 -4Q0 5 -10 -4Z" fill="#fff1dc" />
+        )}
         {marker.glyph === "diamond" && (
           <path d={`M0 ${-G - 1}L4.5 ${-G / 2 - 0.5}L0 0L-4.5 ${-G / 2 - 0.5}Z`} fill={color} />
         )}

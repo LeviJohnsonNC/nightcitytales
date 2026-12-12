@@ -66,7 +66,10 @@ export function TurnStrip({
         className="combat-tools-toggle"
       >
         {toolsOpen ? <X size={18} /> : <Menu size={18} />}
-        <span>Tools</span>
+        <span>
+          Tools
+          {live.sceneContext?.evacuation && <span className="rescue-tools-label"> · Locate</span>}
+        </span>
       </button>
       <div
         className={`combat-turn ${busy && !statusText ? "is-busy" : ""} ${acting?.side === "hostile" ? "is-enemy" : ""}`}
@@ -99,12 +102,13 @@ export function TurnStrip({
         <span>{targets.length}</span>
       </button>
       <ol className="combat-initiative" aria-label="Initiative order">
-        {actors.map(({ actor, data }) => (
+        {actors.map(({ actor, data, look }) => (
           <li
             key={actor.id}
             className={`${actor.id === acting?.id ? "is-active" : ""} ${actor.defeated ? "is-out" : ""}`}
           >
             <CombatPortrait
+              look={look}
               name={actor.name}
               src={actor.isPlayer ? (playerPortrait ?? null) : undefined}
               hostile={actor.side === "hostile"}

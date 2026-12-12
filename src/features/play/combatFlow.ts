@@ -1,6 +1,13 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
-import { crewRoute } from "./crewRoute";
+import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
+import {
+  ENFORCER_MENTALITY,
+  interceptStep,
+  LAST_CALL_ENFORCER,
+  LAST_CALL_LOOKOUT,
+  pickupAt,
+} from "@/engine/evacuationOpposition";
 import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
 /**
  * Sequencing a fight: the engine resolves, this module persists and logs.
@@ -358,6 +365,11 @@ export async function runNpcTurns(
   const garage = arena.environment?.garageHoldout;
   const extraction = arena.environment?.extraction;
   const evidence = live.sceneContext?.evidence;
+  const evacuation = live.sceneContext?.evacuation;
+  const enforcerId = evacuation && rescueOpponent(live, LAST_CALL_ENFORCER)?.id;
+  const lookoutId = evacuation && rescueOpponent(live, LAST_CALL_LOOKOUT)?.id;
+  const crewRemaining = () =>
+    Object.values(state.combatants).some((c) => c.side === "neutral" && !c.defeated && c.hp > 0);
   const contactId =
     extraction && Object.keys(data).find((id) => data[id]?.key === EXTRACTION_CONTACT);
   const mechanicId = garage && Object.keys(data).find((id) => data[id]?.key === GARAGE_MECHANIC);
@@ -402,7 +414,19 @@ export async function runNpcTurns(
     }
     const actor = currentCombatant(state);
     if (!actor) break;
-    if (actor.isPlayer) break;
+    if (actor.isPlayer) {
+      // The round can turn over between the two opponents. Arm the radio
+      // call only when the player actually gets a chance to answer it.
+      if (enforcerId) {
+        const enforcer = data[enforcerId]!;
+        const order = enforcer.intercept;
+        if (order?.source === "lookout" && (order.phase === "queued" || order.phase === "warned")) {
+          const phase = crewRemaining() ? "warned" : "spent";
+          data = { ...data, [enforcerId]: { ...enforcer, intercept: { ...order, phase } } };
+        }
+      }
+      break;
+    }
     if (actor.side === "neutral" && actor.id === mechanicId) continue;
     capture("turn", `${actor.name} is acting.`, { actorId: actor.id });
 
@@ -448,20 +472,29 @@ export async function runNpcTurns(
       continue;
     }
 
-    const evacuation = live.sceneContext?.evacuation;
     if (evacuation && actor.side === "neutral") {
       const runner = playerCombatant(state);
       const signal = runner && data[runner.id]?.evacuationSignal;
       if (!signal || live_actor.hp <= 0) continue;
       const route = crewRoute({ ...live, state, data, cover }, actor.id, evacuation, signal);
       if (!route) {
-        const line = actor.name + " waits for a clear route.";
+        const order = crewOpposition({ ...live, state, data });
+        const line =
+          order?.phase === "contesting" && order.target === signal
+            ? actor.name + ": “They’re at " + order.label + ". Holding here.”"
+            : actor.name + " waits for a clear route.";
         lines.push(line);
         capture("status", line, { actorId: actor.id });
         continue;
       }
       const { path, stop } = route;
       data = { ...data, [actor.id]: { ...data[actor.id]!, position: stop } };
+      if (lookoutId && route.lookoutRisk) {
+        data = {
+          ...data,
+          [lookoutId]: { ...data[lookoutId]!, evacuationSighting: route.lookoutRisk },
+        };
+      }
       if (path.length > 1) {
         const line = actor.name + " heads for " + route.label + ".";
         lines.push(line);
@@ -474,9 +507,15 @@ export async function runNpcTurns(
           ...data,
           [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn", safeRound: state.round },
         };
-        const line = actor.name + " reached " + exit.label + " safely.";
+        const reply =
+          data[actor.id]!.key === "shift_ren"
+            ? "I’m out. Keeping the channel open."
+            : data[actor.id]!.key === "shift_kit"
+              ? "Clear. Tell me you’re right behind me."
+              : "I’m through. Still got you on the radio.";
+        const line = actor.name + " at " + exit.label + " — “" + reply + "”";
         lines.push(line);
-        capture("status", line, { actorId: actor.id });
+        capture("status", line, { actorId: actor.id, radio: true });
       }
       continue;
     }
@@ -532,10 +571,11 @@ export async function runNpcTurns(
       garage?.lookout && data[actor.id]?.key === GARAGE_LOOKOUT ? GARAGE_LOOKOUT_MORALE : null;
     const trigger = moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
     if (trigger) {
-      const check = rollMorale(
-        lookoutMorale?.mentality ?? mentalityFor(data[actor.id]?.threatRole ?? "mook"),
-        trigger,
-      );
+      const mentality =
+        actor.id === enforcerId
+          ? ENFORCER_MENTALITY
+          : (lookoutMorale?.mentality ?? mentalityFor(data[actor.id]?.threatRole ?? "mook"));
+      const check = rollMorale(mentality, trigger);
       data = {
         ...data,
         [actor.id]: { ...data[actor.id]!, moraleSpent: [...spent, trigger] },
@@ -614,6 +654,66 @@ export async function runNpcTurns(
 
     const targetStats = data[target.id];
     if (!stats || !targetStats) continue;
+    if (evacuation && enforcerId && live_actor.hp > 0 && live_actor.side === "hostile") {
+      if (
+        actor.id === lookoutId &&
+        stats.evacuationSighting &&
+        crewRemaining() &&
+        !data[enforcerId]?.intercept &&
+        rescueOpponent({ ...live, state, data }, LAST_CALL_ENFORCER)
+      ) {
+        const { evacuationSighting: target, ...rest } = stats;
+        data = {
+          ...data,
+          [actor.id]: rest,
+          [enforcerId]: {
+            ...data[enforcerId]!,
+            intercept: { target, phase: "queued", source: "lookout" },
+          },
+        };
+        const line =
+          actor.name + " radios, “Saw movement. Check " + pickupAt(evacuation, target).label + "!”";
+        lines.push(line);
+        capture("status", line, { actorId: actor.id, radio: true });
+        continue;
+      }
+      if (actor.id === enforcerId && stats.intercept) {
+        const step = interceptStep({
+          arena,
+          cover,
+          layout: evacuation,
+          order: stats.intercept,
+          from: stats.position,
+          occupied: othersStanding({ ...live, state, data }, actor.id),
+          allowance: moveSquares(stats.move, live_actor.woundState),
+          crewRemaining: crewRemaining(),
+          otherOpen:
+            stats.intercept.phase === "contesting" &&
+            alternativeOpen({ ...live, state, data, cover }, evacuation, stats.intercept.target),
+        });
+        if (step) {
+          const { path, order } = step;
+          data = { ...data, [actor.id]: { ...stats, position: path.at(-1)!, intercept: order } };
+          const label = pickupAt(evacuation, order.target).label;
+          const line =
+            actor.name +
+            (order.source === "decoy"
+              ? " spends the turn chasing the false lead at " + label + "."
+              : order.phase === "contesting"
+                ? " holds " + label + ". The crew can’t get through."
+                : order.phase === "warned"
+                  ? " runs toward " + label + "."
+                  : " calls off the intercept at " + label + ".");
+          lines.push(line);
+          capture(path.length > 1 ? "move" : "status", line, {
+            actorId: actor.id,
+            path,
+            radio: true,
+          });
+          continue;
+        }
+      }
+    }
     const meleeWeapon = stats.meleeWeapon
       ? weaponProfile(stats.meleeWeapon, live_actor.body)
       : null;

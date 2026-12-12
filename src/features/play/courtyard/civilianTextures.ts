@@ -3,6 +3,8 @@ import { crewColors } from "../crewAppearance";
 import { finishFigure } from "./characterTextures";
 import type Phaser from "phaser";
 import { CHARACTER_FRAME } from "./characterAnimation";
+import { paintCrew } from "./shiftTextures";
+import { RUN_FRAMES, RUN_START } from "./shiftAnimation";
 
 // Inspected opaque body bounds in each 512px cell. Exclude isolated alpha specks;
 // the crouched worker's separate bag is inside the same crop. Sources are unresized.
@@ -27,7 +29,8 @@ export function createCivilianAtlas(
 ) {
   if (source.width !== 1536 || source.height !== 1024)
     throw new Error("Civilian atlas dimensions changed; inspect crop metadata before shipping");
-  const atlas = paintSurface(3 * 128, (hasCrew ? 2 + crewColors.length : 2) * 128);
+  const rows = hasCrew ? (RUN_START + crewColors.length * RUN_FRAMES) / 3 : 2;
+  const atlas = paintSurface(3 * 128, rows * 128);
   CROPS.forEach((poses, row) => {
     const scale = CHARACTER_FRAME.height / poses[0][3];
     poses.forEach(([x, y, w, h], col) => {
@@ -67,6 +70,7 @@ export function createCivilianAtlas(
       }
       atlas.context.putImageData(strip, 0, row * 128);
     });
+  if (hasCrew) paintCrew(atlas.context);
   finishFigure(atlas.context, "civilian");
   uploadPoses(scene, "civilian", atlas.canvas, CHARACTER_FRAME.size);
 }

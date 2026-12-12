@@ -1,6 +1,7 @@
 import { combatantDisposition, type Point } from "@/engine";
 import type { MovementOverlay } from "./useMovementOverlay";
 import { ActorMarker } from "../ActorMarker";
+import type { Box } from "../calloutPlacement";
 import { actorColor, layoutMarkers, markerFor } from "../actorMarkers";
 import { dispositionLabel } from "../combatDisposition";
 import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from "./boardTypes";
@@ -10,6 +11,7 @@ import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from ".
  * decides what each marker says; `layoutMarkers` keeps them on screen and apart).
  */
 export function ActorMarkersLayer({
+  controls,
   actors,
   movement,
   lockedId,
@@ -25,6 +27,7 @@ export function ActorMarkersLayer({
   cover,
   ui,
 }: {
+  controls: Box[];
   actors: BoardActor[];
   movement: MovementOverlay;
   lockedId: string | null;
@@ -41,7 +44,7 @@ export function ActorMarkersLayer({
   ui: number;
 }) {
   const attention = { locked: lockedId, pointed: pointedId, hovered, focused };
-  const items = actors.map(({ actor, data }) => {
+  const items = actors.map(({ actor, data, look }) => {
     const p = project(data.position);
     const head = { x: p.x, y: p.y - (scenic ? scenicUnitTop + 4 : 68) };
     const marker = markerFor(
@@ -57,7 +60,8 @@ export function ActorMarkersLayer({
       marker,
       head,
       inView,
-      color: actorColor(actor),
+      look,
+      color: actor.side === "neutral" && look ? look.color : actorColor(actor),
       ...toScreen(head),
     };
   });
@@ -88,6 +92,7 @@ export function ActorMarkersLayer({
     items.filter((item) => item !== moving),
     boardSize,
     obstacles,
+    controls,
   );
   return (
     <g className="combat-markers" pointerEvents="none">
@@ -96,6 +101,7 @@ export function ActorMarkersLayer({
           <ActorMarker
             key={item.id}
             marker={item.marker}
+            look={item.look}
             color={item.color}
             at={item.head}
             shift={placed.get(item.id)!}
@@ -107,6 +113,7 @@ export function ActorMarkersLayer({
         <g ref={movement.marker}>
           <ActorMarker
             marker={moving.marker}
+            look={moving.look}
             color={moving.color}
             at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
             shift={{ dx: 0, dy: 0 }}

@@ -1,3 +1,19 @@
+# Last Call — The opposition fights back · 2026-12-12 13:00 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475) on codex/last-call-opposition from verified main e5963096. #474 merged and published. Its loading retest passed functional and timing goals on the tested configuration. Leave attachments/ untracked. User review, merge and publication only.
+
+Plans 0ffefe7a pushed first. PRODUCT.md, ROADMAP.md, [combat direction](combat-direction.md) and the progression plan prioritize combat while keeping Life, character creation, city and narrator work for later.
+
+Database 8e30530f pushed. Pending migration in supabase/migrations/APPLIED.md. See [release order](last-call-opposition.md#release-order). Existing record_scene_interaction gains a retry-safe relay bluff. Clean PostgreSQL 16 baseline plus 35 migrations, scene interaction, crew signal and combat check SQL tests and 16 adapter/schema tests passed. No hosted changes.
+
+Implementation 9c292007 and 3d2066ad pushed in src/engine, src/data/rules, src/features/play, src/lib/backend and e2e. Real sightings, one pursuit, a viable fallback, two relay methods, typed previews, cast art, radio cues, initiative forecasts and a report read from the saved outcome. The bluff is a bounded local interpretation, no GM prompt changes. The enforcer uses driven morale and Run. Check the house rulings in the [playtest record](last-call-opposition.md).
+
+3d2066ad passed typecheck, 78 focused and 5,070 total tests, lint with ten existing warnings, build, six desktop/phone Playwright cases and all 16 CI checks. 384 simulations across 128 matched openings gave 105 full crews waiting and 126 with conditional redirection. Two runs still incomplete at 15 handovers. No human fun verdict.
+
+Local signed-in Chromium, disposable PostgreSQL, scripted Life and software rendering. DJ bluff failed and stayed failed on reload. Pier Nine survived a dropped HTTP 200 with one die, Luck spend and receipt. Midnight Market East held in round 4 and all escaped West. Both rescues settled once for 1,000 eb each. Garage guessed the wrong exit, then withdrew. Fresh run finished after an earlier timeout during hot updates. Phone sizes emulated.
+
+This documentation checkpoint includes README.md, ROADMAP.md, docs/last-call.md, the design brief, this handoff and [evidence, screenshots and hosted instructions](last-call-opposition.md#hosted-playtest). Check final CI on the PR. After review and merge, apply supabase/migrations/20261212020000_evacuation_decoy.sql before publishing. Then run the hosted checks and ask a human to play one rescue blind. Record what changed their plan before expanding to Dispatch.
+
 # Combat startup · 2026-12-12 11:45 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time from verified main 37d63ce9 (#473 merged). Includes the hosted retest notes in 6c2cd322. Release through user review, merge and publish only. Leave user attachments untracked.
@@ -8,7 +24,7 @@ Implementation 159bace4, 5abcf56d and 1bf00c24 in src/features/play, src/feature
 
 All 16 CI checks passed at c3a65f86. Four live shadow frames exactly matched fresh loads. The timing line exposed two image attempts during a development remount. Final implementation 2b17dc31 in CourtyardLayer and the regression test stops retired effects before decoding. Typecheck, affected lint, build, four desktop/phone loading and recovery tests passed. The timing line on Residential showed one build after reload and still one after two view switches and zoom. Final check status belongs on the PR.
 
-Next check #474 status, then [retest the published build](combat-presentation/startup.md#hosted-recheck) on the affected Chrome installation. Verify timing, view reuse and the tiny-view report before rotating. A physical phone remains unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
+Published [retest](combat-presentation/startup.md#hosted-recheck) passed the stated goals on the tester's configuration. Physical phone still unverified. Intersection took 11.53 s to full art locally and nightclub was 0.28 s slower in one sample. The tester's multi-minute waits could not be reproduced locally.
 
 # Published Last Call retest · 2026-12-12 11:06 CST
 
@@ -73,41 +89,3 @@ Hosted acceptance passed in signed-in desktop Chrome on macOS. All three `record
 Disposable Chromium verified rollback after a rejected Journal insert, identical Retry, replay after a lost response, HTTP 409 for a competing destination, and automatic handover. The turn harness verified typed movement and replay. The implementation passed all 4,936 tests, typecheck, build, lint, formatting and both GitHub checks. PostgreSQL 16 replay applied 32 migrations and passed legacy and scene-backed Move regressions plus adjacent combat SQL suites. [Movement SQL regression](../supabase/replay/combat-move.test.sql)
 
 Hosted movement acceptance is complete. All five backend schema tests and both closeout GitHub checks passed. [Docs PR #460](https://github.com/LeviJohnsonNC/nightcitytales/pull/460)
-
-# Retry-safe Lawman radio calls complete — 2026-12-11 CST
-
-Implementation `e13d3cb5` merged in [PR #457](https://github.com/LeviJohnsonNC/nightcitytales/pull/457) at `f864f5f6`. The production deployment is recorded on main `f1f0d0d1` with regenerated types and `drizzle/migrations/0024_backup_call.sql`. The deployed SQL copy matches `20261211050000_backup_call.sql`. [Docs PR #458](https://github.com/LeviJohnsonNC/nightcitytales/pull/458)
-
-Hosted acceptance passed in three fresh round 1 fights in signed-in desktop Chrome on macOS. All used normal dice and zero Luck. Each save returned HTTP 200 and refresh preserved the spent Action, five squares of Move, the player's turn, and exactly one `backup_called` receipt. Refresh sent no additional call requests. The unanswered dice were 5 and 8. Both kept the pending state empty and offered a fresh call in round 2. The answered die was 2 with an arrival die of 2, and four Local Beat Cops remained inbound for round 3. [Natural 5](https://nightcitytales.lovable.app/play/ae2a4224-c14d-47fa-9f2b-e86629c63bbe) · [Natural 8](https://nightcitytales.lovable.app/play/f9b28093-2204-4b50-bee3-4f5e1aeeaa87) · [Answered campaign](https://nightcitytales.lovable.app/play/b9a891c6-851a-4748-90f8-2b153f44d99a)
-
-Disposable Chromium verified rollback and identical Retry after final Journal rejection, exact replay after a lost response, HTTP 409 from a competing tab, and automatic handover when Move was spent. All 4,933 tests, typecheck, build, lint, formatting and GitHub CI passed. PostgreSQL 16 replay applied all 31 migrations with radio, Backup arrival and adjacent combat regressions. [Radio SQL regression](../supabase/replay/backup-call.test.sql)
-
-# Retry-safe Lawman Backup arrival complete — 2026-12-11 CST
-
-Implementation `c070810f` merged in [PR #455](https://github.com/LeviJohnsonNC/nightcitytales/pull/455) at `7bd9cb51`. Production received `20261211040000_backup_arrival.sql` at 17:15 UTC, recorded as `drizzle/migrations/0023_backup_arrival.sql` on main `16412b23` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. [Docs PR #456](https://github.com/LeviJohnsonNC/nightcitytales/pull/456)
-
-Hosted acceptance passed in signed-in desktop Chrome on macOS with normal dice and zero Luck. A natural 1 on the round 7 call reached Local Beat Cops. The arrival die was 3, and the group stayed inbound after refresh and through round 8. Round 10 sent one `record_backup_arrival` request with HTTP 200. Four allies joined, the inbound state cleared, and exactly one Journal receipt appeared. After refresh the player was still active at 40/40 HP with initiative 10. All allies retained their squares and initiative of 18, 16, 14 and 12. Refresh sent no further arrival request. [Completed campaign](https://nightcitytales.lovable.app/play/b9e6d6f1-f56a-499d-8491-57b7d326cf8e)
-
-An earlier hosted fight verified the pending refresh. The thug fled before the due round and no arrival request was sent. [Earlier campaign](https://nightcitytales.lovable.app/play/2011fec9-b1db-4670-8b48-72702cd6d4f1)
-
-Rollback and Retry after a final-receipt rejection, HTTP 409 for a competing tab, and exact replay after a lost success response passed in disposable Chromium. The hosted run exercised the normal arrival and refresh. All 4,933 tests, typecheck, build and GitHub CI passed. PostgreSQL 16 replay applied all 30 migrations, and 98 focused deployment tests passed. [Arrival SQL regression](../supabase/replay/backup-arrival.test.sql)
-
-# Retry-safe Death Saves and fight endings complete — 2026-12-11 CST
-
-Implementation `b0235710` merged in [PR #453](https://github.com/LeviJohnsonNC/nightcitytales/pull/453) at `f15a8cc5`. Production received `20261211030000_combat_resolution.sql` at 15:18 UTC, recorded as `drizzle/migrations/0022_combat_resolution.sql` on main `0c562360` with regenerated types. The deployment check confirmed the function body, JSONB return, invoker security, public search path and authenticated-only execution. [Docs PR #454](https://github.com/LeviJohnsonNC/nightcitytales/pull/454)
-
-All three hosted checks passed in signed-in desktop Chrome on macOS with normal dice and zero Luck. Every closing request returned HTTP 200 from `record_combat_resolution`.
-
-- **Survival.** Natural 3 against BODY 6. The round 1 player turn, 0/40 Mortal wound, cleared prompt, next penalty of +1, and one Death Save receipt with the original die persisted. [Surviving campaign](https://nightcitytales.lovable.app/play/eb8f4de5-e213-4068-8db4-2b3bacfbd3bf)
-- **Fatal Job save.** A natural 10 automatically failed. The obituary, closed fight, lost campaign, failed Job, and one each of the Death Save, encounter ending and campaign ending receipts persisted. [Fatal campaign](https://nightcitytales.lovable.app/play/82330382-520e-4589-a004-95177b54801f)
-- **Win with player alive.** The raider broke morale in round 2 at 3/25 HP. The fight stayed closed, the player stayed at 38/40 HP with a Light wound, the campaign and Job stayed active, and the ending appeared once. [Morale ending campaign](https://nightcitytales.lovable.app/play/3aeb144e-7d2c-4f67-b02b-1c28a9b7a0e7)
-
-Rollback, stale-tab refusal, Retry with the same die, and recovery after lost success responses passed in local Chromium on disposable PostgreSQL. The hosted runs verified saved outcomes after refresh. GitHub CI passed. Local typecheck, changed-code lint, formatting, build, 4,933 tests on rerun, and 29 migrations passed at implementation. The deployment preview built and all 47 focused deployment tests passed. [Resolution SQL regression](../supabase/replay/combat-resolution.test.sql)
-
-# Retry-safe combat attacks complete — 2026-12-11 CST
-
-Implementation `e17670da` merged in [PR #452](https://github.com/LeviJohnsonNC/nightcitytales/pull/452). Production records `20261211020000_combat_attack.sql` as `drizzle/migrations/0021_combat_attack.sql` on main `cc3f7149`.
-
-Both published tests used normal dice in signed-in desktop Chrome on macOS. Each posted `record_combat_attack` once with HTTP 200 and spent 2 Luck (5/5 to 3/5). The Very Heavy Pistol missed on a natural 1, went from 8/8 to 7/8, and spent its Action. Brawling hit but armor stopped the damage, one attack remained, and the pistol read 8/8 after refresh. In each run round 1, six squares of Move, target HP/SP at 25/25 and 4, and one player receipt persisted. [Pistol run](https://nightcitytales.lovable.app/play/a1860b2d-5e33-4c24-94ee-87665a8c7ed8) · [Brawling run](https://nightcitytales.lovable.app/play/f36647d0-446c-494f-bd3b-80acc01be861)
-
-Local validation covered rollback, competing commands, lost responses, typed opening requests, and handover after the last shot. All 4,931 unit tests, typecheck, lint, build, formatting and PostgreSQL replay passed. [Attack SQL regression](../supabase/replay/combat-attack.test.sql)

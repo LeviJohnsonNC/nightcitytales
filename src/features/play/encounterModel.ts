@@ -10,6 +10,15 @@
  */
 import { isSignal, type Signal } from "@/engine/evacuation";
 import {
+  isPickup,
+  LAST_CALL_ENFORCER,
+  LAST_CALL_LOOKOUT,
+  readIntercept,
+  type EvacuationDecoy,
+  type Intercept,
+  type Pickup,
+} from "@/engine/evacuationOpposition";
+import {
   DEFAULT_ARENA_KEY,
   arenaFor,
   getArmor,
@@ -70,6 +79,10 @@ export type CombatantData = {
   evidenceTakenRound?: number;
   evidenceSeen?: true;
   evacuationSignal?: Signal;
+  evacuationDecoy?: EvacuationDecoy;
+  /** An observed heading carried to the lookout's own initiative slot. */
+  evacuationSighting?: Pickup;
+  intercept?: Intercept;
   safeRound?: number;
   garageRepairRounds?: number;
   garageEscaped?: true;
@@ -208,6 +221,9 @@ function legacyPosition(raw: Record<string, unknown>, isPlayer: boolean): Point 
 
 export function combatantDataOf(row: EncounterCombatant): CombatantData {
   const raw = (row.data ?? {}) as Record<string, unknown> & Partial<CombatantData>;
+  const intercept =
+    !row.is_player && raw.key === LAST_CALL_ENFORCER && readIntercept(raw.intercept);
+  const decoy = row.is_player && raw.evacuationDecoy;
   const turn = turnStateOf(raw.turn);
   const armorRaw = raw.armor;
   const armor =
@@ -257,6 +273,13 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     ...(row.is_player && isSignal(raw.evacuationSignal)
       ? { evacuationSignal: raw.evacuationSignal }
       : {}),
+    ...(decoy && isPickup(decoy.target) && typeof decoy.success === "boolean"
+      ? { evacuationDecoy: { target: decoy.target, success: decoy.success } }
+      : {}),
+    ...(!row.is_player && raw.key === LAST_CALL_LOOKOUT && isPickup(raw.evacuationSighting)
+      ? { evacuationSighting: raw.evacuationSighting }
+      : {}),
+    ...(intercept ? { intercept } : {}),
     ...(!row.is_player &&
     raw.exitReason === "withdrawn" &&
     typeof raw.safeRound === "number" &&

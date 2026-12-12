@@ -68,6 +68,11 @@ test("Last Call keeps the route preview clear through rotation and radio changes
   await loadShift(page, phone ? "warehouse" : "garage");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   if (!phone) {
+    for (const role of ["enforcer", "lookout"]) {
+      const badge = `[data-shift="${role}"]`;
+      await expect(page.locator(".combat-initiative " + badge)).toBeVisible();
+      await expect(page.locator(".combat-target-list " + badge)).toBeVisible();
+    }
     await button("Split routes").click();
     await button("Preview route to Shop bench").click();
     await verifyBoard(page, 340);
@@ -137,6 +142,16 @@ test("a slow art download leaves the diagram playable and keeps the preview on f
     await expect(page.getByText("Loading art…")).toBeVisible();
     await expect(svg).toBeVisible();
     await expect(page.locator(".combat-scenic")).toHaveCount(0);
+    // Waiting for art must not hide the identities or change who is targetable.
+    const units = svg.locator(".combat-unit");
+    for (const role of ["runner", "enforcer", "lookout", "ren", "kit", "val"]) {
+      const badge = `[data-shift="${role}"]`;
+      await expect(units.locator(badge)).toBeVisible();
+      const actor = units.filter({ has: page.locator(badge) });
+      const crew = ["ren", "kit", "val"].includes(role);
+      await expect(actor).toHaveAttribute("role", crew ? "img" : "button");
+      if (!phone) await expect(page.locator(".combat-initiative " + badge)).toBeVisible();
+    }
     if (phone) await button("Your Move").click();
     else await page.getByRole("button", { name: /Tactical readout/ }).click();
     await button("Preview route to Receiving").click();
@@ -151,6 +166,7 @@ test("a slow art download leaves the diagram playable and keeps the preview on f
   }
   const canvas = page.locator(".courtyard-canvas canvas");
   await expect(canvas).toBeVisible({ timeout: 90000 });
+  await expect(svg.locator(".combat-unit [data-shift]:visible")).toHaveCount(0);
   await expect(button("Confirm move")).toBeEnabled();
   await expect(svg).toHaveAttribute("viewBox", chosen!);
   const first = await canvas.elementHandle();

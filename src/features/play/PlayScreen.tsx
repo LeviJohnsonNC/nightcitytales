@@ -57,6 +57,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { CheckCard } from "./CheckCard";
 import { CombatBoard } from "./CombatBoard";
+import { DecoyDialog } from "./combatBoard/DecoyDialog";
 import { ShutterDialog } from "./combatBoard/ShutterControls";
 import { SecurityDoorDialog } from "./combatBoard/SecurityDoorControls";
 import { CombatCard } from "./CombatCard";
@@ -973,6 +974,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         shotChance={play.shotChance}
         onEvidence={play.evidenceCommand}
         onEvacuation={play.evidenceCommand}
+        onDecoy={play.pendingAttack ? undefined : play.requestDecoy}
         evidenceError={play.evidenceError?.message}
         onDismissEvidenceError={play.dismissEvidenceError}
         onManifest={play.combatJobCommand}
@@ -982,7 +984,14 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onSecurityDoor={play.requestSecurityDoor}
         shutterResult={play.shutterResult}
         terrainDialog={
-          play.shutterPreview ? (
+          play.broadcast ? (
+            <DecoyDialog
+              bundle={bundle}
+              channel={play.broadcast}
+              remaining={play.luck.remaining}
+              busy={locked}
+            />
+          ) : play.shutterPreview ? (
             <ShutterDialog
               preview={play.shutterPreview}
               busy={locked}
@@ -1086,7 +1095,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                   <p className="text-sm text-muted-foreground">
                     Radio commands cost 1 Action. Try “Send the crew to{" "}
                     {bundle.encounter.sceneContext.evacuation.exits[0]!.label}” or “Split the crew”
-                    at the {bundle.encounter.sceneContext.evacuation.station}.
+                    at the {bundle.encounter.sceneContext.evacuation.station}. To fool the enforcer,
+                    describe a fake announcement or a sound at a pickup. Preview for free.
                   </p>
                 ))}
               {turnWait}

@@ -13,6 +13,7 @@ vi.mock("@/features/campaign/encounterState", async (original) => ({
   saveLiveEncounter: io.save,
 }));
 vi.mock("../combatPlayback", () => ({ publishCombatFrames: io.publish }));
+import { rescueRadioLine } from "@/engine/evacuation";
 import { runNpcTurns } from "../combatFlow";
 import {
   arenaFor,
@@ -349,6 +350,12 @@ it("waits for the radio, recalculates between turns and counts only living crew 
   expect(saved?.outcome).toBe("escaped");
   await advance();
   expect(report()).toEqual(saved);
+  expect(rescueRadioLine(saved!)).toBeNull();
+  live.data["p"]!.evacuationDecoy = { target: "secondary", success: true };
+  expect(report()?.radio).toEqual({ kind: "fooled", pickup: layout.exits[1]!.label });
+  expect(rescueRadioLine(report()!)).toContain("bought your false call");
+  live.data["p"]!.evacuationDecoy.success = false;
+  expect(rescueRadioLine(report()!)).toContain("saw through");
   live.state.combatants[rows()[0]!.actorId!]!.hp = 0;
   expect(report()?.outcome).toBe("withdrew");
 });
