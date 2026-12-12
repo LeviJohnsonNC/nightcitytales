@@ -1,4 +1,5 @@
 import { combatantDisposition, type Point } from "@/engine";
+import type { MovementOverlay } from "./useMovementOverlay";
 import { ActorMarker } from "../ActorMarker";
 import { actorColor, layoutMarkers, markerFor } from "../actorMarkers";
 import { dispositionLabel } from "../combatDisposition";
@@ -10,6 +11,7 @@ import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from ".
  */
 export function ActorMarkersLayer({
   actors,
+  movement,
   lockedId,
   pointedId,
   hovered,
@@ -24,6 +26,7 @@ export function ActorMarkersLayer({
   ui,
 }: {
   actors: BoardActor[];
+  movement: MovementOverlay;
   lockedId: string | null;
   pointedId: string | null;
   hovered: string | null;
@@ -80,7 +83,12 @@ export function ActorMarkersLayer({
         return [{ left: c.x - 40, right: c.x + 40, top: c.y - 18, bottom: c.y }];
       })()
     : [];
-  const placed = layoutMarkers(items, boardSize, obstacles);
+  const moving = items.find((item) => item.id === movement?.actorId);
+  const placed = layoutMarkers(
+    items.filter((item) => item !== moving),
+    boardSize,
+    obstacles,
+  );
   return (
     <g className="combat-markers" pointerEvents="none">
       {items.map((item) =>
@@ -94,6 +102,17 @@ export function ActorMarkersLayer({
             ui={ui}
           />
         ),
+      )}
+      {movement && moving && !moving.marker.hidden && (
+        <g ref={movement.marker}>
+          <ActorMarker
+            marker={moving.marker}
+            color={moving.color}
+            at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
+            shift={{ dx: 0, dy: 0 }}
+            ui={ui}
+          />
+        </g>
       )}
     </g>
   );

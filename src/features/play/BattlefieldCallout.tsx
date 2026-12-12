@@ -13,6 +13,7 @@ export function BattlefieldCallout({
   lines,
   hint,
   onConfirm,
+  dockMove,
   passThrough,
   children,
 }: {
@@ -30,6 +31,8 @@ export function BattlefieldCallout({
   onConfirm?: (() => void) | undefined;
   /** Keep ground and unit input available through a movement preview. */
   passThrough?: boolean;
+  /** Compact layouts keep a dedicated confirm control when the readout is closed. */
+  dockMove?: (() => void) | undefined;
   /** Anything extra — the Find Firing Position offer, for instance. */
   children?: ReactNode;
 }) {
@@ -51,8 +54,10 @@ export function BattlefieldCallout({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measures every render, settles in one pass
   useLayoutEffect(() => {
     const el = ref.current;
-    const host = el?.offsetParent as HTMLElement | null;
+    const host = el?.parentElement?.querySelector<HTMLElement>(".combat-stage");
     if (!el || !host || !anchor) return;
+    // A docked card has its own grid cell. Never measure or place it over the board.
+    if (getComputedStyle(el).position !== "absolute") return;
     // Keep the entire later leg and its pickup label between the above/below
     // placements. On a phone the label can sit directly beneath this turn's stop.
     const [laterLeg] = boxes(host, ".combat-approach-overlay:has(.combat-later-path)", 6);
@@ -63,11 +68,14 @@ export function BattlefieldCallout({
       { width: el.offsetWidth, height: el.offsetHeight },
       { width: host.clientWidth, height: host.clientHeight },
       // Reserve the printed pin rectangles, not the entire route or their leader lines.
-      boxes(
-        host,
-        ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop, .combat-frame-notice",
-        6,
-      ),
+      [
+        ...boxes(
+          host,
+          ".combat-camera > *, .evac-pin, .combat-map-hint, .combat-this-stop, .combat-frame-notice",
+          6,
+        ),
+        ...boxes(host, "g.combat-unit[data-player] > rect", 6),
+      ],
       [
         // the people standing on the board: the middle half of each hit area, the figure
         ...boxes(host, "g.combat-unit > rect", 0).map((b) => {
@@ -102,12 +110,11 @@ export function BattlefieldCallout({
   return (
     <div
       ref={ref}
+      data-placed={!!fit}
       className={`combat-callout is-${tone} is-${fit?.mode ?? "above"}${passThrough ? " is-pass-through" : ""}`}
       style={{
-        left: `${fit?.left ?? anchor.left}px`,
-        top: `${fit?.top ?? anchor.top}px`,
-        // unmeasured, it is drawn once out of sight rather than in the wrong place
-        visibility: fit ? undefined : "hidden",
+        left: `var(--card-x, ${fit?.left ?? anchor.left}px)`,
+        top: `var(--card-y, ${fit?.top ?? anchor.top}px)`,
       }}
       // Keep interactive controls from selecting whatever lies beneath them.
       onPointerDown={(e) => e.stopPropagation()}
@@ -127,6 +134,11 @@ export function BattlefieldCallout({
         </button>
       ) : (
         <div className="combat-callout-act is-static">{body}</div>
+      )}
+      {dockMove && (
+        <button type="button" className="combat-confirm combat-dock-confirm" onClick={dockMove}>
+          Confirm move
+        </button>
       )}
       {onDismiss && (
         <button

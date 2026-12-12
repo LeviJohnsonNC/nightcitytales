@@ -44,13 +44,14 @@ export function battlefieldCameraPreset(arena: Arena, view: "play" | "overview" 
   };
 }
 
-/** Keep character art and its hit/occlusion height proportional to the metre grid. */
-export function composedUnitMetrics(arena: Arena) {
+/** Retain the authored height up close. At a distance give the figure a
+ * little more screen space, capped so it stays inside its own square.
+ * The sprite, occlusion, hit area and head marker share this adjustment. */
+export function composedUnitMetrics(arena: Arena, screenScale = Infinity) {
   const ppm = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
-  return {
-    scale: (SCENE_PERSON_HEIGHT * ppm) / CHARACTER_FRAME.height,
-    top: SCENE_PERSON_HEIGHT * ppm,
-  };
+  const natural = SCENE_PERSON_HEIGHT * ppm;
+  const top = Math.min(natural * 1.35, Math.max(natural, 32 / screenScale));
+  return { scale: top / CHARACTER_FRAME.height, top };
 }
 
 /** Match SVG's xMidYMid meet exactly, including letterboxing and camera offsets. */

@@ -4,7 +4,7 @@ import type { Interaction } from "../combatInteraction";
 import { CourtyardLayer } from "../courtyard/CourtyardLayer";
 import { REFLECTION_MODE_DEFAULT, type ReflectionMode } from "../courtyard/groundReflection";
 import { overlayMode } from "../overlayModel";
-import type { Tile } from "@/engine";
+import type { Point, Tile } from "@/engine";
 import type {
   BoardActor,
   BoardArena,
@@ -30,6 +30,7 @@ export function ScenicFeed({
   night,
   reflections,
   playback,
+  onMovement,
   displayCamera,
   aimed,
   scenic,
@@ -52,6 +53,7 @@ export function ScenicFeed({
   night: boolean | undefined;
   reflections: ReflectionMode | undefined;
   playback: PlaybackFrame | null | undefined;
+  onMovement: ((foot: Point) => void) | undefined;
   displayCamera: CameraView;
   aimed: BoardActor | undefined;
   scenic: boolean;
@@ -75,6 +77,7 @@ export function ScenicFeed({
           night={night !== false}
           reflections={reflections ?? REFLECTION_MODE_DEFAULT}
           playback={playback}
+          onMovement={onMovement}
           camera={displayCamera}
           aimTargetId={aimed?.actor.id ?? null}
           // Over the art the squares belong ON the floor, under everything

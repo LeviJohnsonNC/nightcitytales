@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CourtyardModel, CourtyardRenderer } from "./createCourtyard";
 
 type Props = CourtyardModel & { onReady: (ready: boolean) => void; onFailure: () => void };
@@ -8,7 +8,7 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(model);
   const renderer = useRef<CourtyardRenderer | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = model;
     renderer.current?.sync(model);
   }, [model]);

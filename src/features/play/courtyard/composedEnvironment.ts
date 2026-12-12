@@ -1,3 +1,4 @@
+import { paintBounds } from "./paintBounds";
 /** World-building art from the same resolved parcels that constrain play. */
 import { paintSection, paintWallContact } from "./interiorFinish";
 import { nightclubLights } from "./nightclubFinish";
@@ -424,46 +425,23 @@ export function createComposedEnvironment(
           ...m,
         });
     }
-    let left = canvas.width,
-      right = 0,
-      top = canvas.height,
-      bottom = 0;
-    const include = (x: number, y: number) => {
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
+    const { width, height } = canvas;
+    const base = paintBounds(ctx.getImageData(0, 0, width, height));
+    // Preserve the halo in the base crop. The additive sprite only needs
+    // its own lit pixels, even on a facade with just a few lit windows.
+    const glowBox =
+      glow && paintBounds(glow.getContext("2d")!.getImageData(0, 0, width, height), true);
+    const cropBox = {
+      left: Math.min(base?.left ?? width, glowBox?.left ?? width),
+      right: Math.max(base?.right ?? 0, glowBox?.right ?? 0),
+      top: Math.min(base?.top ?? height, glowBox?.top ?? height),
+      bottom: Math.max(base?.bottom ?? 0, glowBox?.bottom ?? 0),
     };
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    for (let y = 0; y < canvas.height; y++)
-      for (let x = 0; x < canvas.width; x++)
-        if (pixels[(y * canvas.width + x) * 4 + 3]! > 5) include(x, y);
-    // A halo past the albedo's edge widens its frame (kept as it was); the light
-    // sprite is cropped to its own lit pixels, so a few lit windows on a big block
-    // do not add a whole building's worth of additive fill every frame.
-    let lightPixels = 0;
-    const glowBox = { left: canvas.width, right: 0, top: canvas.height, bottom: 0 };
-    if (glow) {
-      const g = glow.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let y = 0; y < canvas.height; y++)
-        for (let x = 0; x < canvas.width; x++) {
-          const i = (y * canvas.width + x) * 4;
-          if (g[i + 3]! > 5 && g[i]! + g[i + 1]! + g[i + 2]! > 6) {
-            include(x, y);
-            lightPixels++;
-            glowBox.left = Math.min(glowBox.left, x);
-            glowBox.right = Math.max(glowBox.right, x);
-            glowBox.top = Math.min(glowBox.top, y);
-            glowBox.bottom = Math.max(glowBox.bottom, y);
-          }
-        }
-    }
-    if (right <= left || bottom <= top) return;
-    const [cropL, cropR, cropT, cropB] = [left, right, top, bottom];
+    if (cropBox.right <= cropBox.left || cropBox.bottom <= cropBox.top) return;
     const crop = (
       source: HTMLCanvasElement,
       name: string,
-      { left, right, top, bottom } = { left: cropL, right: cropR, top: cropT, bottom: cropB },
+      { left, right, top, bottom } = cropBox,
     ) => {
       const texture = scene.textures.createCanvas(name, right - left + 1, bottom - top + 1)!;
       texture.context.drawImage(
@@ -485,7 +463,7 @@ export function createComposedEnvironment(
     };
     const image = crop(canvas, key).setDepth(depth);
     if (mirrorSources.some((m) => m.group === key)) mirrorOwners.set(key, image);
-    if (glow && lightPixels)
+    if (glow && glowBox)
       image.setData(
         "light",
         crop(glow, `${key}-light`, glowBox)

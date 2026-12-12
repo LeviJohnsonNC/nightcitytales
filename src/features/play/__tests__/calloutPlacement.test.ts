@@ -83,6 +83,25 @@ describe("Last Call route previews", () => {
     expect(placement.mode).toBe("beside");
     expect(placement.left + 191 / 2).toBeLessThanOrEqual(bench.left);
   });
+  it("slides past the starting ring when only one adjacent slot clears the controls", () => {
+    const player = { left: 305, top: 109, right: 370, bottom: 189 };
+    const bench = { left: 446, top: 137, right: 578, bottom: 165 };
+    const placed = placeCallout(
+      { left: 440, top: 155 },
+      { left: 440, top: 234 },
+      { width: 191, height: 74 },
+      stage,
+      [camera, message, bench],
+      [player],
+    );
+    expect(placed.mode).toBe("beside");
+    expect(
+      placed.left + 95.5 <= player.left ||
+        placed.left - 95.5 >= player.right ||
+        placed.top + 37 <= player.top ||
+        placed.top - 37 >= player.bottom,
+    ).toBe(true);
+  });
   it("keeps the Receiving card clear when all four initial choices collide", () => {
     const placement = placeCallout(
       { left: 716, top: 118 },

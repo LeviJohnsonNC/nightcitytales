@@ -132,9 +132,7 @@ test("the western escape preview reports the Move cost in squares", async ({ pag
   await expect(readout.locator(".combat-big-number")).toHaveText(/^[\s]*5\.5\s*squares\s*$/);
 });
 
-test("clicking a different square through the move preview selects that square", async ({
-  page,
-}) => {
+test("the move preview leaves other squares selectable", async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto("/scene-review?job=manifest&seed=1", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Diagram view" }).click();
@@ -148,7 +146,8 @@ test("clicking a different square through the move preview selects that square",
   // On phones the review controls can leave the map below the viewport.
   // elementFromPoint only sees squares that are actually on screen.
   await page.locator("svg.combat-arena").scrollIntoViewIfNeeded();
-  const destination = await card.evaluate((preview) => {
+  const docked = page.viewportSize()!.width <= 900;
+  const destination = await card.evaluate((preview, docked) => {
     const host = (preview as HTMLElement).offsetParent!;
     const { left, top } = host.getBoundingClientRect();
     const squares = host.querySelectorAll<SVGPolygonElement>(".combat-square:not(.is-chosen)");
@@ -159,20 +158,26 @@ test("clicking a different square through the move preview selects that square",
       if (!hit?.closest(".combat-arena") || hit.closest(".combat-unit, [role='button']")) continue;
       // Place the card directly over the destination so the hit test is
       // deterministic even when the camera and callout placement change.
-      Object.assign((preview as HTMLElement).style, {
-        left: `${center.x - left}px`,
-        top: `${center.y - top}px`,
-        transform: "translate(-50%, -50%)",
-      });
+      if (!docked)
+        Object.assign((preview as HTMLElement).style, {
+          left: `${center.x - left}px`,
+          top: `${center.y - top}px`,
+          transform: "translate(-50%, -50%)",
+        });
       return { ...center, polygon: square.getAttribute("points")! };
     }
     throw new Error("No reachable ground square visible");
-  });
+  }, docked);
   const box = (await card.boundingBox())!;
-  expect(destination.x).toBeGreaterThan(box.x);
-  expect(destination.x).toBeLessThan(box.x + box.width);
-  expect(destination.y).toBeGreaterThan(box.y);
-  expect(destination.y).toBeLessThan(box.y + box.height);
+  if (docked) {
+    const arena = (await page.locator("svg.combat-arena").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(arena.y + arena.height - 0.5);
+  } else {
+    expect(destination.x).toBeGreaterThan(box.x);
+    expect(destination.x).toBeLessThan(box.x + box.width);
+    expect(destination.y).toBeGreaterThan(box.y);
+    expect(destination.y).toBeLessThan(box.y + box.height);
+  }
   await page.mouse.click(destination.x, destination.y);
   await expect(page.locator(".combat-square.is-chosen")).toHaveAttribute(
     "points",

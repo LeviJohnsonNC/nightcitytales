@@ -125,9 +125,9 @@ export function finishFigure(
   const image = ctx.getImageData(0, 0, width, height);
   const pixels = image.data;
   const rims = {
-    mercenary: [137, 241, 255],
+    mercenary: [113, 255, 239],
     civilian: [227, 201, 255],
-    hostile: [252, 161, 102],
+    hostile: [255, 128, 94],
   } as const;
   const [r, g, b] = rims[role];
   const size = CHARACTER_FRAME.size;
@@ -137,8 +137,12 @@ export function finishFigure(
       if (!pixels[i + 3]) continue;
       const top = y % size < 3 || pixels[i + 3 - 3 * width * 4]! < 64;
       const side = x % size < 2 || pixels[i + 3 - 8]! < 64;
-      const rim = top ? 0.58 : side ? 0.3 : 0;
-      const grade = (n: number, edge: number) => (n * 1.17 + 6) * (1 - rim) + edge * rim;
+      const farSide = x % size >= size - 2 || pixels[i + 3 + 8]! < 64;
+      // Broad enough to survive downsampling. Separate the lit shoulders
+      // from the jacket, then darken the opposite seam against bright floors.
+      const rim = top ? 0.86 : side ? 0.65 : 0;
+      const grade = (n: number, edge: number) =>
+        (n * 1.24 + 11) * (farSide ? 0.72 : 1) * (1 - rim) + edge * rim;
       pixels[i] = grade(pixels[i]!, r);
       pixels[i + 1] = grade(pixels[i + 1]!, g);
       pixels[i + 2] = grade(pixels[i + 2]!, b);

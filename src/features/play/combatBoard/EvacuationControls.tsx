@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AudioLines, LogOut, Radio, Route, Signpost, Split, X } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, AudioLines, LogOut, Radio, Route, Signpost, Split, X } from "lucide-react";
 import {
   SIGNALS,
   tileOf,
@@ -14,9 +14,10 @@ import type { crewRoute } from "../crewRoute";
 import type { BoardArena, Project, BoardSize, BoardActor } from "./boardTypes";
 import { pinOffset, pinBox, type Box } from "../calloutPlacement";
 import { points, squareCorners } from "./boardGeometry";
+import { crewColors as colors } from "../crewAppearance";
+import type { MovementOverlay } from "./useMovementOverlay";
 import "./evacuation.css";
 
-const colors = ["#6affdb", "#ffbb6c", "#d2a7ff"];
 type Readout = {
   action: NonNullable<ReturnType<typeof evacuationActions>>;
   selected: Signal;
@@ -48,6 +49,8 @@ export function EvacuationControls({
     signal === "split" ? "Split routes" : layout.exits[signal === "primary" ? 0 : 1]!.label;
   const refusal = action.refusal(selected);
   const noRoute = !plans.some(Boolean);
+  const crewId = useId();
+  const [rosterOpen, setRosterOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const walk = (kind: ManifestRouteKind, label: string) => (
     <button
@@ -77,7 +80,16 @@ export function EvacuationControls({
           {allSafe ? "Your turn to leave" : active ? "Live · " + name(active) : "Awaiting signal"}
         </small>
       </div>
-      <div className="evac-crew">
+      <button
+        className="evac-roster"
+        aria-controls={crewId}
+        aria-expanded={rosterOpen}
+        onClick={() => setRosterOpen(!rosterOpen)}
+        type="button"
+      >
+        Crew <ChevronDown size={13} />
+      </button>
+      <div id={crewId} className="evac-crew" data-open={rosterOpen}>
         {crew.map(({ id, name, safe }, i) => {
           const plan = plans[i];
           return (
@@ -207,6 +219,8 @@ export function EvacuationControls({
 
 /** Crew forecasts have a solid first move and dashed continuation. They never reserve a square. */
 export function EvacuationMap({
+  movement,
+  unitTop,
   action,
   arena,
   project,
@@ -219,6 +233,8 @@ export function EvacuationMap({
   plans,
   selected,
 }: Readout & {
+  unitTop: number;
+  movement: MovementOverlay;
   arena: BoardArena;
   project: Project;
   scale: number;
@@ -228,6 +244,7 @@ export function EvacuationMap({
   actors: BoardActor[];
   stop: Point | null;
 }) {
+  const mask = useId().replaceAll(":", "");
   const { layout, allSafe } = action;
   const marks = [
     ...layout.exits.map((e, i) => ({
@@ -241,7 +258,8 @@ export function EvacuationMap({
     .filter((a) => !a.actor.defeated)
     .map((a) => {
       const p = toScreen(project(a.data.position));
-      return pinBox({ x: p.x, y: p.y - 13 }, 32, 46);
+      const height = unitTop / scale;
+      return pinBox({ x: p.x, y: p.y - height / 2 }, Math.max(32, 32 / scale), height + 20);
     });
   avoid.push(...reserved);
   if (stop) avoid.push(pinBox(toScreen(project(stop)), 18, 18));
@@ -256,37 +274,73 @@ export function EvacuationMap({
   });
   return (
     <g pointerEvents="none" aria-hidden="true">
-      {marks.map(({ squares, label, color }) => (
-        <g key={label}>
-          {squares.map((p) => (
-            <polygon
-              key={p.x + "-" + p.y}
-              points={points(squareCorners(tileOf(arena, p)).map(project))}
-              fill={color}
-              fillOpacity={0.18}
-              stroke={color}
-              strokeWidth={1.5 * scale}
-            />
-          ))}
-        </g>
-      ))}
-      {plans.map((plan, i) => {
-        if (!plan) return null;
-        const stop = project(plan.stop);
-        const full = points(plan.full.map(project));
-        return (
-          <g key={i} fill="none" stroke={colors[i]} strokeLinejoin="round" strokeLinecap="round">
-            <polyline points={full} stroke="#081723" opacity={0.78} strokeWidth={5 * scale} />
-            <polyline
-              points={full}
-              strokeDasharray={4 * scale + " " + 6 * scale}
-              strokeWidth={2 * scale}
-            />
-            <polyline points={points(plan.path.map(project))} strokeWidth={2.5 * scale} />
-            <circle cx={stop.x} cy={stop.y} r={4 * scale} strokeWidth={2 * scale} fill="#071620" />
+      {/* Routes run along the floor. Let the figures in front of them show
+          through, including the moving figure before it reaches its stop. */}
+      <defs>
+        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="1100" height="680">
+          <rect width="1100" height="680" fill="white" />
+          {actors.map(({ actor, data }) => {
+            if (actor.defeated) return null;
+            const p = project(data.position);
+            const moving = movement?.actorId === actor.id;
+            return (
+              <g
+                key={actor.id}
+                ref={moving ? movement.cutout : undefined}
+                transform={moving ? undefined : `translate(${p.x} ${p.y})`}
+              >
+                <rect
+                  x={-unitTop * 0.26}
+                  y={-unitTop}
+                  width={unitTop * 0.52}
+                  height={unitTop}
+                  rx={unitTop * 0.22}
+                  fill="black"
+                />
+              </g>
+            );
+          })}
+        </mask>
+      </defs>
+      <g mask={`url(#${mask})`}>
+        {marks.map(({ squares, label, color }) => (
+          <g key={label}>
+            {squares.map((p) => (
+              <polygon
+                key={p.x + "-" + p.y}
+                points={points(squareCorners(tileOf(arena, p)).map(project))}
+                fill={color}
+                fillOpacity={0.18}
+                stroke={color}
+                strokeWidth={1.5 * scale}
+              />
+            ))}
           </g>
-        );
-      })}
+        ))}
+        {plans.map((plan, i) => {
+          if (!plan) return null;
+          const stop = project(plan.stop);
+          const full = points(plan.full.map(project));
+          return (
+            <g key={i} fill="none" stroke={colors[i]} strokeLinejoin="round" strokeLinecap="round">
+              <polyline points={full} stroke="#081723" opacity={0.78} strokeWidth={5 * scale} />
+              <polyline
+                points={full}
+                strokeDasharray={4 * scale + " " + 6 * scale}
+                strokeWidth={2 * scale}
+              />
+              <polyline points={points(plan.path.map(project))} strokeWidth={2.5 * scale} />
+              <circle
+                cx={stop.x}
+                cy={stop.y}
+                r={4 * scale}
+                strokeWidth={2 * scale}
+                fill="#071620"
+              />
+            </g>
+          );
+        })}
+      </g>
       {pins.map(({ p, width, label, color, offset }) => {
         return (
           <g key={label} transform={"translate(" + p.x + " " + p.y + ") scale(" + scale + ")"}>

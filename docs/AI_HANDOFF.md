@@ -1,3 +1,13 @@
+# Combat presentation · 2026-12-12 08:51 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. [#472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) merged and published. Hosted checks passed seven venues, lighting, cover restoration, crew labels and movement saves. The tester found a collapsed landscape board, portrait and garage preview overlaps and a marker jumping ahead of the player.
+
+[PR #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) addresses all four, adds zoom after Focus, figure contrast and faster scene construction. Implementation 297a5e4d and ab186318 in src/features/play, e2e and tsconfig. Pushed with [screenshots and test evidence](combat-presentation/README.md) and ROADMAP update. No rules, persistence or SQL change. Leave the user's attachments untracked.
+
+ab186318 passed 5,012 tests, typecheck, lint with 10 existing warnings, build and both final browser layout cases. Camera and Manifest preview checks passed on desktop and phone. All 2,885 layer bounds matched an exhaustive scan. Four local signed-in moves persisted once each. The reported 11 m walk held the ring within 0.06 CSS px. The local landscape map grew from 4 to 232 px. Test sessions, emulated touch and software rendering limit the comparison.
+
+Next check final CI, review, merge and publish #473. Run the [hosted recheck](combat-presentation/README.md#hosted-recheck) with the two disposable venues, physical phone if available and end-to-end reload timing. Further character and residential art remain separate.
+
 # Combat lighting · 2026-12-12 10:52 UTC
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [Combined graphics PR #472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) on codex/combat-lighting targets verified main 32f490cf. #471 landed in #470's old task branch 17 seconds after #470 merged to main. Merge 4991ac9a preserves the exact #471 tree at 844f3a21. Review #472 for both. No changes to game rules, persistence or SQL. Leave user attachments untracked.
@@ -99,19 +109,3 @@ Production received `20261211010000_combat_reload.sql` at 01:55 UTC on December 
 Hosted acceptance is complete. Normal dice verified expiry with stale-tab refusal, withdrawal for no fee, and a post-midnight delivery that paid 600eb once and kept 1,595eb after refresh. The documentation closeout passed formatting and all five migration ledger checks. [Runs and evidence](../ROADMAP.md#expiring-offer-playtest)
 
 Recommended next slice is a retry-safe combat reload. Fresh-chat prompt: “Make the magazine, reserve ammo, spent Action, and reload receipt commit together. Verify rollback, retry, and refresh in an active encounter.”
-
-# Aftermath rent summary — 2026-12-10 22:01 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/aftermath-rent-footer` in `/tmp/nct-melee`, based on merged #446 at `7f9c210`. The hosted normal-dice runs verified rent refusal, a successful payment and the offer surviving rest. Aftermath still said “Nothing owed” while the rent panel showed 1,100eb due. [Hosted evidence](../ROADMAP.md#rent-deadline-playtest)
-
-Implementation `2390f62` shows current bills due in the status strip. The render regression reproduced the incorrect label before the fix. All 129 focused tests passed, with typecheck, changed-file lint, formatting and the build. Local Chromium with scripted narration and seeded dice displayed €1,100 due before payment and “Nothing owed” after one payment, with both checkpoints verified after refresh.
-
-GitHub CI and the published footer spot check remain. Fresh-chat prompt: “Check that Aftermath shows the amount due before rent payment and clears it once the bill is paid.”
-
-# Live campaign continuity — 2026-12-10 20:49 UTC
-
-`LeviJohnsonNC/nightcitytales`, branch `codex/live-campaign-continuity` in `/tmp/nct-melee`, based on merged #444 at `2e0274d`. The hosted ordinary campaign showed real recovery and resupply tradeoffs over eight days. No rent payment or expired offer was observed. [Roadmap evidence](../ROADMAP.md#hosted-pacing-sample)
-
-Implementation `f4909c2` routes typed Life reloads through the Counter operation, shows the agreed inquiry fee in `JobCard.tsx` and resolves housing aliases through the current campaign home. All 387 focused tests passed, with typecheck, changed-code lint, formatting and the production build. Local Chromium on disposable PostgreSQL with scripted Life replies saved 8/8 loaded, 21 spare and one reload receipt. The Character drawer and typed home arrival survived refresh.
-
-GitHub CI and a hosted spot check remain. Fresh-chat prompt: “On the published build, reload a partly spent pistol from Life, type a trip to your own home, and compare a Quiet Inquiry's Case file fee with the offer.”
