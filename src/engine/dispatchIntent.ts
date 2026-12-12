@@ -4,6 +4,7 @@ import {
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { SKILLS } from "./rulesData";
 import { evidenceIntent } from "./evidenceObjective";
 import { officeSecurityDoorIntent } from "./officeExtraction";
 
@@ -27,6 +28,19 @@ const words = (text: string) =>
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+// Leave a single explicit use of an existing Skill or piece of the player's
+// kit on the ordinary GM path. Office-specific actions take precedence, so
+// "use Basic Tech to page the guards" still previews the actual intercom.
+const skillNames = SKILLS.map((skill) => words(skill.name));
+function ordinaryCheckOrItem(text: string, kit: readonly string[]) {
+  const order = text.match(
+    /^(?:i |ill )?(?:use|attempt|try|make|roll|apply|drink|eat|consume|activate) (?:(?:my|a|an|the) )?(.+)$/,
+  )?.[1];
+  if (!order) return false;
+  const matches = (name: string) => !!name && (order === name || order.startsWith(name + " "));
+  return skillNames.some(matches) || kit.some((item) => matches(words(item)));
+}
+
 const ordinary =
   /^(?:i |ill )?(?:move|run|head|walk|step|dash|advance|approach|go|take cover|shoot|fire|open fire|attack|aim|target|punch|kick the guard|reload|end (?:my |the )?turn|call (?:for )?backup|equip|draw my)\b/;
 const collect =
@@ -162,7 +176,11 @@ export function reviewDispatch(plans: DispatchPlan[], input: string): DispatchId
 
 /** null leaves normal play alone. Only unfamiliar ideas need interpretation.
  * An unresolved clause never lets an adjacent real command run on its own. */
-export function dispatchIntent(input: string, witness: string): DispatchIdea | "interpret" | null {
+export function dispatchIntent(
+  input: string,
+  witness: string,
+  kit: readonly string[] = [],
+): DispatchIdea | "interpret" | null {
   if (input.length > MAX_DISPATCH_TEXT)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
@@ -203,6 +221,7 @@ export function dispatchIntent(input: string, witness: string): DispatchIdea | "
   const parts = clauses(input);
   if (parts.length > MAX_DISPATCH_STEPS)
     return { clarification: "Try a shorter plan, one decision at a time." };
+  if (parts.length === 1 && !intent(text, witness) && ordinaryCheckOrItem(text, kit)) return null;
   const ordinaryIndex = parts.findIndex(
     (part) =>
       ordinary.test(part) ||

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
 import type { DispatchPlan } from "@/engine/dispatch";
+import { itemCapabilities } from "./capabilityModel";
 import type { CombatBundle } from "./combatOps";
 import { commitDispatch, rollDispatch } from "./dispatchCombat";
 import { interpretDispatch, type DispatchIdea } from "./dispatchIdea";
@@ -37,7 +38,11 @@ export function useDispatchPlan(
   });
   const parse = useMutation({
     mutationFn: ({ input, witness }: { input: string; witness: string }) =>
-      interpretDispatch(input, witness),
+      interpretDispatch(
+        input,
+        witness,
+        itemCapabilities(bundle?.inventory ?? []).map((item) => item.name),
+      ),
   });
   const pending = resolve.isPending || parse.isPending;
   const prior =

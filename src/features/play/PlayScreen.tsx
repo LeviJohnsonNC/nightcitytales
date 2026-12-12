@@ -777,25 +777,31 @@ function WrapUpCard({
 function InputBar({
   onSend,
   onAskOptions,
+  onRegularAction,
   busy,
   showOptions = true,
   sceneLayout = false,
 }: {
   onSend: (text: string) => Promise<boolean> | void;
   onAskOptions: () => void;
+  onRegularAction?: ((text: string) => Promise<boolean>) | undefined;
   busy: boolean;
   showOptions?: boolean;
   sceneLayout?: boolean;
 }) {
   const [text, setText] = useState("");
+  const [regular, setRegular] = useState(false);
   const send = async () => {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     // Sent as typed. When to reach for the dice is the GM prompt's job, not a
     // note stapled to the player's own words and then shown back to them.
-    const result = await onSend(trimmed);
+    const result = await (regular && onRegularAction ? onRegularAction : onSend)(trimmed);
     // Keep the intent in the box when the turn failed, so it can be retried.
-    if (result !== false) setText("");
+    if (result !== false) {
+      setText("");
+      setRegular(false);
+    }
   };
   if (sceneLayout) {
     return (
@@ -810,39 +816,52 @@ function InputBar({
     );
   }
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <Textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            send();
-          }
-        }}
-        aria-label="What do you do?"
-        placeholder="What do you do?"
-        rows={2}
-        className="flex-1 resize-none"
-        disabled={busy}
-      />
-      <div className="flex gap-2 sm:flex-col">
-        <Button className="flex-1 sm:flex-none" onClick={send} disabled={busy || !text.trim()}>
-          {busy ? "…" : "Act"}
-        </Button>
-        {showOptions && (
-          <Button
-            variant="outline"
-            className="flex-1 sm:flex-none"
-            onClick={onAskOptions}
+    <>
+      {onRegularAction && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={regular}
+            onChange={(e) => setRegular(e.target.checked)}
             disabled={busy}
-            title="Ask the GM what angles it can see. The scene does not move."
-          >
-            Options?
+          />
+          Skip The Switch for this action. Send to the GM with normal turn costs.
+        </label>
+      )}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          aria-label="What do you do?"
+          placeholder="What do you do?"
+          rows={2}
+          className="flex-1 resize-none"
+          disabled={busy}
+        />
+        <div className="flex gap-2 sm:flex-col">
+          <Button className="flex-1 sm:flex-none" onClick={send} disabled={busy || !text.trim()}>
+            {busy ? "…" : regular ? "Send to GM" : "Act"}
           </Button>
-        )}
+          {showOptions && (
+            <Button
+              variant="outline"
+              className="flex-1 sm:flex-none"
+              onClick={onAskOptions}
+              disabled={busy}
+              title="Ask the GM what angles it can see. The scene does not move."
+            >
+              Options?
+            </Button>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -1092,6 +1111,11 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
             <>
               <InputBar
                 onSend={play.submit}
+                onRegularAction={
+                  bundle.encounter?.sceneContext?.evidence
+                    ? (input) => play.submit(input, "regular")
+                    : undefined
+                }
                 onAskOptions={() => play.askOptions()}
                 showOptions={false}
                 busy={locked || Boolean(play.pendingAttack)}

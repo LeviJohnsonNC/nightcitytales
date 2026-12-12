@@ -8,8 +8,9 @@ export type { DispatchIdea };
 export async function interpretDispatch(
   input: string,
   witness: string,
+  kit: readonly string[] = [],
 ): Promise<DispatchIdea | null> {
-  const local = dispatchIntent(input, witness);
+  const local = dispatchIntent(input, witness, kit);
   if (local !== "interpret") return local;
   try {
     return await dispatchIdeaFn({ data: { input, witness } });

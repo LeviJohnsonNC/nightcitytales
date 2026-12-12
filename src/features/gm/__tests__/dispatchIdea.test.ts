@@ -21,6 +21,31 @@ it("leaves standard commands alone and opens recognized ideas without a model ca
   expect(ask).not.toHaveBeenCalled();
 });
 
+it("preserves ordinary Skill Checks and item use without passing inventory to the classifier", async () => {
+  const kit = ["Medscanner", "Food Stick"];
+  expect(await interpretDispatch("I use First Aid to stabilize myself.", witness, kit)).toBeNull();
+  expect(
+    await interpretDispatch(
+      "I attempt an Athletics check to climb over the counter.",
+      witness,
+      kit,
+    ),
+  ).toBeNull();
+  expect(await interpretDispatch("I use my Medscanner.", witness, kit)).toBeNull();
+  expect(await interpretDispatch("Eat a food stick", witness, kit)).toBeNull();
+  expect(
+    await interpretDispatch("Use Basic Tech to page the guards to Reception.", witness, kit),
+  ).toEqual({ move: "intercom", exit: "reception" });
+  expect(ask).not.toHaveBeenCalled();
+  ask.mockResolvedValueOnce({ clarification: "Which step?" });
+  expect(
+    await interpretDispatch("I use First Aid, then dim the lights.", witness, kit),
+  ).toMatchObject({ clarification: expect.any(String) });
+  expect(ask).toHaveBeenCalledWith({
+    data: { input: "I use First Aid, then dim the lights.", witness },
+  });
+});
+
 it("asks only about unfamiliar ideas and never falls through to a paid turn on failure", async () => {
   ask.mockResolvedValueOnce({ move: "read" }).mockRejectedValueOnce(new Error("private details"));
   expect(await interpretDispatch(input, witness)).toEqual({ move: "read" });

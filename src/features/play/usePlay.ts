@@ -667,7 +667,7 @@ export function usePlay(campaignId: string) {
     isPending: query.isPending,
     error: query.error as Error | null,
     /** Resolves true when the turn landed, false when it failed. */
-    submit: async (input: string) => {
+    submit: async (input: string, mode?: "regular") => {
       try {
         const exit = bundle && inquiryExit(bundle, input);
         if (exit && !pendingCheck && !pendingAttack && !pendingDeathSave) {
@@ -709,7 +709,12 @@ export function usePlay(campaignId: string) {
           inspectTerrain({ kind: "security-door", command: doorCommand });
           return true;
         }
-        if (live?.sceneContext?.evidence && (await dispatchPlan.submit(input))) return true;
+        if (
+          mode !== "regular" &&
+          live?.sceneContext?.evidence &&
+          (await dispatchPlan.submit(input))
+        )
+          return true;
         const command =
           bundle?.mission?.id === WAREHOUSE_MANIFEST.id &&
           bundle.encounter?.state.requiresExtraction &&
