@@ -8,6 +8,7 @@ import {
 } from "./evacuation";
 import type { EvidenceLayout } from "./evidenceObjective";
 import {
+  asksWithdrawal,
   DISPATCH_MOVES,
   dispatchExitLabel,
   type DispatchMove,
@@ -106,7 +107,7 @@ function evidenceResult(
       const guard = data[a.id];
       return attempt.success &&
         a.side === "hostile" &&
-        (move !== "verify" ||
+        (!asksWithdrawal(move) ||
           (attempt.observers.length === 1 && a.defeated && guard?.exitReason === "withdrawn")) &&
         attempt.observers.includes(a.id) &&
         guard?.dispatchResponded?.includes(move)
@@ -248,6 +249,34 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
     const who =
       guards.length < 2 ? guards[0] : guards.slice(0, -1).join(", ") + " and " + guards.at(-1);
     const text = {
+      talk: !success
+        ? "The guards cut you off."
+        : who
+          ? `You kept ${who} talking through a critical moment.`
+          : "You got their attention.",
+      scatter: !success
+        ? "The paperwork stayed put."
+        : who
+          ? `${who} looked down as the papers scattered.`
+          : "You swept loose papers off the desk.",
+      inspect: !success
+        ? "The inspection story fell apart."
+        : who
+          ? `${who} stood down for your surprise inspection.`
+          : "The inspection story landed.",
+      doubt: !success
+        ? "Your warning fell on deaf ears."
+        : who
+          ? `${who} reconsidered the job after your warning.`
+          : "You planted the idea of a setup.",
+      reinforcements: !success
+        ? "Nobody believed help was coming."
+        : who
+          ? `Your false warning sent ${who} to check ${destination}.`
+          : `You claimed help was coming through ${destination}.`,
+      signal: success
+        ? `${name} agreed to wait for your signal.`
+        : `${name} wouldn’t promise to wait.`,
       verify: !success
         ? "The guard refused to sign off on the chain of custody."
         : who
@@ -283,9 +312,9 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
     }[move];
     return { move, round, text, reaction: guards.length > 0 && move !== "handoff" };
   });
-  const stoodDown = actions.find((a) => a.move === "verify")?.responders?.[0];
+  const stoodDown = actions.find((a) => asksWithdrawal(a.move) && a.success)?.responders?.[0];
   const highlight =
-    moments.find((line) => line.move === "verify" && line.reaction) ??
+    moments.find((line) => asksWithdrawal(line.move) && line.reaction) ??
     moments.find((line) => line.reaction) ??
     moments.at(-1);
   return { headline, moments, highlight, stoodDown };

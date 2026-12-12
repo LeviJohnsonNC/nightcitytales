@@ -5,6 +5,15 @@ import { evidencePosition, type EvidenceLayout } from "./evidenceObjective";
 
 export const DISPATCH_WAIT_ROUND = rules.waitRound;
 export const DISPATCH_DESK_ROUND = rules.deskRound;
+export const DISPATCH_SIGNAL_ROUND = rules.deskRound + rules.signalRounds;
+export const DISPATCH_OPENINGS = [
+  "talk",
+  "scatter",
+  "inspect",
+  "doubt",
+  "reinforcements",
+  "signal",
+] as const;
 export const DISPATCH_MOVES = [
   "handoff",
   "bluff",
@@ -14,6 +23,7 @@ export const DISPATCH_MOVES = [
   "verify",
   "read",
   "noise",
+  ...DISPATCH_OPENINGS,
 ] as const;
 export type DispatchMove = (typeof DISPATCH_MOVES)[number];
 export type DispatchExit = "reception" | "staff";
@@ -36,7 +46,7 @@ export function isDispatchExit(value: unknown): value is DispatchExit {
   return value === "reception" || value === "staff";
 }
 export function needsDispatchExit(move: DispatchMove) {
-  return move === "handoff" || move === "bluff" || move === "intercom";
+  return move === "handoff" || move === "bluff" || move === "intercom" || move === "reinforcements";
 }
 export function dispatchExitLabel(exit: DispatchExit) {
   return exit === "reception" ? "Reception" : "Staff entrance";
@@ -85,6 +95,7 @@ export function dispatchCheck(move: DispatchMove) {
 
 export type DispatchActor = { id: string; name: string; position: Point };
 export type DispatchSituation = {
+  round: number;
   arena: Arena;
   cover: CoverDamage;
   layout: EvidenceLayout;
@@ -100,23 +111,51 @@ export function paperworkHidden(state: DispatchState) {
   return !!(state.conceal?.success || state.blackout?.success);
 }
 
+export function dispatchDeadline(state: DispatchState | undefined, atDesk: boolean) {
+  if (state?.signal?.success) return DISPATCH_SIGNAL_ROUND;
+  return atDesk ? DISPATCH_DESK_ROUND : DISPATCH_WAIT_ROUND;
+}
+
+export function dispatchOpening(state: DispatchState | undefined, round: number) {
+  for (const move of ["talk", "scatter"] as const) {
+    const attempt = state?.[move];
+    if (!attempt?.success) continue;
+    const through = attempt.round + rules.attentionRounds;
+    if (round >= attempt.round && round <= through)
+      return { move, through, guards: attempt.observers };
+  }
+  return null;
+}
+
+export const asksWithdrawal = (move: DispatchMove) => move === "verify" || move === "inspect";
+
 /** Freeze what each guard could see when the player committed. Knowledge of
  * the real exchange survives a later blackout or an audible diversion. */
 export function dispatchAudience(s: DispatchSituation, move: DispatchMove) {
   const { guards, state, witness, arena, cover, at } = s;
-  if (move === "verify")
-    return [...guards]
-      .sort((a, b) => rangeMetres(at, a.position) - rangeMetres(at, b.position))
-      .slice(0, 1);
-  if (move === "handoff" && (paperworkHidden(state) || !witness)) return [];
+  if (move === "signal" || (move === "handoff" && (paperworkHidden(state) || !witness))) return [];
   const informed = state.handoff?.success ? state.handoff.observers : [];
-  return guards.filter((g) => {
-    if (move === "handoff")
-      return shotObstacles(arena, g.position, witness!.position, cover).length === 0;
-    if (move === "read" || move === "conceal" || move === "blackout") return true;
-    if (informed.includes(g.id)) return false;
-    return move !== "bluff" || shotObstacles(arena, g.position, at, cover).length === 0;
+  const busy = dispatchOpening(state, s.round)?.guards;
+  const { atDesk } = evidencePosition(s.layout, at);
+  const audience = guards.filter((g) => {
+    const sees = (point: Point) => shotObstacles(arena, g.position, point, cover).length === 0;
+    if (move === "handoff") return !busy?.includes(g.id) && sees(witness!.position);
+    if (move === "inspect") return sees(at);
+    if (move === "verify" || move === "read" || move === "conceal" || move === "blackout")
+      return true;
+    if (move !== "doubt" && informed.includes(g.id)) return false;
+    if (move === "talk" || move === "reinforcements" || move === "doubt")
+      return atDesk || (rangeMetres(at, g.position) <= rules.voiceMetres && sees(at));
+    if (move === "scatter")
+      return (
+        sees(at) ||
+        (!!witness && evidencePosition(s.layout, witness.position).atDesk && sees(witness.position))
+      );
+    return move !== "bluff" || sees(at);
   });
+  return asksWithdrawal(move) || move === "doubt"
+    ? audience.sort((a, b) => rangeMetres(at, a.position) - rangeMetres(at, b.position)).slice(0, 1)
+    : audience;
 }
 export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): string | null {
   const { move, exit } = plan;
@@ -124,24 +163,51 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
   if (!s.canAct) return "Wait until you can act.";
   if (!isDispatchMove(move)) return "Choose a tactic.";
   if (s.state[move]) return "Already tried this fight.";
+  if (asksWithdrawal(move) && (s.state.inspect?.success || s.state.verify?.success))
+    return "One guard already agreed to stand down. The others won’t take your word for it.";
+  if (
+    (move === "talk" || move === "scatter") &&
+    (s.state.talk?.success || s.state.scatter?.success)
+  )
+    return "You already caught their attention once. Try a different approach.";
+  if (move === "signal" && s.state.handoff) return "The dispatcher has already decided.";
   const fileTaken = s.taken || s.state.handoff?.success;
-  if ((move === "handoff" || move === "verify" || move === "conceal") && fileTaken)
+  if (
+    (move === "handoff" || move === "verify" || move === "signal" || move === "conceal") &&
+    fileTaken
+  )
     return "The original has left the desk.";
   if (
-    (move === "handoff" || move === "verify") &&
+    (move === "handoff" || move === "verify" || move === "signal") &&
     (!s.witness || !evidencePosition(s.layout, s.witness.position).atDesk)
   )
     return "The dispatcher is gone. You can still take the original.";
   if (move === "blackout" && !atDoor && !atDesk) return "Reach the desk or door controls.";
   if (move === "verify" && !s.guards.length) return "No guard remains to challenge.";
   if (
-    (move === "handoff" || move === "verify" || move === "conceal" || move === "intercom") &&
+    (move === "handoff" ||
+      move === "verify" ||
+      move === "conceal" ||
+      move === "intercom" ||
+      move === "scatter" ||
+      move === "signal") &&
     !atDesk
   )
     return "Reach the transfer desk.";
   if ((move === "conceal" || move === "blackout") && paperworkHidden(s.state))
     return "The paperwork is already hidden.";
   if (move === "blackout" && fileTaken) return "Too late to hide the exchange.";
+  if (move === "inspect" && !dispatchAudience(s, move).length)
+    return "Get into view of a guard to sell the disguise.";
+  if (move === "scatter" && !dispatchAudience(s, move).length)
+    return "Nobody who can see the desk will fall for it.";
+  if (
+    (move === "talk" || move === "reinforcements" || move === "doubt") &&
+    !dispatchAudience(s, move).length
+  )
+    return atDesk
+      ? "No guard will listen."
+      : "Get within speaking distance of a guard or use the desk intercom.";
   if (move === "bluff" && s.taken) return "You're carrying the real file.";
   if (
     (move === "bluff" || move === "noise" || move === "intercom") &&

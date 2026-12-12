@@ -1,13 +1,13 @@
 import { playerCombatant, type Point } from "@/engine";
-import { dispatchExitLabel } from "@/engine/dispatch";
-import { dispatchStandDown, pendingDispatchDiversion } from "@/engine/dispatchTurns";
+import { dispatchOpening, dispatchExitLabel } from "@/engine/dispatch";
+import { dispatchDoubt, dispatchStandDown, pendingDispatchDiversion } from "@/engine/dispatchTurns";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { landmarkCenter } from "./combatBoard/landmarkModel";
 import type { PlaybackFrame } from "./combatPlayback";
 
 export type DispatchFile = "original" | "sleeve" | "empty";
 export type DispatchCues = NonNullable<ReturnType<typeof dispatchCues>>;
-type Lure = { move: "bluff" | "noise" | "intercom"; at: Point; label: string };
+type Lure = { move: "bluff" | "noise" | "intercom" | "reinforcements"; at: Point; label: string };
 
 /** Read the same audience and response flags as the guard's next turn.
  * A decoy at the exit never replaces the real file on its carrier. */
@@ -26,6 +26,8 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
   const carrier = state?.handoff?.success ? dispatcher : data.evidenceTakenRound ? player : null;
   const files = new Map<string, DispatchFile>();
   const diverted = new Map<string, Lure>();
+  const attention = new Map<string, string>();
+  const opening = dispatchOpening(state, live.state.round);
   let standingDown: string | undefined;
   // The saved move already includes its response. Let the last guard
   // follow the signal until the end of that move, then clear it.
@@ -41,6 +43,9 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
     if (guard.side !== "hostile" || guard.defeated) continue;
     const responded = live.data[guard.id]?.dispatchResponded;
     if (dispatchStandDown(state, guard.id, responded)) standingDown = guard.id;
+    if (dispatchDoubt(state, guard.id, responded)) attention.set(guard.id, "Morale check pending");
+    else if (opening?.guards.includes(guard.id))
+      attention.set(guard.id, "Distracted through R" + opening.through);
     const lure = pendingDispatchDiversion(
       state,
       guard.id,
@@ -65,6 +70,7 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
     files,
     diverted,
     standingDown,
+    attention,
     blackout: state?.blackout?.success === true,
     closed: data.officeSecurityDoorClosed === true,
     desk: areas?.length ? landmarkCenter({ areas }) : null,

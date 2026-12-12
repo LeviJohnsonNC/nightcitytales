@@ -1,6 +1,12 @@
 import { useState } from "react";
 import {
   AudioLines,
+  MessagesSquare,
+  Files,
+  BadgeCheck,
+  CircleHelp,
+  Siren,
+  Hand,
   Stamp,
   Check,
   ChevronRight,
@@ -16,6 +22,10 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   DISPATCH_MOVES,
+  DISPATCH_OPENINGS,
+  dispatchOpening,
+  dispatchAudience,
+  asksWithdrawal,
   dispatchExitLabel,
   needsDispatchExit,
   type DispatchPlan,
@@ -29,6 +39,12 @@ import { trickNames, fileStatus, dispatchStakes } from "./dispatchCopy";
 import "./dispatchDialog.css";
 
 const icons = {
+  talk: MessagesSquare,
+  scatter: Files,
+  inspect: BadgeCheck,
+  doubt: CircleHelp,
+  reinforcements: Siren,
+  signal: Hand,
   verify: Stamp,
   handoff: FileStack,
   bluff: Folder,
@@ -38,6 +54,7 @@ const icons = {
   read: ScanFace,
   noise: AudioLines,
 };
+const isOpening = (move: DispatchMove) => DISPATCH_OPENINGS.some((m) => m === move);
 type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
 
 export function DispatchDialog({
@@ -57,6 +74,7 @@ export function DispatchDialog({
     retry?.action ?? intent.move ?? (intent.clarification ? undefined : "handoff"),
   );
   const [exit, setExit] = useState(retry?.exit ?? intent.exit);
+  const [keepNext, setKeepNext] = useState(true);
   const [luck, setLuck] = useState(retry?.luckSpent ?? 0);
   if (!live) return null;
   const actor = Object.values(live.state.combatants).find(
@@ -80,10 +98,29 @@ export function DispatchDialog({
     action?.exit ? { ...plan, exit: action.exit } : plan,
     name,
   );
-  const later = intent.move === selected && intent.exit === exit ? intent.later : null;
+  const later =
+    intent.move === selected && (!intent.exit || intent.exit === exit) ? intent.later : null;
+  const group = selected && isOpening(selected) ? "Openings" : "File & room";
+  function choose(move: DispatchMove) {
+    if (selected === move) return;
+    setSelected(move);
+    setExit(move === intent.move ? intent.exit : undefined);
+    setLuck(0);
+  }
+  const attention = selected === "talk" || selected === "scatter";
+  const opening = dispatchOpening(room.state, room.round);
+  const watchers =
+    attention && !action
+      ? dispatchAudience(room, "handoff").filter((g) => !audience.some((a) => a.id === g.id))
+      : [];
+  const canSpeak = audience.map((g) => g.name).join(", ");
   const seen = room.state.handoff?.success && room.state.handoff.observers.length;
   const reveal = room.state.read?.success;
-  const diversion = selected === "bluff" || selected === "intercom" || selected === "noise";
+  const diversion =
+    selected === "bluff" ||
+    selected === "intercom" ||
+    selected === "noise" ||
+    selected === "reinforcements";
   return (
     <Dialog
       open
@@ -105,39 +142,77 @@ export function DispatchDialog({
             (!selected || (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
               <p className="switch-notice">{intent.clarification}</p>
             )}
+          {!action && later?.length ? (
+            <div className="switch-sequence">
+              <ol aria-label="Your plan">
+                <li>
+                  <b>Now</b>
+                  {trickNames[plan.move]}
+                  {exit ? " → " + dispatchExitLabel(exit) : ""}
+                </li>
+                {keepNext &&
+                  later.map((p, i) => (
+                    <li key={i}>
+                      <b>{i ? "Then" : "Next"}</b>
+                      {trickNames[p.move]}
+                      {p.exit
+                        ? " → " + dispatchExitLabel(p.exit)
+                        : needsDispatchExit(p.move)
+                          ? " · choose exit later"
+                          : ""}
+                    </li>
+                  ))}
+              </ol>
+              <button type="button" disabled={lock} onClick={() => setKeepNext(!keepNext)}>
+                {keepNext ? "First step only" : "Restore plan"}
+              </button>
+            </div>
+          ) : null}
           <div className="switch-layout">
             <div role="group" aria-label="Office tactics" className="switch-menu">
-              {DISPATCH_MOVES.map((move) => {
-                const Icon = icons[move],
-                  used = room.state[move];
-                return (
+              <div className="switch-groups" role="group" aria-label="Tactic group">
+                {(["File & room", "Openings"] as const).map((label) => (
                   <button
+                    key={label}
                     type="button"
-                    key={move}
-                    aria-pressed={selected === move}
                     disabled={lock}
+                    aria-pressed={group === label}
                     onClick={() => {
-                      if (selected !== move) {
-                        setSelected(move);
-                        setExit(undefined);
-                        setLuck(0);
-                      }
+                      if (group !== label || !selected)
+                        choose(label === "Openings" ? "talk" : "handoff");
                     }}
                   >
-                    <Icon size={17} />
-                    <span>{trickNames[move]}</span>
-                    {used ? (
-                      used.success ? (
-                        <Check aria-label="Succeeded" size={15} />
-                      ) : (
-                        <X aria-label="Failed" size={15} />
-                      )
-                    ) : (
-                      <ChevronRight size={13} />
-                    )}
+                    {label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+              {DISPATCH_MOVES.filter((move) => isOpening(move) === (group === "Openings")).map(
+                (move) => {
+                  const Icon = icons[move],
+                    used = room.state[move];
+                  return (
+                    <button
+                      type="button"
+                      key={move}
+                      aria-pressed={selected === move}
+                      disabled={lock}
+                      onClick={() => choose(move)}
+                    >
+                      <Icon size={17} />
+                      <span>{trickNames[move]}</span>
+                      {used ? (
+                        used.success ? (
+                          <Check aria-label="Succeeded" size={15} />
+                        ) : (
+                          <X aria-label="Failed" size={15} />
+                        )
+                      ) : (
+                        <ChevronRight size={13} />
+                      )}
+                    </button>
+                  );
+                },
+              )}
             </div>
             {!selected ? (
               <section className="switch-empty">
@@ -156,8 +231,29 @@ export function DispatchDialog({
                   )}
                 </div>
                 <p>{method}</p>
-                {selected === "verify" && audience[0] && !action && (
-                  <p className="switch-sight">Nearest guard · {audience[0].name}</p>
+                {(asksWithdrawal(plan.move) || selected === "doubt") && audience[0] && !action && (
+                  <p className="switch-sight">Nearest eligible guard · {audience[0].name}</p>
+                )}
+                {attention && !action && !!audience.length && (
+                  <div className="switch-opening">
+                    <span>In reach · {canSpeak}</span>
+                    {!room.taken && !room.state.handoff && room.witness && (
+                      <strong>
+                        {watchers.length
+                          ? "Could still see a handoff · " + watchers.map((g) => g.name).join(", ")
+                          : "On success · nobody here sees the handoff"}
+                      </strong>
+                    )}
+                  </div>
+                )}
+                {selected === "handoff" && opening && !action && (
+                  <p className="switch-sight">
+                    Distracted through R{opening.through} ·{" "}
+                    {room.guards
+                      .filter((g) => opening.guards.includes(g.id))
+                      .map((g) => g.name)
+                      .join(", ") || "No remaining guard"}
+                  </p>
                 )}
                 {needsExit && (
                   <div
@@ -230,16 +326,10 @@ export function DispatchDialog({
                     {reason}
                   </p>
                 )}
-                {!action && !!later?.length && (
+                {!action && keepNext && !!later?.length && (
                   <p className="switch-later">
-                    If this works, preview next ·{" "}
-                    {later
-                      .map(
-                        (p) =>
-                          trickNames[p.move] + (p.exit ? " → " + dispatchExitLabel(p.exit) : ""),
-                      )
-                      .join(" / ")}
-                    . Each needs a separate Action.
+                    If this works, preview the next step on your next turn. Each step needs a
+                    separate Action. Nothing runs automatically.
                   </p>
                 )}
               </section>
@@ -255,7 +345,7 @@ export function DispatchDialog({
             type="button"
             disabled={!legal}
             onClick={() => {
-              if (legal) confirm(plan, luck);
+              if (legal) confirm(plan, luck, keepNext);
             }}
           >
             {retry ? "Retry same roll" : "Roll · 1 Action"}

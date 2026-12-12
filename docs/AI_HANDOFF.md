@@ -1,10 +1,10 @@
-# Creative combat — Make Your Own Opening · 2026-12-12 16:57 CST
+# Creative combat — Make Your Own Opening · 2026-12-12 17:02 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
 
-Pushed b88ab13a. Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). Database checkpoint in supabase/migrations and supabase/replay extends record_scene_interaction for six tactics. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals and combat check passed. Dispatch passed after correcting the fixture’s next-round Move reset. No production edits. Apply 20261212040000_creative_openings.sql before publication.
+Pushed b88ab13a. Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). [Draft PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477). Pushed database a35ce561 in supabase/migrations and supabase/replay extends record_scene_interaction for six tactics. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals and combat check passed. Dispatch passed after correcting the fixture’s next-round Move reset. No production edits. Apply 20261212040000_creative_openings.sql before publication.
 
-Local work in src/engine, src/data/rules and src/features/play on guard responses, observation, witness deadline and debrief. Still implementing parser, partial-plan recovery, preview, board cues and tests. No complete app build yet.
+Implementation checkpoint in src/engine, src/data/rules, src/features/play, src/features/gm and evals. Six tactics, timed attention, Morale, guard responses, witness deadline, debrief, local and model intent, partial-plan recovery, preview and board cues. 176 tests in four focused files and typecheck passed. Next do the initiative sweep, exercise normal controls with disposable local campaigns, inspect phone layouts, run full tests and build. No model key in environment. User handles deployment.
 
 # Dispatch — The Switch · 2026-12-12 15:22 CST
 

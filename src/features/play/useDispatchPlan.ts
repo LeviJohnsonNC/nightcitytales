@@ -79,7 +79,7 @@ export function useDispatchPlan(
       close: () => {
         if (!pending) setSheet(null);
       },
-      confirm: (plan: DispatchPlan, luck: number) => {
+      confirm: (plan: DispatchPlan, luck: number, keepNext: boolean) => {
         if (
           !bundle ||
           !live ||
@@ -90,7 +90,9 @@ export function useDispatchPlan(
         )
           return;
         const later =
-          active.intent.move === plan.move && active.intent.exit === plan.exit
+          keepNext &&
+          active.intent.move === plan.move &&
+          (!active.intent.exit || active.intent.exit === plan.exit)
             ? (active.intent.later ?? [])
             : [];
         resolve.mutate(

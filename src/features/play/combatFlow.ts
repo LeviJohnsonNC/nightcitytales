@@ -1,7 +1,7 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
-import { dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
+import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
   ENFORCER_MENTALITY,
@@ -583,26 +583,29 @@ export async function runNpcTurns(
       continue;
     }
 
-    // A confirmed chain of custody ends this guard's involvement. No
-    // Morale roll is needed for a withdrawal the player already earned.
+    // A guard can agree to stand down outright or be prompted to check
+    // Morale. Both responses belong to this guard's own initiative slot.
+    let doubt = false;
     if (evidence && live_actor.side === "hostile") {
       const player = playerCombatant(state);
       const guard = data[actor.id];
-      if (
-        player &&
-        guard &&
-        dispatchStandDown(data[player.id]?.dispatch, actor.id, guard.dispatchResponded)
-      ) {
+      const plan = player ? data[player.id]?.dispatch : undefined;
+      const withdrawal = dispatchStandDown(plan, actor.id, guard?.dispatchResponded);
+      doubt = !!dispatchDoubt(plan, actor.id, guard?.dispatchResponded);
+      if (guard && withdrawal) {
         state = defeatCombatant(state, actor.id);
         data = {
           ...data,
           [actor.id]: {
             ...guard,
             exitReason: "withdrawn",
-            dispatchResponded: [...(guard.dispatchResponded ?? []), "verify"],
+            dispatchResponded: [...(guard.dispatchResponded ?? []), withdrawal],
           },
         };
-        const line = `${actor.name} — “Dispatch confirmed the chain of custody. I’m standing down.”`;
+        const line =
+          withdrawal === "inspect"
+            ? `${actor.name} — “An inspection? Fine. You didn’t see me here.”`
+            : `${actor.name} — “Dispatch confirmed the chain of custody. I’m standing down.”`;
         await emit({
           campaign_id: campaignId,
           ...(beatId ? { beat_id: beatId } : {}),
@@ -613,7 +616,7 @@ export async function runNpcTurns(
             actorId: actor.id,
             encounterId: live.id,
             round: state.round,
-            trigger: "dispatch_verified",
+            trigger: withdrawal === "inspect" ? "dispatch_inspection" : "dispatch_verified",
           },
         });
         lines.push(line);
@@ -632,7 +635,9 @@ export async function runNpcTurns(
     const spent = (data[actor.id]?.moraleSpent ?? []) as string[];
     const lookoutMorale =
       garage?.lookout && data[actor.id]?.key === GARAGE_LOOKOUT ? GARAGE_LOOKOUT_MORALE : null;
-    const trigger = moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
+    const trigger = doubt
+      ? "set_up"
+      : moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
     if (trigger) {
       const mentality =
         actor.id === enforcerId
@@ -641,10 +646,27 @@ export async function runNpcTurns(
       const check = rollMorale(mentality, trigger);
       data = {
         ...data,
-        [actor.id]: { ...data[actor.id]!, moraleSpent: [...spent, trigger] },
+        [actor.id]: {
+          ...data[actor.id]!,
+          moraleSpent: [...spent, trigger],
+          ...(doubt
+            ? {
+                dispatchResponded: [...(data[actor.id]?.dispatchResponded ?? []), "doubt" as const],
+              }
+            : {}),
+        },
       };
       await logMorale(campaignId, actor.name, check, beatId, emit);
       lines.push(describeMorale(actor.name, check));
+      if (doubt)
+        capture(
+          "status",
+          actor.name +
+            (check.broke
+              ? " — “They’re hanging us out to dry. I’m gone.”"
+              : " — “Nice story. I’m staying.”"),
+          { actorId: actor.id, radio: true },
+        );
       if (check.broke) {
         state = defeatCombatant(state, actor.id);
         data = {
@@ -811,6 +833,7 @@ export async function runNpcTurns(
         cover,
         layout: evidence,
         dispatch: targetStats.dispatch,
+        round: state.round,
         guardId: actor.id,
         responded: stats.dispatchResponded,
         courier: courier && !courier.defeated && courier.hp > 0 ? data[courier.id]!.position : null,
@@ -834,21 +857,29 @@ export async function runNpcTurns(
         };
         data = { ...data, [actor.id]: stats };
         const line =
-          response === "bluff"
-            ? `${actor.name} — “The folder! Check ${post}!”`
-            : response === "intercom"
-              ? `${actor.name} — “Heard the page. Checking ${post}.”`
-              : response === "noise"
-                ? `${actor.name} — “What was that? I’ll check it out.”`
-                : [
-                    response === "handoff" ? `${actor.name} — “Nice try. I saw the switch.”` : "",
-                    path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
-                    sightedFileAt
-                      ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
+          response === "talk"
+            ? `${actor.name} — “Hang on. Which way did you say you were going?”`
+            : response === "scatter"
+              ? `${actor.name} — “Hey! Those were in order!”`
+              : response === "reinforcements"
+                ? `${actor.name} — “More of them? I’ll check ${post}.”`
+                : response === "bluff"
+                  ? `${actor.name} — “The folder! Check ${post}!”`
+                  : response === "intercom"
+                    ? `${actor.name} — “Heard the page. Checking ${post}.”`
+                    : response === "noise"
+                      ? `${actor.name} — “What was that? I’ll check it out.”`
+                      : [
+                          response === "handoff"
+                            ? `${actor.name} — “Nice try. I saw the switch.”`
+                            : "",
+                          path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
+                          sightedFileAt
+                            ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ");
         capture(path.length > 1 ? "move" : "status", line, {
           actorId: actor.id,
           path,

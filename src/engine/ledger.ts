@@ -8,7 +8,7 @@ import {
   type battlefieldResult,
   type DispatchReport,
 } from "./battlefieldResult";
-import { isDispatchExit, isDispatchMove, needsDispatchExit } from "./dispatch";
+import { asksWithdrawal, isDispatchExit, isDispatchMove, needsDispatchExit } from "./dispatch";
 /**
  * The payload contract for the ledger events the engine reads back.
  *
@@ -1268,14 +1268,14 @@ function readEvidenceReport(value: unknown, actors: Recap["actors"]): Recap["evi
     const { move, round, success, exit } = entry;
     const guards = entry.responders;
     const responders =
-      success && Array.isArray(guards) && (move !== "verify" || guards.length === 1)
+      success && Array.isArray(guards) && (!asksWithdrawal(move) || guards.length === 1)
         ? actors
             .filter(
               (a) =>
                 !a.isPlayer &&
                 a.side === "hostile" &&
                 guards.includes(a.entityId) &&
-                (move !== "verify" || a.disposition === "withdrawn"),
+                (!asksWithdrawal(move) || a.disposition === "withdrawn"),
             )
             .map((a) => a.entityId)
         : [];

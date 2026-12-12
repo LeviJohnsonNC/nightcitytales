@@ -121,3 +121,37 @@ it("sends the same bounded classification request as the live eval", async () =>
   expect(normalizeDispatchProposal(input, object)).toEqual({ move: "read" });
   expect(transport).toHaveBeenCalledTimes(1);
 });
+
+it("requires an explicit unresolved slot, keeping the recognized steps and their exits aligned", () => {
+  const input = "I bend their ears then stop time then Luz takes the file out back";
+  const steps = [
+    { move: "talk", exit: null },
+    { move: "unresolved", exit: null },
+    { move: "handoff", exit: "staff" },
+  ];
+  expect(normalizeDispatchProposal(input, { kind: "plan", steps })).toEqual({
+    move: "talk",
+    later: [{ move: "handoff", exit: "staff" }],
+    clarification: expect.stringContaining("stop time"),
+  });
+  for (const bad of [steps.slice(1), [steps[0], { move: "unresolved", exit: "staff" }, steps[2]]]) {
+    expect(normalizeDispatchProposal(input, { kind: "plan", steps: bad })).toEqual({
+      clarification: expect.any(String),
+    });
+  }
+});
+
+it("retains recognizable steps without a classifier and never smuggles an unknown effect into a turn", async () => {
+  ask
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ clarification: "No match" });
+  for (const input of [
+    "I stop time then I keep the guards talking",
+    "I keep the guards talking then stop time",
+  ]) {
+    expect(await interpretDispatch(input, witness)).toEqual({
+      move: "talk",
+      clarification: expect.stringContaining("stop time"),
+    });
+  }
+});

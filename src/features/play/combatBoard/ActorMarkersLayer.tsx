@@ -63,6 +63,7 @@ export function ActorMarkersLayer({
       id: actor.id,
       foot: p,
       lure: cues?.diverted.get(actor.id)?.label,
+      reaction: cues?.attention.get(actor.id),
       standingDown: cues?.standingDown === actor.id,
       marker,
       head,
@@ -124,6 +125,7 @@ export function ActorMarkersLayer({
                 marker={item.marker}
                 look={item.look}
                 lure={item.lure}
+                reaction={item.reaction}
                 standingDown={item.standingDown}
                 color={item.color}
                 at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
@@ -140,6 +142,7 @@ export function ActorMarkersLayer({
             marker={item.marker}
             look={item.look}
             lure={item.lure}
+            reaction={item.reaction}
             standingDown={item.standingDown}
             color={item.color}
             at={item.head}

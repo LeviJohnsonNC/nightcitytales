@@ -8,7 +8,12 @@ import {
   type ManifestRouteKind,
   type manifestRoutes,
 } from "@/engine";
-import { dispatchAudience, dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
+import {
+  dispatchOpening,
+  dispatchAudience,
+  dispatchExitLabel,
+  type DispatchMove,
+} from "@/engine/dispatch";
 import { fileStatus, trickNames } from "./dispatchCopy";
 import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
@@ -55,6 +60,7 @@ export function EvidenceControls({
     () => (waiting && dispatcher ? dispatcherTurn(action.live, dispatcher.id) : null),
     [action.live, dispatcher, waiting],
   );
+  const opening = office && dispatchOpening(office.state, office.round);
   const original = office && fileStatus(office, courier);
   const intel =
     office?.state.read?.success && !taken
@@ -131,6 +137,8 @@ export function EvidenceControls({
               ) : (
                 "Leave or finish the fight"
               )
+            ) : opening && office?.guards.some((g) => opening.guards.includes(g.id)) && !plan ? (
+              "Distracted through R" + opening.through
             ) : intel !== null ? (
               "Watching · " + (intel || "No guard")
             ) : (

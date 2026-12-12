@@ -14,6 +14,7 @@ export function ActorMarker({
   look,
   lure,
   standingDown,
+  reaction,
   color,
   at,
   shift,
@@ -23,6 +24,7 @@ export function ActorMarker({
   look?: ShiftLook | undefined;
   lure?: string | undefined;
   standingDown?: boolean;
+  reaction?: string | undefined;
   color: string;
   at: Point;
   shift: { dx: number; dy: number };
@@ -97,6 +99,13 @@ export function ActorMarker({
               strokeWidth="2"
               fill="none"
             />
+          </g>
+        )}
+        {reaction && !standingDown && !lure && (
+          <g data-reaction={reaction} transform="translate(12 -6)">
+            <title>{reaction}</title>
+            <path d="M-6 -6H7V4H0L-4 8V4H-6Z" fill="#ffe0a3" stroke="#0a131b" strokeWidth="1.5" />
+            <path d="M-3 -1H-1M0 -1H2M3 -1H5" stroke="#112132" strokeWidth="2" />
           </g>
         )}
         {standingDown && (
