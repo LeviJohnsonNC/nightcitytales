@@ -144,6 +144,11 @@ once it has actually been run.
   typed Moves preserved the destination, spent Move and one receipt after
   refresh. With the Action spent, a board Move handed over once.
 
+- `20261211070000_scene_interaction.sql` — applied to production on December 11
+  at 20:48 CST as `drizzle/migrations/0027_scene_interaction.sql` (`5c15fb12`).
+  The published office saved one receipt per file pickup or door operation.
+  The file and door state persisted after refresh.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
@@ -215,7 +220,3 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
-
-- `20261211070000_scene_interaction.sql` — pending production deployment.
-  Apply before publishing interactive Quiet Inquiry offices. The file pickup
-  and security door use `record_scene_interaction` to save the Action and receipt.

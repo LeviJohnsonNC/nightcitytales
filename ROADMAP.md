@@ -188,11 +188,15 @@ entrance during combat. The witness can flee. Ranged guards who see the file
 change which objective they defend. The fight report carries the pickup round,
 exit and door state into Life. Peaceful and post-fight collection remain available.
 
-Apply `20261211070000_scene_interaction.sql` before publishing. The next gate is
-the [hosted office playtest](docs/adventure-composition.md#hosted-interactive-office-playtest).
-Review route clarity, blocked doors, civilian movement and whether both exits
-are useful before extending interactions to more Jobs. Peaceful Life scene
-staging, artwork and tactical height remain separate work.
+**Published and verified.** The [four-campaign playtest](docs/adventure-composition.md#published-interactive-office-results)
+passed all seven checks. The player escaped through Reception with both guards
+still present. Closing the security door physically blocked the passage and
+reopening it restored access. The post-fight choice and peaceful route survived.
+The Staff entrance escape and pickup after Move passed locally.
+
+The next step is to choose a second Job whose objective and surroundings give
+the player a different decision. Peaceful Life scene staging, artwork and
+tactical height remain separate work.
 
 ## Composition quality — dense default pass
 
