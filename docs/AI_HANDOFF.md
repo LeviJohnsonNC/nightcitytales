@@ -1,10 +1,10 @@
-# Scenic combat upgrade · 2026-12-12 01:00 CST
+# Scenic combat upgrade · 2026-12-12 01:02 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-scenic-detail from b5afd388 on [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470), open and ready, both CI checks passed. Main verified eef43584. Review #470 first.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main eef43584. [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) ready with green CI. [Graphics #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) on codex/combat-scenic-detail starts at #470 tip b5afd388. Both are review branches. Merge #470 first, then check #471 targets main. Leave user attachments untracked.
 
-[Graphics #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) draft. Pushed camera a6b757a8 and renderer 7c4719a6 in CombatBoard, combatBoard, courtyard and SceneReview. Tests in src/features/play and e2e. No save, geometry or rule changes. Leave user attachments untracked.
+Pushed camera a6b757a8 and renderer 7c4719a6 in CombatBoard, combatBoard, courtyard and SceneReview. Final CSS fix 4b2ec3dd in combat.css keeps the camera buttons in bounds at 320–390 px. Tests in src/features/play and e2e. [Matched review](combat-scenery/README.md) with 42 images, an interactive comparison and three campaign screenshots. Updated ROADMAP.md and last-call.md. No save, rule or SQL changes.
 
-183 focused and 4,991 full tests, typecheck, lint:code (10 existing warnings) and build passed. Chromium checked camera controls, lights and registration. Three local campaigns passed eight desktop/phone previews. Saved matched b5afd388 and 7c4719a6 images for all seven environments in docs/combat-scenery (local). Narrow CSS fix keeps the exterior camera controls in view from 320 px. GitHub CI and migration replay passed on 7c4719a6. A garage run failed installing Chromium. Local replay in progress. Next commit gallery and recheck final CI. Hosted graphics check after publication.
+7c4719a6 passed typecheck, 4,991 tests, code lint (10 existing warnings), build and GitHub migration replay. 183 focused tests passed. Chromium verified camera controls, high-density registration and eight Last Call previews across three local campaigns. Initial GitHub garage run stopped installing Chromium. All three local garage seeds passed. Check the latest CI on #471. After review and publication run the [hosted recheck](combat-scenery/README.md#hosted-check-after-publication), including actual phone performance.
 
 # Last Call hosted results and board readability · 2026-12-12 00:34 CST
 

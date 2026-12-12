@@ -79,7 +79,7 @@ All seven composed recipes use the shared material and shadow systems. Street an
 | Office       |            3/3 |                    6 |             48 |                   0 |
 | Residential  |            3/3 |                   39 |              0 |                   0 |
 
-The nightclub's colored floor, walls and lighting are present even though its furniture comes from the shared kit. Good candidates for the next art pass are bar and DJ equipment, warehouse stock and shelving, and office desks and chairs. Last Call reuses existing art and adds a tactical overlay. The sample counts describe asset selection, not visual quality or the proportion of all campaigns using each renderer.
+The [combat scenery review](combat-scenery/README.md) compares all seven venues before and after the lighting and camera changes. Turntables, speaker grilles, shelf braces and task screens are now drawn onto the procedural kit. They use the same art keys, so the counts above still describe asset selection. Office seating and more varied shelf stock remain candidates for painted replacements.
 
 ## Local verification
 
