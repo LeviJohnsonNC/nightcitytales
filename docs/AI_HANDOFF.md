@@ -1,3 +1,9 @@
+# Interactive dispatch office — 2026-12-11 20:20 CST
+
+Local checkpoint on `codex/interactive-dispatch-office`, `/workspace/nightcitytales`, verified main `3d82ecfd` (#466). The two untracked reports in attachments are unrelated to this build. Engine, scene entry, combat UI, campaign and backend changes add a file, security door, two exits, witness movement, crew responses and recap. New migration `20261211070000_scene_interaction.sql` must precede publication. Generated the RPC signature on disposable PostgreSQL 16.
+
+Before changes, the baseline plus 32 migrations passed. Typecheck passed after fixing JSON index access. The new SQL transaction test passed on disposable Postgres, including rollback, replay, stale commands, access and door state. UI and integration verification remain pending. Next test the normal controls and update the roadmap and evidence.
+
 # Quiet Inquiry hosted verification complete — 2026-12-11 20:06 CST
 
 [PR #465](https://github.com/LeviJohnsonNC/nightcitytales/pull/465) merged at verified main `d33c57db` in `LeviJohnsonNC/nightcitytales`. Implementation `f51f1748` keeps Legwork and combat entry under player control. All 4,949 tests in 391 files, typecheck, build, lint and two local Chromium routes passed. Both GitHub checks passed. No migration.

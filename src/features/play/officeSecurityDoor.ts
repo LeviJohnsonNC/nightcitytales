@@ -1,6 +1,7 @@
 import {
   besideGridRect,
   extractionStatus,
+  playerCombatant,
   officeExtractionGround,
   officeSecurityDoor,
   ONE_ACTION,
@@ -16,17 +17,21 @@ import {
 import { EncounterChangedError, saveLiveEncounter } from "@/features/campaign/encounterState";
 import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from "./combatOps";
 import { publishCombatFrames } from "./combatPlayback";
+import { spendSceneAction } from "./evidenceCombat";
 import { spendTurn } from "./encounterModel";
 
 function securityDoorAction(bundle: CombatBundle, requested?: SecurityDoorCommand) {
   const live = bundle.encounter;
   const frozen = live?.layout?.arena;
-  const layout = frozen?.environment?.extraction;
-  const door = frozen && officeSecurityDoor(frozen);
+  const extraction = frozen?.environment?.extraction;
+  const layout = extraction ?? live?.sceneContext?.evidence;
+  const door = frozen && officeSecurityDoor(frozen, layout?.securityDoorZone);
   if (!live?.origin || !frozen || !layout || !door) return null;
-  const status = extractionStatus(layout, live.state, live.data);
-  if (!status) return null;
-  const { player, runner } = status;
+  const escort = extraction && extractionStatus(extraction, live.state, live.data);
+  const player = playerCombatant(live.state);
+  const runner = player && live.data[player.id];
+  if (!player || !runner || (extraction && !escort)) return null;
+  const status = { player, runner, escort };
   const closed = runner.officeSecurityDoorClosed === true;
   const command = requested ?? (closed ? "open" : "close");
   const actors = Object.values(live.state.combatants).flatMap((actor) => {
@@ -40,7 +45,10 @@ function securityDoorAction(bundle: CombatBundle, requested?: SecurityDoorComman
     if (live.state.status !== "active" || !turn.isPlayerTurn || player.hp <= 0 || owesASave(bundle))
       return "Wait until you can act.";
     if (!besideGridRect(runner.position, door.rect)) return "Move beside the marked security door.";
-    if (command === "close" && actors.some(({ at }) => rectContains(door.rect, at)))
+    if (
+      command === "close" &&
+      Object.values(live.data).some(({ position }) => rectContains(door.rect, position))
+    )
       return "Someone is in the doorway.";
     if (turn.actionUsed) return "Action spent. Operating the door costs one Action.";
     return null;
@@ -52,8 +60,8 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
   const action = securityDoorAction(bundle, requested);
   if (!action) return null;
   const { live, frozen, layout, status, actors, command, closed, refusal } = action;
-  const before = officeExtractionGround(frozen, closed);
-  const after = officeExtractionGround(frozen, command === "close");
+  const before = officeExtractionGround(frozen, closed, layout.securityDoorZone);
+  const after = officeExtractionGround(frozen, command === "close", layout.securityDoorZone);
   const hostiles = actors.filter(({ actor }) => actor.side === "hostile");
   const subject = (id: string, name: string, at: Point) => {
     const occupied = actors.filter(({ actor }) => actor.id !== id).map(({ at }) => at);
@@ -94,8 +102,14 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
     refusal,
     subjects: [
       subject(status.player.id, "You", status.runner.position),
-      ...(status.standing
-        ? [subject(status.contact.id, status.contact.name, status.escort.position)]
+      ...(status.escort?.standing
+        ? [
+            subject(
+              status.escort.contact.id,
+              status.escort.contact.name,
+              status.escort.escort.position,
+            ),
+          ]
         : []),
     ],
   };
@@ -105,12 +119,17 @@ export async function commitOfficeSecurityDoor(
   bundle: CombatBundle,
   version: number,
   command: SecurityDoorCommand,
+  commandId = crypto.randomUUID(),
 ) {
   if (bundle.encounter?.version !== version) throw new EncounterChangedError();
   const action = securityDoorAction(bundle, command);
   if (!action || action.refusal)
     throw new Error(action?.refusal ?? "There is no security door here.");
   const { live, status } = action;
+  if (live.sceneContext?.evidence) {
+    await spendSceneAction(bundle, live, command, commandId);
+    return;
+  }
   const { player, runner } = status;
   const data = { ...runner, turn: spendTurn(runner.turn, live.state.round, ONE_ACTION) };
   if (command === "close") data.officeSecurityDoorClosed = true;

@@ -8,6 +8,7 @@ import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import { isOperaAuthoredScene, jobSceneExits } from "@/engine/missions/nightAtTheOpera";
 import { loadExtractionBriefing } from "./extractionRendezvous";
+import { loadCurrentScene } from "@/features/scenes/sceneOps";
 import { loadCombat } from "./combatOps";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import {
@@ -118,6 +119,23 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     runtime = progress ? progressToRuntime(mission, progress) : startMission(mission);
     beat = currentBeat(mission, runtime);
     exits = jobSceneExits(mission, runtime);
+    // Pickup already cost an Action. The next choice opens the signed order
+    // without collecting it again or deciding who receives it.
+    if (
+      !encounter &&
+      full.campaign.phase === "job" &&
+      mission.investigation &&
+      beat.id === "climax"
+    ) {
+      const saved = await loadCurrentScene(campaignId);
+      if (
+        saved?.aftermath?.evidence?.takenRound &&
+        saved.scene.anchor === `adventure-v1:${JSON.stringify([campaignId, mission.id, beat.id])}`
+      )
+        exits = exits.map((exit) =>
+          exit.to === "evidence" ? { ...exit, label: "Read the signed file" } : exit,
+        );
+    }
   }
 
   // What the character has already learned about the ground, so a job at a

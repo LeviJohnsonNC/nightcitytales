@@ -48,6 +48,15 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
     >
       <h2 className="font-semibold">{recap.title} · Fight over</h2>
       {landmarks.length > 0 && <p className="text-muted-foreground">{landmarks.join(" · ")}</p>}
+      {recap.evidence && (
+        <p className="mt-2 text-accent">
+          {recap.evidence.takenRound
+            ? `Signed file secured in round ${recap.evidence.takenRound}`
+            : "File left at the desk during combat"}
+          {recap.evidence.leftVia && ` · Escaped via ${recap.evidence.leftVia}`}
+          {recap.evidence.doorClosed && " · Security door left closed"}
+        </p>
+      )}
       {(cast.length > 0 || damage.length > 0) && (
         <details className="mt-1">
           <summary className="cursor-pointer text-accent">When the fight ended</summary>

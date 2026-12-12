@@ -204,9 +204,17 @@ export async function finishCombatAction(
   const manifest = environment?.manifest;
   const garage = environment?.garageHoldout;
   const extraction = environment?.extraction;
-  const player = (manifest || garage || extraction) && playerCombatant(live.state);
+  const evidence = live.sceneContext?.evidence;
+  const player = (manifest || garage || extraction || evidence) && playerCombatant(live.state);
   const position = player && live.data[player.id]?.position;
   // Leave is free, even when the Move to the door used the last budget.
+  if (
+    position &&
+    player &&
+    live.data[player.id]?.evidenceTakenRound &&
+    evidence?.exits.some((e) => e.squares.some((p) => samePoint(position, p)))
+  )
+    return;
   if (position && manifest?.exit.some((exit) => samePoint(exit, position))) return;
   if (
     position &&
