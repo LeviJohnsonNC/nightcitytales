@@ -21,6 +21,14 @@ export function framingPoints(encounter: LiveEncounter | null) {
     !actor.defeated && encounter.data[actor.id] ? [encounter.data[actor.id]!.position] : [],
   );
   const arena = battlefieldFor(encounter);
+  const evacuation = encounter.sceneContext?.evacuation;
+  const office = encounter.sceneContext?.evidence;
+  const objective = evacuation ?? office;
+  if (objective) {
+    for (const exit of objective.exits) points.push(...exit.squares);
+    points.push(...objective.controls);
+    if (office) points.push(...office.pickup);
+  }
   const manifest = arena.environment?.manifest;
   if (manifest) points.push(...manifest.exit);
   const garage = arena.environment?.garageHoldout;

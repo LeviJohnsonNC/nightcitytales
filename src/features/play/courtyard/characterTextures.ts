@@ -109,6 +109,39 @@ export function createCharacterAtlas(scene: Phaser.Scene, key: "mercenary" | "ho
       atlas.add(row * 8 + col, 0, col * 128, row * 128, 128, 128);
     }
   }
+  finishFigure(atlas.context, key);
   atlas.refresh();
   scene.textures.remove(`source-${key}-animation`);
+}
+
+/** A narrow painted edge at the shoulders and crown preserves the silhouette
+ * at board zoom. Work inside each atlas frame and leave its alpha untouched.
+ * The usual night tint still applies to the finished sprite. */
+export function finishFigure(
+  ctx: CanvasRenderingContext2D,
+  role: "civilian" | "mercenary" | "hostile",
+) {
+  const { width, height } = ctx.canvas;
+  const image = ctx.getImageData(0, 0, width, height);
+  const pixels = image.data;
+  const rims = {
+    mercenary: [137, 241, 255],
+    civilian: [227, 201, 255],
+    hostile: [252, 161, 102],
+  } as const;
+  const [r, g, b] = rims[role];
+  const size = CHARACTER_FRAME.size;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (!pixels[i + 3]) continue;
+      const top = y % size < 3 || pixels[i + 3 - 3 * width * 4]! < 64;
+      const side = x % size < 2 || pixels[i + 3 - 8]! < 64;
+      const rim = top ? 0.58 : side ? 0.3 : 0;
+      const grade = (n: number, edge: number) => (n * 1.17 + 6) * (1 - rim) + edge * rim;
+      pixels[i] = grade(pixels[i]!, r);
+      pixels[i + 1] = grade(pixels[i + 1]!, g);
+      pixels[i + 2] = grade(pixels[i + 2]!, b);
+    }
+  ctx.putImageData(image, 0, 0);
 }

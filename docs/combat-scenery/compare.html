@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Combat scenery • Night City Tales</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --mint: #7ae5d5;
+        --muted: #adbec8;
+        --line: #2e424c;
+        --ink: #071116;
+      }
+      body {
+        background: #070e13;
+        color: #f2f7fa;
+        font:
+          15px system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        width: min(94%, 1382px);
+        margin: 0 auto;
+        padding: 28px 0;
+      }
+      header,
+      .toolbar,
+      nav,
+      footer,
+      .seg {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .toolbar,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding-bottom: 19px;
+        border-bottom: 1px solid var(--line);
+        font: 600 11px monospace;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--mint);
+      }
+      b {
+        font-size: 16px;
+        letter-spacing: -0.5px;
+        font-style: italic;
+        color: #ff6b97;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        margin-top: 20px;
+      }
+      button {
+        color: var(--muted);
+        border: 1px solid var(--line);
+        background: #0f1d24;
+        padding: 9px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+        font: 600 13px system-ui;
+      }
+      button:hover {
+        color: white;
+        border-color: #97aeba;
+      }
+      button[aria-pressed="true"] {
+        color: var(--mint);
+        border-color: var(--mint);
+        background: #123535;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #ffcc7e;
+        outline-offset: 2px;
+      }
+      nav button {
+        overflow: hidden;
+        padding: 0 0 10px;
+        display: grid;
+        gap: 9px;
+        text-align: center;
+      }
+      nav img {
+        width: 100%;
+        aspect-ratio: 2;
+        object-fit: cover;
+        background: #0b1114;
+      }
+      .toolbar {
+        padding: 22px 0 18px;
+        gap: 12px;
+      }
+      .seg {
+        gap: 5px;
+      }
+      h1 {
+        font-size: clamp(22px, 2.3vw, 32px);
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.5;
+        margin: 4px 0 0;
+      }
+      .bay {
+        display: grid;
+        place-items: center;
+        background: repeating-linear-gradient(
+          -45deg,
+          #0c191f,
+          #0c191f 1px,
+          #091117 1px,
+          #091117 13px
+        );
+        border: 1px solid var(--line);
+      }
+      figure {
+        --split: 0%;
+        position: relative;
+        isolation: isolate;
+        margin: 0;
+        width: 100%;
+        aspect-ratio: 1382/506;
+        overflow: hidden;
+      }
+      figure.phone {
+        max-width: 390px;
+        aspect-ratio: 390/630;
+      }
+      figure img,
+      figure input {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      figure img {
+        object-fit: contain;
+      }
+      #old {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      figure input {
+        cursor: ew-resize;
+        opacity: 0;
+        z-index: 2;
+      }
+      figure:has(input:focus-visible) {
+        outline: 3px solid #ffcc7e;
+      }
+      #rule {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        border-left: 2px solid var(--mint);
+        pointer-events: none;
+      }
+      #rule:after {
+        content: "‹ ›";
+        position: absolute;
+        top: 50%;
+        left: -1px;
+        transform: translate(-50%, -50%);
+        border: 1px solid var(--mint);
+        padding: 3px 10px;
+        background: #0b1b22;
+        color: var(--mint);
+        font: 600 20px monospace;
+        white-space: pre;
+        border-radius: 30px;
+      }
+      footer {
+        margin-top: 15px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #meta {
+        font: 12px monospace;
+        color: #97abb6;
+      }
+      @media (max-width: 840px) {
+        nav {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 6px;
+        }
+        nav button {
+          font-size: 12px;
+        }
+        footer {
+          justify-content: center;
+        }
+        #meta {
+          width: 100%;
+          text-align: center;
+        }
+        .toolbar {
+          padding: 14px 0;
+        }
+        button {
+          padding: 8px 12px;
+        }
+      }
+      @media (max-width: 530px) {
+        main {
+          padding: 16px 0;
+        }
+        header {
+          font-size: 10px;
+          letter-spacing: 1px;
+        }
+        nav {
+          margin-top: 12px;
+          display: flex;
+        }
+        nav img {
+          display: none;
+        }
+        nav button {
+          padding: 8px 10px;
+        }
+        p {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><b>Night City Tales</b> Combat scenery &nbsp; / &nbsp; Visual review</header>
+      <nav aria-label="Battlefield"></nav>
+      <section class="toolbar">
+        <div aria-live="polite">
+          <h1></h1>
+          <p></p>
+        </div>
+        <div class="seg" id="views" role="group" aria-label="Framing">
+          <button data-view="play">Play</button><button data-view="wide">Overview</button
+          ><button data-view="phone">Phone</button>
+        </div>
+      </section>
+      <div class="bay">
+        <figure>
+          <img id="new" alt="" />
+          <img id="old" alt="" />
+          <span id="rule" hidden></span>
+          <input
+            type="range"
+            aria-label="Reveal original view from the left"
+            min="0"
+            max="100"
+            value="0"
+          />
+        </figure>
+      </div>
+      <footer>
+        <div class="seg" id="revision" role="group" aria-label="Revision">
+          <button data-pct="100">Before</button><button data-pct="50">Split</button
+          ><button data-pct="0">After</button>
+        </div>
+        <span>Drag across the image to compare. Overview keeps the same camera.</span>
+        <span id="meta"></span>
+      </footer>
+    </main>
+    <script>
+      const venues = [
+        [
+          "garage",
+          "Garage",
+          "Two vehicle halls",
+          "Compare the numbered bays, rubber tracks and cool service lights with the warm front desk.",
+        ],
+        [
+          "warehouse",
+          "Warehouse",
+          "Receiving and rack hall",
+          "Follow the handling lanes from the loading door to the shelves under the picking lights.",
+        ],
+        [
+          "nightclub",
+          "Nightclub",
+          "Long room club",
+          "Check the inlaid dance floor, turntables and speaker grilles.",
+        ],
+        [
+          "office",
+          "Office",
+          "Central spine",
+          "Look for lit entrances, vented partitions and screens at reception.",
+        ],
+        [
+          "intersection",
+          "Intersection",
+          "Balanced crossing",
+          "The established street framing stays in place. Look for figure lighting and short shadows.",
+        ],
+        [
+          "alley",
+          "Alley",
+          "Middle receiving pocket",
+          "Compare the distance to the people and the space around the service entrances.",
+        ],
+        [
+          "residential",
+          "Residential",
+          "Cross-axis frontage",
+          "Compare the people in the street, then switch to Overview to see the full site.",
+        ],
+      ];
+      const $ = (selector) => document.querySelector(selector);
+      let selected = 0;
+      let view = matchMedia("(max-width:530px)").matches ? "phone" : "play";
+      const range = $("input");
+      const path = (version, id, mode) => version + "/" + id + "-" + mode + ".jpg";
+      const select = (group, button) => {
+        for (const b of document.querySelectorAll(group + " button"))
+          b.setAttribute("aria-pressed", String(b === button));
+      };
+      function render() {
+        const [id, name, layout, detail] = venues[selected];
+        $("h1").textContent = layout;
+        $("p").textContent = detail;
+        $("#meta").textContent =
+          "Seed " +
+          (id === "intersection" ? 8 : 4) +
+          "  /  " +
+          (view === "phone" ? "390 × 844" : "1382 × 721");
+        $("figure").classList.toggle("phone", view === "phone");
+        select("nav", $("nav").children[selected]);
+        select("#views", $('[data-view="' + view + '"]'));
+        for (const [version, selector] of [
+          ["before", "#old"],
+          ["after", "#new"],
+        ]) {
+          $(selector).src = path(version, id, view);
+          $(selector).alt = name + " " + view + " view, " + version + " graphics update";
+        }
+      }
+      for (const [i, [id, name]] of venues.entries()) {
+        const button = document.createElement("button");
+        const thumb = new Image();
+        thumb.src = path("after", id, "play");
+        thumb.alt = "";
+        button.append(thumb, name);
+        button.onclick = () => {
+          selected = i;
+          render();
+        };
+        $("nav").append(button);
+      }
+      function split() {
+        const value = Number(range.value);
+        $("figure").style.setProperty("--split", value + "%");
+        $("#rule").hidden = value === 0 || value === 100;
+        range.setAttribute("aria-valuetext", value + "% before, " + (100 - value) + "% after");
+        select("#revision", $('[data-pct="' + (value > 0 && value < 100 ? 50 : value) + '"]'));
+      }
+      for (const b of document.querySelectorAll("#views button"))
+        b.onclick = () => {
+          view = b.dataset.view;
+          render();
+        };
+      for (const b of document.querySelectorAll("#revision button"))
+        b.onclick = () => {
+          range.value = b.dataset.pct;
+          split();
+        };
+      range.oninput = split;
+      render();
+      split();
+    </script>
+  </body>
+</html>

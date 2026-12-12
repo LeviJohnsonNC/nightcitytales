@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Eye, Hand, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
+import { LocateFixed, Eye, Hand, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
 import { battlefieldCameraPreset } from "../courtyard/courtyardPresentation";
 import type { BoardArena, CameraView } from "./boardTypes";
 
@@ -17,6 +17,7 @@ export function CameraControls({
   tool,
   setTool,
   frameAction,
+  focusPlayer,
   legend,
 }: {
   arena: BoardArena;
@@ -31,6 +32,7 @@ export function CameraControls({
   tool: "select" | "pan";
   setTool: (tool: "select" | "pan") => void;
   frameAction: () => void;
+  focusPlayer: (() => void) | undefined;
   legend?: ReactNode;
 }) {
   return (
@@ -66,6 +68,16 @@ export function CameraControls({
             {artEnabled ? "Diagram view" : "Scenic view"}
           </button>
         )}
+        {focusPlayer && (
+          <button
+            className="combat-icon"
+            aria-label="Focus on your character"
+            title="Focus on your character"
+            onClick={focusPlayer}
+          >
+            <LocateFixed size={17} />
+          </button>
+        )}
         <button
           className="combat-icon"
           aria-label="Zoom in"
@@ -93,11 +105,7 @@ export function CameraControls({
         <button
           className="combat-icon"
           aria-label="Reset camera"
-          title={
-            arena.environment?.recipe === "intersection"
-              ? "Frame the current participants"
-              : "Reset camera"
-          }
+          title={arena.environment ? "Frame the current participants" : "Reset camera"}
           onClick={frameAction}
         >
           <RotateCcw size={17} />

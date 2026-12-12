@@ -1,3 +1,4 @@
+import { paintIndustrialAprons } from "./industrialAprons";
 import { residentialGround, groundSurfaceZones } from "./residentialFinish";
 import { paintNightclubFloor } from "./nightclubFinish";
 import { paintOfficeFloor } from "./officeFinish";
@@ -282,13 +283,12 @@ export function paintComposedGround(
     rect(
       threshold.mat,
       threshold.role === "primary"
-        ? "#ae9770"
+        ? "#857c66"
         : threshold.role === "service"
-          ? "#777d79"
-          : "#9aa5a0",
+          ? "#424b52"
+          : "#65747a",
       "#27343b",
     );
-    if (threshold.role !== "primary") continue;
     for (
       let t = 0.2;
       t < (threshold.horizontal ? threshold.mat.width : threshold.mat.height);
@@ -297,9 +297,9 @@ export function paintComposedGround(
       const r = threshold.mat;
       rect(
         threshold.horizontal
-          ? { x: r.x + t, y: r.y, width: 0.035, height: r.height }
-          : { x: r.x, y: r.y + t, width: r.width, height: 0.035 },
-        "#26333855",
+          ? { x: r.x + t, y: r.y, width: 0.072, height: r.height }
+          : { x: r.x, y: r.y + t, width: r.width, height: 0.072 },
+        "#0b151d9c",
       );
     }
   }
@@ -422,6 +422,7 @@ export function paintComposedGround(
       2,
     );
   }
+  if (materials) paintIndustrialAprons(ctx, arena, project);
   if (env.recipe === "garage" && materials) paintGarageWear(ctx, project, arena);
   let seed = env.seed + 417;
   const random = () => {

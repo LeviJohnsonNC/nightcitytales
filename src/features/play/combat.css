@@ -2276,6 +2276,11 @@ button.combat-callout-act:hover {
     flex-direction: column-reverse;
     align-items: stretch;
   }
+  /* Let the camera row share the available width, including the exterior
+     reveal button and player focus on the narrowest phones. */
+  .combat-map-chrome > .combat-camera {
+    max-width: 100%;
+  }
   .combat-map-chrome > .combat-map-caption {
     align-self: flex-start;
   }

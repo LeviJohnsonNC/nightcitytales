@@ -40,3 +40,32 @@ export function interiorThresholds(arena: Arena) {
     return { id: door.id, role, posts, mat, horizontal };
   });
 }
+
+/** Light the exterior landing from the centre of the saved header. Two
+ * rectangular clips (landing and room) keep spill off its solid jambs. */
+export function thresholdLights(arena: Arena) {
+  const env = arena.environment;
+  return (env?.interior?.connections ?? []).flatMap((connection) => {
+    if (!env || connection.to !== "outside") return [];
+    const zone = env.zones.find((z) => z.id === connection.zoneId)!;
+    const room = env.zones.find((z) => z.id === connection.from)!;
+    const r = zone.rect;
+    const color =
+      room.kind === "reception"
+        ? ([0.14, 0.76, 1] as const)
+        : env.recipe === "nightclub"
+          ? ([1, 0.12, 0.56] as const)
+          : ([1, 0.24, 0.09] as const);
+    const sourceZ = room.kind === "reception" ? 2.6 : 2.2;
+    return [r, room.rect].map((bounds) => ({
+      id: zone.id,
+      kind: "pool" as const,
+      bounds,
+      sourceZ,
+      centre: { x: r.x + r.width / 2, y: r.y + r.height / 2 },
+      intensity: 0.51,
+      color,
+      radius: 3.8,
+    }));
+  });
+}
