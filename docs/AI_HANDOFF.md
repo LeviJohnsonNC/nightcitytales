@@ -1,10 +1,10 @@
-# Last Call hosted results and board readability · 2026-12-12 00:28 CST
+# Last Call hosted results and board readability · 2026-12-12 00:34 CST
 
 Repo LeviJohnsonNC/nightcitytales, /workspace/nightcitytales. Branch codex/last-call-board-readability from verified main eef43584. [#469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) merged at 4e1393b0. The production migration recorded in drizzle/migrations/0028_crew_signals.sql matches the source. The signed-in hosted report passed all four gameplay scenarios. It flagged overlapping route labels, obscured movement cards and rescued crew labeled Withdrew in initiative.
 
-Implementation checkpoint in src/features/play and tests. One pin per destination, measured preview placement, narrower desktop feedback and saved arrival labels. The [hosted gameplay report](last-call.md#published-results) is distinct from local UI checks. Updated ROADMAP.md and supabase/migrations/APPLIED.md. No database or game rule changes. Leave user attachments untracked.
+[PR #470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) on the review branch. Implementation in src/features/play and tests. One pin per destination, measured preview placement, narrower desktop feedback and saved arrival labels. The [hosted gameplay report](last-call.md#published-results) is distinct from local UI checks. Updated ROADMAP.md and supabase/migrations/APPLIED.md. No database or game rule changes. Leave user attachments untracked.
 
-70 focused tests passed. Local Chromium checked the warehouse's 5.5-square and 6+8 routes and the garage shortcut at 1382 × 721 and 390 × 844. Next finish the refreshed rescue check, run broader validation, and open the follow-up for review. Hosted UI recheck follows user merge and publication.
+cb436c49 passed 70 focused and 4,977 full tests, lint:code (10 existing warnings), typecheck and build. Signed-in disposable Chromium checked route placement at 1382 × 721 and 390 × 844 and two refreshed Safe · R4 labels. Two phone tests exposed a hidden Move budget and an offscreen hit-test. 7dc1d106 fixed both. Typecheck, production build, 23 board tests and the four affected desktop/phone cases passed. [Evidence and remaining hosted UI check](last-call.md#board-readability-recheck). Review, merge and publish before rechecking. Separate combat graphics build authorized.
 
 [Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 
