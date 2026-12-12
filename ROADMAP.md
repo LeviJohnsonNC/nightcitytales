@@ -180,9 +180,19 @@ passed both routes. Legwork and dispatch waited for the player. Explicit combat
 preserved destroyed cover and the location report. Peaceful delivery created
 no encounter. Both routes paid exactly once.
 
-The next proposed tactical objective is to let the player secure the evidence
-at the transfer desk during combat while keeping peaceful and post-fight pickup
-available. Peaceful Life scene staging, artwork and tactical height remain separate work.
+### Interactive battlefields — dispatch office
+
+New Quiet Inquiry offices let the player recover the file at the transfer
+desk, operate the interior security door and leave via reception or the staff
+entrance during combat. The witness can flee. Ranged guards who see the file
+change which objective they defend. The fight report carries the pickup round,
+exit and door state into Life. Peaceful and post-fight collection remain available.
+
+Apply `20261211070000_scene_interaction.sql` before publishing. The next gate is
+the [hosted office playtest](docs/adventure-composition.md#hosted-interactive-office-playtest).
+Review route clarity, blocked doors, civilian movement and whether both exits
+are useful before extending interactions to more Jobs. Peaceful Life scene
+staging, artwork and tactical height remain separate work.
 
 ## Composition quality — dense default pass
 
