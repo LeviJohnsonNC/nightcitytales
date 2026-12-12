@@ -1535,19 +1535,6 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
-            {evacuation && (
-              <EvacuationMap
-                boardSize={boardSize}
-                toScreen={toScreen}
-                actors={actors}
-                action={evacuation}
-                arena={arena}
-                project={project}
-                scale={ui}
-                plans={plans}
-                selected={selectedSignal}
-              />
-            )}
             {evidence && (
               <EvidenceMap
                 action={evidence}
@@ -1583,14 +1570,17 @@ export function CombatBoard({
                       )}
                       className="combat-later-goal"
                     />
-                    <text
-                      x={laterGoal.x}
-                      y={laterGoal.y + 24 * ui}
-                      textAnchor="middle"
-                      style={{ fontSize: 14 * ui }}
-                    >
-                      {goalLabel}
-                    </text>
+                    {/* Last Call already has a named pin at each destination. */}
+                    {!evacuation && (
+                      <text
+                        x={laterGoal.x}
+                        y={laterGoal.y + 24 * ui}
+                        textAnchor="middle"
+                        style={{ fontSize: 14 * ui }}
+                      >
+                        {goalLabel}
+                      </text>
+                    )}
                   </>
                 )}
                 <circle
@@ -1601,12 +1591,27 @@ export function CombatBoard({
                 />
               </g>
             )}
+            {evacuation && (
+              <EvacuationMap
+                boardSize={boardSize}
+                toScreen={toScreen}
+                actors={actors}
+                stop={approach && spot ? spot : null}
+                action={evacuation}
+                arena={arena}
+                project={project}
+                scale={ui}
+                plans={plans}
+                selected={selectedSignal}
+              />
+            )}
             {landmark && <LandmarkOutline place={landmark} project={project} />}
             {/* Who everybody is, in screen pixels and above everything standing:
                 one readable size at every zoom, kept on screen and apart, and saying
                 as much as each person's part in the fight calls for. */}
+            {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
-              actors={actors}
+              actors={actors.filter(({ data }) => !data.safeRound)}
               lockedId={lockedId}
               pointedId={pointedId}
               hovered={hovered}

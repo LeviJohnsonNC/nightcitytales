@@ -1,6 +1,12 @@
 import type { combatantDisposition } from "@/engine";
 
-export function dispositionLabel(disposition: ReturnType<typeof combatantDisposition>) {
+/** The encounter removes rescued crew as withdrawn. Only a recorded arrival
+ * distinguishes a rescue from someone leaving the fight for another reason. */
+export function dispositionLabel(
+  disposition: ReturnType<typeof combatantDisposition>,
+  safeRound?: number,
+) {
+  if (disposition === "withdrawn" && safeRound) return "Safe · R" + safeRound;
   return disposition === "withdrawn"
     ? "Withdrew"
     : disposition === "dead"

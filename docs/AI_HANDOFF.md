@@ -1,11 +1,10 @@
-# Crew signals production deployment — 2026-12-12 05:22 UTC
+# Last Call hosted results and board readability · 2026-12-12 00:28 CST
 
-Applied [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) to production from `/dev-server`, main `4e1393b0` (merged #469). It is recorded as `drizzle/migrations/0028_crew_signals.sql`; the migration record and these notes are local until the deployment commit. Publication remains separate.
+Repo LeviJohnsonNC/nightcitytales, /workspace/nightcitytales. Branch codex/last-call-board-readability from verified main eef43584. [#469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) merged at 4e1393b0. The production migration recorded in drizzle/migrations/0028_crew_signals.sql matches the source. The signed-in hosted report passed all four gameplay scenarios. It flagged overlapping route labels, obscured movement cards and rescued crew labeled Withdrew in initiative.
 
-The deployed `record_scene_interaction(jsonb)` body exactly matches the source MD5 `c05f17f6861e19ef251ef3644e9c7766`. Verification confirmed JSONB return, invoker security, `search_path=public`, authenticated execution and no anonymous execution. Its signature and generated client types are unchanged. Four focused test files passed 44 tests, and the preview build reported OK at 05:22:33 UTC. Fresh PostgreSQL replay was unavailable without a disposable `PGURL`; the implementation's earlier replay and SQL regression evidence remains in [Last Call local verification](last-call.md#local-verification).
+Implementation checkpoint in src/features/play and tests. One pin per destination, measured preview placement, narrower desktop feedback and saved arrival labels. The [hosted gameplay report](last-call.md#published-results) is distinct from local UI checks. Updated ROADMAP.md and supabase/migrations/APPLIED.md. No database or game rule changes. Leave user attachments untracked.
 
-Next publish the merged Last Call client, then run the [hosted normal-dice playtest](last-call.md#hosted-playtest). No hosted gameplay is claimed by this deployment.
-Fresh-chat prompt — “Check the published Last Call build against the deployed crew signal migration, then reconcile the hosted playtest with docs/last-call.md.”
+70 focused tests passed. Local Chromium checked the warehouse's 5.5-square and 6+8 routes and the garage shortcut at 1382 × 721 and 390 × 844. Next finish the refreshed rescue check, run broader validation, and open the follow-up for review. Hosted UI recheck follows user merge and publication.
 
 [Dispatch office published verification](adventure-composition.md#published-interactive-office-results) passed all seven checks for #467 and closed in #468.
 

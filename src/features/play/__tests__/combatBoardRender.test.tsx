@@ -389,3 +389,32 @@ it("opens the first-turn recap when hostile initiative preceded the player", () 
   expect(html).toContain('aria-expanded="true"');
   expect(html).toContain("Opponent acted first.");
 });
+
+it("distinguishes rescued crew from ordinary withdrawals in initiative and departures", () => {
+  const saved = structuredClone(live);
+  const kit = saved.state.combatants["h1"]!;
+  kit.name = "Kit Flores";
+  kit.side = "neutral";
+  kit.defeated = true;
+  saved.data["h1"]!.exitReason = "withdrawn";
+  saved.data["h1"]!.safeRound = 3;
+  saved.state.combatants["h2"]!.defeated = true;
+  saved.data["h2"]!.exitReason = "withdrawn";
+  const html = renderToStaticMarkup(
+    <CombatBoard
+      live={saved}
+      capability={capability}
+      weaponId="very_heavy_pistol"
+      onWeaponId={() => {}}
+    />,
+  );
+  const order = html.match(/<ol class="combat-initiative".*?<\/ol>/s)?.[0];
+  const departures = html.match(/<section class="combat-departures".*?<\/section>/s)?.[0];
+  for (const view of [order, departures]) {
+    expect(view).toMatch(/Kit Flores[^]*?Safe · R3/);
+    expect(view?.match(/Withdrew/g)).toHaveLength(1);
+  }
+  expect(html).toContain("Kit Flores: Safe · R3. Last position in combat.");
+  expect(html).not.toMatch(/class="combat-marker-label is-status"[^>]*>Safe/);
+  expect(html).toMatch(/class="combat-marker-label is-status"[^>]*>Withdrew/);
+});

@@ -26,7 +26,7 @@ Three people are on the radio. They know two pickups, but nobody will move until
 
 ## Persistence and deployment
 
-Applied [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) to production at 05:22 UTC on December 12, recorded as `drizzle/migrations/0028_crew_signals.sql`. It replaced the existing `public.record_scene_interaction(jsonb)` in place after the dispatch office migration. The deployed body exactly matches the source. Verification confirmed authenticated execution, no public or anonymous execution, invoker security, the public search path and an unchanged JSONB signature. Client types were unchanged; 44 focused tests and the preview build passed. Fresh PostgreSQL replay was unavailable during deployment, and hosted normal-dice acceptance remains open.
+Applied [20261212010000_crew_signals.sql](../supabase/migrations/20261212010000_crew_signals.sql) to production at 05:22 UTC on December 12, recorded as `drizzle/migrations/0028_crew_signals.sql`. It replaced the existing `public.record_scene_interaction(jsonb)` in place after the dispatch office migration. The deployed body exactly matches the source. Verification confirmed authenticated execution, no public or anonymous execution, invoker security, the public search path and an unchanged JSONB signature. Client types were unchanged; 44 focused tests and the preview build passed. Fresh PostgreSQL replay was unavailable during deployment. All four [published gameplay checks](#published-results) subsequently passed.
 
 The frozen scene supplies the access squares. The RPC checks the current owner, active Job, encounter version, player turn and Action. It stores the command fingerprint, signal, Action, version and one `crew_directed` Journal event together. A transient failure retries the same command. An exact replay returns the receipt. Reusing its ID with a different payload or sending a stale alternative is rejected.
 
@@ -41,6 +41,25 @@ Use signed-in Chrome after deployment. Open [the disposable launcher](https://ni
 3. **Street, change of plan.** Preview Split routes. Open Try something and submit “Send the crew to East pickup.” Check that the panel closes and the live signal says East pickup. End the turn. While somebody is still traveling, choose West pickup and redirect once. After refresh expect two signal receipts total, West pickup active, and anyone already safe still safe.
 4. **Warehouse, early withdrawal.** Before giving a signal, use Your Move to reach Receiving or the Loading dock. Choose Leave crew behind, then Stay. Check the encounter remains active. Confirm early departure on the second attempt. Refresh the report before reporting the withdrawal. Expect one settlement and no payment after another refresh.
 5. **Report any variation.** Include before, after and refreshed state, Journal text, failed request names and status codes, and a screenshot if pins overlap or scenery is missing. A blocked route is a valid observation. If the character falls before a checkpoint, mark that check pending and use a fresh campaign. No forced failures or direct writes are needed on the hosted game.
+
+## Published results
+
+[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) passed all four gameplay scenarios across six disposable campaigns in signed-in desktop Chrome. The tester used normal dice, zero Luck and the listed 1,000 eb fee. All four venues rendered their floors and scenery.
+
+- **Nightclub.** The two previews made no saves. One Stage door signal returned 200 and did not repeat on refresh. Val escaped in round 1, Ren in round 3. Kit waited for a clear route in round 3 and escaped in round 6. After the player left by Front door, the refreshed report showed 3/3 safe and no active encounter. One settlement paid 1,000 eb with five shots exchanged.
+- **Garage.** Split routes required reaching the Shop bench. The player moved six squares and then four. Both Moves and the signal returned 200. The signal spent the Action, handed over the turn and sent crew to different pickups.
+- **Street.** Two runs went from a typed East order to a West redirect. Each had exactly those two receipts after refresh. The first preserved the traveling crew's positions. In the second, Val stayed safe at (25,19) while the others changed course.
+- **Warehouse.** The player chose Receiving (5.5 squares) over Loading dock (six now, eight later). Stay made no save. Confirming early departure without a signal left all three behind. The refreshed report showed 0/3 safe and settlement paid zero.
+
+Chrome's debugger captured requests across refreshes. Inspection briefly timed out, including during the first Street East response. The saved events were checked independently and both responses in the second Street run returned 200. No failed saves were observed. The Preserve log checkbox was unconfirmed.
+
+## Board readability recheck
+
+The hosted run found overlapping Shop bench and Loading dock text, movement cards obscuring or obscured by other information, and rescued people labeled “Withdrew” in initiative. After publishing the UI follow-up, use the [launcher](#hosted-playtest) at 1382 × 721 with Tactical readout open. These checks need no new migration.
+
+1. **Garage.** Choose Split routes and preview Shop bench from more than one Move away. Check for one bench pin, a dashed continuation and a readable Stop this Move card. Expand Roll details if available. Both the message and card should remain readable.
+2. **Warehouse.** Preview Receiving, then Loading dock. Check that the Dispatch desk and both pickups remain legible. Repeat the two previews at phone width. Previews alone should send no Move or signal request.
+3. **Rescue.** Signal a reachable pickup. After someone escapes, compare the round in initiative and the crew list before and after refresh. Both should read “Safe · R…” for that person. A hostile who fled should still say “Withdrew”.
 
 ## Where the detailed graphics appear
 
@@ -62,7 +81,7 @@ The nightclub's colored floor, walls and lighting are present even though its fu
 
 ## Local verification
 
-[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) · implementation `726ed5c3`. The nightclub, garage and first warehouse run were checked during development. Street redirection and the second warehouse run used the final code. Runs used signed-in Chromium, disposable local PostgreSQL and PostgREST, local session fixtures, scripted opening Life narration and fixed dice. They used the actual launcher, offer acceptance, board, Journal writes, versioned saves and settlement. The ordinary wire was tested separately through the in-memory Life turn. The following are local results. Hosted normal-dice acceptance remains open.
+[PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) · implementation `726ed5c3`. The nightclub, garage and first warehouse run were checked during development. Street redirection and the second warehouse run used the final code. Runs used signed-in Chromium, disposable local PostgreSQL and PostgREST, local session fixtures, scripted opening Life narration and fixed dice. They used the actual launcher, offer acceptance, board, Journal writes, versioned saves and settlement. The ordinary wire was tested separately through the in-memory Life turn.
 
 | Scenario                                                   | Evidence                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

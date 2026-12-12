@@ -61,3 +61,58 @@ describe("the card and the people around it", () => {
     ).toBeTruthy();
   });
 });
+
+describe("Last Call route previews", () => {
+  const stage = { width: 1122, height: 392 };
+  const camera = { left: 760, top: 12, right: 1110, bottom: 62 };
+  const message = { left: 24, top: 252, right: 686, bottom: 380 };
+  const pins = [
+    { left: 667, top: 94, right: 763, bottom: 126 },
+    { left: 658, top: 144, right: 782, bottom: 176 },
+    { left: 554, top: 35, right: 671, bottom: 67 },
+  ];
+  it("keeps the Shop bench stop clear of the opening combat message", () => {
+    const bench = { left: 446, top: 137, right: 578, bottom: 165 };
+    const placement = placeCallout(
+      { left: 440, top: 155 },
+      { left: 440, top: 234 },
+      { width: 191, height: 74 },
+      stage,
+      [camera, message, bench],
+    );
+    expect(placement.mode).toBe("beside");
+    expect(placement.left + 191 / 2).toBeLessThanOrEqual(bench.left);
+  });
+  it("keeps the Receiving card clear when all four initial choices collide", () => {
+    const placement = placeCallout(
+      { left: 716, top: 118 },
+      { left: 716, top: 154 },
+      { width: 280, height: 74 },
+      stage,
+      [camera, message, ...pins],
+    );
+    expect(placement.mode).toBe("beside");
+    expect(placement.left - 140).toBeGreaterThanOrEqual(8);
+    expect(placement.left + 140).toBeLessThanOrEqual(stage.width - 8);
+    expect(placement.top - 37).toBeGreaterThanOrEqual(8);
+    expect(placement.top + 37).toBeLessThanOrEqual(stage.height - 8);
+    for (const box of [camera, message, ...pins]) {
+      expect(
+        placement.left - 140 >= box.right ||
+          placement.left + 140 <= box.left ||
+          placement.top - 37 >= box.bottom ||
+          placement.top + 37 <= box.top,
+      ).toBe(true);
+    }
+  });
+  it("keeps a card on a short screen when a full-width message leaves no clear placement", () => {
+    const placement = placeCallout(
+      { left: 180, top: 120 },
+      { left: 180, top: 150 },
+      { width: 210, height: 82 },
+      { width: 360, height: 180 },
+      [{ left: 0, right: 360, top: 0, bottom: 148 }],
+    );
+    expect(placement.top + 41).toBeLessThanOrEqual(172);
+  });
+});

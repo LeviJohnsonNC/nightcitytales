@@ -95,7 +95,7 @@ export function TurnStrip({
             {actor.isPlayer ? "YOU" : actor.name}
             {actor.defeated && (
               <span className="combat-exit-label">
-                {dispositionLabel(combatantDisposition(true, data.exitReason))}
+                {dispositionLabel(combatantDisposition(true, data.exitReason), data.safeRound)}
               </span>
             )}
           </li>
