@@ -1,3 +1,4 @@
+import type { EvacuationDecoy, Intercept } from "./evacuationOpposition";
 import type { Arena, Point } from "./battlefield";
 import { rectContains } from "./battlefield";
 import { shotObstacles, type CoverDamage } from "./cover";
@@ -180,6 +181,8 @@ type CrewState = {
   key: string;
   position: Point;
   safeRound?: number;
+  evacuationDecoy?: EvacuationDecoy;
+  intercept?: Intercept;
   exitReason?: "dead" | "withdrawn";
 };
 type CrewActor = { id: string; hp: number; defeated: boolean; side: string };
@@ -200,6 +203,8 @@ export function crewStatus(
   });
 }
 export type EvacuationResult = {
+  /** Optional color for the debrief. Never read by settlement. */
+  radio?: { kind: "fooled" | "exposed" | "reported"; pickup: string };
   outcome: "escaped" | "withdrew" | "defeated";
   leftVia: string | null;
   crew: { id: string; name: string; safe: { round: number; via: string } | null }[];
@@ -214,12 +219,22 @@ export function rescueResult(
   const crew = crewStatus(layout, actors, data).map(({ id, name, safe }) => ({ id, name, safe }));
   const player = actors.find((a) => a.isPlayer);
   const pos = player && data[player.id]?.position;
+  const decoy = player && data[player.id]?.evacuationDecoy;
+  const report = Object.values(data).find((row) => row.intercept?.source === "lookout")?.intercept;
+  const target = decoy?.target ?? report?.target;
+  const radio: EvacuationResult["radio"] = target
+    ? {
+        kind: decoy ? (decoy.success ? "fooled" : "exposed") : "reported",
+        pickup: layout.exits[target === "primary" ? 0 : 1]!.label,
+      }
+    : undefined;
   const leftVia =
     state.status === "resolved" && player && player.hp > 0 && !player.defeated && pos
       ? (evacuationExit(layout, pos)?.label ?? null)
       : null;
   return {
     crew,
+    ...(radio ? { radio } : {}),
     leftVia,
     outcome: !leftVia ? "defeated" : crew.every((c) => c.safe) ? "escaped" : "withdrew",
   };
@@ -233,4 +248,22 @@ export function rescueSummary(result: EvacuationResult) {
     result.crew.length +
     " crew safe."
   );
+}
+
+/** The call and the runners' actual exits can disagree. Never imply that
+ * making a call by itself got anyone home. */
+export function rescueRadioLine(result: EvacuationResult) {
+  if (!result.radio) return null;
+  const { kind, pickup } = result.radio;
+  const lead =
+    kind === "fooled"
+      ? "The enforcer bought your false call for " + pickup + "."
+      : kind === "exposed"
+        ? "The enforcer saw through the false call for " + pickup + "."
+        : "The lookout called out " + pickup + ".";
+  const routes = new Set(result.crew.map((person) => person.safe?.via));
+  if (routes.has(undefined)) return lead;
+  if (routes.size > 1) return lead + " The shift got out through both pickups.";
+  const exit = result.crew[0]?.safe?.via;
+  return exit && exit !== pickup ? lead + " The whole shift got out through " + exit + "." : lead;
 }

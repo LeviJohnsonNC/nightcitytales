@@ -624,10 +624,12 @@ export function usePlay(campaignId: string) {
       decoy.isPending
     )
       return;
+    if (decoy.error instanceof EncounterChangedError) decoy.reset();
     setBroadcast({ id: live.id, version: live.version, intent, idea });
   };
   const priorBroadcast =
     decoy.isError &&
+    !(decoy.error instanceof EncounterChangedError) &&
     decoy.variables?.live.id === live?.id &&
     decoy.variables?.live.version === live?.version
       ? decoy.variables
@@ -741,8 +743,7 @@ export function usePlay(campaignId: string) {
       intent: activeBroadcast.intent,
       idea: activeBroadcast.idea,
       stale:
-        activeBroadcast.version !== live?.version ||
-        (priorBroadcast && decoy.error instanceof EncounterChangedError) === true,
+        activeBroadcast.version !== live?.version || decoy.error instanceof EncounterChangedError,
       error: priorBroadcast ? decoy.error : null,
       retry: priorBroadcast?.payload,
       close: () => {

@@ -38,6 +38,8 @@ export function battlefieldResult(input: {
       evidenceTakenRound?: number;
       officeSecurityDoorClosed?: true;
       safeRound?: number;
+      evacuationDecoy?: import("./evacuationOpposition").EvacuationDecoy;
+      intercept?: import("./evacuationOpposition").Intercept;
       garageEscaped?: true;
       escortFollowing?: true;
       garageRepairRounds?: number;

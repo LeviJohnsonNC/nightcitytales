@@ -38,6 +38,20 @@ export function pickupAt(layout: EvacuationLayout, target: Pickup) {
   return layout.exits[target === "primary" ? 0 : 1]!;
 }
 
+/** Next initiative slots, even when one falls on the far side of a round.
+ * A race is a warning. A forecast never reserves an exit for either side. */
+export function pickupRace(
+  state: { order: string[]; activeIndex: number },
+  enforcerId: string,
+  runnerId: string,
+  arrives: boolean,
+) {
+  const { order, activeIndex } = state;
+  const next = [...order.slice(activeIndex + 1), ...order.slice(0, activeIndex + 1)];
+  if (next.indexOf(enforcerId) < next.indexOf(runnerId)) return "enforcer first";
+  return arrives ? "can beat them" : "at risk";
+}
+
 /** Guess from the latest uninterrupted stretch the lookout could see.
  * Two glimpses separated by a wall never make a heading. Corners and split
  * routes can fool the lookout even after it sees enough of a Move. */

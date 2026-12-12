@@ -13,6 +13,7 @@ import {
   LAST_CALL_LOOKOUT,
   observeCrewMove,
   pickupAt,
+  pickupRace,
   type Pickup,
 } from "@/engine/evacuationOpposition";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -76,7 +77,11 @@ export function crewRoute(
         path: route.path,
       })
     : null;
-  return { ...route, lookoutRisk };
+  const race =
+    order?.source === "lookout" && order.phase === "warned" && order.label === route.label
+      ? pickupRace(live.state, order.enforcerId, id, route.arrives)
+      : null;
+  return { ...route, lookoutRisk, race };
 }
 
 /** Recheck actual occupancy on each guarding turn. Even one worker pinned

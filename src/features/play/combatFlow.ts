@@ -507,9 +507,15 @@ export async function runNpcTurns(
           ...data,
           [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn", safeRound: state.round },
         };
-        const line = actor.name + " reached " + exit.label + " safely.";
+        const reply =
+          data[actor.id]!.key === "shift_ren"
+            ? "I’m out. Keeping the channel open."
+            : data[actor.id]!.key === "shift_kit"
+              ? "Clear. Tell me you’re right behind me."
+              : "I’m through. Still got you on the radio.";
+        const line = actor.name + " at " + exit.label + " — “" + reply + "”";
         lines.push(line);
-        capture("status", line, { actorId: actor.id });
+        capture("status", line, { actorId: actor.id, radio: true });
       }
       continue;
     }

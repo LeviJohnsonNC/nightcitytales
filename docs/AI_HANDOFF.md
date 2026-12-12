@@ -1,4 +1,4 @@
-# Last Call — The opposition fights back · 2026-12-12 12:46 CST
+# Last Call — The opposition fights back · 2026-12-12 12:53 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/last-call-opposition from verified main e5963096. #474 merged and published. The tester reports the loading changes passed functional and timing goals on their configuration, especially continued play in Diagram. No fresh numbers or physical phone claim. Keep attachments/ untracked.
 
@@ -6,9 +6,11 @@ Plans 0ffefe7a pushed first. PRODUCT.md, ROADMAP.md and [combat direction](comba
 
 Database checkpoint 8e30530f adds supabase/migrations/20261212020000_evacuation_decoy.sql, APPLIED.md, crew signal replay and src/lib/backend/encounters.ts with adapter tests. The migration extends record_scene_interaction in place. Apply before publishing the client. Disposable PostgreSQL 16 replay passed 35 migrations, scene interaction, crew signal and combat check regressions including rejection, stale requests, lost response, Luck and attempts. 16 adapter/schema tests passed. No hosted changes.
 
-[Draft #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475) on this branch. Client checkpoint in src/engine, src/data/rules, src/features/play and e2e adds observed intercepts, contest and fallback, false lead checks by voice and sound, typed intent, preview, cast art, radio effects and turn tests. Enforcer uses driven morale and can Run to hold an exit. First passive experiment was too easy. Rechecking paired strategies. No price changes.
+[Draft #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475). 9c292007 pushed in src/engine, src/data/rules, src/features/play and e2e adds visible intercepts, an escape fallback, false leads by voice and sound, typed previews, cast art and radio cues. First passive experiment was too easy. The paid enforcer now uses driven morale and can Run to hold an exit. No price changes.
 
-Typecheck and 58 turn/audio tests passed in development. Signed-in local Chromium at the DJ booth submitted a typed bluff, spent one Luck and failed normally. Early garage hold and phone rotation observed. Development reload during a later handover interrupted that check. Browser testing on disposable inquiry_phase3 continues. Next finish the simulation regressions, verify lost-response recovery, counterplay and layout, then full checks, docs and PR. No hosted writes. User reviews, merges and publishes.
+This checkpoint adds reproducible balance tests, crew dialogue, initiative forecasts and a debrief read from the saved radio outcome. Typecheck passed after correcting the sweep's result type. 78 focused tests passed. The earlier 5,069 tests, production build, lint and 6 desktop/phone browser cases preceded these final refinements. Full validation is running.
+
+Local Chromium via disposable inquiry_phase3 saw the typed DJ bluff fail, then a Pier Nine Basic Tech success survive a deliberately lost HTTP 200 response and exact retry. Midnight Market East held on round 4. The crew was redirected West and all three were safe after refresh in round 7. One earlier development run timed out after a garage handover during hot updates. Next verify final checks and settlement, document the hosted gate and mark the PR ready for user review. No hosted writes.
 
 # Combat startup · 2026-12-12 11:45 CST
 

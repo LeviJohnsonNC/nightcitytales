@@ -64,7 +64,9 @@ export function EvacuationControls({
   const falseLead = order?.source === "decoy" && order.phase === "warned";
   const atRelay = onSquare(layout.controls, data.position);
   const spotted = plans.some((p) => p?.lookoutRisk);
-  const threatened = danger && (order.target === selected || selected === "split");
+  const threatened =
+    danger && (order.target === selected || (selected === "split" && plans.some((p) => p?.race)));
+  const other = selected === active ? "Crew on a different route" : "Previewing a detour";
   const counter = decoy ? "Change pickup" : "Redirect or bluff";
   const name = (signal: Signal) =>
     signal === "split" ? "Split routes" : layout.exits[signal === "primary" ? 0 : 1]!.label;
@@ -94,11 +96,11 @@ export function EvacuationControls({
             {danger ? (
               order.phase === "contesting" ? (
                 <>
-                  <b>{order.label} held</b> · {threatened ? counter : "Other pickup held"}
+                  <b>{order.label} held</b> · {threatened ? counter : other}
                 </>
               ) : (
                 <>
-                  <b>Enforcer → {order.label}</b> · {threatened ? counter : "Check your routes"}
+                  <b>Enforcer → {order.label}</b> · {threatened ? counter : other}
                 </>
               )
             ) : falseLead ? (
@@ -175,11 +177,12 @@ export function EvacuationControls({
                       ? "Route blocked"
                       : plan.label +
                         " · " +
-                        (plan.arrives
-                          ? "out next move"
-                          : plan.exposed
-                            ? "open stop"
-                            : "screened stop")}
+                        (plan.race ??
+                          (plan.arrives
+                            ? "can get out"
+                            : plan.exposed
+                              ? "open stop"
+                              : "screened stop"))}
                 </span>
               </div>
             );
@@ -240,7 +243,7 @@ export function EvacuationControls({
             <Radio size={18} />
             <span>
               {selected === active ? "On air" : active ? "Redirect crew" : "Send signal"}
-              <small>{selected === active ? "Live" : (refusal ?? "1 Action")}</small>
+              {selected !== active && <small>{refusal ?? "1 Action"}</small>}
             </span>
           </button>
         )}

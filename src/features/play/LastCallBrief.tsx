@@ -1,5 +1,6 @@
 import { ArrowRight, AudioLines, CircleCheck, Radio, Signpost } from "lucide-react";
 import { LAST_CALL_CREW, type EvacuationResult, type LastCallSite } from "@/engine";
+import { rescueRadioLine } from "@/engine/evacuation";
 import { Button } from "@/components/ui/button";
 
 export function LastCallBrief({
@@ -15,6 +16,7 @@ export function LastCallBrief({
   error: string | undefined;
   onContinue: () => void;
 }) {
+  const radio = report && rescueRadioLine(report);
   const survivors = report?.crew.filter((person) => person.safe) ?? [];
   const rescued = report?.outcome === "escaped";
   return (
@@ -61,6 +63,12 @@ export function LastCallBrief({
                     : "Nobody from the shift made it out. No fee.")
               : site.call}
           </p>
+          {radio && (
+            <p className="flex max-w-xl items-center gap-3 border-l-2 border-amber-300 pl-3 text-sm text-amber-100">
+              <AudioLines className="shrink-0" aria-hidden="true" />
+              {radio}
+            </p>
+          )}
           <div className="grid gap-2 sm:grid-cols-3">
             {LAST_CALL_CREW.map(({ id, name }) => {
               const safe = report?.crew.find((person) => person.id === id)?.safe;
