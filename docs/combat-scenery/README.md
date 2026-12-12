@@ -1,8 +1,10 @@
 # Combat scenery
 
+**[Latest lighting comparison and review](lighting.md)** includes these camera changes. The gallery below records the earlier #471 pass.
+
 [Review #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) follows [the Last Call readability fixes](../last-call.md#board-readability-recheck). Start with **Play** to see the view a player gets. Use **Overview** to compare the same whole floor at the same scale. The **Phone** images show the portrait layout.
 
-For a movable comparison, open [compare.html](compare.html) from a checkout with its `before` and `after` folders. Drag across the picture or use the arrow keys on the slider. A static server rooted at this folder also works. GitHub shows the HTML source, so the pairs below can be viewed directly on the PR.
+For a movable comparison, open [compare.html](compare.html) from a checkout with its `before`, `after` and `lit` folders. The slider now compares the latest lighting with either earlier version. Drag across the picture or use the arrow keys on the slider. A static server rooted at this folder also works. GitHub shows the HTML source, so the pairs below can be viewed directly on the PR.
 
 ## Seven locations
 

@@ -203,13 +203,17 @@ order. The exit report and the fee depend on who actually made it out.
 
 **Published.** [PR #469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469)
 and the crew signal migration are live. [All four hosted gameplay checks](docs/last-call.md#published-results)
-passed. The [visual recheck](docs/last-call.md#board-readability-recheck) covers
+passed. [PR #470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) merged the
+readability fixes. The [visual recheck](docs/last-call.md#board-readability-recheck) covers
 preview placement, map labels and rescued crew in initiative. The
 [graphics inventory](docs/last-call.md#where-the-detailed-graphics-appear)
 identifies which older arenas use diagrams and which composed environments
 still rely on procedural furniture.
 
-**In review.** [Combat scenery](docs/combat-scenery/README.md) adds participant
+**In review.** [Combat lighting and scenery](docs/combat-scenery/lighting.md)
+brings the camera and prop work from #471 to main alongside room light on walls,
+directional prop shading, street windows and additional surface finishes. The
+[closer combat view](docs/combat-scenery/README.md) adds participant
 framing, player focus, denser rendering and local figure shadows across the
 seven composed environments. Four interiors get fitted furniture details,
 cutaway walls and lit entrances, with distinct service bays, handling aisles

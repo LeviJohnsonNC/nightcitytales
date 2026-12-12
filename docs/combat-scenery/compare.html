@@ -31,7 +31,7 @@
       header,
       .toolbar,
       nav,
-      footer,
+      .comparison,
       .seg {
         display: flex;
         align-items: center;
@@ -40,7 +40,7 @@
       }
       header,
       .toolbar,
-      footer {
+      .comparison {
         justify-content: space-between;
       }
       header {
@@ -99,7 +99,7 @@
         background: #0b1114;
       }
       .toolbar {
-        padding: 22px 0 18px;
+        padding: 16px 0 12px;
         gap: 12px;
       }
       .seg {
@@ -185,10 +185,19 @@
         white-space: pre;
         border-radius: 30px;
       }
-      footer {
-        margin-top: 15px;
+      .comparison {
+        margin-bottom: 14px;
         font-size: 13px;
         color: var(--muted);
+      }
+      select {
+        font: inherit;
+        color: var(--mint);
+        background: #0f1d24;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 8px;
+        margin-left: 5px;
       }
       #meta {
         font: 12px monospace;
@@ -202,7 +211,7 @@
         nav button {
           font-size: 12px;
         }
-        footer {
+        .comparison {
           justify-content: center;
         }
         #meta {
@@ -242,7 +251,7 @@
   </head>
   <body>
     <main>
-      <header><b>Night City Tales</b> Combat scenery &nbsp; / &nbsp; Visual review</header>
+      <header><b>Night City Tales</b> Combat &nbsp; / &nbsp; Lighting review</header>
       <nav aria-label="Battlefield"></nav>
       <section class="toolbar">
         <div aria-live="polite">
@@ -254,7 +263,21 @@
           ><button data-view="phone">Phone</button>
         </div>
       </section>
-      <div class="bay">
+      <section class="comparison" aria-label="Compare lighting">
+        <div class="seg" id="revision" role="group" aria-label="Revision">
+          <button data-pct="100">Before</button><button data-pct="50">Split</button
+          ><button data-pct="0">New lighting</button>
+        </div>
+        <label
+          >Compare with
+          <select id="baseline">
+            <option value="after">Previous graphics · #471</option>
+            <option value="before">Original board · #470</option>
+          </select>
+        </label>
+        <span id="meta"></span>
+      </section>
+      <div class="bay" title="Drag to reveal the earlier artwork from the left">
         <figure>
           <img id="new" alt="" />
           <img id="old" alt="" />
@@ -268,14 +291,6 @@
           />
         </figure>
       </div>
-      <footer>
-        <div class="seg" id="revision" role="group" aria-label="Revision">
-          <button data-pct="100">Before</button><button data-pct="50">Split</button
-          ><button data-pct="0">After</button>
-        </div>
-        <span>Drag across the image to compare. Overview keeps the same camera.</span>
-        <span id="meta"></span>
-      </footer>
     </main>
     <script>
       const venues = [
@@ -289,43 +304,44 @@
           "warehouse",
           "Warehouse",
           "Receiving and rack hall",
-          "Follow the handling lanes from the loading door to the shelves under the picking lights.",
+          "Follow the amber dock lights into the blue picking aisle. Check the labels and tape on the racks.",
         ],
         [
           "nightclub",
           "Nightclub",
           "Long room club",
-          "Check the inlaid dance floor, turntables and speaker grilles.",
+          "Compare the reflected light on the dance floor with the softer light on the timber stage and velvet seating.",
         ],
         [
           "office",
           "Office",
           "Central spine",
-          "Look for lit entrances, vented partitions and screens at reception.",
+          "Look for light on the partitions, grain across the meeting room floor and new terminals in the work area.",
         ],
         [
           "intersection",
           "Intersection",
           "Balanced crossing",
-          "The established street framing stays in place. Look for figure lighting and short shadows.",
+          "Look at the streetlights on the parked cars, wet paving and people crossing the road.",
         ],
         [
           "alley",
           "Alley",
           "Middle receiving pocket",
-          "Compare the distance to the people and the space around the service entrances.",
+          "Compare the warm light beside the service door with the high windows on the warehouse walls.",
         ],
         [
           "residential",
           "Residential",
           "Cross-axis frontage",
-          "Compare the people in the street, then switch to Overview to see the full site.",
+          "Watch how the windows light the pavement and the driveway. Switch to Overview to see the whole block.",
         ],
       ];
       const $ = (selector) => document.querySelector(selector);
       let selected = 0;
       let view = matchMedia("(max-width:530px)").matches ? "phone" : "play";
       const range = $("input");
+      const baseline = $("#baseline");
       const path = (version, id, mode) => version + "/" + id + "-" + mode + ".jpg";
       const select = (group, button) => {
         for (const b of document.querySelectorAll(group + " button"))
@@ -344,17 +360,22 @@
         select("nav", $("nav").children[selected]);
         select("#views", $('[data-view="' + view + '"]'));
         for (const [version, selector] of [
-          ["before", "#old"],
-          ["after", "#new"],
+          [baseline.value, "#old"],
+          ["lit", "#new"],
         ]) {
           $(selector).src = path(version, id, view);
-          $(selector).alt = name + " " + view + " view, " + version + " graphics update";
+          $(selector).alt =
+            name +
+            " " +
+            view +
+            " view, " +
+            (version === "lit" ? "new lighting" : baseline.selectedOptions[0].text);
         }
       }
       for (const [i, [id, name]] of venues.entries()) {
         const button = document.createElement("button");
         const thumb = new Image();
-        thumb.src = path("after", id, "play");
+        thumb.src = path("lit", id, "play");
         thumb.alt = "";
         button.append(thumb, name);
         button.onclick = () => {
@@ -367,7 +388,10 @@
         const value = Number(range.value);
         $("figure").style.setProperty("--split", value + "%");
         $("#rule").hidden = value === 0 || value === 100;
-        range.setAttribute("aria-valuetext", value + "% before, " + (100 - value) + "% after");
+        range.setAttribute(
+          "aria-valuetext",
+          value + "% previous, " + (100 - value) + "% new lighting",
+        );
         select("#revision", $('[data-pct="' + (value > 0 && value < 100 ? 50 : value) + '"]'));
       }
       for (const b of document.querySelectorAll("#views button"))
@@ -380,6 +404,11 @@
           range.value = b.dataset.pct;
           split();
         };
+      baseline.onchange = () => {
+        render();
+        if (range.value === "0") range.value = "50";
+        split();
+      };
       range.oninput = split;
       render();
       split();
