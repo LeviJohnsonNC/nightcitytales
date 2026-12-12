@@ -46,6 +46,18 @@ pickup saved the run. Build more opportunities for that kind of discovery.
   designer never wrote. Check a failed attempt and an idea that cannot work
   here. Never spend a turn to narrate a mechanical effect that didn't happen.
 
+## Second proof · Dispatch — The Switch
+
+[The Switch](dispatch-switch.md) gives two guards different views of the same
+exchange. A player can do the paperwork, change the light, talk the dispatcher
+into carrying the original or sell a lie about who has it. A combination can
+come apart halfway through. Let the player see why and change the next step.
+
+Before expanding this approach, ask an unfamiliar player to get the signed
+original out. Record their first idea verbatim before suggesting a method.
+Did the game recognize the effect they wanted? Did the room change in a way
+they could read? A safely declined idea is still a gap in what they can play.
+
 ## How to widen the game
 
 **People with plans.** Start from current morale, guards who remember what they
@@ -60,7 +72,7 @@ reachable and support the effect. Reuse rules for social checks and equipment.
 Show the cost, chance, success and failure before risk. Clarify ambiguity for
 free. On a compound request, stop at the first uncertain or unaffordable step.
 Use small changes to attention, information, access and goals in combinations.
-Prove a second use in Dispatch before generalizing across every Job. A menu
+Test the second use in Dispatch before generalizing across every Job. A menu
 of special moves alone cannot pass the unseen-idea test.
 
 **Character art and motion.** Prototype early with Last Call. Then build a

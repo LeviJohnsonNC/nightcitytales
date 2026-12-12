@@ -1,0 +1,74 @@
+import { playerCombatant, type Point } from "@/engine";
+import { dispatchExitLabel } from "@/engine/dispatch";
+import { dispatchStandDown, pendingDispatchDiversion } from "@/engine/dispatchTurns";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { landmarkCenter } from "./combatBoard/landmarkModel";
+import type { PlaybackFrame } from "./combatPlayback";
+
+export type DispatchFile = "original" | "sleeve" | "empty";
+export type DispatchCues = NonNullable<ReturnType<typeof dispatchCues>>;
+type Lure = { move: "bluff" | "noise" | "intercom"; at: Point; label: string };
+
+/** Read the same audience and response flags as the guard's next turn.
+ * A decoy at the exit never replaces the real file on its carrier. */
+export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | null) {
+  const context = live.sceneContext;
+  const layout = context?.evidence;
+  if (!layout) return null;
+  const player = playerCombatant(live.state);
+  const data = player && live.data[player.id];
+  if (!player || !data) return null;
+  const state = data.dispatch;
+  const actors = Object.values(live.state.combatants);
+  const dispatcher = actors.find(
+    (a) => a.side === "neutral" && live.data[a.id]?.key === "dispatcher",
+  );
+  const carrier = state?.handoff?.success ? dispatcher : data.evidenceTakenRound ? player : null;
+  const files = new Map<string, DispatchFile>();
+  const diverted = new Map<string, Lure>();
+  let standingDown: string | undefined;
+  // The saved move already includes its response. Let the last guard
+  // follow the signal until the end of that move, then clear it.
+  const answering =
+    playback?.kind === "move" &&
+    playback.radio &&
+    playback.animate !== false &&
+    playback.live.id === live.id &&
+    playback.actorId;
+  if (carrier && !state?.escaped)
+    files.set(carrier.id, state?.conceal?.success ? "sleeve" : "original");
+  for (const guard of actors) {
+    if (guard.side !== "hostile" || guard.defeated) continue;
+    const responded = live.data[guard.id]?.dispatchResponded;
+    if (dispatchStandDown(state, guard.id, responded)) standingDown = guard.id;
+    const lure = pendingDispatchDiversion(
+      state,
+      guard.id,
+      answering === guard.id ? responded?.slice(0, -1) : responded,
+    );
+    if (!lure) continue;
+    const exitLabel = lure.exit && dispatchExitLabel(lure.exit);
+    const exit = layout.exits.find((e) => e.label === exitLabel);
+    diverted.set(guard.id, {
+      move: lure.move,
+      at: exit ? exit.squares[0]! : lure.at,
+      label: exit ? exit.label : "the noise",
+    });
+    if (lure.move === "bluff" && !files.has(player.id)) files.set(player.id, "empty");
+  }
+  const desk = context.objects.find((o) => o.id === "desk");
+  const areas = live.layout?.arena.cover
+    ?.filter((c) => desk?.coverIds.includes(c.id))
+    .map((c) => c.rect);
+  return {
+    arena: live.layout?.arena,
+    files,
+    diverted,
+    standingDown,
+    blackout: state?.blackout?.success === true,
+    closed: data.officeSecurityDoorClosed === true,
+    desk: areas?.length ? landmarkCenter({ areas }) : null,
+    sleeved: !state?.handoff?.success && !data.evidenceTakenRound && !!state?.conceal?.success,
+    door: layout.securityDoorZone,
+  };
+}

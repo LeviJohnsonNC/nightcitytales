@@ -23,7 +23,7 @@ import { paintGroundLights, paintSurfaceClasses, paintNightGrade } from "./compo
 /** The lamp shadows' patches on the board: `sync` with the destroyed cover ids. */
 export interface ComposedShadows {
   ground: GroundShadows;
-  sync: (destroyed: ReadonlySet<string>, visible: boolean) => void;
+  sync: (destroyed: ReadonlySet<string>, visible: boolean, tint?: number) => void;
 }
 
 /** The shop corner's ground reflections (`groundReflection.ts`). */
@@ -328,10 +328,12 @@ export function buildGroundLight(
         .setVisible(false),
       index: i,
     }));
+    let previousTint = 0xffffff;
     shadows = {
       ground: groundShadows,
-      sync(destroyed, visible) {
+      sync(destroyed, visible, tint = 0xffffff) {
         for (const p of patches) {
+          if (tint !== previousTint) p.image.setTint(tint);
           const key = groundShadows.key(p.region, destroyed);
           if (key !== p.key) {
             p.key = key;
@@ -346,6 +348,7 @@ export function buildGroundLight(
           }
           p.image.setVisible(visible && p.key !== "");
         }
+        previousTint = tint;
       },
     };
     if (import.meta.env.DEV)

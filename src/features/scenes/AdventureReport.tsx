@@ -1,4 +1,4 @@
-import type { PersistentScene, SceneFacts } from "@/engine";
+import { dispatchDebrief, type PersistentScene, type SceneFacts } from "@/engine";
 import { dispositionLabel } from "@/features/play/combatDisposition";
 
 /** The same public relationships the composer uses, before anybody moves. */
@@ -41,6 +41,7 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
   const cast = recap.actors.filter((actor) => facts.entities.some((e) => e.id === actor.entityId));
   const damage = recap.objects.filter((piece) => piece.hp < piece.hpMax);
   const landmarks = [...facts.objects, ...facts.entrances].map((f) => f.label);
+  const dispatch = dispatchDebrief(recap.evidence, recap.actors);
   return (
     <section
       aria-label="Fight aftermath"
@@ -63,7 +64,20 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
           ))}
         </div>
       )}
-      {recap.evidence && (
+      {dispatch && (
+        <div className="mt-2 space-y-1">
+          <p className="font-medium text-accent">{dispatch.headline}</p>
+          {dispatch.highlight && (
+            <p>
+              Round {dispatch.highlight.round} action · {dispatch.highlight.text}
+            </p>
+          )}
+          {recap.evidence?.doorClosed && (
+            <p className="text-muted-foreground">Security door left closed</p>
+          )}
+        </div>
+      )}
+      {recap.evidence && !dispatch && (
         <p className="mt-2 text-accent">
           {recap.evidence.takenRound
             ? `Signed file secured in round ${recap.evidence.takenRound}`
@@ -76,11 +90,24 @@ export function AdventureReport({ saved }: { saved: PersistentScene }) {
         <details className="mt-1">
           <summary className="cursor-pointer text-accent">When the fight ended</summary>
           <ul>
+            {dispatch?.moments
+              .filter((line) => line !== dispatch.highlight)
+              .map((line) => (
+                <li key={line.move}>
+                  Round {line.round} action · {line.text}
+                </li>
+              ))}
             {cast
+              .filter(
+                (actor) => actor.entityId !== "dispatcher" || !recap.evidence?.dispatch?.escaped,
+              )
               .filter((actor) => !recap.rescue?.crew.some((c) => c.id === actor.entityId && c.safe))
               .map((actor) => (
                 <li key={actor.entityId}>
-                  {actor.name} · {dispositionLabel(actor.disposition)}
+                  {actor.name} ·{" "}
+                  {actor.entityId === dispatch?.stoodDown && actor.disposition === "withdrawn"
+                    ? "Stood down"
+                    : dispositionLabel(actor.disposition)}
                   {actor.disposition === "present" && ` · ${actor.hp} HP`}
                 </li>
               ))}

@@ -1,0 +1,180 @@
+import type { Point } from "./battlefield";
+import { shotObstacles } from "./cover";
+import {
+  DISPATCH_DESK_ROUND,
+  DISPATCH_WAIT_ROUND,
+  paperworkHidden,
+  type DispatchExit,
+  type DispatchMove,
+  type DispatchState,
+} from "./dispatch";
+import {
+  escapePath,
+  evidenceGuardPlan,
+  evidencePosition,
+  type EvidenceLayout,
+} from "./evidenceObjective";
+import { samePoint } from "./grid";
+import { makeRoomAtDesk } from "./dispatchLayout";
+import { manifestGuardMove } from "./warehouseManifest";
+
+function door(layout: EvidenceLayout, exit: DispatchExit) {
+  return layout.exits[exit === "staff" ? 1 : 0]!;
+}
+
+/** The dispatcher spends only their own Move. A single inaccessible doorway
+ * never traps the file: use the nearest reachable exit if the request is
+ * blocked. A closed security door and other bodies count for both searches. */
+export function dispatcherStep(
+  input: Parameters<typeof escapePath>[0] & {
+    round: number;
+    runner: Point;
+    carrying: boolean;
+    dispatch: DispatchState | undefined;
+  },
+) {
+  const { layout, from, runner, dispatch, round, carrying } = input;
+  const handoff = dispatch?.handoff;
+  const lastRound = evidencePosition(layout, runner).atDesk
+    ? DISPATCH_DESK_ROUND
+    : DISPATCH_WAIT_ROUND;
+  const waiting =
+    !handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk;
+  const sidestep = waiting ? makeRoomAtDesk(input) : null;
+  if (waiting && !sidestep) return null;
+
+  const requested = handoff?.success && handoff.exit ? door(layout, handoff.exit) : null;
+  const route = requested && escapePath({ ...input, layout: { ...layout, exits: [requested] } });
+  const blocked =
+    requested && route?.length === 1 && !requested.squares.some((p) => samePoint(p, from));
+  const path = sidestep ?? (route && !blocked ? route : escapePath(input));
+  const position = path.at(-1)!;
+  const exit = layout.exits.find((e) => e.squares.some((p) => samePoint(p, position)));
+  const escaped: DispatchExit | null = !exit
+    ? null
+    : exit === layout.exits[0]
+      ? "reception"
+      : "staff";
+  // Ask the player to step aside only when vacating that exact square
+  // would make a route legal. Never route through the player on this turn.
+  const playerInWay =
+    handoff?.success &&
+    !exit &&
+    path.length === 1 &&
+    escapePath({ ...input, occupied: input.occupied.filter((p) => !samePoint(p, runner)) }).length >
+      1;
+  return {
+    path,
+    position,
+    escaped,
+    playerInWay,
+    makingRoom: !!sidestep,
+    label: exit?.label,
+    fallback: blocked ? requested.label : null,
+    destination: blocked ? layout.exits.find((e) => e !== requested)?.label : requested?.label,
+    hasFile: handoff?.success === true,
+  };
+}
+
+type GuardInput = Parameters<typeof evidenceGuardPlan>[0] & {
+  guardId: string;
+  courier: Point | null;
+  dispatch: DispatchState | undefined;
+  responded: DispatchMove[] | undefined;
+};
+type GuardStep = {
+  path: Point[];
+  post: string;
+  response?: DispatchMove;
+  sightedFileAt?: string;
+  skipAttack: boolean;
+};
+
+function sawSwitch(dispatch: DispatchState | undefined, guardId: string) {
+  return dispatch?.handoff?.success && dispatch.handoff.observers.includes(guardId);
+}
+
+/** The nearest guard was selected at the time of the confirmation. No
+ * substitution if that guard is already out by their initiative slot. */
+export function dispatchStandDown(
+  dispatch: DispatchState | undefined,
+  guardId: string,
+  responded: DispatchMove[] | undefined,
+) {
+  const verified = dispatch?.verify;
+  return verified?.success && verified.observers[0] === guardId && !responded?.includes("verify");
+}
+
+/** The board and the guard's turn consult the same saved audience. */
+export function pendingDispatchDiversion(
+  dispatch: DispatchState | undefined,
+  guardId: string,
+  responded: DispatchMove[] | undefined,
+) {
+  if (sawSwitch(dispatch, guardId) || dispatchStandDown(dispatch, guardId, responded)) return null;
+  for (const move of ["bluff", "intercom", "noise"] as const) {
+    const attempt = dispatch?.[move];
+    if (
+      attempt?.success &&
+      !responded?.includes(move) &&
+      attempt.observers.includes(guardId) &&
+      (move === "noise" || attempt.exit)
+    )
+      return { ...attempt, move };
+  }
+  return null;
+}
+
+/** Use only knowledge this guard acquired. Even a witness must see the
+ * courier to track them. Losing sight sends the guard to their own post,
+ * independent of the private exit order. */
+export function dispatchGuardStep(input: GuardInput): GuardStep {
+  const { dispatch, guardId, courier, layout, arena, cover, from, responded } = input;
+  const approach = (toward: Point[], target: Point | null) =>
+    manifestGuardMove({
+      arena,
+      cover,
+      from,
+      toward,
+      target,
+      occupied: input.occupied,
+      allowance: input.allowance,
+      circulation: [
+        ...layout.controls,
+        ...layout.threshold,
+        ...layout.exits.flatMap((e) => e.squares),
+      ],
+    });
+  if (sawSwitch(dispatch, guardId)) {
+    const visible = courier && shotObstacles(arena, from, courier, cover).length === 0;
+    const plan = visible
+      ? { path: approach([courier], courier), post: "the dispatcher" }
+      : evidenceGuardPlan({ ...input, carrying: false, seen: true });
+    return {
+      path: plan.path,
+      post: plan.post,
+      ...(!responded?.includes("handoff") ? { response: "handoff" } : {}),
+      skipAttack: false,
+    };
+  }
+  const attempt = pendingDispatchDiversion(dispatch, guardId, responded);
+  if (attempt) {
+    const exit = attempt.exit && door(layout, attempt.exit);
+    return {
+      path: approach(exit ? exit.squares : [attempt.at], null),
+      post: exit?.label ?? "the noise",
+      response: attempt.move,
+      skipAttack: true,
+    };
+  }
+  const plan = evidenceGuardPlan({
+    ...input,
+    carrying: input.carrying && !paperworkHidden(dispatch ?? {}),
+  });
+  return {
+    path: plan.path,
+    post: plan.post,
+    ...(plan.spotsFile ? { sightedFileAt: plan.exit } : {}),
+    skipAttack: false,
+  };
+}

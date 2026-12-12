@@ -1,4 +1,6 @@
-import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, X } from "lucide-react";
+import { useMemo } from "react";
+import { dispatcherTurn } from "../dispatchRoute";
+import { DoorOpen, FileCheck2, FileText, LogOut, Route, Shield, Waypoints, X } from "lucide-react";
 import {
   evidencePosition,
   tileOf,
@@ -6,9 +8,11 @@ import {
   type ManifestRouteKind,
   type manifestRoutes,
 } from "@/engine";
+import { dispatchAudience, dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
+import { fileStatus, trickNames } from "./dispatchCopy";
 import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
-import { landmarkCenter, type Landmark } from "./landmarkModel";
+import type { dispatchPins } from "./dispatchPins";
 import { points, squareCorners } from "./boardGeometry";
 import "./evidence.css";
 
@@ -29,6 +33,8 @@ export function EvidenceControls({
   onRoute,
   onCommand,
   onDoor,
+  onDispatch,
+  nextDispatch,
   error,
   dismiss,
 }: Props & {
@@ -37,10 +43,33 @@ export function EvidenceControls({
   selected: ManifestRouteKind | undefined;
   onCommand: ((command: EvidenceCommand) => void) | undefined;
   onDoor: (() => void) | undefined;
+  onDispatch?: (() => void) | undefined;
+  nextDispatch?: DispatchMove | undefined;
   error: string | undefined;
   dismiss: (() => void) | undefined;
 }) {
-  const { at, taken, layout, data, refusal } = action;
+  const { at, taken, layout, data, refusal, office, handoff, dispatcher } = action;
+  const courier = dispatcher?.name ?? "Dispatcher";
+  const waiting = handoff && !data.dispatch?.escaped;
+  const routeNow = useMemo(
+    () => (waiting && dispatcher ? dispatcherTurn(action.live, dispatcher.id) : null),
+    [action.live, dispatcher, waiting],
+  );
+  const original = office && fileStatus(office, courier);
+  const intel =
+    office?.state.read?.success && !taken
+      ? dispatchAudience(office, "handoff")
+          .map((a) => a.name)
+          .join(", ")
+      : null;
+  const plan = data.dispatch?.handoff;
+  const label = handoff
+    ? waiting
+      ? courier + " has the file"
+      : "File outside"
+    : taken
+      ? "File secured"
+      : "Signed file";
   const { exit, atDesk, atDoor } = evidencePosition(layout, at);
   const Icon = taken ? FileCheck2 : FileText;
   const closed = !!data.officeSecurityDoorClosed;
@@ -82,20 +111,45 @@ export function EvidenceControls({
       <div className="dispatch-status" aria-live="polite">
         <Icon aria-hidden size={22} />
         <span>
-          <strong>{taken ? "File secured" : "Signed file"}</strong>
+          <strong>{label}</strong>
           <small>
-            {taken
-              ? spotted.length
-                ? `Spotted by ${spotted.join(", ")}`
-                : "Leave or finish the fight"
-              : atDesk
-                ? "At the desk"
-                : "Reach the transfer desk"}
+            {handoff ? (
+              waiting && plan?.exit ? (
+                routeNow?.playerInWay ? (
+                  <em>Step aside to let them out</em>
+                ) : routeNow && !routeNow.escaped && routeNow.path.length === 1 ? (
+                  <em>Both routes blocked</em>
+                ) : (
+                  "Trying " + (routeNow?.destination ?? dispatchExitLabel(plan.exit))
+                )
+              ) : (
+                original
+              )
+            ) : taken ? (
+              spotted.length ? (
+                `Spotted by ${spotted.join(", ")}`
+              ) : (
+                "Leave or finish the fight"
+              )
+            ) : intel !== null ? (
+              "Watching · " + (intel || "No guard")
+            ) : (
+              original || (atDesk ? "At the desk" : "Reach the transfer desk")
+            )}
           </small>
         </span>
       </div>
+      {onDispatch && (
+        <button type="button" className="dispatch-switch" disabled={busy} onClick={onDispatch}>
+          <Waypoints size={17} aria-hidden />
+          <span>
+            {nextDispatch ? "Next step" : "The Switch"}
+            <small>{nextDispatch ? trickNames[nextDispatch] : "Plan a tactic"}</small>
+          </span>
+        </button>
+      )}
       {taken ? (
-        exit ? (
+        exit && !waiting ? (
           <button
             className="dispatch-commit"
             type="button"
@@ -104,7 +158,8 @@ export function EvidenceControls({
           >
             <LogOut size={17} />
             <span>
-              Leave with the file<small>{exit} · Free</small>
+              {handoff ? "Meet outside" : "Leave with the file"}
+              <small>{exit} · Free</small>
             </span>
           </button>
         ) : (
@@ -152,7 +207,7 @@ export function EvidenceControls({
 export function EvidenceMap({
   action,
   arena,
-  desk,
+  markers,
   project,
   scale,
   canMove,
@@ -160,27 +215,17 @@ export function EvidenceMap({
   onRoute,
 }: Props & {
   arena: BoardArena;
-  desk: Landmark | undefined;
+  markers: ReturnType<typeof dispatchPins>["markers"];
   project: Project;
   scale: number;
 }) {
-  const { layout, taken } = action;
-  const markers = taken
-    ? layout.exits.map((exit, i) => ({
-        key: i === 0 ? ("exit" as const) : ("service" as const),
-        at: exit.squares[0]!,
-        squares: exit.squares,
-      }))
-    : desk
-      ? [{ key: "pickup" as const, at: landmarkCenter(desk), squares: layout.pickup }]
-      : [];
+  const { taken } = action;
   return (
     <g className="dispatch-map">
-      {markers.map(({ key, at, squares }) => {
+      {markers.map(({ key, at, squares, offset }) => {
         const p = project(at);
         const enabled = canMove && !!routes?.[key]?.next;
         const Icon = taken ? LogOut : FileText;
-        const below = key === "service";
         const label = taken ? evidenceRouteLabels[key] : "Signed file";
         return (
           <g key={key} style={{ color: taken ? "#65eee0" : "#ffcf72" }}>
@@ -191,46 +236,45 @@ export function EvidenceMap({
                 points={points(squareCorners(tileOf(arena, point)).map(project))}
               />
             ))}
-            <g transform={`translate(${p.x},${p.y}) scale(${scale})`}>
-              <path
-                d={below ? "M0 6V29" : "M0 -6V-50"}
-                stroke="currentColor"
-                strokeDasharray="3 2"
-                pointerEvents="none"
-              />
-              <path
-                d="M-5 -9L0 -4L5 -9Z"
-                transform={below ? "rotate(180)" : undefined}
-                fill="currentColor"
-                pointerEvents="none"
-              />
-              <g
-                transform={below ? "translate(0,42)" : "translate(0,-62)"}
-                className="dispatch-pin"
-                role="button"
-                aria-label={`Preview route to ${label}`}
-                aria-disabled={!enabled}
-                tabIndex={enabled ? 0 : -1}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (enabled) onRoute(key);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
+            {offset && (
+              <g transform={`translate(${p.x},${p.y}) scale(${scale})`}>
+                <line
+                  x2={offset.x}
+                  y2={offset.y}
+                  stroke="currentColor"
+                  strokeDasharray="3 2"
+                  pointerEvents="none"
+                />
+                <circle r="3" fill="currentColor" pointerEvents="none" />
+                <g
+                  transform={`translate(${offset.x},${offset.y})`}
+                  className="dispatch-pin"
+                  role="button"
+                  aria-label={`Preview route to ${label}`}
+                  aria-disabled={!enabled}
+                  tabIndex={enabled ? 0 : -1}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onPointerMove={(e) => e.stopPropagation()}
+                  onClick={(e) => {
                     e.stopPropagation();
                     if (enabled) onRoute(key);
-                  }
-                }}
-              >
-                <path className="dispatch-tag" d="M-63 -14H56L63 -7V14H-56L-63 7Z" />
-                <Icon x={-55} y={-8} width={16} height={16} aria-hidden />
-                <text x={9} y={4} textAnchor="middle">
-                  {label}
-                </text>
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (enabled) onRoute(key);
+                    }
+                  }}
+                >
+                  <path className="dispatch-tag" d="M-63 -14H56L63 -7V14H-56L-63 7Z" />
+                  <Icon x={-55} y={-8} width={16} height={16} aria-hidden />
+                  <text x={9} y={4} textAnchor="middle">
+                    {label}
+                  </text>
+                </g>
               </g>
-            </g>
+            )}
           </g>
         );
       })}

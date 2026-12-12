@@ -1,3 +1,4 @@
+import { DISPATCH_MOVES, dispatchCheck, needsDispatchExit } from "@/engine/dispatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions, inquiryExit } from "../playSceneOps";
 import type { RolledAttack } from "../combatOps";
@@ -274,6 +275,7 @@ const {
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
 const { previewDecoy, rollDecoy, commitDecoy } = await import("../evacuationDecoy");
 const { commitEvacuation } = await import("../evacuationCombat");
+const { previewDispatch, rollDispatch, commitDispatch } = await import("../dispatchCombat");
 const { commitEvidence } = await import("../evidenceCombat");
 const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
@@ -1012,6 +1014,128 @@ describe("shipping turn orchestration", () => {
     live.data["h"]!.position = scene.actors[0]!.position;
     return { b, live, layout, runner: live.data["p"]! };
   }
+
+  function switchFight() {
+    const setup = dispatchFight();
+    const { b, live, layout, runner } = setup;
+    b.character.stats = {
+      cool: 6,
+      int: 7,
+      tech: 7,
+      dex: 6,
+      emp: 5,
+      luck: 5,
+    } as PlayBundle["character"]["stats"];
+    live.state.combatants["w"] = {
+      ...live.state.combatants["h"]!,
+      id: "w",
+      name: "Luz",
+      side: "neutral",
+    };
+    live.state.order.push("w");
+    live.data["w"] = { ...live.data["h"]!, key: "dispatcher", position: layout.pickup[1]! };
+    live.data["h"]!.position = runner.position;
+    return setup;
+  }
+  const pass = { move: "handoff", exit: "staff" } as const;
+
+  it.each(DISPATCH_MOVES)(
+    "previews the exact Skill, odds modifier and Luck rolled for %s",
+    (move) => {
+      const { b } = switchFight();
+      const plan = needsDispatchExit(move) ? { move, exit: "reception" as const } : { move };
+      const check = previewDispatch(b, plan, 2)!;
+      expect(check.refusal).toBeNull();
+      const { payload } = rollDispatch(b, 0, plan, 2, () => 0.55);
+      expect(payload.skillId).toBe(dispatchCheck(move).skillId);
+      expect(payload.roll).toMatchObject({ modifier: check.check!.base, dv: check.check!.against });
+      expect(payload.turn).toMatchObject({ actionUsed: true, metresMoved: 0 });
+      expect(payload.luckSpent).toBe(2);
+      expect(payload.expectedLuck).toBe(5);
+    },
+  );
+
+  it.each([true, false])(
+    "retries one agreed exchange, its witnesses and one handover when success is %s",
+    async (success) => {
+      const { b, runner } = switchFight();
+      runner.turn = {
+        round: 1,
+        actionUsed: false,
+        shotsThisRound: 0,
+        shotWeaponId: null,
+        metresMoved: 2,
+      };
+      const rng = vi.fn(() => (success ? 0.55 : 0.01));
+      const request = rollDispatch(b, 0, pass, 1, rng);
+      expect(request.payload.roll.success).toBe(success);
+      const receipt = { id: request.payload.commandId };
+      io.interact
+        .mockRejectedValueOnce(new Error("interrupted"))
+        .mockResolvedValueOnce({ current: true, receipt, line: "Switch." })
+        .mockResolvedValueOnce({ current: false, receipt });
+      await expect(commitDispatch(request)).rejects.toThrow("interrupted");
+      expect(io.npc).not.toHaveBeenCalled();
+      expect(await commitDispatch(request)).toEqual(receipt);
+      expect(await commitDispatch(request)).toEqual(receipt);
+      expect(io.interact.mock.calls.map(([p]) => p)).toEqual(Array(3).fill(request.payload));
+      expect(io.npc).toHaveBeenCalledOnce();
+      expect(rng).toHaveBeenCalledTimes(success ? 1 : 2);
+      expect(runner.dispatch).toBeUndefined();
+      const saved = io.npc.mock.calls[0]![0].data.p;
+      expect(saved.turn).toMatchObject({ actionUsed: true, metresMoved: 2 });
+      expect(saved.dispatch).toEqual({
+        handoff: {
+          at: runner.position,
+          exit: "staff",
+          observers: request.payload.observers,
+          success,
+          round: 1,
+        },
+      });
+    },
+  );
+  it("refuses stale previews, bad locations, missing couriers, second tries and a spent Action without dice", () => {
+    const { b, live, runner } = switchFight();
+    const rng = vi.fn(() => 0.5);
+    const roll = () => rollDispatch(b, 0, pass, 0, rng);
+    expect(() => rollDispatch(b, -1, pass, 0, rng)).toThrow(/fight moved on/);
+    const desk = runner.position;
+    runner.position = live.layout!.arena.playerStart;
+    expect(roll).toThrow(/Reach/);
+    runner.position = desk;
+    live.state.combatants["w"]!.defeated = true;
+    expect(roll).toThrow(/gone/);
+    live.state.combatants["w"]!.defeated = false;
+    runner.turn = {
+      round: 1,
+      actionUsed: true,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+      metresMoved: 0,
+    };
+    expect(roll).toThrow(/Action spent/);
+    runner.turn.actionUsed = false;
+    runner.dispatch = {
+      handoff: { round: 1, success: false, at: desk, observers: [], exit: "staff" },
+    };
+    expect(roll).toThrow(/Already tried/);
+    expect(rng).not.toHaveBeenCalled();
+    expect(io.interact).not.toHaveBeenCalled();
+  });
+  it("cannot duplicate a carried original or leave ahead of the courier, then can meet outside via the other exit", async () => {
+    const { b, runner, layout } = switchFight();
+    runner.dispatch = {
+      handoff: { round: 1, success: true, at: runner.position, observers: [], exit: "staff" },
+    };
+    await expect(commitEvidence(b, "secure", "again")).rejects.toThrow(/dispatcher has/);
+    runner.position = layout.exits[0]!.squares[0]!;
+    await expect(commitEvidence(b, "escape", "early")).rejects.toThrow(/Wait for/);
+    runner.dispatch.escaped = { exit: "staff", round: 1 };
+    await commitEvidence(b, "escape", "leave");
+    expect((io.latest as LiveEncounter).state.status).toBe("resolved");
+    expect(io.interact).not.toHaveBeenCalled();
+  });
 
   it("charges only the Action at the desk, and retains the original result on a delayed retry", async () => {
     const { b, runner } = dispatchFight();

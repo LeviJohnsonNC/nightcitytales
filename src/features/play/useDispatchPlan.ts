@@ -1,0 +1,102 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { EncounterChangedError } from "@/features/campaign/encounterState";
+import type { DispatchPlan } from "@/engine/dispatch";
+import { itemCapabilities } from "./capabilityModel";
+import type { CombatBundle } from "./combatOps";
+import { commitDispatch, rollDispatch } from "./dispatchCombat";
+import { interpretDispatch, type DispatchIdea } from "./dispatchIdea";
+
+type Sheet = { id: string; version: number; intent: DispatchIdea; idea: string };
+type Proposal = { id: string; next: DispatchPlan[] };
+
+/** Only confirmed actions belong to the campaign. Later steps are suggestions
+ * for this board, re-checked on opening, and spend nothing automatically. */
+export function useDispatchPlan(
+  bundle: CombatBundle | undefined,
+  blocked: boolean,
+  invalidate: () => Promise<unknown>,
+) {
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const live = bundle?.encounter;
+  const next = proposal && proposal.id === live?.id ? proposal.next : [];
+  const resolve = useMutation({
+    mutationFn: ({
+      request,
+    }: {
+      request: ReturnType<typeof rollDispatch>;
+      later: DispatchPlan[];
+    }) => commitDispatch(request),
+    onSuccess: (_receipt, { request, later }) => {
+      setSheet(null);
+      setProposal(
+        request.payload.roll.success && later.length ? { id: request.live.id, next: later } : null,
+      );
+    },
+    onSettled: invalidate,
+  });
+  const parse = useMutation({
+    mutationFn: ({ input, witness }: { input: string; witness: string }) =>
+      interpretDispatch(
+        input,
+        witness,
+        itemCapabilities(bundle?.inventory ?? []).map((item) => item.name),
+      ),
+  });
+  const pending = resolve.isPending || parse.isPending;
+  const prior =
+    resolve.isError &&
+    !(resolve.error instanceof EncounterChangedError) &&
+    resolve.variables?.request.live.id === live?.id &&
+    resolve.variables?.request.live.version === live?.version
+      ? resolve.variables
+      : null;
+  const active = sheet && live && sheet.id === live.id ? sheet : null;
+  function inspect(intent: DispatchIdea, idea = "") {
+    if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
+    if (resolve.error instanceof EncounterChangedError) resolve.reset();
+    setSheet({ id: live.id, version: live.version, intent, idea });
+  }
+  return {
+    pending,
+    next: next[0]?.move,
+    open: () => inspect(next[0] ? { ...next[0], later: next.slice(1) } : {}),
+    submit: async (input: string) => {
+      if (!live?.sceneContext?.evidence) return false;
+      if (blocked || pending) return true;
+      const witness =
+        live.sceneContext.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
+      const intent = await parse.mutateAsync({ input, witness });
+      if (!intent) return false;
+      inspect(intent, input);
+      return true;
+    },
+    sheet: active && {
+      ...active,
+      retry: prior?.request.payload,
+      stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
+      close: () => {
+        if (!pending) setSheet(null);
+      },
+      confirm: (plan: DispatchPlan, luck: number) => {
+        if (
+          !bundle ||
+          !live ||
+          active.version !== live.version ||
+          pending ||
+          blocked ||
+          resolve.error instanceof EncounterChangedError
+        )
+          return;
+        const later =
+          active.intent.move === plan.move && active.intent.exit === plan.exit
+            ? (active.intent.later ?? [])
+            : [];
+        resolve.mutate(
+          prior ?? { request: rollDispatch(bundle, active.version, plan, luck), later },
+        );
+      },
+    },
+  };
+}

@@ -1,5 +1,7 @@
 import { combatantDisposition, type Point } from "@/engine";
 import type { MovementOverlay } from "./useMovementOverlay";
+import type { DispatchCues } from "../dispatchCues";
+import { DispatchFileBadge } from "./DispatchEffects";
 import { ActorMarker } from "../ActorMarker";
 import type { Box } from "../calloutPlacement";
 import { actorColor, layoutMarkers, markerFor } from "../actorMarkers";
@@ -11,6 +13,7 @@ import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from ".
  * decides what each marker says; `layoutMarkers` keeps them on screen and apart).
  */
 export function ActorMarkersLayer({
+  cues,
   controls,
   actors,
   movement,
@@ -27,6 +30,7 @@ export function ActorMarkersLayer({
   cover,
   ui,
 }: {
+  cues: DispatchCues | null;
   controls: Box[];
   actors: BoardActor[];
   movement: MovementOverlay;
@@ -57,6 +61,9 @@ export function ActorMarkersLayer({
       ground.x >= 0 && ground.x <= boardSize.width && ground.y >= 0 && ground.y <= boardSize.height;
     return {
       id: actor.id,
+      foot: p,
+      lure: cues?.diverted.get(actor.id)?.label,
+      standingDown: cues?.standingDown === actor.id,
       marker,
       head,
       inView,
@@ -96,30 +103,50 @@ export function ActorMarkersLayer({
   );
   return (
     <g className="combat-markers" pointerEvents="none">
+      {items
+        .filter((item) => cues || (item === moving && !item.marker.hidden))
+        .map((item) => (
+          <g
+            key={item.id}
+            transform={item === moving ? undefined : `translate(${item.foot.x},${item.foot.y})`}
+            ref={item === moving ? movement?.marker : undefined}
+          >
+            {cues && (
+              <DispatchFileBadge
+                file={cues.files.get(item.id)}
+                desk={cues.desk && project(cues.desk)}
+                foot={item.foot}
+                ui={ui}
+              />
+            )}
+            {item === moving && !item.marker.hidden && (
+              <ActorMarker
+                marker={item.marker}
+                look={item.look}
+                lure={item.lure}
+                standingDown={item.standingDown}
+                color={item.color}
+                at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
+                shift={{ dx: 0, dy: 0 }}
+                ui={ui}
+              />
+            )}
+          </g>
+        ))}
       {items.map((item) =>
         !placed.has(item.id) ? null : (
           <ActorMarker
             key={item.id}
             marker={item.marker}
             look={item.look}
+            lure={item.lure}
+            standingDown={item.standingDown}
             color={item.color}
             at={item.head}
             shift={placed.get(item.id)!}
             ui={ui}
           />
         ),
-      )}
-      {movement && moving && !moving.marker.hidden && (
-        <g ref={movement.marker}>
-          <ActorMarker
-            marker={moving.marker}
-            look={moving.look}
-            color={moving.color}
-            at={{ x: 0, y: -(scenic ? scenicUnitTop + 4 : 68) }}
-            shift={{ dx: 0, dy: 0 }}
-            ui={ui}
-          />
-        </g>
       )}
     </g>
   );

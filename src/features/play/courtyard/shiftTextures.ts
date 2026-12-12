@@ -1,6 +1,6 @@
-import { enforcer, lookout, shiftCrew, type ShiftLook } from "../lastCallAppearance";
+import type { ShiftLook } from "../lastCallAppearance";
 import { CHARACTER_FRAME } from "./sceneArtMetrics";
-import { RUN_FRAMES, RUN_START, shiftFrame } from "./shiftAnimation";
+import { RUN_FRAMES, runStart, shiftFrame } from "./shiftAnimation";
 import { paintSurface } from "./staticTexture";
 
 type Brush = CanvasRenderingContext2D;
@@ -48,8 +48,8 @@ const crowns = [
 
 /** Build both pairs of costume rows from the registered base. Nothing in
  * here changes frame contact, hit areas, lighting or the timing of an act. */
-export function* paintOpposition(ctx: Brush) {
-  for (const look of [enforcer, lookout]) {
+export function* paintOpposition(ctx: Brush, opponents: readonly ShiftLook[]) {
+  for (const look of opponents) {
     // Copy the registered pair once. A self-blit per pose can make Canvas
     // snapshot the entire sheet 32 times during scene startup.
     const top = (shiftFrame(16, look) / 8) * size;
@@ -81,7 +81,7 @@ export function* paintOpposition(ctx: Brush) {
             ink(ctx, "#351426", "M1 19L8 21L18 17L19 20L8 24Z");
             ink(ctx, "#fff0bd", "M4 17L8 18L15 15L9 21Z");
             ink(ctx, "#ffac7c", "M15 12L21 21L20 23L16 17ZM1 26L13 29L7 30Z");
-          } else {
+          } else if (look.id === "lookout") {
             // A long scarf catches the air during the four walking poses.
             const tip = [25, 20, 16, 21, 15, 24, 26][col]!;
             ink(ctx, look.seam, `M0 10L12 12L30 ${tip}L25 ${tip + 2}L31 ${tip + 9}L12 23L-6 16Z`);
@@ -89,6 +89,25 @@ export function* paintOpposition(ctx: Brush) {
             ink(ctx, "#a49ab0", "M-3 15L9 13L15 21L11 28L8 20L-2 17Z");
             ink(ctx, "#fff4e7", "M-4 15L8 13L14 19L9 18Z");
             ink(ctx, "#ffbad4", `M9 11L16 12L29 ${tip}L22 ${tip - 2}Z`);
+          } else {
+            // Dispatch guard jackets share a security cut. The ivory cap,
+            // violet cross and brass tabs read from either side of the room.
+            ink(ctx, "#1c1526", "M-5 15L5 11L14 14L18 24L10 29L-1 26Z");
+            ink(ctx, look.seam, "M-3 16L6 12L13 15L16 23L10 27L1 24Z");
+            if (look.id === "arc") {
+              ink(ctx, "#faf5e2", "M-4 17L6 11L14 14L17 19L8 17L2 21Z");
+              ink(ctx, look.color, "M2 22L9 19L16 21L10 25Z");
+            } else if (look.id === "cross") {
+              ink(
+                ctx,
+                look.color,
+                "M-3 13L6 17L13 11L16 15L10 20L16 26L12 28L6 22L0 26L-2 22L3 20Z",
+              );
+              ink(ctx, "#ffeaf7", "M-1 22L13 12L15 14L2 24Z");
+            } else {
+              ink(ctx, look.color, "M0 15L11 12L14 16L3 19ZM4 21L14 18L16 21L6 25Z");
+              ink(ctx, "#fff6c5", "M0 15L11 12L7 15L1 17Z");
+            }
           }
           ctx.translate(-11, -3);
           ctx.scale(0.62, 0.62);
@@ -110,6 +129,19 @@ function workwear(ctx: Brush, look: ShiftLook, crouched: boolean) {
     ink(ctx, look.seam, "M-8 8L-6 1L2 -2L7 1L9 6L12 8L11 10L-8 10Z");
     ink(ctx, look.color, "M-7 8L-5 1L1 -1L6 1L7 6L12 8L3 7Z");
     ink(ctx, "#fff1bd", "M-4 6L-4 2L1 -1L0 3L-1 6L8 6L5 7Z");
+  } else if (look.id === "dispatcher") {
+    ink(ctx, "#122c39", "M-10 4L-3 -2L6 0L10 8L8 10L4 3L-4 3L-6 7L-4 11L-9 14L-12 9Z");
+    ink(
+      ctx,
+      look.color,
+      "M-8 3L-4 -1L4 0L7 3L-3 2ZM-11 5L-5 4L-3 10L-10 13ZM-8 11L3 14L6 12L8 15L2 16L-7 14Z",
+    );
+    ink(ctx, look.seam, "M-9 6H-6V10H-9Z");
+    if (!crouched) {
+      ink(ctx, "#22314a", "M-11 13L1 22L6 15L2 28L-2 30L-9 22Z");
+      ink(ctx, look.color, "M-10 14L1 24L6 16L2 27H0Z");
+      ink(ctx, "#fffaed", "M-2 26H4V33H-2Z");
+    }
   } else if (look.id === "ren") {
     ink(ctx, "#14232e", "M-9 2L-2 -2L5 -1L9 4L7 7L3 2L-4 2L-5 5L-2 10L-7 14L-11 7Z");
     ink(ctx, look.color, "M-8 2L-3 -1L4 0L6 3L-2 1L-6 4ZM-10 5L-6 4L-3 7L-5 12L-9 10Z");
@@ -193,15 +225,15 @@ function runningPose(ctx: Brush, look: ShiftLook, standing: HTMLCanvasElement, p
   limb(false, false);
 }
 
-export function paintCrew(ctx: Brush) {
+export function paintCrew(ctx: Brush, crew: readonly ShiftLook[]) {
   const standing = paintSurface(size, size);
-  shiftCrew.forEach((look, index) => {
+  crew.forEach((look, index) => {
     atCell(ctx, 6 + index * 3, () => workwear(ctx, look, false));
     atCell(ctx, 7 + index * 3, () => workwear(ctx, look, true));
     standing.context.clearRect(0, 0, size, size);
     standing.context.drawImage(ctx.canvas, 0, (index + 2) * size, size, size, 0, 0, size, size);
     for (let phase = 0; phase < RUN_FRAMES; phase++)
-      atCell(ctx, RUN_START + index * RUN_FRAMES + phase, () =>
+      atCell(ctx, runStart(crew.length) + index * RUN_FRAMES + phase, () =>
         runningPose(ctx, look, standing.canvas, phase),
       );
   });

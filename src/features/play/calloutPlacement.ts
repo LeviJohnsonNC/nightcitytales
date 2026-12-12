@@ -129,6 +129,7 @@ export function pinOffset(
   width: number,
   board: { width: number; height: number },
   avoid: readonly Box[],
+  height = 20,
 ) {
   if (anchor.x < 0 || anchor.x > board.width || anchor.y < 0 || anchor.y > board.height)
     return null;
@@ -139,10 +140,10 @@ export function pinOffset(
   for (const distance of [26, 50, 74, 98]) {
     for (const direction of [sign, -sign]) {
       const y = anchor.y + direction * distance;
-      if (y < 15 || y > board.height - 15) continue;
+      if (y < height / 2 + 5 || y > board.height - height / 2 - 5) continue;
       for (const dx of [0, -width / 2, width / 2, -width, width]) {
         const x = Math.max(margin, Math.min(board.width - margin, anchor.x + dx));
-        const pin = pinBox({ x, y }, width);
+        const pin = pinBox({ x, y }, width, height);
         const offset = { x: x - anchor.x, y: y - anchor.y };
         const overlap = avoid.reduce(
           (area, b) =>

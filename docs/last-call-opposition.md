@@ -91,3 +91,11 @@ The first passive prototype let all 128 crews escape. After giving the enforcer 
 All 28 actual redirects got the crew out. The lookout guessed right in 90 of 108 warnings on the default route. Screening sometimes avoided a report at Pier Nine, with no overall improvement in rescues. Two runs in the redirect policy still had people on the board at the cutoff. Watch for long waits and blocked doorways in human play.
 
 Reproduce with `LAST_CALL_SWEEP=1 node_modules/.bin/vitest run src/features/play/__tests__/evacuationOpposition.test.ts --silent=false --reporter=verbose`. Each simulation runs ordinary NPC turns for up to 15 handovers. The player stands still, signals are assigned at turn boundaries, and saves and playback are mocked. These counts measure crew arrivals within that window. They cannot tell us how much fun a human had or predict full Job win rates.
+
+## Published results
+
+After #475 and the deployed migration, the tester reported gameplay and persistence passed in signed-in Chrome on macOS. At Midnight Market the warning came in round 3. East was held in round 4 and the player redirected West. Val left in round 5, Kit and Ren in round 6. The report remembered the switch and the 1,000 eb fee paid once. Pier Nine's Basic Tech diversion cost 4 Luck and the enforcer spent a turn investigating. A failed Acting roll at The Undertow left the real Stage door order in place. All seven committed scene interactions returned HTTP 200. Previews and refreshes made no duplicate saves.
+
+The tester wanted to try bluffing earlier to keep the original route open. The private order and public deception were the strongest distinction. The eye markers helped explain who could be seen.
+
+Deferred at the owner's request. The expanded Crew in 844 × 390 clips status lines and loses the live order while previewing. A vague microphone request received a misleading clarification. Aftermath described a flat payment as per head. The portrait controls passed. A physical phone and a real redirect after someone was already safe remain unverified.

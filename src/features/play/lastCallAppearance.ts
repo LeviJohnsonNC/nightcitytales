@@ -1,12 +1,24 @@
 import type { CombatSide } from "@/engine";
+import type { SceneContext } from "@/engine/sceneFacts";
 import { LAST_CALL_ENFORCER, LAST_CALL_LOOKOUT } from "@/engine/evacuationOpposition";
 import { crewIndex, crewColors } from "./crewAppearance";
+import { dispatchGuards, dispatcher } from "./dispatchAppearance";
 
 /** The same silhouettes go on the diagram, the initiative badges and the
  * registered animation cells. Paths face left on a 32 × 32 artboard. */
 type Ink = readonly [fill: string, path: string];
 export interface ShiftLook {
-  id: "runner" | "enforcer" | "lookout" | "ren" | "kit" | "val";
+  id:
+    | "runner"
+    | "enforcer"
+    | "lookout"
+    | "ren"
+    | "kit"
+    | "val"
+    | "dispatcher"
+    | "arc"
+    | "cross"
+    | "crest";
   color: string;
   seam: string;
   head: readonly Ink[];
@@ -109,13 +121,23 @@ export const shiftCrew: readonly ShiftLook[] = [
   },
 ];
 
-/** A generic adventure may reuse these keys. Only the frozen evacuation
- * context identifies the cast, never a translated label or initiative slot. */
+/** A generic adventure may reuse these keys. Use the saved job context and
+ * roster order, never a translated label or an initiative slot. */
 export function shiftLook(
   evacuation: boolean,
   actor: { side: CombatSide; isPlayer: boolean },
   key: string,
+  context?: SceneContext,
 ): ShiftLook | undefined {
+  if (context?.evidence) {
+    if (actor.isPlayer) return runner;
+    if (actor.side === "neutral" && key === "dispatcher") return dispatcher;
+    if (actor.side !== "hostile") return;
+    const index = context.facts.entities
+      .filter((e) => e.role === "guard")
+      .findIndex((e) => e.id === key);
+    return dispatchGuards[index];
+  }
   if (!evacuation) return;
   if (actor.isPlayer) return runner;
   if (actor.side === "neutral") return shiftCrew[crewIndex(key)];

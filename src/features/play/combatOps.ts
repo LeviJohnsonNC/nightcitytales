@@ -213,7 +213,7 @@ export async function finishCombatAction(
   if (
     position &&
     player &&
-    live.data[player.id]?.evidenceTakenRound &&
+    (live.data[player.id]?.evidenceTakenRound || live.data[player.id]?.dispatch?.escaped) &&
     evidence?.exits.some((e) => e.squares.some((p) => samePoint(position, p)))
   )
     return;

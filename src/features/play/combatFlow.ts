@@ -1,5 +1,7 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { dispatcherTurn, othersStanding } from "./dispatchRoute";
+import { dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
   ENFORCER_MENTALITY,
@@ -16,9 +18,6 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
  */
 import {
   advanceTurn,
-  escapePath,
-  evidencePosition,
-  evidenceGuardPlan,
   LEDGER_EVENTS,
   advanceGarageRepair,
   evacuationExit,
@@ -89,7 +88,13 @@ import {
   type WeaponRangeType,
   type WoundStateCode,
 } from "@/engine";
-import { logAttack, logCoverDamage, logDeathSave, logMorale } from "@/features/campaign/combatLog";
+import {
+  logAttack,
+  logCoverDamage,
+  logDeathSave,
+  logMorale,
+  MORALE_EVENT,
+} from "@/features/campaign/combatLog";
 import {
   createLiveEncounter,
   encounterSavePayload,
@@ -365,6 +370,11 @@ export async function runNpcTurns(
   const garage = arena.environment?.garageHoldout;
   const extraction = arena.environment?.extraction;
   const evidence = live.sceneContext?.evidence;
+  const dispatcherId =
+    evidence &&
+    Object.keys(data).find(
+      (id) => data[id]?.key === "dispatcher" && state.combatants[id]?.side === "neutral",
+    );
   const evacuation = live.sceneContext?.evacuation;
   const enforcerId = evacuation && rescueOpponent(live, LAST_CALL_ENFORCER)?.id;
   const lookoutId = evacuation && rescueOpponent(live, LAST_CALL_LOOKOUT)?.id;
@@ -520,35 +530,49 @@ export async function runNpcTurns(
       continue;
     }
     // The dispatcher uses the same occupied floor and movement budget as everyone else.
-    if (
-      evidence &&
-      actor.side === "neutral" &&
-      data[actor.id]?.key === "dispatcher" &&
-      live_actor.hp > 0
-    ) {
+    if (evidence && actor.id === dispatcherId && live_actor.hp > 0) {
       const witness = data[actor.id]!;
-      const path = escapePath({
-        arena,
-        cover,
-        from: witness.position,
-        occupied: othersStanding({ ...live, state, data }, actor.id),
-        allowance: combatMoveSquares(witness.move, live_actor.woundState),
-        layout: evidence,
-      });
-      const position = path.at(-1)!;
-      const { exit } = evidencePosition(evidence, position);
+      const player = playerCombatant(state);
+      if (!player) continue;
+      const runner = data[player.id]!;
+      const step = dispatcherTurn({ ...live, state, data, cover }, actor.id);
+      if (!step) continue;
+      const { path, position, escaped } = step;
       data = { ...data, [actor.id]: { ...witness, position } };
       if (path.length > 1) {
-        const line = `${actor.name} heads for a way out.`;
+        const line = step.makingRoom
+          ? `${actor.name} — “Let me make room. The file’s on the desk.”`
+          : step.fallback
+            ? `${actor.name} — “${step.fallback} is blocked. Trying ${step.destination}!”`
+            : step.hasFile
+              ? `${actor.name} carries the signed file toward ${step.destination}.`
+              : `${actor.name} heads for a way out.`;
         lines.push(line);
-        capture("move", line, { actorId: actor.id, path });
+        capture("move", line, { actorId: actor.id, path, radio: !!step.fallback });
+      } else if (!escaped && step.hasFile) {
+        const line = step.playerInWay
+          ? `${actor.name} — “You’re in my way! Give me room to get past.”`
+          : `${actor.name} — “I’m cut off! Clear a way out.”`;
+        lines.push(line);
+        capture("status", line, { actorId: actor.id, radio: true });
       }
-      if (exit) {
+      if (escaped) {
         state = defeatCombatant(state, actor.id);
         data = { ...data, [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn" } };
-        const line = `${actor.name} escapes via ${exit}.`;
+        if (step.hasFile) {
+          data = {
+            ...data,
+            [player.id]: {
+              ...runner,
+              dispatch: { ...runner.dispatch, escaped: { exit: escaped, round: state.round } },
+            },
+          };
+        }
+        const line = step.hasFile
+          ? `${actor.name} — “I’m out through ${step.label}. I’ve got the original.”`
+          : `${actor.name} escapes via ${step.label}.`;
         lines.push(line);
-        capture("status", line, { actorId: actor.id });
+        capture("status", line, { actorId: actor.id, radio: step.hasFile });
       }
       continue;
     }
@@ -557,6 +581,45 @@ export async function runNpcTurns(
       lines.push(`${live_actor.name} stays down and does not engage.`);
       capture("status", lines.at(-1)!, { actorId: actor.id });
       continue;
+    }
+
+    // A confirmed chain of custody ends this guard's involvement. No
+    // Morale roll is needed for a withdrawal the player already earned.
+    if (evidence && live_actor.side === "hostile") {
+      const player = playerCombatant(state);
+      const guard = data[actor.id];
+      if (
+        player &&
+        guard &&
+        dispatchStandDown(data[player.id]?.dispatch, actor.id, guard.dispatchResponded)
+      ) {
+        state = defeatCombatant(state, actor.id);
+        data = {
+          ...data,
+          [actor.id]: {
+            ...guard,
+            exitReason: "withdrawn",
+            dispatchResponded: [...(guard.dispatchResponded ?? []), "verify"],
+          },
+        };
+        const line = `${actor.name} — “Dispatch confirmed the chain of custody. I’m standing down.”`;
+        await emit({
+          campaign_id: campaignId,
+          ...(beatId ? { beat_id: beatId } : {}),
+          type: MORALE_EVENT,
+          summary: line,
+          data: {
+            combatant: actor.name,
+            actorId: actor.id,
+            encounterId: live.id,
+            round: state.round,
+            trigger: "dispatch_verified",
+          },
+        });
+        lines.push(line);
+        capture("status", line, { actorId: actor.id, radio: true });
+        continue;
+      }
     }
 
     // Do they still want to be here?
@@ -736,11 +799,21 @@ export async function runNpcTurns(
             occupied: othersStanding({ ...live, state, data }, actor.id),
           })
         : null;
-    if (evidence && live_actor.side === "hostile" && target.isPlayer && stats.rangeType) {
-      const { path, position, spotsFile, post, exit } = evidenceGuardPlan({
+    if (
+      evidence &&
+      live_actor.side === "hostile" &&
+      target.isPlayer &&
+      (stats.rangeType || targetStats.dispatch)
+    ) {
+      const courier = dispatcherId && state.combatants[dispatcherId];
+      const { path, post, response, sightedFileAt, skipAttack } = dispatchGuardStep({
         arena,
         cover,
         layout: evidence,
+        dispatch: targetStats.dispatch,
+        guardId: actor.id,
+        responded: stats.dispatchResponded,
+        courier: courier && !courier.defeated && courier.hp > 0 ? data[courier.id]!.position : null,
         roster: live.sceneContext!.facts.entities,
         key: stats.key,
         from: stats.position,
@@ -750,18 +823,40 @@ export async function runNpcTurns(
         allowance: moveSquares(stats.move, live_actor.woundState),
         occupied: othersStanding({ ...live, state, data }, actor.id),
       });
-      if (path.length > 1 || spotsFile) {
-        stats = { ...stats, position, ...(spotsFile ? { evidenceSeen: true as const } : {}) };
+      if (path.length > 1 || sightedFileAt || response) {
+        stats = {
+          ...stats,
+          position: path.at(-1)!,
+          ...(sightedFileAt ? { evidenceSeen: true as const } : {}),
+          ...(response
+            ? { dispatchResponded: [...(stats.dispatchResponded ?? []), response] }
+            : {}),
+        };
         data = { ...data, [actor.id]: stats };
-        const line = [
-          path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
-          spotsFile ? `${actor.name} spots the file and turns toward ${exit}.` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        capture(path.length > 1 ? "move" : "status", line, { actorId: actor.id, path });
+        const line =
+          response === "bluff"
+            ? `${actor.name} — “The folder! Check ${post}!”`
+            : response === "intercom"
+              ? `${actor.name} — “Heard the page. Checking ${post}.”`
+              : response === "noise"
+                ? `${actor.name} — “What was that? I’ll check it out.”`
+                : [
+                    response === "handoff" ? `${actor.name} — “Nice try. I saw the switch.”` : "",
+                    path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
+                    sightedFileAt
+                      ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+        capture(path.length > 1 ? "move" : "status", line, {
+          actorId: actor.id,
+          path,
+          radio: !!response,
+        });
         lines.push(line);
       }
+      if (skipAttack) continue;
     } else if (guardsManifest && stats.rangeType) {
       const carrying = !!targetStats.manifestTakenRound;
       const item = manifest.item ?? "the manifest";
@@ -1125,16 +1220,6 @@ async function promptDeathSave(
 // ---------------------------------------------------------------------------
 
 /** The Move and the refusal it might have earned. */
-/** Everybody except this one, so nobody walks onto an occupied square. */
-function othersStanding(live: LiveEncounter, selfId: string): Point[] {
-  return Object.values(live.state.combatants)
-    .filter((c) => c.id !== selfId && !c.defeated)
-    .flatMap((c) => {
-      const at = live.data[c.id];
-      return at ? [at.position] : [];
-    });
-}
-
 export type MovePlayerResult = {
   live: LiveEncounter;
   refusal: Extract<LegalityVerdict, { ok: false }> | null;

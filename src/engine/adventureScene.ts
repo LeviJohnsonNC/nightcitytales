@@ -4,6 +4,7 @@ import type { Point, Rect } from "./battlefield";
 import { composeScene } from "./sceneComposer";
 import { readSceneFacts, CLUSTER_KINDS, type SceneFacts, type SceneContext } from "./sceneFacts";
 import { readSceneManifest } from "./persistentScene";
+import { dispatchAccess } from "./dispatchLayout";
 import { centreOf, reachableTiles, tileOf, tileKey } from "./grid";
 import { isThreatKey, threatFor } from "./threats";
 import { exteriorDoorwayApproaches } from "./sceneEnvironment";
@@ -183,7 +184,11 @@ function bind(scene: AuthoredScene, input: AdventureSceneInput, facts: SceneFact
     resident: ["sidewalk", "garden"],
     bystander: ["sidewalk", "seating", "reception", "staging"],
   };
-  const free = (p: Point) => usable(p) && !occupied.some((o) => gap(o, p) === 0);
+  const officeAccess = dispatchAccess(arena, context);
+  const free = (p: Point) =>
+    usable(p) &&
+    !occupied.some((o) => gap(o, p) === 0) &&
+    (!officeAccess || officeAccess([...occupied, p]));
   const place = (entity: SceneFacts["entities"][number]) => {
     if (actors.some((a) => a.id === entity.id)) return;
     if (visiting.has(entity.id)) throw new Error("Cyclic scene placement relationships");

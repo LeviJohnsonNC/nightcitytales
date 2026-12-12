@@ -1,10 +1,10 @@
 import { paintSurface, uploadPoses } from "./staticTexture";
-import { crewColors } from "../crewAppearance";
+import type { ShiftLook } from "../lastCallAppearance";
 import { finishFigure } from "./characterTextures";
 import type Phaser from "phaser";
 import { CHARACTER_FRAME } from "./characterAnimation";
 import { paintCrew } from "./shiftTextures";
-import { RUN_FRAMES, RUN_START } from "./shiftAnimation";
+import { RUN_FRAMES, runStart } from "./shiftAnimation";
 
 // Inspected opaque body bounds in each 512px cell. Exclude isolated alpha specks;
 // the crouched worker's separate bag is inside the same crop. Sources are unresized.
@@ -25,11 +25,11 @@ const CROPS = [
 export function createCivilianAtlas(
   scene: Phaser.Scene,
   source: HTMLImageElement,
-  hasCrew = false,
+  crew: readonly ShiftLook[] = [],
 ) {
   if (source.width !== 1536 || source.height !== 1024)
     throw new Error("Civilian atlas dimensions changed; inspect crop metadata before shipping");
-  const rows = hasCrew ? (RUN_START + crewColors.length * RUN_FRAMES) / 3 : 2;
+  const rows = (runStart(crew.length) + crew.length * RUN_FRAMES) / 3;
   const atlas = paintSurface(3 * 128, rows * 128);
   CROPS.forEach((poses, row) => {
     const scale = CHARACTER_FRAME.height / poses[0][3];
@@ -57,8 +57,8 @@ export function createCivilianAtlas(
   });
   // Retain skin and warm leather. Dye only the cool fabric, keeping the
   // folds and seams from the original poses. Reuse the existing two sheets.
-  if (hasCrew)
-    crewColors.forEach((color, i) => {
+  if (crew.length)
+    crew.forEach(({ color }, i) => {
       const row = i + 2;
       const strip = atlas.context.getImageData(0, i === 1 ? 128 : 0, 384, 128);
       const dye = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16) / 255);
@@ -70,7 +70,7 @@ export function createCivilianAtlas(
       }
       atlas.context.putImageData(strip, 0, row * 128);
     });
-  if (hasCrew) paintCrew(atlas.context);
+  if (crew.length) paintCrew(atlas.context, crew);
   finishFigure(atlas.context, "civilian");
   uploadPoses(scene, "civilian", atlas.canvas, CHARACTER_FRAME.size);
 }

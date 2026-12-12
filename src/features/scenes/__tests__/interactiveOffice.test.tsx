@@ -7,6 +7,7 @@ import {
   bindEvidence,
   blockedTiles,
   composeAdventureScene,
+  dispatchDebrief,
   evidenceGuardPlan,
   escapePath,
   evidenceAction,
@@ -140,6 +141,187 @@ describe("Interactive dispatch office", () => {
         evidence: { takenRound: -2, leftVia: null, doorClosed: false },
       })?.evidence,
     ).toBeUndefined();
+  });
+  it("remembers the courier's actual exit, the runner's exit and who chased the empty folder", () => {
+    const { live, player, layout, scene } = office();
+    const cast = live.state.combatants;
+    const [fooled, stayed] = Object.values(cast).filter((actor) => actor.side === "hostile");
+    const source = cast["dispatcher"]!;
+    const at = layout.pickup[0]!;
+    player.dispatch = {
+      handoff: { round: 2, exit: "reception", success: true, observers: [], at },
+      bluff: {
+        round: 3,
+        exit: "reception",
+        success: true,
+        observers: [fooled!.id, stayed!.id],
+        at,
+      },
+      escaped: { round: 4, exit: "staff" },
+    };
+    player.position = layout.exits[0]!.squares[0]!;
+    player.officeSecurityDoorClosed = true;
+    live.data[fooled!.id]!.dispatchResponded = ["bluff"];
+    live.data[source.id]!.position = layout.exits[1]!.squares[0]!;
+    live.data[source.id]!.exitReason = "withdrawn";
+    source.defeated = true;
+    live.state.round = 5;
+    live.state.status = "resolved";
+    const receipt = encounterEndReceipt(live);
+    const result = JSON.parse(JSON.stringify(receipt.data)).sceneResult;
+    const row = readPersistentScene({
+      id: "s",
+      campaign_id: "c",
+      revision: 2,
+      status: "resolved",
+      manifest: { version: 1, scene },
+      result,
+    });
+    expect(row.aftermath?.evidence).toEqual({
+      takenRound: 2,
+      doorClosed: true,
+      leftVia: "Reception",
+      dispatch: {
+        actions: [
+          { move: "handoff", round: 2, exit: "reception", success: true },
+          { move: "bluff", round: 3, exit: "reception", success: true, responders: [fooled!.id] },
+        ],
+        escaped: { round: 4, exit: "staff" },
+      },
+    });
+    for (const text of [receipt.summary, renderToStaticMarkup(<AdventureReport saved={row} />)]) {
+      expect(text).toContain(
+        source.name + " got the signed file out via Staff entrance in round 4.",
+      );
+      expect(text).toContain("You left via Reception.");
+      expect(text).toContain(fooled!.name + " went after the empty folder");
+      expect(text).not.toContain(stayed!.name + " went after");
+      expect(text).not.toContain(source.name + " has withdrawn");
+      expect(text).not.toContain("You got out with the signed file");
+    }
+    result.evidence.dispatch.escaped.round = 1;
+    expect(readBattlefieldRecap(result)?.evidence).toBeUndefined();
+    result.evidence.dispatch.escaped.round = 4;
+    result.evidence.takenRound = null;
+    result.evidence.leftVia = null;
+    expect(readBattlefieldRecap(result)?.evidence).toBeUndefined();
+  });
+  it("can recover the original from a living courier on victory, never from a request alone", () => {
+    const { live, layout, player, arena } = office();
+    const witness = live.state.combatants["dispatcher"]!;
+    player.dispatch = {
+      handoff: { round: 1, exit: "staff", success: true, observers: [], at: layout.pickup[0]! },
+    };
+    const result = () => battlefieldResult({ ...live, arena, evidence: layout });
+    live.state.status = "friendlies_lost";
+    expect(result().evidence?.takenRound).toBeNull();
+    live.state.status = "friendlies_won";
+    expect(readBattlefieldRecap(result())?.evidence).toMatchObject({
+      takenRound: 1,
+      leftVia: null,
+    });
+    expect(battlefieldResultText(result())).toContain(
+      "recovered the signed file from " + witness.name,
+    );
+    witness.hp = 0;
+    expect(result().evidence?.takenRound).toBeNull();
+    witness.hp = 6;
+    witness.defeated = true;
+    live.data[witness.id]!.exitReason = "withdrawn";
+    player.dispatch.escaped = { round: 1, exit: "staff" };
+    expect(result().evidence?.takenRound).toBeNull();
+  });
+  it("keeps the desk available on a failed handoff and distinguishes a later personal pickup", () => {
+    const { live, layout, player } = office();
+    const at = layout.pickup[0]!;
+    player.dispatch = { handoff: { round: 1, exit: "staff", success: false, observers: [], at } };
+    live.state.status = "friendlies_won";
+    const desk = encounterEndReceipt(live);
+    expect(desk.summary).toContain("signed file stayed at the desk");
+    expect(desk.summary).toContain("backed away from the handoff");
+    player.evidenceTakenRound = 2;
+    player.position = layout.exits[1]!.squares[0]!;
+    live.state.status = "resolved";
+    expect(encounterEndReceipt(live).summary).toContain(
+      "You secured the signed file in round 2 and left via Staff entrance.",
+    );
+  });
+  it("distinguishes seeing a distraction from spending a turn on it", () => {
+    const { live, layout, player, arena } = office();
+    const guard = Object.values(live.state.combatants).find((actor) => actor.side === "hostile")!;
+    const attempt = { round: 1, success: true, observers: [guard.id], at: layout.pickup[0]! };
+    player.dispatch = { intercom: { ...attempt, exit: "staff" }, noise: { ...attempt, round: 2 } };
+    live.data[guard.id]!.dispatchResponded = ["noise"];
+    live.state.status = "friendlies_won";
+    const recap = readBattlefieldRecap(battlefieldResult({ ...live, arena, evidence: layout }))!;
+    const report = dispatchDebrief(recap.evidence, recap.actors)!;
+    expect(report.moments[0]?.text).toBe("Your false page rang out at Staff entrance.");
+    expect(report.highlight?.text).toContain(guard.name + " turned toward the crash.");
+  });
+  it("credits only the reviewer who stood down on their own turn, without awarding the file", () => {
+    const { live, layout, scene, player, arena } = office();
+    const [reviewer, other] = Object.values(live.state.combatants).filter(
+      (a) => a.side === "hostile",
+    );
+    const verify = { round: 1, success: false, observers: [reviewer!.id], at: layout.pickup[0]! };
+    player.dispatch = { verify };
+    live.state.status = "friendlies_won";
+    expect(encounterEndReceipt(live).summary).toContain("refused to sign off");
+
+    verify.success = true;
+    expect(encounterEndReceipt(live).summary).toContain("The chain of custody checked out.");
+    expect(encounterEndReceipt(live).summary).not.toContain("stood down");
+    for (const actor of [reviewer!, other!]) {
+      actor.defeated = true;
+      live.data[actor.id]!.exitReason = "withdrawn";
+    }
+    live.state.round = 2;
+    live.data[other!.id]!.dispatchResponded = ["verify"];
+    expect(encounterEndReceipt(live).summary).not.toContain("stood down");
+    live.data[reviewer!.id]!.dispatchResponded = ["verify"];
+
+    const result = battlefieldResult({ ...live, arena, evidence: layout });
+    const saved = readPersistentScene({
+      id: "s",
+      campaign_id: "c",
+      revision: 2,
+      status: "resolved",
+      manifest: { version: 1, scene },
+      result: JSON.parse(JSON.stringify(result)),
+    });
+    expect(saved.aftermath?.evidence?.takenRound).toBeNull();
+    const text = battlefieldResultText(result);
+    expect(text).toContain(reviewer!.name + " stood down.");
+    expect(text).not.toContain(reviewer!.name + " has withdrawn");
+    expect(text).toContain(other!.name + " has withdrawn");
+    const html = renderToStaticMarkup(<AdventureReport saved={saved} />);
+    expect(html).toContain(reviewer!.name + " · Stood down");
+    expect(html).toContain(other!.name + " · Withdrew");
+    expect(html).toContain("The signed file stayed at the desk.");
+  });
+  it("only describes saved precautions, never an invented guard response or a second pickup", () => {
+    const { live, player, layout, arena } = office();
+    const at = layout.pickup[0]!;
+    player.dispatch = {
+      read: { round: 1, success: true, at, observers: [] },
+      blackout: { round: 2, success: false, at, observers: [] },
+      conceal: { round: 3, success: true, at, observers: [] },
+    };
+    live.state.round = 3;
+    live.state.status = "friendlies_won";
+    const result = battlefieldResult({ ...live, arena, evidence: layout });
+    const report = result.evidence!.dispatch!;
+    const actions = [...report.actions, { move: "bluff", round: 4, success: true, exit: "roof" }];
+    const recap = readBattlefieldRecap({
+      ...result,
+      evidence: { ...result.evidence, dispatch: { actions } },
+    })!;
+    expect(recap.evidence?.takenRound).toBeNull();
+    expect(dispatchDebrief(recap.evidence, recap.actors)?.moments.map((m) => m.text)).toEqual([
+      "You picked up the guards’ tells.",
+      "The office lights stayed on.",
+      "You hid the original in a plain sleeve.",
+    ]);
   });
   it("spots the file only on a clear sightline, remembers it and splits the crew between exits", () => {
     const { scene, layout, live, player, arena } = office();

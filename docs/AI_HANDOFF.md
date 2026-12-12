@@ -1,13 +1,16 @@
-# Evacuation decoy deployed to production · 2026-12-12 19:42 UTC
+# Dispatch — The Switch · 2026-12-12 15:22 CST
 
-Applied from /dev-server on main 78a71256 (PR #475 merged). Source supabase/migrations/20261212020000_evacuation_decoy.sql ran verbatim as drizzle/migrations/0029_evacuation_decoy.sql; the deployed copy matches the source byte for byte.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #476](https://github.com/LeviJohnsonNC/nightcitytales/pull/476), codex/dispatch-the-switch from verified main ab1f8b5d. Leave attachments/ untracked. User reviews, merges and publishes. [#475 hosted results](last-call-opposition.md#published-results) passed gameplay and persistence. Landscape and copy issues deferred by request.
 
-Verification: live pg_get_functiondef body md5 matches the expected ca87e7b81f902048827f1bfc89a86fd1 (exact_body_match true), the decoy branch and its Luck guard are present, returns jsonb, SECURITY INVOKER, search_path = public, EXECUTE denied to anon and granted to authenticated. Generated types were unchanged — the signature did not move. Preview build OK at 19:41:56Z. Nine focused files (sceneInteraction, schema, evacuationOpposition, combatTurnFlow, checkPrompt, sceneNpcCommit, evacuationIntent, lastCall, combatInteraction) passed 165/165, exit 0, /tmp/decoy-tests.log.
+Pushed a0c7381b (Last Call closeout), be27061b (database), c95d5910 and f41b30cb (office encounter and presentation), e8a0d089 (preserve ordinary GM, Skills and kit). See src/engine, src/data/rules, src/features/play, src/features/gm, src/features/scenes, src/lib/backend, supabase and .github/workflows/ci.yml. This docs checkpoint covers README.md, ROADMAP.md, adventure-composition.md, combat-direction.md, this index and [playtest, evidence and screenshots](dispatch-switch.md).
 
-Limits: fresh PostgreSQL replay and supabase/replay/crew-signals.test.sql were not run — no disposable PGURL. No hosted rescue was played, so the bluff has not been tried against the deployed enforcer. APPLIED.md still reads Pending and cannot be edited with the available tools.
+Implementation e8a0d089 passed typecheck, 5,198 tests in 407 files, scoped formatting, lint with ten existing warnings and production build. PostgreSQL 16 baseline plus 36 migrations, scene interaction, crew signals, combat check and Dispatch SQL all passed. No hosted edits. Six desktop/phone presentation browser cases and 16 CI checks passed on f41b30cb. Check latest CI on the PR.
 
-Next: publish, then run the hosted bluff checks in docs/last-call-opposition.md#hosted-playtest — one successful and one failed false call, each refreshed, checking the enforcer's reaction, the spent Luck, the one-chance rule and one Journal receipt.
-Fresh-chat prompt — "Check the deployed evacuation decoy against main, publish, then reconcile the hosted bluff playtest with docs/last-call-opposition.md."
+Local signed-in Chromium used a disposable backend, scripted Life and Job setup and normal combat dice. Before the final GM routing change, Luz took the original R2, Ganger 2 chased the empty folder R3, Luz exited Staff R4, player left via Reception. One settlement, 500 → 1,750 eb, matching Life report. Also checked interrupted HTTP 200 replay, witnessed refusal to follow a bluff, natural 1 recovery, blackout, Bureaucracy, ordinary pickup and peaceful settlement. Final editor check routed regular GM and Athletics actions, then a free handoff preview. Phones emulated.
+
+640 simulations across 128 matched openings. Every desk reachable on first player turn. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
+
+Next review and merge #476. Apply 20261212030000_dispatch_switch.sql after merge before publication. Verify and record deployment in supabase/migrations/APPLIED.md. Publish then follow the [hosted checks](dispatch-switch.md#hosted-playtest). Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured model. Use player feedback to guide the next combat step. Other game tracks remain deferred.
 
 # Last Call — The opposition fights back · 2026-12-12 13:00 CST
 

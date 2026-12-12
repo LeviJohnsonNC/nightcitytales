@@ -61,7 +61,9 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
   if (!action) return null;
   const { live, frozen, layout, status, actors, command, closed, refusal } = action;
   const destinations =
-    live.sceneContext?.evidence && !status.runner.evidenceTakenRound
+    live.sceneContext?.evidence &&
+    !status.runner.evidenceTakenRound &&
+    !status.runner.dispatch?.handoff?.success
       ? [{ label: "Transfer desk", squares: live.sceneContext.evidence.pickup }, ...layout.exits]
       : layout.exits;
   const before = officeExtractionGround(frozen, closed, layout.securityDoorZone);
@@ -106,6 +108,13 @@ export function officeSecurityDoorPreview(bundle: CombatBundle, requested?: Secu
     refusal,
     subjects: [
       subject(status.player.id, "You", status.runner.position),
+      ...(live.sceneContext?.evidence
+        ? actors
+            .filter(
+              ({ actor }) => actor.side === "neutral" && live.data[actor.id]?.key === "dispatcher",
+            )
+            .map(({ actor, at }) => subject(actor.id, actor.name, at))
+        : []),
       ...(status.escort?.standing
         ? [
             subject(

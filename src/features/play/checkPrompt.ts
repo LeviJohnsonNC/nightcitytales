@@ -381,8 +381,8 @@ export function pendingChecksFrom(
       skill_id?: unknown;
       command?: unknown;
     };
-    // The relay owns its own check. It cannot settle a later GM prompt.
-    if (data.command === "decoy") continue;
+    // Scene interactions resolve their own checks. They cannot settle a later GM prompt.
+    if (data.command === "decoy" || data.command === "dispatch") continue;
     if (typeof data.prompt_event_id === "string") {
       resolvedIds.add(data.prompt_event_id);
     } else if (typeof data.skill_id === "string") {

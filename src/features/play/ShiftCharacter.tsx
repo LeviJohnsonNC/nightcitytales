@@ -38,7 +38,8 @@ export function ShiftBadge({ look }: { look: ShiftLook }) {
  * work clothes. A heavy shoulder and a flying scarf mark the opposition. */
 export function ShiftDiagram({ look }: { look: ShiftLook }) {
   const heavy = look.id === "enforcer",
-    watcher = look.id === "lookout";
+    watcher = look.id === "lookout",
+    guard = look.id === "arc" || look.id === "cross" || look.id === "crest";
   return (
     <g
       data-shift={look.id}
@@ -49,23 +50,40 @@ export function ShiftDiagram({ look }: { look: ShiftLook }) {
     >
       <path d="M-9 -22L9 -22L12 -3L5 -3L2 -13L-4 -14L-5 -3H-12Z" fill={look.seam} />
       <path d="M-8 -36L7 -37L10 -18H-9Z" />
-      {heavy || watcher || look.id === "runner" ? (
+      {heavy || watcher || guard || look.id === "runner" ? (
         <>
           {watcher && <path d="M4 -37L25 -32L17 -31L24 -23L5 -29Z" />}
           <path d="M-8 -34L-16 -25L-12 -22L-4 -28L2 -23L6 -29Z" fill={look.seam} />
           <path d="M-26 -32L-10 -30L-7 -23L-15 -24L-17 -28H-26Z" fill="#d4dfef" />
-          {heavy ? (
+          {guard ? (
+            <>
+              <path d="M-4 -36L9 -39L14 -33L10 -23L3 -25Z" fill={look.seam} />
+              <path
+                d={
+                  look.id === "arc"
+                    ? "M-1 -34L9 -37L13 -33L11 -30Z"
+                    : look.id === "cross"
+                      ? "M1 -34L10 -29M1 -28L10 -35"
+                      : "M3 -34L11 -36L9 -30L4 -28Z"
+                }
+                fill={look.color}
+                stroke={look.color}
+                strokeWidth={2.5}
+              />
+            </>
+          ) : heavy ? (
             <path d="M-3 -37L11 -38L17 -25L8 -21L-2 -25Z" />
           ) : (
             <path d="M-1 -35L8 -36L11 -27L4 -26L1 -30Z" fill="#fff1dc" />
           )}
-          <path d="M1 -31L6 -28L11 -32L7 -25Z" fill="#fff1cc" stroke="none" />
+          {!guard && <path d="M1 -31L6 -28L11 -32L7 -25Z" fill="#fff1cc" stroke="none" />}
         </>
       ) : (
         <>
           <path d="M-7 -35L-12 -30L-14 -19H-10L-6 -26M7 -35L12 -30L14 -19H10L6 -26" />
           <path d="M-5 -34L-2 -21M4 -34L1 -21" stroke="#fbf5de" />
           {look.id === "kit" && <path d="M8 -19H20V-9H8Z" fill={look.seam} />}
+          {look.id === "dispatcher" && <path d="M-4 -27H4V-20H-4Z" fill="#fffbe6" />}
         </>
       )}
       <g transform="translate(-12 -54) scale(.63)" stroke="none">

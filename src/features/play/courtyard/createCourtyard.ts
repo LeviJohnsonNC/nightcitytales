@@ -24,13 +24,16 @@ import type { SceneSources } from "./sceneSources";
 import { buildScene } from "./sceneBuild";
 import { createStreetGround } from "./streetGround";
 import { crewIndex } from "../crewAppearance";
-import { shiftLook, type ShiftLook } from "../lastCallAppearance";
+import { enforcer, lookout, shiftCrew, shiftLook, type ShiftLook } from "../lastCallAppearance";
+import { dispatchGuards, dispatcher } from "../dispatchAppearance";
+import { dispatchLighting, emergencyTint } from "./dispatchLighting";
 import { crewFrame, shiftFrame } from "./shiftAnimation";
 import { createCivilianAtlas } from "./civilianTextures";
 import Phaser from "phaser";
 import {
   coverDestroyed,
   coverStatuses,
+  playerCombatant,
   tileKey,
   TILE_METRES,
   type Point,
@@ -162,6 +165,8 @@ export function createCourtyard(
   /** Everything the night tints, and the scene's night if it has one. */
   let lit: Phaser.GameObjects.Image[] = [];
   let night: ComposedEnvironment["night"];
+  let emergency: ReturnType<typeof dispatchLighting> | undefined;
+  let blackout = false;
   let tinted: boolean | null = null;
   let orderKey = "";
   let foregroundKey = "";
@@ -240,15 +245,16 @@ export function createCourtyard(
         arena.environment?.recipe === "nightclub",
         neededProps,
       );
+      const context = model.live.sceneContext;
+      const uniforms = context?.evidence
+        ? dispatchGuards.slice(0, context.facts.entities.filter((e) => e.role === "guard").length)
+        : context?.evacuation
+          ? [enforcer, lookout]
+          : [];
+      const staff = context?.evidence ? [dispatcher] : context?.evacuation ? shiftCrew : [];
       yield* createCharacterAtlas(this, "mercenary", sheets.get("mercenary-animation")!);
-      yield* createCharacterAtlas(
-        this,
-        "hostile",
-        sheets.get("hostile-animation")!,
-        !!model.live.sceneContext?.evacuation,
-      );
-      if (street)
-        createCivilianAtlas(this, sheets.get("workers")!, !!model.live.sceneContext?.evacuation);
+      yield* createCharacterAtlas(this, "hostile", sheets.get("hostile-animation")!, uniforms);
+      if (street) createCivilianAtlas(this, sheets.get("workers")!, staff);
       else this.textures.addImage("source-ground", sheets.get("ground")!);
       sheets.clear();
       performance.measure("courtyard-atlases", { start });
@@ -271,6 +277,7 @@ export function createCourtyard(
         structures.push(...built.objects);
         lit = built.lit;
         night = built.night;
+        if (night && context?.evidence) emergency = dispatchLighting(night.config, night.lights);
         if (
           night?.reflection &&
           lightsOn() &&
@@ -362,20 +369,25 @@ export function createCourtyard(
         const civilian = street && actor.side === "neutral";
         const crew = civilian && model.live.sceneContext?.evacuation ? crewIndex(data.key) : -1;
         const cell =
-          crew >= 0
+          unit.look?.id === "dispatcher"
             ? {
-                frame: crewFrame(crew, pose, crewMoving, elapsed),
+                frame: crewFrame(0, pose, actor.hp > 0, elapsed, 1),
                 flipX: unit.facing.endsWith("w"),
               }
-            : civilian
+            : crew >= 0
               ? {
-                  frame: civilianCell(
-                    pose === "dead" || pose === "fall",
-                    data.key === "worker_two",
-                  ),
-                  flipX: false,
+                  frame: crewFrame(crew, pose, crewMoving, elapsed),
+                  flipX: unit.facing.endsWith("w"),
                 }
-              : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
+              : civilian
+                ? {
+                    frame: civilianCell(
+                      pose === "dead" || pose === "fall",
+                      data.key === "worker_two",
+                    ),
+                    flipX: false,
+                  }
+                : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
         const poseIndex = shiftFrame(cell.frame, unit.look);
         unit.sprite.setScale(unitScale).setFrame(poseIndex).setFlipX(cell.flipX);
         const animated = !motion.matches && frame?.animate !== false;
@@ -411,7 +423,7 @@ export function createCourtyard(
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         const cast =
           night && lightsOn() && !actor.defeated && pose !== "fall"
-            ? figureShadow(night.lights, position)
+            ? figureShadow(blackout && emergency ? emergency.lights : night.lights, position)
             : null;
         const end = cast && project(cast.end);
         const shade = figureTint(position, under, end ? (end.x - p.x) / unitTop : 0);
@@ -633,11 +645,12 @@ export function createCourtyard(
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
   function figureTint(p: Point, under: number, shadowX: number) {
     if (!night || !dark()) return null;
+    const power = blackout && emergency ? emergency : night;
     // The same light the pavement shows, at the same gain; the tint caps it at the art.
     const light = lightsOn()
-      ? lightAt(night.lights, arena.environment!.structures, p).map((v) => v * night!.config.gain)
+      ? lightAt(power.lights, arena.environment!.structures, p).map((v) => v * power.config.gain)
       : undefined;
-    return figureTints(night.config.ambient, light, under, shadowX);
+    return figureTints(power.config.ambient, light, under, shadowX);
   }
   /**
    * The night, each frame, after visibility, sorting and fading are settled: every
@@ -647,13 +660,18 @@ export function createCourtyard(
   function applyNight() {
     if (!night) return;
     const on = dark();
+    const power = blackout && emergency ? emergency : night;
     if (tinted !== on) {
       tinted = on;
       night.grade?.setVisible(on);
-      const ambient = tintFor(night.config.ambient);
+      const ambient = tintFor(power.config.ambient);
       for (const image of lit) {
         if (on) image.setTint(ambient);
         else image.clearTint();
+        if (emergency && !image.texture.key.startsWith("threshold-")) {
+          const light = image.getData("light") as Phaser.GameObjects.Image | undefined;
+          light?.setTint(blackout ? emergencyTint : 0xffffff);
+        }
       }
     }
     const lights = lightsOn();
@@ -668,7 +686,7 @@ export function createCourtyard(
     // (`groundShadows.ts`): never a prop's fading, only what still stands
     const destroyed = destroyedCover();
     if (night.shadows) {
-      night.shadows.sync(destroyed, lights);
+      night.shadows.sync(destroyed, lights, blackout ? emergencyTint : 0xffffff);
     }
     // so do the shop corner's reflections (`groundReflection.ts`), and they go with the lights
     if (night.reflection) {
@@ -679,8 +697,13 @@ export function createCourtyard(
     }
     for (const prop of scenery) {
       if (!on) prop.clearTint();
-      else if (!lights) prop.setTint(tintFor(night.config.ambient));
-      else prop.setTint(...(prop.getData("localTints") as ReturnType<typeof propTints>));
+      else if (!lights) prop.setTint(tintFor(power.config.ambient));
+      else
+        prop.setTint(
+          ...(prop.getData(blackout ? "emergencyTints" : "localTints") as ReturnType<
+            typeof propTints
+          >),
+        );
     }
   }
   const scene = new CourtyardScene({ key: "courtyard" });
@@ -698,6 +721,12 @@ export function createCourtyard(
     }
     previousLive = model.live;
     previousFrame = model.playback;
+    if (emergency) {
+      const player = playerCombatant(model.live.state);
+      const next = !!player && model.live.data[player.id]?.dispatch?.blackout?.success === true;
+      if (next !== blackout) tinted = null;
+      blackout = next;
+    }
     for (const [id, unit] of units)
       if (!model.live.state.combatants[id]) {
         unit.container.destroy();
@@ -741,7 +770,12 @@ export function createCourtyard(
       });
       const toward = other ? model.live.data[other]?.position : null;
       units.set(id, {
-        look: shiftLook(!!model.live.sceneContext?.evacuation, actor, data.key),
+        look: shiftLook(
+          !!model.live.sceneContext?.evacuation,
+          actor,
+          data.key,
+          model.live.sceneContext,
+        ),
         container,
         sprite,
         shadow,
@@ -895,17 +929,18 @@ export function createCourtyard(
       });
       // Compute once per saved piece/condition. A lighting toggle only
       // changes which of the cached vertex colours is displayed.
-      if (night)
-        prop.setData(
-          "localTints",
+      if (night) {
+        const sample = (power: NonNullable<typeof night>) =>
           propTints(
-            night.config,
-            night.lights,
+            power.config,
+            power.lights,
             arena.environment!.structures,
             status.piece.rect,
             status.destroyed,
-          ),
-        );
+          );
+        prop.setData("localTints", sample(night));
+        if (emergency) prop.setData("emergencyTints", sample(emergency));
+      }
       scenery.push(prop);
       if (contactShading) {
         // the prop's contact with the ground, from this condition's own picture: a

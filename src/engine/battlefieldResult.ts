@@ -7,6 +7,13 @@ import {
   type EvacuationResult,
 } from "./evacuation";
 import type { EvidenceLayout } from "./evidenceObjective";
+import {
+  DISPATCH_MOVES,
+  dispatchExitLabel,
+  type DispatchMove,
+  type DispatchState,
+  type DispatchAttempt,
+} from "./dispatch";
 import { samePoint } from "./grid";
 import type { ManifestOutcome } from "./warehouseManifest";
 /** Facts that survive the return to prose. Being out of combat never implies death. */
@@ -22,7 +29,16 @@ export function combatantDisposition(
   return defeated ? (exitReason ?? "out_of_fight") : "present";
 }
 
-export function battlefieldResult(input: {
+/** Store outcomes, not the plan, dice or list of everyone who could have heard it. */
+export type DispatchReport = {
+  actions: (Pick<DispatchAttempt, "round" | "success" | "exit"> & {
+    move: DispatchMove;
+    responders?: string[];
+  })[];
+  escaped?: NonNullable<DispatchState["escaped"]>;
+};
+
+type BattlefieldInput = {
   state: EncounterState;
   evacuation?: EvacuationLayout | undefined;
   evidence?: EvidenceLayout | undefined;
@@ -36,6 +52,8 @@ export function battlefieldResult(input: {
       exitReason?: "dead" | "withdrawn";
       manifestTakenRound?: number;
       evidenceTakenRound?: number;
+      dispatch?: DispatchState;
+      dispatchResponded?: DispatchMove[];
       officeSecurityDoorClosed?: true;
       safeRound?: number;
       evacuationDecoy?: import("./evacuationOpposition").EvacuationDecoy;
@@ -45,7 +63,81 @@ export function battlefieldResult(input: {
       garageRepairRounds?: number;
     }
   >;
-}) {
+};
+
+function evidenceResult(
+  { state, data }: BattlefieldInput,
+  layout: EvidenceLayout,
+  runner: BattlefieldInput["data"][string],
+) {
+  const actors = Object.values(state.combatants);
+  const carrier = actors.find((a) => a.side === "neutral" && data[a.id]?.key === "dispatcher");
+  const dispatch = runner.dispatch;
+  const handoff = dispatch?.handoff;
+  const escape = dispatch?.escaped;
+  const courier = carrier && data[carrier.id];
+  // The dispatcher can flee without the file. Only count an actual handoff
+  // and a living carrier at the recorded exit, or a victory with them inside.
+  const carrying = handoff?.success && carrier && carrier.hp > 0;
+  const escaped =
+    carrying &&
+    escape &&
+    escape.round >= handoff.round &&
+    carrier.defeated &&
+    courier?.exitReason === "withdrawn" &&
+    layout.exits.some(
+      (e) =>
+        e.label === dispatchExitLabel(escape.exit) &&
+        e.squares.some((p) => samePoint(p, courier.position)),
+    )
+      ? escape
+      : null;
+  const recovered = carrying && state.status === "friendlies_won" && !carrier.defeated;
+  const takenRound = handoff?.success
+    ? escaped || recovered
+      ? handoff.round
+      : null
+    : (runner.evidenceTakenRound ?? null);
+  const actions: DispatchReport["actions"] = [];
+  for (const move of DISPATCH_MOVES) {
+    const attempt = dispatch?.[move];
+    if (!attempt) continue;
+    const responders = actors.flatMap((a) => {
+      const guard = data[a.id];
+      return attempt.success &&
+        a.side === "hostile" &&
+        (move !== "verify" ||
+          (attempt.observers.length === 1 && a.defeated && guard?.exitReason === "withdrawn")) &&
+        attempt.observers.includes(a.id) &&
+        guard?.dispatchResponded?.includes(move)
+        ? [guard.key]
+        : [];
+    });
+    actions.push({
+      move,
+      round: attempt.round,
+      success: attempt.success,
+      ...(attempt.exit ? { exit: attempt.exit } : {}),
+      ...(responders.length ? { responders } : {}),
+    });
+  }
+  const report: DispatchReport = {
+    actions: actions.sort((a, b) => a.round - b.round),
+    ...(escaped ? { escaped } : {}),
+  };
+  return {
+    takenRound,
+    doorClosed: runner.officeSecurityDoorClosed === true,
+    leftVia:
+      state.status === "resolved" && takenRound
+        ? (layout.exits.find((e) => e.squares.some((p) => samePoint(p, runner.position)))?.label ??
+          null)
+        : null,
+    ...(actions.length ? { dispatch: report } : {}),
+  };
+}
+
+export function battlefieldResult(input: BattlefieldInput) {
   const player = Object.values(input.state.combatants).find((actor) => actor.isPlayer);
   const rescue = input.evacuation && rescueResult(input.evacuation, input.state, input.data);
   const pickedUp = player ? (input.data[player.id]?.manifestTakenRound ?? null) : null;
@@ -53,19 +145,7 @@ export function battlefieldResult(input: {
   const item = layout?.item;
   const position = player && input.data[player.id]?.position;
   const runner = player && input.data[player.id];
-  const evidence =
-    input.evidence && runner
-      ? {
-          takenRound: runner.evidenceTakenRound ?? null,
-          doorClosed: runner.officeSecurityDoorClosed === true,
-          leftVia:
-            input.state.status === "resolved" && runner.evidenceTakenRound
-              ? (input.evidence.exits.find((e) =>
-                  e.squares.some((p) => samePoint(p, runner.position)),
-                )?.label ?? null)
-              : null,
-        }
-      : null;
+  const evidence = input.evidence && runner ? evidenceResult(input, input.evidence, runner) : null;
   const escaped = !item || (position && layout?.exit.some((point) => samePoint(point, position)));
   const manifest: ManifestOutcome | null = !layout
     ? null
@@ -131,11 +211,85 @@ type BattlefieldResult = ReturnType<typeof battlefieldResult>;
 type ResultActor = Pick<
   BattlefieldResult["actors"][number],
   "entityId" | "name" | "isPlayer" | "hp" | "woundState" | "disposition"
->;
+> & { side?: string };
 type ResultObject = Pick<
   BattlefieldResult["objects"][number],
   "name" | "hp" | "hpMax" | "destroyed"
 >;
+
+/** A successful roll and a guard actually spending a turn on it are distinct
+ * facts. Use the saved exits, not the one requested at the transfer desk. */
+export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: ResultActor[]) {
+  if (!file?.dispatch) return null;
+  const { actions, escaped } = file.dispatch;
+  const carrier = actors.find((a) => a.entityId === "dispatcher" && !a.isPlayer);
+  const name = carrier?.name ?? "The dispatcher";
+  const handoff = actions.find((a) => a.move === "handoff" && a.success);
+  const transfer = escaped
+    ? `${name} got the signed file out via ${dispatchExitLabel(escaped.exit)} in round ${escaped.round}.`
+    : handoff
+      ? file.takenRound
+        ? `You recovered the signed file from ${name} after the fight.`
+        : `${name} took the signed file. No confirmed exit.`
+      : null;
+  const headline = transfer
+    ? transfer + (file.leftVia ? ` You left via ${file.leftVia}.` : "")
+    : file.leftVia
+      ? `You secured the signed file in round ${file.takenRound} and left via ${file.leftVia}.`
+      : file.takenRound
+        ? `You secured the signed file in round ${file.takenRound}.`
+        : "The signed file stayed at the desk.";
+
+  const moments = actions.map(({ move, round, success, exit, responders }) => {
+    const destination = exit && dispatchExitLabel(exit);
+    const guards = actors
+      .filter((a) => !a.isPlayer && responders?.includes(a.entityId))
+      .map((a) => a.name);
+    const who =
+      guards.length < 2 ? guards[0] : guards.slice(0, -1).join(", ") + " and " + guards.at(-1);
+    const text = {
+      verify: !success
+        ? "The guard refused to sign off on the chain of custody."
+        : who
+          ? `The chain of custody checked out. ${who} stood down.`
+          : "The chain of custody checked out.",
+      handoff: !success
+        ? `${name} backed away from the handoff.`
+        : who
+          ? `${who} spotted the handoff to ${name}.`
+          : `${name} agreed to try ${destination}.`,
+      bluff: !success
+        ? "The empty folder fooled nobody."
+        : who
+          ? `${who} went after the empty folder toward ${destination}.`
+          : `You waved the empty folder and called out ${destination}.`,
+      intercom: !success
+        ? `One click. The intercom at ${destination} stayed silent.`
+        : who
+          ? `Your page drew ${who} toward ${destination}.`
+          : `Your false page rang out at ${destination}.`,
+      blackout: success
+        ? "Under emergency lights, the paperwork was hard to identify."
+        : "The office lights stayed on.",
+      conceal: success
+        ? "You hid the original in a plain sleeve."
+        : "The sleeve snagged. The original stayed in sight.",
+      read: success ? "You picked up the guards’ tells." : "You couldn’t read the guards.",
+      noise: !success
+        ? "A clatter. Nobody turned."
+        : who
+          ? `${who} turned toward the crash.`
+          : "Your crash echoed through the office.",
+    }[move];
+    return { move, round, text, reaction: guards.length > 0 && move !== "handoff" };
+  });
+  const stoodDown = actions.find((a) => a.move === "verify")?.responders?.[0];
+  const highlight =
+    moments.find((line) => line.move === "verify" && line.reaction) ??
+    moments.find((line) => line.reaction) ??
+    moments.at(-1);
+  return { headline, moments, highlight, stoodDown };
+}
 
 export function battlefieldResultText(result: {
   battlefield: string;
@@ -150,12 +304,15 @@ export function battlefieldResultText(result: {
   const garage = result.garage?.outcome;
   const item = result.manifest?.item;
   const extraction = result.extraction;
+  const dispatch = dispatchDebrief(result.evidence, result.actors);
   const actors = result.actors.flatMap((actor) => {
     const { name, disposition, hp, woundState, isPlayer, entityId } = actor;
     if (isPlayer && result.rescue?.leftVia) return [];
     const safe = result.rescue?.crew.find((c) => c.id === entityId)?.safe;
     if (safe) return [name + " reached " + safe.via + " in round " + safe.round + "."];
     if (isPlayer && result.evidence?.leftVia) return [];
+    if (entityId === "dispatcher" && result.evidence?.dispatch?.escaped) return [];
+    if (entityId === dispatch?.stoodDown && disposition === "withdrawn") return [];
     if (disposition === "dead") return [`${name} is dead.`];
     if (disposition === "withdrawn") return [`${name} has withdrawn.`];
     if (disposition === "out_of_fight") return [`${name} is out of the fight.`];
@@ -207,9 +364,12 @@ export function battlefieldResultText(result: {
   return [
     result.rescue
       ? rescueSummary(result.rescue)
-      : result.evidence?.leftVia
-        ? `You got out with the signed file via ${result.evidence.leftVia}.`
-        : (escort ?? objective ?? holdout ?? `The fight at ${result.battlefield} is over.`),
+      : dispatch
+        ? dispatch.headline
+        : result.evidence?.leftVia
+          ? `You got out with the signed file via ${result.evidence.leftVia}.`
+          : (escort ?? objective ?? holdout ?? `The fight at ${result.battlefield} is over.`),
+    ...(dispatch?.highlight ? [dispatch.highlight.text] : []),
     ...actors,
     ...objects,
   ].join(" ");

@@ -51,7 +51,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   the transfer desk when you reach the office. If a fight starts, **Locate**
   shows the crew, source, desk and staff entrance on the battlefield. Returning
   to the site in Life brings up [what happened there](docs/adventure-composition.md).
-  You can also secure the signed evidence peacefully.
+  With [The Switch](docs/dispatch-switch.md), ask the dispatcher to carry
+  the signed order while you show the guards an empty folder. A guard who saw
+  the exchange can call your bluff. Try hiding the paperwork first, challenging
+  the transfer or taking the file yourself. Peaceful collection still works.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.

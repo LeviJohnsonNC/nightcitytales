@@ -12,6 +12,8 @@ import type { ShiftLook } from "./lastCallAppearance";
 export function ActorMarker({
   marker,
   look,
+  lure,
+  standingDown,
   color,
   at,
   shift,
@@ -19,6 +21,8 @@ export function ActorMarker({
 }: {
   marker: Marker;
   look?: ShiftLook | undefined;
+  lure?: string | undefined;
+  standingDown?: boolean;
   color: string;
   at: Point;
   shift: { dx: number; dy: number };
@@ -53,6 +57,21 @@ export function ActorMarker({
         {marker.glyph === "diamond" && look?.id === "lookout" && (
           <path d="M-10 -4Q0 -13 10 -4Q0 5 -10 -4Z" fill="#fff1dc" />
         )}
+        {marker.glyph === "diamond" && look?.id === "arc" && (
+          <path d="M-11 0Q-11 -9 0 -8Q11 -9 11 0L7 -2Q0 -8 -7 -2Z" fill="#fff6dc" />
+        )}
+        {marker.glyph === "diamond" && look?.id === "cross" && (
+          <path
+            d="M-11 -8L-6 -4L-11 0L-5 -1L0 -4L-5 -7ZM11 -8L6 -4L11 0L5 -1L0 -4L5 -7Z"
+            fill={look.color}
+          />
+        )}
+        {marker.glyph === "diamond" && look?.id === "crest" && (
+          <path
+            d="M-12 -2L-7 -8L-4 -6L-6 -2ZM-5 -2L-1 -8H3L0 -2ZM3 -2L7 -8H12L8 -2Z"
+            fill={look.color}
+          />
+        )}
         {marker.glyph === "diamond" && (
           <path d={`M0 ${-G - 1}L4.5 ${-G / 2 - 0.5}L0 0L-4.5 ${-G / 2 - 0.5}Z`} fill={color} />
         )}
@@ -62,6 +81,29 @@ export function ActorMarker({
         )}
         {marker.glyph === "cross" && (
           <path d={`M-4 ${-G}L4 0M4 ${-G}L-4 0`} stroke={color} strokeWidth={2} />
+        )}
+        {lure && (
+          <g data-diverted={lure}>
+            <title>Diverted toward {lure}</title>
+            <path
+              d="M-12 -8Q-16 -4 -12 0M12 -8Q16 -4 12 0"
+              stroke="#061118"
+              strokeWidth="4"
+              fill="none"
+            />
+            <path
+              d="M-12 -8Q-16 -4 -12 0M12 -8Q16 -4 12 0"
+              stroke="#ff95e3"
+              strokeWidth="2"
+              fill="none"
+            />
+          </g>
+        )}
+        {standingDown && (
+          <g>
+            <title>Standing down on their turn</title>
+            <path d="M-10 -8H-7V0H-10ZM7 -8H10V0H7Z" fill="#96fff3" />
+          </g>
         )}
       </g>
       {marker.bar && (

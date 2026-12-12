@@ -3,6 +3,7 @@
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
 import type { BackupCall, Signal, SkillCheckResult } from "@/engine";
+import type { DispatchExit, DispatchMove } from "@/engine/dispatch";
 import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import { backendClient } from "./client";
 import type {
@@ -406,6 +407,16 @@ type SceneInteractionPayload = {
   turn: Json;
 } & (
   | { command: "secure" | "open" | "close" | Signal }
+  | {
+      command: "dispatch";
+      action: DispatchMove;
+      exit?: DispatchExit;
+      skillId: string;
+      observers: string[];
+      roll: SkillCheckResult;
+      expectedLuck: number | null;
+      luckSpent: number;
+    }
   | (DecoyPlan & {
       command: "decoy";
       roll: SkillCheckResult;
