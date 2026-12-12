@@ -1,0 +1,108 @@
+# Combat worth retelling
+
+The test for a fight is whether someone wants to tell a friend what happened.
+“I sent the shift through the stage door while the lookout was watching the
+front” is a better story when watching the front was **my idea**.
+
+[Product intent](../PRODUCT.md#combat) governs the game. [Roadmap](../ROADMAP.md)
+owns ordering and debt. This is the design brief and the playtest standard.
+The proposals below are goals. See the linked playtest records for what ships.
+
+## Four promises
+
+| Promise                   | What the player should be able to do                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A tense tactical puzzle   | Read a threat, choose between at least two credible approaches, change a plan when somebody reacts, recover from a mistake. Aim for the anticipation and consequence of XCOM.                                 |
+| RED without homework      | See cost, range, cover, risk and dice before committing. Trust initiative, Luck, armor, wounds, ammunition and consequences. Give the computer the bookkeeping. Identify and playtest house rules explicitly. |
+| Night City at a glance    | Recognize people, light sources, working machinery and danger in a still frame. Follow the cause and effect of a turn in motion. See where the character can go on a phone.                                   |
+| Permission to surprise us | Describe an idea in the player's own words, see what the game understood and what success buys, and watch the world honor that promise. Win some fights without taking anyone down.                           |
+
+## First proof · Last Call — The opposition fights back
+
+Start with [the existing rescue](last-call.md). A player once stood in a doorway
+and unintentionally blocked everyone. Redirecting three people to the other
+pickup saved the run. Build more opportunities for that kind of discovery.
+
+- Give the lookout a reason to watch and the second opponent a reason to move.
+  Establish what was actually observable. Communicate the suspected pickup,
+  show the threat developing and give the player a turn to respond. Each
+  opponent acts on their own initiative. They can be wrong. Preserve morale,
+  occupancy and a way out. No reading a private route preview, forced casualty
+  or invisible countdown.
+- Make a different plan possible. A player at The Undertow might take the DJ's
+  mic and announce that the owner wants everyone at the front door. Establish
+  the equipment in the scene. Let the opposition act on the false lead while
+  the crew follows the real signal. A credible lie has a cost, a chance and a
+  concrete failure. Give the other three venues the same opportunity in their
+  own language. Preserve ordinary movement, redirection and early departure.
+- Make the turn legible in the room. Distinguish the lookout, enforcer and
+  three workers at playing distance. Tie the radio, the threatened pickup and
+  a person's reaction together. Preserve the fee and the actual names and
+  destinations of those who got out. A partial rescue should read differently
+  from an empty one.
+- Take one idea all the way through preview, resolution, visible response,
+  Journal, refresh and changed NPC behavior. Try a second formulation the
+  designer never wrote. Check a failed attempt and an idea that cannot work
+  here. Never spend a turn to narrate a mechanical effect that didn't happen.
+
+## How to widen the game
+
+**People with plans.** Start from current morale, guards who remember what they
+saw, and objective-specific turns. Give people knowledge, motives and limits on
+communication. A guard might secure a file, a lookout might lose track of a
+runner, a bruised survivor might bargain. Let the player infer intentions from
+visible behavior or an overheard line. Avoid revealing private knowledge.
+
+**Creative actions.** Let the interpreter identify an actor, method, thing in
+the room and intended change. The engine checks that those things exist, are
+reachable and support the effect. Reuse rules for social checks and equipment.
+Show the cost, chance, success and failure before risk. Clarify ambiguity for
+free. On a compound request, stop at the first uncertain or unaffordable step.
+Use small changes to attention, information, access and goals in combinations.
+Prove a second use in Dispatch before generalizing across every Job. A menu
+of special moves alone cannot pass the unseen-idea test.
+
+**Character art and motion.** Prototype early with Last Call. Then build a
+coherent visual language from portrait to initiative to figure. Distinguish
+player identity, friends, workers and adversaries in silhouette. Reward close
+inspection with stance, wear, clothing and reactions. Prioritize convincing
+movement, interactions and departures ahead of another broad material pass.
+
+**More RED decisions.** Evaluate splitting the same Move allowance around an
+Action first, including automatic handover, retries and repetitive peek turns.
+Then test held actions, close contact, grappling, nonlethal outcomes and Role
+options in solo encounters. Audit the source tables before expanding Autofire
+(roadmap debt 25). Keep destructible, all-or-nothing cover, range bands, armor
+ablation and Death Saves. Record departures from RAW and why they play better.
+
+**Living rooms and streets.** Give each venue a signature in motion, light,
+sound and useful scenery. Frame exceptional saved moments briefly. Keep skip,
+reduced motion, manual camera, overview and the playable loading diagram.
+Remove competing labels and duplicated rosters before giving a new fact its
+own permanent panel. Cost, danger, goal, confirmation and freeform entry matter.
+
+**Social stakes and variety.** Let identity, Role, reputation and the people in
+the room change negotiations, surrender and retreat. Recombine objectives,
+layouts and participants across the seven environments before multiplying sets.
+Differentiate missions by what would count as a win.
+
+**After the fight.** Revisit full Critical Injuries alongside treatment, downtime
+and solo survivability. Bring survivors, witnesses, debts and changed places back
+through Life. Preserve an honest quiet outcome when nobody noticed.
+
+## Release and play quality
+
+1. Test two distinct solutions in the same setup. Include a nonviolent one,
+   a failed check, an opponent acting on incomplete knowledge and an escape.
+   Check whether repeating the same opening wins too reliably.
+2. Compare what preview promised with actual costs, mechanical effects and the
+   following turn. Refresh at each decision boundary. Reject a save and replay
+   a lost response. Preserve older fights.
+3. Inspect a silent five-second sequence at normal zoom on desktop and phone.
+   Can someone point to themselves, tell the opponents apart and identify
+   who is in trouble? Check Diagram, skip, reduced motion, rotation and the
+   [startup targets](combat-presentation/startup.md#hosted-recheck).
+4. Give an unfamiliar human a goal without a script. Ask “What made you abandon
+   your original plan?”, “What did you try that the game missed?” and “What
+   would you try on another run?” Record answers and dead turns separately
+   from automated passes. A passing suite cannot answer those questions.

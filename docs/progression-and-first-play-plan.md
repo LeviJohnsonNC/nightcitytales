@@ -262,7 +262,7 @@ Settled with the product owner before writing this:
 - Goals mean **commitments the player made**, not generated opportunities and
   not a long-term ambition track.
   _Since narrowed:_ the player can now see what each currency buys next and pin
-  up to three — still nothing generated or offered. See "Next: the climb" in
+  up to three — still nothing generated or offered. See "The climb" in
   `ROADMAP.md`.
 - Money leads with **runway**, not balance.
 - IP shows the **banked total and the gap to the cheapest available raise**. No
