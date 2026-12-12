@@ -23,7 +23,7 @@ import {
   type ArchitectureArt,
   type ArchitectureArtKey,
 } from "./architecturePack";
-import { lightAt, tintFor } from "./nightLighting";
+import { figureShadow, lightAt, tintFor } from "./nightLighting";
 import {
   STOREFRONT_ART_FILES,
   storefrontAssetKey,
@@ -55,7 +55,7 @@ import {
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { battlefieldProjection } from "../battlefieldProjection";
 import { frameDuration, type PlaybackFrame } from "../combatPlayback";
-import { courtyardCamera, composedUnitMetrics } from "./courtyardPresentation";
+import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import {
   animationCell,
   facingFor,
@@ -133,6 +133,7 @@ type Unit = {
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
+  cast: Phaser.GameObjects.Image | null;
   facing: Facing;
 };
 
@@ -390,7 +391,6 @@ export function createCourtyard(
       this.flash = this.add.graphics().setDepth(1500);
       ready = true;
       reconcile(this);
-      paintGrid(this);
       resize();
       performance.mark("courtyard-ready");
       onReady();
@@ -483,10 +483,28 @@ export function createCourtyard(
         unit.sprite.setAlpha(actor.defeated && data.exitReason !== "dead" ? 0.4 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         // People stand in the same light as the pavement under their feet.
-        const shade = nightTint(position, under);
+        const shade = nightTint(position, under, true);
         if (shade !== null) unit.sprite.setTint(shade);
         else if (under !== 0xffffff) unit.sprite.setTint(under);
         else unit.sprite.clearTint();
+        if (unit.cast) {
+          const cast =
+            night && lightsOn() && !actor.defeated && pose !== "fall"
+              ? figureShadow(night.lights, position)
+              : null;
+          unit.cast.setVisible(!!cast);
+          if (cast) {
+            const end = project(cast.end);
+            const dx = end.x - p.x,
+              dy = end.y - p.y;
+            unit.cast
+              .setFrame(cell.frame)
+              .setFlipX(cell.flipX)
+              .setScale(unitScale * 0.78, Math.hypot(dx, dy) / CHARACTER_FRAME.height)
+              .setRotation(Math.atan2(dx, -dy))
+              .setAlpha(cast.alpha);
+          }
+        }
         unit.shadow.setSize(
           (pose === "dead" || pose === "fall" ? 55 : 30) * unitScale,
           12 * unitScale,
@@ -680,13 +698,19 @@ export function createCourtyard(
   const dark = () => !!night && model.night !== false;
   const lightsOn = () => dark() && model.lights !== false;
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
-  function nightTint(p: Point, under = 0xffffff): number | null {
+  function nightTint(p: Point, under = 0xffffff, figure = false): number | null {
     if (!night || !dark()) return null;
     // The same light the pavement shows, at the same gain; the tint caps it at the art.
     const light = lightsOn()
       ? lightAt(night.lights, arena.environment!.structures, p).map((v) => v * night!.config.gain)
       : undefined;
-    return tintFor(night.config.ambient, light, under);
+    const ambient = night.config.ambient;
+    // Retain a little fill on people out of the light, especially on a dark floor.
+    return tintFor(
+      figure ? [ambient[0] + 0.21, ambient[1] + 0.2, ambient[2] + 0.14] : ambient,
+      light,
+      under,
+    );
   }
   /**
    * The night, each frame, after visibility, sorting and fading are settled: every
@@ -782,7 +806,18 @@ export function createCourtyard(
         )
         .setOrigin(0.5, CHARACTER_FRAME.foot / CHARACTER_FRAME.size)
         .setScale(unitScale);
-      const container = current.add.container(p.x, p.y, [shadow, sprite]).setDepth(p.y);
+      // Reuse the atlas and the exact pose, anchored at the same foot.
+      const cast = night
+        ? current.add
+            .image(0, 0, sprite.texture.key, 0)
+            .setOrigin(sprite.originX, sprite.originY)
+            .setTint(0x060915)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setVisible(false)
+        : null;
+      const container = current.add
+        .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
+        .setDepth(p.y);
       const other = model.live.state.order.find((otherId) => {
         const otherActor = model.live.state.combatants[otherId];
         return otherActor && !otherActor.defeated && otherActor.side !== actor.side;
@@ -792,6 +827,7 @@ export function createCourtyard(
         container,
         sprite,
         shadow,
+        cast,
         facing: toward
           ? facingFor(p, project(toward), actor.isPlayer ? "ne" : "sw")
           : actor.isPlayer
@@ -821,7 +857,7 @@ export function createCourtyard(
       GOLD = 0xffd166,
       INK = 0x061118;
     // Lines keep one width on screen at every zoom: a world-unit width scales.
-    const px = 1 / Math.max(0.01, current.cameras.main.zoom);
+    const px = pixelRatio / Math.max(0.01, current.cameras.main.zoom);
     const mode = overlay.mode ?? "plan";
     const level = OVERLAY[mode];
     const chosen = overlay.chosen ? tileKey(overlay.chosen) : null;
@@ -977,12 +1013,21 @@ export function createCourtyard(
       }
     }
   }
+  let pixelRatio = 1;
   function resize() {
     if (disposed || !ready || !host.clientWidth || !host.clientHeight) return;
-    if (game.scale.width !== host.clientWidth || game.scale.height !== host.clientHeight)
-      game.scale.resize(host.clientWidth, host.clientHeight);
-    const camera = courtyardCamera(host.clientWidth, host.clientHeight, model.camera);
-    scene.cameras.main.setZoom(camera.zoom).centerOn(camera.x, camera.y);
+    const { clientWidth: w, clientHeight: h } = host;
+    pixelRatio = scenicPixelRatio(w, h, window.devicePixelRatio);
+    const width = Math.round(w * pixelRatio);
+    const height = Math.round(h * pixelRatio);
+    if (game.scale.width !== width || game.scale.height !== height) {
+      game.scale.resize(width, height);
+      game.canvas.style.width = "100%";
+      game.canvas.style.height = "100%";
+    }
+    const camera = courtyardCamera(w, h, model.camera);
+    scene.cameras.main.setZoom(camera.zoom * pixelRatio).centerOn(camera.x, camera.y);
+    paintGrid(scene);
   }
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
@@ -1008,7 +1053,6 @@ export function createCourtyard(
     sync(next) {
       model = next;
       reconcile(scene);
-      if (ready) paintGrid(scene);
       resize();
     },
     destroy() {

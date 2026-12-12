@@ -1,4 +1,5 @@
 /** World-building art from the same resolved parcels that constrain play. */
+import { paintSection, paintWallContact } from "./interiorFinish";
 import { nightclubLights } from "./nightclubFinish";
 import { officeLights, paintOfficeFixture } from "./officeFinish";
 import { industrialLights, paintIndustrialFixture } from "./industrialFinish";
@@ -20,7 +21,7 @@ import { commercialUpperWindows, COMMERCIAL_BASE } from "./commercialUpper";
 import { commercialTerrace } from "./commercialTerrace";
 import type Phaser from "phaser";
 import { attachmentPoint } from "@/engine";
-import { interiorThresholds } from "./interiorThresholds";
+import { interiorThresholds, thresholdLights } from "./interiorThresholds";
 import { activityGroundPoints, activityOccluders } from "./activityReveal";
 import { paintGroundFinish } from "./groundFinish";
 import {
@@ -226,8 +227,10 @@ export function createComposedEnvironment(
     };
   };
   const night = nightFor(env);
+  const headers = thresholdLights(arena);
   const lights = night
     ? [
+        ...headers,
         ...industrialLights(env),
         ...officeLights(env),
         ...nightclubLights(env),
@@ -252,6 +255,23 @@ export function createComposedEnvironment(
   const paintLitHomes = litHomesPainter(night, architecture);
   const lit: Phaser.GameObjects.Image[] = [];
   const lightCanvas = surfaceLightCanvas(night);
+  if (env.interior && materials) {
+    // Separate low-resolution backing, below every playable square. Keep the
+    // larger light/shadow textures cropped to the original ground rectangle.
+    const marginX = Math.ceil(gw * 0.4),
+      marginY = Math.ceil(gh * 0.52);
+    const section = scene.textures.createCanvas(
+      "floor-section",
+      gw + marginX * 2,
+      gh + marginY * 2,
+    )!;
+    section.context.save();
+    section.context.translate(marginX - gx, marginY - gy);
+    paintSection(section.context, arena, project);
+    section.context.restore();
+    section.refresh();
+    scene.add.image(gx + gw / 2, gy + gh / 2, "floor-section").setDepth(-1001);
+  }
   const ground = scene.textures.createCanvas(
     "composed-ground",
     Math.ceil(gw * resolution),
@@ -317,6 +337,7 @@ export function createComposedEnvironment(
     const wet = createRainSurface(env, project, { x: gx, y: gy, width: gw, height: gh });
     ground.context.drawImage(wet, gx, gy, gw, gh);
   }
+  if (env.interior && materials) paintWallContact(ground.context, arena, project);
   ground.context.restore();
   ground.refresh();
   const groundImage = scene.add
@@ -497,7 +518,8 @@ export function createComposedEnvironment(
   // remain correctly sorted; these are trim, not new collision objects.
   for (const threshold of interiorThresholds(arena)) {
     if (threshold.role === "passage") continue;
-    const frameHeight = (threshold.role === "primary" ? 2.6 : 2.2) * metre;
+    const lamp = headers.find((h) => h.id === threshold.id);
+    const frameHeight = (lamp?.sourceZ ?? 2.2) * metre;
     const ends = threshold.posts.map(project);
     const cap = ends.map((p) => ({ x: p.x, y: p.y - frameHeight }));
     add(
@@ -509,11 +531,35 @@ export function createComposedEnvironment(
       },
       Math.max(...ends.map((p) => p.y)),
       {
-        x: Math.min(...cap.map((p) => p.x)) - 5,
-        y: Math.min(...cap.map((p) => p.y)) - 5,
-        width: Math.abs(cap[0]!.x - cap[1]!.x) + 10,
-        height: Math.abs(cap[0]!.y - cap[1]!.y) + 10,
+        x: Math.min(...cap.map((p) => p.x)) - 22,
+        y: Math.min(...cap.map((p) => p.y)) - 22,
+        width: Math.abs(cap[0]!.x - cap[1]!.x) + 44,
+        height: Math.abs(cap[0]!.y - cap[1]!.y) + 44,
       },
+      2,
+      lamp
+        ? (ctx, pass) => {
+            if (pass !== "glow") return;
+            const { line, glow } = painter(ctx, project);
+            const rgb = lamp.color.map((n) => Math.round(n * 255)).join(",");
+            const at = (t: number) => ({
+              x: cap[0]!.x + (cap[1]!.x - cap[0]!.x) * t,
+              y: cap[0]!.y + (cap[1]!.y - cap[0]!.y) * t,
+            });
+            const n = Math.max(
+              1,
+              Math.round(Math.hypot(cap[0]!.x - cap[1]!.x, cap[0]!.y - cap[1]!.y) / 2 / metre),
+            );
+            for (let i = 0; i < n; i++) {
+              const a = at((i + 0.13) / n),
+                b = at((i + 0.87) / n);
+              glow(at((i + 0.5) / n), metre * 1.3, `rgba(${rgb},.36)`);
+              line(a, b, `rgba(${rgb},.28)`, 7);
+              line(a, b, `rgb(${rgb})`, 3);
+              line(a, b, "#ffeec8", 1);
+            }
+          }
+        : undefined,
     )?.setData("groundY", Math.max(...ends.map((p) => p.y)));
     for (const [i, post] of threshold.posts.entries()) {
       const p = project(post);
@@ -668,9 +714,7 @@ export function createComposedEnvironment(
             detailOf(structure),
             architecture,
             returns,
-            env.recipe === "office",
-            env.recipe === "nightclub",
-            env.recipe === "residential",
+            env.recipe,
           ),
         depth,
         bounds,

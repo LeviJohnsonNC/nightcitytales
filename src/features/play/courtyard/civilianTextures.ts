@@ -1,3 +1,4 @@
+import { finishFigure } from "./characterTextures";
 import type Phaser from "phaser";
 import { CHARACTER_FRAME } from "./characterAnimation";
 
@@ -47,6 +48,7 @@ export function createCivilianAtlas(scene: Phaser.Scene) {
       atlas.add(row * 3 + col, 0, col * 128, row * 128, 128, 128);
     });
   });
+  finishFigure(atlas.context, "civilian");
   atlas.refresh();
   scene.textures.remove("source-workers");
 }

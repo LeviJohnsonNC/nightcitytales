@@ -1,3 +1,11 @@
+# Scenic combat upgrade · 2026-12-12 01:09 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Verified main eef43584. [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470) ready with green CI. [Graphics #471](https://github.com/LeviJohnsonNC/nightcitytales/pull/471) on codex/combat-scenic-detail starts at #470 tip b5afd388. Both are review branches. Merge #470 first, then check #471 targets main. Leave user attachments untracked.
+
+Camera a6b757a8 and renderer 7c4719a6 in CombatBoard, combatBoard, courtyard and SceneReview. CSS 4b2ec3dd keeps the toolbar in bounds at 320–390 px. Final implementation 3d79c47a measures controls and labels in useBoardAnchor, calloutPlacement and EvacuationControls to prevent close-up collisions. Tests in src/features/play and e2e. [Matched review](combat-scenery/README.md) contains 42 images, interactive comparison and five campaign screenshots. Updated ROADMAP.md and last-call.md. No rule, save or SQL changes.
+
+3d79c47a passed 4,993 tests, typecheck, code lint (10 existing warnings) and build. 77 focused Vitest checks passed. Local Chromium verified eight signed-in desktop/phone previews across three disposable campaigns. Another fresh campaign held focus through one move with expanded feedback checked, one HTTP 200 response and position kept after refresh. The earlier renderer and CSS passed 13 garage, route and camera browser checks. Check final CI on #471. After publication run the [hosted recheck](combat-scenery/README.md#hosted-check-after-publication) including a physical phone.
+
 # Last Call hosted results and board readability · 2026-12-12 00:34 CST
 
 Repo LeviJohnsonNC/nightcitytales, /workspace/nightcitytales. Branch codex/last-call-board-readability from verified main eef43584. [#469](https://github.com/LeviJohnsonNC/nightcitytales/pull/469) merged at 4e1393b0. The production migration recorded in drizzle/migrations/0028_crew_signals.sql matches the source. The signed-in hosted report passed all four gameplay scenarios. It flagged overlapping route labels, obscured movement cards and rescued crew labeled Withdrew in initiative.
@@ -107,12 +115,3 @@ GitHub CI and a hosted spot check remain. Fresh-chat prompt: “On the published
 Implementation `cef79ca` adds the seeded mixes in `careerCombat.ts`, `careerSim.ts` and `tools/pacing/soak.ts`. All 17 career tests passed, with typecheck including the CLI, lint, formatting, both original CLI modes and the 600-career comparison. The benchmark supports keeping current prices and recovery rates while measuring real offer spacing. [Assumptions and results](../ROADMAP.md#mixed-career-balance)
 
 GitHub CI is the review gate. Fresh-chat prompt: “Use a longer Night City campaign to measure offer spacing, withdrawals and choices about taking work while injured, then compare it with the mixed career results.”
-
-# Recovery, pacing and sightlines — 2026-12-10
-
-- Recovery implementation `2f61579` saves HP and wound state together. Local Chromium verified 14/40 Serious → 20/40 Light → 40/40 None and a refreshed Life balance of 3,000 eb. The hosted rest check also passed. [PR #443](https://github.com/LeviJohnsonNC/nightcitytales/pull/443)
-- Career costs at `8a050b8` added scripted combat and recovery to the soak. A disposable Chromium run verified the wound, patch, ammo, reload and rest costs, and the 600-career comparison passed. [Results and assumptions](../ROADMAP.md#combat-costs-in-the-career-soak)
-- Office extraction verified waiting for Mara, spent Action after refresh, typed door reopening and a 2,500 eb Service escape. The narrower guard sightline wording at `76752c6` passed 90 focused tests. Its hosted wording check remains. [Door PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/440) · [Hosted campaign](https://nightcitytales.lovable.app/play/7473f3b1-4d45-4859-9860-e5e3042beede)
-- Battlefield cover narration at `412d475` includes live cover and permanent shot blockers. Local Chromium verified the GM packets before and after pallet damage. The hosted wording check remains. [PR #438](https://github.com/LeviJohnsonNC/nightcitytales/pull/438) · [Hosted campaign](https://nightcitytales.lovable.app/play/9f8e1a60-85be-4c44-a596-3908949d5c1d)
-
-[Earlier December checkpoints](https://github.com/LeviJohnsonNC/nightcitytales/blob/aeb689c2/docs/AI_HANDOFF.md#combat-skill-check-persistence--2026-12-10)

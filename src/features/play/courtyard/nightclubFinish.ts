@@ -67,6 +67,64 @@ export function paintNightclubFloor(
         ctx.stroke();
       }
   }
+  if (kind === "dance" || timber) {
+    // Inlaid light channels stay on the saved floor. No square borders that
+    // could read as a move preview, and no animated/strobing light.
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    const tall = r.height > r.width;
+    const length = tall ? r.height : r.width;
+    const width = tall ? r.width : r.height;
+    if (tall) {
+      ctx.translate(r.width, 0);
+      ctx.rotate(Math.PI / 2);
+    }
+    if (!timber) {
+      // Offset panels of smoked glass catch alternating banks of colour.
+      ctx.save();
+      ctx.translate(length / 2, width / 2);
+      ctx.rotate(Math.PI / 4);
+      for (let i = -length; i <= length; i++)
+        for (let j = -length; j <= length; j++) {
+          const variation = Math.cos(3 * i + 24 * j);
+          ctx.fillStyle =
+            variation > 0.55 ? "#8b79ee38" : variation < -0.42 ? "#17112f52" : "#b2498f21";
+          ctx.fillRect(i * 0.84, j * 0.84, 0.79, 0.79);
+        }
+      ctx.restore();
+    }
+    for (const side of [0, 1]) {
+      ctx.save();
+      if (side) {
+        ctx.translate(0, width);
+        ctx.scale(1, -1);
+      }
+      const tint = timber || side ? "#eb508f" : "#5eddef";
+      const glow = ctx.createLinearGradient(0, 0.25, 0, 1.8);
+      glow.addColorStop(0, tint + "62");
+      glow.addColorStop(1, tint + "00");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0.25, length, 1.55);
+      ctx.fillStyle = "#0b0b18";
+      ctx.fillRect(0, 0.14, length, 0.17);
+      for (let i = 0; i < length; i += 2) {
+        ctx.fillStyle = tint;
+        ctx.fillRect(i + 0.08, 0.18, 1.84, 0.085);
+        ctx.fillStyle = "#edeef5";
+        ctx.fillRect(i + 0.08, 0.18, 1.84, 0.025);
+        ctx.fillStyle = tint + "84";
+        for (let k = 0; k < 9; k++)
+          ctx.fillRect(
+            i + 0.19 + k * 0.2,
+            0.37,
+            0.055,
+            0.1 + 0.17 * (1 + Math.cos(i * 3 + k * 0.81)),
+          );
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   // Restrained dry wear stays registered to the floor, not a rain/reflection overlay.
   for (let i = 0; i < 75; i++) {
     const x = r.x + ((i * 0.618034) % 1) * r.width,
@@ -111,7 +169,7 @@ export function nightclubLights(env: SceneEnvironment): IndustrialLight[] {
           : warm
             ? ([1, 0.68, 0.4] as const)
             : ([0.66, 0.81, 0.86] as const),
-        intensity: club ? 0.48 : z.kind === "corridor" ? 0.13 : warm ? 0.3 : 0.22,
+        intensity: club ? 0.63 : z.kind === "corridor" ? 0.13 : warm ? 0.3 : 0.22,
       }));
     });
 }

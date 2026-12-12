@@ -34,7 +34,7 @@ export function paintIndustrialFloor(
       key: "facade-concrete",
       basis: groundBasis(project),
       target: color,
-      strength: 0.65,
+      strength: 0.89,
     })
   ) {
     ctx.beginPath();
@@ -105,8 +105,14 @@ export function industrialLights(env: SceneEnvironment): IndustrialLight[] {
         radius: Math.max(5, Math.min(9, Math.max(r.width, r.height) * 0.55)),
         sourceZ: 3.8,
         bounds: r,
-        color: warm ? ([1, 0.79, 0.52] as const) : ([0.8, 0.88, 0.94] as const),
-        intensity: warm ? 0.29 : z.kind === "workbay" ? 0.29 : 0.24,
+        color: warm
+          ? ([1, 0.59, 0.26] as const)
+          : z.kind === "workbay"
+            ? ([0.37, 0.76, 1] as const)
+            : z.kind === "staging"
+              ? ([1, 0.52, 0.18] as const)
+              : ([0.52, 0.8, 1] as const),
+        intensity: warm ? 0.47 : z.kind === "workbay" ? 0.46 : 0.41,
       }));
     });
 }
@@ -133,14 +139,16 @@ export function paintIndustrialFixture(
   if (!glow) {
     line(a, { x: a.x, y: a.y - ppm * 0.48 }, "#4c585b", 0.7);
     line(b, { x: b.x, y: b.y - ppm * 0.48 }, "#4c585b", 0.7);
-    line(a, b, "#19272d", ppm * 0.19);
+    line(a, b, "#0b141e", ppm * 0.28);
     line({ x: a.x, y: a.y - 1 }, { x: b.x, y: b.y - 1 }, "#899695", ppm * 0.08);
     line({ x: a.x, y: a.y + 1 }, { x: b.x, y: b.y + 1 }, "#b8bdab", ppm * 0.055);
   } else {
     const color = light.color.map((c) => Math.round(c * 255)).join(",");
-    line(a, b, `rgba(${color},.85)`, ppm * 0.065);
-    const halo = ctx.createRadialGradient(p.x, p.y - lift, 0, p.x, p.y - lift, ppm * 0.85);
-    halo.addColorStop(0, `rgba(${color},.11)`);
+    line(a, b, `rgba(${color},.24)`, ppm * 0.29);
+    line(a, b, `rgba(${color},.94)`, ppm * 0.125);
+    line(a, b, "#ffe9dc", ppm * 0.038);
+    const halo = ctx.createRadialGradient(p.x, p.y - lift, 0, p.x, p.y - lift, ppm * 0.97);
+    halo.addColorStop(0, `rgba(${color},.22)`);
     halo.addColorStop(1, `rgba(${color},0)`);
     ctx.fillStyle = halo;
     ctx.fillRect(p.x - ppm, p.y - lift - ppm, ppm * 2, ppm * 2);

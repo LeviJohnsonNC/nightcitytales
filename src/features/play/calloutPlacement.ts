@@ -1,3 +1,5 @@
+import type { Point } from "@/engine";
+
 /**
  * Where the battlefield's information card goes, in the board's own pixels.
  *
@@ -114,4 +116,51 @@ export function placeCallout(
   }
   // Even on a board too crowded to fit the card, never push it below the message.
   return nearest ?? { mode: "beside", left: centre(over.left), top: middle };
+}
+
+export const pinBox = (centre: Point, width: number, height = 20): Box => ({
+  left: centre.x - width / 2,
+  right: centre.x + width / 2,
+  top: centre.y - height / 2,
+  bottom: centre.y + height / 2,
+});
+
+/** Keep a short leader whenever possible. A deliberate pan off the feature
+ * drops its pin, rather than leaving a floating label at the edge. */
+export function pinOffset(
+  anchor: Point,
+  width: number,
+  board: { width: number; height: number },
+  avoid: readonly Box[],
+) {
+  if (anchor.x < 0 || anchor.x > board.width || anchor.y < 0 || anchor.y > board.height)
+    return null;
+  const sign = anchor.y < board.height / 2 ? -1 : 1;
+  const margin = width / 2 + 5;
+  let best: Point | null = null;
+  let score = Infinity;
+  for (const distance of [26, 50, 74, 98]) {
+    for (const direction of [sign, -sign]) {
+      const y = anchor.y + direction * distance;
+      if (y < 15 || y > board.height - 15) continue;
+      for (const dx of [0, -width / 2, width / 2, -width, width]) {
+        const x = Math.max(margin, Math.min(board.width - margin, anchor.x + dx));
+        const pin = pinBox({ x, y }, width);
+        const offset = { x: x - anchor.x, y: y - anchor.y };
+        const overlap = avoid.reduce(
+          (area, b) =>
+            area +
+            Math.max(0, Math.min(pin.right, b.right + 4) - Math.max(pin.left, b.left - 4)) *
+              Math.max(0, Math.min(pin.bottom, b.bottom + 4) - Math.max(pin.top, b.top - 4)),
+          0,
+        );
+        if (!overlap) return offset;
+        if (overlap < score) {
+          score = overlap;
+          best = offset;
+        }
+      }
+    }
+  }
+  return best;
 }

@@ -7,7 +7,7 @@ import {
 } from "./sceneReviewQuery";
 import {
   battlefieldCameraPreset,
-  intersectionActionCamera,
+  battlefieldActionCamera,
 } from "@/features/play/courtyard/courtyardPresentation";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
@@ -127,7 +127,7 @@ export function SceneReview() {
   const sceneryCamera =
     framing === "overview"
       ? battlefieldCameraPreset(scene.layout.arena, "overview")
-      : intersectionActionCamera(
+      : battlefieldActionCamera(
           scene.layout.arena,
           Object.values(live.state.combatants).flatMap((actor) =>
             !actor.defeated && live.data[actor.id] ? [live.data[actor.id]!.position] : [],

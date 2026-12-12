@@ -1,3 +1,4 @@
+import { furnish } from "./furnitureFinish";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
 /** Small reusable furniture kit. Geometry is registered to one canonical 2m section. */
 import type Phaser from "phaser";
@@ -517,8 +518,8 @@ export function createInteriorPropTextures(
       slab(0.7, 0.85, 0.45, 0.35, 40, 42, ["#adb8b9", "#73888d", "#d0d5ce"]);
     } else if (kind === "shelf") {
       if (materials) {
-        const upright = ["#526c70", "#2f474e", "#8f9e94"];
-        const beam = ["#997344", "#664a32", "#b89864"];
+        const upright = ["#367595", "#14334a", "#a0b6b8"];
+        const beam = ["#c86921", "#8a451f", "#dd9845"];
         // Back uprights first; near uprights last, so boxes cannot erase them.
         const posts = [
           [0.1, 1.6],
@@ -698,6 +699,7 @@ export function createInteriorPropTextures(
         }
       }
     }
+    if (materials) furnish(ctx, kind, point, rotation);
     if (condition === "damaged") {
       const car = kind.startsWith("sedan-");
       const surface = car
