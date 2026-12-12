@@ -13,12 +13,13 @@ import type {
   shotObstacles,
 } from "@/engine";
 import type { CombatantData, raisedWeapon } from "../encounterModel";
+import type { ShiftLook } from "../lastCallAppearance";
 import type { squaresOutline } from "../overlayModel";
 
 export type Project = (p: Point) => Point;
 export type BoardArena = ReturnType<typeof battlefieldFor>;
 /** One standing or fallen participant, in initiative order. */
-export type BoardActor = { actor: Combatant; data: CombatantData };
+export type BoardActor = { actor: Combatant; data: CombatantData; look?: ShiftLook | undefined };
 export type BoardCover = ReturnType<typeof coverStatuses>[number];
 export type BoardBlocker = ReturnType<typeof shotObstacles>[number] | null;
 export type BlockedSquares = ReturnType<typeof blockedTiles>;

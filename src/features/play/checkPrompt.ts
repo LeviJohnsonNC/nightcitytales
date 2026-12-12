@@ -376,7 +376,13 @@ export function pendingChecksFrom(
 
   for (const event of events) {
     if (event?.type !== "skill_check") continue;
-    const data = (event.data ?? {}) as { prompt_event_id?: unknown; skill_id?: unknown };
+    const data = (event.data ?? {}) as {
+      prompt_event_id?: unknown;
+      skill_id?: unknown;
+      command?: unknown;
+    };
+    // The relay owns its own check. It cannot settle a later GM prompt.
+    if (data.command === "decoy") continue;
     if (typeof data.prompt_event_id === "string") {
       resolvedIds.add(data.prompt_event_id);
     } else if (typeof data.skill_id === "string") {

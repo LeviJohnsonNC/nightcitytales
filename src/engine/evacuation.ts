@@ -110,6 +110,8 @@ export function evacuationPath(input: {
   allowance: number;
   layout: EvacuationLayout;
   signal: Signal;
+  /** The enforcer is physically holding this pickup. Split can still use the other. */
+  contested?: Exclude<Signal, "split">;
   hostiles: Point[];
 }) {
   const { arena, cover, from, layout, signal, hostiles, allowance } = input;
@@ -122,7 +124,7 @@ export function evacuationPath(input: {
   });
   const choices = layout.exits
     .flatMap((exit, i) =>
-      signal === "split" || signal === SIGNALS[i]
+      input.contested !== SIGNALS[i] && (signal === "split" || signal === SIGNALS[i])
         ? exit.squares.flatMap((p) => {
             const goal = field.get(tileKey(tileOf(arena, p)));
             return goal ? [{ exit, goal }] : [];

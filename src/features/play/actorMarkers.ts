@@ -19,6 +19,7 @@
  * Faction is carried by the glyph's SHAPE as well as its colour.
  */
 import type { CombatSide } from "@/engine";
+import type { Box } from "./calloutPlacement";
 
 export type MarkerRole = "self" | "target" | "pointed" | "threat" | "ally" | "bystander" | "out";
 export type MarkerGlyph = "caret" | "diamond" | "disc" | "ring" | "cross";
@@ -187,11 +188,12 @@ export function layoutMarkers(
   items: { id: string; marker: Marker; x: number; y: number; inView?: boolean }[],
   viewport: { width: number; height: number },
   /** Fixed boxes already on the board (an "IN THE WAY" label), in screen pixels. */
-  obstacles: { left: number; right: number; top: number; bottom: number }[] = [],
+  obstacles: Box[] = [],
+  controls: Box[] = [],
 ): Map<string, Placed> {
   const M = MARKER.margin;
   const placed = new Map<string, Placed>();
-  const boxes: { left: number; right: number; top: number; bottom: number }[] = [...obstacles];
+  const boxes: Box[] = [...obstacles];
   const order = [...items].sort(
     (a, b) => PRIORITY[a.marker.role] - PRIORITY[b.marker.role] || a.y - b.y,
   );
@@ -200,7 +202,18 @@ export function layoutMarkers(
     if (item.marker.hidden || item.inView === false) continue;
     const { width, height } = markerSize(item.marker);
     let x = Math.min(Math.max(item.x, M.side + width / 2), viewport.width - M.side - width / 2);
-    let y = Math.min(Math.max(item.y, M.top + height), viewport.height - M.bottom);
+    // The center of the top edge is often clear. Reserving the entire
+    // toolbar band there can push a marker over its own person's face.
+    const top = controls.length
+      ? controls.reduce(
+          (margin, box) =>
+            x - width / 2 < box.right && x + width / 2 > box.left
+              ? Math.max(margin, box.bottom + 4)
+              : margin,
+          8,
+        )
+      : M.top;
+    let y = Math.min(Math.max(item.y, top + height), viewport.height - M.bottom);
     // A worded marker moves up past every worded box and fixed label it would print
     // across; a compact one (a glyph and a bar) only past the fixed labels.
     const worded = !!(item.marker.name || item.marker.status);
@@ -214,7 +227,7 @@ export function layoutMarkers(
       y = hit.top - 2;
     }
     // pushed off the top: hang below the person instead
-    if (y - height < M.top) y = Math.min(viewport.height - M.bottom, item.y + height + 40);
+    if (y - height < top) y = Math.min(viewport.height - M.bottom, item.y + height + 40);
     if (worded)
       boxes.push({ left: x - width / 2, right: x + width / 2, top: y - height, bottom: y });
     x = Number.isFinite(x) ? x : item.x;

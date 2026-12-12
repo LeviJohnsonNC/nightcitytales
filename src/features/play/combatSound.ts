@@ -38,7 +38,16 @@ export function soundSamples(sound: CombatSound, rate: number): Float32Array {
           0.22 *
           Math.exp(-t * 24) +
         n * 0.18 * Math.exp(-t * 100);
-    else if (sound === "turn")
+    else if (sound === "radio") {
+      // Squelch, a clipped pair of tones, then the channel cuts out.
+      const age = t < 0.12 ? t - 0.035 : t - 0.12;
+      const chime =
+        age >= 0 && age < 0.066
+          ? Math.sin((Math.PI * age) / 0.066) * Math.sin(2 * Math.PI * (t < 0.12 ? 970 : 730) * age)
+          : 0;
+      value =
+        0.14 * chime + (n - low) * 0.12 * (Math.exp(-55 * t) + Math.exp(-85 * Math.abs(t - 0.202)));
+    } else if (sound === "turn")
       value = Math.sin(t * 2 * Math.PI * (t < 0.08 ? 420 : 560)) * 0.1 * Math.exp(-t * 16);
     else if (sound === "bow")
       value =

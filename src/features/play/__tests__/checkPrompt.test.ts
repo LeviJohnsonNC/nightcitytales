@@ -163,6 +163,18 @@ describe("pendingChecksFrom — more than one check on the table", () => {
     expect(pendingChecksFrom(events, twoSkilled).map((p) => p.skillId)).toEqual(["pick_lock"]);
   });
 
+  it("never takes a relay attempt as the answer to a later check of the same Skill", () => {
+    const events = [
+      event({
+        id: "r1",
+        type: "skill_check",
+        data: { command: "decoy", skill_id: "acting" } as never,
+      }),
+      prompt("later", "acting"),
+    ];
+    expect(pendingChecksFrom(events, talker).map((p) => p.eventId)).toEqual(["later"]);
+  });
+
   it("falls back to matching an unlinked legacy roll by skill", () => {
     const events = [
       prompt("p1", "pick_lock"),

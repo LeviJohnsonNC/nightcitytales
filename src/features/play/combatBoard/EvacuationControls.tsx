@@ -1,7 +1,19 @@
 import { useId, useState } from "react";
-import { ChevronDown, AudioLines, LogOut, Radio, Route, Signpost, Split, X } from "lucide-react";
+import {
+  Eye,
+  RadioTower,
+  ChevronDown,
+  AudioLines,
+  LogOut,
+  Radio,
+  Route,
+  Signpost,
+  Split,
+  X,
+} from "lucide-react";
 import {
   SIGNALS,
+  onSquare,
   tileOf,
   type EvacuationCommand,
   type Point,
@@ -27,6 +39,7 @@ type Commands = {
   routes: ReturnType<typeof manifestRoutes> | null;
   onRoute: (kind: ManifestRouteKind) => void;
   choose: (choice: Signal | null) => void;
+  onDecoy: (() => void) | undefined;
   onCommand: ((command: EvacuationCommand) => void) | undefined;
   error: string | undefined;
   dismiss: (() => void) | undefined;
@@ -40,11 +53,19 @@ export function EvacuationControls({
   onRoute,
   choose,
   onCommand,
+  onDecoy,
   error,
   dismiss,
 }: Readout & Commands) {
   const [confirm, setConfirm] = useState(false);
-  const { crew, layout, exit, active, allSafe } = action;
+  const { crew, layout, exit, active, allSafe, order, data, enforcer } = action;
+  const decoy = data.evacuationDecoy;
+  const danger = order && order.phase !== "spent" && order.source === "lookout";
+  const falseLead = order?.source === "decoy" && order.phase === "warned";
+  const atRelay = onSquare(layout.controls, data.position);
+  const spotted = plans.some((p) => p?.lookoutRisk);
+  const threatened = danger && (order.target === selected || selected === "split");
+  const counter = decoy ? "Change pickup" : "Redirect or bluff";
   const name = (signal: Signal) =>
     signal === "split" ? "Split routes" : layout.exits[signal === "primary" ? 0 : 1]!.label;
   const refusal = action.refusal(selected);
@@ -65,155 +86,207 @@ export function EvacuationControls({
     </button>
   );
   return (
-    <section
-      className={"evac" + (moving || allSafe ? " walking" : "")}
-      aria-label="Last Call evacuation"
-    >
-      <div className="evac-count">
-        <strong>
-          <AudioLines size={18} /> Last Call
-        </strong>
-        <span aria-live="polite">
-          {crew.filter((c) => c.safe).length} / {crew.length} safe
-        </span>
-        <small>
-          {allSafe ? "Your turn to leave" : active ? "Live · " + name(active) : "Awaiting signal"}
-        </small>
-      </div>
-      <button
-        className="evac-roster"
-        aria-controls={crewId}
-        aria-expanded={rosterOpen}
-        onClick={() => setRosterOpen(!rosterOpen)}
-        type="button"
-      >
-        Crew <ChevronDown size={13} />
-      </button>
-      <div id={crewId} className="evac-crew" data-open={rosterOpen}>
-        {crew.map(({ id, name, safe }, i) => {
-          const plan = plans[i];
-          return (
-            <div key={id} style={{ color: colors[i] }}>
-              <b>
-                {safe ? "✓ " : "● "}
-                {name}
-              </b>
-              <span>
-                {safe
-                  ? "Safe · R" + safe.round + " · " + safe.via
-                  : !plan
-                    ? "Route blocked"
-                    : plan.label +
-                      " · " +
-                      (plan.arrives
-                        ? "out next move"
-                        : plan.exposed
-                          ? "open stop"
-                          : "screened stop")}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      {!allSafe && (
-        <button
-          className="evac-toggle"
-          aria-pressed={moving}
-          type="button"
-          onClick={() => setMoving(!moving)}
-        >
-          {moving ? <Radio size={15} /> : <Route size={15} />}
-          {moving ? "Crew radio" : "Your Move"}
-        </button>
+    <>
+      {!allSafe && (enforcer || decoy) && (
+        <div className="evac-air" data-tone={danger ? "danger" : falseLead ? "bait" : "clear"}>
+          <span role="status">
+            <RadioTower size={14} aria-hidden="true" />
+            {danger ? (
+              order.phase === "contesting" ? (
+                <>
+                  <b>{order.label} held</b> · {threatened ? counter : "Other pickup held"}
+                </>
+              ) : (
+                <>
+                  <b>Enforcer → {order.label}</b> · {threatened ? counter : "Check your routes"}
+                </>
+              )
+            ) : falseLead ? (
+              <>
+                <b>Decoy → {order.label}</b> · Enforcer diverted
+              </>
+            ) : decoy ? (
+              decoy.success ? (
+                "Enforcer took the bait · Search over"
+              ) : (
+                "Bluff failed · They know the trick"
+              )
+            ) : order ? (
+              "Intercept over · Check the routes"
+            ) : spotted ? (
+              "Lookout may spot the crew"
+            ) : (
+              "Crew radio · Private channel"
+            )}
+          </span>
+          {enforcer && !decoy && (
+            <button
+              type="button"
+              onClick={onDecoy}
+              disabled={!onDecoy}
+              aria-label="Plant a false lead"
+            >
+              <AudioLines size={15} />
+              False lead{!atRelay && <span> · {layout.station}</span>}
+            </button>
+          )}
+        </div>
       )}
-      {!allSafe && (
-        <div className="evac-direction">
-          <div role="group" aria-label="Preview crew routes">
-            {SIGNALS.map((signal) => (
+      <section
+        className={"evac" + (moving || allSafe ? " walking" : "")}
+        aria-label="Last Call evacuation"
+      >
+        <div className="evac-count">
+          <strong>
+            <AudioLines size={18} /> Last Call
+          </strong>
+          <span aria-live="polite">
+            {crew.filter((c) => c.safe).length} / {crew.length} safe
+          </span>
+          <small>
+            {allSafe ? "Your turn to leave" : active ? "Live · " + name(active) : "Awaiting signal"}
+          </small>
+        </div>
+        <button
+          className="evac-roster"
+          aria-controls={crewId}
+          aria-expanded={rosterOpen}
+          onClick={() => setRosterOpen(!rosterOpen)}
+          type="button"
+        >
+          Crew <ChevronDown size={13} />
+        </button>
+        <div id={crewId} className="evac-crew" data-open={rosterOpen}>
+          {crew.map(({ id, name, safe }, i) => {
+            const plan = plans[i];
+            return (
+              <div key={id} style={{ color: colors[i] }}>
+                <b>
+                  {safe ? "✓ " : "● "}
+                  {name}
+                </b>
+                {plan?.lookoutRisk && (
+                  <Eye className="evac-eye" size={13} aria-label="Lookout can see this route" />
+                )}
+                <span>
+                  {safe
+                    ? "Safe · R" + safe.round + " · " + safe.via
+                    : !plan
+                      ? "Route blocked"
+                      : plan.label +
+                        " · " +
+                        (plan.arrives
+                          ? "out next move"
+                          : plan.exposed
+                            ? "open stop"
+                            : "screened stop")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        {!allSafe && (
+          <button
+            className="evac-toggle"
+            aria-pressed={moving}
+            type="button"
+            onClick={() => setMoving(!moving)}
+          >
+            {moving ? <Radio size={15} /> : <Route size={15} />}
+            {moving ? "Crew radio" : "Your Move"}
+          </button>
+        )}
+        {!allSafe && (
+          <div className="evac-direction">
+            <div role="group" aria-label="Preview crew routes">
+              {SIGNALS.map((signal) => (
+                <button
+                  type="button"
+                  key={signal}
+                  aria-pressed={selected === signal}
+                  onClick={() => {
+                    choose(signal);
+                    setConfirm(false);
+                  }}
+                >
+                  {signal === "split" ? <Split size={13} /> : <Signpost size={13} />}
+                  {name(signal)}
+                </button>
+              ))}
+            </div>
+            <small>
+              {order?.phase === "contesting" && selected === order.target
+                ? "Pickup held · switch routes"
+                : noRoute
+                  ? "Route blocked · clear the way or change pickup"
+                  : selected === active
+                    ? "Live routes · choose another signal to redirect"
+                    : selected === "split"
+                      ? "Preview · nearest open pickup for each person"
+                      : "Preview · everyone heads to " + name(selected)}
+            </small>
+          </div>
+        )}
+        {!allSafe && (
+          <button
+            className="evac-send"
+            type="button"
+            disabled={!!refusal || !onCommand}
+            onClick={() => {
+              choose(null);
+              onCommand?.(selected);
+            }}
+          >
+            <Radio size={18} />
+            <span>
+              {selected === active ? "On air" : active ? "Redirect crew" : "Send signal"}
+              <small>{selected === active ? "Live" : (refusal ?? "1 Action")}</small>
+            </span>
+          </button>
+        )}
+        <div className={"evac-walk" + (exit ? " at-exit" : "")}>
+          {exit ? (
+            <div className="evac-depart">
+              {confirm && !allSafe && (
+                <button type="button" onClick={() => setConfirm(false)}>
+                  Stay
+                </button>
+              )}
               <button
+                className={allSafe ? "ready" : "risk"}
                 type="button"
-                key={signal}
-                aria-pressed={selected === signal}
+                disabled={!action.canLeave || !onCommand}
                 onClick={() => {
-                  choose(signal);
-                  setConfirm(false);
+                  if (allSafe || confirm) onCommand?.("depart");
+                  else setConfirm(true);
                 }}
               >
-                {signal === "split" ? <Split size={13} /> : <Signpost size={13} />}
-                {name(signal)}
+                <LogOut size={14} />
+                {allSafe
+                  ? "Leave via " + exit.label
+                  : confirm
+                    ? "Confirm · lose fee"
+                    : "Leave crew behind"}
               </button>
-            ))}
+            </div>
+          ) : (
+            <small>
+              {allSafe ? "Everyone’s out. Move to either pickup." : "Your Move · preview a route"}
+            </small>
+          )}
+          <div>
+            {!allSafe && walk("pickup", layout.station)}
+            {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
           </div>
-          <small>
-            {noRoute
-              ? "Route blocked · clear the way or change pickup"
-              : selected === active
-                ? "Live routes · choose another signal to redirect"
-                : selected === "split"
-                  ? "Preview · nearest open pickup for each person"
-                  : "Preview · everyone heads to " + name(selected)}
-          </small>
         </div>
-      )}
-      {!allSafe && (
-        <button
-          className="evac-send"
-          type="button"
-          disabled={!!refusal || !onCommand}
-          onClick={() => {
-            choose(null);
-            onCommand?.(selected);
-          }}
-        >
-          <Radio size={18} />
-          <span>
-            {active ? "Redirect crew" : "Send signal"}
-            <small>{refusal ?? "1 Action"}</small>
-          </span>
-        </button>
-      )}
-      <div className={"evac-walk" + (exit ? " at-exit" : "")}>
-        {exit ? (
-          <div className="evac-depart">
-            {confirm && !allSafe && (
-              <button type="button" onClick={() => setConfirm(false)}>
-                Stay
-              </button>
-            )}
-            <button
-              className={allSafe ? "ready" : "risk"}
-              type="button"
-              disabled={!action.canLeave || !onCommand}
-              onClick={() => {
-                if (allSafe || confirm) onCommand?.("depart");
-                else setConfirm(true);
-              }}
-            >
-              <LogOut size={14} />
-              {allSafe
-                ? "Leave via " + exit.label
-                : confirm
-                  ? "Confirm · lose fee"
-                  : "Leave crew behind"}
-            </button>
-          </div>
-        ) : (
-          <small>
-            {allSafe ? "Everyone’s out. Move to either pickup." : "Your Move · preview a route"}
-          </small>
+        {error && (
+          <button className="risk evac-alert" type="button" onClick={dismiss}>
+            <span role="alert">{error}</span>
+            <X size={16} />
+          </button>
         )}
-        <div>
-          {!allSafe && walk("pickup", layout.station)}
-          {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
-        </div>
-      </div>
-      {error && (
-        <button className="risk evac-alert" type="button" onClick={dismiss}>
-          <span role="alert">{error}</span>
-          <X size={16} />
-        </button>
-      )}
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -245,13 +318,24 @@ export function EvacuationMap({
   stop: Point | null;
 }) {
   const mask = useId().replaceAll(":", "");
-  const { layout, allSafe } = action;
+  const { layout, allSafe, order } = action;
+  const marked = order && order.phase !== "spent" && !allSafe ? order : null;
   const marks = [
     ...layout.exits.map((e, i) => ({
       ...e,
-      color: allSafe || selected === "split" || selected === SIGNALS[i] ? "#73ffe1" : "#c3d3df",
+      warning: marked?.target === SIGNALS[i] ? marked : null,
+      color:
+        marked?.target === SIGNALS[i]
+          ? marked?.source === "decoy"
+            ? "#ffd187"
+            : "#ff826f"
+          : allSafe || selected === "split" || selected === SIGNALS[i]
+            ? "#73ffe1"
+            : "#c3d3df",
     })),
-    ...(allSafe ? [] : [{ squares: layout.controls, label: layout.station, color: "#ffd78a" }]),
+    ...(allSafe
+      ? []
+      : [{ squares: layout.controls, label: layout.station, color: "#ffd78a", warning: null }]),
   ];
   // Keep pins legible at phone scale, especially where two pickups share a wall.
   const avoid = actors
@@ -263,7 +347,15 @@ export function EvacuationMap({
     });
   avoid.push(...reserved);
   if (stop) avoid.push(pinBox(toScreen(project(stop)), 18, 18));
-  const pins = marks.flatMap(({ squares, label, color }) => {
+  const pins = marks.flatMap(({ squares, label: name, color, warning }) => {
+    const label =
+      (warning
+        ? warning.source === "decoy"
+          ? "◇ "
+          : warning.phase === "contesting"
+            ? "× "
+            : "! "
+        : "") + name;
     const p = project(squares[Math.floor(squares.length / 2)]!);
     const anchor = toScreen(p);
     const width = label.length * 7 + 20;
@@ -303,15 +395,17 @@ export function EvacuationMap({
         </mask>
       </defs>
       <g mask={`url(#${mask})`}>
-        {marks.map(({ squares, label, color }) => (
+        {marks.map(({ squares, label, color, warning }) => (
           <g key={label}>
             {squares.map((p) => (
               <polygon
                 key={p.x + "-" + p.y}
                 points={points(squareCorners(tileOf(arena, p)).map(project))}
                 fill={color}
-                fillOpacity={0.18}
+                className={warning ? "evac-beacon" : undefined}
+                fillOpacity={warning ? 0.4 : 0.18}
                 stroke={color}
+                strokeDasharray={warning && warning.phase !== "contesting" ? "6 3" : undefined}
                 strokeWidth={1.5 * scale}
               />
             ))}

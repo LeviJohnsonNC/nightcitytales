@@ -18,6 +18,7 @@ export type CombatSound =
   | "miss"
   | "reload"
   | "step"
+  | "radio"
   | "turn";
 export type FeedbackCue = { at: number; sound: CombatSound };
 /** Cancelable, once-only cues. Late/hidden-tab timers never dump stale sounds on return. */
@@ -44,6 +45,8 @@ export function scheduleCombatCues(
 }
 export function feedbackCues(frame: PlaybackFrame): FeedbackCue[] {
   if (frame.animate === false) return [];
+  const radio: FeedbackCue[] = frame.radio ? [{ at: 35, sound: "radio" }] : [];
+  if (frame.kind === "status") return radio;
   if (frame.kind === "turn") return [{ at: 0, sound: "turn" }];
   if (frame.kind === "reload")
     return [
@@ -51,7 +54,7 @@ export function feedbackCues(frame: PlaybackFrame): FeedbackCue[] {
       { at: 430, sound: "reload" },
     ];
   if (frame.kind === "move") {
-    const cues: FeedbackCue[] = [];
+    const cues = radio;
     for (let at = 120; at < frameDuration(frame) - 80; at += WALK_FRAME_MS * 2)
       cues.push({ at, sound: "step" });
     return cues;

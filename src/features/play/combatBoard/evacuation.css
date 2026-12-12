@@ -364,3 +364,144 @@
     font-size: 10px;
   }
 }
+
+.evac-air {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 6px;
+  background: linear-gradient(100deg, #112a34, #0d1a26 72%);
+  color: #b5deea;
+  min-height: 29px;
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.evac-air[data-tone="danger"] {
+  background: linear-gradient(100deg, #49242c, #1c1a27 72%);
+  color: #ffdbcd;
+  box-shadow: inset 3px 0 #ff836a;
+}
+.evac-air[data-tone="bait"] {
+  background: linear-gradient(100deg, #433322, #171926 72%);
+  color: #ffe0aa;
+}
+.evac-air > span svg {
+  display: inline;
+  vertical-align: -2px;
+  margin-right: 8px;
+}
+.evac-air button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-weight: 650;
+  gap: 5px;
+  min-height: 29px;
+  color: #ffdc99;
+  border-inline: 1px solid #7e6341;
+  background: #322a24;
+  padding: 0 12px;
+}
+.evac-air button:hover:not(:disabled) {
+  background: #503620;
+}
+.evac-air button:disabled {
+  opacity: 0.65;
+}
+.evac-eye {
+  color: #ffad92;
+  align-self: center;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .evac-beacon {
+    animation: evac-beacon 1.4s ease-in-out 3;
+  }
+}
+@keyframes evac-beacon {
+  0%,
+  100% {
+    fill-opacity: 0.4;
+  }
+  50% {
+    fill-opacity: 0.66;
+  }
+}
+@media (max-width: 980px) {
+  .evac-air {
+    padding: 0 8px;
+    font-size: 11px;
+    min-height: 30px;
+  }
+  .evac-air button {
+    min-height: 32px;
+  }
+  .evac-air button span {
+    display: none;
+  }
+  .evac-crew div {
+    gap: 4px;
+  }
+}
+@media (max-width: 480px) {
+  .evac-air button {
+    padding: 0 7px;
+  }
+  .evac-air > span svg {
+    display: none;
+  }
+}
+
+/* Use the existing tools drawer for the roster on a rescue. Initiative and
+   the radio already identify everyone. Keep the stage tall on short screens. */
+.rescue-tools-label {
+  display: none;
+}
+@media (min-width: 901px) and (min-height: 551px) {
+  .combat-screen[data-rescue] .combat-tools-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #36515e;
+    background: #13252f;
+    color: #cfe1e8;
+    font-size: 12px;
+    min-height: 34px;
+    padding-inline: 10px;
+  }
+  .rescue-tools-label {
+    display: inline;
+  }
+  .combat-screen[data-rescue] .combat-utilities[data-open="false"] .combat-landmarks {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (min-height: 551px) {
+  .combat-screen[data-rescue] .combat-objectives {
+    max-height: min(32dvh, 200px);
+  }
+}
+@media (min-width: 500px) and (max-height: 550px) {
+  .combat-screen[data-rescue] .evac-direction small {
+    display: none;
+  }
+  .combat-screen[data-rescue] .evac-count {
+    max-width: 165px;
+  }
+  .combat-screen[data-rescue] .evac-count small {
+    display: none;
+  }
+  .combat-screen[data-rescue] .evac button.evac-send {
+    min-height: 34px;
+    max-width: 112px;
+  }
+  .combat-screen[data-rescue] .evac-send small {
+    font-size: 10px;
+  }
+  .combat-screen[data-rescue] .evac-air,
+  .combat-screen[data-rescue] .evac-air button {
+    min-height: 27px;
+  }
+}

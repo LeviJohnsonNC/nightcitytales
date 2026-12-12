@@ -197,6 +197,7 @@ export function CombatReadout({
             ) : (
               <CombatPortrait
                 name={target.actor.name}
+                look={target.look}
                 src={target.actor.isPlayer ? (playerPortrait ?? null) : undefined}
                 hostile={target.actor.side === "hostile"}
               />
@@ -278,7 +279,7 @@ export function CombatReadout({
       )}
       <div className="combat-target-list">
         <span className="combat-eyebrow">On the field / {targets.length}</span>
-        {targets.map(({ actor }) => {
+        {targets.map(({ actor, look }) => {
           const preview =
             capability && weapon ? previewAttack(capability, actor.id, weapon.itemId) : null;
           return (
@@ -290,7 +291,7 @@ export function CombatReadout({
               onPointerEnter={() => dispatch({ kind: "hover-unit", targetId: actor.id })}
               onPointerLeave={() => dispatch({ kind: "leave-unit" })}
             >
-              <CombatPortrait name={actor.name} hostile={actor.side === "hostile"} />
+              <CombatPortrait name={actor.name} look={look} hostile={actor.side === "hostile"} />
               <span>
                 {actor.name}
                 <small>{preview?.gap ? "No shot" : `${preview?.distance ?? "—"} m`}</small>

@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { UserRound } from "lucide-react";
 import { findNpcNumbered, npcArtwork, npcImage } from "@/features/cast/npcDirectory";
+import type { ShiftLook } from "./lastCallAppearance";
+import { ShiftBadge } from "./ShiftCharacter";
 
 /** Known identities use their own artwork; unknown combatants keep a neutral silhouette. */
 export function CombatPortrait({
   name,
   src,
   hostile = false,
+  look,
 }: {
   name: string;
   src?: string | null | undefined;
   hostile?: boolean;
+  look?: ShiftLook | undefined;
 }) {
   const npc = findNpcNumbered(name);
   const source = src === undefined ? (npc ? npcImage(npc) : null) : src;
@@ -27,6 +31,8 @@ export function CombatPortrait({
           alt=""
           onError={() => setFailed(source)}
         />
+      ) : look ? (
+        <ShiftBadge look={look} />
       ) : (
         <>
           <UserRound />

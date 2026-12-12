@@ -6,6 +6,7 @@ export type CombatFrame = {
   live: LiveEncounter;
   kind: "move" | "attack" | "cover" | "turn" | "reload" | "status";
   text: string;
+  radio?: boolean;
   actorId?: string;
   targetId?: string;
   path?: Point[];

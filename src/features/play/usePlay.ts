@@ -19,6 +19,8 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
+import { decoyIntent, type DecoyIntent } from "@/engine/evacuationIntent";
+import { commitDecoy, rollDecoy } from "./evacuationDecoy";
 import { commitEvacuation } from "./evacuationCombat";
 import { signalIntent, type EvacuationCommand } from "@/engine";
 import { commitEvidence } from "./evidenceCombat";
@@ -236,6 +238,18 @@ export function usePlay(campaignId: string) {
         return commitGarageExit(query.data, command);
       return commitManifest(query.data, command);
     },
+    onSettled: invalidate,
+  });
+
+  const [broadcast, setBroadcast] = useState<{
+    id: string;
+    version: number;
+    intent: DecoyIntent;
+    idea: string;
+  } | null>(null);
+  const decoy = useMutation({
+    mutationFn: commitDecoy,
+    onSuccess: () => setBroadcast(null),
     onSettled: invalidate,
   });
 
@@ -601,6 +615,25 @@ export function usePlay(campaignId: string) {
       return prior;
     return { bundle, command, commandId: crypto.randomUUID() };
   };
+  const inspectDecoy = (intent: DecoyIntent = {}, idea = "") => {
+    if (
+      !live?.sceneContext?.evacuation ||
+      pendingCheck ||
+      pendingDeathSave ||
+      pendingAttack ||
+      decoy.isPending
+    )
+      return;
+    setBroadcast({ id: live.id, version: live.version, intent, idea });
+  };
+  const priorBroadcast =
+    decoy.isError &&
+    decoy.variables?.live.id === live?.id &&
+    decoy.variables?.live.version === live?.version
+      ? decoy.variables
+      : null;
+  const activeBroadcast = broadcast?.id === live?.id ? broadcast : null;
+
   const inspectTerrain = (control: TerrainControl) => {
     if (!bundle?.encounter) return;
     terrain.reset();
@@ -637,6 +670,11 @@ export function usePlay(campaignId: string) {
           return true;
         }
         const rescue = bundle?.encounter?.sceneContext?.evacuation;
+        const deception = rescue && decoyIntent(rescue, input);
+        if (deception && !pendingCheck && !pendingAttack && !pendingDeathSave) {
+          inspectDecoy(deception, input);
+          return true;
+        }
         const signal = rescue && signalIntent(rescue, input);
         if (bundle && signal && !pendingCheck && !pendingAttack && !pendingDeathSave) {
           await evidence.mutateAsync(evidenceRequest(bundle, signal));
@@ -698,6 +736,31 @@ export function usePlay(campaignId: string) {
     ) => combatJob.mutate(command),
     combatJobError: combatJob.error,
     clearCombatJobError: combatJob.reset,
+    requestDecoy: () => inspectDecoy(),
+    broadcast: activeBroadcast && {
+      intent: activeBroadcast.intent,
+      idea: activeBroadcast.idea,
+      stale:
+        activeBroadcast.version !== live?.version ||
+        (priorBroadcast && decoy.error instanceof EncounterChangedError) === true,
+      error: priorBroadcast ? decoy.error : null,
+      retry: priorBroadcast?.payload,
+      close: () => {
+        if (!decoy.isPending) setBroadcast(null);
+      },
+      confirm: (plan: Parameters<typeof rollDecoy>[2], luck: number) => {
+        if (
+          !bundle ||
+          live?.version !== activeBroadcast.version ||
+          pendingCheck ||
+          pendingDeathSave ||
+          pendingAttack ||
+          decoy.isPending
+        )
+          return;
+        decoy.mutate(priorBroadcast ?? rollDecoy(bundle, activeBroadcast.version, plan, luck));
+      },
+    },
     requestShutter: () => inspectTerrain({ kind: "shutter" }),
     requestSecurityDoor: () => inspectTerrain({ kind: "security-door" }),
     shutterPreview,
@@ -1047,6 +1110,7 @@ export function usePlay(campaignId: string) {
       check.isPending ||
       checkNarration.isPending ||
       evidence.isPending ||
+      decoy.isPending ||
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||

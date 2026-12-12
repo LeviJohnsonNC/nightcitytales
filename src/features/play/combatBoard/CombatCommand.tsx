@@ -70,7 +70,11 @@ export function CombatCommand({
   return (
     <footer className="combat-command">
       <div className="combat-operator">
-        <CombatPortrait name={player?.actor.name ?? "Player"} src={playerPortrait ?? null} />
+        <CombatPortrait
+          name={player?.actor.name ?? "Player"}
+          src={playerPortrait ?? null}
+          look={player?.look}
+        />
         <div className="combat-operator-info">
           <span className="combat-eyebrow">Your character</span>
           <strong>{player?.actor.name ?? "Player"}</strong>

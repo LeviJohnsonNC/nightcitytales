@@ -1,6 +1,7 @@
 import { paintSurface, uploadPoses } from "./staticTexture";
 import type Phaser from "phaser";
 import { CHARACTER_FRAME } from "./characterAnimation";
+import { paintOpposition } from "./shiftTextures";
 
 /** Key only the edge-connected light matte, retaining enclosed bright armor detail. */
 export function clearMatte(ctx: CanvasRenderingContext2D, width: number, height: number) {
@@ -42,12 +43,14 @@ export function* createCharacterAtlas(
   scene: Phaser.Scene,
   key: "mercenary" | "hostile",
   source: HTMLImageElement,
+  evacuation = false,
 ) {
-  const atlas = paintSurface(8 * CHARACTER_FRAME.size, 4 * CHARACTER_FRAME.size);
+  const shift = evacuation && key === "hostile";
+  const atlas = paintSurface(8 * CHARACTER_FRAME.size, (shift ? 6 : 4) * CHARACTER_FRAME.size);
   // Authored crop boundaries preserve the wide prone poses and the fourth row's heads.
   const xs = [0, 181, 362, 543, 724, 905, 1086, key === "hostile" ? 1210 : 1230, 1448];
   const ys = [0, 287, 543, 790, 1086];
-  for (let row = 0; row < 4; row++) {
+  for (let row = shift ? 2 : 0; row < 4; row++) {
     let standingHeight = 1;
     for (let col = 0; col < 8; col++) {
       const x = Math.round((xs[col]! / 1448) * source.width),
@@ -109,6 +112,7 @@ export function* createCharacterAtlas(
       yield;
     }
   }
+  if (shift) yield* paintOpposition(atlas.context);
   finishFigure(atlas.context, key);
   uploadPoses(scene, key, atlas.canvas, CHARACTER_FRAME.size);
 }

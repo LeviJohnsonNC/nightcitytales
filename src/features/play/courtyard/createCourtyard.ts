@@ -24,6 +24,8 @@ import type { SceneSources } from "./sceneSources";
 import { buildScene } from "./sceneBuild";
 import { createStreetGround } from "./streetGround";
 import { crewIndex } from "../crewAppearance";
+import { shiftLook, type ShiftLook } from "../lastCallAppearance";
+import { crewFrame, shiftFrame } from "./shiftAnimation";
 import { createCivilianAtlas } from "./civilianTextures";
 import Phaser from "phaser";
 import {
@@ -113,6 +115,7 @@ export type CourtyardModel = {
 export type CourtyardRenderer = { sync: (model: CourtyardModel) => void; destroy: () => void };
 
 type Unit = {
+  look: ShiftLook | undefined;
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
@@ -238,7 +241,12 @@ export function createCourtyard(
         neededProps,
       );
       yield* createCharacterAtlas(this, "mercenary", sheets.get("mercenary-animation")!);
-      yield* createCharacterAtlas(this, "hostile", sheets.get("hostile-animation")!);
+      yield* createCharacterAtlas(
+        this,
+        "hostile",
+        sheets.get("hostile-animation")!,
+        !!model.live.sceneContext?.evacuation,
+      );
       if (street)
         createCivilianAtlas(this, sheets.get("workers")!, !!model.live.sceneContext?.evacuation);
       else this.textures.addImage("source-ground", sheets.get("ground")!);
@@ -356,10 +364,7 @@ export function createCourtyard(
         const cell =
           crew >= 0
             ? {
-                frame:
-                  6 +
-                  crew * 3 +
-                  (pose === "dead" || pose === "fall" ? 2 : pose === "walk" || crewMoving ? 0 : 1),
+                frame: crewFrame(crew, pose, crewMoving, elapsed),
                 flipX: unit.facing.endsWith("w"),
               }
             : civilian
@@ -371,7 +376,8 @@ export function createCourtyard(
                   flipX: false,
                 }
               : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
-        unit.sprite.setScale(unitScale).setFrame(cell.frame).setFlipX(cell.flipX);
+        const poseIndex = shiftFrame(cell.frame, unit.look);
+        unit.sprite.setScale(unitScale).setFrame(poseIndex).setFlipX(cell.flipX);
         const animated = !motion.matches && frame?.animate !== false;
         // A small recoil/settle supports the authored pose; feet never drive position.
         const recoil =
@@ -418,7 +424,7 @@ export function createCourtyard(
             const dx = end.x - p.x,
               dy = end.y - p.y;
             unit.cast
-              .setFrame(cell.frame)
+              .setFrame(poseIndex)
               .setFlipX(cell.flipX)
               .setScale(unitScale * 0.78, Math.hypot(dx, dy) / CHARACTER_FRAME.height)
               .setRotation(Math.atan2(dx, -dy))
@@ -735,6 +741,7 @@ export function createCourtyard(
       });
       const toward = other ? model.live.data[other]?.position : null;
       units.set(id, {
+        look: shiftLook(!!model.live.sceneContext?.evacuation, actor, data.key),
         container,
         sprite,
         shadow,
