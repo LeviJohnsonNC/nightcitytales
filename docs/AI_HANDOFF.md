@@ -1,12 +1,16 @@
-# Creative combat — Make Your Own Opening · 2026-12-12 17:08 CST
+# Creative combat — Make Your Own Opening · 2026-12-12 17:13 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477), codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
 
-Pushed b88ab13a. Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). [Draft PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477). Pushed database a35ce561 in supabase/migrations and supabase/replay extends record_scene_interaction for six tactics. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals and combat check passed. Dispatch passed after correcting the fixture’s next-round Move reset. No production edits. Apply 20261212040000_creative_openings.sql before publication.
+Pushed b88ab13a ([#476 closeout](dispatch-switch.md#published-results)), a35ce561 (supabase migration, APPLIED.md and replay), c6356d40 and 9dbabf0d (src/engine, src/data/rules, src/features/play, src/features/gm, src/features/scenes and evals). This docs checkpoint updates README.md, ROADMAP.md, the design brief, this handoff and [playtest guide with screenshots](creative-openings.md).
 
-Pushed c6356d40 in src/engine, src/data/rules, src/features/play, src/features/gm and evals. Six tactics, timed attention, Morale, guard responses, witness deadline, debrief, local and model intent, partial-plan recovery, preview and board cues. 176 tests in four focused files and typecheck passed. 768 scripted strategies over 128 openings passed. Local Chromium with scripted Life and Job entry, disposable database and normal dice. Exact freeform distraction succeeded, lost HTTP 200 retried identically with one receipt and Luck spend. Hidden Staff handoff survived refresh. Both guards withdrew, file recovered after combat, one payment 500 → 1,750 eb and matching Life report. Also partial preview, all six methods, failed warning and refresh.
+Dispatch now previews the tester’s exact plan. Six methods, timed guard attention and responses, Morale, witness deadline, partial-plan recovery, pinning across Move and debrief. One Action and receipt per confirmed attempt. Unconfirmed suggestions clear on refresh.
 
-Follow-up checkpoint includes mobile preview, pinning before Move, distinct replies, intent and debrief tests. 220 focused tests passed. Next verify pinning on desktop and emulated phones, typecheck, lint, full tests, build and CI. No model key in environment. User handles deployment.
+9dbabf0d passed typecheck, 220 focused tests, 5,230 total tests in 407 files, code lint with ten existing warnings, build, 768 simulations, six presentation browser cases and CI. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals, combat check and Dispatch SQL passed. See [evidence and timing tradeoff](creative-openings.md#local-evidence).
+
+Disposable local Chromium, scripted Life and Job entry, ordinary dice. Exact input, preview, pinning, method swap, two distinct replies, unseen handoff, failed bluff, Staff courier exit R6, player Reception, Life report. One payment 500 → 1,750 eb. Earlier c6356d40 run covered lost HTTP 200 with identical retry and one receipt, recovery when both guards withdrew, unsupported photo and failed warning. Phone sizes emulated.
+
+No production changes. Check final CI on the PR. After merge apply 20261212040000_creative_openings.sql after 0030 and before publish. Follow [release and hosted checks](creative-openings.md#release-order), including unfamiliar human and physical phone. Live classifier eval blocked by missing OPENAI_API_KEY, 12 cases skipped. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured provider. Revisit timing from player evidence before moving on to character art and motion. Other game tracks remain deferred.
 
 # Dispatch — The Switch · 2026-12-12 15:22 CST
 

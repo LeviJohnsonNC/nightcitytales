@@ -1,5 +1,7 @@
 # Dispatch — The Switch
 
+For the follow-up to this published milestone see [Make Your Own Opening](creative-openings.md).
+
 Luz Varela has the signed original. You're holding an empty folder.
 If only one guard saw you trade, one can follow the wrong file while the
 other stays with Luz. You can get everyone out without making a single attack.
