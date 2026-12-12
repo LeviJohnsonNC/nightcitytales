@@ -175,13 +175,14 @@ See [adventure composition](docs/adventure-composition.md) for contracts and che
 The guarded entry migration is deployed. **Quiet inquiry** now carries its
 dispatch source, cleanup crew, desk and entrance from the Job to the office
 board. Locate uses saved bindings and current positions. The fight report follows
-the player back to the same location in Life. The published Reclamation Zone
-run verified combat, delivery and return. It also caught two skipped choices
-and an invented guard position. The investigation now waits at Legwork and
-dispatch. The next gate is a [two-run hosted retest](docs/adventure-composition.md#hosted-quiet-inquiry-playtest)
-using the repeatable `/combat?playtest=inquiry` offer.
-Peaceful Life scene staging, richer object actions, artwork and tactical height
-remain separate work.
+the player back to the same location in Life. The [published retest](docs/adventure-composition.md#published-quiet-inquiry-retest)
+passed both routes. Legwork and dispatch waited for the player. Explicit combat
+preserved destroyed cover and the location report. Peaceful delivery created
+no encounter. Both routes paid exactly once.
+
+The next proposed tactical objective is to let the player secure the evidence
+at the transfer desk during combat while keeping peaceful and post-fight pickup
+available. Peaceful Life scene staging, artwork and tactical height remain separate work.
 
 ## Composition quality — dense default pass
 

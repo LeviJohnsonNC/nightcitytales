@@ -120,8 +120,8 @@ All five Locate targets, movement, both withdrawals and the report survived
 refresh. The ledger showed one start, one ending and one settlement. Delivery
 paid 1,250 eb once, taking the balance from 500 to 1,750 eb. The player earned
 20 IP. The report disappeared in Little Europe and returned in Reclamation Zone.
-No cover took damage. Explicit combat entry and peaceful play still need their
-own hosted runs. Leave that campaign untouched.
+No cover took damage in this first run. The [published retest](#published-quiet-inquiry-retest)
+covered damage, explicit combat entry and peaceful play in two fresh campaigns.
 
 ## Regression verification
 
@@ -139,6 +139,43 @@ a signature reveal. Neither run staged a fight on opening or refresh.
 - **Work the last known location** reached the evidence decision peacefully.
   The file showed Odalys Ferrer after pickup. One `settle_investigation` paid
   1,250 eb. Life had 1,750 eb, no scene and no encounter.
+
+## Published Quiet Inquiry retest
+
+**All nine steps passed** after [#465](https://github.com/LeviJohnsonNC/nightcitytales/pull/465)
+(`f51f1748`, merged at `d33c57db`). The tester used the repeatable offer in
+two fresh Reclamation Zone campaigns, signed-in desktop Chrome, the live GM,
+normal dice and 0 Luck. Network records survived refresh through Chrome's
+debugging interface. The Preserve log checkbox itself was unverified.
+
+Both leads were visible before suggestions and after refresh. The Journal
+recorded the chosen lead. The office briefing put Luz Varela at the desk and
+Ganger 1 at the staff entrance without assigning Ganger 2 a position. Opening
+and refreshing the briefing sent no staging or entry requests. Both runs kept
+the signatures hidden until **Secure the evidence**.
+
+- **Follow who profited.** “I engage the cleanup crew in combat.” produced one
+  `stage_adventure_scene` and one `start_adventure_scene_encounter` (both HTTP 200).
+  All five **Locate** controls highlighted the correct targets without saving
+  or spending Move or Action. Refresh kept the 24 × 26 m office, initiative,
+  positions and turn. The first move from (3,3) to (7,11) spent Move alone.
+  Ganger 2 destroyed workstation section `work_1_near_section_0` at (8,16).
+  It stayed destroyed after refresh and ended at 0/5 HP. The three transfer
+  desk sections stayed at 5/5, 5/5 and 25/25. A round 4 refresh also preserved
+  combatant positions, HP and armor.
+- **Fight report.** Round 5 ended once. Ganger 1 withdrew, Ganger 2 died and
+  Luz remained at 20 HP. The report included the destroyed workstation.
+  Refresh kept one ending, no active encounter and no restart button. The
+  player earned 20 IP and returned to Life at 37/40 HP. The report disappeared
+  in Little Europe and returned unchanged in Reclamation Zone through refresh.
+- **Work the last known location.** The player secured the evidence and
+  delivered it at 40/40 HP. Through the refreshed Aftermath there was no
+  staging, encounter entry or fight report. This run stopped before IP tally.
+
+Each campaign recorded one `settle_investigation` (HTTP 200), one
+`mission_completed` and one `job_settled`. The delivery line appeared in both
+Aftermath history and summary. Each balance rose from 500 to 1,750 eb once
+and stayed there after refresh.
 
 ## Hosted Quiet Inquiry playtest
 
