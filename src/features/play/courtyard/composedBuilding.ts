@@ -1,3 +1,4 @@
+import { paintWallPanel } from "./interiorFinish";
 import { residentialPalette } from "./residentialFinish";
 import { paintOccupiedFrontage } from "./occupiedFrontage";
 import { paintCityBlockFace, paintCityRoof, cityRoofUnits } from "./cityBlock";
@@ -176,10 +177,11 @@ export function paintBuilding(
   architecture?: ArchitectureArt,
   /** The shop's composed return faces (`streetfront.ts`). */
   returns?: Returns,
-  office = false,
-  nightclub = false,
-  residentialStreet = false,
+  recipe?: SceneEnvironment["recipe"],
 ) {
+  const office = recipe === "office",
+    nightclub = recipe === "nightclub",
+    residentialStreet = recipe === "residential";
   const { poly, corners, line, glow } = painter(ctx, project);
   const r = structure.rect;
   const pixelsPerMetre = Math.hypot(
@@ -294,9 +296,12 @@ export function paintBuilding(
         ];
         poly(lower, nightclub ? "#352d3a" : office ? "#414f4d" : "#384e52", "#273c40");
         line(lower[2]!, lower[3]!, "#c0ac76", 0.7);
+        if (recipe) paintWallPanel(ctx, face, recipe, Math.floor((r.x + r.y) / 2));
       }
     }
-    poly(top, nightclub ? "#7a7277" : office ? "#a7aa9b" : "#94a19a");
+    poly(top, nightclub ? "#51435b" : office ? "#86877c" : "#5c7882");
+    line(top[0]!, top[1]!, "#a3b6b6", 1.15);
+    line(top[1]!, top[2]!, "#698285", 1.1);
     line(base[0]!, base[1]!, "#192f3a", 2);
     line(base[1]!, base[2]!, "#192f3a", 2);
     return;

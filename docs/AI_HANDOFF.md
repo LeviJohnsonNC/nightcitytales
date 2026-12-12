@@ -1,8 +1,10 @@
-# Scenic combat upgrade · 2026-12-12 00:39 CST
+# Scenic combat upgrade · 2026-12-12 00:54 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-scenic-detail from b5afd388 on [#470](https://github.com/LeviJohnsonNC/nightcitytales/pull/470), open and ready, both CI checks passed. Main verified eef43584. Review #470 first.
 
-Authorized second milestone. Matched desktop and phone baselines captured in /tmp/nct-detail/before for all seven composed environments. Camera checkpoint in CombatBoard, combatBoard, courtyard and SceneReview extend action framing, focus and high-DPI rendering. Typecheck and 79 focused tests passed. Next build the interior materials, lights and detail pass. No save, geometry or rule changes. Leave user attachments untracked.
+Camera checkpoint a6b757a8 pushed. CombatBoard, combatBoard, courtyard and SceneReview extend action framing, focus and high-DPI rendering. Initial typecheck and 79 focused tests passed. Second implementation checkpoint adds baked floor/wall/prop details, threshold lights, shadows and figure contrast in src/features/play/courtyard with tests, and includes exits when comparing routes. No save, geometry or rule changes. Leave user attachments untracked.
+
+183 focused tests and typecheck passed. Local Chromium checked focus, reset, overview, lights and registration on desktop and phone. Three disposable campaigns passed eight desktop/phone checks on Receiving, Loading dock and Shop bench. Full tests, lint and build in progress. Matched b5afd388 baselines from all seven environments in /tmp/nct-detail/before. Capture after at the same sizes and open a separate review PR above #470. Hosted graphics check after publication.
 
 # Last Call hosted results and board readability · 2026-12-12 00:34 CST
 

@@ -71,11 +71,15 @@ export const INTERSECTION_NIGHT = {
 } as const;
 export type NightLighting = typeof INTERSECTION_NIGHT;
 
-/** Finished streets and industrial interiors share source-based lighting. */
+/** Dim hallways give the bays depth. Fixtures light props and actors with
+ * the same falloff as the floor, including after the room is damaged. */
+const INDUSTRIAL_NIGHT: NightLighting = { ...INTERSECTION_NIGHT, ambient: [0.33, 0.41, 0.53] };
 export function nightFor(env: Pick<SceneEnvironment, "recipe" | "interior"> | undefined) {
+  if (env?.interior && (env.recipe === "warehouse" || env.recipe === "garage"))
+    return INDUSTRIAL_NIGHT;
   return env &&
     ((["intersection", "alley", "residential"].includes(env.recipe) && !env.interior) ||
-      (["warehouse", "garage", "office", "nightclub"].includes(env.recipe) && !!env.interior))
+      (["office", "nightclub"].includes(env.recipe) && !!env.interior))
     ? INTERSECTION_NIGHT
     : undefined;
 }
@@ -241,3 +245,29 @@ export function paintGroundLight(
 
 /** A light colour as a CSS colour at a given strength, for painters that add a glow. */
 export const lightColor = css;
+
+/** Short cast behind a standing figure. Blend directions across overlapping
+ * pools, so walking past a lamp never flips a full-length shadow. The offset
+ * is capped inside a square. Wall spill is diffuse and casts no silhouette. */
+export function figureShadow(lights: readonly GroundLight[], p: Point) {
+  let x = 0,
+    y = 0,
+    weight = 0;
+  for (const light of lights) {
+    if (light.kind !== "pool") continue;
+    const amount = lightAmount(light, p);
+    if (!amount) continue;
+    const height = light.sourceZ ?? 4;
+    const k = amount / height;
+    x += (p.x - light.centre.x) * k;
+    y += (p.y - light.centre.y) * k;
+    weight += amount;
+  }
+  const length = Math.hypot(x, y);
+  if (length < 0.012) return null;
+  const scale = Math.min(0.86 / length, 1.7 / weight);
+  return {
+    end: { x: p.x + x * scale, y: p.y + y * scale },
+    alpha: Math.min(0.36, weight * 0.9, length * 2),
+  };
+}

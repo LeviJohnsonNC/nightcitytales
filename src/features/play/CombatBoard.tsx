@@ -771,9 +771,12 @@ export function CombatBoard({
           objective.at,
           centreOf(next),
           approach.destination,
-          ...actors
-            .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
-            .map(({ data }) => data.position),
+          // Keep the other exits and people visible while comparing routes.
+          ...(evacuation || evidence
+            ? framingPoints(live)
+            : actors
+                .filter(({ actor }) => actor.side === "hostile" && !actor.defeated)
+                .map(({ data }) => data.position)),
         ],
         boardSize,
       ),

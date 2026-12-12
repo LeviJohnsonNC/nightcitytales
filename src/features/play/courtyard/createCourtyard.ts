@@ -23,7 +23,7 @@ import {
   type ArchitectureArt,
   type ArchitectureArtKey,
 } from "./architecturePack";
-import { lightAt, tintFor } from "./nightLighting";
+import { figureShadow, lightAt, tintFor } from "./nightLighting";
 import {
   STOREFRONT_ART_FILES,
   storefrontAssetKey,
@@ -133,6 +133,7 @@ type Unit = {
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
+  cast: Phaser.GameObjects.Image | null;
   facing: Facing;
 };
 
@@ -482,10 +483,28 @@ export function createCourtyard(
         unit.sprite.setAlpha(actor.defeated && data.exitReason !== "dead" ? 0.4 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         // People stand in the same light as the pavement under their feet.
-        const shade = nightTint(position, under);
+        const shade = nightTint(position, under, true);
         if (shade !== null) unit.sprite.setTint(shade);
         else if (under !== 0xffffff) unit.sprite.setTint(under);
         else unit.sprite.clearTint();
+        if (unit.cast) {
+          const cast =
+            night && lightsOn() && !actor.defeated && pose !== "fall"
+              ? figureShadow(night.lights, position)
+              : null;
+          unit.cast.setVisible(!!cast);
+          if (cast) {
+            const end = project(cast.end);
+            const dx = end.x - p.x,
+              dy = end.y - p.y;
+            unit.cast
+              .setFrame(cell.frame)
+              .setFlipX(cell.flipX)
+              .setScale(unitScale * 0.78, Math.hypot(dx, dy) / CHARACTER_FRAME.height)
+              .setRotation(Math.atan2(dx, -dy))
+              .setAlpha(cast.alpha);
+          }
+        }
         unit.shadow.setSize(
           (pose === "dead" || pose === "fall" ? 55 : 30) * unitScale,
           12 * unitScale,
@@ -679,13 +698,19 @@ export function createCourtyard(
   const dark = () => !!night && model.night !== false;
   const lightsOn = () => dark() && model.lights !== false;
   /** The tint for something standing at `p`: the ambient plus the lights reaching it. */
-  function nightTint(p: Point, under = 0xffffff): number | null {
+  function nightTint(p: Point, under = 0xffffff, figure = false): number | null {
     if (!night || !dark()) return null;
     // The same light the pavement shows, at the same gain; the tint caps it at the art.
     const light = lightsOn()
       ? lightAt(night.lights, arena.environment!.structures, p).map((v) => v * night!.config.gain)
       : undefined;
-    return tintFor(night.config.ambient, light, under);
+    const ambient = night.config.ambient;
+    // Retain a little fill on people out of the light, especially on a dark floor.
+    return tintFor(
+      figure ? [ambient[0] + 0.21, ambient[1] + 0.2, ambient[2] + 0.14] : ambient,
+      light,
+      under,
+    );
   }
   /**
    * The night, each frame, after visibility, sorting and fading are settled: every
@@ -781,7 +806,18 @@ export function createCourtyard(
         )
         .setOrigin(0.5, CHARACTER_FRAME.foot / CHARACTER_FRAME.size)
         .setScale(unitScale);
-      const container = current.add.container(p.x, p.y, [shadow, sprite]).setDepth(p.y);
+      // Reuse the atlas and the exact pose, anchored at the same foot.
+      const cast = night
+        ? current.add
+            .image(0, 0, sprite.texture.key, 0)
+            .setOrigin(sprite.originX, sprite.originY)
+            .setTint(0x060915)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setVisible(false)
+        : null;
+      const container = current.add
+        .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
+        .setDepth(p.y);
       const other = model.live.state.order.find((otherId) => {
         const otherActor = model.live.state.combatants[otherId];
         return otherActor && !otherActor.defeated && otherActor.side !== actor.side;
@@ -791,6 +827,7 @@ export function createCourtyard(
         container,
         sprite,
         shadow,
+        cast,
         facing: toward
           ? facingFor(p, project(toward), actor.isPlayer ? "ne" : "sw")
           : actor.isPlayer

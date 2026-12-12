@@ -126,7 +126,23 @@ export function battlefieldActionCamera(
     (width - 48) / (right - left),
     (height - topInset - bottomInset) / (bottom - top),
   );
-  const zoom = Math.min(arena.environment.manifest && width < 600 ? 2.7 : 2.15, fit / baseScale);
+  const limit = wideMargin ? (arena.environment.manifest && width < 600 ? 2.7 : 2.15) : 1.96;
+  const zoom = Math.min(limit, fit / baseScale);
+  if (!wideMargin) {
+    // If the group is in one corner, spend spare space on the rest of the
+    // building. Keep the centre as close as possible to the map's centre
+    // within the range that still fits every foot, head and objective.
+    const scale = baseScale * zoom;
+    const nearestZero = (lo: number, hi: number) => Math.max(lo, Math.min(hi, 0));
+    return {
+      x: nearestZero(right - (width / 2 - 24) / scale - 550, left + (width / 2 - 24) / scale - 550),
+      y: nearestZero(
+        bottom - (height / 2 - bottomInset) / scale - 340,
+        top + (height / 2 - topInset) / scale - 340,
+      ),
+      zoom,
+    };
+  }
   return {
     x: (left + right) / 2 - 550,
     y: (top + bottom) / 2 - 340 - (topInset - bottomInset) / (2 * baseScale * zoom),
