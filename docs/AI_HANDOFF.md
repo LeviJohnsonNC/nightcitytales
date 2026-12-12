@@ -1,3 +1,14 @@
+# Evacuation decoy deployed to production · 2026-12-12 19:42 UTC
+
+Applied from /dev-server on main 78a71256 (PR #475 merged). Source supabase/migrations/20261212020000_evacuation_decoy.sql ran verbatim as drizzle/migrations/0029_evacuation_decoy.sql; the deployed copy matches the source byte for byte.
+
+Verification: live pg_get_functiondef body md5 matches the expected ca87e7b81f902048827f1bfc89a86fd1 (exact_body_match true), the decoy branch and its Luck guard are present, returns jsonb, SECURITY INVOKER, search_path = public, EXECUTE denied to anon and granted to authenticated. Generated types were unchanged — the signature did not move. Preview build OK at 19:41:56Z. Nine focused files (sceneInteraction, schema, evacuationOpposition, combatTurnFlow, checkPrompt, sceneNpcCommit, evacuationIntent, lastCall, combatInteraction) passed 165/165, exit 0, /tmp/decoy-tests.log.
+
+Limits: fresh PostgreSQL replay and supabase/replay/crew-signals.test.sql were not run — no disposable PGURL. No hosted rescue was played, so the bluff has not been tried against the deployed enforcer. APPLIED.md still reads Pending and cannot be edited with the available tools.
+
+Next: publish, then run the hosted bluff checks in docs/last-call-opposition.md#hosted-playtest — one successful and one failed false call, each refreshed, checking the enforcer's reaction, the spent Luck, the one-chance rule and one Journal receipt.
+Fresh-chat prompt — "Check the deployed evacuation decoy against main, publish, then reconcile the hosted bluff playtest with docs/last-call-opposition.md."
+
 # Last Call — The opposition fights back · 2026-12-12 13:00 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #475](https://github.com/LeviJohnsonNC/nightcitytales/pull/475) on codex/last-call-opposition from verified main e5963096. #474 merged and published. Its loading retest passed functional and timing goals on the tested configuration. Leave attachments/ untracked. User review, merge and publication only.
@@ -12,7 +23,7 @@ Implementation 9c292007 and 3d2066ad pushed in src/engine, src/data/rules, src/f
 
 Local signed-in Chromium, disposable PostgreSQL, scripted Life and software rendering. DJ bluff failed and stayed failed on reload. Pier Nine survived a dropped HTTP 200 with one die, Luck spend and receipt. Midnight Market East held in round 4 and all escaped West. Both rescues settled once for 1,000 eb each. Garage guessed the wrong exit, then withdrew. Fresh run finished after an earlier timeout during hot updates. Phone sizes emulated.
 
-This documentation checkpoint includes README.md, ROADMAP.md, docs/last-call.md, the design brief, this handoff and [evidence, screenshots and hosted instructions](last-call-opposition.md#hosted-playtest). Check final CI on the PR. After review and merge, apply supabase/migrations/20261212020000_evacuation_decoy.sql before publishing. Then run the hosted checks and ask a human to play one rescue blind. Record what changed their plan before expanding to Dispatch.
+This documentation checkpoint includes README.md, ROADMAP.md, docs/last-call.md, the design brief, this handoff and [evidence, screenshots and hosted instructions](last-call-opposition.md#hosted-playtest). Check final CI on the PR. After review and merge, the migration was applied to production (see the section above); publish, then run the hosted checks and ask a human to play one rescue blind. Record what changed their plan before expanding to Dispatch.
 
 # Combat startup · 2026-12-12 11:45 CST
 
