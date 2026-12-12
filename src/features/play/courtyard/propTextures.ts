@@ -59,11 +59,24 @@ export function createPropTextures(
   materials?: MaterialSet,
   office = false,
   nightclub = false,
+  needed?: ReadonlySet<string>,
 ) {
   for (const kind of kinds) {
     if (isInteriorProp(kind)) {
-      createInteriorPropTextures(scene, kind, 0, bakedShadow, materials, office, nightclub);
-      createInteriorPropTextures(scene, kind, 90, bakedShadow, materials, office, nightclub);
+      for (const rotation of [0, 90] as const) {
+        const missing = (key: string) =>
+          (!needed || needed.has(key)) && !scene.textures.exists(key);
+        createInteriorPropTextures(
+          scene,
+          kind,
+          rotation,
+          bakedShadow,
+          materials,
+          office,
+          nightclub,
+          missing,
+        );
+      }
       continue;
     }
     const source = scene.textures
@@ -90,7 +103,7 @@ export function createPropTextures(
       const cell = document.createElement("canvas");
       cell.width = width;
       cell.height = height;
-      const ctx = cell.getContext("2d")!;
+      const ctx = cell.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(source, sx, sy, width, height, 0, 0, width, height);
       clearMatte(ctx, width, height);
       // Preserve cell coordinates across conditions. Ground registration lives in

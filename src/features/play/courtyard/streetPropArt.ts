@@ -14,7 +14,7 @@ import type Phaser from "phaser";
 import { propTexture, type PropCondition, type PropKind } from "./propPresentation";
 import { atlasPropRegistration } from "./atlasPropRegistration";
 import { propArtRegistration } from "./streetPropPack";
-import { paintedTexture, SEDAN_PAINT_ORDER } from "./sedanPaint";
+import { paintedTexture, SEDAN_PAINT_ORDER, type SedanPaint } from "./sedanPaint";
 
 const CONDITIONS: readonly PropCondition[] = ["intact", "damaged", "wrecked"];
 
@@ -47,8 +47,29 @@ export interface StreetPropFile {
   condition?: PropCondition;
 }
 
+/** Keep every damage state, but only orientations and car paints in this
+ * layout. Always retain the unpainted keys for missing art and wrecks. */
+export function scenePropKeys(
+  props: readonly { art: PropKind; rotation?: number; clusterId?: string }[],
+  paints: ReadonlyMap<string, SedanPaint>,
+) {
+  const keys = new Set<string>();
+  for (const prop of props) {
+    const paint = prop.clusterId && paints.get(prop.clusterId);
+    for (const state of CONDITIONS) {
+      const own = propTexture(prop.art, state) + (prop.rotation === 90 ? "-90" : "");
+      keys.add(own);
+      if (paint && state !== "wrecked") keys.add(paintedTexture(own, paint));
+    }
+  }
+  return keys;
+}
+
 /** The files a scene with these prop kinds can use. */
-export function streetPropFiles(kinds: readonly PropKind[]): StreetPropFile[] {
+export function streetPropFiles(
+  kinds: readonly PropKind[],
+  needed?: ReadonlySet<string>,
+): StreetPropFile[] {
   const files: StreetPropFile[] = [];
   for (const kind of new Set(kinds)) {
     const rotations = COVERAGE[kind];
@@ -84,7 +105,10 @@ export function streetPropFiles(kinds: readonly PropKind[]): StreetPropFile[] {
       }
     }
   }
-  return files;
+  if (!needed) return files;
+  return files
+    .map((file) => ({ ...file, textures: file.textures.filter((key) => needed.has(key)) }))
+    .filter((file) => file.textures.length);
 }
 
 /**

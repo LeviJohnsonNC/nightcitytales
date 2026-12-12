@@ -15,7 +15,7 @@ import { isInteriorProp } from "./interiorPropArt";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
-import { applyStreetPropArt, streetPropFiles } from "./streetPropArt";
+import { applyStreetPropArt, streetPropFiles, scenePropKeys } from "./streetPropArt";
 import { OVERLAY, type OverlayMode } from "../overlayModel";
 import {
   ARCHITECTURE_ART_FILES,
@@ -190,7 +190,8 @@ export function createCourtyard(
   const withStorefront = materialKeys.length > 0 && !arena.environment?.interior;
   const architectureKeys = Object.keys(ARCHITECTURE_ART_FILES) as ArchitectureArtKey[];
   // The painted street props, like the materials, belong to the intersection so far.
-  const streetProps = materialKeys.length > 0 ? streetPropFiles(kinds) : [];
+  const neededProps = composed ? scenePropKeys(arena.environment!.props, carPaints) : undefined;
+  const streetProps = materialKeys.length > 0 ? streetPropFiles(kinds, neededProps) : [];
   // Contact shade from each prop's own picture (`contactShade.ts`), on the intersection.
   const contactShading = materialKeys.length > 0;
   const { project, unproject } = battlefieldProjection(arena.extent.width, arena.extent.height);
@@ -314,6 +315,7 @@ export function createCourtyard(
               propTiles[key] = this.textures
                 .get(materialAssetKey(key))
                 .getSourceImage() as TileSource;
+        applyStreetPropArt(this, streetProps);
         createPropTextures(
           this,
           [...new Set(kinds)],
@@ -325,8 +327,8 @@ export function createCourtyard(
             : undefined,
           arena.environment?.recipe === "office",
           arena.environment?.recipe === "nightclub",
+          neededProps,
         );
-        applyStreetPropArt(this, streetProps);
         if (contactShading) finishStreetProps(this);
         createCharacterAtlas(this, "mercenary");
         createCharacterAtlas(this, "hostile");

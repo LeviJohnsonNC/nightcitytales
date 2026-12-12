@@ -34,7 +34,7 @@ export function createCivilianAtlas(scene: Phaser.Scene, hasCrew = false) {
       const cell = document.createElement("canvas");
       cell.width = w;
       cell.height = h;
-      const ctx = cell.getContext("2d")!;
+      const ctx = cell.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(source, col * 512 + x, row * 512 + y, w, h, 0, 0, w, h);
       const pixels = ctx.getImageData(0, 0, w, h);
       // A low-opacity generated light halo is not part of a body's silhouette.

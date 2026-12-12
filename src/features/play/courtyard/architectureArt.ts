@@ -156,7 +156,7 @@ export function sourceFor(img: Img, deviceWidth: number, deviceHeight: number): 
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(from.width / 2));
     canvas.height = Math.max(1, Math.round(from.height / 2));
-    const c = canvas.getContext("2d")!;
+    const c = canvas.getContext("2d", { willReadFrequently: true })!;
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
     c.drawImage(from, 0, 0, canvas.width, canvas.height);

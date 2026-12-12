@@ -33,6 +33,7 @@ export function clearMatte(ctx: CanvasRenderingContext2D, width: number, height:
     add(index + width);
   }
   ctx.putImageData(pixels, 0, 0);
+  return pixels.data;
 }
 
 /** Normalize contact points once at upload; frame swaps then allocate nothing. */
@@ -56,10 +57,9 @@ export function createCharacterAtlas(scene: Phaser.Scene, key: "mercenary" | "ho
       const cell = document.createElement("canvas");
       cell.width = width;
       cell.height = height;
-      const ctx = cell.getContext("2d")!;
+      const ctx = cell.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
-      clearMatte(ctx, width, height);
-      const rgba = ctx.getImageData(0, 0, width, height).data;
+      const rgba = clearMatte(ctx, width, height);
       let top = height,
         bottom = 0,
         left = width,

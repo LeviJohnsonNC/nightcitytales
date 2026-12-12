@@ -76,7 +76,7 @@ export function lightPassCanvas(
     const copy = document.createElement("canvas");
     copy.width = canvas.width;
     copy.height = canvas.height;
-    copy.getContext("2d")!.drawImage(canvas, 0, 0);
+    copy.getContext("2d", { willReadFrequently: true })!.drawImage(canvas, 0, 0);
     ctx.globalCompositeOperation = "lighter";
     for (let g = gain - 1; g > 0; g--) {
       ctx.globalAlpha = Math.min(1, g);
