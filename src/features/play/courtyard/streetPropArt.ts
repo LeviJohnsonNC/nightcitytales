@@ -1,3 +1,5 @@
+import { finishStreetProp } from "./propFinish";
+import { paintSurface, uploadSurface } from "./staticTexture";
 /**
  * The street-prop art (`docs/street-props-pack.md`) in the renderer: painted
  * replacements for the procedural sedan, planter, mailbox cabinet and merchandise stand.
@@ -132,10 +134,10 @@ export function* applyStreetPropArt(
         : Math.round((image.width * (file.atlasCell + 1)) / 3) - sx;
     for (const key of file.textures) {
       if (scene.textures.exists(key)) scene.textures.remove(key);
-      const texture = scene.textures.createCanvas(key, width, image.height)!;
-      const ctx = texture.context;
+      const { canvas, context: ctx } = paintSurface(width, image.height);
       ctx.drawImage(image, sx, 0, width, image.height, 0, 0, width, image.height);
-      texture.refresh();
+      finishStreetProp(key, ctx);
+      const texture = uploadSurface(scene, key, canvas);
       // where the 2 m frame sits in padded art: the board reads this to place it
       texture.customData = {
         ...texture.customData,

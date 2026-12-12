@@ -1,3 +1,4 @@
+import { paintSurface, uploadPoses } from "./staticTexture";
 import { crewColors } from "../crewAppearance";
 import { finishFigure } from "./characterTextures";
 import type Phaser from "phaser";
@@ -26,11 +27,7 @@ export function createCivilianAtlas(
 ) {
   if (source.width !== 1536 || source.height !== 1024)
     throw new Error("Civilian atlas dimensions changed; inspect crop metadata before shipping");
-  const atlas = scene.textures.createCanvas(
-    "civilian",
-    3 * 128,
-    (hasCrew ? 2 + crewColors.length : 2) * 128,
-  )!;
+  const atlas = paintSurface(3 * 128, (hasCrew ? 2 + crewColors.length : 2) * 128);
   CROPS.forEach((poses, row) => {
     const scale = CHARACTER_FRAME.height / poses[0][3];
     poses.forEach(([x, y, w, h], col) => {
@@ -53,7 +50,6 @@ export function createCivilianAtlas(
         width,
         height,
       );
-      atlas.add(row * 3 + col, 0, col * 128, row * 128, 128, 128);
     });
   });
   // Retain skin and warm leather. Dye only the cool fabric, keeping the
@@ -70,9 +66,7 @@ export function createCivilianAtlas(
         for (let c = 0; c < 3; c++) pixels[n + c] = value * 0.42 + (value * 1.35 + 20) * dye[c]!;
       }
       atlas.context.putImageData(strip, 0, row * 128);
-      for (let pose = 0; pose < 3; pose++)
-        atlas.add(row * 3 + pose, 0, pose * 128, row * 128, 128, 128);
     });
   finishFigure(atlas.context, "civilian");
-  atlas.refresh();
+  uploadPoses(scene, "civilian", atlas.canvas, CHARACTER_FRAME.size);
 }

@@ -713,7 +713,8 @@ export class GroundReflection {
     for (const group of this.groups) {
       const ids = this.touching.get(group) ?? [];
       if (!this.layerBox.has(group)) continue;
-      if (!this.cache.has(`${group}#${stateOf(ids)}`)) {
+      const key = `${group}#${stateOf(ids)}`;
+      if (!this.cache.has(key)) {
         for (const source of this.setup.sources) {
           if (source.group !== group || this.flips.has(source)) continue;
           this.flipOf(source);
@@ -722,7 +723,7 @@ export class GroundReflection {
       }
       groups.set(
         group,
-        cached(`${group}#${stateOf(ids)}`, () => this.pictures(group, destroyed, ids)),
+        cached(key, () => this.pictures(group, destroyed, ids)),
       );
       yield;
     }

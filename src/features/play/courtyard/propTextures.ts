@@ -1,3 +1,5 @@
+import { finishStreetProp } from "./propFinish";
+import { paintSurface, uploadSurface } from "./staticTexture";
 import type { MaterialSet } from "./surfaceMaterials";
 import { isInteriorProp, createInteriorPropTextures } from "./interiorPropArt";
 import type Phaser from "phaser";
@@ -110,9 +112,11 @@ export function* createPropTextures(
       // Preserve cell coordinates across conditions. Ground registration lives in
       // explicit asset metadata rather than a new alpha crop on every HP state.
       const h = Math.round((256 * height) / width);
-      const texture = scene.textures.createCanvas(propTexture(kind, condition), 256, h)!;
-      texture.context.drawImage(cell, 0, 0, width, height, 0, 0, 256, h);
-      texture.refresh();
+      const key = propTexture(kind, condition);
+      const { canvas, context } = paintSurface(256, h);
+      context.drawImage(cell, 0, 0, width, height, 0, 0, 256, h);
+      if (!bakedShadow) finishStreetProp(key, context);
+      uploadSurface(scene, key, canvas);
     });
   }
 }

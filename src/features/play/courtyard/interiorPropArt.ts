@@ -1,3 +1,4 @@
+import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
 /** Small reusable furniture kit. Geometry is registered to one canonical 2m section. */
@@ -59,6 +60,10 @@ export function createInteriorPropTextures(
     if (needed && !needed(key)) continue;
     const texture = scene.textures.createCanvas(key, 256, height)!;
     const ctx = texture.context;
+    const finish = () => {
+      if (!bakedShadow) finishStreetProp(key, ctx);
+      texture.refresh();
+    };
     const point = (x: number, y: number, z = 0) =>
       interiorPropPoint(x, y, propHeightMetres(kind, z) * PROP_PIXELS_PER_METRE, rotation);
     const poly = (points: ReturnType<typeof point>[], color: string, stroke = "#172027") => {
@@ -275,7 +280,7 @@ export function createInteriorPropTextures(
           "#333b3c",
         );
       }
-      texture.refresh();
+      finish();
       continue;
     }
     const carton = (
@@ -752,6 +757,6 @@ export function createInteriorPropTextures(
         );
       }
     }
-    texture.refresh();
+    finish();
   }
 }

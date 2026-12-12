@@ -36,6 +36,7 @@ export function readReviewQuery(search: string) {
   const seed = reviewSeed(p.get("seed") ?? "1") ?? 1;
   return {
     manifest,
+    timings: p.get("timings") === "1",
     kind: (manifest
       ? "warehouse"
       : (REVIEW_KINDS.find((k) => k === p.get("place")) ??
@@ -80,6 +81,7 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
     framing: value.framing,
     damage: value.damage,
   });
+  if (value.timings) query.set("timings", "1");
   if (value.manifest) query.set("job", "manifest");
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
   if (value.player) query.set("player", [value.player.x, value.player.y].join(","));

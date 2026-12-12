@@ -1,3 +1,4 @@
+import { paintSurface, uploadPoses } from "./staticTexture";
 import type Phaser from "phaser";
 import { CHARACTER_FRAME } from "./characterAnimation";
 
@@ -42,11 +43,7 @@ export function* createCharacterAtlas(
   key: "mercenary" | "hostile",
   source: HTMLImageElement,
 ) {
-  const atlas = scene.textures.createCanvas(
-    key,
-    8 * CHARACTER_FRAME.size,
-    4 * CHARACTER_FRAME.size,
-  )!;
+  const atlas = paintSurface(8 * CHARACTER_FRAME.size, 4 * CHARACTER_FRAME.size);
   // Authored crop boundaries preserve the wide prone poses and the fourth row's heads.
   const xs = [0, 181, 362, 543, 724, 905, 1086, key === "hostile" ? 1210 : 1230, 1448];
   const ys = [0, 287, 543, 790, 1086];
@@ -109,12 +106,11 @@ export function* createCharacterAtlas(
       atlas.context.clip();
       atlas.context.drawImage(cell, dx, dy, width * scale, height * scale);
       atlas.context.restore();
-      atlas.add(row * 8 + col, 0, col * 128, row * 128, 128, 128);
       yield;
     }
   }
   finishFigure(atlas.context, key);
-  atlas.refresh();
+  uploadPoses(scene, key, atlas.canvas, CHARACTER_FRAME.size);
 }
 
 /** A narrow painted edge at the shoulders and crown preserves the silhouette

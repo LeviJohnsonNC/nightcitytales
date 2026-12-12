@@ -2,7 +2,6 @@
  * Alpha/registration never change. Large material boundaries retain their contrast;
  * small chips and studio highlights are quieter against the painted architecture.
  */
-import type Phaser from "phaser";
 
 const NEIGHBOURS = [
   [-1, 0],
@@ -52,25 +51,16 @@ export function finishPropPixels(
   return out;
 }
 
-export function* finishStreetProps(scene: Phaser.Scene) {
-  for (const key of scene.textures.getTextureKeys()) {
-    if (
-      !/^prop-(cargo|generator|dumpster|barrier|pallet|truck-|sedan-|food-cart|planter|mailboxes|shop-display)/.test(
-        key,
-      )
+/** Apply the finish while the artwork is still on the CPU, before its only upload. */
+export function finishStreetProp(key: string, ctx: CanvasRenderingContext2D) {
+  if (
+    !/^prop-(cargo|generator|dumpster|barrier|pallet|truck-|sedan-|food-cart|planter|mailboxes|shop-display)/.test(
+      key,
     )
-      continue;
-    const texture = scene.textures.get(key);
-    const canvas = texture.getSourceImage();
-    if (!(canvas instanceof HTMLCanvasElement)) continue;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) continue;
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    data.data.set(
-      finishPropPixels(data.data, canvas.width, canvas.height, /^prop-(cargo|generator)/.test(key)),
-    );
-    ctx.putImageData(data, 0, 0);
-    (texture as Phaser.Textures.CanvasTexture).refresh();
-    yield;
-  }
+  )
+    return;
+  const { width, height } = ctx.canvas;
+  const data = ctx.getImageData(0, 0, width, height);
+  data.data.set(finishPropPixels(data.data, width, height, /^prop-(cargo|generator)/.test(key)));
+  ctx.putImageData(data, 0, 0);
 }

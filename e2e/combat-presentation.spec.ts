@@ -6,7 +6,7 @@ test.use({
 });
 
 // Supply the full campaign controls to the shipping board without a session or any saves.
-async function loadShift(page: Page, recipe: "warehouse" | "garage") {
+async function mountShift(page: Page, recipe: "warehouse" | "garage") {
   await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
     route.fulfill({
       contentType: "application/javascript",
@@ -17,6 +17,10 @@ async function loadShift(page: Page, recipe: "warehouse" | "garage") {
   await expect(page.getByRole("region", { name: "Last Call evacuation" })).toBeVisible({
     timeout: 40000,
   });
+}
+
+async function loadShift(page: Page, recipe: "warehouse" | "garage") {
+  await mountShift(page, recipe);
   await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 90000 });
   await page.getByRole("button", { name: /Tactical readout/ }).click();
 }
@@ -106,4 +110,80 @@ test("Last Call keeps the route preview clear through rotation and radio changes
   await expect(page.getByRole("region", { name: "Scene landmarks" })).toBeVisible();
   await button("Field tools and locations").click();
   await verifyBoard(page, 350);
+});
+
+test("a slow art download leaves the diagram playable and keeps the preview on first render", async ({
+  page,
+}, info) => {
+  test.setTimeout(150000);
+  const phone = info.project.name === "phone";
+  await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1382, height: 721 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/mercenary-animation.webp", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const svg = page.locator("svg.combat-arena");
+  const view = () => svg.getAttribute("viewBox");
+  let chosen;
+  try {
+    await mountShift(page, "warehouse");
+    await expect(page.getByText("Loading art…")).toBeVisible();
+    await expect(svg).toBeVisible();
+    await expect(page.locator(".combat-scenic")).toHaveCount(0);
+    if (phone) await button("Your Move").click();
+    else await page.getByRole("button", { name: /Tactical readout/ }).click();
+    await button("Preview route to Receiving").click();
+    await expect(button("Confirm move")).toBeEnabled();
+    const start = await view();
+    await button("Zoom in").click();
+    await expect.poll(view).not.toBe(start);
+    chosen = await view();
+    await expect(page.locator(".combat-scenic")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  const canvas = page.locator(".courtyard-canvas canvas");
+  await expect(canvas).toBeVisible({ timeout: 90000 });
+  await expect(button("Confirm move")).toBeEnabled();
+  await expect(svg).toHaveAttribute("viewBox", chosen!);
+  const first = await canvas.elementHandle();
+  await button("Diagram view").click();
+  await expect(canvas).toBeHidden();
+  await button("Scenic view").click();
+  await expect(canvas).toBeVisible();
+  expect(await canvas.evaluate((node, previous) => node === previous, first)).toBe(true);
+  await expect(svg).toHaveAttribute("viewBox", chosen!);
+  await expect(button("Confirm move")).toBeEnabled();
+  await expect
+    .poll(() =>
+      page.evaluate(() => performance.getEntriesByName("courtyard-start-to-display").length),
+    )
+    .toBe(1);
+  expect(await page.evaluate(() => performance.getEntriesByName("courtyard-ready").length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a failed art load leaves controls available and retries without a page reload", async ({
+  page,
+}, info) => {
+  test.setTimeout(120000);
+  await page.route("**/mercenary-animation.webp", (route) => route.abort(), { times: 1 });
+  await mountShift(page, "garage");
+  const retry = page.getByRole("button", { name: "Scenic view" });
+  await expect(retry).toBeVisible({ timeout: 40000 });
+  if (info.project.name === "phone") await page.getByRole("button", { name: "Your Move" }).click();
+  else await page.getByRole("button", { name: /Tactical readout/ }).click();
+  await page.getByRole("button", { name: "Preview route to Shop bench" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm move" });
+  await expect(confirm).toBeEnabled();
+  await retry.click();
+  await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 60000 });
+  await expect(confirm).toBeEnabled();
 });

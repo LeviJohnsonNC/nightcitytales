@@ -1,4 +1,4 @@
-import { finishStreetProps } from "./propFinish";
+import { uploadSurface } from "./staticTexture";
 import { cartWindows, paintCartWindows } from "./cartOcclusion";
 import { isVendorStock, vendorStockTexture } from "./vendorStock";
 import {
@@ -237,7 +237,6 @@ export function createCourtyard(
         arena.environment?.recipe === "nightclub",
         neededProps,
       );
-      if (contactShading) yield* finishStreetProps(this);
       yield* createCharacterAtlas(this, "mercenary", sheets.get("mercenary-animation")!);
       yield* createCharacterAtlas(this, "hostile", sheets.get("hostile-animation")!);
       if (street)
@@ -806,7 +805,13 @@ export function createCourtyard(
   type PropRegistration = { originX: number; originY: number; groundWidth: number };
   function paintCover(current: CourtyardScene, damage: LiveEncounter["cover"]) {
     if (model.structureOnly) return;
-    if (renderedCover === damage) return;
+    // Fresh encounter reads can replace the damage record after a move
+    // without changing a single piece of scenery or contact shadow.
+    if (
+      renderedCover === damage ||
+      (renderedCover && (arena.cover ?? []).every(({ id }) => renderedCover![id] === damage[id]))
+    )
+      return;
     renderedCover = damage;
     coverRevision++;
     for (const object of [...scenery, ...contacts]) object.destroy();
@@ -900,21 +905,19 @@ export function createCourtyard(
         // wreck's is the wreck's. Registered, flipped and sized exactly as the prop.
         const key = `${texture}:contact`;
         if (!current.textures.exists(key))
-          current.textures
-            .addCanvas(
-              key,
-              contactCanvas(
-                image,
-                {
-                  originX: registration.originX,
-                  originY: registration.originY,
-                  groundWidth: registration.groundWidth,
-                },
-                CONTACT[condition],
-              ),
-            )
-            // a canvas texture reaches the GPU when it is refreshed
-            ?.refresh();
+          uploadSurface(
+            current,
+            key,
+            contactCanvas(
+              image,
+              {
+                originX: registration.originX,
+                originY: registration.originY,
+                groundWidth: registration.groundWidth,
+              },
+              CONTACT[condition],
+            ),
+          );
         // the shade's canvas runs `pad` rows below the texture's: same top, same scale
         const pad = contactPad(image.width, registration);
         const grow = (image.height + pad) / image.height;

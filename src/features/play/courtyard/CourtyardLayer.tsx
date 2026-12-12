@@ -21,11 +21,12 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
     onReady(false);
     const start = performance.mark("courtyard-start").startTime;
     // Two animation frames give the interactive SVG a paint opportunity.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!cancelled) performance.mark("courtyard-diagram");
-      }),
-    );
+    if (element.closest(".combat-screen"))
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!cancelled) performance.mark("courtyard-diagram");
+        }),
+      );
     const live = latest.current.live;
     const images = import("./sceneSources")
       .then(({ loadSceneSources }) => loadSceneSources(live))

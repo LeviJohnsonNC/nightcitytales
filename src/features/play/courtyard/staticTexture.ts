@@ -16,3 +16,17 @@ export function uploadSurface(scene: Phaser.Scene, key: string, canvas: HTMLCanv
   texture.add("__BASE", 0, 0, 0, canvas.width, canvas.height);
   return texture;
 }
+
+/** Each pose has the same frame geometry in the finished sheet. */
+export function uploadPoses(
+  scene: Phaser.Scene,
+  key: string,
+  canvas: HTMLCanvasElement,
+  size: number,
+) {
+  const atlas = uploadSurface(scene, key, canvas);
+  const columns = canvas.width / size;
+  for (let row = 0; row < canvas.height / size; row++)
+    for (let col = 0; col < columns; col++)
+      atlas.add(row * columns + col, 0, col * size, row * size, size, size);
+}

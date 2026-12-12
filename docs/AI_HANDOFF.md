@@ -1,8 +1,8 @@
-# Combat load time · 2026-12-12 11:24 CST
+# Combat load time · 2026-12-12 11:30 CST
 
-LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. Local codex/combat-load-time starts with retest notes 6c2cd322 on verified main 37d63ce9 (#473 merged). Keep the board usable during startup, cut repeated work and check phone reload geometry. 159bace4 in src/features/play/courtyard cuts overdraw, static texture uploads and reflection work. Local Chromium seed 4 Intersection build 9.38 → 5.22 s, canvas reads 377 → 90 MP. Five frame comparisons within 3/255.
+LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. [Draft #474](https://github.com/LeviJohnsonNC/nightcitytales/pull/474) on codex/combat-load-time starts with retest notes 6c2cd322 on verified main 37d63ce9 (#473 merged). Pushed 159bace4 and 5abcf56d reduce overdraw and reflection work, leave the diagram playable and reuse scenery. Local follow-up in src/features/play, src/features/dev, e2e and tools/scenes finishes props and poses before upload and adds optional timing diagnostics and tests.
 
-Second implementation checkpoint in src/features/play and tools/scenes. Keep the diagram interactive, decode images alongside Phaser, yield during scene construction, wait for first render, retain the same scene when switching views and recheck CSS sizing on viewport changes. Typecheck passed. Running delayed and failed image browser checks. Full verification, seven scenes and emulated signed-in phone reload pending. No database changes. Local only until review branch push. Leave attachments untracked.
+75 focused tests passed. Delayed and failed image tests passed desktop and phone at the prior renderer checkpoint. Latest local Chromium comparison against main in /tmp/nct-fast/compare.log. Seven seed 4 stages within 3/255 per channel. Emulated Chrome 390 × 844 at 3× on a signed-in disposable Pier Nine matched canvas and SVG after reload and both rotations. No saves. Run full local and CI checks next. Hosted timing, mobile scale on the affected system and a physical phone remain open. No database changes. Leave attachments untracked.
 
 # Published Last Call retest · 2026-12-12 11:06 CST
 
