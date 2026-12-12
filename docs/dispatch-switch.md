@@ -280,3 +280,22 @@ Report PASS, FAIL or PENDING per check, campaign links, exact rolls and report
 text, relevant HTTP statuses, before/after/refresh values and screenshots.
 Separate real device observations from emulation. Stop on a lost or duplicated
 save and retain the checkpoint.
+
+## Published results
+
+After #476, the submitted desktop Chrome playtest covered six combat starts
+and a quiet campaign. There were no lost or duplicate saves. All three
+courier requests failed on natural dice. Recovery, direct and quiet
+delivery, two separate exits in the preview, emergency lighting, the
+chain-of-custody withdrawal, GM checkbox reset and Last Call passed.
+Each delivery paid once, 500 → 1,750 eb after refresh. A successful courier
+and the empty-folder follow-up remain unverified on the hosted build.
+The lighting paraphrase worked but the classifier route wasn't observable.
+
+The first spontaneous plan received a free refusal.
+
+> I keep the guards busy asking for directions while Luz slips out the staff entrance with the signed original.
+
+Preserve both halves and give the player an opportunity to change course
+between them. The emulated sizes were 390 × 844 and 844 × 390. Physical phone
+and unfamiliar human play remain open.
