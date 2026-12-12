@@ -1,8 +1,12 @@
-# Combat presentation · 2026-12-12 08:45 CST
+# Combat presentation · 2026-12-12 08:51 CST
 
-Workspace /workspace/nightcitytales, LeviJohnsonNC/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. #472 merged as 1a2a49bc and published. The hosted report passed lighting on all seven venues, restoration, crew labels and saved movement. It caught a zero-height landscape board, obstructed portrait previews and garage starting ring, plus an animated figure behind its ring. Focus uses all available zoom. Desktop was 125%, phone emulated. Expanded feedback and physical device checks remain pending.
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-presentation from verified main 739f48a2. [#472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472) merged and published. Hosted checks passed seven venues, lighting, cover restoration, crew labels and movement saves. The tester found a collapsed landscape board, portrait and garage preview overlaps and a marker jumping ahead of the player.
 
-Draft [PR #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473). Pushed 297a5e4d, initial 16 checks green. Local follow-up improves short landscape and docked confirmation. Changes in src/features/play, e2e and tsconfig. Signed-in disposable /play restored 142px to 355px portrait and 4px to 232px landscape. The tester’s exact 11m garage route held the ring within 0.06 CSS px in 11 in-motion samples. Separate 12m, reduced-motion and Skip runs each saved once and matched after refresh. No rules, save or database changes. 106 focused checks passed. The review fixture now includes a Job origin. The Manifest test checks a docked card on phone and click-through on desktop. All six affected browser cases passed before a final short-screen adjustment. Next verify the finished revision, document timing evidence and request review. Leave attachments untracked.
+[PR #473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473) addresses all four, adds zoom after Focus, figure contrast and faster scene construction. Implementation 297a5e4d and ab186318 in src/features/play, e2e and tsconfig. Pushed with [screenshots and test evidence](combat-presentation/README.md) and ROADMAP update. No rules, persistence or SQL change. Leave the user's attachments untracked.
+
+ab186318 passed 5,012 tests, typecheck, lint with 10 existing warnings, build and both final browser layout cases. Camera and Manifest preview checks passed on desktop and phone. All 2,885 layer bounds matched an exhaustive scan. Four local signed-in moves persisted once each. The reported 11 m walk held the ring within 0.06 CSS px. The local landscape map grew from 4 to 232 px. Test sessions, emulated touch and software rendering limit the comparison.
+
+Next check final CI, review, merge and publish #473. Run the [hosted recheck](combat-presentation/README.md#hosted-recheck) with the two disposable venues, physical phone if available and end-to-end reload timing. Further character and residential art remain separate.
 
 # Combat lighting · 2026-12-12 10:52 UTC
 

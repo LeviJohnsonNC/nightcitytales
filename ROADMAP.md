@@ -210,16 +210,25 @@ preview placement, map labels and rescued crew in initiative. The
 identifies which older arenas use diagrams and which composed environments
 still rely on procedural furniture.
 
-**In review.** [Combat lighting and scenery](docs/combat-scenery/lighting.md)
+**Published in [#472](https://github.com/LeviJohnsonNC/nightcitytales/pull/472).** [Combat lighting and scenery](docs/combat-scenery/lighting.md)
 brings the camera and prop work from #471 to main alongside room light on walls,
 directional prop shading, street windows and additional surface finishes. The
 [closer combat view](docs/combat-scenery/README.md) adds participant
 framing, player focus, denser rendering and local figure shadows across the
 seven composed environments. Four interiors get fitted furniture details,
 cutaway walls and lit entrances, with distinct service bays, handling aisles
-and a club floor. [Hosted camera and readability check](docs/combat-scenery/README.md#hosted-check-after-publication)
-remains after publication. Painted furniture replacements, peaceful Life
-staging, crowd simulation and tactical height remain separate work.
+and a club floor. The hosted check passed seven venues, lighting and cover restoration, saved
+movement and rescued crew labels. It caught four presentation problems.
+
+**In review.** [#473](https://github.com/LeviJohnsonNC/nightcitytales/pull/473)
+keeps the map available in landscape, docks phone previews, clears the garage
+starting ring and keeps the ring and chevron with the moving figure. It also
+adds zoom beyond Focus, improves distant figures and speeds up outdoor scene
+construction. See the [comparisons and hosted recheck](docs/combat-presentation/README.md).
+Measure the full Pier Nine reload separately and check a physical phone.
+Distinct character art, residential entrances and rooftop variation, small
+prop detail, painted furniture replacements, peaceful Life staging, crowd
+simulation and tactical height remain separate work.
 
 ## Composition quality — dense default pass
 
