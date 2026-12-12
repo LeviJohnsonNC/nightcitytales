@@ -1,8 +1,10 @@
-# Creative combat — Make Your Own Opening · 2026-12-12 16:55 CST
+# Creative combat — Make Your Own Opening · 2026-12-12 16:57 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/creative-combat-openings from verified main 6ecac13d. #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
 
-Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). Next implement the tester’s two-step distraction, other ways of creating an opening, partial-plan recovery and guarded saves. No new implementation or tests yet.
+Pushed b88ab13a. Closeout in ROADMAP.md, supabase/migrations/APPLIED.md and [hosted evidence](dispatch-switch.md#published-results). Database checkpoint in supabase/migrations and supabase/replay extends record_scene_interaction for six tactics. PostgreSQL 16 baseline plus 37 migrations, scene interaction, crew signals and combat check passed. Dispatch passed after correcting the fixture’s next-round Move reset. No production edits. Apply 20261212040000_creative_openings.sql before publication.
+
+Local work in src/engine, src/data/rules and src/features/play on guard responses, observation, witness deadline and debrief. Still implementing parser, partial-plan recovery, preview, board cues and tests. No complete app build yet.
 
 # Dispatch — The Switch · 2026-12-12 15:22 CST
 
