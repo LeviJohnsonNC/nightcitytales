@@ -1,12 +1,12 @@
-# Quiet Inquiry choices — 2026-12-11 19:39 CST
+# Quiet Inquiry hosted verification complete — 2026-12-11 20:06 CST
 
-[PR #465](https://github.com/LeviJohnsonNC/nightcitytales/pull/465), `LeviJohnsonNC/nightcitytales`, `/workspace/nightcitytales`. Pushed `f51f1748` on `codex/quiet-inquiry-choices` above verified main `049a383b` ([#464](https://github.com/LeviJohnsonNC/nightcitytales/pull/464)). The user's report is an untracked attachment excluded from the PR.
+[PR #465](https://github.com/LeviJohnsonNC/nightcitytales/pull/465) merged at verified main `d33c57db` in `LeviJohnsonNC/nightcitytales`. Implementation `f51f1748` keeps Legwork and combat entry under player control. All 4,949 tests in 391 files, typecheck, build, lint and two local Chromium routes passed. Both GitHub checks passed. No migration.
 
-The [published Reclamation Zone run](adventure-composition.md#published-reclamation-zone-run) confirmed Locate, combat persistence, one 1,250 eb payment, 20 IP and a location-specific recap. It skipped the lead choice, entered combat during the introduction and misplaced Ganger 2 in narration. Changes in `engine/missions/generator.ts`, Job turn and scene handlers, `AdventureReport.tsx`, `features/dev` and the combat route protect player decisions and add a repeatable offer. No SQL.
+The tester's [published retest](adventure-composition.md#published-quiet-inquiry-retest) passed all nine steps. Both leads survived refresh and the office waited for input without inventing Ganger 2's position. Explicit entry started one fight. All five Locate targets, destroyed cover, the ending and the report on leaving and returning matched the saved state. Peaceful delivery created no encounter. Each route paid 1,250 eb once, leaving 1,750 eb after refresh. No hosted check remains for this milestone.
 
-Three regressions reproduced the automatic choices on merged main. All 4,949 tests in 391 files, typecheck, production build, changed-file formatting and code lint (10 existing warnings) passed. Two disposable Chromium runs on the revised launcher used scripted GM replies and dice. Both kept both leads and the office through refresh. The money lead and typed combat request produced one start, five Locate targets and a matching refresh. The location lead delivered peacefully for 1,250 eb once. Final balance 1,750 eb, no encounter.
+Docs closeout on `codex/close-quiet-inquiry-playtest` in `/workspace/nightcitytales`, based on `d33c57db`. Only `ROADMAP.md`, `docs/adventure-composition.md` and this handoff change. Raw reports remain untracked.
 
-Pending review, merge, publication and [live GM retest](adventure-composition.md#hosted-quiet-inquiry-playtest). Hosted cover damage remains unobserved. Fresh-chat prompt — “Review the two published Quiet Inquiry retests for #465. Verify the choices, explicit entry and peaceful settlement before expanding interactive objectives.”
+Fresh-chat prompt — “Start interactive battlefield objectives with Quiet Inquiry. Let the player secure the evidence at the transfer desk during combat. Reuse the Warehouse Manifest pickup and saved scene bindings, protect retries, and keep peaceful and post-fight delivery working.”
 
 # Warehouse Manifest hosted verification complete — 2026-12-11 CST
 
