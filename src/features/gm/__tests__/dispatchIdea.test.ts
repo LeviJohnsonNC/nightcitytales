@@ -179,3 +179,39 @@ it("accepts an unfamiliar goal only as a choice, with no selected move or model-
     "goal",
   );
 });
+
+it.each([
+  ["I pipe an imaginary alarm into the lobby so they go investigate.", "reception"],
+  ["I project a siren outside the service door to lure them away.", "staff"],
+] as const)(
+  "keeps a remote sound at the requested exit without inventing a tactic — %s",
+  (text, destination) => {
+    for (const step of [
+      { move: "intercom", exit: "reception" },
+      { move: "noise", exit: null },
+    ]) {
+      const proposal = { kind: "plan", steps: [step] };
+      expect(normalizeDispatchProposal(text, proposal)).toEqual({
+        goal: "divert",
+        destination,
+        clarification: expect.any(String),
+      });
+      expect(
+        normalizeDispatchProposal(text + " Then put out the lights.", {
+          kind: "plan",
+          steps: [step, { move: "blackout", exit: null }],
+        }),
+      ).toEqual({ clarification: expect.any(String) });
+    }
+  },
+);
+
+it("keeps an explicit intercom announcement about an alarm", () => {
+  const text = "I use the PA to call everyone to the staff door about a faulty alarm.";
+  expect(
+    normalizeDispatchProposal(text, {
+      kind: "plan",
+      steps: [{ move: "intercom", exit: "staff" }],
+    }),
+  ).toEqual({ move: "intercom", exit: "staff" });
+});

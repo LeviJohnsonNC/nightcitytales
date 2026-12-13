@@ -292,15 +292,18 @@ export function rescueSummary(result: EvacuationResult) {
 
 /** The call and the runners' actual exits can disagree. Never imply that
  * making a call by itself got anyone home. */
+export function rescueRadioCall({ kind, pickup }: NonNullable<EvacuationResult["radio"]>) {
+  return kind === "fooled"
+    ? "The enforcer bought your false call for " + pickup + "."
+    : kind === "exposed"
+      ? "The enforcer saw through the false call for " + pickup + "."
+      : "The lookout called out " + pickup + ".";
+}
+
 export function rescueRadioLine(result: EvacuationResult) {
   if (!result.radio) return null;
-  const { kind, pickup } = result.radio;
-  const lead =
-    kind === "fooled"
-      ? "The enforcer bought your false call for " + pickup + "."
-      : kind === "exposed"
-        ? "The enforcer saw through the false call for " + pickup + "."
-        : "The lookout called out " + pickup + ".";
+  const lead = rescueRadioCall(result.radio);
+  const { pickup } = result.radio;
   const routes = new Set(result.crew.map((person) => person.safe?.via));
   if (routes.has(undefined)) return lead;
   if (routes.size > 1) return lead + " The shift got out through both pickups.";

@@ -8,6 +8,7 @@ export function combatTiming() {
   let generation = 0;
   let refreshing = 0;
   let saved = false;
+  let presented = false;
   let firstBeat = false;
   let pace: PlaybackPace = "Quick";
   const phases = [
@@ -50,6 +51,7 @@ export function combatTiming() {
       try {
         if (!saved) mark("saved");
         saved = true;
+        presented = false;
         mark("last-save");
       } catch {
         active = false;
@@ -66,11 +68,10 @@ export function combatTiming() {
       }
     },
     presented() {
-      if (!active || !saved) return;
+      if (!active || !saved || presented) return;
       try {
         mark("presentation-complete");
-        performance.clearMeasures(name("presentation"));
-        performance.measure(name("presentation"), name("saved"), name("presentation-complete"));
+        presented = true;
       } catch {
         /* External tools can clear marks mid-turn. */
       }
@@ -104,6 +105,11 @@ export function combatTiming() {
       active = false;
       try {
         mark("ready");
+        // Instant can present several saved batches in one input. Clearing
+        // an earlier measure doesn't retract it from PerformanceObserver.
+        // Publish once, ending at layout even when refresh finished later.
+        if (presented)
+          performance.measure(name("presentation"), name("saved"), name("presentation-complete"));
         performance.measure(name("input-to-save"), name("input"), name("saved"));
         performance.measure(name("save-to-ready"), name("last-save"), name("ready"));
         performance.measure(name("total"), name("input"), name("ready"));

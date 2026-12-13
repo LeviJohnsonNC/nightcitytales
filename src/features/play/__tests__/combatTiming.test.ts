@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { combatTiming } from "../combatTiming";
 
 it("times committed exchanges only, including multiple saves and skipped playback", () => {
@@ -44,7 +44,7 @@ it("measures Instant presentation separately while refresh still owns the contro
   );
   timing.presented();
   expect(entries("presentation-complete")).toHaveLength(1);
-  expect(entries("presentation")).toHaveLength(1);
+  expect(entries("presentation")).toHaveLength(0);
   expect(entries("first-beat")).toHaveLength(0);
   expect(entries("refresh-start")).toHaveLength(1);
   expect(entries("refresh-end")).toHaveLength(0);
@@ -52,9 +52,37 @@ it("measures Instant presentation separately while refresh still owns the contro
   release();
   await refresh;
   timing.ready();
+  expect(entries("presentation")).toHaveLength(1);
   expect(entries("refresh-end")).toHaveLength(1);
   expect(entries("refresh")).toHaveLength(1);
   expect(entries("total")).toHaveLength(1);
+});
+
+it("publishes one presentation measure spanning the first save through the final saved batch", () => {
+  const timing = combatTiming();
+  const measure = vi.spyOn(performance, "measure");
+  try {
+    timing.start("Instant");
+    timing.save();
+    timing.presented();
+    timing.save();
+    timing.presented();
+    timing.presented();
+    timing.ready();
+    timing.ready();
+    expect(measure.mock.calls.filter(([name]) => name === "nct-combat-presentation")).toEqual([
+      ["nct-combat-presentation", "nct-combat-saved", "nct-combat-presentation-complete"],
+    ]);
+    const entry = (label: string) => performance.getEntriesByName("nct-combat-" + label)[0]!;
+    expect(entry("presentation-complete").startTime).toBeGreaterThanOrEqual(
+      entry("last-save").startTime,
+    );
+    expect(entry("presentation").startTime + entry("presentation").duration).toBeCloseTo(
+      entry("presentation-complete").startTime,
+    );
+  } finally {
+    measure.mockRestore();
+  }
 });
 
 it("preserves errors and does not leak a late refresh into another turn", async () => {

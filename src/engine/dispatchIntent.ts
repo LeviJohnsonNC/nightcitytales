@@ -73,6 +73,62 @@ function mentionsCourier(text: string, witness: string) {
 const officialRole = /\b(?:inspectors?|inspection|auditors?|audit|compliance officer)\b/;
 const requestsPapers =
   /\b(?:demand|ask|request|check|inspect|examine)\b.*\b(?:permits?|licenses?|credentials|badges?|papers|records|ids?)\b/;
+
+function requestsEscort(text: string) {
+  return (
+    /\b(?:walk|take) me through\b/.test(text) &&
+    (!!namedExit(text) ||
+      /\bthrough (?:[a-z]+ ){0,3}(?:doors?|doorway|exit|entrance|gate|checkpoint|hallway|corridor|room|office|building)(?:$| (?:to|into|with|without|and)\b)/.test(
+        text,
+      ))
+  );
+}
+
+// An assumed identity supplies context for a conversation. Only join it to
+// a request for an explanation directed at security, never an order to
+// escort the player, release the document, or carry out another action.
+function conversationalAsk(text: string) {
+  return (
+    /^(?:i |ill )?(?:get|ask|have|invite|persuade) (?:both )?(?:the )?(?:guards?|gangers?|security|crew|sentries|lookouts?) (?:to )?(?:(?:walk|talk|take) me through|explain|teach me|tell me about|for a rundown of|how|where|why|when) .+$/.test(
+      text,
+    ) &&
+    !authority.test(text) &&
+    !requestsPapers.test(text) &&
+    !requestsEscort(text)
+  );
+}
+
+function coverStory(text: string) {
+  return (
+    /^(?:i |ill )?(?:pretend (?:to be|im|i am)|pose as|act like|pass myself off as|introduce myself as|claim to be) (?:a |an |the )?[a-z]+(?: [a-z]+){0,4}$/.test(
+      text,
+    ) &&
+    !officialRole.test(text) &&
+    !namedExit(text) &&
+    !/\bto (?!be\b)/.test(text) &&
+    !/\b(?:and|then|move|read|take|grab|use|send|hand|pass the|signal|hide|ask)\b/.test(text)
+  );
+}
+
+// A silent alarm aimed at an exit describes where attention should go.
+// It cannot select a page, spend an Action, or create an imaginary prop.
+const point =
+  /^(?:i |ill )?(?:(?:urgently|frantically|silently) )?(?:point|gesture|motion|nod|wave)(?: urgently| frantically)?(?: (?:past|behind|over) (?:the )?(?:guards?|sentries|crew|gangers?))? (?:at|to|towards?|in the direction of) (?:the )?(?:reception|lobby|(?:front|main|staff|back|rear|employee|service)(?: entrance| door| exit| hallway| hall)?)$/;
+const warning =
+  /^(?:i |ill )?(?:silently |urgently )?(?:mouth|mouthing|mime|miming|whisper|whispering|signal|signaling|shout|shouting) (?:the word |a |an )?(?:fire|danger|warning|emergency|alarm|trouble|look out|help)$/;
+/** Match only a pair of halves of the same act. Reuse this boundary for
+ * both local suggestions and review of an unfamiliar model proposal. */
+function dispatchPerformance(text: string) {
+  const [first, second, extra] = text.split(
+    / and | (?=mouthing |miming |whispering |signaling |shouting |asking )/,
+  );
+  if (!first || !second || extra !== undefined) return null;
+  if (coverStory(first) && conversationalAsk(second.replace(/^asking /, "ask "))) return "talk";
+  if ((point.test(first) && warning.test(second)) || (warning.test(first) && point.test(second)))
+    return "divert";
+  return null;
+}
+
 function intent(text: string, witness: string): DispatchMove | null {
   const dispatcher = mentionsCourier(text, witness);
   const file =
@@ -92,6 +148,7 @@ function intent(text: string, witness: string): DispatchMove | null {
   )
     return "signal";
   if (!dispatcher && !authority.test(text)) {
+    if (conversationalAsk(text) || dispatchPerformance(text) === "talk") return "talk";
     if (
       officialRole.test(text) &&
       /\b(?:voice|tone|persona|impression|guise|routine)\b/.test(text) &&
@@ -281,9 +338,26 @@ function clauses(input: string) {
       )
       .flatMap((part) => {
         if (collect.test(words(part))) return part.split(/\band\b/);
-        return part.split(
-          /\band\b(?! (?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b)/,
-        );
+        const units = part.split(/\band\b/).map(words);
+        // Join only within this decision. "Then" and "while" still split
+        // steps, and the original wording remains visible in the preview.
+        const grouped: string[] = [];
+        for (const unit of units) {
+          const before = grouped.at(-1);
+          // A direction can finish a courier order or a bluff. After a
+          // conversation or warning it is a separate instruction.
+          const direction =
+            before &&
+            /^(?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b/.test(
+              unit,
+            ) &&
+            intent(before, "") !== "talk" &&
+            dispatchPerformance(before) !== "divert";
+          if (before && (direction || dispatchPerformance(before + " and " + unit)))
+            grouped[grouped.length - 1] = before + " and " + unit;
+          else grouped.push(unit);
+        }
+        return grouped;
       })
       .map(words)
       .reduce<string[]>((parts, part) => {
@@ -374,7 +448,19 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
       missing.push(parts[i]!);
       continue;
     }
-    const named = namedExit(parts[i]!);
+    const part = parts[i]!;
+    const named = namedExit(part);
+    // A destination tells us where the player wants attention. It does
+    // not authorize a page or noise here. Mixed plans still need review.
+    if (
+      dispatchPerformance(part) === "divert" ||
+      (named &&
+        (plan.move === "intercom" || plan.move === "noise") &&
+        !channel.test(part) &&
+        /\b(?:alarm|siren|klaxon|ringtone|recording|audio clip)\b/.test(part))
+    )
+      return proposeDispatchAlternative(input, "divert");
+    if (plan.move === "talk" && requestsEscort(part)) return { clarification: unsupportedDispatch };
     const needsExit = needsDispatchExit(plan.move);
     if (needsExit && (!plan.exit || plan.exit !== named)) {
       const clarification = "Which way, Reception or Staff entrance?";
@@ -564,6 +650,8 @@ export function dispatchIntent(
   if (parts.length > MAX_DISPATCH_STEPS)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (parts.length === 1 && !ordinary.test(text) && !collect.test(text)) {
+    if (namedExit(text) && dispatchPerformance(text) === "divert")
+      return proposeDispatchAlternative(input, "divert");
     if (
       /\b(?:hologram|holographic (?:image|double|decoy)|illusion)\b/.test(text) &&
       /\b(?:of (?:me|myself)|my (?:double|decoy)|i (?:already )?left|decoy)\b/.test(text)
@@ -603,6 +691,7 @@ export function dispatchIntent(
       return proposeDispatchAlternative(input, mentionsCourier(text, witness) ? "smuggle" : "hide");
     if (
       !mentionsCourier(text, witness) &&
+      intent(text, witness) !== "talk" &&
       /\b(?:guards?|gangers?|crew|security)\b/.test(text) &&
       /\b(?:sign|blame|liable|liability|responsibility|responsible|accountable|accountability)\b/.test(
         text,

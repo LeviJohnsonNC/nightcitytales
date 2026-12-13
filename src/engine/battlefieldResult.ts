@@ -35,6 +35,8 @@ export type DispatchReport = {
   actions: (Pick<DispatchAttempt, "round" | "success" | "exit"> & {
     move: DispatchMove;
     responders?: string[];
+    /** A witness can see the exchange without ever taking a turn. */
+    unseen?: true;
   })[];
   escaped?: NonNullable<DispatchState["escaped"]>;
 };
@@ -120,6 +122,9 @@ function evidenceResult(
       success: attempt.success,
       ...(attempt.exit ? { exit: attempt.exit } : {}),
       ...(responders.length ? { responders } : {}),
+      ...(move === "handoff" && attempt.success && !attempt.observers.length
+        ? { unseen: true as const }
+        : {}),
     });
   }
   const report: DispatchReport = {
@@ -241,7 +246,7 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
         ? `You secured the signed file in round ${file.takenRound}.`
         : "The signed file stayed at the desk.";
 
-  const moments = actions.map(({ move, round, success, exit, responders }) => {
+  const moments = actions.map(({ move, round, success, exit, responders, unseen }) => {
     const destination = exit && dispatchExitLabel(exit);
     const guards = actors
       .filter((a) => !a.isPlayer && responders?.includes(a.entityId))
@@ -286,7 +291,9 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
         ? `${name} backed away from the handoff.`
         : who
           ? `${who} spotted the handoff to ${name}.`
-          : `${name} agreed to try ${destination}.`,
+          : unseen
+            ? `You passed the original to ${name} unseen.`
+            : `${name} agreed to try ${destination}.`,
       bluff: !success
         ? "The empty folder fooled nobody."
         : who

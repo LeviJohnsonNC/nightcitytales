@@ -27,7 +27,13 @@ import type { ManifestRouteKind, Tile } from "@/engine";
 export type Interaction =
   | { type: "idle"; locked: string | null }
   | { type: "move-hover"; tile: Tile; locked: string | null }
-  | { type: "move-preview"; tile: Tile; locked: string | null; approach?: ManifestRouteKind }
+  | {
+      type: "move-preview";
+      tile: Tile;
+      locked: string | null;
+      approach?: ManifestRouteKind;
+      reselect?: true;
+    }
   /** Pointing at an enemy. `locked` is whoever stays selected on hover-out. */
   | { type: "target-hover"; targetId: string; locked: string | null }
   | { type: "target-selected"; targetId: string }
@@ -39,6 +45,7 @@ export type InteractionEvent =
   | { kind: "hover-tile"; tile: Tile }
   | { kind: "leave-board" }
   | { kind: "click-tile"; tile: Tile }
+  | { kind: "change-view" }
   | { kind: "preview-stop"; tile: Tile }
   | { kind: "preview-approach"; tile: Tile; approach: ManifestRouteKind }
   | { kind: "hover-unit"; targetId: string }
@@ -109,6 +116,10 @@ export function nextInteraction(state: Interaction, event: InteractionEvent): In
       if (state.type === "find-firing-position") return { ...state, tile: null };
       return state;
 
+    case "change-view":
+      // Keep the route for comparison, but a tap in the new projection
+      // is a first selection. The explicit Confirm button still works.
+      return state.type === "move-preview" ? { ...state, reselect: true } : state;
     // An explicit evacuation stop replaces a previous target. Cancelling
     // that stop must never leave Enter armed against the person beneath it.
     case "preview-stop":
@@ -120,7 +131,12 @@ export function nextInteraction(state: Interaction, event: InteractionEvent): In
         // Picking a firing square is still just picking a square: it previews,
         // it does not walk, and it certainly does not shoot.
         return { type: "move-preview", tile: event.tile, locked: state.targetId };
-      if (state.type === "move-preview" && !state.approach && sameTile(state.tile, event.tile))
+      if (
+        state.type === "move-preview" &&
+        !state.approach &&
+        !state.reselect &&
+        sameTile(state.tile, event.tile)
+      )
         return state;
       return { type: "move-preview", tile: event.tile, locked };
 
@@ -143,10 +159,9 @@ export function nextInteraction(state: Interaction, event: InteractionEvent): In
     }
 
     case "cancel":
-      // One level back, not all the way out: abandoning a route should not also
-      // forget who you were aiming at.
-      if (state.type === "move-preview" || state.type === "move-hover")
-        return { type: "idle", locked };
+      // A deliberately cancelled Move must not leave Enter armed against
+      // a previous target. Merely moving the pointer keeps the lock.
+      if (state.type === "move-hover") return { type: "idle", locked };
       if (state.type === "find-firing-position")
         return { type: "target-selected", targetId: state.targetId };
       return { type: "idle", locked: null };

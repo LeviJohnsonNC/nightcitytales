@@ -1291,6 +1291,9 @@ function readEvidenceReport(value: unknown, actors: Recap["actors"]): Recap["evi
       success,
       ...(exit ? { exit } : {}),
       ...(responders.length ? { responders } : {}),
+      ...(move === "handoff" && success && entry.unseen === true && guards === undefined
+        ? { unseen: true as const }
+        : {}),
     });
   }
   const report: DispatchReport = { actions };

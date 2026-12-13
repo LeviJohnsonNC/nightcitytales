@@ -111,6 +111,18 @@ describe("the two of them together", () => {
     );
     expect(state).toEqual({ type: "move-preview", tile: tile(2, 2), locked: "h1" });
   });
+  it("reviews a route in another view without inheriting its confirmation", () => {
+    const square = tile(3, 4);
+    const before = run(
+      IDLE,
+      { kind: "click-unit", targetId: "h1" },
+      { kind: "click-tile", tile: square },
+    );
+    const changed = nextInteraction(before, { kind: "change-view" });
+    expect(changed).toMatchObject({ type: "move-preview", reselect: true, tile: square });
+    expect(nextInteraction(changed, { kind: "click-tile", tile: square })).toEqual(before);
+    expect(nextInteraction(changed, { kind: "cancel" })).toEqual(IDLE);
+  });
   it("is never in two states at once", () => {
     // Exhaustive over the events, from every reachable state: the result is one
     // variant, and a movement variant never also claims to be aiming.
