@@ -70,7 +70,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.
   [Your Choices Matter](docs/your-choices-matter.md) makes the amber stop on a
-  blocked rescue route a Move preview. Open the safe count to read the crew’s
+  blocked rescue route a Move preview. [Play Your Way](docs/play-your-way.md)
+  lets you cancel with Escape or the command bar. After switching views, the
+  first tap selects the stop again. Open the safe count to read the crew’s
   replies again. Aftermath distinguishes your actions from the whole scene
   when you tally Improvement Points.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,

@@ -53,6 +53,6 @@ The [timing marks](combat-trust.md#measuring-a-turn) now include `nct-combat-pre
 
 ## Published results
 
-The #481 desktop tester rated combat 8/10 across six disposable campaigns. All five settlements and IP awards persisted. Both natural Walk outs closed once. Pier Nine credited zero personal attempts and six by others. In Dispatch, Luz escaped unseen despite a failed empty-folder bluff. Quick medians were 0.90 s routine and 3.85 s busy. Instant presentation took 5–223 ms. All six audited checks were correct.
+The #481 desktop tester rated combat 8/10 across six disposable campaigns. All five settlements and IP awards persisted. Both natural Walk outs closed once. Pier Nine credited zero personal attempts and six by others. In Dispatch, the handoff went unseen and Luz escaped despite a failed empty-folder bluff. Quick medians were 0.90 s routine and 3.85 s busy. Instant presentation took 5–223 ms. All six audited checks were correct.
 
 All 30 known examples passed. Of twelve new agent ideas, four were exact and seven exact or useful. An 11 m Move committed unintentionally after Escape with focus on Tactical readout and a switch to Diagram. Landscape showed the radio over Tally IP and old reactions crowding previews. The tester did not reach the exact shared-marker geometry. Physical phones, unfamiliar humans and the live evaluation remain separate evidence. [Play Your Way](play-your-way.md) addresses these findings before Tactical Freedom.
