@@ -44,7 +44,7 @@ The job concerns a signed order at the transfer desk. The named witness works in
 Return JSON with kind and steps. Use "plan" only for one to ${MAX_DISPATCH_STEPS} supported intentions in order. Each step has move and exit. Recognize paraphrases by meaning. Never choose an action for the player.
 - handoff asks the witness to carry the original out.
 - bluff makes the player look like the carrier using an empty or dummy folder.
-- intercom sends a false announcement to draw attention to a way out.
+- intercom requires the player to choose a page, announcement or summons over the desk speakers. Never infer this method from a destination. Placing an alarm, a simulated sound or a silent warning elsewhere to draw guards there is "divert" with empty steps.
 - reinforcements is a false claim that help is arriving through an exit. Never an actual call for help.
 For these moves use "reception" or "staff" for the named destination. Use null when missing.
 - blackout dims the lights to obscure the exchange.
@@ -56,7 +56,7 @@ For these moves use "reception" or "staff" for the named destination. Use null w
 - scatter sweeps loose papers off the desk to distract the guards.
 - inspect impersonates an inspector to persuade a guard to stand down.
 - doubt tries to make a guard question their loyalty by suggesting a setup.
-- signal asks the dispatcher to wait for the player's cue before leaving. The handoff itself is the cue.
+- signal asks the named witness to postpone their own departure. Asking them for more time counts even without a specific cue or duration. The handoff itself is the cue to go. Distinguish this from asking the witness to occupy guards, which is unsupported.
 For moves from blackout to signal exit must be null. Example of the format for studying the room is {"kind":"plan","steps":[{"move":"read","exit":null}]}.
 Count independent decisions. Treat a cover story and a request for the guards to explain something as one conversation, not a change of identity. A gesture and a warning aimed at the same exit can express one diversion goal without asking for an intercom page. Adopting an official persona to ask for credentials is one inspection. Watching expressions to work out who is paying attention is one read. A hope, a description of timing, the manner of speaking or a direction to the same courier about where to carry the same file belongs to the same decision. Keep actual separate actions separate.
 If ONE clear goal uses an unavailable method, choose its goal as kind with EMPTY steps. "decoy" creates a false impression that the player left with the document using an unavailable method such as a hologram, "divert" draws attention elsewhere, "delay" buys time with a distraction, "smuggle" hides the original among other things for the dispatcher to carry out, "deliver" gets the physical original out via an unavailable service, "challenge" questions the legitimacy of the transfer by other means. "hide" conceals the document among other papers without a courier, "bargain" seeks passage by offering copies, "authority" uses an ambiguous official pretext to occupy guards. These offer alternatives for the player to review. Never do this for a direct match, a wrong actor, a request for a guaranteed outcome, or unrelated magic.

@@ -73,6 +73,17 @@ function mentionsCourier(text: string, witness: string) {
 const officialRole = /\b(?:inspectors?|inspection|auditors?|audit|compliance officer)\b/;
 const requestsPapers =
   /\b(?:demand|ask|request|check|inspect|examine)\b.*\b(?:permits?|licenses?|credentials|badges?|papers|records|ids?)\b/;
+
+function requestsEscort(text: string) {
+  return (
+    /\b(?:walk|take) me through\b/.test(text) &&
+    (!!namedExit(text) ||
+      /\bthrough (?:[a-z]+ ){0,3}(?:doors?|doorway|exit|entrance|gate|checkpoint|hallway|corridor|room|office|building)(?:$| (?:to|into|with|without|and)\b)/.test(
+        text,
+      ))
+  );
+}
+
 // An assumed identity supplies context for a conversation. Only join it to
 // a request for an explanation directed at security, never an order to
 // escort the player, release the document, or carry out another action.
@@ -83,7 +94,7 @@ function conversationalAsk(text: string) {
     ) &&
     !authority.test(text) &&
     !requestsPapers.test(text) &&
-    !(/\b(?:walk|take) me through\b/.test(text) && namedExit(text))
+    !requestsEscort(text)
   );
 }
 
@@ -327,17 +338,22 @@ function clauses(input: string) {
       )
       .flatMap((part) => {
         if (collect.test(words(part))) return part.split(/\band\b/);
-        const units = part
-          .split(
-            /\band\b(?! (?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b)/,
-          )
-          .map(words);
+        const units = part.split(/\band\b/).map(words);
         // Join only within this decision. "Then" and "while" still split
         // steps, and the original wording remains visible in the preview.
         const grouped: string[] = [];
         for (const unit of units) {
           const before = grouped.at(-1);
-          if (before && dispatchPerformance(before + " and " + unit))
+          // A direction can finish a courier order or a bluff. After a
+          // conversation or warning it is a separate instruction.
+          const direction =
+            before &&
+            /^(?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b/.test(
+              unit,
+            ) &&
+            intent(before, "") !== "talk" &&
+            dispatchPerformance(before) !== "divert";
+          if (before && (direction || dispatchPerformance(before + " and " + unit)))
             grouped[grouped.length - 1] = before + " and " + unit;
           else grouped.push(unit);
         }
@@ -432,7 +448,19 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
       missing.push(parts[i]!);
       continue;
     }
-    const named = namedExit(parts[i]!);
+    const part = parts[i]!;
+    const named = namedExit(part);
+    // A destination tells us where the player wants attention. It does
+    // not authorize a page or noise here. Mixed plans still need review.
+    if (
+      dispatchPerformance(part) === "divert" ||
+      (named &&
+        (plan.move === "intercom" || plan.move === "noise") &&
+        !channel.test(part) &&
+        /\b(?:alarm|siren|klaxon|ringtone|recording|audio clip)\b/.test(part))
+    )
+      return proposeDispatchAlternative(input, "divert");
+    if (plan.move === "talk" && requestsEscort(part)) return { clarification: unsupportedDispatch };
     const needsExit = needsDispatchExit(plan.move);
     if (needsExit && (!plan.exit || plan.exit !== named)) {
       const clarification = "Which way, Reception or Staff entrance?";

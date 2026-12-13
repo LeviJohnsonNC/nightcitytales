@@ -56,6 +56,40 @@ describe("one performance, one decision", () => {
   });
 
   it.each([
+    "I ask the guards to walk me through the door.",
+    "I pretend to be a temp and ask security to take me through the checkpoint.",
+    "I have the guards walk me through the staff entrance.",
+  ])("does not turn a request for an escort into a distraction — %s", (input) => {
+    expect(dispatchIntent(input, "Luz")).not.toMatchObject({ move: "talk" });
+    expect(reviewDispatch([{ move: "talk" }], input)).not.toHaveProperty("move");
+  });
+
+  it.each([
+    "I ask the guards to explain the procedure and head for Reception.",
+    "I ask a guard for directions and head for Reception.",
+    "I pose as a temp and ask security to walk me through the office rules and head for Reception.",
+  ])("keeps the Move separate from the conversation — %s", (input) => {
+    expect(dispatchIntent(input, "Luz")).toEqual({
+      move: "talk",
+      clarification: expect.stringContaining("Move separately"),
+    });
+    expect(reviewDispatch([{ move: "talk" }], input)).not.toHaveProperty("move");
+  });
+
+  it("never accepts a model-selected substitute for a warning inside a longer plan", () => {
+    const input = alarm + " Then I ask Luz to wait.";
+    const signal = { move: "signal" } as const;
+    expect(
+      reviewDispatch([{ move: "intercom", exit: "reception" }, signal], input),
+    ).not.toHaveProperty("move");
+    expect(reviewDispatch([{ move: "noise" }, signal], input)).not.toHaveProperty("move");
+    expect(reviewDispatch([null, signal], input)).toEqual({
+      ...signal,
+      clarification: expect.stringContaining("mouth the word fire"),
+    });
+  });
+
+  it.each([
     "I pretend to be a visitor and ask Luz to explain the procedure to the guards.",
     "I ask the guards to walk me to Reception.",
     "I ask security to take me through the staff door.",
