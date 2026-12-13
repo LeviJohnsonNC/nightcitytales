@@ -41,7 +41,7 @@ export type CheckResult = RollResult & {
 
 export type CheckOptions = {
   dv?: number | null;
-  /** "defender" for an attack, where a tie misses. Defaults to "roller". */
+  /** Use the defender wording for attacks. */
   tieGoesTo?: TieGoesTo;
   now?: () => Date;
   /**

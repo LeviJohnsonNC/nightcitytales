@@ -1,3 +1,13 @@
+# Combat you can trust · 2026-12-12
+
+Branch codex/combat-trust from verified origin/main 4adfa949 (#479). The published
+test covered eight encounters, four payments and a tied intercom check incorrectly
+marked successful. Work in progress, local only. Audit fixed DVs, office intent,
+route explanations, playback, mobile and clear-field departure. Keep split movement
+for the next milestone. Fixed DV checks, previews, Luck and clue thresholds agree. 5,290 tests passed.
+Typecheck exposed a macOS filename collision in ExtractionRendezvous. Rename the panel.
+No deployment. Human and hosted checks remain separate.
+
 # Think Like a Game Master · 2026-12-12 21:00 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/think-like-a-game-master from verified main 7df8b504, merged #478. User reviews, merges and publishes. Leave attachments/ untracked.

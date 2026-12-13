@@ -6,6 +6,7 @@
  */
 import {
   areaForCheck,
+  checkOutlook,
   DIFFICULTY_VALUES,
   FACEDOWN_CHECK_ID,
   describeDV,
@@ -304,7 +305,7 @@ export function describePendingCheck(
     bandName: dv === null ? null : dvBandName(dv),
     // Being hurt raises the number on the die, not the DV: the difficulty was
     // set by the beat, the penalty is carried by the character.
-    needed: dv === null ? null : dv - base - woundPenalty,
+    needed: dv === null ? null : checkOutlook(base + woundPenalty, dv).needed,
     opposition,
     target,
     // Offered for either shape of check against a person: what the approach

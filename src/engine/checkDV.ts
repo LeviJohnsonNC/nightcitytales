@@ -24,32 +24,33 @@ export function describeDV(dv: number): DifficultyValue | null {
   return DIFFICULTY_VALUES.find((d) => d.dv === dv) ?? null;
 }
 
-export function meetsDV(total: number, dv: number): boolean {
-  return total >= dv;
+/** Edgerunner Folio p. 11: a fixed DV must be exceeded. */
+export function beatsDV(total: number, dv: number): boolean {
+  return total > dv;
 }
 
 /**
  * What the player actually needs on the d10, accounting for the Critical
  * Success / Critical Failure rules (dv-table.json _rules): a natural 10 adds a
  * second d10, a natural 1 subtracts one, and neither chains. Success is
- * total >= DV (meetsDV).
+ * total > DV (beatsDV).
  *
  * `base` is STAT + Skill + every situational modifier already applied.
  */
 export type CheckOutlook = {
-  /** Plain d10 face that reaches the DV, ignoring criticals. */
+  /** Plain d10 face that exceeds the DV, ignoring criticals. */
   needed: number;
   /** Lowest possible result: natural 1 then a 10 on the Critical Failure die. */
   worstCase: number;
   /** Highest possible result: natural 10 then a 10 on the Critical Success die. */
   bestCase: number;
-  /** True when even the worst Critical Failure still meets the DV. */
+  /** True when even the worst Critical Failure still beats the DV. */
   cannotFail: boolean;
-  /** True when even the best Critical Success cannot reach the DV. */
+  /** True when even the best Critical Success cannot exceed the DV. */
   cannotSucceed: boolean;
   /**
    * When only a natural 1 can spoil the check: the highest Critical Failure die
-   * that still meets the DV. Null when the check can fail on a plain roll.
+   * that still beats the DV. Null when the check can fail on a plain roll.
    */
   critFailSafeUpTo: number | null;
   /**
@@ -60,22 +61,22 @@ export type CheckOutlook = {
 };
 
 export function checkOutlook(base: number, dv: number): CheckOutlook {
-  const needed = dv - base;
+  const needed = dv + 1 - base;
   const worstCase = base + 1 - 10;
   const bestCase = base + 10 + 10;
-  const cannotFail = meetsDV(worstCase, dv);
-  const cannotSucceed = !meetsDV(bestCase, dv);
+  const cannotFail = beatsDV(worstCase, dv);
+  const cannotSucceed = !beatsDV(bestCase, dv);
   // Every non-1 face from `needed` upward clears the DV, so the only exposure
   // left is the natural 1 implosion.
-  const onlyCritFailRisk = needed <= 1 && !cannotFail;
-  const onlyCritSuccessHope = needed > 10 && !cannotSucceed;
+  const onlyCritFailRisk = needed <= 2 && !cannotFail;
+  const onlyCritSuccessHope = needed >= 10 && !cannotSucceed;
   return {
     needed,
     worstCase,
     bestCase,
     cannotFail,
     cannotSucceed,
-    critFailSafeUpTo: onlyCritFailRisk ? base + 1 - dv : null,
-    critSuccessNeeded: onlyCritSuccessHope ? dv - base - 10 : null,
+    critFailSafeUpTo: onlyCritFailRisk ? Math.max(0, 1 - needed) : null,
+    critSuccessNeeded: onlyCritSuccessHope ? Math.max(1, needed - 10) : null,
   };
 }

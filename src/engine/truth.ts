@@ -38,7 +38,7 @@
  * Pure TypeScript.
  */
 import truthData from "@/data/atlas/place-truths.json";
-import { getDV } from "./checkDV";
+import { beatsDV, getDV } from "./checkDV";
 import { getPlace } from "./geography";
 import { tagsOf, type PlaceTag } from "./places";
 import type { PlaceState } from "./placeState";
@@ -313,7 +313,7 @@ export function searchWith(args: {
 }): TruthSearch {
   const candidates = findableBy(args.truths, args.skillId, args.discovered);
   if (!candidates.length) return { outcome: "nothing" };
-  const reached = candidates.find((truth) => args.total >= truth.found.dv);
+  const reached = candidates.find((truth) => beatsDV(args.total, truth.found.dv));
   return reached ? { outcome: "found", truth: reached } : { outcome: "missed" };
 }
 

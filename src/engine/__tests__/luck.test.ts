@@ -83,7 +83,7 @@ describe("a Luck spend on a real check", () => {
   const actor = { stats: { cool: 6 }, skills: [{ skillId: "persuasion", level: 2 }] };
 
   it("turns a miss into a hit and says so in the formula", () => {
-    // COOL 6 + Persuasion 2 + d10(4) = 12 against DV 15: three short.
+    // COOL 6 + Persuasion 2 + d10(4) = 12 against DV 15: four to win.
     const without = skillCheckForCharacter(actor, "persuasion", 15, face(4));
     expect(without.total).toBe(12);
     expect(without.success).toBe(false);
@@ -93,7 +93,12 @@ describe("a Luck spend on a real check", () => {
       modifiers: [spend],
     });
     expect(with3.total).toBe(15);
-    expect(with3.success).toBe(true); // a check meets or beats its DV
+    expect(with3.success).toBe(false);
+    expect(with3.formula).toContain("must beat the DV");
+    const with4 = skillCheckForCharacter(actor, "persuasion", 15, face(4), {
+      modifiers: [luckModifier(4)!],
+    });
+    expect(with4.success).toBe(true);
     expect(with3.formula).toContain("Luck(3)");
   });
 });

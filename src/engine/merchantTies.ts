@@ -191,7 +191,7 @@ export function rangeTrial(itemId: string, base: number): RangeBand[] {
     const dv = singleShotDV(profile.rangeType, max);
     if (dv === null) continue;
     // A shot has to beat its DV (`resolveAttack`), so a tie is a miss here.
-    out.push({ max, dv, percent: checkPercent(base, dv, "defender") });
+    out.push({ max, dv, percent: checkPercent(base, dv) });
   }
   return out;
 }

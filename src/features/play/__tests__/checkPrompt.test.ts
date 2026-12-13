@@ -66,7 +66,7 @@ describe("a place-scoped check prompt", () => {
     expect(card?.skillLevel).toBe(6);
     expect(card?.base).toBe(13); // INT 7 + 6
     expect(card?.skillName).toBe("Local Expert (Little China)");
-    expect(card?.needed).toBe(0);
+    expect(card?.needed).toBe(1);
   });
 
   it("promises nothing where the character is not a local", () => {
@@ -74,7 +74,7 @@ describe("a place-scoped check prompt", () => {
     expect(card?.skillLevel).toBe(0);
     expect(card?.base).toBe(7); // INT 7 alone
     expect(card?.skillName).toBe("Local Expert (Pacifica Playground)");
-    expect(card?.needed).toBe(6);
+    expect(card?.needed).toBe(7);
   });
 });
 
@@ -98,7 +98,7 @@ describe("checkPrompt", () => {
     expect(pending?.skillName).toBe("Perception");
     expect(pending?.base).toBe(10);
     expect(pending?.dv).toBe(15);
-    expect(pending?.needed).toBe(5);
+    expect(pending?.needed).toBe(6);
   });
 
   it("treats a prompt followed by a roll as resolved", () => {
@@ -429,7 +429,7 @@ describe("wound penalties on checks", () => {
 
   it("leaves an unwounded check exactly as it was", () => {
     const pending = pendingCheckFrom([prompt], character, "none");
-    expect(pending).toMatchObject({ woundPenalty: 0, base: 10, needed: 5 });
+    expect(pending).toMatchObject({ woundPenalty: 0, base: 10, needed: 6 });
   });
 
   it("does not penalise a Lightly Wounded character", () => {
@@ -441,13 +441,13 @@ describe("wound penalties on checks", () => {
     const pending = pendingCheckFrom([prompt], character, "serious");
     expect(pending?.woundPenalty).toBe(-2);
     expect(pending?.base).toBe(10); // STAT + Skill is untouched
-    expect(pending?.needed).toBe(7); // the die has to cover it instead
+    expect(pending?.needed).toBe(8); // the die has to cover it instead
   });
 
   it("costs a Mortally Wounded character 4", () => {
     const pending = pendingCheckFrom([prompt], character, "mortal");
     expect(pending?.woundPenalty).toBe(-4);
-    expect(pending?.needed).toBe(9);
+    expect(pending?.needed).toBe(10);
   });
 
   it("rides on an opposed check too, where there is no DV to raise", () => {

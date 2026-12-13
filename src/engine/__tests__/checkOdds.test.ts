@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkOdds, checkPercent, opposedOdds, opposedPercent } from "../checkOdds";
-import { meetsDV } from "../checkDV";
+import { DIFFICULTY_VALUES } from "../checkDV";
 import { statSkillCheck } from "../dice";
 import { OPPOSED_CHECK_TIE_GOES_TO } from "../rulesData";
 import { resolveOpposedCheck, type OpposedSide } from "../opposedCheck";
@@ -38,14 +38,15 @@ function outcomes(): { faces: number[]; weight: number }[] {
 describe("checkOdds", () => {
   it("is the chance the real dice produce, for every base and DV", () => {
     // Not a restatement of the formula: this runs the actual roll for each of
-    // the hundred (die, critical die) pairs and counts what meets the DV.
+    // the hundred (die, critical die) pairs and counts what beats the DV.
     for (const base of [-2, 0, 4, 9, 14, 19]) {
-      for (const dv of [9, 13, 17, 21, 24, 29]) {
+      for (const { dv } of DIFFICULTY_VALUES) {
         let hits = 0;
         for (let die = 1; die <= 10; die += 1) {
           for (let crit = 1; crit <= 10; crit += 1) {
-            const rolled = statSkillCheck(base, scripted([die, crit]));
-            if (meetsDV(rolled.total, dv)) hits += 1;
+            const rolled = statSkillCheck(base, scripted([die, crit]), { dv });
+            expect(rolled.success).toBe(rolled.total > dv);
+            if (rolled.success) hits += 1;
           }
         }
         expect(checkOdds(base, dv)).toBe(hits / 100);
@@ -117,13 +118,16 @@ describe("attack odds, where a tie is a miss", () => {
           );
           if (shot.hit) hits += weight;
         }
-        expect(checkPercent(base, dv, "defender"), `base ${base} vs DV ${dv}`).toBe(hits);
+        expect(checkPercent(base, dv), `base ${base} vs DV ${dv}`).toBe(hits);
       }
     }
   });
 
-  it("is ten points under a Skill Check's odds when a plain face can land on the DV", () => {
-    expect(checkPercent(10, 15)).toBe(60);
-    expect(checkPercent(10, 15, "defender")).toBe(50);
+  it.each([
+    [5, 9, 60],
+    [8, 13, 50],
+    [5, 13, 20],
+  ])("uses the strict threshold for base %i vs DV%i", (base, dv, percent) => {
+    expect(checkPercent(base, dv)).toBe(percent);
   });
 });

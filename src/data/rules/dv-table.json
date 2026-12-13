@@ -5,7 +5,8 @@
     "pages": "130"
   },
   "_rules": {
-    "checkFormula": "STAT + Skill + 1d10 vs DV",
+    "checkFormula": "STAT + Skill + 1d10 > DV",
+    "_fixedDVSource": "R. Talsorian Games, Edgerunner Folio (July 2024), p. 11. A tie fails.",
     "criticalSuccess": "Natural 10 on the d10: roll another 1d10 and ADD it to the first roll. A second 10 does NOT trigger another Critical Success — crits never chain.",
     "criticalFailure": "Natural 1 on the d10: roll another 1d10 and SUBTRACT it from STAT + Skill + first roll. A second 1 does NOT trigger another Critical Failure — crits never chain.",
     "modifiers": "Modifier Values are subtracted from the roll.",

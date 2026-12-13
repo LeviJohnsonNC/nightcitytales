@@ -280,11 +280,16 @@ describe("working something out", () => {
         truths,
         skillId: "deduction",
         discovered: ready,
-        total: conclusion.found.dv - 1,
+        total: conclusion.found.dv,
       }),
     ).toEqual({ outcome: "missed" });
     expect(
-      searchWith({ truths, skillId: "deduction", discovered: ready, total: conclusion.found.dv }),
+      searchWith({
+        truths,
+        skillId: "deduction",
+        discovered: ready,
+        total: conclusion.found.dv + 1,
+      }),
     ).toMatchObject({ outcome: "found", truth: { key: conclusion.key } });
 
     // Once drawn, it is not on offer again.

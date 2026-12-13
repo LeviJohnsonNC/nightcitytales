@@ -9,7 +9,7 @@ import {
   RETRIEVAL_BEAT,
   readSceneCombatEnd,
 } from "@/engine";
-import { ExtractionRendezvous } from "./ExtractionRendezvous";
+import { ExtractionRendezvous } from "./ExtractionRendezvousPanel";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { SceneContact } from "@/features/scenes/SceneContact";

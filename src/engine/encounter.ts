@@ -322,7 +322,7 @@ export function attackPercent(
   const fumbleRecovery = attacker.roleEffects?.fumbleRecovery;
   const chance =
     typeof target === "number"
-      ? checkOdds(total, target, "defender", fumbleRecovery)
+      ? checkOdds(total, target, fumbleRecovery)
       : opposedOdds(
           total,
           target.statValue +

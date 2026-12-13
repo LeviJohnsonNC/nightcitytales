@@ -22,7 +22,7 @@ const SKILL_IDS = (skillsData as unknown as { skills: { id: string }[] }).skills
 const STATS: StatBlock = {
   int: 6,
   ref: 7,
-  dex: 6,
+  dex: 7,
   tech: 5,
   cool: 6,
   will: 5,
@@ -51,7 +51,7 @@ describe("what a Skill lets you do", () => {
     const entry = { skillId: "handgun", specialization: null, level: 6 };
     expect(taskOdds(entry, {})).toBeNull();
     // REF 7 + Handgun 6 against Professional.
-    expect(taskOdds(entry, STATS)?.percent).toBe(70);
+    expect(taskOdds(entry, STATS)?.percent).toBe(60);
   });
 });
 
@@ -74,7 +74,7 @@ describe("the Skills step", () => {
       <SkillsPanel state={draft({ method: "edgerunner", roleId: "solo", stats: STATS, skills })} />,
     );
     expect(html).toContain('aria-pressed="true"');
-    // Athletics 4 + DEX 6 clears Difficult at 80%; Handgun 6 at Professional is 70%.
+    // Athletics 4 + DEX 7 clears Difficult at 80%; Handgun 6 at Professional is 60%.
     expect(html).toContain("Athletics");
     expect(html).toContain(SKILL_TASKS["athletics"]!.task);
     expect(html).not.toContain(SKILL_TASKS["handgun"]!.task);
