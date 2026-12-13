@@ -168,6 +168,10 @@ once it has actually been run.
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
+- `20261213010000_split_movement.sql` — apply before publishing Tactical
+  Freedom. Extends `record_combat_move` to accept cumulative movement with
+  a separate version and receipt for each confirmed stop.
+
 - `20261212040000_creative_openings.sql` — apply after Dispatch 0030 and before
   publishing Make Your Own Opening. Extends `record_scene_interaction` in place.
 

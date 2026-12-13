@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
-import { Crosshair, Footprints, MessageSquare, RotateCcw, SkipForward, X } from "lucide-react";
-import type { CapabilitySnapshot, Tile } from "@/engine";
+import {
+  CornerUpLeft,
+  Crosshair,
+  Footprints,
+  MessageSquare,
+  RotateCcw,
+  SkipForward,
+  X,
+} from "lucide-react";
+import { combatMoveSquares, type CapabilitySnapshot, type Tile } from "@/engine";
 import type { itemArt } from "@/features/chargen/art";
 import { CombatPortrait } from "../CombatPortrait";
 import type { InteractionEvent } from "../combatInteraction";
@@ -15,6 +23,8 @@ export function CombatCommand({
   playerPortrait,
   spotTile,
   previewingMove,
+  projectedLeft,
+  returnStep,
   canMove,
   dispatch,
   lockedId,
@@ -42,6 +52,8 @@ export function CombatCommand({
   playerPortrait: string | null | undefined;
   spotTile: Tile | null;
   previewingMove: boolean;
+  projectedLeft: number | null;
+  returnStep: { tile: Tile; cost: number } | null;
   canMove: boolean;
   dispatch: (event: InteractionEvent) => void;
   lockedId: string | null;
@@ -69,6 +81,13 @@ export function CombatCommand({
   const moveBudget = remaining?.movementSquares
     ? `${remaining.movementSquares} ${remaining.movementSquares === 1 ? "square" : "squares"}`
     : "Spent";
+  const back = !previewingMove && returnStep;
+  const previewReturn = back
+    ? `Preview return · ${back.cost} ${back.cost === 1 ? "square" : "squares"} · ${moveBudget} left`
+    : undefined;
+  const full = capability ? combatMoveSquares(capability.move, capability.woundState) : 0;
+  const current = remaining?.movementSquares ?? 0;
+  const after = projectedLeft ?? current;
   return (
     <footer className="combat-command">
       <div className="combat-operator">
@@ -100,16 +119,37 @@ export function CombatCommand({
             for both, so neither of these has to be pressed first. */}
         <button
           className={spotTile ? "is-selected" : ""}
-          aria-label={previewingMove ? "Cancel move" : `Move ${moveBudget}`}
+          title={previewReturn}
+          aria-label={previewingMove ? "Cancel move" : (previewReturn ?? `Move ${moveBudget}`)}
           aria-keyshortcuts={previewingMove ? "Escape" : undefined}
           disabled={!canMove && !previewingMove}
-          onClick={() => dispatch({ kind: "cancel" })}
+          onClick={() =>
+            dispatch(back ? { kind: "preview-stop", tile: back.tile } : { kind: "cancel" })
+          }
         >
-          {previewingMove ? <X /> : <Footprints />}
+          {previewingMove ? <X /> : back ? <CornerUpLeft /> : <Footprints />}
           <span>
-            {previewingMove ? "Cancel" : "Move"}
-            <small>{previewingMove ? "Move preview" : moveBudget}</small>
+            {previewingMove ? "Cancel" : back ? "Return" : "Move"}
+            <small>
+              {previewingMove
+                ? projectedLeft === null
+                  ? "Move preview"
+                  : `${after} sq left after`
+                : back
+                  ? `${back.cost} sq · ${current} left`
+                  : moveBudget}
+            </small>
           </span>
+          {canMove && full > 0 && (
+            <i
+              className="combat-move-track"
+              aria-hidden="true"
+              style={{ backgroundSize: `${100 / full}% 100%` }}
+            >
+              <i style={{ width: `${(100 * after) / full}%` }} />
+              <i style={{ width: `${(100 * (current - after)) / full}%` }} />
+            </i>
+          )}
         </button>
         <button
           className={lockedId ? "is-selected" : ""}

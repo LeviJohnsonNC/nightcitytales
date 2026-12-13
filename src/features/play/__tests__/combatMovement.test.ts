@@ -263,11 +263,11 @@ describe("the player moving", () => {
     expect(result.live.data["p"]!.turn).toMatchObject({ round: 1, metresMoved: 16 });
   });
 
-  it("refuses a second Move in the same Round", async () => {
+  it("refuses movement after the full allowance is spent", async () => {
     // The gate in engine/legality.ts has existed since the legality layer
     // shipped and had never been called, because nothing could move.
     const spent = capability({
-      turn: { ...EMPTY_TURN_ECONOMY, inCombat: true, move: 8, metresMoved: 8 },
+      turn: { ...EMPTY_TURN_ECONOMY, inCombat: true, move: 8, metresMoved: 16 },
     });
     const result = await move(fight({}), "closer", spent);
     expect(result.refusal?.code).toBe("movement_spent");
@@ -353,6 +353,27 @@ describe("the player moving to a spot on the board", () => {
       intent: "moves on the board",
     });
 
+  it("limits a typed follow-up to what a board step left and records both paths", async () => {
+    const initial = fight({ playerAt: { x: 15, y: 5 }, hostileAt: { x: 15, y: 45 } });
+    const first = await goTo(initial, { x: 15, y: 11 });
+    const turn = first.live.data["p"]!.turn!;
+    const next = await move(
+      first.live,
+      "closer",
+      capability({ turn: { ...EMPTY_TURN_ECONOMY, ...turn, inCombat: true, move: 8 } }),
+    );
+    expect(next.refusal).toBeNull();
+    expect(next.live.data["p"]).toMatchObject({
+      position: { x: 15, y: 21 },
+      turn: { metresMoved: 16, actionUsed: false },
+    });
+    expect(ledger.map((row) => row.data)).toMatchObject([
+      { metres: 6, costMetres: 6, path: expect.any(Array) },
+      { metres: 10, costMetres: 10, path: expect.any(Array) },
+    ]);
+    expect((ledger[1]!.data["path"] as unknown[])[0]).toEqual(first.live.data["p"]!.position);
+  });
+
   it("walks to the spot that was picked", async () => {
     const live = fight({ playerAt: { x: 15, y: 21 } });
     const result = await goTo(live, { x: 15, y: 27 });
@@ -370,9 +391,9 @@ describe("the player moving to a spot on the board", () => {
     expect(result.live.data["p"]!.position).toEqual({ x: 15, y: 21 });
   });
 
-  it("refuses a second Move in the same Round", async () => {
+  it("refuses movement after the full allowance is spent", async () => {
     const spent = capability({
-      turn: { ...EMPTY_TURN_ECONOMY, inCombat: true, move: 8, metresMoved: 8 },
+      turn: { ...EMPTY_TURN_ECONOMY, inCombat: true, move: 8, metresMoved: 16 },
     });
     const result = await goTo(fight({ playerAt: { x: 15, y: 20 } }), { x: 15, y: 24 }, spent);
     expect(result.refusal?.code).toBe("movement_spent");

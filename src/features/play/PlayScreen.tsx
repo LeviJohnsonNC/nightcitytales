@@ -1021,6 +1021,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         capability={play.capability}
         title={bundle.campaign.name}
         objective={bundle.beat?.title ?? "Contact"}
+        moveHistory={bundle.events}
         onMoveTo={play.moveTo}
         onEndTurn={play.endTurn}
         onReload={play.reload}

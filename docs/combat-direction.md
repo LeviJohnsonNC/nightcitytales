@@ -138,10 +138,12 @@ to do next? Repeat in Diagram view, in a Last Call rescue and on a phone.
 The first pass uses designed silhouettes and jacket trim. Matching every
 portrait, outfit and piece of chrome remains open.
 
-**More RED decisions.** Evaluate splitting the same Move allowance around an
-Action first, including automatic handover, retries and repetitive peek turns.
-Then test held actions, close contact, grappling, nonlethal outcomes and Role
-options in solo encounters. Audit the source tables before expanding Autofire
+**More RED decisions.** [Tactical Freedom](tactical-freedom.md) splits a
+single Move around an Action. Check whether the preview predicts the last
+step, whether a refreshed turn supports the same plan, and whether repeated
+trips out of cover become the obvious choice regardless of the objective.
+Use the observed counterplay to test held actions, close contact, grappling,
+nonlethal outcomes and Role options in solo encounters. Audit the source tables before expanding Autofire
 (roadmap debt 25). Keep destructible, all-or-nothing cover, range bands, armor
 ablation and Death Saves. Record departures from RAW and why they play better.
 

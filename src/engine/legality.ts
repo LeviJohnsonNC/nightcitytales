@@ -29,7 +29,8 @@ import {
   type CapabilitySnapshot,
   type WeaponCapability,
 } from "./capability";
-import { combatMoveAllowance, combatMoveSquares } from "./combat";
+import { combatMoveAllowance } from "./combat";
+import { TILE_METRES } from "./grid";
 import { planReload } from "./reload";
 
 /** Cyberware that physically lets a character jack into the Net. */
@@ -398,20 +399,16 @@ export function judgeAction(
     }
 
     case "move": {
-      const turn = snapshot.turn;
-      if (turn.inCombat && turn.metresMoved > 0 && action.metres > 0) {
-        return no("movement_spent", "They have already moved this Round.");
-      }
-      const allowance = combatMoveAllowance(snapshot.move, snapshot.woundState);
-      const squares = combatMoveSquares(snapshot.move, snapshot.woundState);
-      if (!Number.isFinite(action.metres) || action.metres <= 0 || action.metres > allowance) {
+      const { movement, movementSquares } = movementBudget(snapshot);
+      if (snapshot.turn.inCombat && movement === 0)
+        return no("movement_spent", "No whole step remains this turn.");
+      if (!Number.isFinite(action.metres) || action.metres <= 0 || action.metres > movement) {
         return no(
           "move_exceeded",
-          `That is ${action.metres} m in one Move; their MOVE covers ${squares} squares (${allowance} m).`,
+          `That needs ${action.metres} m. Only ${movementSquares} squares (${movement} m) remain this turn.`,
         );
       }
-      // A Move is not the Action. Spending metres is what stops a second one.
-      return allow({ action: false, shots: 0, metres: Math.max(0, action.metres) });
+      return allow({ action: false, shots: 0, metres: action.metres });
     }
 
     case "netrun": {
@@ -456,19 +453,23 @@ function attackLimit(snapshot: CapabilitySnapshot, weapon: WeaponCapability): nu
   return Math.max(1, Math.min(weapon.rof, previous?.rof ?? weapon.rof));
 }
 
+/** One MOVE pool per turn. Keep half squares while a diagonal is still
+ * possible. A final half square alone cannot buy a step or hold initiative. */
+export function movementBudget(snapshot: CapabilitySnapshot, additionalCost = 0) {
+  const allowance = combatMoveAllowance(snapshot.move, snapshot.woundState);
+  const spent = snapshot.turn.inCombat ? snapshot.turn.metresMoved : 0;
+  const left = allowance - spent - additionalCost;
+  const movement = spent >= 0 && left >= TILE_METRES ? left : 0;
+  return { movement, movementSquares: movement / TILE_METRES };
+}
+
 /** Remaining budgets across the kit, or the selected weapon’s attack budget for the dock. */
 export function remainingCombatTurn(snapshot: CapabilitySnapshot, weaponId?: string) {
   const enabled =
     snapshot.turn.inCombat && snapshot.turn.isPlayerTurn !== false && !snapshot.incapacitated;
-  const movement =
-    enabled && snapshot.turn.metresMoved === 0
-      ? combatMoveAllowance(snapshot.move, snapshot.woundState)
-      : 0;
-  // The board spends squares; the readout and the range table stay in metres.
-  const movementSquares =
-    enabled && snapshot.turn.metresMoved === 0
-      ? combatMoveSquares(snapshot.move, snapshot.woundState)
-      : 0;
+  const { movement, movementSquares } = enabled
+    ? movementBudget(snapshot)
+    : { movement: 0, movementSquares: 0 };
   const action = enabled && !snapshot.turn.actionUsed;
   const attacks =
     enabled && (action || snapshot.turn.shotsThisRound > 0)

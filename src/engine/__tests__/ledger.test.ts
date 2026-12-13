@@ -3,6 +3,7 @@ import {
   attackEventData,
   goalsPinnedEventData,
   ipAwardedEventData,
+  lastMoveOrigin,
   readGoalsPinnedEventData,
   readJobSettledEventData,
   readIpAwardedEventData,
@@ -558,5 +559,40 @@ describe("haggle", () => {
     expect(haggleOn(events, "a", 2)).toEqual({ won: true, percent: 10 });
     expect(haggleOn(events, "a", 3)).toBeNull();
     expect(haggleOn(events, "b", 1)).toBeNull();
+  });
+});
+
+describe("returning to a previous stop", () => {
+  const live = { id: "fight", version: 4, state: { round: 2 } };
+  const start = { x: 3, y: 5 };
+  const at = { x: 5, y: 7 };
+  const event = (changes: object = {}) => ({
+    type: "move",
+    data: {
+      encounterId: "fight",
+      finalVersion: 2,
+      round: 2,
+      path: [start, at],
+      ...changes,
+    },
+  });
+  it("remembers the last stop past an Action in the same round", () => {
+    expect(
+      lastMoveOrigin(
+        [event(), { type: "skill_check", data: {} }, event({ encounterId: "other" })],
+        live,
+        at,
+      ),
+    ).toEqual(start);
+  });
+  it("never falls back to an older stop if the latest receipt is stale or unusable", () => {
+    for (const changes of [
+      { round: 1 },
+      { finalVersion: 5 },
+      { path: null },
+      { path: [null, at] },
+      { path: [at, start] },
+    ])
+      expect(lastMoveOrigin([event(), event(changes)], live, at)).toBeNull();
   });
 });

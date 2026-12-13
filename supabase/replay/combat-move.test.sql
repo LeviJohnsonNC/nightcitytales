@@ -23,6 +23,9 @@ DECLARE
   moved_turn jsonb;
   movement jsonb;
   saved jsonb;
+  second jsonb;
+  second_saved jsonb;
+  invalid jsonb;
 BEGIN
   IF has_function_privilege('anon', 'public.record_combat_move(jsonb)', 'execute') THEN
     RAISE EXCEPTION 'anonymous execution granted'; END IF;
@@ -57,7 +60,7 @@ BEGIN
     INSERT INTO public.encounter_combatants (id, encounter_id, is_player, name, side,
       ref, body, hp_max, hp_current, seriously_wounded_threshold, initiative, data)
       VALUES (player_id, encounter, true, 'Player', 'friendly', 6, 6, 40, 40, 20, 15,
-        jsonb_build_object('position', '{"x":5,"y":5}'::jsonb, 'turn', prior_turn)),
+        jsonb_build_object('move', 4, 'position', '{"x":5,"y":5}'::jsonb, 'turn', prior_turn)),
         (enemy_id, encounter, false, 'Enemy', 'hostile', 5, 5, 30, 30, 15, 10,
           '{"position":{"x":5,"y":17}}');
     movement := jsonb_build_object('encounter_id', encounter, 'round', 1, 'version', 0,
@@ -65,7 +68,7 @@ BEGIN
       'player', '{"hp_current":40,"wound_state":"none","mortal_save_failures":0}'::jsonb,
       'combatants', jsonb_build_array(
         '{"hp_current":40,"wound_state":"none","death_save_penalty":0,"sp_head":0,"sp_body":0,"defeated":false,"initiative":15}'::jsonb
-          || jsonb_build_object('id', player_id, 'data', jsonb_build_object('position', '{"x":5,"y":9}'::jsonb, 'turn', moved_turn)),
+          || jsonb_build_object('id', player_id, 'data', jsonb_build_object('move', 4, 'position', '{"x":5,"y":9}'::jsonb, 'turn', moved_turn)),
         '{"hp_current":30,"wound_state":"none","death_save_penalty":0,"sp_head":0,"sp_body":0,"defeated":false,"initiative":10,"data":{"position":{"x":5,"y":17}}}'::jsonb
           || jsonb_build_object('id', enemy_id)),
       'move', jsonb_build_object('commandId', command_id, 'event', jsonb_build_object(
@@ -112,17 +115,79 @@ BEGIN
     EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
     BEGIN
       PERFORM public.record_combat_move(jsonb_set(movement || '{"version":1}', '{move,commandId}', to_jsonb(gen_random_uuid())));
-      RAISE EXCEPTION 'another movement was accepted with Move already spent';
+      RAISE EXCEPTION 'old client reset the running total';
     EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
     BEGIN
       PERFORM public.record_combat_move(jsonb_set(movement, '{move,event,summary}', '"changed"'));
       RAISE EXCEPTION 'altered command replayed as the original';
     EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
 
-    PERFORM public.save_encounter_state((movement - 'move') || '{"version":1,"round":2}');
-    IF public.record_combat_move(movement) IS DISTINCT FROM (saved || '{"current":false}')
+    -- One diagonal after two straight steps. Same Action and attack counters.
+    second := jsonb_set(movement || '{"version":1}', '{move,commandId}', to_jsonb(gen_random_uuid()));
+    second := jsonb_set(second, '{combatants,0,data,position}', '{"x":7,"y":11}');
+    second := jsonb_set(second, '{combatants,0,data,turn,metresMoved}', '7');
+    second := jsonb_set(second, '{move,event,summary}', '"Player moves 3 m."');
+    second := jsonb_set(second, '{move,event,data}',
+      '{"metres":3,"costMetres":3,"path":[{"x":5,"y":9},{"x":7,"y":11}]}'::jsonb ||
+      CASE WHEN scene THEN '{"to":{"x":7,"y":11}}'::jsonb ELSE '{"from":8,"to":5,"towards":"closer"}'::jsonb END);
+
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(second, '{combatants,0,data,turn,metresMoved}', '3'));
+      RAISE EXCEPTION 'second leg reset the counter';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+    FOREACH invalid IN ARRAY ARRAY[
+      jsonb_set(second, '{combatants,0,data,turn,shotsThisRound}', '1'),
+      jsonb_set(second, '{combatants,0,data,move}', '8'),
+      jsonb_set(second, '{move,event,data,path,0,x}', '1'),
+      jsonb_set(jsonb_set(second, '{move,event,data,costMetres}', '2'), '{combatants,0,data,turn,metresMoved}', '6')
+    ] LOOP
+      BEGIN
+        PERFORM public.record_combat_move(invalid);
+        RAISE EXCEPTION 'invalid follow-up accepted';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid combat movement' THEN RAISE; END IF; END;
+    END LOOP;
+
+    PERFORM set_config('test.reject_move', 'on', true);
+    BEGIN
+      PERFORM public.record_combat_move(second);
+      RAISE EXCEPTION 'second receipt failure was ignored';
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected Move receipt failure' THEN RAISE; END IF; END;
+    PERFORM set_config('test.reject_move', 'off', true);
+    IF (SELECT version FROM public.encounters WHERE id = encounter) <> 1
       OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id = campaign AND type = 'move') <> 1
-    THEN RAISE EXCEPTION 'late replay lost the original movement'; END IF;
+      OR NOT EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id = player_id
+        AND data->'position' = '{"x":5,"y":9}' AND data->'turn' = moved_turn)
+    THEN RAISE EXCEPTION 'failed stop damaged first leg'; END IF;
+
+    second_saved := public.record_combat_move(second);
+    IF second_saved->'current' <> 'true' OR public.record_combat_move(second) IS DISTINCT FROM second_saved
+      OR public.record_combat_move(movement) IS DISTINCT FROM (saved || '{"current":false}')
+      OR NOT EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id = player_id
+        AND data->'position' = '{"x":7,"y":11}' AND data->'turn' = (moved_turn || '{"metresMoved":7}'))
+    THEN RAISE EXCEPTION 'retry applied a stop twice or lost an Action'; END IF;
+    BEGIN
+      PERFORM public.record_combat_move(jsonb_set(second, '{move,commandId}', to_jsonb(gen_random_uuid())));
+      RAISE EXCEPTION 'competing second leg was accepted';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+
+    invalid := jsonb_set(second || '{"version":2}', '{move,commandId}', to_jsonb(gen_random_uuid()));
+    invalid := jsonb_set(invalid, '{combatants,0,data,turn,metresMoved}', '10');
+    invalid := jsonb_set(invalid, '{combatants,0,data,position}', '{"x":5,"y":9}');
+    invalid := jsonb_set(invalid, '{move,event,data}', '{"metres":3,"costMetres":3,"path":[{"x":7,"y":11},{"x":5,"y":9}]}');
+    BEGIN
+      PERFORM public.record_combat_move(invalid);
+      RAISE EXCEPTION 'overdrawn Move accepted';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+
+    PERFORM public.save_encounter_state((second - 'move') || '{"version":2,"round":2}');
+    IF public.record_combat_move(second) IS DISTINCT FROM (second_saved || '{"current":false}')
+      OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id = campaign AND type = 'move') <> 2
+    THEN RAISE EXCEPTION 'late replay lost the second movement'; END IF;
+    PERFORM public.record_combat_move(jsonb_set(movement || '{"version":3,"round":2}', '{move,commandId}', to_jsonb(gen_random_uuid()))
+      || jsonb_build_object('combatants', jsonb_set(movement->'combatants', '{0,data,turn}',
+        '{"round":2,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null,"metresMoved":4}')));
+    IF (SELECT version FROM public.encounters WHERE id = encounter) <> 4
+      THEN RAISE EXCEPTION 'next round did not refresh the budget'; END IF;
     PERFORM set_config('role', 'none', true);
   END LOOP;
 END;

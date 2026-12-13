@@ -1,25 +1,21 @@
-# Play Your Way · 2026-12-13 12:51 CST
+# Tactical Freedom · 2026-12-13 13:29 CST
 
-[PR #482](https://github.com/LeviJohnsonNC/nightcitytales/pull/482) for review. LeviJohnsonNC/nightcitytales at /workspace/nightcitytales, branch codex/play-your-way, verified merged #481 at origin/main 718c29fb. User reviews, merges and publishes. Leave attachments/ untracked.
+[PR #483](https://github.com/LeviJohnsonNC/nightcitytales/pull/483) targets main from codex/tactical-freedom. LeviJohnsonNC/nightcitytales in /workspace/nightcitytales. Fetched and verified origin/main 14d8a29f with [#482](https://github.com/LeviJohnsonNC/nightcitytales/pull/482) merged. User deferred its extra [published checks](play-your-way.md#published-playtest-after-review). Leave attachments/ untracked. User reviews, merges and publishes.
 
-Read the [#481 findings](your-choices-matter.md#published-results) and [Play Your Way](play-your-way.md). No split movement or direct Life entry yet. No migration.
+## Scope and revisions
 
-## Changes
+- da5ba5fa split a single Move across confirmed stops before, between and after attacks or an Action. src/engine/{legality,combatPreview,capability,ledger}, src/features/{play,gm}, e2e, associated tests and supabase/{migrations,replay}. One grid cost goes to the turn, actual rounded distance to the Journal. Board and typed requests share the allowance. Return previews the previous stop if still reachable, including after a refresh.
+- 59a40031 is the implementation checked and pushed. It focuses the board for keyboard confirmation, shows the return cost and remaining squares, warns before automatic handover, and shares the free exit rule in src/features/play/combatTurn.ts with combatOps. It also updates APPLIED.md and the GM prompt version. The documentation follow-up on this branch changes README, ROADMAP, this handoff and docs/{combat-direction,tactical-freedom}. No held actions or direct combat from Life.
+- **Apply [20261213010000_split_movement.sql](../supabase/migrations/20261213010000_split_movement.sql) before publishing.** It replaces record_combat_move(jsonb) in place and accepts the prior single-stop client. No hosted changes made.
 
-- 45df0992 in src/features/play and e2e/combat-presentation.spec.ts protects movement cancellation, reselects after changing views, frees space during previews and keeps the Aftermath tally reachable.
-- 4f5049f5 in src/engine, src/features/{gm,play,scenes,campaign} and e2e/combat-acting.spec.ts groups matching pretexts or warning gestures within one decision, records explicit evidence for unseen handoffs, credits diversions and emits one presentation duration at control return.
-- 98207b21 narrowed the compact CSS. 50ffb038 updated README, ROADMAP and docs.
-- f9621123 in `src/engine/dispatchIntent.ts`, `src/features/gm/dispatchIdea.ts` and their tests separates physical escorts and follow-up movement from conversation. It clarifies delayed departures and keeps a warning or remote alarm from silently selecting an intercom page. 65960b1f clarifies the clerk's role in the same prompt. Only docs/AI_HANDOFF.md and docs/play-your-way.md change after that implementation.
+## Evidence
 
-## Verification
-
-- Typecheck, lint (10 warnings in unchanged files), 5,421 tests in 413 files and GitHub CI including migration replay passed on 4f5049f5. Production build passed on 98207b21. The initial browser pass was 29/30. The CSS also hid a static Warehouse hint. Narrowing it to old feedback passed all three affected phone checks. All 30 distinct desktop and emulated touch checks passed across runs.
-- [Local evidence](play-your-way.md#local-evidence) covers actual Postgres/PostgREST saves, the 11 m Pier Nine route, zero writes on two cancellations, refresh, Instant and a separate 844 × 390 tally. Temporary services stopped. The original 30 ideas, two reported misses and twelve new authored examples passed locally. These are regression cases, not independent player scores.
-- Resumed at verified PR head `50ffb038` with green CI. Cloud reports OPENAI_API_KEY ready for api.openai.com and the host allowed. An authenticated models request returned 200 and listed the default GM model. See the [live evaluation](play-your-way.md#live-dispatch-evaluation) for results on unchanged inputs.
-- `REPEAT=3 bun run eval evals/dispatch.eval.ts` on `gpt-5.6-sol` went from 47/51 to 49/51 to 51/51 matching attempts. The final run at `65960b1f` passed all 17 cases three times, exit 0. This measures normalized proposals on authored examples.
-- Seven new cases reproduced failures before the fixes. At f9621123 all 255 focused tests, 5,431 unit tests in 413 files, typecheck, lint (10 existing warnings) and build passed. The final prompt at 65960b1f passed 21 GM Dispatch tests, formatting and production build.
-- Six targeted Chromium checks passed across desktop and emulated touch. System Chromium replaced the missing Playwright binary. The desktop cancellation case exceeded 60 seconds under concurrent load after cancellation. In isolation with a longer timeout it finished in 37 seconds, including the final intentional confirmation.
+- New regression tests reproduced the old refusal. Eleven old turn tests treated short moves as exhausted and now use the actual full cost. An initial full run caught two failures for the missing migration ledger entry. All five schema checks passed after adding it. On 59a40031 all 5,439 tests in 413 files, typecheck, formatting and production build passed. Lint passed with 10 existing warnings.
+- Fresh disposable Postgres passed the baseline, all 38 subsequent migrations and supabase/replay/combat-move.test.sql. Includes failure on the second receipt, retry, competing saves, counter reset, excess cost, late replay and new-round reset.
+- All 16 focused Playwright checks passed on 59a40031 with system Chromium on desktop and emulated phone. The cases in e2e/{combat-presentation,manifest-routes}.spec.ts cover return/cancel, amber stops, view changes and pickup and exit routes. Temporary services stopped.
+- [Browser and database proof](tactical-freedom.md#local-proof) used the shipping controls and a disposable campaign. On 59a40031 the stale tab returned 409. A dropped 200 on Return triggered the same-ID automatic retry. Verified 3 Move receipts for 3 confirmed stops, 1 Reload, no duplicate spend, 1 handover and refreshed round 2. The first scripts assumed a desktop Confirm button with the readout closed, then a manual retry. Verified Enter and automatic recovery instead.
+- GM 2.28.0 describes the remaining allowance. The local provider check returned “No eval key” and this Cloud instance had no secret binding. Stopped the unconfigured narrator run (exit 143). Typed tests use controlled proposals. Rerun `REPEAT=3 bun run eval evals/narrator.eval.ts` with the provider configured.
 
 ## Next action
 
-The review fixes and evidence are on the existing PR branch. Check the [latest CI results](https://github.com/LeviJohnsonNC/nightcitytales/pull/482/checks) and review #482. After user merge and publication run the [hosted playtest](play-your-way.md#published-playtest-after-review) on disposable saves, including fresh independent ideas, physical phones, multi-save timing and the shared marker if available. Reassess Tactical Freedom after the results.
+Review the [PR checks](https://github.com/LeviJohnsonNC/nightcitytales/pull/483/checks). After user merge, migration and publication, run the [hosted playtest](tactical-freedom.md#published-playtest). Physical phones, independent human readability, live interpretation and whether repeated trips out of cover dominate remain open. Let that feedback guide held actions.

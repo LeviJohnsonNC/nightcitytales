@@ -12,7 +12,8 @@ import { targetCapabilities } from "@/features/play/capabilityModel";
 // Static review snapshots normally have no Job origin. Attach one here so
 // the board shows the real radio and crew instead of a generic review.
 const site = LAST_CALL_SITES.find((s) => s.recipe === location.search.slice(1))!;
-const overlap = location.hash === "#overlap";
+const split = location.hash === "#split";
+const overlap = location.hash === "#overlap" || split;
 const live = sceneReviewEncounter(
   composeEvacuation(overlap ? "choice3" : "closing", "north_heywood", site),
 );
@@ -41,10 +42,32 @@ if (cleared || guarded || overlap) {
   }
 }
 
+// Saved after moving two squares and taking an Action. The original
+// destination in the overlap fixture is now the previous stop.
+if (split) live.version = 2;
 export function SceneReview() {
   return (
     <CombatBoard
       live={live}
+      moveHistory={
+        split
+          ? [
+              {
+                type: "move",
+                data: {
+                  encounterId: live.id,
+                  finalVersion: 1,
+                  round: live.state.round,
+                  path: [
+                    { x: 17, y: 21 },
+                    { x: 19, y: 21 },
+                    { x: 21, y: 21 },
+                  ],
+                },
+              },
+            ]
+          : []
+      }
       capability={{
         hp: 40,
         hpMax: 40,
@@ -59,7 +82,13 @@ export function SceneReview() {
         roleAbility: null,
         vehicle: null,
         targets: targetCapabilities(live),
-        turn: { ...EMPTY_TURN_ECONOMY, inCombat: true, isPlayerTurn: true, move: 6 },
+        turn: {
+          ...EMPTY_TURN_ECONOMY,
+          inCombat: true,
+          isPlayerTurn: true,
+          move: 6,
+          ...(split ? { metresMoved: 4, actionUsed: true } : {}),
+        },
         failedAttempts: [],
       }}
       weaponId={weapon.itemId}
@@ -83,7 +112,11 @@ export function SceneReview() {
       }}
       openingRecap={<p>One opponent acted before you in initiative.</p>}
       feedback="Opening turn complete."
-      feedbackDetail="The opponent moved before your turn. Your Move and Action are both still available."
+      feedbackDetail={
+        split
+          ? "You moved 4 m."
+          : "The opponent moved before your turn. Your Move and Action are both still available."
+      }
     />
   );
 }

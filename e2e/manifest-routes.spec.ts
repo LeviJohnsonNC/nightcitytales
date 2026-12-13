@@ -127,7 +127,7 @@ test("the western escape preview reports the Move cost in squares", async ({ pag
   await page.getByRole("button", { name: /Tactical readout/ }).click();
   await page.getByRole("button", { name: "Loading exit", exact: true }).click();
   const preview = page.locator(".combat-callout-act");
-  await expect(preview.getByText("5.5 squares", { exact: true })).toBeVisible();
+  await expect(preview.getByText("5.5 squares · 0 left", { exact: true })).toBeVisible();
   const readout = page.getByRole("complementary", { name: "Tactical readout" });
   await expect(readout.locator(".combat-big-number")).toHaveText(/^[\s]*5\.5\s*squares\s*$/);
 });
