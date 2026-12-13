@@ -76,8 +76,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   replies again. Aftermath distinguishes your actions from the whole scene
   when you tally Improvement Points. [Tactical Freedom](docs/tactical-freedom.md)
   lets you divide a single Move around an Action or between attacks. Preview
-  the cost of stepping back to your last stop with **Return**. Confirming it
-  spends movement again, and you can always choose another reachable square.
+  the cost of stepping back with **Move back**. [The Enemy Is Watching](docs/enemy-is-watching.md)
+  lets you hold one attack for a later opponent. A striped area warns when
+  an enemy has spent their own turn watching an objective. Preview the first
+  dangerous step, stop short or risk crossing.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

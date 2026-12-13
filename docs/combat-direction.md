@@ -139,11 +139,14 @@ The first pass uses designed silhouettes and jacket trim. Matching every
 portrait, outfit and piece of chrome remains open.
 
 **More RED decisions.** [Tactical Freedom](tactical-freedom.md) splits a
-single Move around an Action. Check whether the preview predicts the last
-step, whether a refreshed turn supports the same plan, and whether repeated
-trips out of cover become the obvious choice regardless of the objective.
-Use the observed counterplay to test held actions, close contact, grappling,
-nonlethal outcomes and Role options in solo encounters. Audit the source tables before expanding Autofire
+single Move around an Action. The published test found reasons to leave
+cover when the opposition advanced or a rescue was at stake.
+[The Enemy Is Watching](enemy-is-watching.md) adds a visible wager for
+both sides. A combatant gives up an Action to react later this round. Can
+a player notice where the danger starts and use a detour, timing or a
+distraction to waste that investment? Check whether these moments prompt
+new plans in longer fights. Then test close contact, grappling, nonlethal
+outcomes and Role options in solo encounters. Audit the source tables before expanding Autofire
 (roadmap debt 25). Keep destructible, all-or-nothing cover, range bands, armor
 ablation and Death Saves. Record departures from RAW and why they play better.
 
