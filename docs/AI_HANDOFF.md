@@ -1,3 +1,11 @@
+# Your Choices Matter · 2026-12-13 09:25 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/your-choices-matter from verified origin/main 5dbd4c98. #480 merged and published. Leave attachments/ untracked. User reviews, merges and publishes.
+
+First checkpoint covers ROADMAP.md, docs/combat-trust.md, docs/combat-direction.md and this handoff. [Published findings](combat-trust.md#published-results). The [club in Life](combat-direction.md#from-life-to-the-same-room) is a future continuity test. No runtime work on Life combat here.
+
+Next reproduce route selection, IP attribution and interpretation cases. Check desktop and phone controls, playback, recovery and aftermath. No implementation verified yet.
+
 # Combat You Can Trust · 2026-12-13 00:07 CST
 
 LeviJohnsonNC/nightcitytales, branch codex/combat-trust from main 4adfa949 (#479).
