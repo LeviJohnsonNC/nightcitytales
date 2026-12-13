@@ -191,3 +191,11 @@ in a configured environment. Offline tests cover the schema, unresolvable
 steps, mixed requests and service failure. The exact hosted sentence
 works locally without a model. Hosted play, physical phones and unfamiliar
 human feedback remain separate checks.
+
+## Published results
+
+The tester rated [#477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477) **partial, 8/10** in signed-in Chrome. Across six combat starts and one peaceful run, eight confirmed creative checks persisted. No duplicated rolls, saves or payments were reported. Ten unfamiliar classifier inputs matched. The player kept both guards talking, passed Luz the signed original unseen and drew Ganger 2 toward Reception with an empty folder.
+
+Both completed fights ended in round five. The tester wanted to see the courier finish, to know which guard could see the folder and to get into the room sooner. The missing-delivery complaint got an unhelpful clarification. Successes for inspector, fake backup and agreed signal, a natural courier exit, physical phone and blind human testing were still unverified on the published build.
+
+[Combat Comes Alive](combat-comes-alive.md) follows up on this feedback. Migration 0031 was already applied before the published playtest.

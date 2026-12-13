@@ -16,8 +16,8 @@ Work in this order, proving a complete turn at a time. The first showcase
 combines the opening three priorities in one Job.
 
 1. **Opponents you can outsmart.** [Last Call — The opposition fights back](docs/last-call-opposition.md#published-results) passed the published gameplay and persistence checks. Collect human impressions of the lookout's warning and the decision to redirect.
-2. **Creative actions and interactive environments.** [Dispatch — The Switch](docs/dispatch-switch.md#published-results) shipped. [Make Your Own Opening](docs/creative-openings.md) is in review. Test an unfamiliar player's first idea and whether they can read the opening and adapt after a failure. Then move to character identity and animation.
-3. **Recognizable people and expressive animation.** Build on the evacuation cast and carry character identity across the game.
+2. **Creative actions and interactive environments.** [Dispatch — The Switch](docs/dispatch-switch.md#published-results) shipped. [Make Your Own Opening](docs/creative-openings.md#published-results) shipped. The agent completed a three-step deception. Test an unfamiliar person's first idea and whether they can adapt after a failure.
+3. **Recognizable people and expressive animation.** [Combat Comes Alive](docs/combat-comes-alive.md) is the current review. Verify that players can recognize the speaker, follow the real file and tell an escape from a recovery on a phone. Then prototype split movement.
 4. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
 5. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
 6. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
@@ -225,10 +225,15 @@ idea in the [hosted report](docs/dispatch-switch.md#published-results) failed.
 
 [Make Your Own Opening](docs/creative-openings.md) in [#477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477)
 turns “keep the guards busy while Luz slips out” into a real distraction
-and a separate handoff. See the [timing tradeoff](docs/creative-openings.md#local-evidence)
-before tuning Morale. Apply the [migration](docs/creative-openings.md#release-order)
-before publishing. Check which ideas people try without the menu and whether
-they can tell when the window closes.
+and a separate handoff. Published after migration 0031. [The hosted playtest](docs/creative-openings.md#published-results)
+found long approaches, an unclear audience for the bluff and two early endings.
+
+[Combat Comes Alive](docs/combat-comes-alive.md) brings new long approaches
+closer, shows each guard's susceptibility and gives the courier a Run after
+clearing the desk. Players see who responds, the route actually taken and
+how the original came back. Morale still decides when guards withdraw.
+[Matched simulations](docs/combat-comes-alive.md#timing) improved the chance
+to see a plan through with no promise that Luz will always make the door.
 
 ### Interactive battlefields — Last Call
 

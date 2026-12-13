@@ -89,6 +89,13 @@ player identity, friends, workers and adversaries in silhouette. Reward close
 inspection with stance, wear, clothing and reactions. Prioritize convincing
 movement, interactions and departures ahead of another broad material pass.
 
+[Combat Comes Alive](combat-comes-alive.md) tests this through a deception.
+Before the roll, can a player point out which guard might buy the lie? After
+the response, can they say where that guard went, where the file is and what
+to do next? Repeat in Diagram view, in a Last Call rescue and on a phone.
+The first pass uses designed silhouettes and jacket trim. Matching every
+portrait, outfit and piece of chrome remains open.
+
 **More RED decisions.** Evaluate splitting the same Move allowance around an
 Action first, including automatic handover, retries and repetitive peek turns.
 Then test held actions, close contact, grappling, nonlethal outcomes and Role

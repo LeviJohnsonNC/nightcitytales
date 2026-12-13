@@ -22,9 +22,9 @@ function door(layout: EvidenceLayout, exit: DispatchExit) {
   return layout.exits[exit === "staff" ? 1 : 0]!;
 }
 
-/** The dispatcher spends only their own Move. A single inaccessible doorway
- * never traps the file: use the nearest reachable exit if the request is
- * blocked. A closed security door and other bodies count for both searches. */
+/** Move and, when eligible, Run on the dispatcher's own turn. Fall back to
+ * the nearest reachable exit if the requested one is blocked. A closed
+ * security door and other bodies count for both searches. */
 export function dispatcherStep(
   input: Parameters<typeof escapePath>[0] & {
     round: number;

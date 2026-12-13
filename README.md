@@ -57,7 +57,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   the transfer or taking the file yourself. [Make Your Own Opening](docs/creative-openings.md)
   lets you keep the guards talking, pose as an inspector, sow doubt or
   arrange a signal with the dispatcher. Describe a longer idea, pin it
-  while you move, then decide one Action at a time. Peaceful collection still works.
+  while you move, then decide one Action at a time. [Combat Comes Alive](docs/combat-comes-alive.md)
+  shows which guards can be fooled, follows their replies on the board and
+  distinguishes a courier exit from getting the original back inside.
+  Peaceful collection still works.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.
