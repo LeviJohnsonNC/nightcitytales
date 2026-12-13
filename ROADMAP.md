@@ -17,12 +17,13 @@ combines the opening three priorities in one Job.
 
 1. **Opponents you can outsmart.** [Last Call — The opposition fights back](docs/last-call-opposition.md#published-results) passed the published gameplay and persistence checks. Collect human impressions of the lookout's warning and the decision to redirect.
 2. **Creative actions and interactive environments.** [Dispatch — The Switch](docs/dispatch-switch.md#published-results) shipped. [Make Your Own Opening](docs/creative-openings.md#published-results) shipped. The agent completed a three-step deception. Test an unfamiliar person's first idea and whether they can adapt after a failure.
-3. **Recognizable people and expressive animation.** [Combat Comes Alive](docs/combat-comes-alive.md) is the current review. Verify that players can recognize the speaker, follow the real file and tell an escape from a recovery on a phone. Then prototype split movement.
-4. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
-5. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
-6. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
-7. **Dynamic encounters and mission variety.** Deepen the seven environments with different problems and routes to victory.
-8. **Injuries, survivors and lasting consequences.** Connect the fight to the next night in the city.
+3. **Recognizable people and expressive animation.** [Combat Comes Alive](docs/combat-comes-alive.md#published-results) shipped. Players can exploit differences in what the guards know. The next pass needs consistent silhouettes, readable exits and faster routine turns.
+4. **Think Like a Game Master · current.** Let players describe a plan once. Keep the actor, object and destination, explain what cannot work, and preview a useful alternative. Confirm and price one step at a time. Compress routine playback, keep the dramatic replies and show who escaped. Test unfamiliar ideas and timed rescues before moving on.
+5. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
+6. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
+7. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
+8. **Dynamic encounters and mission variety.** Deepen the seven environments with different problems and routes to victory.
+9. **Injuries, survivors and lasting consequences.** Connect the fight to the next night in the city.
 
 Life, character creation, progression, city, social and narrator work remain
 on the roadmap. Return to those tracks after this combat focus. Earlier

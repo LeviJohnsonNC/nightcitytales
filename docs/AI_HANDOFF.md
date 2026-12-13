@@ -1,3 +1,9 @@
+# Think Like a Game Master · 2026-12-12 20:35 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/think-like-a-game-master from verified main 7df8b504, merged #478. Leave attachments/ untracked. User reviews, merges and publishes.
+
+Local roadmap update and [published #478 results](combat-comes-alive.md#published-results). Current work covers creative interpretation, pacing and legibility. Split movement follows. Next: implement and test the tester’s ideas and unseen variants, then measure playback, exits and save integrity in Chromium. No implementation checks yet.
+
 # Combat Comes Alive · 2026-12-12 18:47 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-comes-alive from verified main 8814ca47. #477 merged and published with migration 0031. Leave attachments/ untracked. User reviews, merges and publishes.
