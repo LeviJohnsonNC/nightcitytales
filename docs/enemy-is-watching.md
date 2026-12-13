@@ -59,8 +59,11 @@ preview and **Stop short** live on the board.
 
 ## Deployment and recovery
 
-Apply [20261213020000_held_actions.sql](../supabase/migrations/20261213020000_held_actions.sql)
-after split movement and **before publishing this client**. Refresh the
+[20261213020000_held_actions.sql](../supabase/migrations/20261213020000_held_actions.sql)
+was applied unchanged to Lovable Cloud on 2026-12-13 at 23:34 UTC as Drizzle 0033,
+after split movement. Both live function bodies and execution permissions were verified;
+110 focused tests passed. Hosted gameplay and fresh-database replay were not rerun.
+Publish this client next. Refresh the
 API schema cache if needed. No new table, data backfill or model setting.
 Use the current client in every tab during the test.
 
