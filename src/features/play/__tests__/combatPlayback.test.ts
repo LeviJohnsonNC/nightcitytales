@@ -190,3 +190,19 @@ it("switches to Instant during a response without re-scheduling, unlocking stale
   expect(playbackView(states.at(-1)!, live).locked).toBe(false);
   queue.dispose();
 });
+
+it.each(["Quick", "Full", "Instant"] as const)(
+  "keeps actor boundaries off screen at %s pace",
+  (pace) => {
+    const states: PlaybackState[] = [];
+    const queue = createPlaybackQueue((s) => states.push(s), false, pace);
+    const turn = { ...frame(1), kind: "turn" as const, actorId: "guard" };
+    queue.enqueue([turn]);
+    expect(states).toHaveLength(0);
+    queue.enqueue([turn, frame(2), turn]);
+    vi.runAllTimers();
+    expect(states.every((s) => s.frame?.sequence === 2)).toBe(true);
+    expect(states.at(-1)?.playing).toBe(false);
+    queue.dispose();
+  },
+);

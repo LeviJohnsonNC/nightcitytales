@@ -34,10 +34,11 @@ import {
 } from "@/engine/dispatch";
 import {
   dispatchAlternatives,
+  protectHandoff,
   rethinkDispatch,
   type Alternative,
 } from "@/engine/dispatchAlternatives";
-import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import { MAX_DISPATCH_STEPS, MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { CombatBundle } from "../combatOps";
 import { LuckStepper } from "../LuckStepper";
 import { previewDispatch } from "../dispatchCombat";
@@ -144,7 +145,16 @@ export function DispatchDialog({
                 setSelected(first.move);
                 setExit(first.exit);
                 setKeepNext(true);
-                setReplacement(option);
+                setReplacement(
+                  selected &&
+                    followUp.length &&
+                    !option.later &&
+                    selected !== first.move &&
+                    ((isDiversion(selected) && isDiversion(first.move)) ||
+                      (attention && (first.move === "talk" || first.move === "scatter")))
+                    ? { ...option, later: followUp }
+                    : option,
+                );
                 setExpand(false);
                 setLuck(0);
               }}
@@ -163,7 +173,13 @@ export function DispatchDialog({
     setSelected(move);
     setReplacement(null);
     setKeepNext(true);
-    setExit(move === intent.move ? intent.exit : undefined);
+    setExit(
+      move === intent.move
+        ? intent.exit
+        : isDiversion(move) && needsDispatchExit(move) && selected && isDiversion(selected)
+          ? exit
+          : undefined,
+    );
     setLuck(0);
   }
   const opening = dispatchOpening(room.state, room.round);
@@ -337,6 +353,12 @@ export function DispatchDialog({
                   )}
                 </div>
                 <p>{method}</p>
+                {reason && (
+                  <p role="status" className="switch-notice">
+                    {reason}
+                  </p>
+                )}
+                {alternatives(pivots, "Try from here")}
                 {(asksWithdrawal(plan.move) || selected === "doubt") && audience[0] && !action && (
                   <p className="switch-sight">Nearest eligible guard · {audience[0].name}</p>
                 )}
@@ -399,6 +421,10 @@ export function DispatchDialog({
                     </span>
                   </div>
                 )}
+                {selected === "handoff" &&
+                  !lock &&
+                  followUp.length + 1 < MAX_DISPATCH_STEPS &&
+                  alternatives(protectHandoff(room, plan, followUp), "Set up the handoff first")}
                 <div className="switch-stakes">
                   <p>
                     <b>Success</b> {success}
@@ -427,12 +453,6 @@ export function DispatchDialog({
                     disabled={lock}
                   />
                 )}
-                {reason && (
-                  <p role="status" className="switch-notice">
-                    {reason}
-                  </p>
-                )}
-                {alternatives(pivots, "Try from here")}
                 {!action && keepNext && !!later?.length && (
                   <p className="switch-later">
                     One Action per step. Preview again next turn. Nothing runs automatically.

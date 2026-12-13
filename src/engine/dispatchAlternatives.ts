@@ -1,4 +1,5 @@
 import {
+  dispatchAudience,
   dispatchRefusal,
   isDiversion,
   needsDispatchExit,
@@ -68,6 +69,27 @@ export function dispatchAlternatives(
     add({ move: "doubt" });
   }
   return candidates;
+}
+
+/** Suggest an opening only if it would actually help against a current
+ * observer. The preview reports today's sightlines, never a future result. */
+export function protectHandoff(
+  room: DispatchSituation,
+  first: DispatchPlan,
+  remaining: DispatchPlan[],
+): Alternative[] {
+  if (first.move !== "handoff" || !first.exit || dispatchRefusal(room, first)) return [];
+  const watching = dispatchAudience(room, "handoff");
+  if (!watching.length) return [];
+  const openings: DispatchPlan[] = [{ move: "talk" }, { move: "scatter" }, { move: "conceal" }];
+  return openings
+    .filter(
+      (plan) =>
+        !dispatchRefusal(room, plan) &&
+        !remaining.some((step) => step.move === plan.move) &&
+        dispatchAudience(room, plan.move).some((g) => watching.some((w) => w.id === g.id)),
+    )
+    .map((plan) => ({ first: plan, later: [first, ...remaining] }));
 }
 
 export function rethinkDispatch(room: DispatchSituation, plan: DispatchPlan): Alternative[] {

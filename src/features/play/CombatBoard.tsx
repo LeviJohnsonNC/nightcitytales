@@ -529,7 +529,7 @@ export function CombatBoard({
   const outOfRange = shot?.verdict.ok === false && shot.verdict.code === "out_of_range";
   /** The piece standing in the way, so the board can point at it. */
   const blocker =
-    !performing && blockedByCover && player && target
+    !playback && blockedByCover && player && target
       ? (shotObstacles(arena, player.data.position, target.data.position, live.cover)[0] ?? null)
       : null;
   const spotTile = readTile(interaction);
@@ -1579,6 +1579,7 @@ export function CombatBoard({
                     clickSquare={clickSquare}
                     setInspected={setInspected}
                     blocker={blocker}
+                    showBlockerLabel={!!aimed || (!evidence && !evacuation)}
                     ui={ui}
                     scenic={scenic}
                     inspected={inspected}

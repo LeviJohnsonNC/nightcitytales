@@ -113,31 +113,29 @@ export function paceExchange(frames: PlaybackFrame[], pace: PlaybackPace) {
     const shot = approach ? { ...frame, approach } : frame;
     if (pace !== "Quick") return shot;
     const delay = leadIn(frame) ? 240 : 0;
-    const walking = frameDuration(frame) - leadIn(frame);
-    const duration =
-      frame.kind === "move"
-        ? delay +
-          Math.max(
-            frame.beat?.speech ? 1120 : 440,
-            Math.round(walking * (arrives ? 0.39 : crowded ? 0.48 : 0.62)),
-          )
-        : frame.beat?.kind === "recover"
-          ? 1750
-          : frame.beat?.speech
-            ? approach && crowded
-              ? 1030
-              : 1380
-            : frame.beat
-              ? 850
-              : frame.kind === "turn"
-                ? 120
-                : frame.handover
-                  ? 0
-                  : frame.kind === "attack" || frame.kind === "cover"
-                    ? 690
-                    : 650;
+    const duration = quickDuration(frame, delay, crowded, arrives, !!approach);
     return { ...shot, timing: { duration, delay } };
   });
+}
+
+function quickDuration(
+  frame: CombatFrame,
+  delay: number,
+  crowded: boolean,
+  arrives: boolean,
+  reply: boolean,
+) {
+  if (frame.kind === "move") {
+    const walking = frameDuration(frame) - leadIn(frame);
+    const factor = arrives ? 0.39 : crowded ? 0.48 : 0.62;
+    return delay + Math.max(frame.beat?.speech ? 1120 : 440, Math.round(walking * factor));
+  }
+  if (frame.beat?.kind === "recover") return 1750;
+  if (frame.beat?.speech) return reply && crowded ? 1030 : 1380;
+  if (frame.beat) return 850;
+  if (frame.kind === "turn") return 120;
+  if (frame.handover) return 0;
+  return frame.kind === "attack" || frame.kind === "cover" ? 690 : 650;
 }
 
 /** A bounded visual queue; skipping and unmounting cannot call game code. */
@@ -165,13 +163,17 @@ export function createPlaybackQueue(
   return {
     enqueue(frames: PlaybackFrame[]) {
       if (disposed || !frames.length) return;
+      // Start-of-NPC snapshots keep the original chronology available
+      // for inspection. Only show the resulting move, action or reply.
+      const visible = frames.filter((f) => f.kind !== "turn" || !f.actorId);
+      if (!visible.length) return;
       if (pace === "Instant" || reducedMotion) {
         // Never flash one reduced-motion frame per combatant.
-        frame = { ...frames.at(-1)!, animate: false };
+        frame = { ...visible.at(-1)!, animate: false };
         onChange({ frame, playing: false });
         return;
       }
-      queue.push(...paceExchange(frames, pace).filter((f) => frameDuration(f) > 0));
+      queue.push(...paceExchange(visible, pace).filter((f) => frameDuration(f) > 0));
       // Keep the tail of an unusually large exchange; the ledger retains every result.
       if (queue.length > 80) queue = queue.slice(-80);
       if (!timer) step();

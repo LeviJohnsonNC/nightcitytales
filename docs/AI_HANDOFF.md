@@ -6,6 +6,8 @@ Roadmap checkpoint 6996ee03 and [published #478 results](combat-comes-alive.md#p
 
 20:47 CST, local checkpoint in src/engine, src/features/play and e2e. Adaptive pacing and preference, safe departures, matching strides, clear-floor Last Call route, accurate settlement wording. 143 focused board / playback / settlement tests and 120 turn / evacuation tests passed. Typecheck passed before stride and rescue fixture. Next: validate integrated build and inspect the normal player experience in disposable Chromium. No migration or hosted change.
 
+20:51 CST. d97fae72 pushed. Disposable PG16 browser with scripted narration reached desk R1, original wording + 8 requests, mobile alternatives, preference after refresh, no preview writes. Dropped successful Conversation response and retried identical body, one roll (6), 3 Luck. Staff handoff on 2 + 2 Luck, no witnesses, refresh passed. First full suite found three chronology regressions. Local src/features/play update preserves the before-state while hiding empty transitions, moves blocked reasons above the fold and offers real setups for observed exchanges. 128 targeted tests now pass. Next: finish the Job and check both board sizes, typecheck, suite and build.
+
 # Combat Comes Alive · 2026-12-12 18:47 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-comes-alive from verified main 8814ca47. #477 merged and published with migration 0031. Leave attachments/ untracked. User reviews, merges and publishes.

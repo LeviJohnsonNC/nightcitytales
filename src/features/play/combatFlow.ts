@@ -440,6 +440,9 @@ export async function runNpcTurns(
       break;
     }
     if (actor.side === "neutral" && actor.id === mechanicId) continue;
+    // Keep the before-state for each NPC in the timeline, including
+    // someone who waits. The queue does not give it screen time.
+    capture("turn", actor.name + " is acting.", { actorId: actor.id });
 
     const begun = beginTurn(state);
     state = begun.state;
