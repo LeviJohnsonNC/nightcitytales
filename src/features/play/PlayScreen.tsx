@@ -9,7 +9,7 @@ import {
   RETRIEVAL_BEAT,
   readSceneCombatEnd,
 } from "@/engine";
-import { ExtractionRendezvous } from "./ExtractionRendezvous";
+import { ExtractionRendezvous } from "./ExtractionRendezvousPanel";
 import { authoredCombatResult, quietRetrieval } from "./authoredCombatJob";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { SceneContact } from "@/features/scenes/SceneContact";
@@ -888,6 +888,18 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   }, [weaponStorageKey]);
   const [rollingAttack, setRollingAttack] = useState(false);
 
+  const locked =
+    rollingAttack ||
+    play.busy ||
+    play.opening ||
+    Boolean(play.actionError) ||
+    Boolean(play.pendingDeathSave) ||
+    Boolean(play.pendingCheck);
+  const { ready, cancelTiming } = play.playback;
+  useLayoutEffect(() => {
+    if (play.actionError || !play.encounter) cancelTiming();
+    else if (!locked) ready();
+  }, [locked, play.encounter, play.actionError, ready, cancelTiming]);
   if (play.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading the campaign…</p>;
   }
@@ -973,13 +985,6 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
           requestedWeapons[0]?.itemId ??
           null)
         : weaponId);
-    const locked =
-      rollingAttack ||
-      play.busy ||
-      play.opening ||
-      Boolean(play.actionError) ||
-      Boolean(play.pendingDeathSave) ||
-      Boolean(play.pendingCheck);
     return (
       <CombatBoard
         key={play.encounter.id}
@@ -1058,7 +1063,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
             play.cancelShot();
         }}
         busy={locked}
-        playback={play.playback.frame}
+        playback={play.playback.playing ? play.playback.frame : null}
         feedback={
           play.playback.lastFrame?.live.id === play.encounter.id &&
           (play.playback.playing || play.playback.lastFrame.kind !== "turn")

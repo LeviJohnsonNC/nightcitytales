@@ -28,6 +28,7 @@ export type PlaybackFrame = CombatFrame & {
   sequence: number;
   /** Keep a single composition for the arrival and its radio reply. */
   approach?: Point[];
+  nearby?: Point;
   animate?: boolean;
   startedAt?: number;
 };
@@ -100,6 +101,31 @@ export type PlaybackPace = (typeof PLAYBACK_PACES)[number];
 /** Size the exchange before playback. Keep the same clock for movement,
  * gestures and audio. Preserve every impact and named reply. */
 export function paceExchange(frames: PlaybackFrame[], pace: PlaybackPace) {
+  // Consecutive pieces of one uneventful walk can share a clock. Never
+  // merge a different actor, a pause with speech, or distinct saves.
+  if (pace === "Quick")
+    frames = frames.reduce<PlaybackFrame[]>((out, frame) => {
+      const prev = out.at(-1);
+      if (
+        frame.kind === "move" &&
+        prev?.kind === "move" &&
+        frame.actorId &&
+        frame.actorId === prev.actorId &&
+        !frame.beat &&
+        !prev.beat &&
+        !frame.radio &&
+        !prev.radio &&
+        frame.live.id === prev.live.id &&
+        frame.live.version === prev.live.version &&
+        frame.path?.length &&
+        prev.path?.length &&
+        prev.path.at(-1)!.x === frame.path[0]!.x &&
+        prev.path.at(-1)!.y === frame.path[0]!.y
+      ) {
+        out[out.length - 1] = { ...frame, path: [...prev.path, ...frame.path.slice(1)] };
+      } else out.push(frame);
+      return out;
+    }, []);
   const crowded = frames.filter((f) => !f.handover && f.kind !== "turn").length >= 5;
   return frames.map((frame, i) => {
     const prev = frames[i - 1];
@@ -110,7 +136,11 @@ export function paceExchange(frames: PlaybackFrame[], pace: PlaybackPace) {
       frame.beat?.kind === "escape" && prev?.kind === "move" && frame.actorId === prev.actorId
         ? prev.path
         : undefined;
-    const shot = approach ? { ...frame, approach } : frame;
+    // Keep nearby participants in the same composition from the walk
+    // through the reply. A distant actor should never shrink the speaker.
+    const following = arrives ? frames[i + 2] : next;
+    const nearby = following?.actorId && (arrives || approach) ? following.path?.[0] : undefined;
+    const shot = { ...frame, ...(approach ? { approach } : {}), ...(nearby ? { nearby } : {}) };
     if (pace !== "Quick") return shot;
     const delay = leadIn(frame) ? 240 : 0;
     const duration = quickDuration(frame, delay, crowded, arrives, !!approach);
@@ -127,13 +157,13 @@ function quickDuration(
 ) {
   if (frame.kind === "move") {
     const walking = frameDuration(frame) - leadIn(frame);
-    const factor = arrives ? 0.39 : crowded ? 0.48 : 0.62;
+    const factor = arrives ? 0.36 : crowded ? 0.42 : 0.5;
     return delay + Math.max(frame.beat?.speech ? 1120 : 440, Math.round(walking * factor));
   }
   if (frame.beat?.kind === "recover") return 1750;
   if (frame.beat?.speech) return reply && crowded ? 1030 : 1380;
   if (frame.beat) return 850;
-  if (frame.kind === "turn") return 120;
+  if (frame.kind === "turn") return 0;
   if (frame.handover) return 0;
   return frame.kind === "attack" || frame.kind === "cover" ? 690 : 650;
 }
@@ -173,7 +203,9 @@ export function createPlaybackQueue(
         onChange({ frame, playing: false });
         return;
       }
-      queue.push(...paceExchange(visible, pace).filter((f) => frameDuration(f) > 0));
+      const paced = paceExchange(visible, pace).filter((f) => frameDuration(f) > 0);
+      if (!paced.length) return;
+      queue.push(...paced);
       // Keep the tail of an unusually large exchange; the ledger retains every result.
       if (queue.length > 80) queue = queue.slice(-80);
       if (!timer) step();

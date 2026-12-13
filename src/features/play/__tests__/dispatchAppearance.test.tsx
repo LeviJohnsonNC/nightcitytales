@@ -4,6 +4,7 @@ import { strideCell, actingCell } from "../courtyard/actingPoses";
 import { recoveryFrame, courierBeat } from "../combatBeat";
 import {
   frameDuration,
+  paceExchange,
   moveProgress,
   publishCombatFrames,
   subscribeCombatFrames,
@@ -412,4 +413,47 @@ it("keeps ordinary combat uniforms stable across initiative and distinguishes ra
   expect(fieldLook(actor, { key: "a", threatRole: "boss" })?.id).toBe("chief");
   expect(fieldLook({ ...actor, side: "friendly" }, { key: "a" })?.id).toBe("support");
   expect(fieldLook({ ...actor, side: "neutral" }, { key: "a" })).toBeUndefined();
+});
+
+it("holds one composition from a rescue walk through its reply, including nearby runners", () => {
+  const live = sceneReviewEncounter(
+    composeEvacuation("closing", "north_heywood", LAST_CALL_SITES[0]),
+  );
+  const actorId = live.state.order.find((id) => live.state.combatants[id]?.side === "neutral")!;
+  const path = [
+    { x: 3, y: 5 },
+    { x: 5, y: 5 },
+  ];
+  live.data[actorId]!.position = path[1]!;
+  live.data["player"]!.position = { x: 7, y: 5 };
+  const [walk, reply] = paceExchange(
+    [
+      { live, kind: "move", actorId, path, sequence: 1, text: "Heads out" },
+      {
+        live,
+        kind: "status",
+        actorId,
+        beat: { kind: "escape", label: "Safe", speech: "Clear" },
+        sequence: 2,
+        text: "Safe",
+      },
+      {
+        live,
+        kind: "move",
+        actorId: "next",
+        path: [
+          { x: 9, y: 5 },
+          { x: 11, y: 5 },
+        ],
+        sequence: 3,
+        text: "Next",
+      },
+    ],
+    "Quick",
+  );
+  const size = { width: 844, height: 260 };
+  const project = (p: Point) => ({ x: p.x * 24, y: p.y * 24 });
+  expect(walk?.nearby).toEqual({ x: 9, y: 5 });
+  expect(reactionCamera(walk, project, size)).not.toBeNull();
+  expect(reactionCamera(walk, project, size)).toEqual(reactionCamera(reply, project, size));
 });

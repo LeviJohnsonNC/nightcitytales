@@ -207,6 +207,7 @@ export function usePlay(campaignId: string) {
   });
 
   const evidence = useMutation({
+    onMutate: playback.begin,
     mutationFn: ({
       bundle,
       command,
@@ -249,6 +250,7 @@ export function usePlay(campaignId: string) {
     idea: string;
   } | null>(null);
   const decoy = useMutation({
+    onMutate: playback.begin,
     mutationFn: commitDecoy,
     onSuccess: () => setBroadcast(null),
     onSettled: invalidate,
@@ -258,6 +260,7 @@ export function usePlay(campaignId: string) {
     (TerrainControl & { id: string; version: number; commandId: string }) | null
   >(null);
   const terrain = useMutation({
+    onMutate: playback.begin,
     mutationFn: async ({
       control,
       commandId,
@@ -316,6 +319,7 @@ export function usePlay(campaignId: string) {
   };
 
   const combat = useMutation({
+    onMutate: playback.begin,
     onError: onWriteError,
     mutationFn: commitAttack,
     onSuccess: invalidate,
@@ -324,6 +328,7 @@ export function usePlay(campaignId: string) {
   // The board's own actions. Neither goes near the model on the way in: the
   // engine prices and resolves them, and the GM is told what happened after.
   const boardMove = useMutation({
+    onMutate: playback.begin,
     onError: onWriteError,
     mutationFn: ({ bundle, to, commandId }: { bundle: PlayBundle; to: Point; commandId: string }) =>
       commitBoardMove(bundle, to, commandId),
@@ -352,6 +357,7 @@ export function usePlay(campaignId: string) {
   });
 
   const reload = useMutation({
+    onMutate: playback.begin,
     onError: onWriteError,
     mutationFn: ({
       bundle,
@@ -366,12 +372,14 @@ export function usePlay(campaignId: string) {
   });
 
   const endTurn = useMutation({
+    onMutate: playback.begin,
     onError: onWriteError,
     mutationFn: endPlayerTurn,
     onSuccess: invalidate,
   });
 
   const death = useMutation({
+    onMutate: playback.begin,
     onError: onWriteError,
     mutationFn: commitDeathSave,
     onSuccess: invalidate,
@@ -609,6 +617,7 @@ export function usePlay(campaignId: string) {
     bundle,
     !!(pendingCheck || pendingDeathSave || pendingAttack),
     invalidate,
+    playback.begin,
   );
   const evidenceRequest = (bundle: PlayBundle, command: EvacuationCommand | EvidenceCommand) => {
     const prior = evidence.variables;

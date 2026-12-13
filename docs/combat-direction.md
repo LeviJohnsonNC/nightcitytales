@@ -73,7 +73,7 @@ the cost of making the player translate a good idea into menu terms. A
 direction for the courier was read as another Action. A hope that the guards
 would follow the wrong person cancelled a perfectly playable bluff.
 
-[The next playtest](think-like-a-game-master.md) separates three outcomes.
+[The #479 playtest](think-like-a-game-master.md) separates three outcomes.
 An exact match previews the plan. A clear goal with an impossible method
 offers an explicit trade. A question or a contradiction stays open. Track
 the three separately. A useful alternative can save a turn, but it does
@@ -84,6 +84,11 @@ Give routine exchanges less screen time. Keep the radio reply, the change
 of allegiance and the moment the file gets out. Time from input to control
 return as well as the animations themselves. Check that moving, skipping,
 refreshing and changing the playback setting preserve the same facts.
+
+[Combat You Can Trust](combat-trust.md) follows the published test. Check
+that a tie fails, a descriptive gesture stays with the action, and a player
+can explain why a pickup is unavailable. Record the first idea before
+showing a list of tactics.
 
 ## How to widen the game
 

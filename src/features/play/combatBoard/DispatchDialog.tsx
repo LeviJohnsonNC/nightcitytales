@@ -120,7 +120,14 @@ export function DispatchDialog({
       : null;
   const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
-  const choices = intent.goal ? dispatchAlternatives(room, intent.goal, intent.destination) : [];
+  const choices: Alternative[] = intent.chooseHandoffExit
+    ? [
+        { first: { move: "handoff", exit: "reception" } },
+        { first: { move: "handoff", exit: "staff" } },
+      ]
+    : intent.goal
+      ? dispatchAlternatives(room, intent.goal, intent.destination)
+      : [];
   const pivots = selected && !editing && !retry && !stale ? rethinkDispatch(room, plan) : [];
   function alternatives(options: Alternative[], title: string) {
     if (!options.length) return null;
@@ -205,7 +212,7 @@ export function DispatchDialog({
           <DialogTitle>The Switch</DialogTitle>
           <DialogDescription>Original · {fileStatus(room, name)}</DialogDescription>
         </header>
-        <div className="switch-body">
+        <div className={"switch-body" + (idea && !stale && !retry ? " with-idea" : "")}>
           {!retry &&
             !stale &&
             (editing ? (
@@ -245,221 +252,231 @@ export function DispatchDialog({
               </div>
             ))}
           {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
-          {stale && !selected && <p className="switch-notice">{reason}</p>}
-          {intent.clarification &&
-            (!selected ||
-              (intent.goal && replacement) ||
-              (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
-              <p className="switch-notice">{intent.clarification}</p>
-            )}
-          {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
-          {!action && later?.length ? (
-            <div className="switch-sequence">
-              <ol aria-label="Your plan">
-                <li>
-                  <b>Now</b>
-                  {trickNames[plan.move]}
-                  {exit ? " → " + dispatchExitLabel(exit) : ""}
-                </li>
-                {keepNext &&
-                  later.map((p, i) => (
-                    <li key={i}>
-                      <b>{i ? "Then" : "Next"}</b>
-                      {trickNames[p.move]}
-                      {p.exit
-                        ? " → " + dispatchExitLabel(p.exit)
-                        : needsDispatchExit(p.move)
-                          ? " · choose exit later"
-                          : ""}
-                    </li>
-                  ))}
-              </ol>
-              <button type="button" disabled={lock} onClick={() => setKeepNext(!keepNext)}>
-                {keepNext ? "First step only" : "Restore plan"}
-              </button>
-            </div>
-          ) : null}
-          {idea && selected && (
-            <button
-              type="button"
-              className="switch-change"
-              aria-expanded={expand}
-              disabled={lock}
-              onClick={() => setExpand(!expand)}
-            >
-              {trickNames[selected]} <span>{expand ? "Hide tactics" : "Change tactic"}</span>
-            </button>
-          )}
-          <div className={expand ? "switch-layout" : "switch-layout compact-plan"}>
-            <div role="group" aria-label="Office tactics" className="switch-menu">
-              <div className="switch-groups" role="group" aria-label="Tactic group">
-                {(["File & room", "Openings"] as const).map((label) => (
-                  <button
-                    key={label}
-                    type="button"
-                    disabled={lock}
-                    aria-pressed={group === label}
-                    onClick={() => {
-                      if (group !== label || !selected)
-                        choose(label === "Openings" ? "talk" : "handoff");
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {DISPATCH_MOVES.filter((move) => isOpening(move) === (group === "Openings")).map(
-                (move) => {
-                  const Icon = icons[move],
-                    used = room.state[move];
-                  return (
-                    <button
-                      type="button"
-                      key={move}
-                      aria-pressed={selected === move}
-                      disabled={lock}
-                      onClick={() => choose(move)}
-                    >
-                      <Icon size={17} />
-                      <span>{trickNames[move]}</span>
-                      {used ? (
-                        used.success ? (
-                          <Check aria-label="Succeeded" size={15} />
-                        ) : (
-                          <X aria-label="Failed" size={15} />
-                        )
-                      ) : (
-                        <ChevronRight size={13} />
-                      )}
-                    </button>
-                  );
-                },
+          <div className="switch-details" key={replacement?.first.move ?? "draft"}>
+            {stale && !selected && <p className="switch-notice">{reason}</p>}
+            {intent.clarification &&
+              (!selected ||
+                (intent.goal && replacement) ||
+                (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
+                <p className="switch-notice">{intent.clarification}</p>
               )}
-            </div>
-            {!selected ? (
-              <section className="switch-empty">
-                Choose a tactic to see who it affects, the odds and what it costs.
-              </section>
-            ) : (
-              <section className="switch-info" aria-live="polite">
-                <div className="switch-skill">
-                  <h3>{preview.skillName}</h3>
-                  {action ? (
-                    <b>
-                      {action.success ? "Succeeded" : "Failed"} · R{action.round}
-                    </b>
-                  ) : (
-                    <strong>{check?.percent}%</strong>
-                  )}
+            {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
+            {!action && later?.length ? (
+              <div className="switch-sequence">
+                <ol aria-label="Your plan">
+                  <li>
+                    <b>Now</b>
+                    {trickNames[plan.move]}
+                    {exit ? " → " + dispatchExitLabel(exit) : ""}
+                  </li>
+                  {keepNext &&
+                    later.map((p, i) => (
+                      <li key={i}>
+                        <b>{i ? "Then" : "Next"}</b>
+                        {trickNames[p.move]}
+                        {p.exit
+                          ? " → " + dispatchExitLabel(p.exit)
+                          : needsDispatchExit(p.move)
+                            ? " · choose exit later"
+                            : ""}
+                      </li>
+                    ))}
+                </ol>
+                <button type="button" disabled={lock} onClick={() => setKeepNext(!keepNext)}>
+                  {keepNext ? "First step only" : "Restore plan"}
+                </button>
+              </div>
+            ) : null}
+            {idea && selected && (
+              <button
+                type="button"
+                className="switch-change"
+                aria-expanded={expand}
+                disabled={lock}
+                onClick={() => setExpand(!expand)}
+              >
+                {trickNames[selected]} <span>{expand ? "Hide tactics" : "Change tactic"}</span>
+              </button>
+            )}
+            <div className={expand ? "switch-layout" : "switch-layout compact-plan"}>
+              <div role="group" aria-label="Office tactics" className="switch-menu">
+                <div className="switch-groups" role="group" aria-label="Tactic group">
+                  {(["File & room", "Openings"] as const).map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={lock}
+                      aria-pressed={group === label}
+                      onClick={() => {
+                        if (group !== label || !selected)
+                          choose(label === "Openings" ? "talk" : "handoff");
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <p>{method}</p>
-                {reason && (
-                  <p role="status" className="switch-notice">
-                    {reason}
-                  </p>
+                {DISPATCH_MOVES.filter((move) => isOpening(move) === (group === "Openings")).map(
+                  (move) => {
+                    const Icon = icons[move],
+                      used = room.state[move];
+                    return (
+                      <button
+                        type="button"
+                        key={move}
+                        aria-pressed={selected === move}
+                        disabled={lock}
+                        onClick={() => choose(move)}
+                      >
+                        <Icon size={17} />
+                        <span>{trickNames[move]}</span>
+                        {used ? (
+                          used.success ? (
+                            <Check aria-label="Succeeded" size={15} />
+                          ) : (
+                            <X aria-label="Failed" size={15} />
+                          )
+                        ) : (
+                          <ChevronRight size={13} />
+                        )}
+                      </button>
+                    );
+                  },
                 )}
-                {alternatives(pivots, "Try from here")}
-                {(asksWithdrawal(plan.move) || selected === "doubt") && audience[0] && !action && (
-                  <p className="switch-sight">Nearest eligible guard · {audience[0].name}</p>
-                )}
-                {attention && !action && !!audience.length && (
-                  <div className="switch-opening">
-                    <span>In reach · {affected}</span>
-                    {!room.taken && !room.state.handoff && room.witness && (
-                      <strong>
-                        {watchers.length
-                          ? "Could still see a handoff · " + watchers.map((g) => g.name).join(", ")
-                          : "On success · no witnesses from these positions"}
-                      </strong>
+              </div>
+              {!selected ? (
+                <section className="switch-empty">
+                  Choose a tactic to see who it affects, the odds and what it costs.
+                </section>
+              ) : (
+                <section className="switch-info" aria-live="polite">
+                  <div className="switch-skill">
+                    <h3>{preview.skillName}</h3>
+                    {action ? (
+                      <b>
+                        {action.success ? "Succeeded" : "Failed"} · R{action.round}
+                      </b>
+                    ) : (
+                      <strong>{check?.percent}%</strong>
                     )}
                   </div>
-                )}
-                {selected === "handoff" && opening && !action && (
-                  <p className="switch-sight">
-                    Distracted through R{opening.through} ·{" "}
-                    {room.guards
-                      .filter((g) => opening.guards.includes(g.id))
-                      .map((g) => g.name)
-                      .join(", ") || "No remaining guard"}
-                  </p>
-                )}
-                {needsExit && (
-                  <div
-                    role="group"
-                    aria-label={selected === "handoff" ? "Courier exit" : "False exit"}
-                    className="switch-target"
-                  >
-                    {(["reception", "staff"] as const).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={(action?.exit ?? exit) === key}
-                        disabled={lock || !!action}
-                        onClick={() => setExit(key)}
-                      >
-                        {dispatchExitLabel(key)}
-                      </button>
-                    ))}
+                  <p>{method}</p>
+                  {reason && (
+                    <p role="status" className="switch-notice">
+                      {reason}
+                    </p>
+                  )}
+                  {alternatives(pivots, "Try from here")}
+                  {(asksWithdrawal(plan.move) || selected === "doubt") &&
+                    audience[0] &&
+                    !action && (
+                      <p className="switch-sight">Nearest eligible guard · {audience[0].name}</p>
+                    )}
+                  {attention && !action && !!audience.length && (
+                    <div className="switch-opening">
+                      <span>In reach · {affected}</span>
+                      {!room.taken && !room.state.handoff && room.witness && (
+                        <strong>
+                          {watchers.length
+                            ? "Could still see a handoff · " +
+                              watchers.map((g) => g.name).join(", ")
+                            : "On success · no witnesses from these positions"}
+                        </strong>
+                      )}
+                    </div>
+                  )}
+                  {selected === "handoff" && opening && !action && (
+                    <p className="switch-sight">
+                      Distracted through R{opening.through} ·{" "}
+                      {room.guards
+                        .filter((g) => opening.guards.includes(g.id))
+                        .map((g) => g.name)
+                        .join(", ") || "No remaining guard"}
+                    </p>
+                  )}
+                  {needsExit && (
+                    <div
+                      role="group"
+                      aria-label={selected === "handoff" ? "Courier exit" : "False exit"}
+                      className="switch-target"
+                    >
+                      {(["reception", "staff"] as const).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={(action?.exit ?? exit) === key}
+                          disabled={lock || !!action}
+                          onClick={() => setExit(key)}
+                        >
+                          {dispatchExitLabel(key)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {!action && diversion && <DiversionPreview live={live} room={room} plan={plan} />}
+                  {!action && selected === "handoff" && (
+                    <div className="switch-sight">
+                      <Eye size={16} />
+                      <span>
+                        Can see the exchange ·{" "}
+                        {audience.length
+                          ? reveal
+                            ? audience.map((g) => g.name).join(", ")
+                            : audience.length + " of " + room.guards.length
+                          : "Nobody"}
+                        {selected === "handoff" &&
+                          audience.length > 0 &&
+                          (audience.length === room.guards.length
+                            ? " · Nobody will fall for a diversion. Hide the file first to keep that option."
+                            : " · Witnesses won’t fall for a diversion.")}
+                      </span>
+                    </div>
+                  )}
+                  {selected === "handoff" &&
+                    !lock &&
+                    followUp.length + 1 < MAX_DISPATCH_STEPS &&
+                    alternatives(protectHandoff(room, plan, followUp), "Set up the handoff first")}
+                  <div className="switch-stakes">
+                    <p>
+                      <b>Success</b> {success}
+                    </p>
+                    <p>
+                      <b>Failure</b> {failure}
+                    </p>
                   </div>
-                )}
-                {!action && diversion && <DiversionPreview live={live} room={room} plan={plan} />}
-                {!action && selected === "handoff" && (
-                  <div className="switch-sight">
-                    <Eye size={16} />
-                    <span>
-                      Can see the exchange ·{" "}
-                      {audience.length
-                        ? reveal
-                          ? audience.map((g) => g.name).join(", ")
-                          : audience.length + " of " + room.guards.length
-                        : "Nobody"}
-                      {selected === "handoff" &&
-                        audience.length > 0 &&
-                        (audience.length === room.guards.length
-                          ? " · Nobody will fall for a diversion. Hide the file first to keep that option."
-                          : " · Witnesses won’t fall for a diversion.")}
-                    </span>
-                  </div>
-                )}
-                {selected === "handoff" &&
-                  !lock &&
-                  followUp.length + 1 < MAX_DISPATCH_STEPS &&
-                  alternatives(protectHandoff(room, plan, followUp), "Set up the handoff first")}
-                <div className="switch-stakes">
-                  <p>
-                    <b>Success</b> {success}
-                  </p>
-                  <p>
-                    <b>Failure</b> {failure}
-                  </p>
-                </div>
-                {!action && check && (
-                  <div className="switch-math">
-                    {preview.stat} {preview.statValue} + {preview.skillName} {preview.skillLevel}
-                    {check.modifiers
-                      .map(
-                        (m) =>
-                          " " + (m.value < 0 ? "−" : "+") + " " + m.label + " " + Math.abs(m.value),
-                      )
-                      .join("")}{" "}
-                    + d10 vs DV{check.against}
-                  </div>
-                )}
-                {!action && !stale && (!reason || retry) && (
-                  <LuckStepper
-                    value={luck}
-                    remaining={remaining}
-                    onChange={setLuck}
-                    disabled={lock}
-                  />
-                )}
-                {!action && keepNext && !!later?.length && (
-                  <p className="switch-later">
-                    One Action per step. Preview again next turn. Nothing runs automatically.
-                  </p>
-                )}
-              </section>
-            )}
+                  {!action && check && (
+                    <div className="switch-math">
+                      {preview.stat} {preview.statValue} + {preview.skillName} {preview.skillLevel}
+                      {check.modifiers
+                        .map(
+                          (m) =>
+                            " " +
+                            (m.value < 0 ? "−" : "+") +
+                            " " +
+                            m.label +
+                            " " +
+                            Math.abs(m.value),
+                        )
+                        .join("")}{" "}
+                      + d10 · beat DV{check.against}
+                    </div>
+                  )}
+                  {!action && !stale && (!reason || retry) && (
+                    <LuckStepper
+                      value={luck}
+                      remaining={remaining}
+                      onChange={setLuck}
+                      disabled={lock}
+                    />
+                  )}
+                  {!action && keepNext && !!later?.length && (
+                    <p className="switch-later">
+                      One Action per step. Preview again next turn. Nothing runs automatically.
+                    </p>
+                  )}
+                </section>
+              )}
+            </div>
           </div>
         </div>
         <footer>

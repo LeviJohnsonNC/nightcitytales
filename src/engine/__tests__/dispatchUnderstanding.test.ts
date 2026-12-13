@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { dispatchIntent, reviewDispatch, proposeDispatchAlternative } from "../dispatchIntent";
 import { dispatchAlternatives, rethinkDispatch } from "../dispatchAlternatives";
 import type { DispatchSituation } from "../dispatch";
@@ -141,4 +141,79 @@ it("offers a two-check route but never a second handoff, including after failure
   expect(dispatchAlternatives({ ...room, witness: null }, "deliver")).toEqual([]);
   expect(dispatchAlternatives({ ...room, taken: true }, "deliver")).toEqual([]);
   expect(rethinkDispatch({ ...room, canAct: false }, bluff)).toEqual([]);
+});
+
+describe("published office regressions", () => {
+  it.each([
+    [
+      "I catch the sentries’ eyes and study their faces to see which of them would recognize a switcheroo.",
+      "read",
+    ],
+    [
+      "I put on my best municipal auditor voice and demand to see the crew’s permits for an unscheduled spot check.",
+      "inspect",
+    ],
+    [
+      "I challenge both guards to settle a bet about which of them knows the dispatch codebook better so they stop watching the desk.",
+      "talk",
+    ],
+    [
+      "I want the desk PA to crackle with a bogus summons for the cleanup detail to report to Reception.",
+      "intercom",
+    ],
+    ["I ask Luz to sit tight until the moment the paperwork changes hands between us.", "signal"],
+    [
+      "I drum a deafening rhythm on the nearest metal surface to bring the sentries right over to me.",
+      "noise",
+    ],
+  ] as const)("keeps the performance together — %s", (text, move) => {
+    const plan = move === "intercom" ? { move, exit: "reception" as const } : { move };
+    expect(dispatchIntent(text, "Luz")).toEqual(plan);
+    expect(reviewDispatch([plan], text)).toEqual(plan);
+    expect(reviewDispatch([plan], text + " Then I move to the door.")).not.toHaveProperty("move");
+  });
+  it("keeps the courier, destination and attention question distinct", () => {
+    expect(
+      dispatchIntent(
+        "I pass the file to Luz and ask her to carry it to Reception or staff.",
+        "Luz",
+      ),
+    ).toEqual({
+      chooseHandoffExit: true,
+      clarification: expect.stringMatching(/Reception.*Staff entrance/),
+    });
+    expect(dispatchIntent("What if I ask the guards for directions?", "Luz")).toEqual({
+      clarification: expect.stringContaining("talking"),
+    });
+    expect(
+      dispatchIntent(
+        "I don't give the signed file to the dispatcher and tell them to take it out back.",
+        "Luz",
+      ),
+    ).toEqual({ clarification: expect.stringContaining("No handoff") });
+  });
+  it.each([
+    [
+      "I propose a truce where the crew gets a certified copy and lets me leave with the signed original.",
+      "bargain",
+      ["verify", "talk"],
+    ],
+    [
+      "I slide the original between the carbon copies in a routine stack of invoices so nobody spots the important page.",
+      "hide",
+      ["conceal"],
+    ],
+    [
+      "I roll a squeaky mail cart down the far corridor so the guards leave their posts to investigate the sound.",
+      "divert",
+      ["noise", "intercom", "intercom"],
+    ],
+  ] as const)("offers only relevant previews — %s", (text, goal, moves) => {
+    const idea = dispatchIntent(text, "Luz");
+    expect(idea).toMatchObject({ goal });
+    expect(idea).not.toHaveProperty("move");
+    expect(
+      dispatchAlternatives({ state: {} } as DispatchSituation, goal).map((o) => o.first.move),
+    ).toEqual(moves);
+  });
 });

@@ -86,7 +86,7 @@ describe("the range", () => {
     for (const b of bands) {
       expect(b.dv).toBe(singleShotDV(profile.rangeType!, b.max));
       // A shot has to beat its DV, so the odds are the defender-wins-ties ones.
-      expect(b.percent).toBe(checkPercent(14, b.dv, "defender"));
+      expect(b.percent).toBe(checkPercent(14, b.dv));
     }
   });
 

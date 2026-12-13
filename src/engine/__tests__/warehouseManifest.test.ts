@@ -125,9 +125,20 @@ describe("the warehouse manifest", () => {
     expect(input.moveField.has(tileKey(screened!.next!))).toBe(true);
     expect(shotObstacles(arena, occupied[0]!, screened!.destination, {})).not.toHaveLength(0);
     expect(manifestRoutes({ ...input, hostiles: [] }).screened).toBeNull();
-    expect(
-      manifestRoutes({ ...input, occupied: [...occupied, ...input.layout.pickup] }).pickup,
-    ).toBeNull();
+    const jam = [...occupied, ...input.layout.pickup];
+    const blocked = manifestRoutes({
+      ...input,
+      occupied: jam,
+      moveField: reachableTiles({
+        ...input,
+        from: tileOf(arena, input.from),
+        occupied: jam,
+        allowance: 6,
+      }),
+    });
+    expect(blocked.pickup).toBeNull();
+    expect(blocked.blocked.pickup?.reason).toBe("occupied");
+    for (const p of blocked.blocked.pickup!.path) expect(jam).not.toContainEqual(p);
   });
 
   it("offers a single approach when the closest pickup is already screened", () => {

@@ -82,15 +82,15 @@ describe("dice", () => {
 });
 
 describe("who a tie belongs to", () => {
-  it("meets or beats by default: a Check equalling the DV succeeds (CP:R pg. 130)", () => {
+  it("fails a fixed check that only equals the DV", () => {
     const r = buildRollResult({
       dice: "1d10",
       rolls: [5],
       modifiers: [{ label: "REF", value: 10 }],
       dv: 15,
     });
-    expect(r.success).toBe(true);
-    expect(r.formula).toContain("vs DV15 → SUCCESS by 0");
+    expect(r.success).toBe(false);
+    expect(r.formula).toContain("vs DV15 → FAILED — must beat the DV");
   });
   it("hands a tie to the defender when asked, and says so rather than 'FAILED by 0'", () => {
     const r = buildRollResult({

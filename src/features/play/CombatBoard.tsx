@@ -907,10 +907,14 @@ export function CombatBoard({
           ? ["Waiting", waitingWhy]
           : interaction.type === "find-firing-position"
             ? [
-                "Finding a shot",
+                weapon?.melee ? "Getting within reach" : "Finding a shot",
                 firingTiles?.size
-                  ? "Lit squares can see them · pick one to preview the route"
-                  : "Nowhere in reach can see them this Round",
+                  ? weapon?.melee
+                    ? "Pick a lit square to preview a route into reach"
+                    : "Lit squares can see them · pick one to preview the route"
+                  : weapon?.melee
+                    ? "Too far to reach this Move"
+                    : "Nowhere in reach can see them this Round",
               ]
             : interaction.type === "move-preview"
               ? onMoveTo
@@ -923,11 +927,18 @@ export function CombatBoard({
                 : ["Route preview", "Inspect another square or approach"]
               : interaction.type === "target-selected"
                 ? shot?.gap
-                  ? ["Targeting", "No shot from here · find a firing position"]
+                  ? [
+                      "Targeting",
+                      weapon?.melee
+                        ? "Out of reach · find a closer square"
+                        : "No shot from here · find a firing position",
+                    ]
                   : [
                       "Targeting",
                       onAttack
-                        ? "Click them again, or press Enter, to shoot"
+                        ? weapon?.melee
+                          ? "Select again or press Enter for a melee attack"
+                          : "Click them again, or press Enter, to shoot"
                         : "Inspecting this target",
                     ]
                 : interaction.type === "target-hover"
@@ -1053,7 +1064,7 @@ export function CombatBoard({
     if (blockedByCover)
       return {
         tone: "blocked",
-        title: "No shot",
+        title: weapon.melee ? "Path blocked" : "No shot",
         lines: [`Blocked by ${targetCover ?? "cover"}`],
         scout: !scouting && !!firingTiles?.size && canMove,
       };
@@ -1170,7 +1181,9 @@ export function CombatBoard({
             action={evacuation}
             selected={selectedSignal}
             plans={plans}
-            routes={canCommit && canMove ? approaches : null}
+            routes={approaches}
+            waiting={!canCommit}
+            canMove={canMove}
             onRoute={previewObjectiveRoute}
             choose={setPreviewSignal}
             onCommand={onEvacuation}
@@ -1691,6 +1704,7 @@ export function CombatBoard({
             )}
             {!performing && evacuation && (
               <EvacuationMap
+                blocked={canCommit && canMove ? approaches?.blocked : undefined}
                 unitTop={scenic ? scenicUnitTop : 54}
                 movement={movement}
                 reserved={pinObstacles}
@@ -1831,7 +1845,7 @@ export function CombatBoard({
                   dispatch({ kind: "find-firing-position" });
                 }}
               >
-                Find firing position
+                {weapon?.melee ? "Find a closer square" : "Find firing position"}
               </button>
             )}
           </BattlefieldCallout>

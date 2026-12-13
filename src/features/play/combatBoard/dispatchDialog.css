@@ -49,6 +49,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: 12px;
 }
 .switch-layout {
   display: grid;
@@ -511,5 +512,52 @@
   }
   .switch-dialog header p {
     display: inline;
+  }
+}
+
+/* Keep the sentence and its edit control in view while the player
+   inspects the odds on a short screen. Each pane owns its own scroll. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .switch-body.with-idea {
+    display: grid;
+    grid-template-columns: minmax(165px, 32%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .with-idea > :is(.switch-idea, .switch-edit, .switch-details) {
+    overflow: auto;
+    min-height: 0;
+    scroll-padding-block: 10px;
+    overscroll-behavior: contain;
+  }
+  .with-idea > :is(.switch-idea, .switch-edit) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 8px;
+    border-right: 1px solid #29424a;
+  }
+  .with-idea .switch-edit textarea {
+    flex: 1 0 80px;
+  }
+  .with-idea .switch-idea blockquote {
+    flex: 0 1 auto;
+    max-height: none;
+  }
+  .with-idea .switch-layout {
+    display: block;
+  }
+  .with-idea .switch-change {
+    display: flex;
+    width: 100%;
+    padding: 10px;
+    justify-content: space-between;
+  }
+  .with-idea .compact-plan .switch-menu {
+    display: none;
+  }
+  .with-idea .switch-info {
+    padding: 10px 14px;
   }
 }

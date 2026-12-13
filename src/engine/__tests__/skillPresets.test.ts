@@ -112,7 +112,7 @@ describe("check odds", () => {
         let total = base + d;
         if (d === 10) total += c;
         if (d === 1) total -= c;
-        if (total >= dv) hits += 1;
+        if (total > dv) hits += 1;
       }
     }
     return hits / 100;
@@ -127,8 +127,8 @@ describe("check odds", () => {
   });
 
   it("reads the way a table would expect", () => {
-    // STAT 6 + Skill 6 against Professional: an 5 or better on the die.
-    expect(checkPercent(12, 17)).toBe(60);
+    // STAT 6 + Skill 6 against Professional: a 6 or better on the die.
+    expect(checkPercent(12, 17)).toBe(50);
     // Nothing is certain: a natural 1 can still sink a strong hand.
     expect(checkOdds(20, 13)).toBeLessThan(1);
     // And nothing is hopeless while a 10 can explode.

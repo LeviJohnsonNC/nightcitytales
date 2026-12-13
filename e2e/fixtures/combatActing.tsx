@@ -1,3 +1,7 @@
+import { useState, useLayoutEffect } from "react";
+import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
+import { dispatchIntent } from "@/engine/dispatchIntent";
+import type { CombatBundle } from "@/features/play/combatOps";
 import { bindEvidence, composeAdventureScene, generateJob, getBeat } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { CombatBoard } from "@/features/play/CombatBoard";
@@ -88,14 +92,72 @@ function play() {
   ]);
 }
 
+function OfficePreview() {
+  const [idea, setIdea] = useState(
+    "I pass the file to Luz and ask her to carry it to Reception or staff.",
+  );
+  const intent = dispatchIntent(idea, "Luz");
+  if (!intent || intent === "interpret") throw new Error("Preview expected");
+  const officeLive = structuredClone(live);
+  delete officeLive.data["player"]!.dispatch;
+  officeLive.state.round = 1;
+  officeLive.data["player"]!.position = office.pickup[0]!;
+  const bundle = {
+    encounter: officeLive,
+    campaign: { role_state: {} },
+    character: {
+      character: { name: "Red", role: "solo" },
+      stats: { cool: 5, int: 5, tech: 5, move: 6, luck: 5, emp: 5, dex: 6 },
+      skills: [],
+      gear: [],
+    },
+    vitals: { hp_current: 40, hp_max: 40, wound_state: "none", luck_current: 5 },
+    inventory: [],
+    events: [],
+    cyberware: [],
+  } as unknown as CombatBundle;
+  const reject = () => {
+    throw new Error("A preview cannot commit");
+  };
+  return (
+    <DispatchDialog
+      key={idea}
+      busy={false}
+      remaining={5}
+      bundle={bundle}
+      sheet={{
+        id: live.id,
+        version: 0,
+        intent,
+        idea,
+        stale: false,
+        pinned: false,
+        retry: undefined,
+        close: () => {},
+        pin: reject,
+        confirm: reject,
+        revise: async (text) => setIdea(text),
+      }}
+    />
+  );
+}
+
 export function SceneReview() {
   const playback = useCombatPlayback("fixture", live);
+  const { locked, ready, lastFrame } = playback;
+  useLayoutEffect(() => {
+    if (!locked) ready();
+  }, [locked, lastFrame, ready]);
+  if (location.hash === "#preview") return <OfficePreview />;
   return (
     <>
       <button
         hidden={playback.playing}
         style={{ position: "fixed", left: 2, top: 2, zIndex: 100 }}
-        onClick={play}
+        onClick={() => {
+          playback.begin();
+          play();
+        }}
         disabled={playback.playing}
       >
         Show response

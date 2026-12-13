@@ -187,7 +187,9 @@ export function WhatYouCanDo({
         <p className="text-sm italic text-text-dim">
           {statsMissing
             ? "Set your STATs first and what you are good at shows up here."
-            : "Nothing is a sure thing yet. Pick how you work, or raise a Skill."}
+            : state.method === "streetrat"
+              ? "These tasks are still a stretch. Your fixed Skills are listed below."
+              : "Nothing is a sure thing yet. Pick how you work, or raise a Skill."}
         </p>
       ) : (
         <ul className="divide-y divide-hairline">

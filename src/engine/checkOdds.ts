@@ -4,12 +4,12 @@
  * A player who has never opened the book cannot read "Handgun 6". They can read
  * "hit a moving target across the street: 70%". This is that number, computed
  * from the same rules the dice run on rather than estimated: STAT + Skill +
- * 1d10 against a DV (`meetsDV`), a natural 10 adding one more d10 and a natural
+ * 1d10 against a DV (`beatsDV`), a natural 10 adding one more d10 and a natural
  * 1 subtracting one, never chaining (dv-table.json, p.130).
  *
  * Pure arithmetic over the hundred equally likely (die, critical die) pairs.
  */
-import { meetsDV } from "./checkDV";
+import { beatsDV } from "./checkDV";
 import { OPPOSED_CHECK_TIE_GOES_TO } from "./rulesData";
 
 /**
@@ -33,35 +33,18 @@ function totalsOf(base: number, ignoreCriticalFailure = false): Map<number, numb
   return totals;
 }
 
-/**
- * Probability, 0 to 1, that `base` + the check die meets `dv`.
- *
- * `tie` is who a total equal to the DV belongs to, and must be the same answer
- * the roll it previews gives. A Skill Check meets its DV (`meetsDV`); an attack
- * is rolled with `tieGoesTo: "defender"` (`resolveAttack`) and has to beat it.
- * The Counter's range card once quoted a shot at the Skill Check's odds, ten
- * points too kind whenever a face could land on the DV.
- */
-export function checkOdds(
-  base: number,
-  dv: number,
-  tie: "actor" | "defender" = "actor",
-  ignoreCriticalFailure = false,
-): number {
+/** Chance to beat a fixed DV, including both critical tails. */
+export function checkOdds(base: number, dv: number, ignoreCriticalFailure = false): number {
   let hits = 0;
   for (const [total, weight] of totalsOf(base, ignoreCriticalFailure)) {
-    if (tie === "actor" ? meetsDV(total, dv) : total > dv) hits += weight;
+    if (beatsDV(total, dv)) hits += weight;
   }
   return hits / 100;
 }
 
 /** The same chance as a whole percentage, for display. */
-export function checkPercent(
-  base: number,
-  dv: number,
-  tie: "actor" | "defender" = "actor",
-): number {
-  return Math.round(checkOdds(base, dv, tie) * 100);
+export function checkPercent(base: number, dv: number): number {
+  return Math.round(checkOdds(base, dv) * 100);
 }
 
 /**

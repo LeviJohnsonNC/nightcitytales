@@ -80,9 +80,9 @@ export function manifestRoutes(input: {
     occupied: input.occupied,
     allowance: Infinity,
   });
-  const destinations = (points: Point[]) =>
+  const destinations = (points: Point[], visits = field) =>
     points
-      .flatMap((point) => field.get(tileKey(tileOf(arena, point))) ?? [])
+      .flatMap((point) => visits.get(tileKey(tileOf(arena, point))) ?? [])
       .sort((a, b) => a.cost - b.cost);
   const pickup = destinations(layout.pickup);
   const closest = pickup[0];
@@ -110,15 +110,46 @@ export function manifestRoutes(input: {
       remainingCost: goal.cost - (next ? moveField.get(tileKey(next))!.cost : 0),
     };
   };
+  // An empty-room traversal diagnoses a disconnected route only. Never
+  // return a destination or a command path from that hypothetical field.
+  let empty: ReachField | undefined;
+  const blocked: Partial<
+    Record<ManifestRouteKind, { reason: "occupied" | "terrain"; path: Point[] }>
+  > = {};
+  function route(kind: ManifestRouteKind, points: Point[]) {
+    const goal = destinations(points)[0];
+    if (goal) return approach(goal);
+    empty ??= reachableTiles({
+      arena,
+      cover,
+      from: tileOf(arena, input.from),
+      allowance: Infinity,
+    });
+    const clear = destinations(points, empty)[0];
+    if (!clear) {
+      blocked[kind] = { reason: "terrain", path: [] };
+      return null;
+    }
+    // Stop at the last reachable square before the obstruction. Rebuild
+    // the actual route there to respect occupied diagonal corners.
+    let end = tileOf(arena, input.from);
+    for (const tile of pathTo(empty, clear.tile) ?? []) {
+      if (!moveField.has(tileKey(tile))) break;
+      end = tile;
+    }
+    blocked[kind] = { reason: "occupied", path: (pathTo(moveField, end) ?? []).map(centreOf) };
+    return null;
+  }
   return {
-    pickup: approach(closest),
+    blocked,
+    pickup: route("pickup", layout.pickup),
     screened: screened !== closest ? approach(screened) : null,
-    exit: approach(destinations(layout.exit)[0]),
-    service: layout.service ? approach(destinations(layout.service)[0]) : null,
-    door: layout.controls ? approach(destinations(layout.controls)[0]) : null,
+    exit: route("exit", layout.exit),
+    service: layout.service ? route("service", layout.service) : null,
+    door: layout.controls ? route("door", layout.controls) : null,
   };
 }
-export type ManifestRouteKind = keyof ReturnType<typeof manifestRoutes>;
+export type ManifestRouteKind = "pickup" | "screened" | "exit" | "service" | "door";
 export type ManifestOutcome = "delivered" | "withdrew" | "defeated";
 export type ManifestCommand = "pickup" | "extract" | "withdraw" | "finish";
 

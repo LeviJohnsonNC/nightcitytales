@@ -263,7 +263,9 @@ async function simulate(
       warned = true;
       correct = order.target === signal;
     }
-    stopped ||= result.lines.some((l) => l.includes("Holding here"));
+    stopped ||= result.lines.some((l) =>
+      /Holding here|Got another ride|Call the other car/.test(l),
+    );
     if (order?.phase === "contesting") {
       expect(warned).toBe(true);
       held = true;

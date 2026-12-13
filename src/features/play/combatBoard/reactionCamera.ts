@@ -22,6 +22,14 @@ export function reactionCamera(
   if ((!beat && !approach) || !actor || width < 260 || height < 154) return null;
   const points = [actor.position, ...(arrival ?? frame?.path ?? [])];
   if ((beat?.kind === "recover" || beat?.kind === "handoff") && beat.face) points.push(beat.face);
+  if (approach || arrival) {
+    const player = Object.values(frame!.live.state.combatants).find((c) => c.isPlayer);
+    const runner = player && frame!.live.data[player.id]?.position;
+    for (const candidate of [runner, frame?.nearby]) {
+      if (candidate && points.some((p) => Math.hypot(p.x - candidate.x, p.y - candidate.y) <= 6))
+        points.push(candidate);
+    }
+  }
   const projected = points.map(project);
   const xs = projected.map((p) => p.x),
     ys = projected.map((p) => p.y);

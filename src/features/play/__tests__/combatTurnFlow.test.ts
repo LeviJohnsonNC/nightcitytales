@@ -934,7 +934,11 @@ describe("shipping turn orchestration", () => {
     expect(saved.state.status).toBe("resolved");
     expect(saved.state.round).toBe(live.state.round);
     expect(saved.data["p"]!.position).not.toEqual(start);
-    expect(rescueResult(layout, saved.state, saved.data)).toMatchObject({
+    const reloaded = JSON.parse(JSON.stringify(saved)) as LiveEncounter;
+    b.encounter = reloaded;
+    await expect(leave()).rejects.toThrow(/clear/);
+    expect(io.save).toHaveBeenCalledTimes(2); // rejected write, then one successful close
+    expect(rescueResult(layout, reloaded.state, reloaded.data)).toMatchObject({
       outcome: "escaped",
       leftVia: expect.any(String),
     });
@@ -1090,6 +1094,27 @@ describe("shipping turn orchestration", () => {
     return setup;
   }
   const pass = { move: "handoff", exit: "staff" } as const;
+
+  it("rejects the published Basic Tech tie and previews the exact Luck needed", () => {
+    const { b } = switchFight();
+    b.character.stats!.tech = 5;
+    b.character.skills = [
+      { skill_id: "basic_tech", level: 3 },
+    ] as PlayBundle["character"]["skills"];
+    const page = { move: "intercom", exit: "reception" } as const;
+    expect(previewDispatch(b, page, 0)?.check).toMatchObject({ base: 8, against: 13, percent: 50 });
+    expect(rollDispatch(b, 0, page, 0, () => 0.45).payload.roll).toMatchObject({
+      total: 13,
+      success: false,
+      formula: expect.stringContaining("must beat the DV"),
+    });
+    expect(previewDispatch(b, page, 1)?.check).toMatchObject({ base: 9, against: 13, percent: 60 });
+    expect(rollDispatch(b, 0, page, 1, () => 0.45).payload.roll).toMatchObject({
+      total: 14,
+      success: true,
+    });
+    expect(io.interact).not.toHaveBeenCalled();
+  });
 
   it.each(DISPATCH_MOVES)(
     "previews the exact Skill, odds modifier and Luck rolled for %s",

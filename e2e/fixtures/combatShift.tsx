@@ -17,9 +17,10 @@ live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
 const cleared = location.hash === "#clear";
-if (cleared) {
+const guarded = location.hash === "#guarded";
+if (cleared || guarded) {
   for (const actor of Object.values(live.state.combatants)) {
-    if (actor.isPlayer) continue;
+    if (actor.isPlayer || (guarded && actor.side === "hostile")) continue;
     const data = live.data[actor.id]!;
     actor.defeated = true;
     data.exitReason = "withdrawn";

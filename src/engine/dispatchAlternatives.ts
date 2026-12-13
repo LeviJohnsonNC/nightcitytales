@@ -10,7 +10,16 @@ import {
 
 // A goal is weaker than a match. It can open a choice of previews, never
 // select one, validate a prop, reveal a witness or become a command.
-export const DISPATCH_GOALS = ["divert", "delay", "smuggle", "deliver", "challenge"] as const;
+export const DISPATCH_GOALS = [
+  "divert",
+  "delay",
+  "smuggle",
+  "deliver",
+  "challenge",
+  "hide",
+  "bargain",
+  "authority",
+] as const;
 export type DispatchGoal = (typeof DISPATCH_GOALS)[number];
 export type Alternative = { first: DispatchPlan; later?: DispatchPlan[] };
 export type DispatchGap = { goal: DispatchGoal; destination?: DispatchExit; clarification: string };
@@ -25,6 +34,10 @@ export function gap(goal: DispatchGoal, destination?: DispatchExit): DispatchGap
       "The desk has a plain sleeve. You can hide the original in it yourself, then ask the dispatcher to carry it. Each step needs its own check.",
     deliver:
       "The signed original has to leave in person. There’s no collection or delivery service here. Take it yourself or ask the dispatcher to carry it.",
+    hide: "There’s a plain sleeve at the desk. Hide the original there? It stays on the desk until someone takes it.",
+    bargain:
+      "The crew won’t trade safe passage for copies. Do you want to challenge the transfer or keep the guards talking?",
+    authority: "Do you want to pose as an inspector or keep the guards busy with questions?",
     challenge:
       "You can challenge the order or try to shake a guard’s loyalty. You can’t impose new terms on the transfer.",
   }[goal];
@@ -47,7 +60,12 @@ export function dispatchAlternatives(
     candidates.push(option);
   }
   const exits = destination ? [destination] : (["reception", "staff"] as const);
-  if (goal === "smuggle" || goal === "deliver") {
+  if (goal === "hide") {
+    if (!room.taken && !room.state.handoff?.success) add({ move: "conceal" });
+  } else if (goal === "bargain" || goal === "authority") {
+    add({ move: goal === "authority" ? "inspect" : "verify" });
+    add({ move: "talk" });
+  } else if (goal === "smuggle" || goal === "deliver") {
     if (!room.witness || room.state.handoff || room.taken) return [];
     for (const exit of exits) {
       const handoff = { move: "handoff", exit } as const;

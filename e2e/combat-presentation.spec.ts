@@ -231,3 +231,15 @@ test("three arrivals keep their safe labels and offer a single clear walk out", 
   await leave.click();
   await expect(page).toHaveURL(/#walk-out$/);
 });
+
+test("a guarded floor keeps Walk out unavailable after refresh", async ({ page }) => {
+  await mountShift(page, "garage", "#guarded");
+  const rescue = page.getByRole("region", { name: "Last Call evacuation" });
+  for (const refresh of [false, true]) {
+    if (refresh) await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(rescue).toContainText("3 / 3 safe");
+    await expect(rescue.getByRole("button", { name: /Walk out via/ })).toHaveCount(0);
+    await expect(rescue.getByRole("button", { name: /Preview route to/ })).toHaveCount(2);
+    await expect(page.locator('[data-route="walk-out"]')).toHaveCount(0);
+  }
+});

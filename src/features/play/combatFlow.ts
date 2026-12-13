@@ -495,7 +495,14 @@ export async function runNpcTurns(
         const order = crewOpposition({ ...live, state, data });
         const line =
           order?.phase === "contesting" && order.target === signal
-            ? actor.name + ": “They’re at " + order.label + ". Holding here.”"
+            ? actor.name +
+              ": “" +
+              (data[actor.id]!.key === "shift_kit"
+                ? order.label + "’s blocked. Got another ride?"
+                : data[actor.id]!.key === "shift_val"
+                  ? "I can’t get through to " + order.label + ". Call the other car."
+                  : "They’re at " + order.label + ". Holding here.") +
+              "”"
             : actor.name + " waits for a clear route.";
         lines.push(line);
         capture("status", line, { actorId: actor.id });

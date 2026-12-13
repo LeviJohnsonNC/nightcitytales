@@ -1,3 +1,25 @@
+# Combat You Can Trust · 2026-12-13 00:07 CST
+
+LeviJohnsonNC/nightcitytales, branch codex/combat-trust from main 4adfa949 (#479).
+Attached worktree ~/.codex/worktrees/combat-trust/nightcitytales. User reviews,
+merges and publishes. [Draft PR #480](https://github.com/LeviJohnsonNC/nightcitytales/pull/480).
+Original checkout and unrelated changes untouched.
+
+Pushed a5213cea (strict DV checks, clues, previews and panel filename), 8b9e81da
+(Dispatch, routes, crew, melee) and 992c0e10 (timing, camera, landscape and tests).
+Changes in src/engine, src/data/rules, src/features, e2e. This docs checkpoint adds
+[findings and follow-up](combat-trust.md), README, ROADMAP and combat direction.
+No schema, deployment, live provider or production campaign changes.
+
+5,330 tests passed in 411 files. Typecheck, production build, scoped formatting,
+lint with existing Fast Refresh warnings. 16 Chromium passes including Walk out,
+guarded refresh, two exit choices and Instant. Six office cases passed again after
+fixture lint cleanup. Desktop clear-floor capture inspected. No physical phone.
+The live eval has no provider key. Human recognition and hosted timings remain open.
+
+Next check CI, then after user review, merge and publication run the linked
+follow-up. Keep split movement separate until the playtest passes.
+
 # Think Like a Game Master · 2026-12-12 21:00 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/think-like-a-game-master from verified main 7df8b504, merged #478. User reviews, merges and publishes. Leave attachments/ untracked.

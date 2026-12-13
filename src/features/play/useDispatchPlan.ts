@@ -16,12 +16,14 @@ export function useDispatchPlan(
   bundle: CombatBundle | undefined,
   blocked: boolean,
   invalidate: () => Promise<unknown>,
+  begin: () => void,
 ) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const live = bundle?.encounter;
   const next = proposal && proposal.id === live?.id ? proposal.next : [];
   const resolve = useMutation({
+    onMutate: begin,
     mutationFn: ({
       request,
     }: {

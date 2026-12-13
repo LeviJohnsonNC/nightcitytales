@@ -224,8 +224,8 @@ export function LifeCheckCard({
           />
         )}
         <p className="life-check-note">
-          {opposition ? "Beat the opposing total." : "Meet or beat the DV."} A natural 10 adds a
-          second die. A natural 1 subtracts it.
+          {opposition ? "Beat the opposing total." : "Beat the DV."} A natural 10 adds a second die.
+          A natural 1 subtracts it.
         </p>
       </Details>
     </section>

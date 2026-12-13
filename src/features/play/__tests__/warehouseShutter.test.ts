@@ -59,7 +59,7 @@ it("opens the shorter lane for movement and sight with the same check that previ
   expect(warehouseShutterIntent("Shoot at the shutter")).toBe(false);
   expect(warehouseShutterPreview(bundle)).toMatchObject({
     refusal: null,
-    check: { base: 8, against: 13, percent: 60 },
+    check: { base: 8, against: 13, percent: 50 },
     exitDistances: { closed: 13, open: 11 },
   });
   expect(blockedTiles(closed, {}).has(tile)).toBe(true);
@@ -106,7 +106,7 @@ it("spends the Action on failure, and refuses out-of-reach, spent and stale atte
   expect(save).not.toHaveBeenCalled();
 
   player.position = rack;
-  const failed = await commitWarehouseShutter(bundle, 0, () => 0.35);
+  const failed = await commitWarehouseShutter(bundle, 0, () => 0.45); // 8 + 5 ties DV13
   expect(failed.data["player"]?.warehouseShutterOpen).toBeUndefined();
   expect(failed.data["player"]?.turn?.actionUsed).toBe(true);
   expect(warehouseShutterPreview({ ...bundle, encounter: failed })?.refusal).toMatch(

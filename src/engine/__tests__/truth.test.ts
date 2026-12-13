@@ -191,7 +191,7 @@ describe("searching", () => {
     // So a great roll is worth more than a bare pass, rather than handing over
     // whatever happened to be first in the file.
     const hardest = [...truths].sort((a, b) => b.found.dv - a.found.dv)[0]!;
-    const result = search(hardest.found.dv);
+    const result = search(hardest.found.dv + 1);
     expect(result.outcome).toBe("found");
     if (result.outcome === "found") expect(result.truth.key).toBe(hardest.key);
   });
@@ -287,14 +287,19 @@ describe("conclusions about a place", () => {
     const ready = [...conclusion.needs];
     expect(findableBy(truths, "deduction", ready).map((t) => t.key)).toEqual([conclusion.key]);
     expect(
-      searchWith({ truths, skillId: "deduction", discovered: ready, total: conclusion.found.dv }),
+      searchWith({
+        truths,
+        skillId: "deduction",
+        discovered: ready,
+        total: conclusion.found.dv + 1,
+      }),
     ).toMatchObject({ outcome: "found", truth: { key: conclusion.key } });
     expect(
       searchWith({
         truths,
         skillId: "deduction",
         discovered: ready,
-        total: conclusion.found.dv - 1,
+        total: conclusion.found.dv,
       }),
     ).toEqual({ outcome: "missed" });
   });
