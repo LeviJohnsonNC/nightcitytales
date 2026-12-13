@@ -129,6 +129,25 @@ export function dispatchOpening(state: DispatchState | undefined, round: number)
 
 export const asksWithdrawal = (move: DispatchMove) => move === "verify" || move === "inspect";
 
+export const isDiversion = (move: DispatchMove) =>
+  move === "bluff" || move === "intercom" || move === "noise" || move === "reinforcements";
+
+/** Eligibility and its explanation come from the same position and memory.
+ * Check physical barriers first. A blocked sightline discloses no knowledge. */
+export function diversionBarrier(s: DispatchSituation, move: DispatchMove, guard: DispatchActor) {
+  const { arena, cover, at, state } = s;
+  if (move === "bluff" && shotObstacles(arena, guard.position, at, cover).length) return "sight";
+  if (
+    move === "reinforcements" &&
+    !evidencePosition(s.layout, at).atDesk &&
+    (rangeMetres(at, guard.position) > rules.voiceMetres ||
+      shotObstacles(arena, guard.position, at, cover).length)
+  )
+    return "voice";
+  if (state.handoff?.success && state.handoff.observers.includes(guard.id)) return "witness";
+  return null;
+}
+
 /** Freeze what each guard could see when the player committed. Knowledge of
  * the real exchange survives a later blackout or an audible diversion. */
 export function dispatchAudience(s: DispatchSituation, move: DispatchMove) {
@@ -143,15 +162,16 @@ export function dispatchAudience(s: DispatchSituation, move: DispatchMove) {
     if (move === "inspect") return sees(at);
     if (move === "verify" || move === "read" || move === "conceal" || move === "blackout")
       return true;
+    if (isDiversion(move)) return !diversionBarrier(s, move, g);
     if (move !== "doubt" && informed.includes(g.id)) return false;
-    if (move === "talk" || move === "reinforcements" || move === "doubt")
+    if (move === "talk" || move === "doubt")
       return atDesk || (rangeMetres(at, g.position) <= rules.voiceMetres && sees(at));
     if (move === "scatter")
       return (
         sees(at) ||
         (!!witness && evidencePosition(s.layout, witness.position).atDesk && sees(witness.position))
       );
-    return move !== "bluff" || sees(at);
+    return false;
   });
   return asksWithdrawal(move) || move === "doubt"
     ? audience.sort((a, b) => rangeMetres(at, a.position) - rangeMetres(at, b.position)).slice(0, 1)

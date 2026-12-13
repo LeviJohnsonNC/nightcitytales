@@ -83,7 +83,7 @@ export function dispatchStakes(plan: DispatchPlan, name: string) {
     case "handoff":
       return [
         "Ask " + name + " to carry the signed order out through " + way + ".",
-        "They carry it on their own turns and can switch exits if blocked. Meet them outside via either exit.",
+        "They move on their own turns, then Run once clear of the desk. They can switch exits if blocked. Meet them outside via either exit.",
         "They flee empty-handed. The file stays on the desk.",
       ];
     case "bluff":

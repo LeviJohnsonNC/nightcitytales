@@ -1,5 +1,6 @@
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { courierBeat } from "./combatBeat";
 import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
 import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
@@ -526,7 +527,11 @@ export async function runNpcTurns(
               : "I’m through. Still got you on the radio.";
         const line = actor.name + " at " + exit.label + " — “" + reply + "”";
         lines.push(line);
-        capture("status", line, { actorId: actor.id, radio: true });
+        capture("status", line, {
+          actorId: actor.id,
+          radio: true,
+          beat: { kind: "escape", label: exit.label + " · Safe", speech: reply },
+        });
       }
       continue;
     }
@@ -541,21 +546,39 @@ export async function runNpcTurns(
       const { path, position, escaped } = step;
       data = { ...data, [actor.id]: { ...witness, position } };
       if (path.length > 1) {
+        const reroute =
+          step.fallback && step.fallback + " is blocked. Trying " + step.destination + "!";
         const line = step.makingRoom
           ? `${actor.name} — “Let me make room. The file’s on the desk.”`
-          : step.fallback
-            ? `${actor.name} — “${step.fallback} is blocked. Trying ${step.destination}!”`
+          : reroute
+            ? `${actor.name} — “${reroute}”`
             : step.hasFile
-              ? `${actor.name} carries the signed file toward ${step.destination}.`
+              ? `${actor.name} ${step.ran ? "runs with" : "carries"} the signed file toward ${step.destination}.`
               : `${actor.name} heads for a way out.`;
         lines.push(line);
-        capture("move", line, { actorId: actor.id, path, radio: !!step.fallback });
+        capture("move", line, {
+          actorId: actor.id,
+          path,
+          radio: !!step.fallback,
+          beat: step.hasFile
+            ? {
+                kind: "carry",
+                label: (step.ran ? "Running · " : "Original · ") + step.destination,
+                ...(reroute ? { speech: reroute } : {}),
+              }
+            : undefined,
+        });
       } else if (!escaped && step.hasFile) {
-        const line = step.playerInWay
-          ? `${actor.name} — “You’re in my way! Give me room to get past.”`
-          : `${actor.name} — “I’m cut off! Clear a way out.”`;
+        const speech = step.playerInWay
+          ? "You’re in my way! Give me room to get past."
+          : "I’m cut off! Clear a way out.";
+        const line = `${actor.name} — “${speech}”`;
         lines.push(line);
-        capture("status", line, { actorId: actor.id, radio: true });
+        capture("status", line, {
+          actorId: actor.id,
+          radio: true,
+          beat: { kind: "talk", label: "Route blocked", face: runner.position, speech },
+        });
       }
       if (escaped) {
         state = defeatCombatant(state, actor.id);
@@ -569,11 +592,12 @@ export async function runNpcTurns(
             },
           };
         }
-        const line = step.hasFile
-          ? `${actor.name} — “I’m out through ${step.label}. I’ve got the original.”`
+        const beat = courierBeat(escaped, step.hasFile);
+        const line = beat.speech
+          ? `${actor.name} — “${beat.speech}”`
           : `${actor.name} escapes via ${step.label}.`;
         lines.push(line);
-        capture("status", line, { actorId: actor.id, radio: step.hasFile });
+        capture("status", line, { actorId: actor.id, radio: step.hasFile, beat });
       }
       continue;
     }
@@ -603,10 +627,11 @@ export async function runNpcTurns(
             dispatchResponded: [...(guard.dispatchResponded ?? []), withdrawal],
           },
         };
-        const line =
+        const speech =
           withdrawal === "inspect"
-            ? `${actor.name} — “An inspection? Fine. You didn’t see me here.”`
-            : `${actor.name} — “Dispatch confirmed the chain of custody. I’m standing down.”`;
+            ? "An inspection? Fine. You didn’t see me here."
+            : "Dispatch confirmed the chain of custody. I’m standing down.";
+        const line = `${actor.name} — “${speech}”`;
         await emit({
           campaign_id: campaignId,
           ...(beatId ? { beat_id: beatId } : {}),
@@ -621,7 +646,11 @@ export async function runNpcTurns(
           },
         });
         lines.push(line);
-        capture("status", line, { actorId: actor.id, radio: true });
+        capture("status", line, {
+          actorId: actor.id,
+          radio: true,
+          beat: { kind: "withdraw", label: "Standing down", speech },
+        });
         continue;
       }
     }
@@ -659,15 +688,16 @@ export async function runNpcTurns(
       };
       await logMorale(campaignId, actor.name, check, beatId, emit);
       lines.push(describeMorale(actor.name, check));
-      if (doubt)
-        capture(
-          "status",
-          actor.name +
-            (check.broke
-              ? " — “They’re hanging us out to dry. I’m gone.”"
-              : " — “Nice story. I’m staying.”"),
-          { actorId: actor.id, radio: true },
-        );
+      if (doubt) {
+        const speech = check.broke
+          ? "They’re hanging us out to dry. I’m gone."
+          : "Nice story. I’m staying.";
+        capture("status", `${actor.name} — “${speech}”`, {
+          actorId: actor.id,
+          radio: true,
+          beat: { kind: "doubt", label: check.broke ? "Backing out" : "Holding firm", speech },
+        });
+      }
       if (check.broke) {
         state = defeatCombatant(state, actor.id);
         data = {
@@ -676,6 +706,7 @@ export async function runNpcTurns(
         };
         capture("status", `${actor.name} withdraws from combat. ${lines.at(-1)!}`, {
           actorId: actor.id,
+          beat: { kind: "withdraw", label: "Breaking away" },
         });
         continue;
       }
@@ -734,6 +765,7 @@ export async function runNpcTurns(
       lines.push(describeGoalMet(actor.name, goal));
       capture("status", `${actor.name} withdraws from combat. ${lines.at(-1)!}`, {
         actorId: actor.id,
+        beat: { kind: "withdraw", label: "Leaving the fight" },
       });
       continue;
     }
@@ -757,10 +789,14 @@ export async function runNpcTurns(
             intercept: { target, phase: "queued", source: "lookout" },
           },
         };
-        const line =
-          actor.name + " radios, “Saw movement. Check " + pickupAt(evacuation, target).label + "!”";
+        const speech = "Saw movement. Check " + pickupAt(evacuation, target).label + "!";
+        const line = actor.name + " radios, “" + speech + "”";
         lines.push(line);
-        capture("status", line, { actorId: actor.id, radio: true });
+        capture("status", line, {
+          actorId: actor.id,
+          radio: true,
+          beat: { kind: "signal", label: "Lookout · Radio", speech },
+        });
         continue;
       }
       if (actor.id === enforcerId && stats.intercept) {
@@ -795,6 +831,10 @@ export async function runNpcTurns(
             actorId: actor.id,
             path,
             radio: true,
+            beat: {
+              kind: "intercept",
+              label: (order.source === "decoy" ? "False lead · " : "Intercept · ") + label,
+            },
           });
           continue;
         }
@@ -859,10 +899,11 @@ export async function runNpcTurns(
         data = { ...data, [actor.id]: stats };
         const second = response && targetStats.dispatch?.[response]?.observers[0] !== actor.id;
         const reply = response && dispatchReply(response, post, !!second);
+        const spotted = "Nice try. I saw the switch.";
         const line = reply
           ? `${actor.name} — “${reply}”`
           : [
-              response === "handoff" ? `${actor.name} — “Nice try. I saw the switch.”` : "",
+              response === "handoff" ? `${actor.name} — “${spotted}”` : "",
               path.length > 1 ? `${actor.name} moves to cover ${post}.` : "",
               sightedFileAt
                 ? `${actor.name} spots the file and turns toward ${sightedFileAt}.`
@@ -874,6 +915,26 @@ export async function runNpcTurns(
           actorId: actor.id,
           path,
           radio: !!response,
+          beat:
+            response === "talk" || response === "scatter"
+              ? {
+                  kind: "listen",
+                  label: response === "talk" ? "Distracted" : "Looking down",
+                  face: targetStats.position,
+                  ...(reply ? { speech: reply } : {}),
+                }
+              : response === "handoff"
+                ? { kind: "signal", label: "Witness", speech: spotted }
+                : response && reply
+                  ? {
+                      kind: "divert",
+                      label: "Diverted · " + post,
+                      speech: reply,
+                      face:
+                        evidence.exits.find((e) => e.label === post)?.squares[0] ??
+                        targetStats.dispatch![response]!.at,
+                    }
+                  : undefined,
         });
         lines.push(line);
       }

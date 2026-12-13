@@ -1,6 +1,7 @@
 {
   "houseRule": true,
-  "source": "Quiet Inquiry, Dispatch office. Apply the RED p.130 Simple and Everyday bands to one attempt per tactic. The witness waits by the transfer desk for five rounds and gives a nearby player a sixth. A sleeve or emergency lighting prevents recognition of the paperwork, never detection of a person. A conversation or falling papers distract through the next round. Spoken diversions reach guards within 12 metres or over the desk intercom. A signal buys three more rounds beyond the desk deadline. Only one successful distraction and one agreed withdrawal per fight.",
+  "source": "Quiet Inquiry, Dispatch office. Apply the RED p.130 Simple and Everyday bands to one attempt per tactic. Stage the encounter within ten squares of the desk along the public approach when possible. The witness waits by the transfer desk for five rounds and gives a nearby player a sixth. A sleeve or emergency lighting prevents recognition of the paperwork, never detection of a person. A conversation or falling papers distract through the next round. Spoken diversions reach guards within 12 metres or over the desk intercom. A signal buys three more rounds beyond the desk deadline. Only one successful distraction and one agreed withdrawal per fight.",
+  "approachSquares": 10,
   "waitRound": 5,
   "deskRound": 6,
   "attentionRounds": 1,

@@ -10,6 +10,9 @@ type Ink = readonly [fill: string, path: string];
 export interface ShiftLook {
   id:
     | "runner"
+    | "street"
+    | "chief"
+    | "support"
     | "enforcer"
     | "lookout"
     | "ren"
@@ -19,6 +22,7 @@ export interface ShiftLook {
     | "arc"
     | "cross"
     | "crest";
+  trim?: string;
   color: string;
   seam: string;
   head: readonly Ink[];
@@ -145,4 +149,40 @@ export function shiftLook(
   if (key === LAST_CALL_ENFORCER) return enforcer;
   if (key === LAST_CALL_LOOKOUT) return lookout;
   return;
+}
+
+// Stable jacket trim across encounters, independent of initiative, UUIDs,
+// camera direction and the presence of a portrait. No character facts saved.
+const trims = ["#ffbc42", "#73fbea", "#e69cff", "#ff6584", "#9acdff"] as const;
+function uniform(name: string) {
+  let n = 0;
+  for (const c of name) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return trims[n % trims.length]!;
+}
+
+export function fieldLook(
+  actor: { side: CombatSide; isPlayer: boolean; name: string },
+  data: { key: string; threatRole?: string | undefined },
+  context?: SceneContext,
+) {
+  if (actor.isPlayer) return { ...runner, trim: uniform(actor.name) };
+  const cast = shiftLook(!!context?.evacuation, actor, data.key, context);
+  if (cast || actor.side === "neutral") return cast;
+  if (actor.side === "friendly")
+    return {
+      ...runner,
+      id: "support" as const,
+      color: "#8cbdff",
+      seam: "#40599b",
+      trim: "#f2f5fa",
+    };
+  const leader = data.threatRole === "boss" || data.threatRole === "lieutenant";
+  const trim = uniform(data.key);
+  if (leader) return { ...enforcer, id: "chief" as const, trim };
+  return {
+    ...dispatchGuards[trims.indexOf(trim) % dispatchGuards.length]!,
+    id: "street" as const,
+    color: "#ff705c",
+    trim,
+  };
 }

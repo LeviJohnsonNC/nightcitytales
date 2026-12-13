@@ -1,3 +1,4 @@
+import { recoveryFrame, type ActingBeat } from "./combatBeat";
 import type { Point, CoverDamage } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
@@ -6,6 +7,7 @@ export type CombatFrame = {
   live: LiveEncounter;
   kind: "move" | "attack" | "cover" | "turn" | "reload" | "status";
   text: string;
+  beat?: ActingBeat | undefined;
   radio?: boolean;
   actorId?: string;
   targetId?: string;
@@ -28,7 +30,12 @@ export type PlaybackFrame = CombatFrame & {
 const listeners = new Map<string, Set<(frames: PlaybackFrame[]) => void>>();
 let sequence = 0;
 export function publishCombatFrames(campaignId: string, frames: CombatFrame[]) {
-  const numbered = frames.map((frame) => ({ ...frame, sequence: ++sequence }));
+  const last = frames.at(-1);
+  const closing = last && recoveryFrame(last);
+  const numbered = (closing ? [...frames, closing] : frames).map((frame) => ({
+    ...frame,
+    sequence: ++sequence,
+  }));
   for (const listener of listeners.get(campaignId) ?? []) listener(numbered);
 }
 export function subscribeCombatFrames(
@@ -44,14 +51,29 @@ export function subscribeCombatFrames(
   };
 }
 
+// A reacting actor acknowledges a call before setting off. Both renderers,
+// their markers and the footfalls share the very same start and stop.
+export function leadIn(frame: CombatFrame) {
+  return frame.kind === "move" && frame.beat && frame.beat.kind !== "carry" ? 420 : 0;
+}
+export function moveProgress(frame: CombatFrame, elapsed: number) {
+  const delay = leadIn(frame);
+  return Math.max(0, Math.min(1, (elapsed - delay) / (frameDuration(frame) - delay)));
+}
+
 export function frameDuration(frame: CombatFrame) {
+  if (frame.beat?.kind === "recover") return 1950;
+  if (frame.beat && frame.kind !== "move") return frame.beat.speech ? 1650 : 1100;
   if (frame.kind !== "move") return frame.kind === "turn" ? 450 : 850;
   const path = frame.path ?? [];
   const metres = path
     .slice(1)
     .reduce((sum, point, i) => sum + Math.hypot(point.x - path[i]!.x, point.y - path[i]!.y), 0);
   // Short steps remain readable; long routes no longer zip across the whole map.
-  return Math.min(1800, Math.max(850, metres * 120));
+  return (
+    leadIn(frame) +
+    Math.min(frame.beat ? 2100 : 1800, Math.max(frame.beat ? 1150 : 850, metres * 120))
+  );
 }
 export type PlaybackState = { frame: PlaybackFrame | null; playing: boolean };
 /** Keep a committed frame visible until the query catches up; never reuse it for another encounter. */

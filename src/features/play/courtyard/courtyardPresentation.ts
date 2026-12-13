@@ -50,7 +50,7 @@ export function battlefieldCameraPreset(arena: Arena, view: "play" | "overview" 
 export function composedUnitMetrics(arena: Arena, screenScale = Infinity) {
   const ppm = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
   const natural = SCENE_PERSON_HEIGHT * ppm;
-  const top = Math.min(natural * 1.35, Math.max(natural, 32 / screenScale));
+  const top = Math.min(natural * 1.65, Math.max(natural, 43 / screenScale));
   return { scale: top / CHARACTER_FRAME.height, top };
 }
 

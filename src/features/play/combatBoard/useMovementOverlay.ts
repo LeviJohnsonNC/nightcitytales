@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from "react";
 import { battlefieldFor, type Point } from "@/engine";
 import { battlefieldProjection } from "../battlefieldProjection";
-import { frameDuration, type PlaybackFrame } from "../combatPlayback";
+import { moveProgress, type PlaybackFrame } from "../combatPlayback";
 import { routePosition } from "../courtyard/courtyardPresentation";
 
 /** Two SVG layers, one foot position. A frame owns its own refs so a late
@@ -15,11 +15,11 @@ export function useMovementOverlay(frame: PlaybackFrame | null | undefined, scen
     if (scenic || !frame || !overlay) return;
     const { path, project, draw } = overlay;
     const start = frame.startedAt ?? Date.now();
-    const duration = frameDuration(frame);
+    const current = frame;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let request = 0;
     function tick() {
-      const progress = reduced.matches ? 1 : (Date.now() - start) / duration;
+      const progress = reduced.matches ? 1 : moveProgress(current, Date.now() - start);
       const position = routePosition(path, progress);
       if (position) draw(project(position));
       if (progress < 1) request = requestAnimationFrame(tick);

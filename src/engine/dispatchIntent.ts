@@ -107,6 +107,13 @@ function intent(text: string, witness: string): DispatchMove | null {
       return "scatter";
     if (
       (guards &&
+        /\b(?:demand|insist|ask|press|pester|complain|badger|grill|question|argue|make a fuss)\b/.test(
+          text,
+        ) &&
+        /\b(?:missing|lost|late|delayed|overdue|misplaced|wrong) (?:delivery|package|shipment|parcel|order)\b/.test(
+          text,
+        )) ||
+      (guards &&
         /\b(?:keep|engage|distract|stall|occupy|chat|delay|distracting|tie up|hold)\b.*\b(?:conversation|talking|chatting|questions?|occupied|busy|directions|small talk|attention)\b/.test(
           text,
         )) ||
@@ -188,21 +195,28 @@ function intent(text: string, witness: string): DispatchMove | null {
 function clauses(input: string) {
   // “Grab an empty folder and head for reception” names the destination of
   // the bluff. “And I move to reception” is a separate order.
-  return input
-    .toLowerCase()
-    .split(
-      /(?:[.;!]\s+|,\s+(?=(?:i|grab|secure|take|pick up|move|run|walk)\b)|\b(?:and then|then|after that|next|while|meanwhile|so that|so(?= (?:luz|the dispatcher|the witness|i)\b))\b)/,
-    )
-    .flatMap((part) => {
-      if (collect.test(words(part))) return part.split(/\band\b/);
-      return part.split(
-        /\band\b(?! (?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b)/,
-      );
-    })
-    .map(words)
-    .filter(
-      (part) => part && !/^(?:i|ill) (?:stay|remain|wait) (?:here|put|where i am)$/.test(part),
-    );
+  return (
+    input
+      .toLowerCase()
+      // Leaning over a counter introduces the demand. It isn't a second Action.
+      .replace(
+        /^(?:i )?lean (?:over|across) (?:the )?(?:reception |front )?(?:desk|counter) and /,
+        "",
+      )
+      .split(
+        /(?:[.;!]\s+|,\s+(?=(?:i|grab|secure|take|pick up|move|run|walk)\b)|\b(?:and then|then|after that|next|while|meanwhile|so that|so(?= (?:luz|the dispatcher|the witness|i)\b))\b)/,
+      )
+      .flatMap((part) => {
+        if (collect.test(words(part))) return part.split(/\band\b/);
+        return part.split(
+          /\band\b(?! (?:leave|head(?:ing)?|slip out|walk out|take it) (?:via|through|for|by|toward|to)\b)/,
+        );
+      })
+      .map(words)
+      .filter(
+        (part) => part && !/^(?:i|ill) (?:stay|remain|wait) (?:here|put|where i am)$/.test(part),
+      )
+  );
 }
 
 /** Model and local suggestions pass the same shape checks. In particular an

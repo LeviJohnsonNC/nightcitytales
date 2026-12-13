@@ -24,6 +24,7 @@ import {
   DISPATCH_MOVES,
   DISPATCH_OPENINGS,
   dispatchOpening,
+  isDiversion,
   dispatchAudience,
   asksWithdrawal,
   dispatchExitLabel,
@@ -36,6 +37,7 @@ import { LuckStepper } from "../LuckStepper";
 import { previewDispatch } from "../dispatchCombat";
 import type { useDispatchPlan } from "../useDispatchPlan";
 import { trickNames, fileStatus, dispatchStakes } from "./dispatchCopy";
+import { DiversionPreview } from "./DiversionPreview";
 import "./dispatchDialog.css";
 
 const icons = {
@@ -119,13 +121,8 @@ export function DispatchDialog({
       ? dispatchAudience(room, "handoff").filter((g) => !audience.some((a) => a.id === g.id))
       : [];
   const affected = audience.map((g) => g.name).join(", ");
-  const seen = room.state.handoff?.success && room.state.handoff.observers.length;
   const reveal = room.state.read?.success;
-  const diversion =
-    selected === "bluff" ||
-    selected === "intercom" ||
-    selected === "noise" ||
-    selected === "reinforcements";
+  const diversion = selected && isDiversion(selected);
   return (
     <Dialog
       open
@@ -290,11 +287,12 @@ export function DispatchDialog({
                     ))}
                   </div>
                 )}
-                {!action && (selected === "handoff" || diversion) && (
+                {!action && diversion && <DiversionPreview live={live} room={room} plan={plan} />}
+                {!action && selected === "handoff" && (
                   <div className="switch-sight">
                     <Eye size={16} />
                     <span>
-                      {selected === "handoff" ? "Can see the exchange" : "Can be drawn away"} ·{" "}
+                      Can see the exchange ·{" "}
                       {audience.length
                         ? reveal
                           ? audience.map((g) => g.name).join(", ")
@@ -305,7 +303,6 @@ export function DispatchDialog({
                         (audience.length === room.guards.length
                           ? " · Nobody will fall for a diversion. Hide the file first to keep that option."
                           : " · Witnesses won’t fall for a diversion.")}
-                      {diversion && !!seen && " · Eyewitnesses know better"}
                     </span>
                   </div>
                 )}

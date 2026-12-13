@@ -188,6 +188,31 @@ function officeRoutes(live: LiveEncounter, allowance = live.data["p"]!.move) {
   return { routes, moveField };
 }
 
+// Follow the same next stops offered by the board. This measures a legal
+// approach for MOVE 6 before anyone else changes position, not just connectivity.
+function deskMoves(live: LiveEncounter) {
+  for (let moves = 1; moves <= 6; moves++) {
+    const route = officeRoutes(live).routes.pickup;
+    if (!route?.next) return Infinity;
+    if (route.arrivesThisMove) return moves;
+    live = {
+      ...live,
+      data: { ...live.data, p: { ...live.data["p"]!, position: centreOf(route.next) } },
+    };
+  }
+  return Infinity;
+}
+
+it("leaves time to plan before prolonged-fight morale across office layouts", () => {
+  const counts = new Map<number, number>();
+  for (let seed = 0; seed < Number(process.env["DISPATCH_OPENINGS"] ?? 24); seed++) {
+    const moves = deskMoves(office(seed));
+    counts.set(moves, (counts.get(moves) ?? 0) + 1);
+  }
+  if (process.env["DISPATCH_OPENINGS"]) console.info("Moves to desk", Object.fromEntries(counts));
+  expect([...counts.keys()].sort()).toEqual([1, 2]);
+});
+
 it.each([0, 2, 4, 5, 6, 7])(
   "keeps the desk and panel accessible through the first player turn, placement %d",
   async (seed) => {
@@ -558,8 +583,8 @@ it.each([0, 2, 4])("approaches from spawn in time in office %d", async (seed) =>
 });
 
 it("allows a legal sidestep to free the courier and use a different exit", async () => {
-  expect(await simulate(4, "reception")).toMatchObject({ cutOff: true, exit: undefined });
-  expect(await simulate(4, "assist")).toMatchObject({
+  expect(await simulate(52, "reception")).toMatchObject({ cutOff: true, exit: undefined });
+  expect(await simulate(52, "assist")).toMatchObject({
     sidestepped: true,
     exit: "staff",
     diverted: true,
@@ -710,4 +735,31 @@ it("the agreed cue buys time but never moves the original or prevents a departur
   ).toBe(false);
   attempt(live, { move: "handoff", exit: "staff" });
   expect(dispatcherStep({ ...input, dispatch: live.data["p"]!.dispatch })?.hasFile).toBe(true);
+});
+
+it("clears the desk at a walk, then runs with two independently legal Moves", () => {
+  const s = situation(office());
+  const layout = { ...s.layout, exits: [s.layout.exits[1]!] };
+  const input = {
+    arena: s.arena,
+    cover: s.cover,
+    layout: s.layout,
+    from: s.witness!.position,
+    occupied: [],
+    allowance: 2,
+    runner: s.at,
+    carrying: false,
+    round: 2,
+    dispatch: {
+      handoff: { round: 1, success: true, observers: [], at: s.at, exit: "staff" as const },
+    },
+  };
+  const first = dispatcherStep(input)!;
+  expect(first.ran).toBe(false);
+  const walk = escapePath({ ...input, from: first.position, layout });
+  const run = escapePath({ ...input, from: walk.at(-1)!, layout });
+  const step = dispatcherStep({ ...input, from: first.position })!;
+  expect(step.ran).toBe(true);
+  expect(step.path).toEqual([...walk, ...run.slice(1)]);
+  expect(dispatcherStep({ ...input, from: first.position, dispatch: {} })?.ran).toBe(false);
 });

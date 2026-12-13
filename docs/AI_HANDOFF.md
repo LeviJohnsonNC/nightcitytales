@@ -1,3 +1,15 @@
+# Combat Comes Alive · 2026-12-12 18:47 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-comes-alive from verified main 8814ca47. #477 merged and published with migration 0031. Leave attachments/ untracked. User reviews, merges and publishes.
+
+Pushed 0becca45 (approach, Run, diversion audience, complaint and pin) and 1cf262ce (identity, acting, paths, camera, return and tests) in src/engine, src/data/rules, src/features/play and e2e. This documentation checkpoint covers README.md, ROADMAP.md, docs/combat-direction.md, docs/creative-openings.md, this handoff, [evidence and test guide](combat-comes-alive.md), screenshots and an engine comment. No new SQL, prompt, hosted or production changes.
+
+Implementation 1cf262ce passed typecheck, 5,239 tests in 407 files, scoped Prettier, lint with ten existing warnings and production build. 768 simulations on 128 matched starts. MOVE 6 reached every desk in 1–2 Moves. With successful Conversation and Staff handoff, 58 courier exits (previously 32), 61 inside recoveries, nine active. Fixed player outcomes, real seeded NPC turns. See [timing](combat-comes-alive.md#timing).
+
+Ten Chromium Playwright cases passed (acting, Last Call presentation and scenic camera on desktop and phone), plus an 844 × 390 response replay. Alternate recovery via fixture. Inspected desktop, 390 × 844 and 844 × 390. During development a disposable local PG16 campaign, scripted Life/Job entry and ordinary dice verified complaint, pin, two Moves, distraction R2 (10), hidden handoff R3 (4), refresh and blocked bluff. Luz out via Staff R6, player via Reception. Job report survived refresh. One 1,250 eb payment to 1,750 eb and return to Life.
+
+Next: review the PR and check CI. After user merge and publication, [hosted playtest](combat-comes-alive.md#hosted-playtest) including Last Call. Check natural successes for inspector, fake backup and signal when possible. Physical phone and independent human pending. No live classifier eval. See [#477 results](creative-openings.md#published-results). If the playtest lands, evaluate split movement next. Other game tracks remain deferred.
+
 # Creative combat — Make Your Own Opening · 2026-12-12 17:13 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477), codex/creative-combat-openings from verified main 6ecac13d. #477 merged at 8bfbef6f; #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
@@ -22,7 +34,7 @@ Implementation e8a0d089 passed typecheck, 5,198 tests in 407 files, scoped forma
 
 Local signed-in Chromium used a disposable backend, scripted Life and Job setup and normal combat dice. Before the final GM routing change, Luz took the original R2, Ganger 2 chased the empty folder R3, Luz exited Staff R4, player left via Reception. One settlement, 500 → 1,750 eb, matching Life report. Also checked interrupted HTTP 200 replay, witnessed refusal to follow a bluff, natural 1 recovery, blackout, Bureaucracy, ordinary pickup and peaceful settlement. Final editor check routed regular GM and Athletics actions, then a free handoff preview. Phones emulated.
 
-640 simulations across 128 matched openings. Every desk reachable on first player turn. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
+640 simulations across 128 matched openings. A route to every desk existed on the first player turn. Arrival distance was untested. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
 
 Applied 20261212030000_dispatch_switch.sql to production 2026-12-12 21:45 UTC on main 27728a64 (drizzle 0030; body MD5 4225e2b0 exact, invoker, search_path=public, anon no, authenticated yes). See the published results above. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured model. Use player feedback to guide the next combat step. Other game tracks remain deferred.
 

@@ -2,6 +2,7 @@ import { combatantDisposition, type Point } from "@/engine";
 import type { MovementOverlay } from "./useMovementOverlay";
 import type { DispatchCues } from "../dispatchCues";
 import { DispatchFileBadge } from "./DispatchEffects";
+import { SpeakerMark } from "./ReactionShot";
 import { ActorMarker } from "../ActorMarker";
 import type { Box } from "../calloutPlacement";
 import { actorColor, layoutMarkers, markerFor } from "../actorMarkers";
@@ -14,6 +15,7 @@ import type { BoardActor, BoardBlocker, BoardCover, BoardSize, Project } from ".
  */
 export function ActorMarkersLayer({
   cues,
+  speaker,
   controls,
   actors,
   movement,
@@ -30,6 +32,7 @@ export function ActorMarkersLayer({
   cover,
   ui,
 }: {
+  speaker?: string | undefined;
   cues: DispatchCues | null;
   controls: Box[];
   actors: BoardActor[];
@@ -48,31 +51,36 @@ export function ActorMarkersLayer({
   ui: number;
 }) {
   const attention = { locked: lockedId, pointed: pointedId, hovered, focused };
-  const items = actors.map(({ actor, data, look }) => {
-    const p = project(data.position);
-    const head = { x: p.x, y: p.y - (scenic ? scenicUnitTop + 4 : 68) };
-    const marker = markerFor(
-      actor,
-      attention,
-      dispositionLabel(combatantDisposition(actor.defeated, data.exitReason)),
-    );
-    const ground = toScreen(p);
-    const inView =
-      ground.x >= 0 && ground.x <= boardSize.width && ground.y >= 0 && ground.y <= boardSize.height;
-    return {
-      id: actor.id,
-      foot: p,
-      lure: cues?.diverted.get(actor.id)?.label,
-      reaction: cues?.attention.get(actor.id),
-      standingDown: cues?.standingDown === actor.id,
-      marker,
-      head,
-      inView,
-      look,
-      color: actor.side === "neutral" && look ? look.color : actorColor(actor),
-      ...toScreen(head),
-    };
-  });
+  const items = actors
+    .filter(({ actor }) => !speaker || !actor.defeated || actor.id === speaker)
+    .map(({ actor, data, look }) => {
+      const p = project(data.position);
+      const head = { x: p.x, y: p.y - (scenic ? scenicUnitTop + 4 : 68) };
+      const marker = markerFor(
+        actor,
+        attention,
+        dispositionLabel(combatantDisposition(actor.defeated, data.exitReason)),
+      );
+      const ground = toScreen(p);
+      const inView =
+        ground.x >= 0 &&
+        ground.x <= boardSize.width &&
+        ground.y >= 0 &&
+        ground.y <= boardSize.height;
+      return {
+        id: actor.id,
+        foot: p,
+        lure: cues?.diverted.get(actor.id)?.label,
+        reaction: cues?.attention.get(actor.id),
+        standingDown: cues?.standingDown === actor.id,
+        marker,
+        head,
+        inView,
+        look,
+        color: actor.side === "neutral" && look ? look.color : actorColor(actor),
+        ...toScreen(head),
+      };
+    });
   // the "IN THE WAY" label over the obstacle is fixed; names move clear of it
   const blockerPiece = blocker
     ? cover.find((c) => c.piece.id === blocker.id && !c.destroyed)
@@ -105,13 +113,20 @@ export function ActorMarkersLayer({
   return (
     <g className="combat-markers" pointerEvents="none">
       {items
-        .filter((item) => cues || (item === moving && !item.marker.hidden))
+        .filter((item) => item.id === speaker || cues || (item === moving && !item.marker.hidden))
         .map((item) => (
           <g
             key={item.id}
             transform={item === moving ? undefined : `translate(${item.foot.x},${item.foot.y})`}
             ref={item === moving ? movement?.marker : undefined}
           >
+            {item.id === speaker && (
+              <SpeakerMark
+                color={item.lure ? "#ff95e3" : (item.look?.color ?? item.color)}
+                top={scenic ? scenicUnitTop : 54}
+                ui={ui}
+              />
+            )}
             {cues && (
               <DispatchFileBadge
                 file={cues.files.get(item.id)}

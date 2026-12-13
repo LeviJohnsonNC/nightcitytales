@@ -6,6 +6,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { combatantDisposition, tileKey, tileOf, type Tile } from "@/engine";
 import { actorColor } from "../actorMarkers";
+import type { ActingBeat } from "../combatBeat";
 import { ShiftDiagram } from "../ShiftCharacter";
 import { dispositionLabel } from "../combatDisposition";
 import type { InteractionEvent } from "../combatInteraction";
@@ -145,6 +146,7 @@ export function ActorUnit({
   actor,
   data,
   look,
+  response,
   project,
   lockedId,
   pointedId,
@@ -158,6 +160,7 @@ export function ActorUnit({
   scenicUnitTop,
   protectedActor,
 }: BoardActor & {
+  response?: ActingBeat["kind"] | undefined;
   project: Project;
   lockedId: string | null;
   pointedId: string | null;
@@ -176,6 +179,7 @@ export function ActorUnit({
   const color = actor.side === "neutral" && look ? look.color : actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
   const exitLabel = dispositionLabel(disposition, data.safeRound);
+  const departing = response === "withdraw" || response === "escape";
   const takeable = !actor.isPlayer && !actor.defeated && !protectedActor;
   const locked = lockedId === actor.id;
   const chosen = pointedId === actor.id;
@@ -248,17 +252,19 @@ export function ActorUnit({
       />
       <g
         visibility={
-          scenic && (disposition === "present" || disposition === "dead") ? "hidden" : undefined
+          scenic && (disposition === "present" || disposition === "dead" || departing)
+            ? "hidden"
+            : undefined
         }
       >
         {disposition === "dead" ? (
           <path d="M-10 -3L10 3M-8 4L8 -4" stroke={color} strokeWidth="3" />
-        ) : disposition === "withdrawn" ? (
+        ) : disposition === "withdrawn" && !departing ? (
           <path d="M-10 0H11M4 -7L12 0L4 7" fill="none" stroke={color} strokeWidth="3" />
         ) : disposition === "out_of_fight" ? (
           <circle r="6" fill="none" stroke={color} strokeWidth="2" />
         ) : look ? (
-          <ShiftDiagram look={look} />
+          <ShiftDiagram look={look} response={response} />
         ) : (
           <g stroke="#091a23" strokeWidth="2">
             <path d="M-6 -18L-8 -4M5 -18L8 -4" stroke={color} strokeWidth="5" />

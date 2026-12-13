@@ -1,3 +1,13 @@
+import { reactionCamera } from "../combatBoard/reactionCamera";
+import { actingCell } from "../courtyard/actingPoses";
+import { recoveryFrame, courierBeat } from "../combatBeat";
+import {
+  frameDuration,
+  moveProgress,
+  publishCombatFrames,
+  subscribeCombatFrames,
+  type PlaybackFrame,
+} from "../combatPlayback";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import {
@@ -23,7 +33,7 @@ import { officeLights } from "../courtyard/officeFinish";
 import { crewFrame, shiftFrame, STEP_MS } from "../courtyard/shiftAnimation";
 import { dispatchGuards } from "../dispatchAppearance";
 import { dispatchCues, dispatchReply } from "../dispatchCues";
-import { shiftLook } from "../lastCallAppearance";
+import { fieldLook, shiftLook } from "../lastCallAppearance";
 
 function office() {
   const mission = generateJob(37587);
@@ -311,3 +321,85 @@ it.each(["talk", "scatter", "reinforcements"] as const)(
     );
   },
 );
+
+it("adds one return of the original after victory, never on a genuine exit or a failed transfer", () => {
+  const { live, guards, player, attempt } = office();
+  const last: PlaybackFrame = {
+    live,
+    sequence: 1,
+    kind: "status",
+    actorId: guards[0]!,
+    text: "Withdraws",
+  };
+  const carrier = live.state.combatants["dispatcher"]!;
+  player.dispatch = { handoff: { ...attempt, exit: "staff" } };
+  expect(recoveryFrame(last)).toBeNull();
+  live.state.status = "friendlies_won";
+  const before = structuredClone(live);
+  const seen: PlaybackFrame[] = [];
+  const stop = subscribeCombatFrames("office", (frames) => seen.push(...frames));
+  publishCombatFrames("office", [last, { ...last, actorId: guards[1]! }]);
+  stop();
+  expect(seen.map((f) => f.beat?.kind)).toEqual([undefined, undefined, "recover"]);
+  expect(seen.at(-1)).toMatchObject({
+    actorId: "dispatcher",
+    targetId: "player",
+    text: expect.stringContaining("inside the office"),
+  });
+  expect(live).toEqual(before);
+  expect(recoveryFrame({ ...last, kind: "turn" })).toBeNull();
+  player.dispatch.handoff!.success = false;
+  expect(recoveryFrame(last)).toBeNull();
+  player.dispatch.handoff!.success = true;
+  carrier.hp = 0;
+  expect(recoveryFrame(last)).toBeNull();
+  carrier.hp = 20;
+  carrier.defeated = true;
+  const courier = live.data["dispatcher"]!;
+  courier.exitReason = "withdrawn";
+  courier.position = live.sceneContext!.evidence!.exits.find(
+    (e) => e.label === "Staff entrance",
+  )!.squares[0]!;
+  player.dispatch.escaped = { round: 2, exit: "staff" };
+  expect(recoveryFrame(last)).toBeNull();
+  expect(courierBeat("staff", true).speech).toContain("Staff entrance");
+  expect(courierBeat("staff", false).speech).toBeUndefined();
+});
+
+it("holds the foot during the reply and restores the ordinary camera for skip or reduced motion", () => {
+  const { live, guards } = office();
+  const path = [
+    { x: 5, y: 5 },
+    { x: 7, y: 5 },
+  ];
+  const frame: PlaybackFrame = {
+    live,
+    sequence: 1,
+    kind: "move",
+    actorId: guards[0]!,
+    text: "Reply",
+    beat: { kind: "divert", label: "Reception" },
+    path,
+  };
+  const board = { width: 390, height: 243 };
+  const project = (p: Point) => p;
+  expect(moveProgress(frame, 410)).toBe(0);
+  expect(moveProgress(frame, 650)).toBeGreaterThan(0);
+  expect(moveProgress(frame, frameDuration(frame))).toBe(1);
+  expect(actingCell(frame.beat, 50)).not.toBe(actingCell(frame.beat, 300));
+  expect(reactionCamera(frame, project, board)?.zoom).toBeGreaterThan(1);
+  expect(reactionCamera({ ...frame, animate: false }, project, board)).toBeNull();
+  expect(reactionCamera({ ...frame, beat: undefined }, project, board)).toBeNull();
+  expect(reactionCamera(frame, project, { width: 844, height: 120 })).toBeNull();
+});
+
+it("keeps ordinary combat uniforms stable across initiative and distinguishes rank and allegiance", () => {
+  const actor = { name: "Runner", isPlayer: false, side: "hostile" as const };
+  const look = fieldLook(actor, { key: "a" });
+  expect(look?.id).toBe("street");
+  expect(fieldLook({ ...actor, name: "Renamed" }, { key: "a" })).toEqual(look);
+  expect(fieldLook(actor, { key: "b" })?.trim).not.toBe(look?.trim);
+  expect(fieldLook(actor, { key: "a", threatRole: "boss" })?.id).toBe("chief");
+  expect(fieldLook({ ...actor, side: "friendly" }, { key: "a" })?.id).toBe("support");
+  expect(fieldLook({ ...actor, side: "neutral" }, { key: "a" })).toBeUndefined();
+});

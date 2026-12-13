@@ -102,7 +102,7 @@ export function ActorMarker({
           </g>
         )}
         {reaction && !standingDown && !lure && (
-          <g data-reaction={reaction} transform="translate(12 -6)">
+          <g data-reaction={reaction} transform="translate(15 -7) scale(1.26)">
             <title>{reaction}</title>
             <path d="M-6 -6H7V4H0L-4 8V4H-6Z" fill="#ffe0a3" stroke="#0a131b" strokeWidth="1.5" />
             <path d="M-3 -1H-1M0 -1H2M3 -1H5" stroke="#112132" strokeWidth="2" />

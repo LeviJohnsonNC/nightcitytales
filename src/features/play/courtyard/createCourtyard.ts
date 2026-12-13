@@ -24,7 +24,7 @@ import type { SceneSources } from "./sceneSources";
 import { buildScene } from "./sceneBuild";
 import { createStreetGround } from "./streetGround";
 import { crewIndex } from "../crewAppearance";
-import { enforcer, lookout, shiftCrew, shiftLook, type ShiftLook } from "../lastCallAppearance";
+import { enforcer, lookout, shiftCrew, fieldLook, type ShiftLook } from "../lastCallAppearance";
 import { dispatchGuards, dispatcher } from "../dispatchAppearance";
 import { dispatchLighting, emergencyTint } from "./dispatchLighting";
 import { crewFrame, shiftFrame } from "./shiftAnimation";
@@ -42,7 +42,9 @@ import {
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { battlefieldProjection } from "../battlefieldProjection";
-import { frameDuration, type PlaybackFrame } from "../combatPlayback";
+import { actingCell, costumeKey, createActingAtlas } from "./actingPoses";
+import { acting } from "../combatBeat";
+import { frameDuration, leadIn, moveProgress, type PlaybackFrame } from "../combatPlayback";
 import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import {
   animationCell,
@@ -121,6 +123,7 @@ type Unit = {
   look: ShiftLook | undefined;
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Image;
+  base: string;
   shadow: Phaser.GameObjects.Ellipse;
   cast: Phaser.GameObjects.Image | null;
   facing: Facing;
@@ -257,6 +260,14 @@ export function createCourtyard(
       if (street) createCivilianAtlas(this, sheets.get("workers")!, staff);
       else this.textures.addImage("source-ground", sheets.get("ground")!);
       sheets.clear();
+      for (const actor of Object.values(model.live.state.combatants)) {
+        const data = model.live.data[actor.id];
+        const look = data && fieldLook(actor, data, context);
+        if (look) {
+          createActingAtlas(this, look);
+          yield;
+        }
+      }
       performance.measure("courtyard-atlases", { start });
       yield;
       if (composed) {
@@ -319,6 +330,8 @@ export function createCourtyard(
       const frame = model.playback;
       const elapsed = Math.max(0, Date.now() - (frame?.startedAt ?? started));
       const duration = frame ? frameDuration(frame) : 0;
+      const beat = motion.matches ? undefined : acting(frame);
+      const progress = frame?.kind === "move" ? moveProgress(frame, elapsed) : 0;
       paintCover(
         this,
         frame?.coverBefore &&
@@ -335,18 +348,24 @@ export function createCourtyard(
         const actor = model.live.state.combatants[id],
           data = model.live.data[id];
         if (!actor || !data) continue;
-        // Withdrawn actors leave the illustrated scene; the SVG retains a
-        // labelled departure marker at their last known combat position.
-        unit.container.setVisible(!(actor.defeated && data.exitReason === "withdrawn"));
+        const reaction = frame?.actorId === id ? beat : undefined;
+        const departure = reaction?.kind === "withdraw" || reaction?.kind === "escape";
+        const departing = actor.defeated && data.exitReason === "withdrawn";
+        // Hold the registered foot until the walk-off. Never move the saved
+        // departure to the edge of the arena or treat a retreat as a death.
+        unit.container.setVisible(!departing || departure);
+        unit.container.setAlpha(
+          departure ? Math.max(0, Math.min(1, (duration - elapsed) / 380)) : 1,
+        );
         let position = data.position;
         const moving = frame?.kind === "move" && frame.actorId === id && frame.path;
         if (moving) {
           const sample = movementSample(
             moving,
-            motion.matches || frame.animate === false ? 1 : elapsed / duration,
+            motion.matches || frame.animate === false ? 1 : progress,
           );
           if (sample.position) position = sample.position;
-          if (sample.from && sample.to)
+          if (sample.from && sample.to && (!reaction || progress > 0))
             unit.facing = facingFor(project(sample.from), project(sample.to), unit.facing);
         }
         const p = project(position);
@@ -357,7 +376,9 @@ export function createCourtyard(
           actor.isPlayer && model.aimTargetId ? model.live.data[model.aimTargetId]?.position : null;
         if (frame?.actorId === id && (frame.kind === "attack" || frame.kind === "cover"))
           aim = frame.aim ?? (frame.targetId ? model.live.data[frame.targetId]?.position : null);
-        if (aim && !moving) unit.facing = facingFor(p, project(aim), unit.facing);
+        if (reaction?.face && (!moving || progress === 0)) {
+          unit.facing = facingFor(p, project(reaction.face), unit.facing);
+        } else if (aim && !moving) unit.facing = facingFor(p, project(aim), unit.facing);
         const pose = poseFor({
           actor,
           exitReason: data.exitReason,
@@ -388,8 +409,24 @@ export function createCourtyard(
                     flipX: false,
                   }
                 : animationCell(unit.facing, pose, elapsed, !actor.isPlayer);
-        const poseIndex = shiftFrame(cell.frame, unit.look);
-        unit.sprite.setScale(unitScale).setFrame(poseIndex).setFlipX(cell.flipX);
+        const atRest =
+          pose === "aim" &&
+          !actor.defeated &&
+          !aim &&
+          (!civilian || crewMoving || unit.look?.id === "dispatcher");
+        const performing = reaction && (!moving || elapsed < leadIn(frame!));
+        const costume = unit.look && (performing || atRest) ? costumeKey(unit.look) : null;
+        const useCostume = costume && this.textures.exists(costume);
+        const texture = useCostume ? costume : unit.base;
+        const poseIndex = useCostume
+          ? actingCell(reaction, elapsed)
+          : shiftFrame(cell.frame, unit.look);
+        const flip = useCostume ? unit.facing.endsWith("e") : cell.flipX;
+        if (unit.sprite.texture.key !== texture) {
+          unit.sprite.setTexture(texture);
+          unit.cast?.setTexture(texture);
+        }
+        unit.sprite.setScale(unitScale).setFrame(poseIndex).setFlipX(flip);
         const animated = !motion.matches && frame?.animate !== false;
         // A small recoil/settle supports the authored pose; feet never drive position.
         const recoil =
@@ -419,10 +456,10 @@ export function createCourtyard(
             -recoil + breathe - (pose === "fall" ? (1 - fall) * 5 : 0),
           )
           .setAngle(pose === "hurt" && animated ? -side * 4 : 0);
-        unit.sprite.setAlpha(actor.defeated && data.exitReason !== "dead" ? 0.4 : 1);
+        unit.sprite.setAlpha(actor.defeated && !departure && data.exitReason !== "dead" ? 0.4 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
         const cast =
-          night && lightsOn() && !actor.defeated && pose !== "fall"
+          night && lightsOn() && (!actor.defeated || departure) && pose !== "fall"
             ? figureShadow(blackout && emergency ? emergency.lights : night.lights, position)
             : null;
         const end = cast && project(cast.end);
@@ -437,7 +474,7 @@ export function createCourtyard(
               dy = end.y - p.y;
             unit.cast
               .setFrame(poseIndex)
-              .setFlipX(cell.flipX)
+              .setFlipX(flip)
               .setScale(unitScale * 0.78, Math.hypot(dx, dy) / CHARACTER_FRAME.height)
               .setRotation(Math.atan2(dx, -dy))
               .setAlpha(cast.alpha);
@@ -770,12 +807,8 @@ export function createCourtyard(
       });
       const toward = other ? model.live.data[other]?.position : null;
       units.set(id, {
-        look: shiftLook(
-          !!model.live.sceneContext?.evacuation,
-          actor,
-          data.key,
-          model.live.sceneContext,
-        ),
+        look: fieldLook(actor, data, model.live.sceneContext),
+        base: sprite.texture.key,
         container,
         sprite,
         shadow,

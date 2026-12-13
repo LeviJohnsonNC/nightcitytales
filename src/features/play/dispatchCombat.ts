@@ -11,6 +11,7 @@ import { EncounterChangedError, type LiveEncounter } from "@/features/campaign/e
 import { recordSceneInteraction } from "@/lib/backend";
 import { describePendingCheck } from "./checkPrompt";
 import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { pitchBeat } from "./combatBeat";
 import { publishCombatFrames } from "./combatPlayback";
 import { spendTurn } from "./encounterModel";
 import { previewPendingCheck, rollPendingCheck } from "./rollCheck";
@@ -161,6 +162,7 @@ export async function commitDispatch(request: ReturnType<typeof rollDispatch>) {
       kind: "status",
       actorId: playerId,
       radio: payload.action === "intercom",
+      beat: pitchBeat(saved, payload.action, attempt.success),
       text: result.line,
     },
   ]);
