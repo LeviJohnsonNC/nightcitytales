@@ -357,16 +357,16 @@ export function EvacuationMap({
   ];
   // Keep pins legible at phone scale, especially where two pickups share a wall.
   const avoid = actors
-    .filter((a) => !a.actor.defeated || a.data.safeRound)
+    .filter((a) => !a.actor.defeated)
     .map((a) => {
       const p = toScreen(project(a.data.position));
       const height = unitTop / scale;
-      if (a.data.safeRound) return pinBox({ x: p.x, y: p.y - height - 14 }, 80, 28);
       return pinBox({ x: p.x, y: p.y - height / 2 }, Math.max(32, 32 / scale), height + 20);
     });
   avoid.push(...reserved);
   if (stop) avoid.push(pinBox(toScreen(project(stop)), 18, 18));
   const pins = marks.flatMap(({ squares, label: name, color, warning }) => {
+    const arrived = action.crew.filter((person) => person.safe?.via === name).length;
     const label =
       (warning
         ? warning.source === "decoy"
@@ -374,7 +374,9 @@ export function EvacuationMap({
           : warning.phase === "contesting"
             ? "× "
             : "! "
-        : "") + name;
+        : "") +
+      name +
+      (arrived ? " · " + arrived + " safe" : "");
     const p = project(squares[Math.floor(squares.length / 2)]!);
     const anchor = toScreen(p);
     const width = label.length * 7 + 20;

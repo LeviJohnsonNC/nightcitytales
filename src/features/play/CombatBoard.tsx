@@ -1777,7 +1777,10 @@ export function CombatBoard({
               {offscreenActors === 1 ? "participant" : "participants"}
             </button>
           )}
-          <div className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}>
+          <div
+            hidden={!!evacuation?.walkOut && interaction.type === "idle" && !checkRecovery}
+            className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}
+          >
             {!playback && checkRecovery}
             {feedback && !playback && (
               <div className="combat-feedback" role="status">

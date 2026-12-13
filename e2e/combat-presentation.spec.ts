@@ -214,9 +214,16 @@ test("three arrivals keep their safe labels and offer a single clear walk out", 
   await mountShift(page, "warehouse", "#clear");
   const rescue = page.getByRole("region", { name: "Last Call evacuation" });
   await expect(rescue).toContainText("3 / 3 safe");
+  // Three people share a pickup. Their individual last-position labels
+  // belong to the units and the roster, not three overlapping map labels.
+  await expect(page.locator('.combat-unit[aria-label*="Safe · R1"]')).toHaveCount(3);
+  await expect(
+    rescue.locator(".evac-crew > div").filter({ hasText: "Safe · R1 · Receiving" }),
+  ).toHaveCount(3);
+  await expect(page.locator(".evac-pin").filter({ hasText: "Receiving · 3 safe" })).toHaveCount(1);
   await expect(
     page.locator(".combat-markers .combat-marker-label.is-status").filter({ hasText: "Safe" }),
-  ).toHaveCount(3);
+  ).toHaveCount(0);
   await expect(page.locator('[data-route="walk-out"]')).toHaveCount(1);
   const leave = rescue.getByRole("button", { name: /Walk out via/ });
   await expect(leave).toBeInViewport({ ratio: 1 });
