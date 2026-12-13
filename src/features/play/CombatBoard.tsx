@@ -41,7 +41,9 @@ import {
   battlefieldActionCamera,
   playerCamera,
 } from "./courtyard/courtyardPresentation";
-import { battlefieldFor } from "@/engine";
+import { activeWatch } from "./heldAction";
+import { HoldButton, HoldStrip, WatchMap } from "./combatBoard/HeldActions";
+import { firstCrossing, DIAGONAL_COST, type HoldChoice, battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
 import { useBoardAnchor, usePinObstacles } from "./useBoardAnchor";
 import {
@@ -115,12 +117,15 @@ import { CombatDialogs } from "./combatBoard/CombatDialogs";
 import "./combat.css";
 import "./combatLayout.css";
 import "./combatCompact.css";
+import "./combatBoard/heldActions.css";
 
 type Props = {
   playerPortrait?: string | null;
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
   moveHistory?: readonly { type: string; data: unknown }[];
+  onHold?: (choice: HoldChoice) => void;
+  actionFailed?: boolean;
   onMoveTo?: (point: Point) => void;
   onEndTurn?: () => void;
   onReload?: (weaponId: string) => void;
@@ -177,6 +182,8 @@ export function CombatBoard({
   live,
   capability,
   moveHistory = [],
+  actionFailed,
+  onHold,
   onMoveTo,
   onEndTurn,
   onReload,
@@ -367,6 +374,7 @@ export function CombatBoard({
     if (!arena.environment?.garageHoldout?.lookout) return [];
     return visibleGaragePlans(arena, live, garageActions(live, false));
   }, [live]);
+  const watch = useMemo(() => live && activeWatch(live), [live]);
   const occupied = useMemo(() => {
     if (!live) return [];
     return Object.values(live.state.combatants).flatMap((actor) => {
@@ -590,6 +598,10 @@ export function CombatBoard({
           ...(moveField ? { field: moveField } : {}),
         })
       : null;
+  const crossing = route?.ok && watch ? firstCrossing(route.path, watch.zone) : -1;
+  const hasDiagonal =
+    route?.ok &&
+    route.path.some((p, i, path) => i > 0 && p.x !== path[i - 1]!.x && p.y !== path[i - 1]!.y);
   const there =
     capability && route?.ok
       ? { ...capability, targets: targetCapabilities(live, route.position) }
@@ -943,14 +955,17 @@ export function CombatBoard({
       : `${actingActor?.side === "hostile" ? "Enemy" : "Ally"} turn · ${actingActor?.name ?? "Combatant"}`
     : null;
   /** Why a commit is refused this instant. Shown instead of nothing happening. */
-  const waitingWhy = dice
-    ? "Resolve the roll first"
-    : busy
-      ? "Waiting on the last action"
-      : undefined;
+  const waitingWhy = actionFailed
+    ? "Review the save message"
+    : dice
+      ? "Resolve the roll first"
+      : busy
+        ? "Waiting on the last action"
+        : undefined;
   /** What the board is doing, in the player's words. One line per state. */
-  const [hintTitle, hintBody] =
-    tool === "pan"
+  const [hintTitle, hintBody] = actionFailed
+    ? ["Action paused", "Review the save message"]
+    : tool === "pan"
       ? ["Camera", "Drag to look around"]
       : interaction.type === "resolving-action"
         ? ["Resolving", "Waiting on the dice"]
@@ -1087,7 +1102,9 @@ export function CombatBoard({
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [
         `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.left} left${endsTurn ? " · Ends turn" : route.canReturn ? " · can return" : ""}`,
+        ...(crossing > 0 && watch ? [`${watch.actor.name} reacts on step ${crossing}`] : []),
         cover,
+        ...(hasDiagonal ? [`Diagonal step · ${DIAGONAL_COST} squares`] : []),
       ];
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
@@ -1109,7 +1126,14 @@ export function CombatBoard({
         );
       return {
         tone: "move",
-        title: laterGoal ? "Stop this Move" : onMoveTo ? "Move here" : "Destination this Move",
+        title:
+          crossing > 0
+            ? "Crosses watch"
+            : laterGoal
+              ? "Stop this Move"
+              : onMoveTo
+                ? "Move here"
+                : "Destination this Move",
         lines,
         hint: interaction.type === "move-preview" && !canCommit ? waitingWhy : undefined,
       };
@@ -1498,6 +1522,15 @@ export function CombatBoard({
                 litSquares={litSquares}
                 spotTile={spotTile}
                 reachEdge={reachEdge}
+                project={project}
+              />
+            )}
+            {watch && (
+              <WatchMap
+                watch={watch}
+                from={live.data[watch.actor.id]!.position}
+                at={route?.ok ? route.path[crossing] : undefined}
+                arena={arena}
                 project={project}
               />
             )}
@@ -1949,7 +1982,38 @@ export function CombatBoard({
           clickUnit={clickUnit}
         />
       </div>
+      {!playback && (
+        <HoldStrip
+          watch={watch}
+          live={live}
+          crossing={crossing}
+          preview={!!route?.ok}
+          onStopShort={
+            canCommit && interaction.type === "move-preview" && route?.ok && crossing > 1
+              ? () =>
+                  dispatch({ kind: "preview-stop", tile: tileOf(arena, route.path[crossing - 1]!) })
+              : undefined
+          }
+        />
+      )}
       <CombatCommand
+        hold={
+          onHold &&
+          capability &&
+          weapon && (
+            <HoldButton
+              key={live.version + "-" + weapon.itemId}
+              live={live}
+              capability={capability}
+              weapon={weapon}
+              enabled={canCommit}
+              onHold={(choice) => {
+                dispatch({ kind: "cancel" });
+                onHold(choice);
+              }}
+            />
+          )
+        }
         player={player}
         playerPortrait={playerPortrait}
         spotTile={spotTile}

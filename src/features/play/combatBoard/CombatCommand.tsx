@@ -19,6 +19,7 @@ import type { ActionVerdict, BoardActor, RaisedWeapon, TurnBudget } from "./boar
  * action this Turn can still afford, the equipped weapon and End turn.
  */
 export function CombatCommand({
+  hold,
   player,
   playerPortrait,
   spotTile,
@@ -48,6 +49,7 @@ export function CombatCommand({
   canResume,
   onEndTurn,
 }: {
+  hold: ReactNode;
   player: BoardActor | undefined;
   playerPortrait: string | null | undefined;
   spotTile: Tile | null;
@@ -83,7 +85,7 @@ export function CombatCommand({
     : "Spent";
   const back = !previewingMove && returnStep;
   const previewReturn = back
-    ? `Preview return · ${back.cost} ${back.cost === 1 ? "square" : "squares"} · ${moveBudget} left`
+    ? `Move back · costs ${back.cost} ${back.cost === 1 ? "square" : "squares"} · ${moveBudget} left`
     : undefined;
   const full = capability ? combatMoveSquares(capability.move, capability.woundState) : 0;
   const current = remaining?.movementSquares ?? 0;
@@ -129,14 +131,22 @@ export function CombatCommand({
         >
           {previewingMove ? <X /> : back ? <CornerUpLeft /> : <Footprints />}
           <span>
-            {previewingMove ? "Cancel" : back ? "Return" : "Move"}
+            {previewingMove ? (
+              "Cancel"
+            ) : back ? (
+              <>
+                Move back<span className="back-price"> · {back.cost} sq</span>
+              </>
+            ) : (
+              "Move"
+            )}
             <small>
               {previewingMove
                 ? projectedLeft === null
                   ? "Move preview"
                   : `${after} sq left after`
                 : back
-                  ? `${back.cost} sq · ${current} left`
+                  ? `Costs ${back.cost} sq · ${current} left`
                   : moveBudget}
             </small>
           </span>
@@ -169,6 +179,7 @@ export function CombatCommand({
             </small>
           </span>
         </button>
+        {hold}
         <button
           disabled={!canAct || !!dice || !reload?.ok || !onReload}
           title={reload && !reload.ok ? reload.reason : "Reload weapon"}

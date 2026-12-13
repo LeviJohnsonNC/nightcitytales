@@ -163,14 +163,17 @@ once it has actually been run.
   21:45 UTC as Drizzle 0030. See `6ecac13d` for the function verification and
   [the published Dispatch results](../../docs/dispatch-switch.md#published-results).
 
+- `20261213010000_split_movement.sql` — applied December 13 as Drizzle 0032
+  (`1431d667`). Published split movement and stale-tab rejection passed.
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
-- `20261213010000_split_movement.sql` — apply before publishing Tactical
-  Freedom. Extends `record_combat_move` to accept cumulative movement with
-  a separate version and receipt for each confirmed stop.
+- `20261213020000_held_actions.sql` — apply before publishing The Enemy Is
+  Watching. Adds `record_combat_hold` and `resolve_held_attack` for player
+  reservations and their transactional release.
 
 - `20261212040000_creative_openings.sql` — apply after Dispatch 0030 and before
   publishing Make Your Own Opening. Extends `record_scene_interaction` in place.

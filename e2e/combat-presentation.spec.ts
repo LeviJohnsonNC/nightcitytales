@@ -350,7 +350,7 @@ test("a return after an Action previews the remaining squares and needs confirma
   page,
 }, info) => {
   await mountShift(page, "garage", "#split");
-  const back = page.getByRole("button", { name: "Preview return · 2 squares · 4 squares left" });
+  const back = page.getByRole("button", { name: "Move back · costs 2 squares · 4 squares left" });
   await back.click();
   await expect(page.locator(".combat-destination-readout")).toContainText(
     "2 squares left. Enough to move back.",
@@ -366,4 +366,52 @@ test("a return after an Action previews the remaining squares and needs confirma
     await page.keyboard.press("Enter");
   }
   await expect(page).toHaveURL(/#split-move-17-21$/);
+});
+
+test("a declared watch names the first crossing and offers a shorter preview in either view", async ({
+  page,
+}, info) => {
+  await mountShift(page, "garage", "#watch");
+  await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 90000 });
+  const strip = page.locator(".watch-row .watch-strip");
+  await expect(strip).toContainText("Watching Shop bench");
+  await strip.click();
+  await expect(page.getByRole("dialog")).toContainText("first striped square");
+  await page.keyboard.press("Escape");
+  const board = page.locator("svg.combat-arena");
+  await board.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await expect(strip).toContainText("Reacts on step 4");
+  const ring = page.locator(".combat-reaction-point");
+  await expect(ring).toBeVisible();
+  await page.getByRole("button", { name: "Diagram view" }).click();
+  await expect(ring).toBeVisible();
+  await expect(strip).toContainText("Reacts on step 4");
+  const stop = page.getByRole("button", { name: "Stop short" });
+  if (info.project.name === "phone") await stop.tap();
+  else await stop.click();
+  await expect(strip).toContainText("Route avoids watch");
+  await expect(ring).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel move" })).toBeEnabled();
+  await expect(page).toHaveURL(/#watch$/);
+});
+
+test("holding requires an explicit target and trigger confirmation and respects initiative", async ({
+  page,
+}, info) => {
+  await mountShift(page, "garage", "#watch");
+  const hold = page.getByRole("button", { name: "Hold Action", exact: true });
+  await expect(hold).toBeInViewport({ ratio: 1 });
+  await hold.click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("Street enforcer");
+  await expect(modal).not.toContainText("Night lookout");
+  await modal.getByRole("button", { name: /Closes in/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#watch$/);
+  await hold.click();
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await modal.getByRole("button", { name: /Closes in/ }).click();
+  await modal.getByRole("button", { name: /Hold for Street enforcer/ }).click();
+  await expect(page).toHaveURL(/#watch-hold-raider_one-closer$/);
 });

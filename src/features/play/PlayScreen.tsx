@@ -1022,6 +1022,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         title={bundle.campaign.name}
         objective={bundle.beat?.title ?? "Contact"}
         moveHistory={bundle.events}
+        actionFailed={!!play.actionError}
+        onHold={play.holdAction}
         onMoveTo={play.moveTo}
         onEndTurn={play.endTurn}
         onReload={play.reload}

@@ -163,6 +163,7 @@ export async function narrate(
     logInput?: boolean;
     optionsRequested?: readonly string[];
     requestId?: string;
+    submittedAt?: number;
     inventoryCheckSucceeded?: boolean;
     fixedResult?: boolean;
     resolvedCheckId?: string;
@@ -940,6 +941,7 @@ export async function narrate(
       if (!target) continue;
       const moved = await movePlayer({
         commandId: moveId ?? crypto.randomUUID(),
+        submittedAt: options.submittedAt,
         campaignId,
         beatId,
         live,

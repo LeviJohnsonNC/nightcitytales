@@ -51,6 +51,7 @@ import type { Goal } from "./goals";
 
 /** The event types whose payloads carry mechanical weight. */
 export const LEDGER_EVENTS = {
+  combatHeld: "combat_held",
   attack: "attack",
   coverDamage: "cover_damaged",
   deathSave: "death_save",
@@ -120,6 +121,7 @@ export type AttackEventData = {
   hit: boolean | null;
   margin: number | null;
   weapon: string | null;
+  reaction?: { round: number; at: { x: number; y: number } };
   attackStyle?: "melee";
   damage: number | null;
   throughArmor: number | null;
@@ -152,6 +154,7 @@ type AttackWire = {
   hit: boolean;
   margin?: number;
   weapon?: string;
+  reaction?: AttackEventData["reaction"];
   attack_style?: "melee";
   damage?: number;
   through_armor?: number;
@@ -169,6 +172,7 @@ type AttackWire = {
 
 /** Build the payload for a resolved attack. The only place these names are written. */
 export function attackEventData(input: {
+  reaction?: AttackEventData["reaction"];
   playerAttack?: boolean | undefined;
   attacker: string;
   target: string;
@@ -202,6 +206,7 @@ export function attackEventData(input: {
   };
   if (input.playerAttack !== undefined) wire.player_attack = input.playerAttack;
   if (input.weapon !== undefined) wire.weapon = input.weapon;
+  if (input.reaction) wire.reaction = input.reaction;
   if (input.attackStyle) wire.attack_style = input.attackStyle;
   if (input.ammo !== undefined) wire.ammo = input.ammo;
   if (input.damage !== undefined) wire.damage = input.damage;
@@ -240,6 +245,7 @@ export function readAttackEventData(raw: unknown): AttackEventData | null {
   // the front door.
   if (attacker === null || target === null) return null;
 
+  const reaction = d["reaction"] as AttackEventData["reaction"];
   const ammoRaw = d["ammo"];
   let ammo: AttackEventData["ammo"] = null;
   if (ammoRaw && typeof ammoRaw === "object" && !Array.isArray(ammoRaw)) {
@@ -259,6 +265,12 @@ export function readAttackEventData(raw: unknown): AttackEventData | null {
     hit: typeof d["hit"] === "boolean" ? d["hit"] : null,
     margin: num(d["margin"]),
     weapon: str(d["weapon"]),
+    ...(reaction &&
+    Number.isInteger(reaction.round) &&
+    Number.isFinite(reaction.at?.x) &&
+    Number.isFinite(reaction.at?.y)
+      ? { reaction }
+      : {}),
     ...(d["attack_style"] === "melee" ? { attackStyle: "melee" as const } : {}),
     damage: num(d["damage"]),
     throughArmor: num(d["through_armor"]),

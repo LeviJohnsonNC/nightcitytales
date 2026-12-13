@@ -8,6 +8,7 @@
  * improvised NPCs, not rules data) and are stored on the combatant row so the
  * fight survives a reload.
  */
+import { readHeld, readWatch, type HeldAttack, type Watch } from "@/engine/heldAction";
 import {
   readDispatch,
   isDispatchMove,
@@ -119,6 +120,8 @@ export type CombatantData = {
   evasion?: number;
   meleeWeapon?: string;
   /** What this combatant has spent of the current Round, when tracked. */
+  held?: HeldAttack;
+  watch?: Watch;
   turn?: CombatantTurnState;
   /**
    * The live inventory rows supplying the player's armor. Encounter SP is the
@@ -233,6 +236,8 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     !row.is_player && raw.key === LAST_CALL_ENFORCER && readIntercept(raw.intercept);
   const dispatch = row.is_player && readDispatch(raw.dispatch);
   const decoy = row.is_player && raw.evacuationDecoy;
+  const held = row.is_player && readHeld(raw.held);
+  const watch = !row.is_player && readWatch(raw.watch);
   const turn = turnStateOf(raw.turn);
   const armorRaw = raw.armor;
   const armor =
@@ -307,6 +312,8 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     ...(row.is_player && raw.officeSecurityDoorClosed === true
       ? { officeSecurityDoorClosed: true as const }
       : {}),
+    ...(held ? { held } : {}),
+    ...(watch ? { watch } : {}),
     ...(turn ? { turn } : {}),
     ...(raw.threatRole === "mook" || raw.threatRole === "lieutenant" || raw.threatRole === "boss"
       ? { threatRole: raw.threatRole }

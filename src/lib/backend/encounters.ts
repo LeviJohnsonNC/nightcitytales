@@ -2,6 +2,7 @@
  * Backend adapter for encounters (the combat turn loop). Like every module in
  * /src/lib/backend, the only layer allowed to touch the Cloud client.
  */
+import { readAttackEventData, type HeldAttack } from "@/engine";
 import type { BackupCall, Signal, SkillCheckResult } from "@/engine";
 import type { DispatchExit, DispatchMove } from "@/engine/dispatch";
 import type { DecoyPlan } from "@/engine/evacuationDecoy";
@@ -160,7 +161,11 @@ export async function saveEncounter(payload: SaveEncounterPayload): Promise<void
     if (data !== true) throw new Error("encounter changed");
     return;
   }
-  if (payload.completion || (!payload.lifecycle_version && payload.events?.length)) {
+  if (
+    heldRelease(payload) ||
+    payload.completion ||
+    (!payload.lifecycle_version && payload.events?.length)
+  ) {
     unwrap(await sendCombatResolution(payload));
     return;
   }
@@ -182,7 +187,9 @@ async function sendCombatResolution(
   payload: SaveEncounterPayload & { deathSave?: DeathSaveCommand },
 ) {
   const send = () =>
-    backendClient.rpc("record_combat_resolution", { payload: payload as unknown as Json });
+    backendClient.rpc(heldRelease(payload) ? "resolve_held_attack" : "record_combat_resolution", {
+      payload: payload as unknown as Json,
+    });
   let result = await send();
   if ([0, 502, 503, 504].includes(result.status)) result = await send();
   return result;
@@ -234,6 +241,40 @@ export async function recordCombatAttack(
   ) {
     throw new Error("Missing combat attack receipt.");
   }
+  return { current: outcome["current"], receipt: outcome["receipt"] };
+}
+
+function heldRelease(payload: SaveEncounterPayload) {
+  return payload.events?.some((event) => {
+    if (!event || typeof event !== "object" || Array.isArray(event) || event["type"] !== "attack")
+      return false;
+    const attack = readAttackEventData(event["data"]);
+    return attack?.playerAttack && attack.reaction;
+  });
+}
+
+export async function recordCombatHold(payload: {
+  encounter_id: string;
+  version: number;
+  hold: HeldAttack;
+  commandId: string;
+  summary: string;
+  beatId: string | null;
+}) {
+  const send = () =>
+    backendClient.rpc("record_combat_hold", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    !outcome["receipt"]
+  )
+    throw new Error("Missing Hold Action receipt.");
   return { current: outcome["current"], receipt: outcome["receipt"] };
 }
 
@@ -334,7 +375,9 @@ export async function recordBackupArrival(
   payload: SaveEncounterPayload & { arrival: BackupArrivalCommand },
 ) {
   const send = () =>
-    backendClient.rpc("record_backup_arrival", { payload: payload as unknown as Json });
+    backendClient.rpc(heldRelease(payload) ? "resolve_held_attack" : "record_backup_arrival", {
+      payload: payload as unknown as Json,
+    });
   let result = await send();
   if ([0, 502, 503, 504].includes(result.status)) result = await send();
   if (result.error?.code === "PT409") return null;
