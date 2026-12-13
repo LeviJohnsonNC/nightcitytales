@@ -12,20 +12,30 @@ import { targetCapabilities } from "@/features/play/capabilityModel";
 // Static review snapshots normally have no Job origin. Attach one here so
 // the board shows the real radio and crew instead of a generic review.
 const site = LAST_CALL_SITES.find((s) => s.recipe === location.search.slice(1))!;
-const live = sceneReviewEncounter(composeEvacuation("closing", "north_heywood", site));
+const overlap = location.hash === "#overlap";
+const live = sceneReviewEncounter(
+  composeEvacuation(overlap ? "choice3" : "closing", "north_heywood", site),
+);
 live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
 const cleared = location.hash === "#clear";
 const guarded = location.hash === "#guarded";
-if (cleared || guarded) {
+if (overlap) {
+  // Both exits share one last reachable square. The enforcer projects
+  // directly over it, in front of the player in the same garage.
+  live.data.player!.position = { x: 21, y: 21 };
+  live.data.raider_one!.position = { x: 19, y: 19 };
+  live.data.raider_two!.position = { x: 17, y: 23 };
+}
+if (cleared || guarded || overlap) {
   for (const actor of Object.values(live.state.combatants)) {
-    if (actor.isPlayer || (guarded && actor.side === "hostile")) continue;
+    if (actor.isPlayer || ((guarded || overlap) && actor.side === "hostile")) continue;
     const data = live.data[actor.id]!;
     actor.defeated = true;
     data.exitReason = "withdrawn";
     if (actor.side === "neutral") {
-      data.position = live.sceneContext!.evacuation!.exits[0]!.squares[0]!;
+      data.position = live.sceneContext!.evacuation!.exits[overlap ? 1 : 0]!.squares[0]!;
       data.safeRound = 1;
     }
   }
@@ -57,7 +67,18 @@ export function SceneReview() {
       onEvacuation={(command) => {
         location.hash = command;
       }}
-      onMoveTo={() => {
+      onAttack={
+        overlap
+          ? () => {
+              location.hash += "-attack";
+            }
+          : undefined
+      }
+      onMoveTo={(to) => {
+        if (overlap) {
+          location.hash += "-move-" + to.x + "-" + to.y;
+          return;
+        }
         throw new Error("A preview must not commit");
       }}
       openingRecap={<p>One opponent acted before you in initiative.</p>}

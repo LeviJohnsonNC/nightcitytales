@@ -4,7 +4,7 @@
  * data — no invented rules or facts.
  */
 import { useState } from "react";
-import { agreedMissionFee, type Beat, type Mission } from "@/engine";
+import { agreedMissionFee, lastCallSite, type Beat, type Mission } from "@/engine";
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
@@ -27,11 +27,13 @@ export function JobCard({
   const reward = mission.reward;
   const siteCombat = mission.retrieval || mission.extraction;
   const subtitle = siteCombat ? mission.offer?.placeName : mission.subtitle;
-  const paymentCondition = mission.extraction
-    ? "on safe extraction"
-    : mission.investigation || mission.retrieval
-      ? "on delivery"
-      : null;
+  const paymentCondition = lastCallSite(mission.id)
+    ? "total when you and all three workers get out"
+    : mission.extraction
+      ? "on safe extraction"
+      : mission.investigation || mission.retrieval
+        ? "on delivery"
+        : null;
   // Never render gmBrief: it holds the twists the player has not uncovered yet.
   const known = beat.playerBrief ?? beat.readAloud;
 

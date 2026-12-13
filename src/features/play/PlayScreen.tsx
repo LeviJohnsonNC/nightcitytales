@@ -743,16 +743,27 @@ function WrapUpCard({
       </p>
       <SettlementReport events={bundle.events} />
       <NameReport bundle={bundle} />
-      <IpPanel play={play} />
+      <div id="aftermath-ip" tabIndex={-1}>
+        <IpPanel play={play} />
+      </div>
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">
           The run continues — your eurobucks, wounds and gear carry over. Take the downtime here if
           you want it, then go back to the street. The next job has to find you.
         </p>
         <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />
+        {play.ipAwarded === null && (
+          <p id="street-requirement" className="text-sm">
+            <a href="#aftermath-ip" className="font-bold text-primary underline">
+              Tally IP
+            </a>{" "}
+            before returning to the street.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
+            aria-describedby={play.ipAwarded === null ? "street-requirement" : undefined}
             onClick={() => play.backToLife()}
             disabled={play.backToLifeBusy || play.ipAwarded === null}
             title={

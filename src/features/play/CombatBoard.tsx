@@ -860,13 +860,13 @@ export function CombatBoard({
     if (interaction.type === "move-preview") confirmMove();
     else confirmShot();
   };
-  const clickSquare = (tile: Tile) => {
+  const clickSquare = (tile: Tile, kind: "click-tile" | "preview-stop" = "click-tile") => {
     // A second click on the square already previewed is the commit. Checked
     // before dispatching, because the reducer treats it as a no-op.
     if (sameSquare(tile)) confirmMove();
     else {
       setManifestHint("");
-      dispatch({ kind: "click-tile", tile });
+      dispatch({ kind, tile });
     }
   };
   const clickUnit = (id: string) => {
@@ -1705,6 +1705,11 @@ export function CombatBoard({
             {!performing && evacuation && (
               <EvacuationMap
                 blocked={canCommit && canMove ? approaches?.blocked : undefined}
+                onStop={
+                  tool === "select"
+                    ? (point) => clickSquare(tileOf(arena, point), "preview-stop")
+                    : undefined
+                }
                 unitTop={scenic ? scenicUnitTop : 54}
                 movement={movement}
                 reserved={pinObstacles}

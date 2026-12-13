@@ -76,11 +76,13 @@ const requestsPapers =
 function intent(text: string, witness: string): DispatchMove | null {
   const dispatcher = mentionsCourier(text, witness);
   const file =
-    /\b(?:file|document|order|evidence|papers?|paperwork|folder|envelope|original|packet|copy)\b/.test(
+    /\b(?:file|document|order|evidence|papers?|paperwork|folder|envelope|original|packet|sheet|copy)\b/.test(
       text,
     );
   // The actor matters. A courier cannot stall the guards on the player's behalf.
-  const guards = /\b(?:guards?|gangers?|crew|security|them|everyone|lookouts?)\b/.test(text);
+  const guards = /\b(?:guards?|gangers?|crew|security|them|everyone|lookouts?|sentries)\b/.test(
+    text,
+  );
   if (
     dispatcher &&
     /\b(?:wait|sit tight|hold (?:on|off|tight|position)|stay put|stand by|hang back)\b/.test(
@@ -103,7 +105,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     )
       return "talk";
     if (
-      /\b(?:pretend|pose|posing|act|claim|impersonate|pass myself off|bluff|say|tell|announce)\b/.test(
+      /\b(?:pretend|pose|posing|introduce myself as|act|claim|impersonate|pass myself off|bluff|say|tell|announce)\b/.test(
         text,
       ) &&
       /\b(?:inspector|inspection|auditor|audit|compliance officer)\b/.test(text)
@@ -129,7 +131,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     )
       return "reinforcements";
     if (
-      /\b(?:knock|scatter|sweep|spill|send|push|swat|fling)\b/.test(text) &&
+      /\b(?:knock|scatter|sweep|spill|send|push|swat|fling|fan)\b/.test(text) &&
       /\b(?:papers?|paperwork|documents|files|folders|forms|sheets)\b/.test(text) &&
       !/\b(?:original|evidence|signed)\b/.test(text)
     )
@@ -140,6 +142,10 @@ function intent(text: string, witness: string): DispatchMove | null {
           text,
         ) &&
         /\b(?:missing|lost|late|delayed|overdue|misplaced|wrong) (?:delivery|package|shipment|parcel|order)\b/.test(
+          text,
+        )) ||
+      (guards &&
+        /\bget (?:the |both )?(?:guards?|sentries|crew|gangers?) (?:talking|chatting|debating)\b/.test(
           text,
         )) ||
       (guards &&
@@ -170,7 +176,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     dispatcher &&
     !dummy &&
     file &&
-    /\b(?:send|hand|give|pass|slide|entrust|palm|carry|smuggle|take|bring|deliver|runs?|slips?|leaves?|walks?|escapes?|gets? out|carries|takes|sneaks?)\b/.test(
+    /\b(?:send|ferry|hand|give|pass|slide|entrust|palm|carry|smuggle|take|bring|deliver|runs?|slips?|leaves?|walks?|escapes?|gets? out|carries|takes|sneaks?)\b/.test(
       text,
     )
   )
@@ -189,6 +195,7 @@ function intent(text: string, witness: string): DispatchMove | null {
   )
     return "bluff";
   if (
+    /\b(?:bring|turn) (?:the )?(?:[a-z]+ )?lights? down\b/.test(text) ||
     /\b(?:blackout|black out|lights out)\b/.test(text) ||
     (/\b(?:dim|cut|kill|switch off|turn off|douse|shut off|drop|lower|lights off|emergency lighting)\b/.test(
       text,
@@ -203,6 +210,12 @@ function intent(text: string, witness: string): DispatchMove | null {
       /\b(?:conceal|hide|sleeve|slip|stash|disguise|camouflage|tuck)\b/.test(text))
   )
     return "conceal";
+  if (
+    /\b(?:watch|track|study|observe)\b.*\b(?:glancing|glances|gazes?|sightlines?|watching)\b/.test(
+      text,
+    )
+  )
+    return "read";
   if (
     /\b(?:read|study|watch|scan|survey|assess|check|predict|size up|map|observe)\b/.test(text) &&
     /\b(?:room|sight ?lines?|guards?|sentries|faces|gazes?|expressions|patrols?|office|reactions?|angles?|fields? of view)\b/.test(
@@ -224,8 +237,16 @@ function intent(text: string, witness: string): DispatchMove | null {
 // Only strip descriptive tails whose subject and verb are bounded. A new
 // instruction ("while I ...", "and I walk ...") still costs its own decision.
 function decisions(input: string) {
-  return input
-    .toLowerCase()
+  // Only a comparison about the decoy is incidental. Keep the original
+  // exits, questions, negatives and any further condition for review.
+  const lower = input.toLowerCase();
+  const description = /\b(?:dummy|empty|decoy|fake|bogus|blank|false)\b/.test(lower)
+    ? lower.replace(
+        /\bas if (?=it(?:['’]s| (?:is|was|were|contains|holds|contained|held))\b)/g,
+        "as though ",
+      )
+    : lower;
+  return description
     .replace(
       /,?\s+(?:while|once)\s+(?:the |both )?(?:guards?|gangers?|crew|they) (?:are |is |stay |remain )?(?:distracted|busy|looking away|occupied|preoccupied)\b(?=[.,;!]|$)/g,
       "",
@@ -462,7 +483,7 @@ export function dispatchIntent(
   }
   if (
     /\b(?:truce|deal|exchange|trade|passage|bargain)\b/.test(text) &&
-    /\b(?:copy|copies)\b/.test(text) &&
+    /\b(?:copy|copies|duplicate|duplicates)\b/.test(text) &&
     /\b(?:leave|pass|passage|through|go|walk)\b/.test(text)
   ) {
     // A deal and its requested terms are one goal. No exit or carried
@@ -511,7 +532,7 @@ export function dispatchIntent(
         "The plain sleeve hides the paperwork on the desk. Taking it and distracting the guards are separate decisions.",
     };
   if (
-    /\b(?:escrow|notary|third party|pneumatic|mail tube|mail chute|courier service|drone delivery|mail slot)\b/.test(
+    /\b(?:escrow|notary|third party|pneumatic|mail tube|mail chute|courier service|drone delivery|mail slot|messenger (?:bird|pigeon)|carrier pigeon)\b/.test(
       text,
     ) &&
     /\b(?:file|order|document|evidence|original|paperwork)\b/.test(text) &&
@@ -543,6 +564,16 @@ export function dispatchIntent(
   if (parts.length > MAX_DISPATCH_STEPS)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (parts.length === 1 && !ordinary.test(text) && !collect.test(text)) {
+    if (
+      /\b(?:hologram|holographic (?:image|double|decoy)|illusion)\b/.test(text) &&
+      /\b(?:of (?:me|myself)|my (?:double|decoy)|i (?:already )?left|decoy)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "decoy");
+    if (
+      /\b(?:recording|recorded sound|audio clip)\b/.test(text) &&
+      /\b(?:distract|draw|lure|divert|investigate)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "divert");
     if (
       !mentionsCourier(text, witness) &&
       /\b(?:official|municipal|bureaucrat|city hall|regulator)\b/.test(text) &&
@@ -581,6 +612,22 @@ export function dispatchIntent(
       return proposeDispatchAlternative(input, "delay");
   }
   if (parts.length === 1 && !intent(text, witness) && ordinaryCheckOrItem(text, kit)) return null;
+  // Check the speaker before ordinary pickup/Move routing or the model
+  // can recast the request as a distraction performed by the player.
+  if (
+    parts.some(
+      (part) =>
+        mentionsCourier(part, witness) &&
+        /\b(?:ask|tell|have|order|instruct|get)\b/.test(part) &&
+        /\b(?:keep|distract|delay|stall|occupy|tie up)\b/.test(part) &&
+        /\b(?:guards?|security|sentries|gangers?|lookouts?|crew)\b/.test(part),
+    )
+  ) {
+    return {
+      clarification:
+        "The dispatcher can’t stall security for you. You can keep the guards talking yourself or secure the evidence at the desk. Which do you want to do first?",
+    };
+  }
   const ordinaryIndex = parts.findIndex(
     (part) =>
       ordinary.test(part) ||
