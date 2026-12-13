@@ -235,6 +235,12 @@ export async function finishCombatAction(
     )
       return;
   }
+  // The committed turn already proves whether Move or Action remains.
+  // Neither depends on ammunition. Let the ordinary refresh load inventory
+  // once in that case. Never use pre-action attack counts to decide handover.
+  const left = remainingCombatTurn(snapshotFor({ ...bundle, encounter: live }));
+  if (left.action || left.movement > 0) return;
+
   // Re-read ammunition and vitals after the action. Previewing against the
   // pre-shot magazine would keep an empty weapon's second shot available.
   const full = await getCampaign(bundle.campaign.id);

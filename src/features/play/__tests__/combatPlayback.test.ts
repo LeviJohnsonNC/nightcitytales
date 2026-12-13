@@ -150,6 +150,23 @@ it("fits a routine exchange in three seconds and keeps each of three rescue repl
     ],
   });
   const routine = [move(1), frame(2), move(3), frame(4)];
+  // Two longer walks and impacts must also leave headroom for rendering.
+  const crossed = paceExchange(
+    routine.map((f) =>
+      f.kind === "move"
+        ? {
+            ...f,
+            path: [
+              { x: 1, y: 1 },
+              { x: 15, y: 1 },
+            ],
+          }
+        : { ...f, kind: "attack" as const },
+    ),
+    "Quick",
+  );
+  expect(crossed.reduce((sum, f) => sum + frameDuration(f), 0)).toBeLessThan(2500);
+  expect(frameDuration(crossed[1]!)).toBeGreaterThanOrEqual(610);
   const arrivals = [1, 3, 5].flatMap((i) => [
     move(i),
     {

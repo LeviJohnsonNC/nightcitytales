@@ -551,13 +551,19 @@ function RollHistory({ rolls }: { rolls: RollRecord[] }) {
  * observations the engine read off the ledger is what makes the pressure feel
  * earned rather than arbitrary.
  */
-function SettlementReport({ events }: { events: CampaignEvent[] }) {
+function SettlementReport({
+  events,
+  shownInTally,
+}: {
+  events: CampaignEvent[];
+  shownInTally?: string | undefined;
+}) {
   const view = settlementFrom(events);
   if (!view) return null;
 
   return (
     <section className="space-y-2 border border-border bg-card/50 p-3">
-      {view.approach && (
+      {view.approach && view.approach !== shownInTally && (
         <div className="border-l-2 border-primary pl-3">
           <Label>Your part</Label>
           <p className="text-sm">{view.approach}</p>
@@ -702,7 +708,7 @@ function WrapUpCard({
     return (
       <div className="space-y-4">
         <ObituaryCard bundle={bundle} />
-        <SettlementReport events={bundle.events} />
+        <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
         <IpPanel play={play} />
       </div>
     );
@@ -747,7 +753,7 @@ function WrapUpCard({
         Eurobucks: <span className="font-bold">{bundle.vitals.eurobucks}eb</span> · HP{" "}
         {bundle.vitals.hp_current}/{bundle.vitals.hp_max}
       </p>
-      <SettlementReport events={bundle.events} />
+      <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
       <NameReport bundle={bundle} />
       <div id="aftermath-ip" tabIndex={-1}>
         <IpPanel play={play} />

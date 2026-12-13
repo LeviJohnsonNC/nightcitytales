@@ -126,7 +126,7 @@ export function paceExchange(frames: PlaybackFrame[], pace: PlaybackPace) {
       } else out.push(frame);
       return out;
     }, []);
-  const crowded = frames.filter((f) => !f.handover && f.kind !== "turn").length >= 5;
+  const crowded = frames.filter((f) => !f.handover && f.kind !== "turn").length >= 4;
   return frames.map((frame, i) => {
     const prev = frames[i - 1];
     const next = frames[i + 1];
@@ -157,7 +157,9 @@ function quickDuration(
 ) {
   if (frame.kind === "move") {
     const walking = frameDuration(frame) - leadIn(frame);
-    const factor = arrives ? 0.36 : crowded ? 0.42 : 0.5;
+    // In a packed sequence put time into the reply at the destination.
+    // Single moves keep the gentler walk and spoken lead-in.
+    const factor = crowded ? (arrives ? 0.28 : 0.32) : arrives ? 0.36 : 0.5;
     return delay + Math.max(frame.beat?.speech ? 1120 : 440, Math.round(walking * factor));
   }
   if (frame.beat?.kind === "recover") return 1750;
@@ -165,7 +167,9 @@ function quickDuration(
   if (frame.beat) return 850;
   if (frame.kind === "turn") return 0;
   if (frame.handover) return 0;
-  return frame.kind === "attack" || frame.kind === "cover" ? 690 : 650;
+  // Allow the full 610 ms settle animation even on a crowded turn.
+  if (frame.kind === "attack" || frame.kind === "cover") return crowded ? 640 : 690;
+  return 650;
 }
 
 /** A bounded visual queue; skipping and unmounting cannot call game code. */
