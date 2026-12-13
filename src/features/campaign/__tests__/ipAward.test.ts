@@ -11,13 +11,29 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { ipAwardedEventData } from "@/engine";
+import {
+  jobApproach,
+  ipAwardedEventData,
+  readSettlement,
+  LAST_CALL_CREW,
+  LAST_CALL_SITES,
+  lastCallId,
+  attackEventData,
+  coverAttackerData,
+} from "@/engine";
 import type { AwardImprovementPointsPayload, CampaignEvent } from "@/lib/backend";
 
 // The judgement is a paid server call; nothing here makes one.
 vi.mock("@/features/gm/ipJudgement.server", () => ({ ipJudgementFn: vi.fn() }));
 
-const { judgementLog, lastAwardFrom, rollsIn } = await import("../ipAward");
+const io = vi.hoisted(() => ({
+  commitIpAward: vi.fn(),
+  lastCampaignEventOfType: vi.fn(),
+  listCampaignEventsAfter: vi.fn(),
+}));
+vi.mock("@/lib/backend", () => io);
+const { ipJudgementFn } = await import("@/features/gm/ipJudgement.server");
+const { judgementLog, lastAwardFrom, rollsIn, judgeAndAward } = await import("../ipAward");
 
 let seq = 0;
 function event(type: string, summary: string | null, data: unknown = {}): CampaignEvent {
@@ -73,26 +89,26 @@ describe("what the judge reads", () => {
     event("life_narration", "Rent day. Kiro does not pick up."),
     event("skill_check", "Persuasion vs DV 15: success"),
     event("encounter_state", null),
-    event("attack", "Handgun → ganger: hit"),
+    event("attack", "Handgun → ganger: hit", { attacker: "River", target: "Ganger" }),
     event("life_narration", "   "),
   ];
 
   it("is one line per event that says something, oldest first", () => {
-    expect(judgementLog(window, false)).toEqual([
+    expect(judgementLog(window, false, "River")).toEqual([
       "[life_narration] Rent day. Kiro does not pick up.",
-      "[skill_check] Persuasion vs DV 15: success",
-      "[attack] Handgun → ganger: hit",
+      "PLAYER [skill_check] Persuasion vs DV 15: success",
+      "PLAYER [attack] Handgun → ganger: hit",
     ]);
   });
 
   it("says so when the old end of a long stretch was cut", () => {
-    expect(judgementLog(window, true)[0]).toMatch(/not shown/);
+    expect(judgementLog(window, true, "River")[0]).toMatch(/not shown/);
   });
 
-  it("counts checks and attacks, all of them", () => {
-    expect(rollsIn(window)).toBe(2);
+  it("counts personal checks and attacks", () => {
+    expect(rollsIn(window, "River")).toBe(2);
     const many = Array.from({ length: 30 }, () => event("skill_check", "x"));
-    expect(rollsIn(many)).toBe(30);
+    expect(rollsIn(many, "River")).toBe(30);
   });
 });
 
@@ -132,5 +148,120 @@ describe("award_improvement_points reads the payload the client sends", () => {
 
   it("writes the award as the ledger type the engine reads back", () => {
     expect(newestDefinitionOf("award_improvement_points")).toContain("'ip_awarded'");
+  });
+});
+
+describe("who earned the credit", () => {
+  const incoming = event("attack", "Roll vs DV", {
+    attacker: "Lookout",
+    target: "River",
+    hit: false,
+  });
+  const own = event(
+    "attack",
+    "Roll vs DV",
+    attackEventData({
+      attacker: "River",
+      target: "Enforcer",
+      hit: false,
+      margin: -2,
+      playerAttack: true,
+    }),
+  );
+  const cover = event("cover_damaged", "Miss", coverAttackerData("Lookout", false));
+  const start = event("mission_started", null);
+  it.each([
+    [[incoming, incoming, incoming], 0],
+    [[incoming, own, cover], 1],
+    [[own, own], 2],
+    [
+      [event("attack", "Same name", { attacker: "River", target: "Runner", player_attack: false })],
+      0,
+    ],
+    [
+      [event("attack", "Old name", { attacker: "Renamed", target: "Guard", player_attack: true })],
+      1,
+    ],
+    [
+      [
+        event("attack", "Unknown"),
+        event("attack", "Ambiguous", { attacker: "River", target: "River" }),
+      ],
+      0,
+    ],
+    [[event("cover_damaged", "Cover", coverAttackerData("River", true))], 1],
+  ] as const)("counts only personal attempts in %o", (rows, count) => {
+    expect(rollsIn([...rows], "River")).toBe(count);
+  });
+  it("does not infer restraint from an unreadable receipt", () => {
+    expect(jobApproach([event("attack", "Unknown")], "River")).toMatch(/could not be attributed/);
+  });
+
+  it("keeps the crew and separate exits, prices all the noise, and grounds even a hostile model assessment", async () => {
+    const site = LAST_CALL_SITES.find((s) => s.recipe === "warehouse")!;
+    const crew = LAST_CALL_CREW.map((person) => ({
+      ...person,
+      safe: { via: "Loading dock", round: 3 },
+    }));
+    const end = event("encounter_ended", "Shift rescued", {
+      origin: { missionId: lastCallId(site) },
+      sceneResult: {
+        version: 1,
+        battlefield: site.name,
+        actors: crew.map((p) => ({
+          entityId: p.id,
+          name: p.name,
+          isPlayer: false,
+          hp: 20,
+          woundState: "none",
+          disposition: "withdrawn",
+        })),
+        rescue: { crew, outcome: "escaped", leftVia: "Receiving" },
+      },
+    });
+    const events = [own, start, incoming, incoming, incoming, end];
+    const approach = jobApproach(events, "River");
+    expect(approach).toBe(
+      "Ren, Kit and Val made it out via Loading dock. You left via Receiving. You made no attacks. Others made 3 attacks.",
+    );
+    expect(readSettlement({ events, playerName: "River" })).toContainEqual(
+      expect.objectContaining({ observation: "loud", because: "3 shots at people" }),
+    );
+    io.lastCampaignEventOfType.mockResolvedValue(null);
+    // The complete job account survives even when the prompt only sees the tail.
+    io.listCampaignEventsAfter.mockResolvedValue([
+      ...Array(120).fill(incoming),
+      event("job_settled", "3 shots at people", { approach }),
+    ]);
+    io.commitIpAward.mockResolvedValue(40);
+    vi.mocked(ipJudgementFn).mockResolvedValue({
+      primaryIp: 20,
+      secondaryIp: 20,
+      groupIp: 40,
+      reason: "Your shooting was frequent.",
+      standout: { ip: 20, playstyle: "warrior", reason: "You fired repeatedly." },
+    });
+    const tally = await judgeAndAward({
+      playerName: "River",
+      campaignId: "c",
+      day: 2,
+      kind: "job",
+      title: "Last Call",
+      finished: true,
+      outcome: "escaped",
+      objectives: [],
+      playstyles: { primary: "warrior", secondary: "roleplayer" },
+    });
+    expect(ipJudgementFn).toHaveBeenCalledWith({
+      data: {
+        userPrompt: expect.stringMatching(
+          /PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 0[\s\S]+You made no attacks[\s\S]+OTHER \[attack\][\s\S]+WHOLE SCENE/,
+        ),
+      },
+    });
+    expect(tally.award.ip).toBe(40);
+    expect(tally.judgement.reason).toBe(approach);
+    expect(io.commitIpAward).toHaveBeenCalledOnce();
+    expect(JSON.stringify(io.commitIpAward.mock.calls)).not.toMatch(/shooting|fired repeatedly/);
   });
 });

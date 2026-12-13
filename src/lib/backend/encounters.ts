@@ -362,6 +362,23 @@ export async function getActiveEncounter(campaignId: string): Promise<Encounter 
   return unwrap(res);
 }
 
+/** A single database snapshot ties actor positions to the same version
+ * used by the next command, including if another tab ends the encounter. */
+export async function getActiveFight(campaignId: string): Promise<FullEncounter | null> {
+  const row = unwrap(
+    await backendClient
+      .from("encounters")
+      .select("*, encounter_combatants(*)")
+      .eq("campaign_id", campaignId)
+      .eq("status", "active")
+      .order("initiative", { referencedTable: "encounter_combatants", ascending: false })
+      .maybeSingle<Encounter & { encounter_combatants: EncounterCombatant[] }>(),
+  );
+  if (!row) return null;
+  const { encounter_combatants: combatants, ...encounter } = row;
+  return { encounter, combatants };
+}
+
 /** An encounter plus its combatants, ordered by initiative (highest first). */
 export async function getEncounter(id: string): Promise<FullEncounter | null> {
   const encounterRes = await backendClient

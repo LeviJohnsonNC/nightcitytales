@@ -71,13 +71,13 @@ export async function loadCombat(campaignId: string) {
   const full = await getCampaign(campaignId);
   if (!full) throw new Error("Campaign not found.");
   if (!full.vitals) throw new Error("Campaign has no vitals to play with.");
-  const character = await getCharacter(full.campaign.character_id);
+  const [character, events, fight] = await Promise.all([
+    getCharacter(full.campaign.character_id),
+    listCampaignEvents(campaignId),
+    loadLiveEncounter(campaignId),
+  ]);
   if (!character) throw new Error("This campaign's character no longer exists.");
-  const events = await listCampaignEvents(campaignId);
-  const encounter = withPlayerRoleEffects(
-    await loadLiveEncounter(campaignId),
-    combatRoleEffects(full.campaign, character),
-  );
+  const encounter = withPlayerRoleEffects(fight, combatRoleEffects(full.campaign, character));
   return { ...full, vitals: full.vitals, character, events, encounter, beat: null };
 }
 
@@ -131,6 +131,7 @@ export async function commitAttack({ bundle, pending, option, result, commandId 
   const spent = ammoAfterShot(bundle.inventory, option.weapon.itemId);
   const event = attackEvent(campaignId, result, {
     attackerName: pending.attacker.name,
+    playerAttack: true,
     targetName: pending.target.name,
     weapon: option.weapon.name,
     ...(spent

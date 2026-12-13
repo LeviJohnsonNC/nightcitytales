@@ -15,7 +15,11 @@
  * Not an ops module: no React, no Query. Play and Life both call it.
  */
 import {
+  attackAuthor,
   awardImprovementPoints,
+  eventsForThisJob,
+  jobApproach,
+  readJobApproach,
   ipAwardedEventData,
   LEDGER_EVENTS,
   readIpAwardedEventData,
@@ -74,22 +78,33 @@ export async function readLastAward(campaignId: string): Promise<LastAward> {
  * The window as the judge reads it: one line per event that says something,
  * oldest first, with a marker when the old end was cut.
  */
-export function judgementLog(events: CampaignEvent[], cut: boolean): string[] {
+export function judgementLog(events: CampaignEvent[], cut: boolean, playerName: string): string[] {
   const lines = events
     .filter((e) => typeof e.summary === "string" && e.summary.trim() !== "")
-    .map((e) => `[${e.type}] ${e.summary}`);
+    .map((e) => {
+      const author = attackAuthor(e, playerName);
+      const tag =
+        author?.toUpperCase() ??
+        (e.type === LEDGER_EVENTS.skillCheck
+          ? "PLAYER"
+          : e.type === LEDGER_EVENTS.jobSettled
+            ? "WHOLE SCENE"
+            : "");
+      return [tag, `[${e.type}] ${e.summary}`].filter(Boolean).join(" ");
+    });
   return cut ? ["[…] earlier in this stretch, not shown", ...lines] : lines;
 }
 
 /** Rolls the player made in the window — checks and attacks, as the roll log counts them. */
-export function rollsIn(events: CampaignEvent[]): number {
+export function rollsIn(events: CampaignEvent[], playerName: string): number {
   return events.filter(
-    (e) => e.type === LEDGER_EVENTS.skillCheck || e.type === LEDGER_EVENTS.attack,
+    (e) => e.type === LEDGER_EVENTS.skillCheck || attackAuthor(e, playerName) === "player",
   ).length;
 }
 
 export async function judgeAndAward(input: {
   campaignId: string;
+  playerName: string;
   kind: IpAwardKind;
   /** The in-world day now, stored on the award so the next window knows where it opens. */
   day: number;
@@ -103,9 +118,15 @@ export async function judgeAndAward(input: {
 }): Promise<IpTally> {
   const last = await readLastAward(input.campaignId);
   const limit = PACKET_BUDGET.ipJudgementLog;
-  const events = await listCampaignEventsAfter(input.campaignId, last.seq, limit);
-
-  const judgement = await ipJudgementFn({
+  const rows = await listCampaignEventsAfter(input.campaignId, last.seq, limit + 1);
+  const events = rows.slice(-limit);
+  const cut = rows.length > limit;
+  const job = input.kind === "job" ? eventsForThisJob(events) : [];
+  const settlement = job.find((e) => e.type === LEDGER_EVENTS.jobSettled);
+  const complete = events.some((e) => e.type === "mission_started");
+  const approach =
+    readJobApproach(settlement?.data) ?? (complete ? jobApproach(job, input.playerName) : null);
+  const assessment = await ipJudgementFn({
     data: {
       userPrompt: renderIpJudgementPrompt({
         missionTitle: input.title,
@@ -114,12 +135,31 @@ export async function judgeAndAward(input: {
         objectives: input.objectives,
         primary: input.playstyles.primary,
         secondary: input.playstyles.secondary,
-        log: judgementLog(events, events.length >= limit),
-        rollCount: rollsIn(events),
+        playerName: input.playerName,
+        approach,
+        log: judgementLog(events, cut, input.playerName),
+        rollCount: rollsIn(events, input.playerName),
       }),
     },
   });
 
+  // Let the GM pick tiers. Ground BOTH explanation fields in receipts,
+  // including when the provider ignores the attribution instructions.
+  const account =
+    approach ??
+    (job.some((e) => attackAuthor(e, input.playerName))
+      ? "The surviving log covers only part of this job. Personal attack totals are unavailable."
+      : null);
+  const judgement: IpJudgement = account
+    ? {
+        ...assessment,
+        reason: account,
+        standout: assessment.standout && {
+          ...assessment.standout,
+          reason: "Recognized in the " + assessment.standout.playstyle + " column.",
+        },
+      }
+    : assessment;
   const award = awardImprovementPoints({
     missionFinished: input.finished,
     groupIp: judgement.groupIp,

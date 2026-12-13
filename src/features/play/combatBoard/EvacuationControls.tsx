@@ -26,7 +26,14 @@ import type { crewRoute } from "../crewRoute";
 import type { BoardArena, Project, BoardSize, BoardActor } from "./boardTypes";
 import { pinOffset, pinBox, type Box } from "../calloutPlacement";
 import { points, squareCorners } from "./boardGeometry";
-import { crewColors as colors } from "../crewAppearance";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { crewColors as colors, pickupReply } from "../crewAppearance";
 import type { MovementOverlay } from "./useMovementOverlay";
 import { routeReason } from "./routeReason";
 import "./evacuation.css";
@@ -64,6 +71,10 @@ export function EvacuationControls({
 }: Readout & Commands) {
   const [confirm, setConfirm] = useState(false);
   const { crew, layout, exit, active, allSafe, order, data, enforcer } = action;
+  const arrivals = crew
+    .flatMap(({ id, name, safe }, i) => (safe ? [{ id, name, ...safe, color: colors[i] }] : []))
+    .sort((a, b) => a.round - b.round);
+  const total = arrivals.length + " / " + crew.length + " safe";
   const decoy = data.evacuationDecoy;
   const danger = order && order.phase !== "spent" && order.source === "lookout";
   const falseLead = order?.source === "decoy" && order.phase === "warned";
@@ -156,7 +167,34 @@ export function EvacuationControls({
             <AudioLines size={18} /> Last Call
           </strong>
           <span aria-live="polite">
-            {crew.filter((c) => c.safe).length} / {crew.length} safe
+            {arrivals.length === 0 ? (
+              total
+            ) : (
+              <Dialog>
+                <DialogTrigger
+                  type="button"
+                  className="evac-replies"
+                  aria-label={total + " · Read crew replies"}
+                >
+                  {total} <Radio size={14} />
+                </DialogTrigger>
+                <DialogContent className="combat-dialog">
+                  <DialogTitle>Last Call · Crew replies</DialogTitle>
+                  <DialogDescription>Private channel · {total}</DialogDescription>
+                  <div className="combat-dialog-body space-y-4">
+                    {arrivals.map(({ id, name, round, via, color }) => (
+                      <div key={id} className="border-l-2 pl-3" style={{ borderColor: color }}>
+                        <strong style={{ color }}>{name}</strong>{" "}
+                        <small>
+                          · Round {round} · {via}
+                        </small>
+                        <p>“{pickupReply(id)}”</p>
+                      </div>
+                    ))}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </span>
           <small>
             {allSafe ? "Your turn to leave" : active ? "Live · " + name(active) : "Awaiting signal"}

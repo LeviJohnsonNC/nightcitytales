@@ -557,6 +557,12 @@ function SettlementReport({ events }: { events: CampaignEvent[] }) {
 
   return (
     <section className="space-y-2 border border-border bg-card/50 p-3">
+      {view.approach && (
+        <div className="border-l-2 border-primary pl-3">
+          <Label>Your part</Label>
+          <p className="text-sm">{view.approach}</p>
+        </div>
+      )}
       <Label>What the job cost</Label>
 
       {view.payment && (

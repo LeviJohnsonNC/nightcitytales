@@ -161,7 +161,7 @@ function quickDuration(
     return delay + Math.max(frame.beat?.speech ? 1120 : 440, Math.round(walking * factor));
   }
   if (frame.beat?.kind === "recover") return 1750;
-  if (frame.beat?.speech) return reply && crowded ? 1030 : 1380;
+  if (frame.beat?.speech) return reply && crowded ? 1260 : 1380;
   if (frame.beat) return 850;
   if (frame.kind === "turn") return 0;
   if (frame.handover) return 0;

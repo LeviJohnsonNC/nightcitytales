@@ -138,18 +138,13 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     }
   }
 
-  // What the character has already learned about the ground, so a job at a
-  // building they have cased before is not introduced from scratch.
-  const places = await loadPlaceStates(campaignId);
-  // What this job has given up so far. Undiscovered beat truths never reach the
-  // prompt, so the narrator cannot telegraph a twist it has not been told.
-  const truths = await listCampaignTruths(campaignId);
-  // Every settled job and every milestone, not the recent window: Reputation is
-  // the best deed of the whole campaign, and the news of the latest job is
-  // measured against all the ones before it.
-  const climbEvents = await listCampaignEventsOfTypes(campaignId, [
-    LEDGER_EVENTS.jobSettled,
-    LEDGER_EVENTS.milestone,
+  // Independent reads in this refresh. Keep the reputation ledger
+  // (all settled jobs and milestones) distinct from the recent event log.
+  const [places, truths, climbEvents, clocks] = await Promise.all([
+    loadPlaceStates(campaignId),
+    listCampaignTruths(campaignId),
+    listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled, LEDGER_EVENTS.milestone]),
+    listClocks(campaignId),
   ]);
   const reputation = reputationFromLedger(climbEvents);
   return {
@@ -182,7 +177,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     encounter,
     neighborhood: readNeighborhood(full.flags),
     agreedPayout: agreedPayoutFrom(full.flags),
-    pressure: pressureFrom(await listClocks(campaignId)),
+    pressure: pressureFrom(clocks),
     standings: standingLines(notableFrom(full.factions)),
     factionStandings: notableFrom(full.factions),
     tally: tallyFrom(full.flags),

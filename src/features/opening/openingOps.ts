@@ -64,10 +64,13 @@ export type OpeningBundle = {
  * campaign created before the opening existed was always given a mission at
  * creation, so a campaign with no mission and no flag is necessarily a new one.
  */
-export function needsOpening(campaign: Campaign, flags: { flag: string }[]): boolean {
+export function needsOpening(
+  campaign: Pick<Campaign, "phase" | "current_mission_id">,
+  flags: { flag: string }[],
+): boolean {
   if (flags.some((f) => f.flag === OPENING_FLAG)) return false;
   if (campaign.current_mission_id) return false;
-  return phaseOf((campaign as { phase?: unknown }).phase) === "life";
+  return phaseOf(campaign.phase) === "life";
 }
 
 /** Everything the cold open is written from. Seeds the cast if it is not there. */

@@ -405,6 +405,7 @@ export async function settleLifeIp(bundle: LifeBundle, playstyles: Playstyles): 
     );
   }
   return judgeAndAward({
+    playerName: bundle.character.character.name,
     campaignId: bundle.campaign.id,
     kind: "life",
     day: bundle.clock.day,

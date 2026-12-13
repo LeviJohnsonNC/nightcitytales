@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-const getActiveEncounter = vi.fn();
-const getEncounter = vi.fn();
+const getActiveFight = vi.fn();
 const saveEncounter = vi.fn<(payload: unknown) => Promise<undefined>>(async () => undefined);
-vi.mock("@/lib/backend", () => ({ saveEncounter, getActiveEncounter, getEncounter }));
+vi.mock("@/lib/backend", () => ({ saveEncounter, getActiveFight }));
 
 const { EncounterChangedError, saveLiveEncounter, loadLiveEncounter } =
   await import("../encounterState");
@@ -217,8 +216,7 @@ describe("reload continuity", () => {
         },
       ],
     };
-    getActiveEncounter.mockResolvedValue(full.encounter);
-    getEncounter.mockResolvedValue(full);
+    getActiveFight.mockResolvedValue(full);
     const before = (await loadLiveEncounter("campaign"))!;
     expect(before.data["h"]).toMatchObject({
       threatRole: "lieutenant",
@@ -255,8 +253,7 @@ it("loads a saved custom layout without losing cover damage or moving actors", a
   const { northHeywoodScene, battlefieldFor } = await import("@/engine");
   const layout = northHeywoodScene().layout;
   const piece = layout.arena.cover![0]!;
-  getActiveEncounter.mockResolvedValue({ id: "enc-layout" });
-  getEncounter.mockResolvedValue({
+  getActiveFight.mockResolvedValue({
     encounter: {
       id: "enc-layout",
       arena: "unknown-template",

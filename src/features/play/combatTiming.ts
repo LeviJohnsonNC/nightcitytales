@@ -5,10 +5,22 @@ import type { PlaybackPace } from "./combatPlayback";
 // to the presentation layer. A turn may publish several saved batches.
 export function combatTiming() {
   let active = false;
+  let generation = 0;
+  let refreshing = 0;
   let saved = false;
   let firstBeat = false;
   let pace: PlaybackPace = "Quick";
-  const phases = ["input", "saved", "last-save", "first-beat", "last-beat", "ready"];
+  const phases = [
+    "input",
+    "saved",
+    "last-save",
+    "first-beat",
+    "last-beat",
+    "presentation-complete",
+    "refresh-start",
+    "refresh-end",
+    "ready",
+  ];
   const name = (label: string) => "nct-combat-" + label;
   function mark(label: string) {
     performance.clearMarks(name(label));
@@ -17,10 +29,12 @@ export function combatTiming() {
   return {
     start(value: PlaybackPace) {
       active = false;
+      generation++;
+      refreshing = 0;
       if (typeof performance?.mark !== "function") return;
       try {
         for (const phase of phases) performance.clearMarks(name(phase));
-        for (const label of ["input-to-save", "save-to-ready", "total"])
+        for (const label of ["input-to-save", "save-to-ready", "presentation", "refresh", "total"])
           performance.clearMeasures(name(label));
         pace = value;
         saved = false;
@@ -49,6 +63,40 @@ export function combatTiming() {
         mark("last-beat");
       } catch {
         active = false;
+      }
+    },
+    presented() {
+      if (!active || !saved) return;
+      try {
+        mark("presentation-complete");
+        performance.clearMeasures(name("presentation"));
+        performance.measure(name("presentation"), name("saved"), name("presentation-complete"));
+      } catch {
+        /* External tools can clear marks mid-turn. */
+      }
+    },
+    async refresh<T>(load: () => Promise<T>): Promise<T> {
+      if (!active || !saved) return load();
+      const turn = generation;
+      if (refreshing++ === 0) {
+        try {
+          mark("refresh-start");
+        } catch {
+          /* Keep loading. */
+        }
+      }
+      try {
+        return await load();
+      } finally {
+        if (active && turn === generation && --refreshing === 0) {
+          try {
+            mark("refresh-end");
+            performance.clearMeasures(name("refresh"));
+            performance.measure(name("refresh"), name("refresh-start"), name("refresh-end"));
+          } catch {
+            /* Preserve the original result or error. */
+          }
+        }
       }
     },
     ready() {

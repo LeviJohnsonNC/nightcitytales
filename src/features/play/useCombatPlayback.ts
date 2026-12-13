@@ -43,6 +43,9 @@ export function useCombatPlayback(campaignId: string, canonical: LiveEncounter |
     };
   }, [campaignId, timing]);
   useLayoutEffect(() => {
+    // Instant, reduced motion and Skip all present a committed final
+    // state without an animated beat. This is the React commit boundary.
+    if (!state.playing && state.frame) timing.presented();
     if (!state.playing || !state.frame?.animate) return;
     // A frame callback just before paint approximates the visible onset.
     const id = requestAnimationFrame(timing.paint);
@@ -55,6 +58,7 @@ export function useCombatPlayback(campaignId: string, canonical: LiveEncounter |
     pace,
     begin: () => timing.start(pace),
     ready: timing.ready,
+    refresh: timing.refresh,
     cancelTiming: timing.cancel,
     changePace: (next: string) => {
       const value = PLAYBACK_PACES.find((p) => p === next);

@@ -225,6 +225,14 @@ test("three arrivals keep their safe labels and offer a single clear walk out", 
     page.locator(".combat-markers .combat-marker-label.is-status").filter({ hasText: "Safe" }),
   ).toHaveCount(0);
   await expect(page.locator('[data-route="walk-out"]')).toHaveCount(1);
+  await rescue.getByRole("button", { name: /Read crew replies/ }).click();
+  const radio = page.getByRole("dialog", { name: /Crew replies/ });
+  await expect(radio).toContainText("Keeping the channel open");
+  await expect(radio).toContainText("right behind me");
+  await expect(radio).toContainText("Still got you on the radio");
+  await expect(radio.getByText(/Round 1 · Receiving/)).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#clear$/);
   const leave = rescue.getByRole("button", { name: /Walk out via/ });
   await expect(leave).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("rescue.png") });

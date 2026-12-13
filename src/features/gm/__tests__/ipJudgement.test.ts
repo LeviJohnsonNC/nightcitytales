@@ -114,10 +114,13 @@ describe("the judgement prompt", () => {
       secondary: "explorer",
       log: ["LOG-ONE", "LOG-TWO"],
       rollCount: 4,
+      playerName: "River",
+      approach: "You made no attacks.",
     });
     expect(text).toContain("MISSION FINISHED: no");
     expect(text).toContain("primary warrior, secondary explorer");
-    expect(text).toContain("DICE ROLLED THIS SESSION: 4");
+    expect(text).toContain("PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 4");
+    expect(text).toContain("VERIFIED JOB ACCOUNT: You made no attacks.");
     expect(text).toContain("(none recorded)");
     expect(text.indexOf("LOG-ONE")).toBeLessThan(text.indexOf("LOG-TWO"));
   });

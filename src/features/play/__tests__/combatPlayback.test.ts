@@ -165,6 +165,8 @@ it("fits a routine exchange in three seconds and keeps each of three rescue repl
   expect(duration(paceExchange(routine, "Quick"))).toBeLessThan(3000);
   expect(duration(paced)).toBeLessThan(6000);
   expect(duration(paced)).toBeGreaterThan(4000);
+  for (const beat of paced.filter((f) => f.beat?.speech))
+    expect(frameDuration(beat)).toBeGreaterThanOrEqual(1250);
   expect(paced.filter((f) => f.beat?.speech).map((f) => f.approach)).toEqual([
     move(1).path,
     move(3).path,

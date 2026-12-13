@@ -29,3 +29,44 @@ it("times committed exchanges only, including multiple saves and skipped playbac
   timing.ready();
   expect(entries("total")).toHaveLength(0);
 });
+
+it("measures Instant presentation separately while refresh still owns the controls", async () => {
+  const timing = combatTiming();
+  const entries = (label: string) => performance.getEntriesByName("nct-combat-" + label);
+  timing.start("Instant");
+  timing.save();
+  let release!: () => void;
+  const refresh = timing.refresh(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+  );
+  timing.presented();
+  expect(entries("presentation-complete")).toHaveLength(1);
+  expect(entries("presentation")).toHaveLength(1);
+  expect(entries("first-beat")).toHaveLength(0);
+  expect(entries("refresh-start")).toHaveLength(1);
+  expect(entries("refresh-end")).toHaveLength(0);
+  expect(entries("ready")).toHaveLength(0);
+  release();
+  await refresh;
+  timing.ready();
+  expect(entries("refresh-end")).toHaveLength(1);
+  expect(entries("refresh")).toHaveLength(1);
+  expect(entries("total")).toHaveLength(1);
+});
+
+it("preserves errors and does not leak a late refresh into another turn", async () => {
+  const timing = combatTiming();
+  timing.start("Full");
+  timing.save();
+  const old = timing.refresh(async () => {
+    throw new Error("reload failed");
+  });
+  timing.start("Quick");
+  await expect(old).rejects.toThrow("reload failed");
+  expect(performance.getEntriesByName("nct-combat-refresh-end")).toHaveLength(0);
+  timing.save();
+  expect(await timing.refresh(async () => 42)).toBe(42);
+});

@@ -11,6 +11,7 @@
  */
 import {
   OBSERVATION_MEANINGS,
+  readJobApproach,
   isObservation,
   type JobMechanicalCost,
   type Observation,
@@ -30,6 +31,7 @@ export type SettlementLine = {
 };
 
 export type SettlementView = {
+  approach: string | null;
   lines: SettlementLine[];
   payment: { key: string; agreed: number; paid: number } | null;
   survivors: string[];
@@ -182,6 +184,7 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
 
     return {
       lines,
+      approach: readJobApproach(data),
       payment:
         typeof payment["paid"] === "number"
           ? {

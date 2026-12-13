@@ -33,6 +33,11 @@ const FULL = {
 };
 
 describe("settlementFrom", () => {
+  it("reads personal credit after refresh without attributing scene totals on old receipts", () => {
+    expect(settlementFrom([settled(FULL)])?.approach).toBeNull();
+    const approach = "You made no attacks.";
+    expect(settlementFrom([settled({ ...FULL, approach })])?.approach).toBe(approach);
+  });
   it("says nothing for a campaign that has not finished a job", () => {
     expect(settlementFrom([])).toBeNull();
     expect(settlementFrom([ev("gm_narration")])).toBeNull();

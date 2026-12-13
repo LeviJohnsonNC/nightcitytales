@@ -525,3 +525,16 @@
   stroke: #ffd187;
   stroke-width: 2;
 }
+
+.evac .evac-count .evac-replies {
+  display: inline-flex;
+  color: #81ffe1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dotted currentColor;
+  border-radius: 0;
+  min-height: 24px;
+  padding: 0;
+  font: inherit;
+  white-space: nowrap;
+}

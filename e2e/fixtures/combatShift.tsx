@@ -24,9 +24,9 @@ const guarded = location.hash === "#guarded";
 if (overlap) {
   // Both exits share one last reachable square. The enforcer projects
   // directly over it, in front of the player in the same garage.
-  live.data.player!.position = { x: 21, y: 21 };
-  live.data.raider_one!.position = { x: 19, y: 19 };
-  live.data.raider_two!.position = { x: 17, y: 23 };
+  live.data["player"]!.position = { x: 21, y: 21 };
+  live.data["raider_one"]!.position = { x: 19, y: 19 };
+  live.data["raider_two"]!.position = { x: 17, y: 23 };
 }
 if (cleared || guarded || overlap) {
   for (const actor of Object.values(live.state.combatants)) {
@@ -67,13 +67,13 @@ export function SceneReview() {
       onEvacuation={(command) => {
         location.hash = command;
       }}
-      onAttack={
-        overlap
-          ? () => {
+      {...(overlap
+        ? {
+            onAttack: () => {
               location.hash += "-attack";
-            }
-          : undefined
-      }
+            },
+          }
+        : {})}
       onMoveTo={(to) => {
         if (overlap) {
           location.hash += "-move-" + to.x + "-" + to.y;

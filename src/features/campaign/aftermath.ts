@@ -18,6 +18,8 @@ import {
   describeSettlement,
   getFaction,
   readMechanicalCost,
+  jobApproach,
+  jobApproachData,
   readSettlement,
   reportsFrom,
   rollPayment,
@@ -104,6 +106,7 @@ export type AftermathReport = {
    * written before this existed — both read as "nothing to tell".
    */
   frame: ClosingFrame | null;
+  approach?: string;
 };
 
 /** A stable key for somebody the ledger only knows by name. */
@@ -346,6 +349,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     findings.find((finding) => finding.observation === "killed")?.count ?? 0,
   );
   const receipt: AftermathReport = {
+    ...jobApproachData(jobApproach(live, input.playerName)),
     findings,
     ...(evidence ? { evidenceEnding: evidence.ending } : {}),
     payment,
