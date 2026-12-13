@@ -127,6 +127,62 @@ test("Instant keeps no scheduled beats after a saved exchange", async ({ page })
   const duration = await page.evaluate(
     () => performance.getEntriesByName("nct-combat-save-to-ready")[0]!.duration,
   );
-  console.log("Instant fixture save-to-ready ms", duration);
+  const presentation = await page.evaluate(
+    () => performance.getEntriesByName("nct-combat-presentation")[0]?.duration,
+  );
+  expect(presentation).toBeDefined();
+  expect(presentation).toBeLessThanOrEqual(duration);
+  console.log("Instant fixture save-to-ready ms", duration, "presentation", presentation);
   expect(duration).toBeLessThan(300);
+});
+
+test("refining a decoy keeps the actor, the exit and the decision to spend", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  const refine = async (text: string) => {
+    await dialog.getByRole("button", { name: "Refine idea" }).click();
+    await dialog.getByRole("textbox").fill(text);
+    await dialog.getByRole("button", { name: "Preview changes" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  };
+  const exit = (name: string) => dialog.getByRole("button", { name, exact: true });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  await refine("I display a dummy envelope as if it is priceless by the staff door.");
+  await expect(exit("Staff entrance")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog).toContainText("Flash an empty folder and make for Staff entrance.");
+  // Neither guard can see this desk. Understand the request, still enforce
+  // visibility and wait for the player to choose a different way to do it.
+  await expect(dialog).toContainText("No guard here can see the folder");
+  await expect(roll).toBeDisabled();
+  await dialog.getByRole("button", { name: "False page → Staff entrance" }).click();
+  await expect(exit("Staff entrance")).toHaveAttribute("aria-pressed", "true");
+  await expect(roll).toBeEnabled();
+  await dialog.getByRole("button", { name: /one more Luck/ }).click();
+  await expect(dialog).toContainText("4 of 5 left");
+  await refine("I display a dummy envelope by the staff door if Luz agrees.");
+  await expect(roll).toBeDisabled();
+  await refine("I ask the dispatcher to keep security busy while I take the document.");
+  await expect(roll).toBeDisabled();
+  await expect(dialog).toContainText("can’t stall security for you");
+  await refine("I bargain for free passage with a duplicate of the order.");
+  await expect(roll).toBeDisabled();
+  await expect(dialog).toContainText("The signed original has to leave in person");
+  await refine("I convince everyone I already left by projecting a hologram of me outside.");
+  await expect(roll).toBeDisabled();
+  const choices = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(choices.getByRole("button")).toHaveCount(2);
+  await choices.getByRole("button", { name: /Empty folder.*Reception/ }).click();
+  await expect(exit("Reception")).toHaveAttribute("aria-pressed", "true");
+  await expect(roll).toBeDisabled();
+  await dialog
+    .getByRole("group", { name: "Try from here" })
+    .getByRole("button", { name: "False page → Reception" })
+    .click();
+  await expect(exit("Reception")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog).toContainText("5 of 5 left");
+  await expect(roll).toBeEnabled();
+  expect(errors).toEqual([]);
 });

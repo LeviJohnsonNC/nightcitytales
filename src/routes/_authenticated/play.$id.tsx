@@ -9,7 +9,7 @@ import { Descent } from "@/features/opening/descent/Descent";
 import { descentArmed } from "@/features/opening/descent/descentClock";
 import { needsOpening, QUICK_OPENING_FLAG } from "@/features/opening/openingOps";
 import { useGameMusic } from "@/features/music/useGameMusic";
-import { getCampaign, getActiveEncounter, listCampaignFlags } from "@/lib/backend";
+import { getCampaignScreen } from "@/lib/backend";
 import { phaseOf } from "@/engine";
 
 export const Route = createFileRoute("/_authenticated/play/$id")({
@@ -35,17 +35,17 @@ function PlayPage() {
   const { data, isPending, error } = useQuery({
     queryKey: ["campaign-phase", id],
     queryFn: async () => {
-      const full = await getCampaign(id);
-      if (!full) throw new Error("Campaign not found.");
-      if (full.campaign.status === "abandoned") return { status: "abandoned" } as const;
-      const flags = await listCampaignFlags(id);
+      const campaign = await getCampaignScreen(id);
+      if (!campaign) throw new Error("Campaign not found.");
+      if (campaign.status === "abandoned") return { status: "abandoned" } as const;
+      const flags = campaign.campaign_flags;
       return {
-        phase: phaseOf((full.campaign as { phase?: unknown }).phase),
-        opening: needsOpening(full.campaign, flags),
+        phase: phaseOf(campaign.phase),
+        opening: needsOpening(campaign, flags),
         quickOpening: flags.some((flag) => flag.flag === QUICK_OPENING_FLAG),
-        combat: Boolean(await getActiveEncounter(id)),
-        status: full.campaign.status,
-        location: full.campaign.location_key,
+        combat: campaign.encounters.length > 0,
+        status: campaign.status,
+        location: campaign.location_key,
       };
     },
   });

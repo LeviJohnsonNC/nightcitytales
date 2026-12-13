@@ -225,6 +225,14 @@ test("three arrivals keep their safe labels and offer a single clear walk out", 
     page.locator(".combat-markers .combat-marker-label.is-status").filter({ hasText: "Safe" }),
   ).toHaveCount(0);
   await expect(page.locator('[data-route="walk-out"]')).toHaveCount(1);
+  await rescue.getByRole("button", { name: /Read crew replies/ }).click();
+  const radio = page.getByRole("dialog", { name: /Crew replies/ });
+  await expect(radio).toContainText("Keeping the channel open");
+  await expect(radio).toContainText("right behind me");
+  await expect(radio).toContainText("Still got you on the radio");
+  await expect(radio.getByText(/Round 1 · Receiving/)).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#clear$/);
   const leave = rescue.getByRole("button", { name: /Walk out via/ });
   await expect(leave).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("rescue.png") });
@@ -242,4 +250,49 @@ test("a guarded floor keeps Walk out unavailable after refresh", async ({ page }
     await expect(rescue.getByRole("button", { name: /Preview route to/ })).toHaveCount(2);
     await expect(page.locator('[data-route="walk-out"]')).toHaveCount(0);
   }
+});
+
+test("a shared amber stop previews a Move even over the enforcer", async ({ page }, info) => {
+  const touch = info.project.name === "phone";
+  await page.setViewportSize(touch ? { width: 390, height: 844 } : { width: 1382, height: 721 });
+  await mountShift(page, "garage", "#overlap");
+  await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 90000 });
+  if (!touch) await page.getByRole("button", { name: /Tactical readout/ }).click();
+  const svg = page.locator("svg.combat-arena");
+  const unit = svg.locator('.combat-unit[aria-label^="Street enforcer"]');
+  const stop = svg.locator('[data-route="blocked"] circle').first();
+  const confirm = page.getByRole("button", { name: "Confirm move", exact: true });
+  const pressStop = async () => {
+    await expect(stop).toBeInViewport();
+    const rect = (await stop.boundingBox())!;
+    const x = rect.x + rect.width / 2,
+      y = rect.y + rect.height / 2;
+    if (touch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(unit).toHaveAttribute("aria-pressed", "false");
+    await expect(confirm).toBeEnabled();
+    await expect(page).toHaveURL(/#overlap$/);
+  };
+  await pressStop();
+  await page.keyboard.press("Escape");
+  // Deliberate selection is still possible through the accessible unit.
+  await unit.focus();
+  await page.keyboard.press("Enter");
+  await expect(unit).toHaveAttribute("aria-pressed", "true");
+  await pressStop();
+  await expect(svg.locator('[data-route="blocked"] circle')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(confirm).not.toBeVisible();
+  await page.getByRole("button", { name: "Diagram view" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await pressStop();
+  await page.screenshot({ path: info.outputPath("shared-stop.png") });
+  await page.keyboard.press("Escape");
+  const shortcut = svg.getByRole("button", { name: /Preview move.*blocked/i });
+  await shortcut.focus();
+  await page.keyboard.press("Enter");
+  await expect(confirm).toBeEnabled();
+  await expect(page).toHaveURL(/#overlap$/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#overlap-move-17-21$/);
 });

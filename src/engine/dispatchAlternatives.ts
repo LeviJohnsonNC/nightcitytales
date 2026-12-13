@@ -12,6 +12,7 @@ import {
 // select one, validate a prop, reveal a witness or become a command.
 export const DISPATCH_GOALS = [
   "divert",
+  "decoy",
   "delay",
   "smuggle",
   "deliver",
@@ -26,6 +27,8 @@ export type DispatchGap = { goal: DispatchGoal; destination?: DispatchExit; clar
 
 export function gap(goal: DispatchGoal, destination?: DispatchExit): DispatchGap {
   const clarification = {
+    decoy:
+      "There’s no projection equipment here. You can make an empty folder look like the original. Which exit should the guards see you heading toward?",
     divert:
       "I can’t place a sound or a decoy there. You can draw attention where you stand, or use the desk intercom to send guards toward an exit.",
     delay:
@@ -36,7 +39,7 @@ export function gap(goal: DispatchGoal, destination?: DispatchExit): DispatchGap
       "The signed original has to leave in person. There’s no collection or delivery service here. Take it yourself or ask the dispatcher to carry it.",
     hide: "There’s a plain sleeve at the desk. Hide the original there? It stays on the desk until someone takes it.",
     bargain:
-      "The crew won’t trade safe passage for copies. Do you want to challenge the transfer or keep the guards talking?",
+      "The crew won’t trade safe passage for copies. The signed original has to leave in person. Carry it yourself or ask the dispatcher to take it. You can challenge the transfer or stall the guards first.",
     authority: "Do you want to pose as an inspector or keep the guards busy with questions?",
     challenge:
       "You can challenge the order or try to shake a guard’s loyalty. You can’t impose new terms on the transfer.",
@@ -60,7 +63,9 @@ export function dispatchAlternatives(
     candidates.push(option);
   }
   const exits = destination ? [destination] : (["reception", "staff"] as const);
-  if (goal === "hide") {
+  if (goal === "decoy") {
+    for (const exit of exits) add({ move: "bluff", exit });
+  } else if (goal === "hide") {
     if (!room.taken && !room.state.handoff?.success) add({ move: "conceal" });
   } else if (goal === "bargain" || goal === "authority") {
     add({ move: goal === "authority" ? "inspect" : "verify" });

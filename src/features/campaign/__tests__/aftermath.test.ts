@@ -140,6 +140,7 @@ describe("atomic settlement preparation", () => {
     const report = await settleAftermath(input());
 
     expect(report?.survivors).toEqual(["Vex"]);
+    expect(report?.approach).toBe("You made one attack. Someone else made one attack.");
     expect(report?.mechanical.hp).toEqual({ before: 30, after: 24, lost: 6 });
     expect(report?.mechanical.armor).toEqual([
       { location: "body", before: 11, after: 10, ablated: 1 },

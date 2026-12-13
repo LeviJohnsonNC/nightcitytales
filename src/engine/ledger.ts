@@ -51,6 +51,7 @@ import type { Goal } from "./goals";
 /** The event types whose payloads carry mechanical weight. */
 export const LEDGER_EVENTS = {
   attack: "attack",
+  coverDamage: "cover_damaged",
   deathSave: "death_save",
   skillCheck: "skill_check",
   backupCalled: "backup_called",
@@ -107,6 +108,7 @@ export type HitLocation = "head" | "body";
  * the parser accepts it and callers check the fields they need.
  */
 export type AttackEventData = {
+  playerAttack?: boolean;
   attacker: string;
   target: string;
   /**
@@ -143,6 +145,7 @@ export type AttackEventData = {
  * that is a deliberate act rather than a typo.
  */
 type AttackWire = {
+  player_attack?: boolean;
   attacker: string;
   target: string;
   hit: boolean;
@@ -165,6 +168,7 @@ type AttackWire = {
 
 /** Build the payload for a resolved attack. The only place these names are written. */
 export function attackEventData(input: {
+  playerAttack?: boolean | undefined;
   attacker: string;
   target: string;
   hit: boolean;
@@ -195,6 +199,7 @@ export function attackEventData(input: {
     hit: input.hit,
     margin: input.margin,
   };
+  if (input.playerAttack !== undefined) wire.player_attack = input.playerAttack;
   if (input.weapon !== undefined) wire.weapon = input.weapon;
   if (input.attackStyle) wire.attack_style = input.attackStyle;
   if (input.ammo !== undefined) wire.ammo = input.ammo;
@@ -249,6 +254,7 @@ export function readAttackEventData(raw: unknown): AttackEventData | null {
   return {
     attacker,
     target,
+    ...(typeof d["player_attack"] === "boolean" ? { playerAttack: d["player_attack"] } : {}),
     hit: typeof d["hit"] === "boolean" ? d["hit"] : null,
     margin: num(d["margin"]),
     weapon: str(d["weapon"]),
@@ -1675,4 +1681,31 @@ export function readOfficeCasing(raw: unknown, startedId: string): boolean | nul
     return null;
   const check = readSkillCheckEventData(raw);
   return check?.skillId === "perception" ? check.success : null;
+}
+
+/** The part of a cover receipt that the IP judge reads, even on a miss. */
+export function coverAttackerData(attacker: string, playerAttack?: boolean) {
+  return { attacker, ...(playerAttack !== undefined ? { player_attack: playerAttack } : {}) };
+}
+
+export function readCoverAttacker(data: unknown) {
+  const row = payloadOf({ data });
+  return {
+    attacker: str(row["attacker"]),
+    playerAttack: typeof row["player_attack"] === "boolean" ? row["player_attack"] : undefined,
+  };
+}
+
+export function readEncounterRecap(data: unknown) {
+  return readBattlefieldRecap(payloadOf({ data })["sceneResult"]);
+}
+
+/** The whole-job account sits beside the closing frame in job_settled.
+ * Old receipts have no account. Never infer personal activity from noise. */
+export function jobApproachData(account: string | null) {
+  return account ? { approach: account } : {};
+}
+
+export function readJobApproach(data: unknown) {
+  return str(payloadOf({ data })["approach"])?.trim() || null;
 }

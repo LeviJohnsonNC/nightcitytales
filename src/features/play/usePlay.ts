@@ -150,12 +150,14 @@ export function usePlay(campaignId: string) {
 
   const playback = useCombatPlayback(campaignId, query.data?.encounter ?? null);
   const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["play", campaignId] }),
-      queryClient.invalidateQueries({ queryKey: ["campaign-phase", campaignId] }),
-      queryClient.invalidateQueries({ queryKey: ["life", campaignId] }),
-      queryClient.invalidateQueries({ queryKey: ["scene", campaignId] }),
-    ]);
+    playback.refresh(() =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["play", campaignId] }),
+        queryClient.invalidateQueries({ queryKey: ["campaign-phase", campaignId] }),
+        queryClient.invalidateQueries({ queryKey: ["life", campaignId] }),
+        queryClient.invalidateQueries({ queryKey: ["scene", campaignId] }),
+      ]),
+    );
 
   const turn = useMutation({
     mutationFn: ({ input, requestId, operaAction }: JobTurn) => {
@@ -315,7 +317,7 @@ export function usePlay(campaignId: string) {
   const onWriteError = () => {
     // A later ledger write may fail after an encounter save succeeded. Refresh
     // on every error so playback cannot leave the screen waiting on stale state.
-    void invalidate();
+    return invalidate();
   };
 
   const combat = useMutation({

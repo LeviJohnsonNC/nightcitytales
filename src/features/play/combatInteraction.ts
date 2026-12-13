@@ -39,6 +39,7 @@ export type InteractionEvent =
   | { kind: "hover-tile"; tile: Tile }
   | { kind: "leave-board" }
   | { kind: "click-tile"; tile: Tile }
+  | { kind: "preview-stop"; tile: Tile }
   | { kind: "preview-approach"; tile: Tile; approach: ManifestRouteKind }
   | { kind: "hover-unit"; targetId: string }
   | { kind: "leave-unit" }
@@ -108,6 +109,10 @@ export function nextInteraction(state: Interaction, event: InteractionEvent): In
       if (state.type === "find-firing-position") return { ...state, tile: null };
       return state;
 
+    // An explicit evacuation stop replaces a previous target. Cancelling
+    // that stop must never leave Enter armed against the person beneath it.
+    case "preview-stop":
+      return { type: "move-preview", tile: event.tile, locked: null };
     case "preview-approach":
       return { type: "move-preview", tile: event.tile, approach: event.approach, locked };
     case "click-tile":

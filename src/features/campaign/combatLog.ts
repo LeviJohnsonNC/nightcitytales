@@ -4,6 +4,8 @@
  */
 import {
   attackEventData,
+  LEDGER_EVENTS,
+  coverAttackerData,
   deathSaveEventData,
   describeMorale,
   type ApplyDamageResult,
@@ -23,6 +25,7 @@ export type AttackParts = {
 };
 
 export type AttackLogContext = {
+  playerAttack?: boolean;
   attackerName: string;
   targetName: string;
   targetWoundState?: string;
@@ -43,6 +46,7 @@ export function attackEvent(
   // through the same module. Spelling them here is how the two sides drift.
   const data = attackEventData({
     attacker: context.attackerName,
+    playerAttack: context.playerAttack,
     target: context.targetName,
     hit: attack.hit,
     ...(attack.defense ? { attackStyle: "melee" } : {}),
@@ -133,9 +137,10 @@ export async function logDeathSave(
  * how loud the job was. Filing a shot-up vending machine as an attack would
  * quietly cost faction standing for wounding a snack dispenser.
  */
-export const COVER_DAMAGE_EVENT = "cover_damaged";
+export const COVER_DAMAGE_EVENT = LEDGER_EVENTS.coverDamage;
 
 export type CoverLogContext = {
+  playerAttack?: boolean;
   attackerName: string;
   /** Who the shot was meant for, when it was meant for somebody. */
   targetName?: string;
@@ -184,7 +189,7 @@ export async function logCoverDamage(
     type: COVER_DAMAGE_EVENT,
     summary,
     data: {
-      attacker: context.attackerName,
+      ...coverAttackerData(context.attackerName, context.playerAttack),
       ...(context.targetName ? { intended_target: context.targetName } : {}),
       ...(context.weapon ? { weapon: context.weapon } : {}),
       hit: shot.attack.hit,

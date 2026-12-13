@@ -21,7 +21,7 @@ import {
   type EncounterState,
 } from "@/engine";
 import {
-  getActiveEncounter,
+  getActiveFight,
   getCampaign,
   type Json,
   type CampaignEventInsert,
@@ -131,9 +131,7 @@ function liveFrom(full: FullEncounter): LiveEncounter {
 
 /** The campaign's fight in progress, if there is one. */
 export async function loadLiveEncounter(campaignId: string): Promise<LiveEncounter | null> {
-  const encounter = await getActiveEncounter(campaignId);
-  if (!encounter) return null;
-  const full = await getEncounter(encounter.id);
+  const full = await getActiveFight(campaignId);
   return full ? liveFrom(full) : null;
 }
 

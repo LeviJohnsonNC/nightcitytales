@@ -551,12 +551,24 @@ function RollHistory({ rolls }: { rolls: RollRecord[] }) {
  * observations the engine read off the ledger is what makes the pressure feel
  * earned rather than arbitrary.
  */
-function SettlementReport({ events }: { events: CampaignEvent[] }) {
+function SettlementReport({
+  events,
+  shownInTally,
+}: {
+  events: CampaignEvent[];
+  shownInTally?: string | undefined;
+}) {
   const view = settlementFrom(events);
   if (!view) return null;
 
   return (
     <section className="space-y-2 border border-border bg-card/50 p-3">
+      {view.approach && view.approach !== shownInTally && (
+        <div className="border-l-2 border-primary pl-3">
+          <Label>Your part</Label>
+          <p className="text-sm">{view.approach}</p>
+        </div>
+      )}
       <Label>What the job cost</Label>
 
       {view.payment && (
@@ -696,7 +708,7 @@ function WrapUpCard({
     return (
       <div className="space-y-4">
         <ObituaryCard bundle={bundle} />
-        <SettlementReport events={bundle.events} />
+        <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
         <IpPanel play={play} />
       </div>
     );
@@ -741,18 +753,29 @@ function WrapUpCard({
         Eurobucks: <span className="font-bold">{bundle.vitals.eurobucks}eb</span> · HP{" "}
         {bundle.vitals.hp_current}/{bundle.vitals.hp_max}
       </p>
-      <SettlementReport events={bundle.events} />
+      <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
       <NameReport bundle={bundle} />
-      <IpPanel play={play} />
+      <div id="aftermath-ip" tabIndex={-1}>
+        <IpPanel play={play} />
+      </div>
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">
           The run continues — your eurobucks, wounds and gear carry over. Take the downtime here if
           you want it, then go back to the street. The next job has to find you.
         </p>
         <DowntimePanel campaignId={bundle.campaign.id} character={bundle.character} />
+        {play.ipAwarded === null && (
+          <p id="street-requirement" className="text-sm">
+            <a href="#aftermath-ip" className="font-bold text-primary underline">
+              Tally IP
+            </a>{" "}
+            before returning to the street.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
+            aria-describedby={play.ipAwarded === null ? "street-requirement" : undefined}
             onClick={() => play.backToLife()}
             disabled={play.backToLifeBusy || play.ipAwarded === null}
             title={

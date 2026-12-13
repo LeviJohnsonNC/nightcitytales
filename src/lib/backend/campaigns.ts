@@ -44,6 +44,24 @@ export async function getActiveCampaignForCharacter(characterId: string): Promis
   return unwrap(res);
 }
 
+/** The route only needs to choose a screen. Read these facts in one
+ * snapshot without loading a second copy of the character's inventory,
+ * vitals, factions, missions or the battlefield. Keep parents with no fight. */
+type ScreenRow = Pick<Campaign, "status" | "phase" | "current_mission_id" | "location_key"> & {
+  campaign_flags: Pick<CampaignFlag, "flag">[];
+  encounters: { id: string }[];
+};
+export async function getCampaignScreen(id: string): Promise<ScreenRow | null> {
+  return unwrap(
+    await backendClient
+      .from("campaigns")
+      .select("status,phase,current_mission_id,location_key,campaign_flags(flag),encounters(id)")
+      .eq("id", id)
+      .eq("encounters.status", "active")
+      .maybeSingle<ScreenRow>(),
+  );
+}
+
 /** A campaign plus every attached live-state record. */
 export async function getCampaign(id: string): Promise<FullCampaign | null> {
   const campaignRes = await backendClient.from("campaigns").select("*").eq("id", id).maybeSingle();

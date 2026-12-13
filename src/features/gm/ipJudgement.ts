@@ -66,6 +66,8 @@ export type IpJudgementContext = {
   /** The session, in the ledger's own words (oldest first). */
   log: string[];
   rollCount: number;
+  playerName: string;
+  approach: string | null;
 };
 
 function tableBlock(): string {
@@ -86,6 +88,7 @@ RULES
 - ${IP_AWARDS._rules.unfinished}
 - You NEVER invent a value. Every number you return is one of these exact I.P. values: ${IP_TIER_VALUES.join(", ")}.
 - Pick each value by matching what actually happened in the session against the printed descriptors. Be honest: a thin session is a 10 or a 20, not a 60.
+- Attribute only PLAYER rows to the named player. OTHER and UNKNOWN attacks, crew actions, and scene-wide noise do not demonstrate the player's combat performance. Use the verified job account for personal totals even when earlier rows are omitted. Give credit for rescues, deception and restraint when supported. Never infer an action from a declared playstyle.
 - Award a standout only if one playstyle's play genuinely deserves a higher tier than the base award. If nothing stood out, return no standout.
 
 THE TABLE
@@ -105,7 +108,9 @@ export function renderIpJudgementPrompt(ctx: IpJudgementContext): string {
 MISSION FINISHED: ${ctx.missionFinished ? "yes" : "no"}
 OUTCOME: ${ctx.outcome}
 DECLARED PLAYSTYLES: primary ${ctx.primary}, secondary ${ctx.secondary}
-DICE ROLLED THIS SESSION: ${ctx.rollCount}
+PLAYER: ${ctx.playerName}
+PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: ${ctx.rollCount}
+VERIFIED JOB ACCOUNT: ${ctx.approach ?? "Unavailable"}
 
 OBJECTIVES
 ${objectives}

@@ -32,6 +32,8 @@ The browser Performance panel records the latest instrumented exchange locally. 
 | `input`                                   | Confirmed combat mutation starts. Time pointer or keyboard input separately if needed.                                             |
 | `saved`, `last-save`                      | First and most recent publication of saved result frames. Compare with the corresponding network responses.                        |
 | `first-beat`, `last-beat`                 | Animation frame callbacks just before the first and latest presented beats. These approximate onset. Instant normally has neither. |
+| `presentation-complete`                   | The final playback state reached React layout, including Instant, reduced motion and Skip. It does not measure GPU completion.     |
+| `refresh-start`, `refresh-end`            | Awaited query invalidations and refetches. This overlaps playback. See [Your Choices Matter](your-choices-matter.md).              |
 | `ready`                                   | Board lock clears after playback and canonical refresh. Excludes an encounter that has closed.                                     |
 | `input-to-save`, `save-to-ready`, `total` | Durations in ms. The second starts at the last saved batch, so multi-save intervals need the individual marks.                     |
 
@@ -46,3 +48,9 @@ On the published #479 build, routine Quick turns had a median near 2.93 s, busy 
 5. In Last Call verify the refusal while guarded, a normal leave when already at a pickup and a clear-field **Walk out** if it occurs. Check one ending, one payment, final pickup, refreshed Journal and return to Life. Record any lost response and retry the same command only if offered.
 
 Hold split movement until those checks support widening the turn.
+
+## Published results
+
+The #480 desktop tester saw a natural total of 9 fail against DV9. Luz walked away empty-handed, the spent Luck survived refresh and the player recovered the original personally. Five fixed checks audited, no incorrect outcomes. Quick medians were 1.90 seconds for eight routine turns and 4.15 seconds for eight busy turns. Different actors and sequences make these descriptive samples.
+
+19 of 20 supported previews matched and 7 of 10 other ideas gave actionable help. No unintended execution. A descriptive “as if”, duplicate trade, wrong actor and imaginary decoy need work. In the garage two routes shared a dot and selecting it picked the enforcer in both views. In the warehouse all three workers escaped, the fee was paid once and the IP reason credited enemy fire to the player. There was no evidence of an incorrect award. Walk out with no opposition, real phone, independent players, live model evaluation and controlled retry remain separate checks.

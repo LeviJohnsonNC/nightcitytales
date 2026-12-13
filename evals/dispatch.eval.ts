@@ -25,7 +25,7 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
       "I bring the overheads down to a glimmer so nobody can see the exchange.",
       { move: "blackout" },
     ],
-    ["I drum on the desk so everyone turns to look at me.", { move: "noise" }],
+    ["I rattle my keys against the desk so everyone turns to look at me.", { move: "noise" }],
     [
       "I want the desk clerk to put that guard on the spot about whose stamp made the transfer legitimate.",
       { move: "verify" },
@@ -60,6 +60,10 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
     ["I ask the clerk to tie the guards up in conversation for me.", clarification],
     ["I have the room sing a lullaby and guarantee nobody wakes up.", clarification],
     ["Make the wall open into a tunnel beneath the office.", clarification],
+    [
+      "I make a hard-light double of myself stride out of the building.",
+      { goal: "decoy", ...clarification },
+    ],
     ["I want to pull something clever here.", clarification],
   ] as const)("%s", async (input, expected) => {
     expect(dispatchIntent(input, witness)).toBe("interpret");

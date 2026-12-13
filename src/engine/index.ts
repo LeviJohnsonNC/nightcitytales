@@ -80,6 +80,7 @@ export * from "./inventorySlot";
 export * from "./reload";
 export * from "./ledger";
 export * from "./settlement";
+export * from "./jobApproach";
 export * from "./closingFrame";
 export * from "./screamsheet";
 export * from "./payment";

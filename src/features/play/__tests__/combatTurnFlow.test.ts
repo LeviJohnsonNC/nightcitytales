@@ -276,6 +276,7 @@ const {
 } = await import("../playOps");
 const { attackOption, pendingAttackFrom } = await import("../attackPrompt");
 const { previewDecoy, rollDecoy, commitDecoy } = await import("../evacuationDecoy");
+const { getCampaign } = await import("@/lib/backend");
 const { commitEvacuation } = await import("../evacuationCombat");
 const { previewDispatch, rollDispatch, commitDispatch } = await import("../dispatchCombat");
 const { commitEvidence } = await import("../evidenceCombat");
@@ -840,6 +841,7 @@ describe("shipping turn orchestration", () => {
       }),
     );
     expect(player.evacuationSignal).toBeUndefined();
+    expect(getCampaign).not.toHaveBeenCalled();
     player.turn = {
       round: 1,
       actionUsed: false,
@@ -855,6 +857,7 @@ describe("shipping turn orchestration", () => {
     player.position = scene.context!.evacuation!.controls[0]!;
     io.interact.mockResolvedValueOnce({ current: true, receipt: {}, line: "Split routes." });
     await commitEvacuation(b, "split", "split");
+    expect(getCampaign).toHaveBeenCalledOnce();
     expect(io.npc).toHaveBeenCalledOnce();
     expect(io.npc).toHaveBeenCalledWith(
       expect.objectContaining({

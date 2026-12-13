@@ -1,3 +1,4 @@
+import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
 import { courierBeat } from "./combatBeat";
@@ -528,12 +529,7 @@ export async function runNpcTurns(
           ...data,
           [actor.id]: { ...data[actor.id]!, exitReason: "withdrawn", safeRound: state.round },
         };
-        const reply =
-          data[actor.id]!.key === "shift_ren"
-            ? "I’m out. Keeping the channel open."
-            : data[actor.id]!.key === "shift_kit"
-              ? "Clear. Tell me you’re right behind me."
-              : "I’m through. Still got you on the radio.";
+        const reply = pickupReply(data[actor.id]!.key);
         const line = actor.name + " at " + exit.label + " — “" + reply + "”";
         lines.push(line);
         capture("status", line, {
@@ -1126,6 +1122,7 @@ export async function runNpcTurns(
         { attack: shot, hit },
         {
           attackerName: actor.name,
+          playerAttack: actor.isPlayer,
           targetName: target.name,
           weapon: stats.weaponName,
           beatId,
@@ -1182,6 +1179,7 @@ export async function runNpcTurns(
         result,
         {
           attackerName: striker.name,
+          playerAttack: striker.isPlayer,
           targetName: receiver.name,
           weapon,
           ...(result.targetWoundState ? { targetWoundState: result.targetWoundState } : {}),

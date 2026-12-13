@@ -1,6 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { generateJob, getBeat, NIGHT_AT_THE_OPERA } from "@/engine";
+import {
+  LAST_CALL_SITES,
+  lastCallMission,
+  generateJob,
+  getBeat,
+  NIGHT_AT_THE_OPERA,
+} from "@/engine";
 import { JobCard } from "../JobCard";
 
 it("shows the negotiated retrieval total as one delivery fee", () => {
@@ -34,4 +40,13 @@ it("keeps the authored Opera advance and per-head terms", () => {
     <JobCard mission={mission} beat={getBeat(mission, "background")} agreedPayout={2500} />,
   );
   expect(briefing).toContain("per head · 500eb up front");
+});
+it.each(LAST_CALL_SITES)("shows one agreed rescue fee at $name", (site) => {
+  const mission = lastCallMission(site);
+  const html = renderToStaticMarkup(
+    <JobCard mission={mission} beat={getBeat(mission, mission.startBeatId)} agreedPayout={1250} />,
+  );
+  expect(html).toContain("1,250 eb");
+  expect(html).toContain("total");
+  expect(html).not.toMatch(/per head/);
 });

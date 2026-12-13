@@ -230,6 +230,7 @@ export async function settleIp(
         : "The session ended with the job unfinished.";
 
   return judgeAndAward({
+    playerName: bundle.character.character.name,
     campaignId: bundle.campaign.id,
     kind: "job",
     day: bundle.campaign.day,

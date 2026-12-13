@@ -90,6 +90,18 @@ that a tie fails, a descriptive gesture stays with the action, and a player
 can explain why a pickup is unavailable. Record the first idea before
 showing a list of tactics.
 
+[Your Choices Matter](your-choices-matter.md) follows the choice all the way to
+Aftermath. A movement marker owns its preview even when it sits over a person.
+Understanding an idea can still lead to a refusal if nobody can see the bluff.
+The ledger must tell the difference between getting the shift out under fire
+and making attacks yourself.
+
+## From Life to the same room
+
+Future milestone. A player should be able to escalate an encounter in Life and recognize the same moment on the tactical board. In the club, the older bouncer is holding her ground. The bartender has both hands visible at the bar. The Muses are watching from the rink rail and the room knows Danger's handle. The bartender has demanded the shotgun be put down. A demand alone cannot establish that Danger complied.
+
+Use that scene as the first continuity test. Carry the actual venue, mapped landmarks and relative positions, people, attitudes, witnesses, possessions, injuries and unresolved intent into a saved encounter. Let the engine check feasibility and roll initiative before resolving a contested action. Preserve the chance to back down. A witness need not become an opponent. Refresh through the transition and return to Life in the same place with the people, damage, reputation and memories the encounter earned. No Job or invented contract should be necessary. This remains design work only during Your Choices Matter.
+
 ## How to widen the game
 
 **People with plans.** Start from current morale, guards who remember what they
