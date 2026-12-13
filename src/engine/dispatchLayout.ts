@@ -1,4 +1,6 @@
-import type { Arena, Point } from "./battlefield";
+import rules from "../data/rules/dispatch.json";
+import { rectContains, type Arena, type Point } from "./battlefield";
+import { shotObstacles } from "./cover";
 import { bindEvidence, type escapePath } from "./evidenceObjective";
 import { centreOf, pathTo, reachableTiles, tileKey, tileOf } from "./grid";
 import type { SceneContext } from "./sceneFacts";
@@ -23,6 +25,46 @@ export function dispatchAccess(arena: Arena, { facts, objects, entrances }: Scen
     const open = (p: Point) => field.has(tileKey(tileOf(arena, p)));
     return pickup.some(open) && controls.some(open);
   };
+}
+
+/** Stage long offices further along the public approach. Follow the same
+ * legal route as the board, with the entire cast in place. Prefer a screened
+ * start and leave a real decision about the last Move. Only for new scenes. */
+export function dispatchStart(
+  arena: Arena,
+  context: SceneContext,
+  occupied: Point[],
+  guards: Point[],
+) {
+  const { pickup, controls } = bindEvidence(arena, context);
+  const field = reachableTiles({
+    arena,
+    from: tileOf(arena, arena.playerStart),
+    occupied,
+    cover: {},
+    allowance: Infinity,
+  });
+  const goal = pickup
+    .flatMap((p) => field.get(tileKey(tileOf(arena, p))) ?? [])
+    .sort((a, b) => a.cost - b.cost)[0];
+  if (!goal || goal.cost <= rules.approachSquares) return arena.playerStart;
+  const path = pathTo(field, goal.tile) ?? [];
+  const options = path
+    .filter((tile) => {
+      const remaining = goal.cost - field.get(tileKey(tile))!.cost;
+      if (remaining > rules.approachSquares || remaining < rules.approachSquares / 2) return false;
+      const p = centreOf(tile);
+      return (
+        !arena.environment!.zones.some((z) => z.kind === "doorway" && rectContains(z.rect, p)) &&
+        !controls.some((c) => c.x === p.x && c.y === p.y)
+      );
+    })
+    .map(centreOf);
+  return (
+    options.find((p) => guards.every((g) => shotObstacles(arena, g, p, {}).length > 0)) ??
+    options[0] ??
+    arena.playerStart
+  );
 }
 
 /** Old saves can post the dispatcher on the single tile connecting the

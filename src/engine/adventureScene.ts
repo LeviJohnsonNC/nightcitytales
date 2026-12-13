@@ -4,7 +4,7 @@ import type { Point, Rect } from "./battlefield";
 import { composeScene } from "./sceneComposer";
 import { readSceneFacts, CLUSTER_KINDS, type SceneFacts, type SceneContext } from "./sceneFacts";
 import { readSceneManifest } from "./persistentScene";
-import { dispatchAccess } from "./dispatchLayout";
+import { dispatchAccess, dispatchStart } from "./dispatchLayout";
 import { centreOf, reachableTiles, tileOf, tileKey } from "./grid";
 import { isThreatKey, threatFor } from "./threats";
 import { exteriorDoorwayApproaches } from "./sceneEnvironment";
@@ -248,6 +248,8 @@ function bind(scene: AuthoredScene, input: AdventureSceneInput, facts: SceneFact
     place({ id: `crowd_${i}`, name: `Bystander ${i + 1}`, role: "bystander" });
   actors.sort((a, b) => Number(b.side === "hostile") - Number(a.side === "hostile"));
   arena.hostileSlots = actors.filter((a) => a.side === "hostile").map((a) => a.position);
+  if (officeAccess)
+    arena.playerStart = dispatchStart(arena, context, occupied.slice(1), arena.hostileSlots);
   arena.label = facts.label ?? input.name;
   scene.actors = actors;
   scene.context = context;

@@ -7,8 +7,8 @@ import type { CombatBundle } from "./combatOps";
 import { commitDispatch, rollDispatch } from "./dispatchCombat";
 import { interpretDispatch, type DispatchIdea } from "./dispatchIdea";
 
-type Sheet = { id: string; version: number; intent: DispatchIdea; idea: string };
-type Proposal = { id: string; next: DispatchPlan[] };
+type Sheet = { id: string; version: number; intent: DispatchIdea; idea: string; pinned: boolean };
+type Proposal = { id: string; idea: string; next: DispatchPlan[] };
 
 /** Only confirmed actions belong to the campaign. Later steps are suggestions
  * for this board, re-checked on opening, and spend nothing automatically. */
@@ -27,11 +27,14 @@ export function useDispatchPlan(
     }: {
       request: ReturnType<typeof rollDispatch>;
       later: DispatchPlan[];
+      idea: string;
     }) => commitDispatch(request),
-    onSuccess: (_receipt, { request, later }) => {
+    onSuccess: (_receipt, { request, later, idea }) => {
       setSheet(null);
       setProposal(
-        request.payload.roll.success && later.length ? { id: request.live.id, next: later } : null,
+        request.payload.roll.success && later.length
+          ? { id: request.live.id, next: later, idea }
+          : null,
       );
     },
     onSettled: invalidate,
@@ -53,15 +56,16 @@ export function useDispatchPlan(
       ? resolve.variables
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
-  function inspect(intent: DispatchIdea, idea = "") {
+  function inspect(intent: DispatchIdea, idea = "", pinned = false) {
     if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
-    setSheet({ id: live.id, version: live.version, intent, idea });
+    setSheet({ id: live.id, version: live.version, intent, idea, pinned });
   }
   return {
     pending,
     next: next[0]?.move,
-    open: () => inspect(next[0] ? { ...next[0], later: next.slice(1) } : {}),
+    open: () =>
+      next[0] ? inspect({ ...next[0], later: next.slice(1) }, proposal?.idea, true) : inspect({}),
     submit: async (input: string) => {
       if (!live?.sceneContext?.evidence) return false;
       if (blocked || pending) return true;
@@ -81,11 +85,10 @@ export function useDispatchPlan(
       },
       pin: (next: DispatchPlan[]) => {
         if (!pending && !blocked && active.version === live?.version && !prior) {
-          setProposal(next.length ? { id: active.id, next } : null);
+          setProposal(next.length ? { id: active.id, next, idea: active.idea } : null);
           setSheet(null);
         }
       },
-      pinned: !!next.length && !active.idea,
       confirm: (plan: DispatchPlan, luck: number, later: DispatchPlan[]) => {
         if (
           !bundle ||
@@ -97,7 +100,11 @@ export function useDispatchPlan(
         )
           return;
         resolve.mutate(
-          prior ?? { request: rollDispatch(bundle, active.version, plan, luck), later },
+          prior ?? {
+            request: rollDispatch(bundle, active.version, plan, luck),
+            later,
+            idea: active.idea,
+          },
         );
       },
     },

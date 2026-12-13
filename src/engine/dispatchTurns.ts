@@ -45,7 +45,23 @@ export function dispatcherStep(
   const route = requested && escapePath({ ...input, layout: { ...layout, exits: [requested] } });
   const blocked =
     requested && route?.length === 1 && !requested.squares.some((p) => samePoint(p, from));
-  const path = sidestep ?? (route && !blocked ? route : escapePath(input));
+  // Clear the desk at a walk. With the signed file in hand and no other
+  // Action needed, use RED Run on the way out. Re-plan from the legal stop
+  // so a diagonal cannot borrow part of the next Move. Never bypass a body.
+  const first = sidestep ?? (route && !blocked ? route : escapePath(input));
+  const stop = first.at(-1)!;
+  const run =
+    requested &&
+    !evidencePosition(layout, from).atDesk &&
+    first.length > 1 &&
+    !layout.exits.some((e) => e.squares.some((p) => samePoint(p, stop)))
+      ? escapePath({
+          ...input,
+          from: stop,
+          layout: blocked ? layout : { ...layout, exits: [requested] },
+        })
+      : null;
+  const path = run ? [...first, ...run.slice(1)] : first;
   const position = path.at(-1)!;
   const exit = layout.exits.find((e) => e.squares.some((p) => samePoint(p, position)));
   const escaped: DispatchExit | null = !exit
@@ -66,6 +82,7 @@ export function dispatcherStep(
     position,
     escaped,
     playerInWay,
+    ran: !!run && run.length > 1,
     makingRoom: !!sidestep,
     label: exit?.label,
     fallback: blocked ? requested.label : null,

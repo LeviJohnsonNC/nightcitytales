@@ -546,7 +546,7 @@ export async function runNpcTurns(
           : step.fallback
             ? `${actor.name} — “${step.fallback} is blocked. Trying ${step.destination}!”`
             : step.hasFile
-              ? `${actor.name} carries the signed file toward ${step.destination}.`
+              ? `${actor.name} ${step.ran ? "runs with" : "carries"} the signed file toward ${step.destination}.`
               : `${actor.name} heads for a way out.`;
         lines.push(line);
         capture("move", line, { actorId: actor.id, path, radio: !!step.fallback });

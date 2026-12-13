@@ -3,6 +3,26 @@ import { dispatchIntent } from "../dispatchIntent";
 
 const read = (input: string) => dispatchIntent(input, "Luz Vela");
 
+it.each([
+  "I lean across the reception counter and loudly demand that both guards help me track down a missing delivery.",
+  "I complain to security about my delayed parcel.",
+  "I badger both guards about the wrong shipment.",
+])(
+  "offers conversation for a complaint without inventing a package or sending anyone away: %s",
+  (input) => {
+    expect(read(input)).toEqual({ move: "talk" });
+  },
+);
+
+it("keeps the rest of a complaint plan, including an explicit exit and actor", () => {
+  expect(
+    read(
+      "I question both guards about my lost package while Luz slips out the staff entrance with the signed original.",
+    ),
+  ).toMatchObject({ move: "talk", later: [{ move: "handoff", exit: "staff" }] });
+  expect(read("I search for a missing delivery.")).not.toMatchObject({ move: "talk" });
+});
+
 it("distinguishes the person carrying the original from my performance at the other exit", () => {
   expect(
     read(

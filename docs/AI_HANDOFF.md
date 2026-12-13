@@ -1,3 +1,11 @@
+# Combat Comes Alive · 2026-12-12 18:24 CST
+
+LeviJohnsonNC/nightcitytales, /workspace/nightcitytales, codex/combat-comes-alive from verified main 8814ca47. #477 merged and published. Preserve untracked attachments/. User reviews, merges and publishes.
+
+Local checkpoint in src/engine, src/data/rules and src/features/play. Staged long offices closer on a legal public approach, Run after clearing the desk, individual diversion preview, complaint intent and pin wording. No database changes. Typecheck and 225 focused tests passed, plus the new isolated two-Move test. 128 matched MOVE 6 approaches now take 1–2 Moves (45 previously took 4). Distraction then Staff produced 58 exits, 61 recoveries and 9 active at cutoff. Recheck simulations after final changes.
+
+Next: build and verify expressive acting, framing and the handback. Hosted #477 playtest gave 8/10, all eight creative saves persisted. Real phone, blind play and some outcomes remain unverified.
+
 # Creative combat — Make Your Own Opening · 2026-12-12 17:13 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. [PR #477](https://github.com/LeviJohnsonNC/nightcitytales/pull/477), codex/creative-combat-openings from verified main 6ecac13d. #477 merged at 8bfbef6f; #476 merged and published. Leave attachments/ untracked. User review, merge and publish only.
@@ -22,7 +30,7 @@ Implementation e8a0d089 passed typecheck, 5,198 tests in 407 files, scoped forma
 
 Local signed-in Chromium used a disposable backend, scripted Life and Job setup and normal combat dice. Before the final GM routing change, Luz took the original R2, Ganger 2 chased the empty folder R3, Luz exited Staff R4, player left via Reception. One settlement, 500 → 1,750 eb, matching Life report. Also checked interrupted HTTP 200 replay, witnessed refusal to follow a bluff, natural 1 recovery, blackout, Bureaucracy, ordinary pickup and peaceful settlement. Final editor check routed regular GM and Athletics actions, then a free handoff preview. Phones emulated.
 
-640 simulations across 128 matched openings. Every desk reachable on first player turn. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
+640 simulations across 128 matched openings. A route to every desk existed on the first player turn. Arrival distance was untested. After a player stepped aside as requested, 76 courier exits and 52 recoveries at victory, zero unresolved. Waiting left six unresolved. Early morale endings may crowd out second tactics. Ten independent AI ideas informed the feature. Two exact previews, two partials, six free refusals on replay. This needs a blind human run. Live classifier eval blocked by absent OPENAI_API_KEY.
 
 Applied 20261212030000_dispatch_switch.sql to production 2026-12-12 21:45 UTC on main 27728a64 (drizzle 0030; body MD5 4225e2b0 exact, invoker, search_path=public, anon no, authenticated yes). See the published results above. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured model. Use player feedback to guide the next combat step. Other game tracks remain deferred.
 
