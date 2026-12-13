@@ -22,9 +22,11 @@ export function MobileStatusBar({
   open,
   onOpenChange,
   showRadio = true,
+  compactRadio = false,
   wideDesktop = false,
 }: {
   showRadio?: boolean;
+  compactRadio?: boolean;
   wideDesktop?: boolean;
   title: string;
   chips: StatChip[];
@@ -64,7 +66,7 @@ export function MobileStatusBar({
           {/* Beside the trigger, not inside it: a button cannot hold buttons. */}
           {showRadio && !desktop && (
             <div className="shrink-0 pr-3" data-player-strip>
-              <NCAmp />
+              <NCAmp compact={compactRadio} />
             </div>
           )}
         </div>

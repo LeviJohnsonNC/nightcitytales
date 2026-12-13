@@ -296,3 +296,52 @@ test("a shared amber stop previews a Move even over the enforcer", async ({ page
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#overlap-move-17-21$/);
 });
+
+test("Escape at Tactical readout disarms the stop across views and touch can cancel", async ({
+  page,
+}, info) => {
+  const phone = info.project.name === "phone";
+  await page.setViewportSize(phone ? { width: 844, height: 390 } : { width: 1382, height: 721 });
+  await mountShift(page, "garage", "#overlap");
+  await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 60000 });
+  const readout = page.getByRole("button", { name: /Tactical readout/ });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const stop = page.locator('[data-route="blocked"] circle').first();
+  const choose = async () => {
+    const rect = (await stop.boundingBox())!;
+    const x = rect.x + rect.width / 2,
+      y = rect.y + rect.height / 2;
+    if (phone) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(page).toHaveURL(/#overlap$/);
+  };
+  const cancel = button("Cancel move");
+  const confirm = button("Confirm move");
+  await choose();
+  await readout.click();
+  await readout.focus();
+  await expect(confirm).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(confirm).not.toBeVisible();
+  await button("Diagram view").click();
+  await choose();
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  if (phone) await expect(page.locator(".combat-map-hint")).toBeHidden();
+  const replies = page.getByRole("button", { name: /Read crew replies/ });
+  await replies.click();
+  await expect(page.getByRole("dialog", { name: /Crew replies/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /Crew replies/ })).toBeHidden();
+  await expect(confirm).toBeEnabled();
+  await button("Scenic view").click();
+  // Keeping the preview to compare views must not silently confirm it.
+  await choose();
+  await expect(confirm).toBeEnabled();
+  if (phone) await cancel.tap();
+  else await cancel.click();
+  await expect(confirm).not.toBeVisible();
+  await choose();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page).toHaveURL(/#overlap-move-17-21$/);
+});

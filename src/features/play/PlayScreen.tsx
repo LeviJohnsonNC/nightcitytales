@@ -755,7 +755,12 @@ function WrapUpCard({
       </p>
       <SettlementReport events={bundle.events} shownInTally={play.ipTally?.judgement.reason} />
       <NameReport bundle={bundle} />
-      <div id="aftermath-ip" tabIndex={-1}>
+      {/* Leave the sticky status bar and radio above the IP controls. */}
+      <div
+        id="aftermath-ip"
+        className="scroll-mt-[calc(3.5rem+env(safe-area-inset-top))] lg:scroll-mt-2"
+        tabIndex={-1}
+      >
         <IpPanel play={play} />
       </div>
       <div className="space-y-3">
@@ -1732,7 +1737,11 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
 
   return (
     <div className="touch-play">
-      <MobileStatusBar title={bundle.character.character.name} chips={chips}>
+      <MobileStatusBar
+        title={bundle.character.character.name}
+        chips={chips}
+        compactRadio={!!play.finished}
+      >
         {rail}
       </MobileStatusBar>
 
@@ -1806,20 +1815,21 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
               Couldn’t load suggestions. Try again.
             </p>
           )}
-          <BottomDock>
-            <InputBar
-              onSend={play.submit}
-              onAskOptions={() => play.askOptions()}
-              busy={
-                play.busy ||
-                play.opening ||
-                Boolean(play.finished) ||
-                Boolean(play.pendingCheck) ||
-                Boolean(play.pendingAttack) ||
-                Boolean(play.pendingDeathSave)
-              }
-            />
-          </BottomDock>
+          {!play.finished && (
+            <BottomDock>
+              <InputBar
+                onSend={play.submit}
+                onAskOptions={() => play.askOptions()}
+                busy={
+                  play.busy ||
+                  play.opening ||
+                  Boolean(play.pendingCheck) ||
+                  Boolean(play.pendingAttack) ||
+                  Boolean(play.pendingDeathSave)
+                }
+              />
+            </BottomDock>
+          )}
         </div>
         <aside className="hidden space-y-4 lg:block lg:h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pr-1">
           {rail}

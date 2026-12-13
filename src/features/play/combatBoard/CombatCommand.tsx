@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Crosshair, Footprints, MessageSquare, RotateCcw, SkipForward } from "lucide-react";
+import { Crosshair, Footprints, MessageSquare, RotateCcw, SkipForward, X } from "lucide-react";
 import type { CapabilitySnapshot, Tile } from "@/engine";
 import type { itemArt } from "@/features/chargen/art";
 import { CombatPortrait } from "../CombatPortrait";
@@ -14,6 +14,7 @@ export function CombatCommand({
   player,
   playerPortrait,
   spotTile,
+  previewingMove,
   canMove,
   dispatch,
   lockedId,
@@ -40,6 +41,7 @@ export function CombatCommand({
   player: BoardActor | undefined;
   playerPortrait: string | null | undefined;
   spotTile: Tile | null;
+  previewingMove: boolean;
   canMove: boolean;
   dispatch: (event: InteractionEvent) => void;
   lockedId: string | null;
@@ -98,14 +100,15 @@ export function CombatCommand({
             for both, so neither of these has to be pressed first. */}
         <button
           className={spotTile ? "is-selected" : ""}
-          aria-label={`Move ${moveBudget}`}
-          disabled={!canMove}
+          aria-label={previewingMove ? "Cancel move" : `Move ${moveBudget}`}
+          aria-keyshortcuts={previewingMove ? "Escape" : undefined}
+          disabled={!canMove && !previewingMove}
           onClick={() => dispatch({ kind: "cancel" })}
         >
-          <Footprints />
+          {previewingMove ? <X /> : <Footprints />}
           <span>
-            Move
-            <small>{moveBudget}</small>
+            {previewingMove ? "Cancel" : "Move"}
+            <small>{previewingMove ? "Move preview" : moveBudget}</small>
           </span>
         </button>
         <button

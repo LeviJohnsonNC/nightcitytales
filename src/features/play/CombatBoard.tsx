@@ -49,6 +49,7 @@ import {
   interactionOf,
   lockedTarget,
   dispatchInteraction,
+  nextInteraction,
   readTarget,
   readTile,
   type Interaction,
@@ -315,6 +316,35 @@ export function CombatBoard({
     observer.observe(el);
     return () => observer.disconnect();
   }, [boardMounted]);
+  // A route can outlive focus on the SVG (readout, camera, or the body
+  // after a button unmounts). Dialogs and text editors own their Escape.
+  useEffect(() => {
+    if (!boardMounted || dice) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat)
+        return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog, input, textarea, select, [contenteditable="true"]',
+        )
+      )
+        return;
+      setToolsOpen(false);
+      setIntent((current) => nextInteraction(current, { kind: "cancel" }));
+      setInspected(null);
+      setManifestHint("");
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [boardMounted, dice]);
+
+  // A preview belongs to the board on which it was made.
+  useEffect(() => {
+    setIntent((current) => (current.type === "move-preview" ? IDLE : current));
+  }, [live?.id, live?.version]);
+
   const terrainDialogOpen = !!terrainDialog;
   useEffect(() => {
     if (dice || terrainDialogOpen)
@@ -627,6 +657,7 @@ export function CombatBoard({
   };
   const sameSquare = (tile: Tile) =>
     interaction.type === "move-preview" &&
+    !interaction.reselect &&
     interaction.tile.col === tile.col &&
     interaction.tile.row === tile.row;
 
@@ -857,8 +888,10 @@ export function CombatBoard({
   };
   /** Enter and Space: commit whatever is currently previewed. Route first. */
   const confirmCurrent = () => {
-    if (interaction.type === "move-preview") confirmMove();
-    else confirmShot();
+    if (interaction.type === "move-preview") {
+      if (interaction.reselect) dispatch({ kind: "click-tile", tile: interaction.tile });
+      else confirmMove();
+    } else confirmShot();
   };
   const clickSquare = (tile: Tile, kind: "click-tile" | "preview-stop" = "click-tile") => {
     // A second click on the square already previewed is the commit. Checked
@@ -921,7 +954,9 @@ export function CombatBoard({
                 ? [
                     "Movement",
                     route?.ok
-                      ? "Select the same square again or press Enter"
+                      ? interaction.reselect
+                        ? "Select the square again to preview, or use Confirm move"
+                        : "Select the same square again or press Enter"
                       : "Select another square to preview the route",
                   ]
                 : ["Route preview", "Inspect another square or approach"]
@@ -1125,9 +1160,6 @@ export function CombatBoard({
         )
           setToolsOpen(false);
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && toolsOpen) setToolsOpen(false);
-      }}
     >
       <TurnStrip
         toolsId={toolsId}
@@ -1315,7 +1347,10 @@ export function CombatBoard({
             arena={arena}
             hasScenicArt={hasScenicArt}
             artEnabled={artEnabled}
-            setArtEnabled={setArtEnabled}
+            setArtEnabled={(enabled) => {
+              dispatch({ kind: "change-view" });
+              setArtEnabled(enabled);
+            }}
             artReady={artReady}
             revealActivity={revealActivity}
             setRevealActivity={setRevealActivity}
@@ -1348,18 +1383,12 @@ export function CombatBoard({
             role="group"
             aria-describedby={`${patternId}-keyboard`}
             onKeyDown={(e) => {
-              // Escape steps back from wherever focus is; a unit or a crate
-              // having been tabbed to must not swallow the way out.
-              if (e.key === "Escape") {
-                dispatch({ kind: "cancel" });
-                return;
-              }
               // The rest is the board's own keyboard. Focusable children run
               // their own Enter and stop it before it reaches here.
               if (e.target !== e.currentTarget || !player) return;
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                confirmCurrent();
+                if (!e.repeat) confirmCurrent();
                 return;
               }
               const shifts: Record<string, Point> = {
@@ -1798,6 +1827,9 @@ export function CombatBoard({
           )}
           <div
             hidden={!!evacuation?.walkOut && interaction.type === "idle" && !checkRecovery}
+            data-move-preview={
+              interaction.type === "move-preview" && !checkRecovery ? "" : undefined
+            }
             className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}
           >
             {!playback && checkRecovery}
@@ -1899,6 +1931,7 @@ export function CombatBoard({
         player={player}
         playerPortrait={playerPortrait}
         spotTile={spotTile}
+        previewingMove={interaction.type === "move-preview"}
         canMove={canMove}
         dispatch={dispatch}
         lockedId={lockedId}
