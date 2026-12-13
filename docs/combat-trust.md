@@ -32,6 +32,8 @@ The browser Performance panel records the latest instrumented exchange locally. 
 | `input`                                   | Confirmed combat mutation starts. Time pointer or keyboard input separately if needed.                                             |
 | `saved`, `last-save`                      | First and most recent publication of saved result frames. Compare with the corresponding network responses.                        |
 | `first-beat`, `last-beat`                 | Animation frame callbacks just before the first and latest presented beats. These approximate onset. Instant normally has neither. |
+| `presentation-complete`                   | The final playback state reached React layout, including Instant, reduced motion and Skip. It does not measure GPU completion.     |
+| `refresh-start`, `refresh-end`            | Awaited query invalidations and refetches. This overlaps playback. See [Your Choices Matter](your-choices-matter.md).              |
 | `ready`                                   | Board lock clears after playback and canonical refresh. Excludes an encounter that has closed.                                     |
 | `input-to-save`, `save-to-ready`, `total` | Durations in ms. The second starts at the last saved batch, so multi-save intervals need the individual marks.                     |
 

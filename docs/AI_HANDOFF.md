@@ -1,13 +1,20 @@
-# Your Choices Matter · 2026-12-13 09:50 CST
+# Your Choices Matter · 2026-12-13 09:55 CST
 
-LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/your-choices-matter from verified origin/main 5dbd4c98. #480 merged and published. Leave attachments/ untracked. User reviews, merges and publishes.
+[Draft PR #481](https://github.com/LeviJohnsonNC/nightcitytales/pull/481) · [verification and hosted checklist](your-choices-matter.md) · [published #480 findings](combat-trust.md#published-results).
 
-First checkpoint covers ROADMAP.md, docs/combat-trust.md, docs/combat-direction.md and this handoff. [Published findings](combat-trust.md#published-results). The [club in Life](combat-direction.md#from-life-to-the-same-room) is a future continuity test. No runtime work on Life combat here.
+## Current work
 
-Pushed 5fbf4b55 and 1a911ad6. The 30 supplied examples and eleven additional variations run in src/engine/__tests__/dispatchChoices.test.ts. Local dispatch passed 262 tests. Real Chromium reproduced the enemy overlap, then passed the garage regression with keyboard, pointer and emulated touch in Scenic and zoomed Diagram. JobCard shows one agreed fee across four Last Call venues, 8 briefing tests passed. Changed src/engine, src/features/gm and play, evals and e2e. 
+- LeviJohnsonNC/nightcitytales at `/workspace/nightcitytales`. Task branch `codex/your-choices-matter` from verified `origin/main` `5dbd4c98` (#480 merged and published). User reviews, merges and publishes. No database deployment. Leave the user’s untracked `attachments/` alone.
+- The branch includes planning `5fbf4b55`, controls and interpretation `1a911ad6`, attribution and refresh `906388a1` and final gameplay `8ba47741`. The closing commit updates docs and replaces one locally understood prompt in the provider evaluation. Check the latest PR head and CI on resume.
+- `src/engine`, `src/features/{campaign,gm,play}`, `src/lib/backend`, the authenticated play route and the Life and opening reads now preserve movement choice, the intended creative action, personal vs scene activity and the timing of a confirmed save. See the regression cases under `e2e` and `src`. README, ROADMAP, combat-direction and combat-trust point to the evidence.
+- The [club example](combat-direction.md#from-life-to-the-same-room) is a future design test. Preserve the bouncer, bartender, Muses, Danger’s unresolved choice and the room’s knowledge when a Life scene eventually becomes tactical. No Life combat entry or split movement in this PR.
 
-Pushed 906388a1 to [draft PR #481](https://github.com/LeviJohnsonNC/nightcitytales/pull/481) in src/engine, src/features, src/lib/backend, src/routes and e2e. Saved actor identity, personal account for settlement and IP, narrower phase read and joined encounter, overlapping timing marks, crew radio log and longer Quick replies. 164 focused tests and both radio browser cases passed. Local PostgREST Pier Nine End turns went from 34 GETs to 23 with no repeated URLs. Typecheck passed before final radio changes. No migration.
+## Local evidence through 8ba47741
 
-At 906388a1 all 5,387 tests, typecheck, lint:code (10 warnings) and CI passed. Pier Nine desktop Chromium with disposable local Postgres/PostgREST, test auth and scripted narrator. Forced opponents withdrawn to reach Walk out. One case persisted separate exits, one payment, one ending and a corrected stub IP judgement. In another the browser recovered lost 200s on signal and closure by identical retry. Real hosted check pending. No provider key for 17 Dispatch evaluation cases.
+- Typecheck, 5,387 tests across 412 files, code lint (10 existing warnings) and production build passed. All 28 targeted Chromium cases passed across runs after correcting one test expectation. Scenic and Diagram, desktop and emulated touch, shared amber stop, Dispatch revisions, saved crew replies and timing. All 30 supplied ideas and eleven extra cases passed locally.
+- Disposable Pier Nine tests used local Postgres and PostgREST, test auth and scripted narration. Opponents were marked withdrawn to reach Walk out. Separate exits, 500 to 1,500 eb, one 40 IP award and no invented personal attacks survived refresh. Lost responses after the signal and closing save recovered once each. Final fresh signal and End turn each issued 23 distinct GETs. Local test services stopped.
+- The 17 evaluation inputs in `evals/dispatch.eval.ts` all reached fallback in a routing check. The live evaluation stopped with no provider key. There is no model score.
 
-This checkpoint skips an intermediate read for a turn with Move or Action left, keeps the personal account visible once, improves crowded Quick pace and adds Dispatch browser checks. Isolated playback medians (n=3 each) in Scenic were 2.73 s routine and 5.89 s rescue. Next finish final checks, record evidence and update PR. User reviews, merges and publishes.
+## Next action
+
+Review #481, then after merge and publication run the [hosted checklist](your-choices-matter.md#after-publishing) on disposable saves. Collect end-to-end timing, a natural Walk out if available, real phone coverage, independent first ideas and ratings, and a configured provider evaluation. Keep simulated failures in disposable local environments. Reassess Tactical Freedom after the hosted checks.

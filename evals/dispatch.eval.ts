@@ -25,7 +25,7 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
       "I bring the overheads down to a glimmer so nobody can see the exchange.",
       { move: "blackout" },
     ],
-    ["I drum on the desk so everyone turns to look at me.", { move: "noise" }],
+    ["I rattle my keys against the desk so everyone turns to look at me.", { move: "noise" }],
     [
       "I want the desk clerk to put that guard on the spot about whose stamp made the transfer legitimate.",
       { move: "verify" },
