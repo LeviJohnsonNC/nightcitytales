@@ -6,11 +6,11 @@ The [#479 build](https://github.com/LeviJohnsonNC/nightcitytales/pull/479) compl
 
 The intercom roll exposed a shared rules error. TECH 5, Basic Tech 3 and a 5 on the die totaled 13 against DV13. The Journal called it a success by zero. A check must exceed the difficulty under the [Edgerunner Folio, page 11](https://rtalsoriangames.com/wp-content/uploads/2024/07/RTG-CPR-DLC-Edgerunner-Folio.pdf#page=11). Existing outcomes remain as played. Future fixed checks use the same strict comparison for rolls, odds and clue thresholds. Opposed ties still favor the defender.
 
-| Example | Before | Now |
-| --- | ---: | ---: |
-| Base 5 against DV9 | 70% | 60% |
-| Base 8 against DV13 | 60% | 50% |
-| Base 5 against DV13 | 30% | 20% |
+| Example             | Before | Now |
+| ------------------- | -----: | --: |
+| Base 5 against DV9  |    70% | 60% |
+| Base 8 against DV13 |    60% | 50% |
+| Base 5 against DV13 |    30% | 20% |
 
 With everyone safe in Last Call, a live opponent could still stop a departure. Two disabled pickups looked like a broken interface. The board now distinguishes waiting, a spent Move, already being there, occupied access and closed ground. When bodies block a route, the amber line ends at a reachable square this Move. That line offers no automatic movement. A remaining hostile still rules out **Walk out**.
 
@@ -27,13 +27,13 @@ Implementation through `992c0e10`. No migration or hosted writes.
 
 The browser Performance panel records the latest instrumented exchange locally. No text, campaign identifier or analytics request is involved. Record the entries before starting another command. All names start with `nct-combat-`.
 
-| Suffix | Meaning |
-| --- | --- |
-| `input` | Confirmed combat mutation starts. Time pointer or keyboard input separately if needed. |
-| `saved`, `last-save` | First and most recent publication of saved result frames. Compare with the corresponding network responses. |
-| `first-beat`, `last-beat` | Animation frame callbacks just before the first and latest presented beats. These approximate onset. Instant normally has neither. |
-| `ready` | Board lock clears after playback and canonical refresh. Excludes an encounter that has closed. |
-| `input-to-save`, `save-to-ready`, `total` | Durations in ms. The second starts at the last saved batch, so multi-save intervals need the individual marks. |
+| Suffix                                    | Meaning                                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                                   | Confirmed combat mutation starts. Time pointer or keyboard input separately if needed.                                             |
+| `saved`, `last-save`                      | First and most recent publication of saved result frames. Compare with the corresponding network responses.                        |
+| `first-beat`, `last-beat`                 | Animation frame callbacks just before the first and latest presented beats. These approximate onset. Instant normally has neither. |
+| `ready`                                   | Board lock clears after playback and canonical refresh. Excludes an encounter that has closed.                                     |
+| `input-to-save`, `save-to-ready`, `total` | Durations in ms. The second starts at the last saved batch, so multi-save intervals need the individual marks.                     |
 
 On the published #479 build, routine Quick turns had a median near 2.93 s, busy ones near 5.16 s. Instant still took roughly 2.53 s including browser overhead. On this branch the **local synthetic** Instant check, measured from publication to layout, took 46.9 ms desktop and 45.4 ms phone in a single-worker Chromium pass. The queue budget test keeps two walks and two routine results under three seconds. Neither test measures network time.
 
