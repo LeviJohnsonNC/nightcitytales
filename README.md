@@ -74,7 +74,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   lets you cancel with Escape or the command bar. After switching views, the
   first tap selects the stop again. Open the safe count to read the crew’s
   replies again. Aftermath distinguishes your actions from the whole scene
-  when you tally Improvement Points.
+  when you tally Improvement Points. [Tactical Freedom](docs/tactical-freedom.md)
+  lets you divide a single Move around an Action or between attacks. Preview
+  the cost of stepping back to your last stop with **Return**. Confirming it
+  spends movement again, and you can always choose another reachable square.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

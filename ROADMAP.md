@@ -18,8 +18,8 @@ combines the opening three priorities in one Job.
 1. **Opponents you can outsmart.** [Last Call — The opposition fights back](docs/last-call-opposition.md#published-results) passed the published gameplay and persistence checks. Collect human impressions of the lookout's warning and the decision to redirect.
 2. **Creative actions and interactive environments.** [Dispatch — The Switch](docs/dispatch-switch.md#published-results) shipped. [Make Your Own Opening](docs/creative-openings.md#published-results) shipped. The agent completed a three-step deception. Test an unfamiliar person's first idea and whether they can adapt after a failure.
 3. **Recognizable people and expressive animation.** [Combat Comes Alive](docs/combat-comes-alive.md#published-results) shipped. Players can exploit differences in what the guards know. The next pass needs consistent silhouettes, readable exits and faster routine turns.
-4. **[Think Like a Game Master](docs/think-like-a-game-master.md) · published.** #479 preserved the plan through edits, but missed ordinary descriptions and counted a tie as success. [Combat You Can Trust](docs/combat-trust.md#published-results) shipped the strict check and passed the desktop timing goals. [Your Choices Matter](docs/your-choices-matter.md) shipped. [The published retest](docs/your-choices-matter.md#published-results) found one unintended Move. [Play Your Way](docs/play-your-way.md) is in review. Confirm safe cancellation across views, useful responses to unfamiliar ideas, reachable landscape controls and credit for saved diversions on the published build. Then reassess Tactical Freedom (split movement).
-5. **RED tactical depth.** Prioritize split movement, then held actions, close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
+4. **[Think Like a Game Master](docs/think-like-a-game-master.md) · published.** #479 preserved the plan through edits, but missed ordinary descriptions and counted a tie as success. [Combat You Can Trust](docs/combat-trust.md#published-results) shipped the strict check and passed the desktop timing goals. [Your Choices Matter](docs/your-choices-matter.md) shipped. [The published retest](docs/your-choices-matter.md#published-results) found one unintended Move. [Play Your Way](docs/play-your-way.md) merged in #482. The user deferred its extra hosted checks for cancellation across views, unfamiliar ideas, landscape controls and credit for diversions.
+5. **RED tactical depth.** [Tactical Freedom](docs/tactical-freedom.md) is in review. Test a step out, an Action and a paid return to cover. Can a player predict the handover and still find a reason to change position next turn? Use that evidence to design held actions, then close contact, nonlethal and Role choices. Verify Autofire data first where relevant.
 6. **Cinematic combat and living environments.** Make decisive moments sing without delaying control.
 7. **Social combat and identity.** Let reputation, communication and surrender change the outcome.
 8. **Dynamic encounters and mission variety.** Deepen the seven environments with different problems and routes to victory. Include [combat directly from Life](docs/combat-direction.md#from-life-to-the-same-room), preserving the current scene and its consequences without requiring a Job.
@@ -1834,8 +1834,8 @@ those decisions visible and directly playable.
 7. **Tactical refinement:** use both jobs to test encounter readability, meaningful
    terrain and pacing. Touch verification is deferred.
 
-Milestone 1 retains the existing one-Move policy and MOVE-to-metres allowance;
-it does not introduce XCOM action points, split movement or cover bonuses. The
+Milestone 1 kept the single-stop Move. Tactical Freedom now splits the same
+allowance across stops without adding action points or cover bonuses. The
 angled board is a presentation of the existing geometry. Freeform check
 responses still use the GM; routine combat no longer waits for generated prose.
 Playback is ephemeral and never writes state or replays historical turns on load.
