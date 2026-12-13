@@ -1515,6 +1515,29 @@
   position: relative;
   z-index: 1;
 }
+/* One notch per square. Cyan remains usable, amber is the proposed stop. */
+.combat-actions > button > .combat-move-track {
+  position: absolute;
+  inset: auto var(--plate-notch) 4px;
+  height: 3px;
+  display: flex;
+  background-image: linear-gradient(to left, #0c1a22 1px, transparent 1px);
+  background-color: #36505b;
+  pointer-events: none;
+}
+.combat-move-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: inherit;
+}
+.combat-move-track > i {
+  background: #65eee0;
+}
+.combat-move-track > i + i {
+  background: #ffc575;
+}
 .combat-actions > button:hover:not(:disabled) {
   background: #7fc9cd;
   color: #d8f6f2;

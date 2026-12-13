@@ -22,6 +22,7 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
 import {
   advanceTurn,
   LEDGER_EVENTS,
+  moveLegData,
   advanceGarageRepair,
   evacuationExit,
   GARAGE_LOOKOUT,
@@ -33,6 +34,7 @@ import {
   withinMeleeReach,
   weaponProfile,
   combatMoveSquares,
+  movementBudget,
   GARAGE_LOOKOUT_MORALE,
   GARAGE_MECHANIC,
   garageEnemyIntent,
@@ -1382,8 +1384,8 @@ async function savePlayerMove(input: {
 /**
  * The character breaking for somewhere, relative to somebody.
  *
- * What the model can ask for: a person and a direction. A Move here spends the
- * whole allowance, because "closer" without a destination has no other natural
+ * The model supplies a person and a direction. Use the remaining allowance
+ * because "closer" without a destination has no other natural
  * length. The board's own path (movePlayerTo) is where a player picks the spot.
  */
 export async function movePlayer(input: {
@@ -1404,7 +1406,7 @@ export async function movePlayer(input: {
   const to = live.data[input.targetId];
   if (!from || !to) return { live, refusal: null };
 
-  const allowance = moveAllowance(input.capability.move, player.woundState);
+  const allowance = movementBudget(input.capability).movement;
   const before = metresApart(from, to);
   // Closing walks toward them; backing off walks the same distance the other
   // way. Either way it is bounded by MOVE and clamped to the arena, so a player
@@ -1437,7 +1439,7 @@ export async function movePlayer(input: {
         `${input.targetName} — ${before} m to ${after} m.`,
       data: {
         targetId: input.targetId,
-        metres: moved,
+        ...moveLegData(plan),
         towards: input.towards,
         from: before,
         to: after,
@@ -1517,9 +1519,8 @@ export async function movePlayerTo(input: {
           ? ` ${shielding} is now between them and ${blocked.join(", ")} — no shot either way.`
           : ""),
       data: {
-        metres: moved,
+        ...moveLegData(plan),
         to: position,
-        path: plan.path,
         intent: input.intent,
         ...(blocked.length > 0 ? { coveredFrom: blocked, behind: shielding } : {}),
       },

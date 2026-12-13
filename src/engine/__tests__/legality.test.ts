@@ -229,15 +229,21 @@ describe("judgeAction", () => {
     expect(other.ok || tooHigh.ok).toBe(false);
   });
 
-  it("refuses moving farther than MOVE, and moving twice in a Round", () => {
+  it("lets moves share one allowance but rejects any excess", () => {
     const far = judgeAction(base, { kind: "move", metres: 20 });
     if (!far.ok) expect(far.code).toBe("move_exceeded");
     const twice = judgeAction(snap({ turn: { ...base.turn, metresMoved: 6 } }), {
       kind: "move",
       metres: 4,
     });
-    if (!twice.ok) expect(twice.code).toBe("movement_spent");
-    expect(far.ok || twice.ok).toBe(false);
+    expect(twice).toEqual({ ok: true, cost: { action: false, shots: 0, metres: 4 } });
+    expect(far.ok).toBe(false);
+    const partial = snap({ turn: { ...base.turn, metresMoved: 10, actionUsed: true } });
+    expect(judgeAction(partial, { kind: "move", metres: 3 })).toMatchObject({
+      ok: false,
+      code: "move_exceeded",
+    });
+    expect(judgeAction(partial, { kind: "move", metres: 2 }).ok).toBe(true);
   });
 
   it("refuses netrunning without plugs and a deck, and allows it with both", () => {

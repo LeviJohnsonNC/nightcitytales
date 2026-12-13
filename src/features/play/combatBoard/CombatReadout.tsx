@@ -150,13 +150,19 @@ export function CombatReadout({
             <small>{route?.ok && spotSquares === 1 ? "square" : "squares"}</small>
           </div>
           <p>
-            {route?.ok
-              ? spotTile && sheltered?.has(tileKey(spotTile))
-                ? "Costs your Move. Nothing standing has a line into that square."
-                : "Costs your Move. Your Action budget stays unchanged."
-              : route && !route.ok
-                ? route.reason
-                : "Select a square."}
+            {route?.ok ? (
+              <>
+                <strong>
+                  {route.left
+                    ? `${route.left} ${route.left === 1 ? "square" : "squares"} left.`
+                    : "Move spent."}
+                </strong>{" "}
+                {route.canReturn && "Enough to move back. "}
+                {sheltered?.has(tileKey(spotTile)) && "Out of enemy sight."}
+              </>
+            ) : (
+              (route?.reason ?? "Select a square.")
+            )}
           </p>
           {objectiveAtDestination && <p>{objectiveAtDestination}</p>}
           {futureShot && target && (

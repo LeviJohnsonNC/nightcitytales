@@ -71,6 +71,7 @@ import {
   coverStatuses,
   currentCombatant,
   judgeAction,
+  lastMoveOrigin,
   movementField,
   previewMovement,
   previewAttack,
@@ -118,6 +119,7 @@ type Props = {
   playerPortrait?: string | null;
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
+  moveHistory?: readonly { type: string; data: unknown }[];
   onMoveTo?: (point: Point) => void;
   onEndTurn?: () => void;
   onReload?: (weaponId: string) => void;
@@ -173,6 +175,7 @@ export function CombatBoard({
   playerPortrait,
   live,
   capability,
+  moveHistory = [],
   onMoveTo,
   onEndTurn,
   onReload,
@@ -566,6 +569,13 @@ export function CombatBoard({
   const spot = spotTile ? centreOf(spotTile) : null;
   const spotSquares = spotTile ? moveField?.get(tileKey(spotTile))?.cost : undefined;
   const canMove = canAct && !!moveField && !!remaining?.movementSquares;
+  // A return is a fresh preview. Re-evaluate the old stop against the
+  // current field after a shot, a door change, a refresh, or a new occupant.
+  const previousStop =
+    player && canCommit && canMove && onMoveTo && capability?.turn.metresMoved
+      ? lastMoveOrigin(moveHistory, live, player.data.position)
+      : null;
+  const returnStep = previousStop ? moveField?.get(tileKey(tileOf(arena, previousStop))) : null;
   const showSquares = !playback && canMove && interaction.type !== "resolving-action";
   const route =
     capability && player && spot
@@ -1067,7 +1077,10 @@ export function CombatBoard({
         )
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
-      const lines = [`${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"}`, cover];
+      const lines = [
+        `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.left} left`,
+        cover,
+      ];
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
@@ -1931,6 +1944,8 @@ export function CombatBoard({
         player={player}
         playerPortrait={playerPortrait}
         spotTile={spotTile}
+        returnStep={returnStep?.cost ? returnStep : null}
+        projectedLeft={route?.ok ? route.left : null}
         previewingMove={interaction.type === "move-preview"}
         canMove={canMove}
         dispatch={dispatch}

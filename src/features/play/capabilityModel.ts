@@ -10,6 +10,7 @@ import { battlefieldFor, GARAGE_MECHANIC } from "@/engine";
  */
 import {
   TILE_METRES,
+  movementBudget,
   ATTACK_COST,
   BRAWLING_WEAPON,
   metresBetween,
@@ -364,7 +365,7 @@ export function renderCapabilityLines(snapshot: CapabilitySnapshot): string[] {
     const t = snapshot.turn;
     lines.push(
       `This Round: ${t.actionUsed ? "Action already spent" : "Action available"}, ` +
-        `${t.shotsThisRound} attack(s) made, ${t.metresMoved} m moved.`,
+        `${t.shotsThisRound} attack(s) made, ${movementBudget(snapshot).movementSquares} squares of Move left.`,
     );
     if (snapshot.targets.length) {
       lines.push(

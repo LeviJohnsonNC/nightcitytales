@@ -738,7 +738,7 @@ describe("shipping turn orchestration", () => {
       ),
     ).toBeNull();
   });
-  it("keeps the second shot after moving, then hands over exactly when it is spent", async () => {
+  it("moves, attacks, moves again and preserves the second attack through handover", async () => {
     const b = bundle();
     await commitBoardMove(b, { x: 2, y: 6 }, "move");
     b.encounter = { ...b.encounter!, ...(io.latest as object) };
@@ -746,17 +746,28 @@ describe("shipping turn orchestration", () => {
     expect(io.npc).not.toHaveBeenCalled();
     b.encounter = io.latest as LiveEncounter;
     b.inventory = io.inventory as never;
+    await commitBoardMove(b, { x: 14, y: 6 }, "second-leg");
+    expect(io.npc).not.toHaveBeenCalled();
+    b.encounter = { ...b.encounter!, ...(io.latest as object) };
+    expect(b.encounter.data["p"]!.turn).toMatchObject({
+      metresMoved: 16,
+      shotsThisRound: 1,
+      actionUsed: true,
+    });
     await shoot(b);
     expect(io.npc).toHaveBeenCalledOnce();
     expect(io.narrate).not.toHaveBeenCalled();
     expect(io.events.some((e) => e["type"] === "combat_exchange")).toBe(true);
   });
-  it("saves a typed Move under the original request ID", async () => {
+  it("saves one typed leg under the request ID even if the GM proposes two", async () => {
     const b = bundle();
     const requestId = crypto.randomUUID();
     io.narrate.mockReturnValueOnce({
       narration: "You close on the guard.",
-      proposedActions: [{ kind: "move", targetId: "h", towards: "closer", intent: "close in" }],
+      proposedActions: [
+        { kind: "move", targetId: "h", towards: "closer", intent: "close in" },
+        { kind: "move", targetId: "h", towards: "away", intent: "retreat" },
+      ],
       stateDeltas: [],
       observations: [],
       suggestedActions: [],
@@ -785,7 +796,7 @@ describe("shipping turn orchestration", () => {
       b.encounter!.data["p"]!.turn = {
         round: b.encounter!.state.round,
         actionUsed: true,
-        metresMoved: 2,
+        metresMoved: 16,
         shotsThisRound: 0,
         shotWeaponId: null,
       };
@@ -847,7 +858,7 @@ describe("shipping turn orchestration", () => {
       actionUsed: false,
       shotsThisRound: 0,
       shotWeaponId: null,
-      metresMoved: 2,
+      metresMoved: 16,
     };
     io.interact.mockResolvedValueOnce({ current: false, receipt });
     expect(await commitEvacuation(b, "secondary", "signal")).toEqual(receipt);
@@ -959,7 +970,7 @@ describe("shipping turn orchestration", () => {
         actionUsed: false,
         shotsThisRound: 0,
         shotWeaponId: null,
-        metresMoved: 2,
+        metresMoved: 16,
       };
       const preview = previewDecoy(b, plan, 2)!;
       expect(preview.refusal).toBeNull();
@@ -973,7 +984,7 @@ describe("shipping turn orchestration", () => {
         luckSpent: 2,
         expectedLuck: 5,
         target: "secondary",
-        turn: { actionUsed: true, metresMoved: 2 },
+        turn: { actionUsed: true, metresMoved: 16 },
       });
       const receipt = { id: request.payload.commandId };
       io.interact
@@ -1144,7 +1155,7 @@ describe("shipping turn orchestration", () => {
         actionUsed: false,
         shotsThisRound: 0,
         shotWeaponId: null,
-        metresMoved: 2,
+        metresMoved: 16,
       };
       const rng = vi.fn(() => (success ? 0.55 : 0.01));
       const request = rollDispatch(b, 0, pass, 1, rng);
@@ -1163,7 +1174,7 @@ describe("shipping turn orchestration", () => {
       expect(rng).toHaveBeenCalledTimes(success ? 1 : 2);
       expect(runner.dispatch).toBeUndefined();
       const saved = io.npc.mock.calls[0]![0].data.p;
-      expect(saved.turn).toMatchObject({ actionUsed: true, metresMoved: 2 });
+      expect(saved.turn).toMatchObject({ actionUsed: true, metresMoved: 16 });
       expect(saved.dispatch).toEqual({
         handoff: {
           at: runner.position,
@@ -1237,7 +1248,7 @@ describe("shipping turn orchestration", () => {
       actionUsed: false,
       shotsThisRound: 0,
       shotWeaponId: null,
-      metresMoved: 2,
+      metresMoved: 16,
     };
     io.interact.mockResolvedValueOnce({ current: false, receipt });
     expect(await commitEvidence(b, "secure", "old")).toEqual(receipt);
@@ -1254,7 +1265,7 @@ describe("shipping turn orchestration", () => {
       actionUsed: false,
       shotsThisRound: 0,
       shotWeaponId: null,
-      metresMoved: 4,
+      metresMoved: 16,
     };
     io.interact.mockResolvedValueOnce({
       current: true,
@@ -1265,7 +1276,7 @@ describe("shipping turn orchestration", () => {
     expect(io.npc).toHaveBeenCalledOnce();
     expect(io.npc.mock.calls[0]![0].data.p).toMatchObject({
       evidenceTakenRound: 1,
-      turn: { metresMoved: 4, actionUsed: true },
+      turn: { metresMoved: 16, actionUsed: true },
     });
     runner.evidenceTakenRound = 1;
     runner.position = layout.exits[1]!.squares[0]!;
@@ -1331,7 +1342,7 @@ describe("shipping turn orchestration", () => {
     await endPlayerTurn({ ...b, encounter: saved });
     expect(io.npc).toHaveBeenCalledExactlyOnceWith(saved);
   });
-  it("lets the player move after both shots, then hands over", async () => {
+  it("lets the player split movement after both attacks, handing over only on the last step", async () => {
     const b = bundle();
     await shoot(b);
     b.encounter = io.latest as LiveEncounter;
@@ -1340,6 +1351,9 @@ describe("shipping turn orchestration", () => {
     expect(io.npc).not.toHaveBeenCalled();
     b.encounter = io.latest as LiveEncounter;
     await commitBoardMove(b, { x: 2, y: 6 }, "move");
+    expect(io.npc).not.toHaveBeenCalled();
+    b.encounter = { ...b.encounter!, ...(io.latest as object) };
+    await commitBoardMove(b, { x: 14, y: 6 }, "second-leg");
     expect(io.npc).toHaveBeenCalledOnce();
   });
   it("ends explicitly even with unused choices, and duplicate handoff does not run enemies twice", async () => {
@@ -1357,6 +1371,7 @@ describe("shipping turn orchestration", () => {
   it.each([
     { loaded: 5, spare: 21, moved: 0, rounds: 3 },
     { loaded: 5, spare: 2, moved: 2, rounds: 2 },
+    { loaded: 5, spare: 2, moved: 15, rounds: 2 },
   ])(
     "submits one reload with $spare spare and $moved metres moved",
     async ({ loaded, spare, moved, rounds }) => {
@@ -1396,7 +1411,7 @@ describe("shipping turn orchestration", () => {
         }),
       );
       expect(io.save).not.toHaveBeenCalled();
-      expect(io.npc).toHaveBeenCalledTimes(moved ? 1 : 0);
+      expect(io.npc).toHaveBeenCalledTimes(moved === 15 ? 1 : 0);
     },
   );
 
@@ -1659,7 +1674,7 @@ describe("shipping turn orchestration", () => {
       actionUsed: false,
       shotsThisRound: 0,
       shotWeaponId: null,
-      metresMoved: 8,
+      metresMoved: 16,
     };
     const pending = {
       eventId: "opposed-prompt",

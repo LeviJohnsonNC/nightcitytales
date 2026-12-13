@@ -1,3 +1,4 @@
+import type { Point } from "./battlefield";
 import type { ExtractionOutcome } from "./officeExtraction";
 import { LAST_CALL_CREW, lastCallSite, LAST_CALL_SITES } from "./missions/lastCall";
 import type { EvacuationResult } from "./evacuation";
@@ -360,6 +361,11 @@ export function readCheckHighlightEventData(
   };
 }
 
+/** Distance for the Journal and exact grid cost for the Move counter. */
+export function moveLegData(leg: { path: Point[]; moved: number; cost: { metres: number } }) {
+  return { path: leg.path, metres: leg.moved, costMetres: leg.cost.metres };
+}
+
 /** The encounter revision recorded alongside a committed Move. */
 export function readMoveReceiptData(
   raw: unknown,
@@ -369,6 +375,41 @@ export function readMoveReceiptData(
   const encounterId = str(data["encounterId"]);
   const finalVersion = num(data["finalVersion"]);
   return encounterId !== null && finalVersion !== null ? { encounterId, finalVersion } : null;
+}
+
+/** The last stop is a destination suggestion, never an undo. A receipt for
+ * a different round, a missing path or an old position cannot offer it. */
+export function lastMoveOrigin(
+  events: readonly { type: string; data: unknown }[],
+  encounter: { id: string; version: number; state: { round: number } },
+  at: Point,
+): Point | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type !== LEDGER_EVENTS.move) continue;
+    const receipt = readMoveReceiptData(event.data);
+    if (!receipt || receipt.encounterId !== encounter.id) continue;
+    const data = event.data as RawPayload;
+    const path = data["path"];
+    if (
+      receipt.finalVersion > encounter.version ||
+      data["round"] !== encounter.state.round ||
+      !Array.isArray(path) ||
+      path.length < 2
+    )
+      return null;
+    const end = path.at(-1);
+    const start = path[0];
+    if (
+      end?.x !== at.x ||
+      end?.y !== at.y ||
+      !Number.isFinite(start?.x) ||
+      !Number.isFinite(start?.y)
+    )
+      return null;
+    return { x: start.x, y: start.y };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------

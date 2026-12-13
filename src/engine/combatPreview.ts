@@ -2,6 +2,7 @@
 import { type Arena, type Point, metresBetween, structuresBetween } from "./battlefield";
 import type { CoverDamage } from "./cover";
 import {
+  TILE_METRES,
   blockedTiles,
   centreOf,
   pathTo,
@@ -12,15 +13,23 @@ import {
   type Tile,
 } from "./grid";
 import { findTargetCapability, findWeapon, type CapabilitySnapshot } from "./capability";
-import { judgeAction, type ActionCost, type LegalityVerdict } from "./legality";
-import { combatMoveSquares } from "./combat";
+import { judgeAction, movementBudget, type ActionCost, type LegalityVerdict } from "./legality";
 import { withinMeleeReach } from "./melee";
 import { shotObstacles } from "./cover";
 import { weaponAttackDv, weaponAttackGap, weaponProfile } from "./weaponProfile";
 
 type Refusal = Extract<LegalityVerdict, { ok: false }>;
 export type MovementPreview =
-  { ok: true; position: Point; path: Point[]; moved: number; cost: ActionCost } | Refusal;
+  | {
+      ok: true;
+      position: Point;
+      path: Point[];
+      moved: number;
+      left: number;
+      canReturn: boolean;
+      cost: ActionCost;
+    }
+  | Refusal;
 
 /**
  * Everywhere a Move Action can put this character, walked over the 2m lattice.
@@ -41,7 +50,7 @@ export function movementField(input: {
     arena: input.arena,
     cover: input.cover,
     from: tileOf(input.arena, input.from),
-    allowance: combatMoveSquares(input.capability.move, input.capability.woundState),
+    allowance: movementBudget(input.capability).movementSquares,
     ...(input.occupied ? { occupied: input.occupied } : {}),
   });
 }
@@ -54,7 +63,7 @@ const onGround = (arena: Arena, p: Point) =>
   p.x <= arena.extent.width &&
   p.y <= arena.extent.height;
 
-/** Metres walked along a route of tile centres. What the Move actually spends. */
+/** Metres walked along a route of tile centres. For the distance readout only. */
 export function routeMetres(path: Point[]): number {
   return path.slice(1).reduce((sum, p, i) => sum + metresBetween(path[i]!, p), 0);
 }
@@ -114,6 +123,8 @@ export function previewMovement(input: {
   const origin = tileOf(input.arena, input.from);
   if (tileKey(destination) === tileKey(origin))
     return { ok: false, code: "move_exceeded", reason: "That would leave you where you are." };
+  const step = judgeAction(input.capability, { kind: "move", metres: TILE_METRES });
+  if (!step.ok) return step;
   const field = input.field ?? movementField(input);
   const tiles = pathTo(field, destination);
   if (!tiles) {
@@ -141,9 +152,12 @@ export function previewMovement(input: {
   const path = tiles.map(centreOf);
   const position = path[path.length - 1]!;
   const moved = Math.max(1, Math.round(routeMetres(path)));
-  const verdict = judgeAction(input.capability, { kind: "move", metres: moved });
+  // Splitting a diagonal route cannot create extra distance by rounding.
+  const squares = field.get(tileKey(destination))!.cost;
+  const verdict = judgeAction(input.capability, { kind: "move", metres: squares * TILE_METRES });
   if (!verdict.ok) return verdict;
-  return { ok: true, position, path, moved, cost: verdict.cost };
+  const left = movementBudget(input.capability, verdict.cost.metres).movementSquares;
+  return { ok: true, position, path, moved, left, canReturn: left >= squares, cost: verdict.cost };
 }
 
 /** The very same ranged-shot support and DV used by the attack card. */
@@ -182,12 +196,14 @@ export function previewMovementToward(input: {
   capability: CapabilitySnapshot;
   occupied?: Point[];
 }): MovementPreview {
+  const step = judgeAction(input.capability, { kind: "move", metres: TILE_METRES });
+  if (!step.ok) return step;
   const walked = walkTowardTile({
     arena: input.arena,
     cover: input.cover,
     from: input.from,
     toward: input.toward,
-    squares: combatMoveSquares(input.capability.move, input.capability.woundState),
+    squares: movementBudget(input.capability).movementSquares,
     ...(input.occupied ? { occupied: input.occupied } : {}),
   });
   return previewMovement({ ...input, to: walked.position });

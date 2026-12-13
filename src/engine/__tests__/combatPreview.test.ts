@@ -6,6 +6,8 @@ import {
   judgeAction,
   previewAttack,
   previewMovement,
+  previewMovementToward,
+  movementField,
   remainingCombatTurn,
   spendCost,
   type Arena,
@@ -167,12 +169,62 @@ describe("movement previews on the battlemat grid", () => {
     cap.woundState = "mortal"; // -6 MOVE, floored at 1 square
     expect(move({ capability: cap })).toMatchObject({ ok: false, code: "move_exceeded" });
   });
-  it("refuses movement off-turn and after a Move, without spending the Action", () => {
+  it("charges the exact same grid cost for one long diagonal or four small steps", () => {
+    const cap = snapshot();
+    cap.move = 6;
+    const common = { arena: { ...arena, cover: [] }, cover: {}, capability: cap };
+    const start = { x: 1, y: 1 };
+    const result = previewMovement({ ...common, from: start, to: { x: 9, y: 9 } });
+    expect(result).toMatchObject({ ok: true, moved: 11, cost: { metres: 12 }, left: 0 });
+    for (let n = 0; n < 4; n++) {
+      const x = 1 + n * 2;
+      const leg = previewMovement({ ...common, from: { x, y: x }, to: { x: x + 2, y: x + 2 } });
+      if (!leg.ok) throw new Error(leg.reason);
+      expect(leg.cost.metres).toBe(3);
+      Object.assign(cap.turn, spendCost(cap.turn, leg.cost));
+      expect(remainingCombatTurn(cap).movementSquares).toBe(leg.left);
+    }
+    expect(cap.turn.metresMoved).toBe(12);
+    expect(cap.turn.actionUsed).toBe(false);
+  });
+  it("limits clicks, cached routes and relative movement to the same remaining squares", () => {
+    const cap = snapshot();
+    const from = { x: 1, y: 1 };
+    const options = { arena: { ...arena, cover: [] }, cover: {}, from, capability: cap };
+    const stale = movementField(options);
+    cap.turn.metresMoved = 11;
+    cap.turn.actionUsed = true;
+    expect(remainingCombatTurn(cap).movementSquares).toBe(2.5);
+    const to = { x: 9, y: 1 };
+    expect(previewMovement({ ...options, to, field: stale })).toMatchObject({
+      ok: false,
+      code: "move_exceeded",
+    });
+    expect(previewMovementToward({ ...options, toward: to })).toMatchObject({
+      ok: true,
+      position: { x: 5, y: 1 },
+      left: 0,
+    });
+    expect(previewMovement({ ...options, to: { x: 5, y: 3 } })).toMatchObject({
+      ok: true,
+      cost: { metres: 5 },
+      left: 0,
+    });
+    expect(movementField(options).size).toBe(8);
+    cap.turn.metresMoved = 15;
+    expect(remainingCombatTurn(cap)).toMatchObject({
+      movement: 0,
+      movementSquares: 0,
+      exhausted: true,
+    });
+    expect(movementField(options).size).toBe(1);
+  });
+  it("refuses movement off-turn and after full expenditure, without spending the Action", () => {
     const cap = snapshot();
     cap.turn.isPlayerTurn = false;
     expect(move({ capability: cap })).toMatchObject({ ok: false, code: "not_your_turn" });
     cap.turn.isPlayerTurn = true;
-    cap.turn.metresMoved = 2;
+    cap.turn.metresMoved = 16;
     expect(move({ capability: cap })).toMatchObject({ ok: false, code: "movement_spent" });
     expect(move()).toMatchObject({ ok: true, cost: { action: false } });
   });
@@ -199,7 +251,7 @@ describe("remaining combat choices", () => {
     Object.assign(cap.turn, spendCost(cap.turn, ATTACK_COST, pistol.itemId));
     Object.assign(cap.turn, spendCost(cap.turn, ATTACK_COST, pistol.itemId));
     expect(remainingCombatTurn(cap).exhausted).toBe(false);
-    cap.turn.metresMoved = 3;
+    cap.turn.metresMoved = 15;
     expect(remainingCombatTurn(cap).exhausted).toBe(true);
   });
   it("cannot get extra attacks by alternating weapons", () => {
@@ -238,7 +290,7 @@ describe("remaining combat choices", () => {
     const cap = snapshot();
     cap.weapons = [{ ...pistol, roundsLoaded: 0 }];
     Object.assign(cap.turn, spendCost(cap.turn, ATTACK_COST, pistol.itemId));
-    cap.turn.metresMoved = 4;
+    cap.turn.metresMoved = 16;
     expect(remainingCombatTurn(cap).exhausted).toBe(true);
   });
   it("previews the exact range band and refuses blocked shots", () => {

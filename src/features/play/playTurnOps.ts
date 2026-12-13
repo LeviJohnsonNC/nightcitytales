@@ -645,6 +645,9 @@ export async function narrate(
   ).length;
   const checkBudget = Math.max(0, (fightRunning ? 1 : MAX_CHECKS_PER_TURN) - outstanding);
 
+  // A single typed request has one durable movement command ID. A second
+  // leg needs another player decision, especially around a pending roll.
+  let movementProposed = false;
   for (const action of gm.proposedActions) {
     if (isInventoryAction(action)) {
       if (!inventoryReady || !requestId || options.inventoryCheckSucceeded === false) continue;
@@ -924,7 +927,15 @@ export async function narrate(
         ...beatFields,
       });
     } else if (action.kind === "move") {
-      if (!live || live.state.status !== "active") continue;
+      if (
+        movementProposed ||
+        attackPosted ||
+        postedSkillIds.size ||
+        !live ||
+        live.state.status !== "active"
+      )
+        continue;
+      movementProposed = true;
       const target = findTarget(live, action.targetId);
       if (!target) continue;
       const moved = await movePlayer({

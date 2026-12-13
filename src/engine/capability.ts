@@ -94,7 +94,7 @@ export type TurnEconomy = {
   shotsThisRound: number;
   /** The weapon those shots were made with, if any. */
   shotWeaponId: string | null;
-  /** Metres already moved this Round. */
+  /** Grid cost spent this Round in metres, including the diagonal surcharge. */
   metresMoved: number;
   /** The character's MOVE stat. */
   move: number;

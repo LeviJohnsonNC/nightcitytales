@@ -345,3 +345,20 @@ test("Escape at Tactical readout disarms the stop across views and touch can can
   await confirm.click();
   await expect(page).toHaveURL(/#overlap-move-17-21$/);
 });
+
+test("a return after an Action previews the remaining squares and needs confirmation", async ({
+  page,
+}) => {
+  await mountShift(page, "garage", "#split");
+  const back = page.getByRole("button", { name: "Preview return · 2 squares · 4 squares left" });
+  await back.click();
+  await expect(page.locator(".combat-destination-readout")).toContainText(
+    "2 squares left. Enough to move back.",
+  );
+  await page.getByRole("button", { name: "Cancel move", exact: true }).click();
+  await expect(page).toHaveURL(/#split$/);
+  await back.click();
+  await expect(page).toHaveURL(/#split$/);
+  await page.getByRole("button", { name: "Confirm move", exact: true }).click();
+  await expect(page).toHaveURL(/#split-move-17-21$/);
+});
