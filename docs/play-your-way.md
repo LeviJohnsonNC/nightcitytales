@@ -29,6 +29,22 @@ A novice persona followed by a request for security to explain a procedure can d
 
 The settlement can now follow a confirmed guard response through a handoff and a later diversion. The actual exits come from the closing receipt. Only a successful handoff with zero recorded observers earns the optional `unseen` fact. A missing guard response tells us nothing about who witnessed the exchange. Old accounts remain readable. A saved false radio call can receive credit separately from each crew member’s real pickup. A complete rescue with no personal attempts gets explicit recognition, withheld if an attempt has unknown authorship. The rules, payouts and IP calculation are unchanged. The existing event JSON accommodates this addition without a migration.
 
+### Live Dispatch evaluation
+
+On December 13, 2026, `REPEAT=3 bun run eval evals/dispatch.eval.ts` exercised the direct OpenAI provider with `gpt-5.6-sol`. The [17 cases](../evals/dispatch.eval.ts) each have to reach the model fallback before the test makes three requests. Each assertion checks the proposal after the same normalization used in play.
+
+| Revision   | Cases passing all three repeats | Matching attempts | Finding                                                                                                                |
+| ---------- | ------------------------------: | ----------------: | ---------------------------------------------------------------------------------------------------------------------- |
+| `50ffb038` |                           15/17 |             47/51 | Asking Luz for more time came back unsupported once. The imaginary alarm became a false page to Reception three times. |
+| `f9621123` |                           16/17 |             49/51 | Both original cases passed. The clerk challenging a guard about the transfer came back unsupported twice.              |
+| `65960b1f` |                           17/17 |             51/51 | All cases passed on all three repeats, including the procedural challenge.                                             |
+
+The prompt now identifies the desk clerk as the witness. The clerk can question a guard about authorization or wait for the handoff. Only the player can keep the guards busy with small talk.
+
+The alarm had the right destination, but the player had never chosen the intercom. The engine now checks for a remote sound or warning before accepting a suggested tactic. A single diversion keeps its intended direction and offers a choice. A mixed plan must account for the unavailable step. Separate tests cover an explicit PA announcement, the difference between explaining a procedure and escorting the player through a door, and an instruction to move after a conversation.
+
+The first two runs exited 1 on assertion failures. The final run exited 0. The SDK warned that the provider configuration disables structured outputs. The app validates the returned JSON against the Dispatch schema. These results measure the normalized previews on the same authored inputs. Independent players and the hosted playtest remain separate checks.
+
 ## Performance measures
 
 Instant can show a series of saved snapshots during one command. Clearing a measure from the performance timeline cannot recall samples that a PerformanceObserver has received. The latest layout mark still appears during refresh. At control return, one `nct-combat-presentation` measure spans first publication to final layout, even when the refresh took longer. Use [the timing guide](combat-trust.md#measuring-a-turn) to separate layout, refresh and control return. Closed encounters do not return controls.
