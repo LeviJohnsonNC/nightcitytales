@@ -6,11 +6,13 @@ result. Every stop is a separate decision and leaves a trace in the Journal.
 
 ## Publishing
 
-Apply [20261213010000_split_movement.sql](../supabase/migrations/20261213010000_split_movement.sql)
-**before publishing the client**. It replaces `record_combat_move(jsonb)` in
-place. No schema regeneration, backfill or new credentials are needed for
-movement. The old client can still save its single stop. Refresh an open
-fight to pick up the new controls.
+[20261213010000_split_movement.sql](../supabase/migrations/20261213010000_split_movement.sql)
+was applied to production on 2026-12-13 at 19:42 UTC as
+`drizzle/migrations/0032_split_movement.sql`, before publishing the client. The
+live `record_combat_move(jsonb)` body matches the source exactly; its caller
+permissions and `public` search path are unchanged. No backfill or new
+credentials are needed for movement. The old client can still save its single
+stop. Refresh an open fight to pick up the new controls.
 
 ## What to expect
 
