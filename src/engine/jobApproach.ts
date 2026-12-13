@@ -1,4 +1,5 @@
 import { dispatchDebrief } from "./battlefieldResult";
+import { rescueRadioCall } from "./evacuation";
 import {
   LEDGER_EVENTS,
   readAttackEventData,
@@ -41,12 +42,28 @@ function decision(data: unknown) {
       return who + " made it out via " + exit + ".";
     });
     if (!lines.length) lines.push("Nobody from the shift reached a pickup.");
+    if (rescue.radio && rescue.radio.kind !== "reported")
+      lines.unshift(rescueRadioCall(rescue.radio));
     if (rescue.leftVia) lines.push("You left via " + rescue.leftVia + ".");
-    return lines.join(" ");
+    return { text: lines.join(" "), rescued: rescue.outcome === "escaped" };
   }
   const recap = readEncounterRecap(data);
   const office = recap && dispatchDebrief(recap.evidence, recap.actors);
-  return office ? [office.highlight?.text, office.headline].filter(Boolean).join(" ") : null;
+  if (!office) return null;
+
+  // Follow a confirmed opening through the exchange, even if the next
+  // trick failed. The courier's actual fate always comes from the headline.
+  const { moments, highlight, headline } = office;
+  const exchange = moments.find((m) => m.move === "handoff");
+  let story = [highlight?.text];
+  if (exchange) {
+    const opening = moments.find((m) => m.round < exchange.round && m.reaction);
+    const followUp = moments.find(
+      (m) => m.round > exchange.round && (m.reaction || m.move === "bluff"),
+    );
+    story = [opening?.text, exchange.text, followUp?.text];
+  }
+  return { text: [...story, headline].filter(Boolean).join(" "), rescued: false };
 }
 
 /** Only call on a complete job. The GM's capped log may miss the opening
@@ -55,7 +72,7 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
   let own = 0,
     other = 0,
     unknown = 0;
-  let moment: string | null = null;
+  let moment: ReturnType<typeof decision> = null;
   let combat = false;
   for (const event of eventsForThisJob(events)) {
     if (event.type === "encounter_ended") {
@@ -68,15 +85,17 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
     if (author === "unknown") unknown++;
   }
   if (!combat && !own && !other && !unknown) return null;
-  const lines = moment ? [moment] : [];
+  const lines = moment ? [moment.text] : [];
   if (unknown) lines.push("Some attacks could not be attributed.");
-  else if (own || other || !moment) {
+  else if (own || other || !moment || moment.rescued) {
     lines.push(
-      own === 0
-        ? "You made no attacks."
-        : own === 1
-          ? "You made one attack."
-          : "You made " + own + " attacks.",
+      !own && moment?.rescued
+        ? "You got the whole shift out without making an attack."
+        : own === 0
+          ? "You made no attacks."
+          : own === 1
+            ? "You made one attack."
+            : "You made " + own + " attacks.",
     );
     if (other)
       lines.push(

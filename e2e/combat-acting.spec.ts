@@ -150,6 +150,19 @@ test("refining a decoy keeps the actor, the exit and the decision to spend", asy
   };
   const exit = (name: string) => dialog.getByRole("button", { name, exact: true });
   await expect(roll).toBeDisabled({ timeout: 30000 });
+  await refine(
+    "I pretend to be a new hire and get the guards to walk me through the entire sign-out procedure.",
+  );
+  await expect(dialog).toContainText("Keep them talking");
+  await expect(roll).toBeEnabled();
+  await refine("I point urgently past the guards at Reception and mouth the word fire.");
+  await expect(dialog).toContainText("You want their attention on Reception.");
+  await expect(roll).toBeDisabled();
+  const suggestions = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(suggestions.getByRole("button", { name: /Staff entrance/ })).toHaveCount(0);
+  await suggestions.getByRole("button", { name: "False page → Reception" }).click();
+  await expect(exit("Reception")).toHaveAttribute("aria-pressed", "true");
+  await expect(roll).toBeEnabled();
   await refine("I display a dummy envelope as if it is priceless by the staff door.");
   await expect(exit("Staff entrance")).toHaveAttribute("aria-pressed", "true");
   await expect(dialog).toContainText("Flash an empty folder and make for Staff entrance.");

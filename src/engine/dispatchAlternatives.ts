@@ -1,5 +1,6 @@
 import {
   dispatchAudience,
+  dispatchExitLabel,
   dispatchRefusal,
   isDiversion,
   needsDispatchExit,
@@ -29,8 +30,11 @@ export function gap(goal: DispatchGoal, destination?: DispatchExit): DispatchGap
   const clarification = {
     decoy:
       "There’s no projection equipment here. You can make an empty folder look like the original. Which exit should the guards see you heading toward?",
-    divert:
-      "I can’t place a sound or a decoy there. You can draw attention where you stand, or use the desk intercom to send guards toward an exit.",
+    divert: destination
+      ? "You want their attention on " +
+        dispatchExitLabel(destination) +
+        ". That method isn’t available here. You can try a false page from the desk or make noise where you stand."
+      : "I can’t place a sound or a decoy there. You can draw attention where you stand, or use the desk intercom to send guards toward an exit.",
     delay:
       "You can buy time with questions or make a guard doubt the job. You can’t force a particular answer or an argument.",
     smuggle:

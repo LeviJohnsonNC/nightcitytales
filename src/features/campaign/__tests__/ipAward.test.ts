@@ -219,10 +219,24 @@ describe("who earned the credit", () => {
         rescue: { crew, outcome: "escaped", leftVia: "Receiving" },
       },
     });
+    const call = (kind: string) => {
+      const data = JSON.parse(JSON.stringify(end.data));
+      data.sceneResult.rescue.radio = { kind, pickup: "Receiving" };
+      return event("encounter_ended", "Shift rescued", data);
+    };
+    expect(jobApproach([start, call("fooled")], "River")).toContain(
+      "The enforcer bought your false call for Receiving. Ren, Kit and Val made it out via Loading dock.",
+    );
+    expect(jobApproach([start, call("exposed")], "River")).toContain("saw through the false call");
+    expect(jobApproach([start, call("reported")], "River")).not.toContain("false call");
+    expect(jobApproach([start, own, end], "River")).not.toContain("without making an attack");
+    expect(jobApproach([start, event("attack", "Unknown"), end], "River")).not.toContain(
+      "without making an attack",
+    );
     const events = [own, start, incoming, incoming, incoming, end];
     const approach = jobApproach(events, "River");
     expect(approach).toBe(
-      "Ren, Kit and Val made it out via Loading dock. You left via Receiving. You made no attacks. Others made 3 attacks.",
+      "Ren, Kit and Val made it out via Loading dock. You left via Receiving. You got the whole shift out without making an attack. Others made 3 attacks.",
     );
     expect(readSettlement({ events, playerName: "River" })).toContainEqual(
       expect.objectContaining({ observation: "loud", because: "3 shots at people" }),
@@ -255,7 +269,7 @@ describe("who earned the credit", () => {
     expect(ipJudgementFn).toHaveBeenCalledWith({
       data: {
         userPrompt: expect.stringMatching(
-          /PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 0[\s\S]+You made no attacks[\s\S]+OTHER \[attack\][\s\S]+WHOLE SCENE/,
+          /PLAYER CHECKS AND ATTACKS IN SHOWN WINDOW: 0[\s\S]+whole shift out without making an attack[\s\S]+OTHER \[attack\][\s\S]+WHOLE SCENE/,
         ),
       },
     });

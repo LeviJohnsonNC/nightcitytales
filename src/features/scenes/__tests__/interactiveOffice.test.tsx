@@ -8,6 +8,7 @@ import {
   blockedTiles,
   composeAdventureScene,
   dispatchDebrief,
+  jobApproach,
   evidenceGuardPlan,
   escapePath,
   evidenceAction,
@@ -183,7 +184,7 @@ describe("Interactive dispatch office", () => {
       leftVia: "Reception",
       dispatch: {
         actions: [
-          { move: "handoff", round: 2, exit: "reception", success: true },
+          { move: "handoff", round: 2, exit: "reception", success: true, unseen: true },
           { move: "bluff", round: 3, exit: "reception", success: true, responders: [fooled!.id] },
         ],
         escaped: { round: 4, exit: "staff" },
@@ -206,6 +207,57 @@ describe("Interactive dispatch office", () => {
     result.evidence.leftVia = null;
     expect(readBattlefieldRecap(result)?.evidence).toBeUndefined();
   });
+  it("credits the distraction, unseen handoff and failed bluff separately from the real exits", () => {
+    const { live, player, layout } = office();
+    const guards = Object.values(live.state.combatants).filter((a) => a.side === "hostile");
+    const courier = live.state.combatants["dispatcher"]!;
+    const at = layout.pickup[0]!;
+    player.dispatch = {
+      talk: { round: 1, success: true, observers: guards.map((g) => g.id), at },
+      handoff: { round: 2, exit: "staff", success: true, observers: [], at },
+      bluff: {
+        round: 3,
+        exit: "reception",
+        success: false,
+        observers: guards.map((g) => g.id),
+        at,
+      },
+      escaped: { round: 4, exit: "staff" },
+    };
+    for (const guard of guards) live.data[guard.id]!.dispatchResponded = ["talk"];
+    player.position = layout.exits[0]!.squares[0]!;
+    live.data[courier.id]!.position = layout.exits[1]!.squares[0]!;
+    live.data[courier.id]!.exitReason = "withdrawn";
+    courier.defeated = true;
+    live.state.round = 5;
+    live.state.status = "resolved";
+    const snapshot = () => JSON.parse(JSON.stringify(encounterEndReceipt(live).data));
+    const account = (data: unknown) => jobApproach([{ type: "encounter_ended", data }], "River");
+    const saved = snapshot();
+    expect(account(saved)).toBe(
+      [
+        "You kept " +
+          guards.map((g) => g.name).join(" and ") +
+          " talking through a critical moment.",
+        "You passed the original to " + courier.name + " unseen.",
+        "The empty folder fooled nobody.",
+        courier.name + " got the signed file out via Staff entrance in round 4.",
+        "You left via Reception.",
+      ].join(" "),
+    );
+
+    // Older receipts, a contradictory response or a witness who never
+    // got a turn are not proof that the transfer was invisible.
+    const handoff = saved.sceneResult.evidence.dispatch.actions[1];
+    delete handoff.unseen;
+    expect(account(saved)).not.toContain("unseen");
+    handoff.unseen = true;
+    handoff.responders = ["unknown"];
+    expect(account(saved)).not.toContain("unseen");
+    player.dispatch.handoff!.observers = [guards[0]!.id];
+    expect(account(snapshot())).not.toContain("unseen");
+  });
+
   it("can recover the original from a living courier on victory, never from a request alone", () => {
     const { live, layout, player, arena } = office();
     const witness = live.state.combatants["dispatcher"]!;
