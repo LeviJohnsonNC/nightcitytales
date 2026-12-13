@@ -43,7 +43,7 @@ import {
 } from "./courtyard/courtyardPresentation";
 import { activeWatch } from "./heldAction";
 import { HoldButton, HoldStrip, WatchMap } from "./combatBoard/HeldActions";
-import { firstCrossing, DIAGONAL_COST, type HoldChoice, battlefieldFor } from "@/engine";
+import { watchRisk, DIAGONAL_COST, type HoldChoice, battlefieldFor } from "@/engine";
 import { BattlefieldCallout } from "./BattlefieldCallout";
 import { useBoardAnchor, usePinObstacles } from "./useBoardAnchor";
 import {
@@ -598,7 +598,11 @@ export function CombatBoard({
           ...(moveField ? { field: moveField } : {}),
         })
       : null;
-  const crossing = route?.ok && watch ? firstCrossing(route.path, watch.zone) : -1;
+  const risk =
+    route?.ok && watch
+      ? watchRisk(route.path, watch.zone, watch.actor, live.data[watch.actor.id]!)
+      : null;
+  const crossing = risk?.step ?? -1;
   const hasDiagonal =
     route?.ok &&
     route.path.some((p, i, path) => i > 0 && p.x !== path[i - 1]!.x && p.y !== path[i - 1]!.y);
@@ -1102,7 +1106,9 @@ export function CombatBoard({
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [
         `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.left} left${endsTurn ? " · Ends turn" : route.canReturn ? " · can return" : ""}`,
-        ...(crossing > 0 && watch ? [`${watch.actor.name} reacts on step ${crossing}`] : []),
+        ...(risk && watch
+          ? [`${watch.actor.name} · DV${risk.dv} · ${risk.chance}% to hit you`]
+          : []),
         cover,
         ...(hasDiagonal ? [`Diagonal step · ${DIAGONAL_COST} squares`] : []),
       ];
@@ -1986,7 +1992,7 @@ export function CombatBoard({
         <HoldStrip
           watch={watch}
           live={live}
-          crossing={crossing}
+          risk={risk}
           preview={!!route?.ok}
           onStopShort={
             canCommit && interaction.type === "move-preview" && route?.ok && crossing > 1

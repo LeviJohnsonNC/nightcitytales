@@ -166,7 +166,9 @@ export async function saveEncounter(payload: SaveEncounterPayload): Promise<void
     payload.completion ||
     (!payload.lifecycle_version && payload.events?.length)
   ) {
-    unwrap(await sendCombatResolution(payload));
+    const outcome = await sendCombatResolution(payload);
+    if (outcome.error?.code === "PT409") throw new Error("encounter changed");
+    unwrap(outcome);
     return;
   }
   const { error } = await backendClient.rpc("save_encounter_state", {

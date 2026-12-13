@@ -515,7 +515,38 @@ async function runTheTurnOver(
   campaignId: string,
   handover: "next" | "spent",
 ): Promise<void> {
-  const npc = await runNpcTurns(campaignId, beatId, from, handover, pendingBackup(bundle.campaign));
+  // A separate inventory writer can invalidate a reservation. Once the
+  // changed kit is visible, let initiative continue without substituting a
+  // different copy or overwriting its count. The SQL release checks the race.
+  const actor = currentCombatant(from.state);
+  const runner = actor?.isPlayer && from.data[actor.id];
+  const ammo = runner && runner.held?.ammo;
+  let start = from;
+  if (
+    actor &&
+    runner &&
+    ammo &&
+    !bundle.inventory.some(
+      (row) =>
+        row.id === ammo.inventoryId &&
+        row.item_id === runner.held?.weaponId &&
+        row.quantity > 0 &&
+        row.condition !== "broken" &&
+        row.ammo_loaded === ammo.expectedLoaded,
+    )
+  ) {
+    const unarmed = { ...runner };
+    delete unarmed.held;
+    start = { ...from, data: { ...from.data, [actor.id]: unarmed } };
+    lines.push("Your held attack expired because the reserved magazine changed.");
+  }
+  const npc = await runNpcTurns(
+    campaignId,
+    beatId,
+    start,
+    handover,
+    pendingBackup(bundle.campaign),
+  );
   const live = npc.live;
   lines.push(...npc.lines);
   if (!npc.backupArrived)
@@ -642,8 +673,8 @@ export async function commitHold(bundle: CombatBundle, choice: HoldChoice, comma
   const existing = live.data[actor.id]!;
   const turn = spendTurn(existing.turn, live.state.round, ONE_ACTION);
   const target = live.state.combatants[choice.targetId]!;
-  const when = choice.trigger === "closer" ? "moves closer" : "moves";
-  const summary = `Held Action · ${weapon.name} if ${target.name} ${when} into reach this round.`;
+  const when = choice.trigger === "closer" ? "closes in" : "moves";
+  const summary = `Held Action · ${weapon.name} if ${target.name} ${when} and gives you a clear opening this round.`;
   const beatId = bundle.beat?.id ?? null;
   const outcome = await recordCombatHold({
     encounter_id: live.id,

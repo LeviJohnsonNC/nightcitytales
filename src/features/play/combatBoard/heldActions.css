@@ -74,7 +74,7 @@
   justify-content: center;
   gap: 10px;
   padding: 5px 10px;
-  color: #ffaca1;
+  color: #ffb7a9;
   background: linear-gradient(90deg, #100f19, #441f2b, #100f19);
   font-size: 12px;
   border-block: 1px solid #703843;
@@ -87,7 +87,9 @@
   color: #fff;
 }
 .watch-strip[data-crossing="true"] {
-  background: #912836;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 9px, #ffd5ba0a 9px 11px),
+    linear-gradient(90deg, #401524, #912836 50%, #401524);
   color: #fff;
 }
 .watch-strip.own {

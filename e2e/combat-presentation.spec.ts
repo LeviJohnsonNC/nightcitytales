@@ -382,6 +382,7 @@ test("a declared watch names the first crossing and offers a shorter preview in 
   await board.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(strip).toContainText("Reacts on step 4");
+  await expect(strip).toContainText(/\d+% to hit you/);
   const ring = page.locator(".combat-reaction-point");
   await expect(ring).toBeVisible();
   await page.getByRole("button", { name: "Diagram view" }).click();

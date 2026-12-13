@@ -260,6 +260,43 @@ BEGIN
       OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='combat_held')<>1
       OR public.record_combat_hold(reservation) IS DISTINCT FROM (saved||'{"current":false}')
       THEN RAISE EXCEPTION 'lost response duplicated or changed a held action'; END IF;
+    -- A watched scene Move writes the reaction first and the Move receipt
+    -- last. Reject that last insert after damage to test the whole boundary.
+    IF scene THEN
+      UPDATE public.encounter_combatants SET data=data || '{"watch":{"round":3,"label":"Door","zone":[{"x":5,"y":11}]}}'
+        WHERE id=enemy_id;
+      movement := jsonb_set(movement || '{"round":3,"version":6}', '{move,commandId}',to_jsonb(gen_random_uuid()));
+      movement := jsonb_set(movement,'{move,event,data}',
+        '{"metres":2,"costMetres":2,"to":{"x":5,"y":11},"path":[{"x":5,"y":9},{"x":5,"y":11}]}');
+      movement := jsonb_set(movement,'{combatants,0,data,position}','{"x":5,"y":11}');
+      movement := jsonb_set(movement,'{combatants,0,data,turn}',
+        '{"round":3,"metresMoved":2,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null}');
+      movement := jsonb_set(movement,'{combatants,0,hp_current}','35');
+      movement := jsonb_set(movement,'{player,hp_current}','35');
+      movement := jsonb_set(movement,'{combatants,1,hp_current}','24');
+      movement := jsonb_set(movement,'{combatants,1,data,watch}',
+        '{"round":3,"label":"Door","zone":[{"x":5,"y":11}],"spent":true}');
+      movement := jsonb_set(movement,'{events}',
+        '[{"type":"attack","summary":"Reaction","data":{"player_attack":false,"reaction":{"round":3,"at":{"x":5,"y":11}}},"roll":{"total":20}}]');
+      PERFORM set_config('test.reject_move','on',true);
+      BEGIN
+        PERFORM public.record_combat_move(movement);
+        RAISE EXCEPTION 'watched move receipt failure ignored';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected Move receipt failure' THEN RAISE; END IF; END;
+      PERFORM set_config('test.reject_move','off',true);
+      IF (SELECT version FROM public.encounters WHERE id=encounter)<>6
+        OR (SELECT hp_current FROM public.campaign_vitals WHERE campaign_id=campaign)<>40
+        OR (SELECT data#>'{watch,spent}' FROM public.encounter_combatants WHERE id=enemy_id) IS NOT NULL
+        OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='attack')<>1
+        THEN RAISE EXCEPTION 'partial enemy reaction'; END IF;
+      saved := public.record_combat_move(movement);
+      IF public.record_combat_move(movement) IS DISTINCT FROM saved
+        OR (SELECT version FROM public.encounters WHERE id=encounter)<>7
+        OR (SELECT hp_current FROM public.campaign_vitals WHERE campaign_id=campaign)<>35
+        OR (SELECT data#>'{watch,spent}' FROM public.encounter_combatants WHERE id=enemy_id) IS DISTINCT FROM 'true'::jsonb
+        OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='attack')<>2
+        THEN RAISE EXCEPTION 'enemy reaction replay failed'; END IF;
+    END IF;
     PERFORM set_config('role', 'none', true);
   END LOOP;
 END;

@@ -3,7 +3,7 @@ import {
   BRAWLING_WEAPON,
   currentCombatant,
   distractionBreaksWatch,
-  firstCrossing,
+  watchRisk,
   firstOpening,
   performAttack,
   playerCombatant,
@@ -163,10 +163,12 @@ export function releaseOnMove(
   const profile = held ? weaponProfile(held.weaponId, actor.body) : null;
   const view = sight(live, actor.id);
   if (profile) view.rangeType = profile.rangeType;
-  const index = guard ? firstCrossing(path, guard.zone) : firstOpening(view, path, held!.trigger);
+  const risk = guard ? watchRisk(path, guard.zone, actor, stats) : null;
+  const index = held ? firstOpening(view, path, held.trigger) : (risk?.step ?? -1);
   if (index < 1) return;
   const at = path[index]!;
-  const dv = view.rangeType ? singleShotDV(view.rangeType, rangeMetres(view.from, at)) : null;
+  const dv =
+    risk?.dv ?? (view.rangeType ? singleShotDV(view.rangeType, rangeMetres(view.from, at)) : null);
   const weapon = profile?.name ?? stats.weaponName;
   const damageDice = profile?.damageDice ?? stats.damageDice;
   if (!damageDice || (dv === null && !profile?.melee)) return;

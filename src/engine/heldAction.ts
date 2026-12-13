@@ -4,7 +4,13 @@ import type { CapabilitySnapshot } from "./capability";
 import { singleShotDV, type WeaponRangeType } from "./combatTables";
 import { shotObstacles, type CoverDamage } from "./cover";
 import { dispatchOpening, type DispatchState } from "./dispatch";
-import { currentCombatant, turnDeathSaveOwed, type EncounterState } from "./encounter";
+import {
+  attackPercent,
+  type Combatant,
+  currentCombatant,
+  turnDeathSaveOwed,
+  type EncounterState,
+} from "./encounter";
 import {
   reachableTiles,
   tileOf,
@@ -97,8 +103,8 @@ export function holdRefusal(
     snapshot.turn.isPlayerTurn === false
   )
     return "Wait for your turn.";
-  if (snapshot.incapacitated) return "You cannot act right now.";
   if (turnDeathSaveOwed(state)) return "Resolve your Death Save first.";
+  if (snapshot.incapacitated) return "You cannot act right now.";
   if (snapshot.turn.actionUsed || snapshot.turn.shotsThisRound)
     return "Holding requires an unused Action.";
   const eligible = laterThreats(state);
@@ -181,6 +187,24 @@ export function distractionBreaksWatch(
 
 export function firstCrossing(path: Point[], zone: Point[]) {
   return path.findIndex((p, i) => i > 0 && zone.some((q) => samePoint(p, q)));
+}
+
+/** Price the actual first crossing, including wounds and Role modifiers. */
+export function watchRisk(
+  path: Point[],
+  zone: Point[],
+  actor: Combatant,
+  stats: { position: Point; rangeType: string | null; attackSkill: number },
+) {
+  const step = firstCrossing(path, zone);
+  if (step < 1 || !stats.rangeType) return null;
+  const dv = singleShotDV(
+    stats.rangeType as WeaponRangeType,
+    rangeMetres(stats.position, path[step]!),
+  );
+  return dv === null
+    ? null
+    : { step, dv, chance: attackPercent(actor, actor.ref + stats.attackSkill, dv) };
 }
 
 export function firstOpening(view: View, path: Point[], trigger: HoldChoice["trigger"]) {

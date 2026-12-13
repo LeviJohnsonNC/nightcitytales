@@ -3,6 +3,7 @@ import {
   arenaFor,
   BRAWLING_WEAPON,
   composeEvacuation,
+  composeWarehouseManifest,
   distractionBreaksWatch,
   EMPTY_TURN_ECONOMY,
   firstCrossing,
@@ -13,6 +14,7 @@ import {
   readAttackEventData,
   readHeld,
   readWatch,
+  watchRisk,
   weaponProfile,
   type CapabilitySnapshot,
   type HeldAttack,
@@ -248,10 +250,39 @@ describe("enemy watches", () => {
     expect(activeWatch(resolved.live)).toBeNull();
     expect(declareWatch(resolved.live)).toBeNull();
   });
+  it("guards the actual warehouse rack and never watches in a legacy encounter", () => {
+    const l = sceneReviewEncounter(composeWarehouseManifest("pickup-turn", "north_heywood", 0));
+    l.state.order.reverse();
+    const rack = l.layout!.arena.environment!.manifest!.pickup;
+    l.data["player"]!.position = rack[0]!;
+    expect(declareWatch(l)).toBeNull();
+    l.origin = { version: 1 };
+    expect(declareWatch(l)?.label).toBe("Manifest rack");
+  });
+  it("a wall prevents a watch from firing and an already spent watch cannot return", () => {
+    const live = warned();
+    const guard = live.data[lookout]!;
+    guard.watch!.zone = [{ x: 3, y: 3 }];
+    expect(activeWatch(live)).toBeNull();
+    guard.watch!.zone = [path[4]!];
+    expect(activeWatch(live)).not.toBeNull();
+    guard.watch!.spent = true;
+    expect(activeWatch(live)).toBeNull();
+  });
   it("the first marked tile triggers on the path, including replay and the final position", async () => {
     const live = warned(),
       watch = activeWatch(live)!;
     expect(firstCrossing(path, watch.zone)).toBe(4);
+    const danger = watchRisk(path, watch.zone, watch.actor, live.data[lookout]!);
+    expect(danger).toMatchObject({ step: 4, dv: 20 });
+    expect(watchRisk(path.slice(0, 4), watch.zone, watch.actor, live.data[lookout]!)).toBeNull();
+    const wounded = watchRisk(
+      path,
+      watch.zone,
+      { ...watch.actor, woundState: "serious" },
+      live.data[lookout]!,
+    );
+    expect(wounded!.chance).toBeLessThan(danger!.chance);
     const frames: CombatFrame[] = [];
     const off = subscribeCombatFrames("campaign", (batch) => frames.push(...batch));
     const input = {
@@ -274,6 +305,10 @@ describe("enemy watches", () => {
     expect(frames[1]?.live.data["player"]?.position).toEqual(path[4]);
     const payload = vi.mocked(recordCombatMove).mock.calls[0]![0];
     expect(payload.events).toHaveLength(1);
+    expect(payload.events![0]).toMatchObject({
+      roll: { dv: danger!.dv },
+      data: { reaction: { at: path[4] } },
+    });
     await movePlayerTo(input);
     expect(vi.mocked(recordCombatMove).mock.calls[1]![0]).toEqual(payload);
   });
