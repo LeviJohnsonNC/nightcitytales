@@ -2,7 +2,9 @@
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. codex/think-like-a-game-master from verified main 7df8b504, merged #478. Leave attachments/ untracked. User reviews, merges and publishes.
 
-Roadmap checkpoint 6996ee03 and [published #478 results](combat-comes-alive.md#published-results). Current work covers creative interpretation, pacing and legibility. Split movement follows. Local work 20:42 CST in src/engine, src/features/gm, src/features/play and evals. Decision parsing, goal alternatives, room-based suggestions, editable previews and stable guard numbers. 125 focused tests passed. Initial typecheck green before new examples. Live eval blocked before any calls (OPENAI_API_KEY unavailable). Next: playback, exits and legibility, full checks and disposable Chromium run.
+Roadmap checkpoint 6996ee03 and [published #478 results](combat-comes-alive.md#published-results). Current work covers creative interpretation, pacing and legibility. Split movement follows. Local work 20:42 CST in src/engine, src/features/gm, src/features/play and evals. Decision parsing, goal alternatives, room-based suggestions, editable previews and stable guard numbers. 125 focused tests passed. Initial typecheck green before new examples. Live eval blocked before any calls (OPENAI_API_KEY unavailable). Pushed in a47af107.
+
+20:47 CST, local checkpoint in src/engine, src/features/play and e2e. Adaptive pacing and preference, safe departures, matching strides, clear-floor Last Call route, accurate settlement wording. 143 focused board / playback / settlement tests and 120 turn / evacuation tests passed. Typecheck passed before stride and rescue fixture. Next: validate integrated build and inspect the normal player experience in disposable Chromium. No migration or hosted change.
 
 # Combat Comes Alive · 2026-12-12 18:47 CST
 

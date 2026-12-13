@@ -1,5 +1,6 @@
 import { reactionCamera } from "../combatBoard/reactionCamera";
-import { actingCell } from "../courtyard/actingPoses";
+import { departureLabel } from "../combatDisposition";
+import { strideCell, actingCell } from "../courtyard/actingPoses";
 import { recoveryFrame, courierBeat } from "../combatBeat";
 import {
   frameDuration,
@@ -360,7 +361,9 @@ it("adds one return of the original after victory, never on a genuine exit or a 
   courier.position = live.sceneContext!.evidence!.exits.find(
     (e) => e.label === "Staff entrance",
   )!.squares[0]!;
+  expect(departureLabel(live, "dispatcher")).toBe("Withdrew");
   player.dispatch.escaped = { round: 2, exit: "staff" };
+  expect(departureLabel(live, "dispatcher")).toBe("File outside · R2");
   expect(recoveryFrame(last)).toBeNull();
   expect(courierBeat("staff", true).speech).toContain("Staff entrance");
   expect(courierBeat("staff", false).speech).toBeUndefined();
@@ -391,6 +394,13 @@ it("holds the foot during the reply and restores the ordinary camera for skip or
   expect(reactionCamera({ ...frame, animate: false }, project, board)).toBeNull();
   expect(reactionCamera({ ...frame, beat: undefined }, project, board)).toBeNull();
   expect(reactionCamera(frame, project, { width: 844, height: 120 })).toBeNull();
+});
+
+it("keeps four distinct stride cells separate from speech and planted stances", () => {
+  const steps = [0, 150, 300, 450].map(strideCell);
+  expect(new Set(steps).size).toBe(4);
+  expect(steps).not.toContain(actingCell(undefined, 0));
+  expect(strideCell(600)).toBe(steps[0]);
 });
 
 it("keeps ordinary combat uniforms stable across initiative and distinguishes rank and allegiance", () => {

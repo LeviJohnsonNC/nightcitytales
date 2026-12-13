@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { ShiftLook } from "../lastCallAppearance";
 import type { ActingBeat } from "../combatBeat";
+import { WALK_FRAME_MS } from "./characterAnimation";
 import { CHARACTER_FRAME } from "./sceneArtMetrics";
 import { paintSurface, uploadPoses } from "./staticTexture";
 
@@ -17,6 +18,10 @@ const gestures = {
   up: [43, 54, 37, 39, 89, 54, 91, 38],
   back: [45, 58, 35, 46, 85, 56, 89, 44],
   hold: [49, 63, 54, 55, 75, 64, 59, 61],
+  stepLeft: [44, 59, 34, 54, 87, 62, 82, 73],
+  passLeft: [50, 62, 42, 65, 81, 64, 70, 73],
+  stepRight: [63, 61, 55, 71, 65, 63, 49, 56],
+  passRight: [50, 62, 41, 67, 75, 64, 66, 70],
 } as const;
 type Pose = keyof typeof gestures;
 const poses = Object.keys(gestures) as Pose[];
@@ -36,12 +41,17 @@ export function actingCell(beat: ActingBeat | undefined, elapsed: number) {
   return poses.indexOf(pose);
 }
 
+const stride = ["stepLeft", "passLeft", "stepRight", "passRight"] as const;
+export function strideCell(elapsed: number) {
+  return poses.indexOf(stride[Math.floor(Math.max(0, elapsed) / WALK_FRAME_MS) % stride.length]!);
+}
+
 export function costumeKey(look: ShiftLook) {
   return "acting-" + look.id + (look.trim ?? "");
 }
 
 /** One small sheet per costume. No readback, asset fetch, filter or per-tick
- * painting. The original locomotion, impact and combat sheets share its pivot. */
+ * painting. The original impact and combat sheets share its pivot. */
 export function createActingAtlas(scene: Phaser.Scene, look: ShiftLook) {
   const key = costumeKey(look);
   if (scene.textures.exists(key)) return;
@@ -103,28 +113,53 @@ export function paintGesture(c: CanvasRenderingContext2D, look: ShiftLook, pose:
     if (!near && pose === "point") line(light, 2.6, "M3 1H12");
     c.restore();
   };
-  // A planted far boot and a braced near knee. Dark ankle gaps keep the
-  // limbs separate over warm floors as well as the emergency light.
-  draw(outline, "M53 67L68 69L62 88L52 106L44 109L32 108L34 103L43 100L47 80Z");
-  draw("#324154", "M54 72L63 76L58 88L51 100L45 99L50 82Z");
-  draw(steel, "M53 73L59 74L50 85L46 99L44 99L48 81ZM34 105L44 101L46 104Z");
-  draw(seam, "M49 85L59 88L56 94L47 92Z");
-  draw(outline, "M57 72L74 67L82 89L80 110L70 112L57 111L58 107L68 103L66 90Z");
-  draw("#465069", "M62 76L73 73L79 89L71 94L68 87Z");
-  draw("#252b40", "M71 91L79 90L77 104L71 104Z");
-  draw(steel, "M63 77L68 76L72 88L69 89ZM71 93L74 92L73 102L70 101ZM59 108L68 104L72 108Z");
-  draw(trim, "M73 75L76 77L80 88L78 89ZM69 88L78 87L78 90L70 91ZM70 101L78 100L78 102L70 104Z");
-  draw(light, "M77 92L79 91L78 98L76 99ZM65 109L71 108L71 110H63Z");
+  const stepping = pose === "stepLeft" || pose === "stepRight";
+  const passing = pose === "passLeft" || pose === "passRight";
+  if (stepping || passing) {
+    // Opposite arm and leg reach together. In the passing cell only
+    // the loaded leg is straight, the other boot clears the floor.
+    function leg(near: boolean, forward: boolean) {
+      const x = near ? 69 : 58;
+      const knee = x + (stepping ? (forward ? -12 : 1) : forward ? -12 : -2);
+      const heel = x + (stepping ? (forward ? -17 : 16) : forward ? 9 : 0);
+      const y = (near ? 106 : 103) - (passing && forward ? 8 : 0);
+      const path = "M" + x + " 71L" + knee + " 88L" + heel + " " + y;
+      line(outline, 13, path);
+      line(near ? "#465069" : "#253345", 9, path);
+      line(near ? trim : steel, 3, "M" + (knee - 4) + " 86l6 2");
+      line(steel, 2, "M" + (knee - 2) + " 92L" + (heel - 2) + " " + (y - 2));
+      line(outline, 8, "M" + heel + " " + y + "l-11 2");
+      line(near ? light : steel, 2, "M" + (heel - 10) + " " + y + "h6");
+    }
+    const left = pose === "stepLeft" || pose === "passLeft";
+    leg(false, !left);
+    leg(true, left);
+  } else {
+    // A planted far boot and a braced near knee. Dark ankle gaps keep the
+    // limbs separate over warm floors as well as the emergency light.
+    draw(outline, "M53 67L68 69L62 88L52 106L44 109L32 108L34 103L43 100L47 80Z");
+    draw("#324154", "M54 72L63 76L58 88L51 100L45 99L50 82Z");
+    draw(steel, "M53 73L59 74L50 85L46 99L44 99L48 81ZM34 105L44 101L46 104Z");
+    draw(seam, "M49 85L59 88L56 94L47 92Z");
+    draw(outline, "M57 72L74 67L82 89L80 110L70 112L57 111L58 107L68 103L66 90Z");
+    draw("#465069", "M62 76L73 73L79 89L71 94L68 87Z");
+    draw("#252b40", "M71 91L79 90L77 104L71 104Z");
+    draw(steel, "M63 77L68 76L72 88L69 89ZM71 93L74 92L73 102L70 101ZM59 108L68 104L72 108Z");
+    draw(trim, "M73 75L76 77L80 88L78 89ZM69 88L78 87L78 90L70 91ZM70 101L78 100L78 102L70 104Z");
+    draw(light, "M77 92L79 91L78 98L76 99ZM65 109L71 108L71 110H63Z");
+  }
   c.save();
-  c.translate(64, 71);
+  c.translate(64, passing ? 69 : 71);
   c.rotate(
-    pose === "pause"
-      ? 0.09
-      : pose === "point" || pose === "offer"
-        ? -0.12
-        : pose === "back"
-          ? 0.14
-          : 0,
+    stepping || passing
+      ? -0.14
+      : pose === "pause"
+        ? 0.09
+        : pose === "point" || pose === "offer"
+          ? -0.12
+          : pose === "back"
+            ? 0.14
+            : 0,
   );
   c.translate(-64, -71);
   if (coat) {

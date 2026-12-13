@@ -12,9 +12,16 @@ export function reactionCamera(
 ) {
   const beat = acting(frame);
   const actor = frame?.actorId && frame.live.data[frame.actorId];
-  if (!beat || !actor || width < 260 || height < 188) return null;
-  const points = [actor.position, ...(frame?.path ?? [])];
-  if ((beat.kind === "recover" || beat.kind === "handoff") && beat.face) points.push(beat.face);
+  const arrival = frame?.approach;
+  const approach =
+    frame?.animate !== false &&
+    frame?.kind === "move" &&
+    frame.actorId &&
+    frame.live.state.combatants[frame.actorId]?.side === "neutral" &&
+    !!frame.live.sceneContext?.evacuation;
+  if ((!beat && !approach) || !actor || width < 260 || height < 154) return null;
+  const points = [actor.position, ...(arrival ?? frame?.path ?? [])];
+  if ((beat?.kind === "recover" || beat?.kind === "handoff") && beat.face) points.push(beat.face);
   const projected = points.map(project);
   const xs = projected.map((p) => p.x),
     ys = projected.map((p) => p.y);
@@ -23,8 +30,8 @@ export function reactionCamera(
     y1 = Math.min(...ys),
     y2 = Math.max(...ys);
   const pad = width < 600 ? 36 : 62;
-  const top = height < 280 ? 36 : 54;
-  const bottom = height < 280 ? 59 : 94;
+  const top = height < 280 ? 30 : 54;
+  const bottom = height < 280 ? 60 : width < 600 ? 108 : 94;
   const base = Math.min(width / 1100, height / 680);
   const scale = Math.min(
     (width - 2 * pad) / (x2 - x1 + 74),

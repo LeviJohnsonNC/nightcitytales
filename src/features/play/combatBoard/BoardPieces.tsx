@@ -143,6 +143,7 @@ export function CoverPieceView({
 }
 
 export function ActorUnit({
+  departure,
   actor,
   data,
   look,
@@ -178,7 +179,7 @@ export function ActorUnit({
   const moving = movement?.actorId === actor.id;
   const color = actor.side === "neutral" && look ? look.color : actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
-  const exitLabel = dispositionLabel(disposition, data.safeRound);
+  const exitLabel = departure ?? dispositionLabel(disposition, data.safeRound);
   const departing = response === "withdraw" || response === "escape";
   const takeable = !actor.isPlayer && !actor.defeated && !protectedActor;
   const locked = lockedId === actor.id;

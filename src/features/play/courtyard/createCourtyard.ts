@@ -42,7 +42,7 @@ import {
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { battlefieldProjection } from "../battlefieldProjection";
-import { actingCell, costumeKey, createActingAtlas } from "./actingPoses";
+import { actingCell, costumeKey, createActingAtlas, strideCell } from "./actingPoses";
 import { acting } from "../combatBeat";
 import { frameDuration, leadIn, moveProgress, type PlaybackFrame } from "../combatPlayback";
 import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
@@ -415,11 +415,15 @@ export function createCourtyard(
           !aim &&
           (!civilian || crewMoving || unit.look?.id === "dispatcher");
         const performing = reaction && (!moving || elapsed < leadIn(frame!));
-        const costume = unit.look && (performing || atRest) ? costumeKey(unit.look) : null;
+        const striding = pose === "walk" && !performing;
+        const costume =
+          unit.look && (performing || atRest || striding) ? costumeKey(unit.look) : null;
         const useCostume = costume && this.textures.exists(costume);
         const texture = useCostume ? costume : unit.base;
         const poseIndex = useCostume
-          ? actingCell(reaction, elapsed)
+          ? striding
+            ? strideCell(elapsed - leadIn(frame!))
+            : actingCell(reaction, elapsed)
           : shiftFrame(cell.frame, unit.look);
         const flip = useCostume ? unit.facing.endsWith("e") : cell.flipX;
         if (unit.sprite.texture.key !== texture) {

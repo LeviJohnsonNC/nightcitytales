@@ -16,6 +16,20 @@ const live = sceneReviewEncounter(composeEvacuation("closing", "north_heywood", 
 live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
+const cleared = location.hash === "#clear";
+if (cleared) {
+  for (const actor of Object.values(live.state.combatants)) {
+    if (actor.isPlayer) continue;
+    const data = live.data[actor.id]!;
+    actor.defeated = true;
+    data.exitReason = "withdrawn";
+    if (actor.side === "neutral") {
+      data.position = live.sceneContext!.evacuation!.exits[0]!.squares[0]!;
+      data.safeRound = 1;
+    }
+  }
+}
+
 export function SceneReview() {
   return (
     <CombatBoard
@@ -39,6 +53,9 @@ export function SceneReview() {
       }}
       weaponId={weapon.itemId}
       onWeaponId={() => {}}
+      onEvacuation={(command) => {
+        location.hash = command;
+      }}
       onMoveTo={() => {
         throw new Error("A preview must not commit");
       }}

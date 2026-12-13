@@ -6,14 +6,14 @@ test.use({
 });
 
 // Supply the full campaign controls to the shipping board without a session or any saves.
-async function mountShift(page: Page, recipe: "warehouse" | "garage") {
+async function mountShift(page: Page, recipe: "warehouse" | "garage", hash = "") {
   await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
     route.fulfill({
       contentType: "application/javascript",
       body: 'export {SceneReview} from "/e2e/fixtures/combatShift.tsx";',
     }),
   );
-  await page.goto("/scene-review?" + recipe, { waitUntil: "domcontentloaded" });
+  await page.goto("/scene-review?" + recipe + hash, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("region", { name: "Last Call evacuation" })).toBeVisible({
     timeout: 40000,
   });
@@ -203,4 +203,24 @@ test("a failed art load leaves controls available and retries without a page rel
   await retry.click();
   await expect(page.locator(".combat-scenic")).toBeVisible({ timeout: 60000 });
   await expect(confirm).toBeEnabled();
+});
+
+test("three arrivals keep their safe labels and offer a single clear walk out", async ({
+  page,
+}, info) => {
+  await page.setViewportSize(
+    info.project.name === "phone" ? { width: 844, height: 390 } : { width: 1382, height: 721 },
+  );
+  await mountShift(page, "warehouse", "#clear");
+  const rescue = page.getByRole("region", { name: "Last Call evacuation" });
+  await expect(rescue).toContainText("3 / 3 safe");
+  await expect(
+    page.locator(".combat-markers .combat-marker-label.is-status").filter({ hasText: "Safe" }),
+  ).toHaveCount(3);
+  await expect(page.locator('[data-route="walk-out"]')).toHaveCount(1);
+  const leave = rescue.getByRole("button", { name: /Walk out via/ });
+  await expect(leave).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("rescue.png") });
+  await leave.click();
+  await expect(page).toHaveURL(/#walk-out$/);
 });

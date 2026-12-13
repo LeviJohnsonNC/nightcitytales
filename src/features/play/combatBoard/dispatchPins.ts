@@ -35,8 +35,12 @@ export function dispatchPins({
   const screen = (at: Point) => toScreen(project(at));
   const avoid = [...reserved];
   for (const { actor, data } of actors) {
-    if (actor.defeated) continue;
     const foot = screen(data.position);
+    if (actor.defeated) {
+      if (data.key === "dispatcher")
+        avoid.push(pinBox({ x: foot.x, y: foot.y - unitTop / scale - 14 }, 124, 28));
+      continue;
+    }
     const height = unitTop / scale;
     const badge = actor.isPlayer || data.key === "dispatcher" ? 54 : 32;
     avoid.push(

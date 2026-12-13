@@ -190,6 +190,7 @@ export function CombatCommand({
       </div>
       <button
         className="combat-end"
+        data-resume={canResume || undefined}
         disabled={(!canAct && !canResume) || busy || !!dice || !onEndTurn}
         onClick={onEndTurn}
       >

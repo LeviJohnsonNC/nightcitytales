@@ -248,7 +248,18 @@ export function EvacuationControls({
           </button>
         )}
         <div className={"evac-walk" + (exit ? " at-exit" : "")}>
-          {exit ? (
+          {action.walkOut ? (
+            <div className="evac-depart">
+              <button
+                className="ready"
+                type="button"
+                disabled={!onCommand}
+                onClick={() => onCommand?.("walk-out")}
+              >
+                <LogOut size={14} /> Walk out via {action.walkOut.label}
+              </button>
+            </div>
+          ) : exit ? (
             <div className="evac-depart">
               {confirm && !allSafe && (
                 <button type="button" onClick={() => setConfirm(false)}>
@@ -277,10 +288,14 @@ export function EvacuationControls({
               {allSafe ? "Everyone’s out. Move to either pickup." : "Your Move · preview a route"}
             </small>
           )}
-          <div>
-            {!allSafe && walk("pickup", layout.station)}
-            {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
-          </div>
+          {action.walkOut ? (
+            <small>Area clear · finish the rescue</small>
+          ) : (
+            <div>
+              {!allSafe && walk("pickup", layout.station)}
+              {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
+            </div>
+          )}
         </div>
         {error && (
           <button className="risk evac-alert" type="button" onClick={dismiss}>
@@ -342,10 +357,11 @@ export function EvacuationMap({
   ];
   // Keep pins legible at phone scale, especially where two pickups share a wall.
   const avoid = actors
-    .filter((a) => !a.actor.defeated)
+    .filter((a) => !a.actor.defeated || a.data.safeRound)
     .map((a) => {
       const p = toScreen(project(a.data.position));
       const height = unitTop / scale;
+      if (a.data.safeRound) return pinBox({ x: p.x, y: p.y - height - 14 }, 80, 28);
       return pinBox({ x: p.x, y: p.y - height / 2 }, Math.max(32, 32 / scale), height + 20);
     });
   avoid.push(...reserved);
@@ -414,6 +430,16 @@ export function EvacuationMap({
             ))}
           </g>
         ))}
+        {action.walkOut && !stop && !movement && (
+          <polyline
+            data-route="walk-out"
+            points={points(action.walkOut.path.map(project))}
+            fill="none"
+            stroke="#73ffe1"
+            strokeWidth={2.5 * scale}
+            strokeDasharray={5 * scale + " " + 4 * scale}
+          />
+        )}
         {plans.map((plan, i) => {
           if (!plan) return null;
           const stop = project(plan.stop);

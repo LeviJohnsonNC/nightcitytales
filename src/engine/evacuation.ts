@@ -17,7 +17,7 @@ import type { SceneContext } from "./sceneFacts";
 
 export const SIGNALS = ["primary", "secondary", "split"] as const;
 export type Signal = (typeof SIGNALS)[number];
-export type EvacuationCommand = Signal | "depart";
+export type EvacuationCommand = Signal | "depart" | "walk-out";
 export function isSignal(v: unknown): v is Signal {
   return SIGNALS.some((s) => s === v);
 }
@@ -148,6 +148,46 @@ export function evacuationPath(input: {
     arrives: best.goal.cost <= allowance,
     exposed: hostiles.some((at) => shotObstacles(arena, at, stop, cover).length === 0),
   };
+}
+
+/** Last Call can outlive the opposition. Once all three arrivals are on
+ * record and no hostile remains, walking out is scene closure. Use the
+ * ordinary search to find the shortest reachable pickup, respecting cover,
+ * walls and anyone still on the floor. No extra round or signal. */
+export function clearEvacuationRoute(
+  layout: EvacuationLayout,
+  arena: Arena,
+  cover: CoverDamage,
+  state: import("./encounter").EncounterState,
+  data: Record<string, CrewState>,
+) {
+  const actors = Object.values(state.combatants);
+  const player = actors.find((a) => a.isPlayer);
+  const from = player && data[player.id]?.position;
+  if (
+    !player ||
+    !from ||
+    state.status !== "active" ||
+    state.order[state.activeIndex] !== player.id ||
+    player.defeated ||
+    player.hp <= 0 ||
+    evacuationExit(layout, from) ||
+    !crewStatus(layout, actors, data).every((person) => person.safe)
+  )
+    return null;
+  const others = actors.filter((a) => !a.defeated && !a.isPlayer);
+  if (others.some((a) => a.side === "hostile" || !data[a.id])) return null;
+  const route = evacuationPath({
+    layout,
+    arena,
+    cover,
+    from,
+    occupied: others.map((a) => data[a.id]!.position),
+    hostiles: [],
+    signal: "split",
+    allowance: Infinity,
+  });
+  return route && route.path.length > 1 && evacuationExit(layout, route.stop) ? route : null;
 }
 
 export function signalRefusal(
