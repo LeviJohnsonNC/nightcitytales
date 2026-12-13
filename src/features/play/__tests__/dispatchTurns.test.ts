@@ -1,3 +1,4 @@
+import { protectHandoff, rethinkDispatch } from "@/engine/dispatchAlternatives";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   battlefieldFor,
@@ -762,4 +763,30 @@ it("clears the desk at a walk, then runs with two independently legal Moves", ()
   expect(step.ran).toBe(true);
   expect(step.path).toEqual([...walk, ...run.slice(1)]);
   expect(dispatcherStep({ ...input, from: first.position, dispatch: {} })?.ran).toBe(false);
+});
+
+it("prepares an observed handoff and keeps the intended exit and the next decoy", () => {
+  const s = situation(office());
+  s.at = s.layout.pickup[0]!;
+  s.guards[0]!.position = s.witness!.position;
+  const handoff = { move: "handoff", exit: "staff" } as const;
+  const bluff = { move: "bluff", exit: "reception" } as const;
+  const choices = protectHandoff(s, handoff, [bluff]);
+  expect(choices).toContainEqual({ first: { move: "talk" }, later: [handoff, bluff] });
+  for (const option of choices) expect(dispatchRefusal(s, option.first)).toBeNull();
+  expect(protectHandoff({ ...s, actionReady: false }, handoff, [])).toEqual([]);
+  s.state.blackout = { success: true, round: s.round, at: s.at, observers: [] };
+  expect(protectHandoff(s, handoff, [])).toEqual([]);
+  s.state.bluff = { success: false, round: s.round, at: s.at, observers: [], exit: "reception" };
+  const alternatives = rethinkDispatch(s, bluff);
+  expect(alternatives).toContainEqual({ first: { move: "intercom", exit: "reception" } });
+  for (const option of alternatives) expect(dispatchRefusal(s, option.first)).toBeNull();
+  s.state.handoff = {
+    success: true,
+    round: s.round,
+    at: s.at,
+    observers: s.guards.map((g) => g.id),
+    exit: "staff",
+  };
+  expect(rethinkDispatch(s, bluff).some((a) => a.first.move === "intercom")).toBe(false);
 });

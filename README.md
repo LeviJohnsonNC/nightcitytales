@@ -60,7 +60,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   while you move, then decide one Action at a time. [Combat Comes Alive](docs/combat-comes-alive.md)
   shows which guards can be fooled, follows their replies on the board and
   distinguishes a courier exit from getting the original back inside.
-  Peaceful collection still works.
+  [Think Like a Game Master](docs/think-like-a-game-master.md) lets you revise the
+  idea in place, see how to protect an exposed handoff or try another tactic
+  against the same exit. Pick Quick, Full or Instant playback in the combat
+  header (under Tools on a phone). Peaceful collection still works.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.

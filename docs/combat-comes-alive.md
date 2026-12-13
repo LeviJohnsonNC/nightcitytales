@@ -61,3 +61,9 @@ Publish after review and merge. No SQL is needed on top of the published #477 da
 6. **Readability.** Compare Scenic and Diagram at desktop, 390 × 844 and 844 × 390. Test a manual zoom or pan before playback, Skip mid-response and reduced motion on a fresh load. Confirm camera control returns, the board and Skip remain usable, and no save is caused by switching views or skipping. Note emulation versus physical hardware.
 
 Return PASS, FAIL or PENDING per check with screenshots, exact ideas, dice, before/after/refresh values, Journal lines, RPC names and statuses, and any console errors. Tell us when you knew the deception worked, which character you lost track of and how soon you wanted control back.
+
+## Published results
+
+[PR #478](https://github.com/LeviJohnsonNC/nightcitytales/pull/478) scored 7.5/10 across four offices and one rescue in signed-in Chrome. The desk took 2, 2, 1 and 1 Moves. Luz escaped through Staff twice. One false page pulled the uninformed guard away while the witness defended Staff. The indoor recovery and 3/3 Last Call rescue held after refresh. No release blocker was found.
+
+The tester could choose the handoff, empty folder and fake backup in the menu after natural wording failed. Four of five improvised ideas went unresolved. Creative freedom scored 6/10 and pacing 6.5/10. Routine office sequences took roughly 6–8 seconds and a rescue turn reached 11.2 seconds including saves and automation. Successful departures sometimes showed “Withdrew”. Reversed guard numbers and phone crowding slowed decisions. These findings put Think Like a Game Master ahead of split movement. Physical-device and blind human play remain open.

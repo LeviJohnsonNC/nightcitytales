@@ -432,3 +432,84 @@
 .switch-person[data-eligible="false"] span {
   filter: saturate(0.3);
 }
+
+.switch-idea,
+.switch-edit,
+.switch-options {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.switch-idea blockquote {
+  margin: 0;
+  flex: 1;
+}
+.switch-idea button,
+.switch-edit button,
+.switch-options button {
+  border: 1px solid #39606c;
+  background: #112630;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+  border-radius: 3px;
+  padding: 8px;
+  color: var(--ice);
+  min-height: 40px;
+}
+.switch-idea button:hover,
+.switch-edit button:hover,
+.switch-options button:hover {
+  background: #1a3b46;
+  border-color: var(--ice);
+}
+.switch-edit,
+.switch-options {
+  flex-wrap: wrap;
+}
+.switch-edit textarea {
+  width: 100%;
+  background: #060f1a;
+  color: #e1f6fc;
+  padding: 8px;
+  border: 1px solid var(--ice);
+  font-size: 16px;
+}
+.switch-options {
+  background: linear-gradient(110deg, #132635, #18192b);
+  justify-content: flex-start;
+}
+.switch-options strong {
+  color: #c7e0ec;
+  flex-basis: 100%;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font: 600 11px monospace;
+}
+.switch-options button {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+.switch-options svg {
+  flex-shrink: 0;
+}
+@media (max-height: 480px) {
+  .switch-dialog header {
+    padding: 7px 36px 7px 12px;
+  }
+  .switch-dialog header div {
+    display: none;
+  }
+  .switch-dialog header h2 {
+    font-size: 16px;
+    margin: 0 8px 0 0;
+    display: inline;
+  }
+  .switch-dialog header p {
+    display: inline;
+  }
+}

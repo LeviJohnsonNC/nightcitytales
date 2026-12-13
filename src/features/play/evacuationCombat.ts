@@ -1,4 +1,6 @@
 import {
+  battlefieldFor,
+  clearEvacuationRoute,
   crewStatus,
   evacuationExit,
   playerCombatant,
@@ -14,6 +16,7 @@ import {
 import { owesASave, snapshotFor, type CombatBundle } from "./combatOps";
 import { crewOpposition, rescueOpponent } from "./crewRoute";
 import { LAST_CALL_ENFORCER } from "@/engine/evacuationOpposition";
+import { publishCombatFrames } from "./combatPlayback";
 import { spendSceneAction } from "./evidenceCombat";
 
 export function evacuationActions(live: LiveEncounter, canAct: boolean, actionReady: boolean) {
@@ -40,6 +43,10 @@ export function evacuationActions(live: LiveEncounter, canAct: boolean, actionRe
     allSafe,
     exit,
     canLeave: !!exit && ready,
+    walkOut:
+      ready && allSafe && !exit
+        ? clearEvacuationRoute(layout, battlefieldFor(live), live.cover, live.state, live.data)
+        : null,
     refusal: (next: Signal) =>
       allSafe ? "Everyone is safe." : signalRefusal(layout, at, active, next, ready, actionReady),
   };
@@ -62,6 +69,27 @@ export async function commitEvacuation(
   if (command === "depart") {
     if (!action.canLeave) throw new Error("Reach a pickup on your turn first.");
     await saveLiveEncounter({ ...live, state: { ...live.state, status: "resolved" } });
+    return;
+  }
+  if (command === "walk-out") {
+    const { walkOut, player, data } = action;
+    if (!walkOut) throw new Error("Get everyone clear and wait for the opposition to leave first.");
+    // The same versioned closure as a manual departure, including the
+    // actual final position and rescue receipt in the same transaction.
+    const saved = await saveLiveEncounter({
+      ...live,
+      data: { ...live.data, [player.id]: { ...data, position: walkOut.stop } },
+      state: { ...live.state, status: "resolved" },
+    });
+    publishCombatFrames(bundle.campaign.id, [
+      {
+        live: saved,
+        kind: "move",
+        actorId: player.id,
+        path: walkOut.path,
+        text: "Everyone’s clear. You walk out via " + walkOut.label + ".",
+      },
+    ]);
     return;
   }
   const refused = action.refusal(command);

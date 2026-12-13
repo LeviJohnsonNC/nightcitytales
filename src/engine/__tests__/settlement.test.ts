@@ -146,7 +146,7 @@ describe("people who were hurt and lived", () => {
       }),
     ];
     const findings = read(events);
-    expect(describeSettlement(findings)).toBe("1 wounded · 3 shots exchanged");
+    expect(describeSettlement(findings)).toBe("1 wounded · 3 shots at people");
     expect(reportsFrom(findings, null)).toEqual([
       { observation: "wounded", factionId: null },
       { observation: "loud", factionId: null },

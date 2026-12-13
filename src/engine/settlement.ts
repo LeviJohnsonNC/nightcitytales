@@ -223,7 +223,7 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
     (e) =>
       e.type === LEDGER_EVENTS.attack && readAttackEventData(payloadOf(e))?.attackStyle !== "melee",
   ).length;
-  if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots exchanged`);
+  if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots at people`);
 
   // Calling for backup is a radio call somebody else can hear, and it brings
   // more people who can see you.

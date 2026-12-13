@@ -22,7 +22,7 @@ import type { CombatSide } from "@/engine";
 import type { Box } from "./calloutPlacement";
 
 export type MarkerRole = "self" | "target" | "pointed" | "threat" | "ally" | "bystander" | "out";
-export type MarkerGlyph = "caret" | "diamond" | "disc" | "ring" | "cross";
+export type MarkerGlyph = "caret" | "diamond" | "disc" | "ring" | "cross" | "check";
 
 export interface MarkerActor {
   id: string;
@@ -116,7 +116,8 @@ export function markerFor(
     return {
       role,
       hidden: false,
-      glyph,
+      glyph:
+        exitLabel?.startsWith("Safe ·") || exitLabel?.startsWith("File outside") ? "check" : glyph,
       detail: noticed,
       name: noticed ? actor.name : null,
       hp: null,

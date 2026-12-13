@@ -399,7 +399,7 @@ export async function runNpcTurns(
     if (actor?.isPlayer) {
       const line = "Your turn ends. You have no Move or actions left.";
       lines.push(line);
-      capture("status", line, { actorId: actor.id });
+      capture("status", line, { actorId: actor.id, handover: true });
     }
   }
   for (let i = 0; i < MAX_NPC_TURNS; i += 1) {
@@ -440,7 +440,9 @@ export async function runNpcTurns(
       break;
     }
     if (actor.side === "neutral" && actor.id === mechanicId) continue;
-    capture("turn", `${actor.name} is acting.`, { actorId: actor.id });
+    // Keep the before-state for each NPC in the timeline, including
+    // someone who waits. The queue does not give it screen time.
+    capture("turn", actor.name + " is acting.", { actorId: actor.id });
 
     const begun = beginTurn(state);
     state = begun.state;

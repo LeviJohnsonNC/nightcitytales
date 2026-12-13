@@ -32,6 +32,7 @@ export function CoverPieceView({
   clickSquare,
   setInspected,
   blocker,
+  showBlockerLabel,
   ui,
   scenic,
   inspected,
@@ -45,6 +46,7 @@ export function CoverPieceView({
   clickSquare: (tile: Tile) => void;
   setInspected: (id: string | null) => void;
   blocker: BoardBlocker;
+  showBlockerLabel: boolean;
   ui: number;
   scenic: boolean;
   inspected: string | null;
@@ -93,15 +95,17 @@ export function CoverPieceView({
         // label, so it does not rely on the colour alone.
         <g className="combat-blocker" pointerEvents="none">
           <polygon points={points(top)} />
-          {/* Said at the obstacle, in screen pixels, above it. */}
-          <text
-            transform={`translate(${(corners[0]!.x + corners[2]!.x) / 2},${
-              Math.min(...top.map((c) => c.y)) - 4 * ui
-            }) scale(${ui})`}
-            textAnchor="middle"
-          >
-            IN THE WAY
-          </text>
+          {/* Keep objective play clear until someone is targeted. */}
+          {showBlockerLabel && (
+            <text
+              transform={`translate(${(corners[0]!.x + corners[2]!.x) / 2},${
+                Math.min(...top.map((c) => c.y)) - 4 * ui
+              }) scale(${ui})`}
+              textAnchor="middle"
+            >
+              IN THE WAY
+            </text>
+          )}
         </g>
       )}
       {scenic && inspected === piece.piece.id && (
@@ -143,6 +147,7 @@ export function CoverPieceView({
 }
 
 export function ActorUnit({
+  departure,
   actor,
   data,
   look,
@@ -178,7 +183,7 @@ export function ActorUnit({
   const moving = movement?.actorId === actor.id;
   const color = actor.side === "neutral" && look ? look.color : actorColor(actor);
   const disposition = combatantDisposition(actor.defeated, data.exitReason);
-  const exitLabel = dispositionLabel(disposition, data.safeRound);
+  const exitLabel = departure ?? dispositionLabel(disposition, data.safeRound);
   const departing = response === "withdraw" || response === "escape";
   const takeable = !actor.isPlayer && !actor.defeated && !protectedActor;
   const locked = lockedId === actor.id;

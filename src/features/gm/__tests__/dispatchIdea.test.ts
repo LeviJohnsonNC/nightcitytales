@@ -155,3 +155,27 @@ it("retains recognizable steps without a classifier and never smuggles an unknow
     });
   }
 });
+
+it("accepts an unfamiliar goal only as a choice, with no selected move or model-supplied destination", async () => {
+  const text = "I pipe an imaginary alarm into the lobby so they go investigate.";
+  const offer = { kind: "divert", steps: [] };
+  const proposal = normalizeDispatchProposal(text, offer);
+  expect(proposal).toEqual({
+    goal: "divert",
+    destination: "reception",
+    clarification: expect.any(String),
+  });
+  ask.mockResolvedValueOnce(proposal);
+  expect(await interpretDispatch(text, witness)).toEqual(proposal);
+  for (const unsafe of [
+    { ...offer, steps: read.steps },
+    { ...offer, exit: "staff" },
+    { ...offer, cost: 1 },
+    { ...offer, kind: "invent" },
+  ]) {
+    expect(normalizeDispatchProposal(text, unsafe)).toEqual({ clarification: expect.any(String) });
+  }
+  expect(normalizeDispatchProposal(text + " Then drop the walls.", offer)).not.toHaveProperty(
+    "goal",
+  );
+});

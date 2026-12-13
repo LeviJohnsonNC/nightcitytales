@@ -92,6 +92,7 @@ import { framingPoints, points, squareCorners } from "./combatBoard/boardGeometr
 import { SceneLandmarks, LandmarkOutline } from "./combatBoard/SceneLandmarks";
 import { sceneLandmarks, landmarkCenter } from "./combatBoard/landmarkModel";
 import { CombatHeader } from "./combatBoard/CombatHeader";
+import { departureLabel } from "./combatDisposition";
 import { TurnStrip } from "./combatBoard/TurnStrip";
 import { ScenicFeed } from "./combatBoard/ScenicFeed";
 import { CameraControls } from "./combatBoard/CameraControls";
@@ -462,7 +463,16 @@ export function CombatBoard({
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
       data = live.data[id];
-    return actor && data ? [{ actor, data, look: fieldLook(actor, data, live.sceneContext) }] : [];
+    return actor && data
+      ? [
+          {
+            actor,
+            data,
+            departure: actor.defeated ? departureLabel(live, id) : undefined,
+            look: fieldLook(actor, data, live.sceneContext),
+          },
+        ]
+      : [];
   });
   const landmarks = sceneLandmarks(live.sceneContext, arena, actors, cover);
   const landmark = landmarks.find((place) => place.id === landmarkId && place.areas.length);
@@ -519,7 +529,7 @@ export function CombatBoard({
   const outOfRange = shot?.verdict.ok === false && shot.verdict.code === "out_of_range";
   /** The piece standing in the way, so the board can point at it. */
   const blocker =
-    !performing && blockedByCover && player && target
+    !playback && blockedByCover && player && target
       ? (shotObstacles(arena, player.data.position, target.data.position, live.cover)[0] ?? null)
       : null;
   const spotTile = readTile(interaction);
@@ -1569,17 +1579,19 @@ export function CombatBoard({
                     clickSquare={clickSquare}
                     setInspected={setInspected}
                     blocker={blocker}
+                    showBlockerLabel={!!aimed || (!evidence && !evacuation)}
                     ui={ui}
                     scenic={scenic}
                     inspected={inspected}
                   />
                 ),
               })),
-              ...actors.map(({ actor, data, look }) => ({
+              ...actors.map(({ actor, data, look, departure }) => ({
                 key: actor.id,
                 depth: project(data.position).y,
                 render: () => (
                   <ActorUnit
+                    departure={departure}
                     actor={actor}
                     data={data}
                     look={look}
@@ -1765,7 +1777,10 @@ export function CombatBoard({
               {offscreenActors === 1 ? "participant" : "participants"}
             </button>
           )}
-          <div className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}>
+          <div
+            hidden={!!evacuation?.walkOut && interaction.type === "idle" && !checkRecovery}
+            className={`combat-map-hint ${feedback ? "has-feedback" : ""}`}
+          >
             {!playback && checkRecovery}
             {feedback && !playback && (
               <div className="combat-feedback" role="status">

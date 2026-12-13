@@ -248,7 +248,18 @@ export function EvacuationControls({
           </button>
         )}
         <div className={"evac-walk" + (exit ? " at-exit" : "")}>
-          {exit ? (
+          {action.walkOut ? (
+            <div className="evac-depart">
+              <button
+                className="ready"
+                type="button"
+                disabled={!onCommand}
+                onClick={() => onCommand?.("walk-out")}
+              >
+                <LogOut size={14} /> Walk out via {action.walkOut.label}
+              </button>
+            </div>
+          ) : exit ? (
             <div className="evac-depart">
               {confirm && !allSafe && (
                 <button type="button" onClick={() => setConfirm(false)}>
@@ -277,10 +288,14 @@ export function EvacuationControls({
               {allSafe ? "Everyone’s out. Move to either pickup." : "Your Move · preview a route"}
             </small>
           )}
-          <div>
-            {!allSafe && walk("pickup", layout.station)}
-            {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
-          </div>
+          {action.walkOut ? (
+            <small>Area clear · finish the rescue</small>
+          ) : (
+            <div>
+              {!allSafe && walk("pickup", layout.station)}
+              {layout.exits.map((item, i) => walk(i === 0 ? "exit" : "service", item.label))}
+            </div>
+          )}
         </div>
         {error && (
           <button className="risk evac-alert" type="button" onClick={dismiss}>
@@ -351,6 +366,7 @@ export function EvacuationMap({
   avoid.push(...reserved);
   if (stop) avoid.push(pinBox(toScreen(project(stop)), 18, 18));
   const pins = marks.flatMap(({ squares, label: name, color, warning }) => {
+    const arrived = action.crew.filter((person) => person.safe?.via === name).length;
     const label =
       (warning
         ? warning.source === "decoy"
@@ -358,7 +374,9 @@ export function EvacuationMap({
           : warning.phase === "contesting"
             ? "× "
             : "! "
-        : "") + name;
+        : "") +
+      name +
+      (arrived ? " · " + arrived + " safe" : "");
     const p = project(squares[Math.floor(squares.length / 2)]!);
     const anchor = toScreen(p);
     const width = label.length * 7 + 20;
@@ -414,6 +432,16 @@ export function EvacuationMap({
             ))}
           </g>
         ))}
+        {action.walkOut && !stop && !movement && (
+          <polyline
+            data-route="walk-out"
+            points={points(action.walkOut.path.map(project))}
+            fill="none"
+            stroke="#73ffe1"
+            strokeWidth={2.5 * scale}
+            strokeDasharray={5 * scale + " " + 4 * scale}
+          />
+        )}
         {plans.map((plan, i) => {
           if (!plan) return null;
           const stop = project(plan.stop);

@@ -38,7 +38,7 @@ export function ActorMarker({
     <g
       className={`combat-marker is-${marker.role} ${marker.detail ? "has-detail" : ""}`}
       transform={`translate(${at.x + shift.dx * ui},${at.y + shift.dy * ui}) scale(${ui})`}
-      opacity={quiet && !marker.detail ? 0.75 : 1}
+      opacity={quiet && !marker.detail && marker.glyph !== "check" ? 0.75 : 1}
     >
       {Math.hypot(shift.dx, shift.dy) > 6 && (
         <line
@@ -52,6 +52,9 @@ export function ActorMarker({
         />
       )}
       <g stroke="#061118" strokeWidth={1.4} strokeLinejoin="round">
+        {marker.glyph === "check" && (
+          <path d="M-6 -5L-2 -1L6 -10" fill="none" stroke="#73ffe1" strokeWidth={3} />
+        )}
         {marker.glyph === "caret" && <path d={`M-6 ${-G - 2}H6L0 -1Z`} fill={color} />}
         {marker.glyph === "diamond" && look?.id === "enforcer" && (
           <path d="M-11 -8L-6 -6L-3 -1L-10 -4ZM11 -8L6 -6L3 -1L10 -4Z" fill={look.color} />

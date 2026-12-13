@@ -102,7 +102,7 @@ export function TurnStrip({
         <span>{targets.length}</span>
       </button>
       <ol className="combat-initiative" aria-label="Initiative order">
-        {actors.map(({ actor, data, look }) => (
+        {actors.map(({ actor, data, look, departure }) => (
           <li
             key={actor.id}
             className={`${actor.id === acting?.id ? "is-active" : ""} ${actor.defeated ? "is-out" : ""}`}
@@ -116,7 +116,8 @@ export function TurnStrip({
             {actor.isPlayer ? "YOU" : actor.name}
             {actor.defeated && (
               <span className="combat-exit-label">
-                {dispositionLabel(combatantDisposition(true, data.exitReason), data.safeRound)}
+                {departure ??
+                  dispositionLabel(combatantDisposition(true, data.exitReason), data.safeRound)}
               </span>
             )}
           </li>

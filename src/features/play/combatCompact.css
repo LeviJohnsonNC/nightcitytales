@@ -334,3 +334,41 @@
     min-height: 340px;
   }
 }
+
+.combat-pace {
+  display: grid;
+  gap: 2px;
+  font: 10px monospace;
+  text-transform: uppercase;
+  color: #a9c5ce;
+}
+.combat-pace select {
+  background: #10202d;
+  padding: 3px;
+  font-size: 12px;
+  border: 1px solid #3d616e;
+  color: var(--tac-cyan);
+}
+.combat-header-tools {
+  flex-wrap: wrap;
+}
+.combat-command .combat-end[data-resume] span {
+  white-space: normal;
+  line-height: 1.15;
+  overflow: visible;
+  text-align: center;
+}
+@media (max-height: 550px), (max-width: 900px) {
+  .combat-command .combat-end[data-resume] {
+    padding: 2px;
+  }
+  .combat-command .combat-end[data-resume] :is(small, svg) {
+    display: none;
+  }
+  .combat-command .combat-end[data-resume] span {
+    font-size: 11px;
+  }
+  .combat-pace select {
+    min-height: 34px;
+  }
+}

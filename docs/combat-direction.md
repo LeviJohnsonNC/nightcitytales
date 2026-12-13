@@ -66,6 +66,25 @@ of a guard's reaction. Track witnessed exchanges, courier exits and recovery
 after victory separately. A quieter exchange can take long enough for the
 guards to quit before the courier gets out.
 
+## Think Like a Game Master
+
+[The published #478 test](combat-comes-alive.md#published-results) showed
+the cost of making the player translate a good idea into menu terms. A
+direction for the courier was read as another Action. A hope that the guards
+would follow the wrong person cancelled a perfectly playable bluff.
+
+[The next playtest](think-like-a-game-master.md) separates three outcomes.
+An exact match previews the plan. A clear goal with an impossible method
+offers an explicit trade. A question or a contradiction stays open. Track
+the three separately. A useful alternative can save a turn, but it does
+not count as recognizing the original idea. Always ask what the player
+expected and whether they recognized their own idea in the result.
+
+Give routine exchanges less screen time. Keep the radio reply, the change
+of allegiance and the moment the file gets out. Time from input to control
+return as well as the animations themselves. Check that moving, skipping,
+refreshing and changing the playback setting preserve the same facts.
+
 ## How to widen the game
 
 **People with plans.** Start from current morale, guards who remember what they

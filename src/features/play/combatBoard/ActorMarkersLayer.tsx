@@ -53,13 +53,14 @@ export function ActorMarkersLayer({
   const attention = { locked: lockedId, pointed: pointedId, hovered, focused };
   const items = actors
     .filter(({ actor }) => !speaker || !actor.defeated || actor.id === speaker)
-    .map(({ actor, data, look }) => {
+    .map(({ actor, data, look, departure }) => {
       const p = project(data.position);
       const head = { x: p.x, y: p.y - (scenic ? scenicUnitTop + 4 : 68) };
       const marker = markerFor(
         actor,
         attention,
-        dispositionLabel(combatantDisposition(actor.defeated, data.exitReason)),
+        departure ??
+          dispositionLabel(combatantDisposition(actor.defeated, data.exitReason), data.safeRound),
       );
       const ground = toScreen(p);
       const inView =

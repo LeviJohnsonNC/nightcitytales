@@ -1,3 +1,15 @@
+# Think Like a Game Master · 2026-12-12 21:00 CST
+
+LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/think-like-a-game-master from verified main 7df8b504, merged #478. User reviews, merges and publishes. Leave attachments/ untracked.
+
+Pushed 6996ee03 (roadmap and [published #478 results](combat-comes-alive.md#published-results)), a47af107 (interpretation, alternatives, editable previews), d97fae72 (pacing, departures and walk-out) and 92f96293 (initiative chronology, handoff setups). Final implementation f71ca8da shares one safe count per pickup. Changes in src/engine, src/features/gm, src/features/play, evals, tests and e2e. This checkpoint includes README.md, ROADMAP.md, docs/combat-direction.md, this handoff and [evidence, screenshots and hosted test](think-like-a-game-master.md). No migration or hosted changes.
+
+92f96293 passed 5,287 tests in 408 files. Twelve Chromium cases passed across runs on desktop and phone, including both updated walk-outs on f71ca8da. That revision passed 61 focused tests, typecheck, scoped code formatting, lint (ten existing warnings) and production build (chunk warning). The live classifier evaluation stopped before any provider call because OPENAI_API_KEY is unavailable.
+
+Disposable local PG16, scripted Life/Job narration, normal Chromium controls and unforced combat dice. Eight ideas, edit into Move, zero preview writes, preference persisted. A successful save returned a simulated 502. Identical retry kept one Conversation roll. Unseen handoff toward Staff, Luz rerouted to Reception R2, player out R3. One settlement, 500 → 1,750 eb through refresh and return to Life. [Timings](think-like-a-game-master.md#playback-timing) exclude saves. Profile the whole wait on hosted, especially busy turns.
+
+Next: review CI and the PR. After user merge and publication run the [hosted playtest](think-like-a-game-master.md#hosted-playtest), including unfamiliar ideas, pacing, Last Call walk-out and real phone. Run REPEAT=3 bun run eval evals/dispatch.eval.ts with a configured key. Split movement follows if the new experience holds. Non-combat tracks remain deferred.
+
 # Combat Comes Alive · 2026-12-12 18:47 CST
 
 LeviJohnsonNC/nightcitytales at /workspace/nightcitytales. Branch codex/combat-comes-alive from verified main 8814ca47. #477 merged and published with migration 0031. Leave attachments/ untracked. User reviews, merges and publishes.

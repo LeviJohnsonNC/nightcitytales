@@ -4,6 +4,7 @@ import {
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { gap, type DispatchGoal } from "./dispatchAlternatives";
 import { SKILLS } from "./rulesData";
 import { evidenceIntent } from "./evidenceObjective";
 import { officeSecurityDoorIntent } from "./officeExtraction";
@@ -11,6 +12,8 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
   clarification?: string;
+  goal?: DispatchGoal;
+  destination?: DispatchExit;
   later?: DispatchPlan[];
 };
 
@@ -59,11 +62,15 @@ function namedExit(text: string): DispatchExit | "both" | undefined {
   return front && back ? "both" : front ? "reception" : back ? "staff" : undefined;
 }
 
-function intent(text: string, witness: string): DispatchMove | null {
+function mentionsCourier(text: string, witness: string) {
   const subject = words(witness).split(" ")[0];
-  const dispatcher =
+  return (
     /\b(?:dispatcher|witness|source|clerk)\b/.test(text) ||
-    (subject && text.split(" ").includes(subject));
+    (!!subject && text.split(" ").includes(subject))
+  );
+}
+function intent(text: string, witness: string): DispatchMove | null {
+  const dispatcher = mentionsCourier(text, witness);
   const file =
     /\b(?:file|document|order|evidence|papers?|paperwork|folder|envelope|original|packet|copy)\b/.test(
       text,
@@ -92,8 +99,12 @@ function intent(text: string, witness: string): DispatchMove | null {
     )
       return "doubt";
     if (
-      /\b(?:pretend|claim|say|yell|shout|lie|warn|tell|convince|bluff|fake)\b/.test(text) &&
-      /\b(?:reinforcements|backup|back up|the cops|ncpd|my crew)\b/.test(text) &&
+      /\b(?:pretend|claim|say|yell|shout|lie|warn|tell|convince|bluff|fake|announce|declare|insist)\b/.test(
+        text,
+      ) &&
+      /\b(?:reinforcements|backup|back up|the cops|ncpd|my crew|(?:corporate|corp|building) security|security team|police)\b/.test(
+        text,
+      ) &&
       /\b(?:coming|arriving|way|inbound|outside|here|arrived|en route|incoming|at|through)\b/.test(
         text,
       )
@@ -141,7 +152,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     dispatcher &&
     !dummy &&
     file &&
-    /\b(?:send|hand|give|pass|carry|smuggle|take|bring|deliver|runs?|slips?|leaves?|walks?|escapes?|gets? out|carries|takes|sneaks?)\b/.test(
+    /\b(?:send|hand|give|pass|slide|entrust|palm|carry|smuggle|take|bring|deliver|runs?|slips?|leaves?|walks?|escapes?|gets? out|carries|takes|sneaks?)\b/.test(
       text,
     )
   )
@@ -192,15 +203,38 @@ function intent(text: string, witness: string): DispatchMove | null {
   return null;
 }
 
+// Only strip descriptive tails whose subject and verb are bounded. A new
+// instruction ("while I ...", "and I walk ...") still costs its own decision.
+function decisions(input: string) {
+  return input
+    .toLowerCase()
+    .replace(
+      /,?\s+(?:while|once)\s+(?:the |both )?(?:guards?|gangers?|crew|they) (?:are |is |stay |remain )?(?:distracted|busy|looking away|occupied|preoccupied)\b(?=[.,;!]|$)/g,
+      "",
+    )
+    .replace(
+      /,?\s+(?:hoping|so|so that|in hopes?) (?:that )?(?:the |both )?(?:guards?|gangers?|crew|they)(?:['’]ll| will| would| might)? (?:chase|follow|pursue|go after|look at|watch) (?:me|the (?:decoy|folder)) (?:instead of|rather than) (?:the )?(?:[a-z]+(?: [a-z]+)?)(?=[.!;]|$)/g,
+      "",
+    )
+    .replace(
+      /,?\s+(?:hoping|so|so that) (?:that )?(?:they|the guards)(?:['’]ll| will| might)? (?:argue|fight|quarrel|bicker)(?: about (?:responsibility|it|the blame))?(?=[.!;]|$)/g,
+      "",
+    );
+}
+
 function clauses(input: string) {
   // “Grab an empty folder and head for reception” names the destination of
   // the bluff. “And I move to reception” is a separate order.
   return (
-    input
-      .toLowerCase()
+    decisions(input)
       // Leaning over a counter introduces the demand. It isn't a second Action.
       .replace(
         /^(?:i )?lean (?:over|across) (?:the )?(?:reception |front )?(?:desk|counter) and /,
+        "",
+      )
+      // A gesture, tone or ID is the performance, not a second use of kit.
+      .replace(
+        /^(?:i )?(?:flash|show|wave) (?:my |a |an )?(?:badge|id|identification|credentials),? (?:adopt (?:an? )?(?:[a-z]+ ){0,3}tone )?and (?=(?:tell|claim|say|announce)\b.*\b(?:inspection|inspector|audit)\b)/,
         "",
       )
       .split(
@@ -213,10 +247,54 @@ function clauses(input: string) {
         );
       })
       .map(words)
+      .reduce<string[]>((parts, part) => {
+        const prev = parts.at(-1);
+        const courier =
+          /^(?:(?:ask|tell|have|urge|instruct|send|let) (?:her|him|them|the dispatcher) (?:to )?)?(?:walk|carry|take|get|bring|slip|sneak|run|deliver|hurry|head) (?:it |them |the (?:file|original|order) )?(?:out )?(?:together )?(?:via|through|by|past|to|toward|for|out) (?:the )?(?:reception|lobby|staff|front|back|service|main|rear|employee)(?: (?:entrance|door|exit|way|hall))?$/.test(
+            part,
+          );
+        const watch =
+          /^(?:tell|order|ask|urge|warn) (?:the )?(?:guards?|gangers?|them|crew|security) (?:they )?(?:had better |to |should )?(?:cover|watch|check|secure|guard) (?:that|the|this) (?:entrance|door|exit|way)$/.test(
+            part,
+          );
+        if (
+          prev &&
+          ((courier &&
+            (/\b(?:original|file|order|evidence|document|packet|paperwork)\b/.test(prev) ||
+              (/\bsend\b/.test(prev) && !!namedExit(prev))) &&
+            !collect.test(prev) &&
+            !/\b(?:empty|decoy|fake)\b/.test(prev) &&
+            /^(?:(?:ask|tell|have|urge|instruct|send|let) |(?:walk|carry|take|get|bring|slip|sneak|run|deliver) (?:it|them) )/.test(
+              part,
+            )) ||
+            (watch && namedExit(prev) && intent(prev, "") === "reinforcements"))
+        )
+          parts[parts.length - 1] = prev + " and " + part;
+        else if (part) parts.push(part);
+        return parts;
+      }, [])
       .filter(
         (part) => part && !/^(?:i|ill) (?:stay|remain|wait) (?:here|put|where i am)$/.test(part),
       )
   );
+}
+
+/** The classifier can identify a goal when an invented method has no
+ * literal implementation. Directions still come exclusively from the input. */
+export function proposeDispatchAlternative(input: string, goal: DispatchGoal): DispatchIdea {
+  const parts = clauses(input);
+  const text = words(decisions(input));
+  const dest = namedExit(text);
+  if (
+    parts.length !== 1 ||
+    uncertain.test(text) ||
+    input.includes("?") ||
+    dest === "both" ||
+    ordinary.test(text) ||
+    collect.test(text)
+  )
+    return { clarification: unclearDispatch };
+  return gap(goal, dest);
 }
 
 /** Model and local suggestions pass the same shape checks. In particular an
@@ -273,7 +351,7 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
  * compound request or is unavailable. This never runs a regular order. */
 export function recoverDispatch(input: string, witness: string): DispatchIdea | null {
   const parts = clauses(input);
-  if (uncertain.test(words(input)) || input.includes("?")) return null;
+  if (uncertain.test(words(decisions(input))) || input.includes("?")) return null;
   if (parts.length < 2 || parts.length > MAX_DISPATCH_STEPS) return null;
   const steps = parts.map((part): DispatchPlan | null => {
     if (
@@ -311,7 +389,7 @@ export function dispatchIntent(
   if (input.length > MAX_DISPATCH_TEXT)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
-  const text = words(input);
+  const text = words(decisions(input));
   if (/\b(?:bribe|pay off)\b/.test(text))
     return (
       recoverDispatch(input, witness) ?? {
@@ -343,6 +421,19 @@ export function dispatchIntent(
         "The plain sleeve hides the paperwork on the desk. Taking it and distracting the guards are separate decisions.",
     };
   if (
+    /\b(?:escrow|notary|third party|pneumatic|mail tube|mail chute|courier service|drone delivery|mail slot)\b/.test(
+      text,
+    ) &&
+    /\b(?:file|order|document|evidence|original|paperwork)\b/.test(text) &&
+    !ordinary.test(text)
+  )
+    return uncertain.test(text)
+      ? {
+          clarification:
+            "There’s no third-party collection here. The original must leave with you or the dispatcher. Which would you prefer?",
+        }
+      : proposeDispatchAlternative(input, "deliver");
+  if (
     !text ||
     (input.includes("?") && !/^(?:i )?(?:ask|demand|challenge)\b/.test(text)) ||
     /^(?:what|where|when|why|how|can i|could i|should i|would|is|are)\b/.test(text) ||
@@ -352,6 +443,31 @@ export function dispatchIntent(
   const parts = clauses(input);
   if (parts.length > MAX_DISPATCH_STEPS)
     return { clarification: "Try a shorter plan, one decision at a time." };
+  if (parts.length === 1 && !ordinary.test(text) && !collect.test(text)) {
+    if (
+      /\b(?:ring|rings|ringing|vibrate|alarm|timer|buzz|beep|ringtones?)\b/.test(text) &&
+      /\b(?:agent|phone|handset|device|timer|alarm)\b/.test(text) &&
+      /\b(?:distract|divert|attention|lure|draw|decoy|noise)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "divert");
+    if (
+      /\b(?:tuck|conceal|stash|hide|disguise|mix|slip|bury|blend)\b/.test(text) &&
+      /\b(?:payroll|outgoing|envelopes|mailbag|correspondence|invoices|junk mail|mail pile)\b/.test(
+        text,
+      ) &&
+      /\b(?:file|order|document|original|paperwork)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "smuggle");
+    if (
+      !mentionsCourier(text, witness) &&
+      /\b(?:guards?|gangers?|crew|security)\b/.test(text) &&
+      /\b(?:sign|blame|liable|liability|responsibility|responsible|accountable|accountability)\b/.test(
+        text,
+      ) &&
+      /\b(?:ask|question|demand|insist|press|grill)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "delay");
+  }
   if (parts.length === 1 && !intent(text, witness) && ordinaryCheckOrItem(text, kit)) return null;
   const ordinaryIndex = parts.findIndex(
     (part) =>

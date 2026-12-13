@@ -57,6 +57,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { GmSuggestedAction } from "@/features/gm/gmResponse";
 import { CheckCard } from "./CheckCard";
 import { CombatBoard } from "./CombatBoard";
+import { PLAYBACK_PACES } from "./combatPlayback";
 import { DispatchDialog } from "./combatBoard/DispatchDialog";
 import { DecoyDialog } from "./combatBoard/DecoyDialog";
 import { ShutterDialog } from "./combatBoard/ShutterControls";
@@ -1008,6 +1009,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         terrainDialog={
           play.dispatchPlan.sheet ? (
             <DispatchDialog
+              key={play.dispatchPlan.sheet.idea}
               bundle={bundle}
               sheet={play.dispatchPlan.sheet}
               remaining={play.luck.remaining}
@@ -1082,12 +1084,26 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                   : undefined
         }
         tools={
-          <SheetDrawer
-            character={bundle.character}
-            cashOnHand={bundle.vitals.eurobucks}
-            inventory={bundle.inventory}
-            cyberware={bundle.cyberware}
-          />
+          <>
+            <label className="combat-pace">
+              Playback
+              <select
+                aria-label="Playback speed"
+                value={play.playback.pace}
+                onChange={(e) => play.playback.changePace(e.currentTarget.value)}
+              >
+                {PLAYBACK_PACES.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+            <SheetDrawer
+              character={bundle.character}
+              cashOnHand={bundle.vitals.eurobucks}
+              inventory={bundle.inventory}
+              cyberware={bundle.cyberware}
+            />
+          </>
         }
         openingRequest={
           openingIntent && !play.pendingAttack ? (

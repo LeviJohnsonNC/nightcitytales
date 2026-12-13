@@ -1,7 +1,6 @@
-import { combatantDisposition } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
-import { dispositionLabel } from "./combatDisposition";
+import { departureLabel } from "./combatDisposition";
 
 /** Saved facts stay visible after playback, including after refresh or Skip. */
 export function CombatDepartures({ live }: { live: LiveEncounter }) {
@@ -13,11 +12,7 @@ export function CombatDepartures({ live }: { live: LiveEncounter }) {
       <ul>
         {departures.map((actor) => (
           <li key={actor.id}>
-            <strong>{actor.name}</strong> —{" "}
-            {dispositionLabel(
-              combatantDisposition(true, live.data[actor.id]?.exitReason),
-              live.data[actor.id]?.safeRound,
-            )}
+            <strong>{actor.name}</strong> — {departureLabel(live, actor.id)}
             {live.data[actor.id]?.exitReason === "withdrawn" &&
               (live.data[actor.id]?.exitCause === "morale"
                 ? " — morale broke"

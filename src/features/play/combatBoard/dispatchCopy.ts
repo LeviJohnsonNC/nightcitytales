@@ -58,7 +58,7 @@ export function dispatchStakes(plan: DispatchPlan, name: string) {
       return [
         "Pose as an inspector. The nearest guard who can see you gets the pitch.",
         "They stand down on their turn. Only one guard can be talked into standing down.",
-        "They demand ID. You could challenge the order at the desk.",
+        "They don’t buy your credentials. You could challenge the order at the desk.",
       ];
     case "doubt":
       return [

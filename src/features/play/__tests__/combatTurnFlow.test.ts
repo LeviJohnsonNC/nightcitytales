@@ -18,6 +18,8 @@ import {
   bindEvidence,
   composeAdventureScene,
   composeEvacuation,
+  LAST_CALL_CREW,
+  rescueResult,
   LAST_CALL_SITES,
   lastCallMission,
   coverMaxHp,
@@ -889,6 +891,56 @@ describe("shipping turn orchestration", () => {
     player.evacuationSignal = "primary";
     return { b, live, player, enforcer };
   }
+  it("only walks out after the last rescue and hostile departure, saving the actual pickup once", async () => {
+    const { b, live, player } = relayFight();
+    const layout = live.sceneContext!.evacuation!;
+    const start = player.position;
+    const leave = () => commitEvacuation(b, "walk-out", "clear");
+    const guard = live.state.combatants["h"]!;
+    guard.defeated = true;
+    await expect(leave()).rejects.toThrow(/clear/);
+    for (const person of LAST_CALL_CREW) {
+      live.state.order.push(person.id);
+      live.state.combatants[person.id] = {
+        ...guard,
+        id: person.id,
+        side: "neutral",
+        name: person.name,
+      };
+      live.data[person.id] = {
+        ...player,
+        key: person.id,
+        position: layout.exits[0]!.squares[0]!,
+        safeRound: 1,
+        exitReason: "withdrawn",
+      };
+    }
+    guard.defeated = false;
+    await expect(leave()).rejects.toThrow(/clear/);
+    guard.defeated = true;
+    live.state.activeIndex = 1;
+    await expect(leave()).rejects.toThrow(/clear/);
+    live.state.activeIndex = 0;
+    live.state.combatants["p"]!.hp = 0;
+    await expect(leave()).rejects.toThrow(/clear/);
+    live.state.combatants["p"]!.hp = 30;
+    expect(io.save).not.toHaveBeenCalled();
+    io.save.mockRejectedValueOnce(new Error("save rejected"));
+    await expect(leave()).rejects.toThrow(/save rejected/);
+    expect(live.state.status).toBe("active");
+    expect(player.position).toEqual(start);
+    await leave();
+    const saved = io.latest as LiveEncounter;
+    expect(saved.state.status).toBe("resolved");
+    expect(saved.state.round).toBe(live.state.round);
+    expect(saved.data["p"]!.position).not.toEqual(start);
+    expect(rescueResult(layout, saved.state, saved.data)).toMatchObject({
+      outcome: "escaped",
+      leftVia: expect.any(String),
+    });
+    expect(io.npc).not.toHaveBeenCalled();
+  });
+
   const plan = { skillId: "acting", target: "secondary" } as const;
 
   it.each([true, false])(
