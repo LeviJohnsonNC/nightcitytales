@@ -177,7 +177,7 @@
   }
   /* The route has its own docked explanation. Give the player the map
      back until they finish or cancel the choice. */
-  .combat-main .combat-map-hint[data-move-preview] {
+  .combat-main .combat-map-hint.has-feedback[data-move-preview] {
     display: none;
   }
   .combat-main .combat-map-hint.has-feedback {
