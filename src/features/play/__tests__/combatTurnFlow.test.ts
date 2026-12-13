@@ -1,6 +1,7 @@
 import { DISPATCH_MOVES, dispatchCheck, needsDispatchExit } from "@/engine/dispatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions, inquiryExit } from "../playSceneOps";
+import { moveEndsTurn } from "../combatTurn";
 import type { RolledAttack } from "../combatOps";
 import type { PlayBundle } from "../playOps";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -1256,6 +1257,36 @@ describe("shipping turn orchestration", () => {
     io.interact.mockResolvedValueOnce(null);
     await expect(commitEvidence(b, "secure", "stale")).rejects.toThrow(/fight moved on/);
     expect(io.npc).not.toHaveBeenCalled();
+  });
+
+  it("warns about a final step only if it also consumes the last choice", () => {
+    const { live, layout, runner } = dispatchFight();
+    const there = capability();
+    there.turn.metresMoved = 13;
+    const from = runner.position;
+    const route = {
+      ok: true as const,
+      position: from,
+      path: [from],
+      moved: 2,
+      cost: { metres: 2, action: false, shots: 0 },
+      left: 0,
+      canReturn: false,
+    };
+    expect(moveEndsTurn(live, there, route)).toBe(false); // Action ready
+    Object.assign(there.turn, {
+      actionUsed: true,
+      shotsThisRound: 1,
+      shotWeaponId: "heavy_pistol",
+    });
+    expect(moveEndsTurn(live, there, route)).toBe(false); // second attack
+    there.turn.shotsThisRound = 2;
+    expect(moveEndsTurn(live, there, route)).toBe(true); // lone half square
+    runner.evidenceTakenRound = 1;
+    expect(moveEndsTurn(live, there, { ...route, position: layout.exits[0]!.squares[0]! })).toBe(
+      false,
+    );
+    expect(there.turn.metresMoved).toBe(13);
   });
 
   it("hands over once on spent Move, but leaves a free escape decision at the exit", async () => {

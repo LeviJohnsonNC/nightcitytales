@@ -348,7 +348,7 @@ test("Escape at Tactical readout disarms the stop across views and touch can can
 
 test("a return after an Action previews the remaining squares and needs confirmation", async ({
   page,
-}) => {
+}, info) => {
   await mountShift(page, "garage", "#split");
   const back = page.getByRole("button", { name: "Preview return · 2 squares · 4 squares left" });
   await back.click();
@@ -359,6 +359,11 @@ test("a return after an Action previews the remaining squares and needs confirma
   await expect(page).toHaveURL(/#split$/);
   await back.click();
   await expect(page).toHaveURL(/#split$/);
-  await page.getByRole("button", { name: "Confirm move", exact: true }).click();
+  if (info.project.name === "phone") {
+    await page.getByRole("button", { name: "Confirm move", exact: true }).tap();
+  } else {
+    await expect(page.locator("svg.combat-arena")).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
   await expect(page).toHaveURL(/#split-move-17-21$/);
 });

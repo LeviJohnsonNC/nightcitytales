@@ -85,6 +85,7 @@ import {
   type Tile,
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { moveEndsTurn } from "./combatTurn";
 import { raisedWeapon } from "./encounterModel";
 import { targetCapabilities } from "./capabilityModel";
 import { battlefieldProjection } from "./battlefieldProjection";
@@ -593,13 +594,16 @@ export function CombatBoard({
     capability && route?.ok
       ? { ...capability, targets: targetCapabilities(live, route.position) }
       : null;
+  const endsTurn = !!there && !!route?.ok && moveEndsTurn(live, there, route);
   const oddsLabel = (preview: ReturnType<typeof previewAttack>, targetId: string) => {
     const difficulty = weapon?.melee ? "vs Evasion" : `DV ${preview.dv ?? "—"}`;
     const odds = weapon && !preview.gap ? shotChance?.(weapon.itemId, targetId, preview.dv) : null;
     return odds == null ? difficulty : `${odds}% to hit · ${difficulty}`;
   };
   const futureShot =
-    there && target && weapon ? previewAttack(there, target.actor.id, weapon.itemId) : null;
+    there && target && weapon && remaining?.attacks
+      ? previewAttack(there, target.actor.id, weapon.itemId)
+      : null;
   const reload =
     capability && weapon
       ? judgeAction(capability, { kind: "reload", weapon: weapon.itemId })
@@ -663,6 +667,10 @@ export function CombatBoard({
   };
   const dispatch = (event: InteractionEvent) => {
     setIntent((current) => dispatchInteraction(current, event, resolving));
+    // Return and explicit stop shortcuts leave Enter on the board, not on
+    // the dock button that just became Cancel. Key repeats never confirm.
+    if (event.kind === "preview-stop" && !resolving)
+      boardRef.current?.focus({ preventScroll: true });
     if (event.kind !== "hover-tile" && event.kind !== "hover-unit") setInspected(null);
   };
   const sameSquare = (tile: Tile) =>
@@ -1078,7 +1086,7 @@ export function CombatBoard({
         .map((reading) => reading.name);
       const cover = watchers?.length ? `In sight of ${watchers.join(", ")}` : "Out of enemy sight";
       const lines = [
-        `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.left} left`,
+        `${spotSquares ?? "—"} ${spotSquares === 1 ? "square" : "squares"} · ${route.left} left${endsTurn ? " · Ends turn" : route.canReturn ? " · can return" : ""}`,
         cover,
       ];
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
@@ -1910,6 +1918,7 @@ export function CombatBoard({
           inspectedCover={inspectedCover}
           spotTile={spotTile}
           route={route}
+          endsTurn={endsTurn}
           spotSquares={spotSquares}
           objectiveAtDestination={
             [objectiveAtDestination, laterNote].filter(Boolean).join(" · ") || null

@@ -1,13 +1,9 @@
 /** Shared combat operations for any campaign phase. No mission or narrator dependency. */
 import {
   currentCombatant,
-  battlefieldFor,
-  playerCombatant,
-  samePoint,
   judgeAction,
   remainingCombatTurn,
   previewAttack,
-  GARAGE_REPAIR_ROUNDS,
   LUCK_MODIFIER_LABEL,
   type CapabilitySnapshot,
   type Point,
@@ -52,6 +48,7 @@ import { deathSaveOwed, type PendingDeathSave } from "./deathSavePrompt";
 import { pendingBackup, combatRoleEffects, withPlayerRoleEffects } from "./roleAbilityModel";
 import { ammoAfterShot, buildCapabilitySnapshot, withAttackSpent } from "./capabilityModel";
 import { liveInventory } from "./liveInventory";
+import { hasFreeExit } from "./combatTurn";
 import { spendTurn } from "./encounterModel";
 
 /** The live inputs combat needs; a Life encounter has no beat. */
@@ -201,40 +198,7 @@ export async function finishCombatAction(
 ): Promise<void> {
   if (live.state.status !== "active") return;
   if (deathSaveOwed(live)) return;
-  const environment = battlefieldFor(live).environment;
-  const manifest = environment?.manifest;
-  const garage = environment?.garageHoldout;
-  const extraction = environment?.extraction;
-  const evidence = live.sceneContext?.evidence;
-  const evacuation = live.sceneContext?.evacuation;
-  const player =
-    (manifest || garage || extraction || evidence || evacuation) && playerCombatant(live.state);
-  const position = player && live.data[player.id]?.position;
-  // Leave is free, even when the Move to the door used the last budget.
-  if (
-    position &&
-    player &&
-    (live.data[player.id]?.evidenceTakenRound || live.data[player.id]?.dispatch?.escaped) &&
-    evidence?.exits.some((e) => e.squares.some((p) => samePoint(position, p)))
-  )
-    return;
-  if (position && evacuation?.exits.some((e) => e.squares.some((p) => samePoint(p, position))))
-    return;
-  if (position && manifest?.exit.some((exit) => samePoint(exit, position))) return;
-  if (
-    position &&
-    extraction?.exits.some(({ squares }) => squares.some((p) => samePoint(p, position)))
-  )
-    return;
-  if (position && garage && player) {
-    const ready = (live.data[player.id]?.garageRepairRounds ?? 0) >= GARAGE_REPAIR_ROUNDS;
-    if (
-      [...garage.retreat, ...(ready ? garage.board : [])].some((point) =>
-        samePoint(point, position),
-      )
-    )
-      return;
-  }
+  if (hasFreeExit(live)) return;
   // The committed turn already proves whether Move or Action remains.
   // Neither depends on ammunition. Let the ordinary refresh load inventory
   // once in that case. Never use pre-action attack counts to decide handover.

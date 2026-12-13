@@ -169,6 +169,28 @@ describe("movement previews on the battlemat grid", () => {
     cap.woundState = "mortal"; // -6 MOVE, floored at 1 square
     expect(move({ capability: cap })).toMatchObject({ ok: false, code: "move_exceeded" });
   });
+  it("charges every trip out and back, even across an Action", () => {
+    const cap = snapshot();
+    cap.move = 6;
+    let from = START;
+    for (let i = 0; i < 6; i++) {
+      const to = i % 2 === 0 ? { x: 3, y: 7 } : START;
+      const route = move({ capability: cap, from, to });
+      if (!route.ok) throw new Error(route.reason);
+      expect(route.left).toBe(5 - i);
+      expect(route.canReturn).toBe(i < 5);
+      Object.assign(cap.turn, spendCost(cap.turn, route.cost));
+      if (i === 0) Object.assign(cap.turn, spendCost(cap.turn, ONE_ACTION));
+      expect(remainingCombatTurn(cap).exhausted).toBe(i === 5);
+      from = to;
+    }
+    expect(from).toEqual(START);
+    expect(move({ capability: cap, from, to: { x: 3, y: 7 } })).toMatchObject({
+      ok: false,
+      code: "movement_spent",
+    });
+  });
+
   it("charges the exact same grid cost for one long diagonal or four small steps", () => {
     const cap = snapshot();
     cap.move = 6;

@@ -30,6 +30,7 @@ export function CombatReadout({
   inspectedCover,
   spotTile,
   route,
+  endsTurn,
   spotSquares,
   objectiveAtDestination,
   sheltered,
@@ -66,6 +67,7 @@ export function CombatReadout({
   inspectedCover: BoardCover | undefined;
   spotTile: Tile | null;
   route: RoutePreview | null;
+  endsTurn: boolean;
   spotSquares: number | undefined;
   objectiveAtDestination: string | null;
   sheltered: Set<string> | null;
@@ -155,7 +157,9 @@ export function CombatReadout({
                 <strong>
                   {route.left
                     ? `${route.left} ${route.left === 1 ? "square" : "squares"} left.`
-                    : "Move spent."}
+                    : endsTurn
+                      ? "Ends turn."
+                      : "Move spent."}
                 </strong>{" "}
                 {route.canReturn && "Enough to move back. "}
                 {sheltered?.has(tileKey(spotTile)) && "Out of enemy sight."}

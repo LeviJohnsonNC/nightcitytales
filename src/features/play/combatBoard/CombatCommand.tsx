@@ -135,7 +135,9 @@ export function CombatCommand({
                 ? projectedLeft === null
                   ? "Move preview"
                   : `${after} sq left after`
-                : moveBudget}
+                : back
+                  ? `${back.cost} sq · ${current} left`
+                  : moveBudget}
             </small>
           </span>
           {canMove && full > 0 && (
