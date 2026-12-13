@@ -8,6 +8,10 @@ for the next milestone. Fixed DV checks, previews, Luck and clue thresholds agre
 Typecheck exposed a macOS filename collision in ExtractionRendezvous. Panel renamed. Typecheck passed. Checkpoint a5213cea.
 196 Dispatch checks passed. Descriptive preambles, negotiations, solo concealment,
 exit ambiguity and negations now preserve player choice. 113 route, departure, crew and board tests passed. Typecheck clean.
+8b9e81da includes 24 additional first-idea checks, all passed. Local playback,
+camera and landscape changes in src/features/play and e2e passed typecheck,
+100 targeted tests and 16 Chromium cases. Instant fixture 67 ms desktop, 47 ms phone.
+2026-12-13 00:04 CST. Verify full suite, lint, typecheck and build, then open draft.
 No deployment. Human and hosted checks remain separate.
 
 # Think Like a Game Master · 2026-12-12 21:00 CST

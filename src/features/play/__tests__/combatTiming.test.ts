@@ -1,0 +1,31 @@
+import { expect, it } from "vitest";
+import { combatTiming } from "../combatTiming";
+
+it("times committed exchanges only, including multiple saves and skipped playback", () => {
+  const timing = combatTiming();
+  const entries = (label: string) => performance.getEntriesByName("nct-combat-" + label);
+  timing.start("Quick");
+  timing.ready();
+  expect(entries("total")).toHaveLength(0);
+  timing.save();
+  timing.paint();
+  const first = entries("first-beat")[0]!;
+  timing.save();
+  timing.paint();
+  timing.ready();
+  timing.ready();
+  expect(entries("first-beat")[0]).toBe(first);
+  expect(entries("last-beat")[0]!.startTime).toBeGreaterThanOrEqual(first.startTime);
+  expect(entries("total")).toHaveLength(1);
+  expect(entries("save-to-ready")[0]?.startTime).toBe(entries("last-save")[0]?.startTime);
+  timing.start("Instant");
+  timing.save();
+  timing.ready();
+  expect(entries("first-beat")).toHaveLength(0);
+  expect(entries("total")).toHaveLength(1);
+  timing.start("Full");
+  timing.cancel();
+  timing.save();
+  timing.ready();
+  expect(entries("total")).toHaveLength(0);
+});

@@ -139,7 +139,7 @@ it("paces walking by the saved route and keeps the queue locked until it finishe
   queue.dispose();
 });
 
-it("fits a routine exchange in four seconds and keeps each of three rescue replies", () => {
+it("fits a routine exchange in three seconds and keeps each of three rescue replies", () => {
   const move = (i: number): PlaybackFrame => ({
     ...frame(i),
     kind: "move",
@@ -162,7 +162,7 @@ it("fits a routine exchange in four seconds and keeps each of three rescue repli
   const duration = (frames: PlaybackFrame[]) =>
     frames.reduce((sum, f) => sum + frameDuration(f), 0);
   const paced = paceExchange(arrivals, "Quick");
-  expect(duration(paceExchange(routine, "Quick"))).toBeLessThan(4000);
+  expect(duration(paceExchange(routine, "Quick"))).toBeLessThan(3000);
   expect(duration(paced)).toBeLessThan(6000);
   expect(duration(paced)).toBeGreaterThan(4000);
   expect(paced.filter((f) => f.beat?.speech).map((f) => f.approach)).toEqual([
@@ -206,3 +206,35 @@ it.each(["Quick", "Full", "Instant"] as const)(
     queue.dispose();
   },
 );
+
+it("coalesces connected travel only and adds no Quick handover delay", () => {
+  const a = {
+    ...frame(1),
+    kind: "move" as const,
+    actorId: "runner",
+    path: [
+      { x: 1, y: 1 },
+      { x: 3, y: 1 },
+    ],
+  };
+  const b = {
+    ...a,
+    sequence: 2,
+    path: [
+      { x: 3, y: 1 },
+      { x: 5, y: 1 },
+    ],
+  };
+  expect(paceExchange([a, b], "Quick")).toMatchObject([
+    { sequence: 2, path: [...a.path, b.path[1]] },
+  ]);
+  expect(paceExchange([a, b], "Full")).toHaveLength(2);
+  expect(paceExchange([a, { ...b, actorId: "other" }], "Quick")).toHaveLength(2);
+  expect(paceExchange([a, { ...b, live: { ...live, version: 4 } }], "Quick")).toHaveLength(2);
+  const listener = vi.fn();
+  const queue = createPlaybackQueue(listener, false);
+  queue.enqueue([{ ...frame(3), kind: "turn" }]);
+  expect(listener).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+  queue.dispose();
+});

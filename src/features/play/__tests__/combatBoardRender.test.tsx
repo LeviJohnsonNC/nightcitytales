@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CombatBoard } from "../CombatBoard";
-import { arenaFor, EMPTY_TURN_ECONOMY, type CapabilitySnapshot } from "@/engine";
+import { weaponProfile, arenaFor, EMPTY_TURN_ECONOMY, type CapabilitySnapshot } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 const arena = arenaFor("night_shift_grid");
@@ -417,4 +417,24 @@ it("distinguishes rescued crew from ordinary withdrawals in initiative and depar
   expect(html).toContain("Kit Flores: Safe · R3. Last position in combat.");
   expect(html).not.toMatch(/class="combat-marker-label is-status"[^>]*>Safe/);
   expect(html).toMatch(/class="combat-marker-label is-status"[^>]*>Withdrew/);
+});
+
+it("keeps Brawling previews in melee language", () => {
+  const profile = weaponProfile("brawling", 6);
+  const melee = {
+    ...capability,
+    weapons: [{ ...profile, roundsLoaded: null, spareRounds: 0, broken: false }],
+  };
+  const html = renderToStaticMarkup(
+    <CombatBoard
+      live={live}
+      capability={melee}
+      weaponId="brawling"
+      onWeaponId={() => {}}
+      onAttack={() => {}}
+      onMoveTo={() => {}}
+    />,
+  );
+  expect(html).toContain("Out of reach");
+  expect(html).not.toMatch(/No shot|Find firing position|to shoot/);
 });

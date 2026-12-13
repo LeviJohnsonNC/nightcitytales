@@ -1095,6 +1095,27 @@ describe("shipping turn orchestration", () => {
   }
   const pass = { move: "handoff", exit: "staff" } as const;
 
+  it("rejects the published Basic Tech tie and previews the exact Luck needed", () => {
+    const { b } = switchFight();
+    b.character.stats!.tech = 5;
+    b.character.skills = [
+      { skill_id: "basic_tech", level: 3 },
+    ] as PlayBundle["character"]["skills"];
+    const page = { move: "intercom", exit: "reception" } as const;
+    expect(previewDispatch(b, page, 0)?.check).toMatchObject({ base: 8, against: 13, percent: 50 });
+    expect(rollDispatch(b, 0, page, 0, () => 0.45).payload.roll).toMatchObject({
+      total: 13,
+      success: false,
+      formula: expect.stringContaining("must beat the DV"),
+    });
+    expect(previewDispatch(b, page, 1)?.check).toMatchObject({ base: 9, against: 13, percent: 60 });
+    expect(rollDispatch(b, 0, page, 1, () => 0.45).payload.roll).toMatchObject({
+      total: 14,
+      success: true,
+    });
+    expect(io.interact).not.toHaveBeenCalled();
+  });
+
   it.each(DISPATCH_MOVES)(
     "previews the exact Skill, odds modifier and Luck rolled for %s",
     (move) => {

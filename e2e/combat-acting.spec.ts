@@ -66,3 +66,67 @@ test("guard response, recovery and skip stay local to playback", async ({ page }
   await expect(shot).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+async function officeFixture(page: import("@playwright/test").Page, hash = "") {
+  await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: 'export {SceneReview} from "/e2e/fixtures/combatActing.tsx";',
+    }),
+  );
+  await page.goto("/scene-review?dispatch" + hash, { waitUntil: "domcontentloaded" });
+}
+test("an ambiguous pass stays free while refining and rotating", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  const choices = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(choices.getByRole("button")).toHaveCount(2);
+  await choices.getByRole("button", { name: /Staff entrance/ }).click();
+  await expect(dialog.getByRole("button", { name: "Staff entrance", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await dialog.getByRole("button", { name: "Refine idea" }).click();
+  const input = dialog.getByRole("textbox");
+  await expect(input).toHaveValue(/Reception or staff/);
+  await input.fill("I whistle as loud as I can.");
+  await dialog.getByRole("button", { name: "Preview changes" }).click();
+  await expect(roll).toBeEnabled();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const luck = dialog.getByRole("button", { name: /one more Luck/ });
+  await luck.click();
+  await expect(dialog).toContainText("4 of 5 left");
+  for (const element of [
+    luck,
+    roll,
+    dialog.locator("blockquote"),
+    dialog.getByRole("button", { name: "Refine idea" }),
+  ])
+    await expect(element).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: "Refine idea" }).click();
+  await expect(input).toHaveValue("I whistle as loud as I can.");
+  await input.fill("I meet both guards’ eyes and watch their reactions.");
+  await dialog.getByRole("button", { name: "Preview changes" }).click();
+  await expect(dialog).toContainText("5 of 5 left");
+  expect(errors).toEqual([]);
+});
+test("Instant keeps no scheduled beats after a saved exchange", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("nightcity.combat.pace", "Instant"));
+  await officeFixture(page);
+  const show = page.getByRole("button", { name: "Show response" });
+  await expect(show).toBeEnabled({ timeout: 30000 });
+  await show.click();
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByName("nct-combat-ready").length))
+    .toBe(1);
+  await expect(page.locator(".reaction-strip,.combat-playback-report")).toHaveCount(0);
+  const duration = await page.evaluate(
+    () => performance.getEntriesByName("nct-combat-save-to-ready")[0]!.duration,
+  );
+  console.log("Instant fixture save-to-ready ms", duration);
+  expect(duration).toBeLessThan(300);
+});
