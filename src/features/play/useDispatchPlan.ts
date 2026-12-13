@@ -61,6 +61,11 @@ export function useDispatchPlan(
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
     setSheet({ id: live.id, version: live.version, intent, idea, pinned });
   }
+  async function interpret(input: string) {
+    const witness =
+      live?.sceneContext?.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
+    return parse.mutateAsync({ input, witness });
+  }
   return {
     pending,
     next: next[0]?.move,
@@ -69,9 +74,7 @@ export function useDispatchPlan(
     submit: async (input: string) => {
       if (!live?.sceneContext?.evidence) return false;
       if (blocked || pending) return true;
-      const witness =
-        live.sceneContext.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
-      const intent = await parse.mutateAsync({ input, witness });
+      const intent = await interpret(input);
       if (!intent) return false;
       inspect(intent, input);
       return true;
@@ -82,6 +85,31 @@ export function useDispatchPlan(
       stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
       close: () => {
         if (!pending) setSheet(null);
+      },
+      revise: async (input: string) => {
+        if (
+          pending ||
+          blocked ||
+          prior ||
+          active.version !== live?.version ||
+          resolve.error instanceof EncounterChangedError
+        )
+          return;
+        // A rewrite inside the dialog is always a preview, even when the
+        // revised wording is a normal command. Keep the version it came from.
+        const intent = await interpret(input);
+        setSheet((current) =>
+          current === active
+            ? {
+                ...active,
+                idea: input,
+                pinned: false,
+                intent: intent ?? {
+                  clarification: "Use that order on the board. Nothing has been spent.",
+                },
+              }
+            : current,
+        );
       },
       pin: (next: DispatchPlan[]) => {
         if (!pending && !blocked && active.version === live?.version && !prior) {

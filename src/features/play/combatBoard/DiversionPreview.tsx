@@ -25,7 +25,7 @@ export function DiversionPreview({
   const destination = plan.exit ? dispatchExitLabel(plan.exit) : null;
   const lure = destination ? layout.exits.find((e) => e.label === destination)?.squares : [room.at];
   const carrier = state.handoff?.success && !state.escaped && witness;
-  const people = guards.map((g, i) => {
+  const people = guards.map((g) => {
     const actor = live.state.combatants[g.id]!;
     const data = live.data[g.id]!;
     const look = shiftLook(false, actor, data.key, live.sceneContext);
@@ -42,7 +42,9 @@ export function DiversionPreview({
             : destination
               ? "Can be drawn to " + destination
               : "Can be drawn here";
-    return { ...g, look, reason, eligible: !block, number: i + 1 };
+    // Keep named numbers stable when an earlier guard leaves.
+    const number = g.name.match(/\b(\d+)$/)?.[1];
+    return { ...g, look, reason, eligible: !block, number };
   });
   const pin = (point: Point) => `translate(${point.x} ${point.y})`;
   return (
@@ -82,7 +84,7 @@ export function DiversionPreview({
               strokeWidth=".25"
             />
             <text textAnchor="middle" fontSize="1.8" fontWeight="900" y=".62" fill="#0b0c16">
-              {g.number}
+              {g.number ?? g.name.charAt(0)}
             </text>
           </g>
         ))}
@@ -96,9 +98,7 @@ export function DiversionPreview({
               </span>
             )}
             <div>
-              <b>
-                {g.number} · {g.name}
-              </b>
+              <b>{g.name}</b>
               <div>{g.reason}</div>
             </div>
           </div>

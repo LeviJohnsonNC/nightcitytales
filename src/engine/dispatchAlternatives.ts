@@ -1,0 +1,85 @@
+import {
+  dispatchRefusal,
+  isDiversion,
+  needsDispatchExit,
+  type DispatchExit,
+  type DispatchPlan,
+  type DispatchSituation,
+} from "./dispatch";
+
+// A goal is weaker than a match. It can open a choice of previews, never
+// select one, validate a prop, reveal a witness or become a command.
+export const DISPATCH_GOALS = ["divert", "delay", "smuggle", "deliver", "challenge"] as const;
+export type DispatchGoal = (typeof DISPATCH_GOALS)[number];
+export type Alternative = { first: DispatchPlan; later?: DispatchPlan[] };
+export type DispatchGap = { goal: DispatchGoal; destination?: DispatchExit; clarification: string };
+
+export function gap(goal: DispatchGoal, destination?: DispatchExit): DispatchGap {
+  const clarification = {
+    divert:
+      "I can’t place a sound or a decoy there. You can draw attention where you stand, or use the desk intercom to send guards toward an exit.",
+    delay:
+      "You can buy time with questions or make a guard doubt the job. You can’t force a particular answer or an argument.",
+    smuggle:
+      "The desk has a plain sleeve. You can hide the original in it yourself, then ask the dispatcher to carry it. Each step needs its own check.",
+    deliver:
+      "The signed original has to leave in person. There’s no collection or delivery service here. Take it yourself or ask the dispatcher to carry it.",
+    challenge:
+      "You can challenge the order or try to shake a guard’s loyalty. You can’t impose new terms on the transfer.",
+  }[goal];
+  return { goal, ...(destination ? { destination } : {}), clarification };
+}
+
+export function dispatchAlternatives(
+  room: DispatchSituation,
+  goal: DispatchGoal,
+  destination?: DispatchExit,
+  blocked?: DispatchPlan,
+): Alternative[] {
+  const candidates: Alternative[] = [];
+  function add(first: DispatchPlan, later?: DispatchPlan[]) {
+    if (first.move === blocked?.move || room.state[first.move]) return;
+    const option = later ? { first, later } : { first };
+    // A plan can be pinned until we reach the desk. A substitute for a
+    // blocked tactic, in contrast, must actually work from this square.
+    if (blocked && dispatchRefusal(room, first)) return;
+    candidates.push(option);
+  }
+  const exits = destination ? [destination] : (["reception", "staff"] as const);
+  if (goal === "smuggle" || goal === "deliver") {
+    if (!room.witness || room.state.handoff || room.taken) return [];
+    for (const exit of exits) {
+      const handoff = { move: "handoff", exit } as const;
+      if (goal === "smuggle" && !room.state.conceal && !room.state.blackout?.success)
+        add({ move: "conceal" }, [handoff]);
+      else add(handoff);
+    }
+  } else if (goal === "divert") {
+    if (destination) add({ move: "intercom", exit: destination });
+    if (destination && blocked) add({ move: "reinforcements", exit: destination });
+    if (!blocked || !destination) add({ move: "noise" });
+    if (!destination) for (const exit of exits) add({ move: "intercom", exit });
+    if (blocked && !candidates.length) {
+      add({ move: "doubt" });
+      add({ move: "read" });
+    }
+  } else {
+    add({ move: goal === "delay" ? "talk" : "verify" });
+    add({ move: "doubt" });
+  }
+  return candidates;
+}
+
+export function rethinkDispatch(room: DispatchSituation, plan: DispatchPlan): Alternative[] {
+  if (!dispatchRefusal(room, plan) || (needsDispatchExit(plan.move) && !plan.exit)) return [];
+  if (isDiversion(plan.move)) return dispatchAlternatives(room, "divert", plan.exit, plan);
+  if (plan.move === "scatter" || plan.move === "talk") {
+    const other = { move: plan.move === "talk" ? "scatter" : "talk" } as const;
+    return dispatchRefusal(room, other)
+      ? dispatchAlternatives(room, "delay", undefined, plan)
+      : [{ first: other }];
+  }
+  if (plan.move === "inspect" || plan.move === "verify")
+    return dispatchAlternatives(room, "challenge", undefined, plan);
+  return [];
+}

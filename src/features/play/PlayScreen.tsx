@@ -1008,6 +1008,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         terrainDialog={
           play.dispatchPlan.sheet ? (
             <DispatchDialog
+              key={play.dispatchPlan.sheet.idea}
               bundle={bundle}
               sheet={play.dispatchPlan.sheet}
               remaining={play.luck.remaining}

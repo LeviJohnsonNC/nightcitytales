@@ -32,6 +32,12 @@ import {
   type DispatchPlan,
   type DispatchMove,
 } from "@/engine/dispatch";
+import {
+  dispatchAlternatives,
+  rethinkDispatch,
+  type Alternative,
+} from "@/engine/dispatchAlternatives";
+import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { CombatBundle } from "../combatOps";
 import { LuckStepper } from "../LuckStepper";
 import { previewDispatch } from "../dispatchCombat";
@@ -72,6 +78,8 @@ export function DispatchDialog({
 }) {
   const { intent, retry, idea, stale, close, confirm } = sheet;
   const live = bundle.encounter;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<Alternative | null>(null);
   const [selected, setSelected] = useState<DispatchMove | undefined>(
     retry?.action ?? intent.move ?? (intent.clarification ? undefined : "handoff"),
   );
@@ -84,7 +92,8 @@ export function DispatchDialog({
     (a) => live.data[a.id]?.key === "dispatcher",
   );
   const name = actor?.name ?? "the dispatcher";
-  const lock = busy || stale || !!retry;
+  const editing = draft !== null;
+  const lock = busy || stale || !!retry || editing;
   const plan: DispatchPlan = { move: selected ?? "handoff", ...(exit ? { exit } : {}) };
   const preview = previewDispatch(bundle, plan, luck);
   if (!preview) return null;
@@ -96,22 +105,64 @@ export function DispatchDialog({
     : retry
       ? "Save interrupted. Retry the same die and Luck."
       : preview.refusal;
-  const legal = !!selected && !!check && !busy && !stale && (!reason || !!retry);
+  const legal = !!selected && !!check && !editing && !busy && !stale && (!reason || !!retry);
   const [method, success, failure] = dispatchStakes(
     action?.exit ? { ...plan, exit: action.exit } : plan,
     name,
   );
   const attention = selected === "talk" || selected === "scatter";
   const substitute = attention && (intent.move === "talk" || intent.move === "scatter");
-  const later =
-    (intent.move === selected || substitute) && (!intent.exit || intent.exit === exit)
+  const later = replacement
+    ? replacement.later
+    : (intent.move === selected || substitute) && (!intent.exit || intent.exit === exit)
       ? intent.later
       : null;
   const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
+  const choices = intent.goal ? dispatchAlternatives(room, intent.goal, intent.destination) : [];
+  const pivots = selected && !editing && !retry && !stale ? rethinkDispatch(room, plan) : [];
+  function alternatives(options: Alternative[], title: string) {
+    if (!options.length) return null;
+    return (
+      <div className="switch-options" role="group" aria-label={title}>
+        <strong>{title}</strong>
+        {options.map((option) => {
+          const { first, later } = option;
+          const Icon = icons[first.move];
+          const description = [first, ...(later ?? [])]
+            .map(
+              (step) =>
+                trickNames[step.move] + (step.exit ? " → " + dispatchExitLabel(step.exit) : ""),
+            )
+            .join(" → ");
+          return (
+            <button
+              key={description}
+              type="button"
+              disabled={lock}
+              onClick={() => {
+                setSelected(first.move);
+                setExit(first.exit);
+                setKeepNext(true);
+                setReplacement(option);
+                setExpand(false);
+                setLuck(0);
+              }}
+            >
+              <Icon size={16} />
+              <span>{description}</span>
+              <ChevronRight size={14} />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   function choose(move: DispatchMove) {
     if (selected === move) return;
     setSelected(move);
+    setReplacement(null);
+    setKeepNext(true);
     setExit(move === intent.move ? intent.exit : undefined);
     setLuck(0);
   }
@@ -139,11 +190,53 @@ export function DispatchDialog({
           <DialogDescription>Original · {fileStatus(room, name)}</DialogDescription>
         </header>
         <div className="switch-body">
-          {idea && <blockquote>{idea}</blockquote>}
+          {!retry &&
+            !stale &&
+            (editing ? (
+              <form
+                className="switch-edit"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!busy && draft.trim() && draft.trim() !== idea.trim())
+                    void sheet.revise(draft.trim());
+                }}
+              >
+                <textarea
+                  autoFocus
+                  aria-label="Revise your idea"
+                  maxLength={MAX_DISPATCH_TEXT}
+                  value={draft}
+                  rows={3}
+                  disabled={busy}
+                  onChange={(e) => setDraft(e.currentTarget.value)}
+                />
+                <button type="button" disabled={busy} onClick={() => setDraft(null)}>
+                  Cancel edit
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !draft.trim() || draft.trim() === idea.trim()}
+                >
+                  {busy ? "Reading…" : "Preview changes"}
+                </button>
+              </form>
+            ) : (
+              <div className="switch-idea">
+                {idea && <blockquote>{idea}</blockquote>}
+                <button type="button" disabled={lock} onClick={() => setDraft(idea)}>
+                  {idea ? "Refine idea" : "Describe your own plan"}
+                </button>
+              </div>
+            ))}
+          {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
+          {stale && !selected && <p className="switch-notice">{reason}</p>}
           {intent.clarification &&
-            (!selected || (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
+            (!selected ||
+              (intent.goal && replacement) ||
+              (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
               <p className="switch-notice">{intent.clarification}</p>
             )}
+          {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
           {!action && later?.length ? (
             <div className="switch-sequence">
               <ol aria-label="Your plan">
@@ -339,6 +432,7 @@ export function DispatchDialog({
                     {reason}
                   </p>
                 )}
+                {alternatives(pivots, "Try from here")}
                 {!action && keepNext && !!later?.length && (
                   <p className="switch-later">
                     One Action per step. Preview again next turn. Nothing runs automatically.

@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { DISPATCH_GOALS } from "@/engine/dispatchAlternatives";
 import { DISPATCH_MOVES } from "@/engine/dispatch";
 import {
   MAX_DISPATCH_STEPS,
   MAX_DISPATCH_TEXT,
+  proposeDispatchAlternative,
   reviewDispatch,
   unclearDispatch,
   unsupportedDispatch,
@@ -19,7 +21,7 @@ export const DispatchInput = z
 
 const DispatchWire = z
   .object({
-    kind: z.enum(["plan", "unclear", "unsupported"]),
+    kind: z.enum(["plan", "unclear", "unsupported", ...DISPATCH_GOALS]),
     steps: z
       .array(
         z
@@ -56,6 +58,8 @@ For these moves use "reception" or "staff" for the named destination. Use null w
 - doubt tries to make a guard question their loyalty by suggesting a setup.
 - signal asks the dispatcher to wait for the player's cue before leaving. The handoff itself is the cue.
 For moves from blackout to signal exit must be null. Example of the format for studying the room is {"kind":"plan","steps":[{"move":"read","exit":null}]}.
+Count independent decisions. A hope, a description of timing, the manner of speaking or a direction to the same courier about where to carry the same file belongs to the same decision. Keep actual separate actions separate.
+If ONE clear goal uses an unavailable method, choose its goal as kind with EMPTY steps. "divert" draws attention elsewhere, "delay" buys time with a distraction, "smuggle" hides the original among other things for the dispatcher to carry out, "deliver" gets the physical original out via an unavailable service, "challenge" questions the legitimacy of the transfer by other means. These offer alternatives for the player to review. Never do this for a direct match, a wrong actor, a request for a guaranteed outcome, or unrelated magic.
 Use "unclear" with empty steps for questions, ambiguity, hypothetical or conflicting instructions. Use "unsupported" with empty steps if nothing fits. In a mixed plan preserve each independent supported step in order and mark every other step {"move":"unresolved","exit":null} in its original place. Do not split an indivisible request into a different plan. Never treat a request for the witness to distract guards as the player doing it. Never truncate a plan, invent equipment, move a person, roll, narrate or claim success.`,
     prompt: JSON.stringify(data),
     schema: DispatchWire,
@@ -67,7 +71,11 @@ Use "unclear" with empty steps for questions, ambiguity, hypothetical or conflic
 export function normalizeDispatchProposal(input: string, value: unknown): DispatchIdea {
   const parsed = DispatchWire.safeParse(value);
   if (!parsed.success || parsed.data.kind === "unclear") return { clarification: unclearDispatch };
-  if (parsed.data.kind !== "plan") return { clarification: unsupportedDispatch };
+  if (parsed.data.kind === "unsupported") return { clarification: unsupportedDispatch };
+  if (parsed.data.kind !== "plan")
+    return parsed.data.steps.length
+      ? { clarification: unclearDispatch }
+      : proposeDispatchAlternative(input, parsed.data.kind);
   if (parsed.data.steps.some((s) => s.move === "unresolved" && s.exit))
     return { clarification: unclearDispatch };
   const plans = parsed.data.steps.map(({ move, exit }) =>
