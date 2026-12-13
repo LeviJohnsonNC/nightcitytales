@@ -3,6 +3,8 @@ CREATE FUNCTION pg_temp.reject_move_receipt() RETURNS trigger LANGUAGE plpgsql A
 BEGIN
   IF NEW.type = 'move' AND current_setting('test.reject_move', true) = 'on'
     THEN RAISE EXCEPTION 'injected Move receipt failure'; END IF;
+  IF NEW.type = current_setting('test.reject_event',true)
+    THEN RAISE EXCEPTION 'injected receipt failure'; END IF;
   RETURN NEW;
 END;
 $$;
@@ -26,9 +28,15 @@ DECLARE
   second jsonb;
   second_saved jsonb;
   invalid jsonb;
+  weapon_id uuid;
+  reservation jsonb;
+  released jsonb;
 BEGIN
   IF has_function_privilege('anon', 'public.record_combat_move(jsonb)', 'execute') THEN
     RAISE EXCEPTION 'anonymous execution granted'; END IF;
+  IF has_function_privilege('anon','public.record_combat_hold(jsonb)','execute')
+    OR has_function_privilege('anon','public.resolve_held_attack(jsonb)','execute') THEN
+    RAISE EXCEPTION 'anonymous hold execution granted'; END IF;
   INSERT INTO auth.users (id) VALUES (owner_id);
 
   FOREACH scene IN ARRAY ARRAY[false, true] LOOP
@@ -51,6 +59,9 @@ BEGIN
       VALUES (campaign, owner_id, character_id, 'Movement test');
     INSERT INTO public.campaign_vitals (campaign_id, hp_current, hp_max, seriously_wounded_threshold,
       humanity_current, humanity_max) VALUES (campaign, 40, 40, 20, 40, 40);
+    weapon_id := gen_random_uuid();
+    INSERT INTO public.campaign_inventory (id,campaign_id,kind,slot,item_id,quantity,ammo_loaded)
+      VALUES (weapon_id,campaign,'weapon','weapon','heavy_pistol',1,5);
     INSERT INTO public.encounters (id, campaign_id, beat_id, order_ids, origin, layout)
       VALUES (encounter, campaign, 'fight', jsonb_build_array(player_id, enemy_id),
         CASE WHEN scene THEN '{"version":1,"phase":"life"}'::jsonb END,
@@ -188,6 +199,104 @@ BEGIN
         '{"round":2,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null,"metresMoved":4}')));
     IF (SELECT version FROM public.encounters WHERE id = encounter) <> 4
       THEN RAISE EXCEPTION 'next round did not refresh the budget'; END IF;
+    -- A player reserves after a partial Move. Rejecting its receipt rolls back the spend.
+    reservation := jsonb_build_object('encounter_id',encounter,'version',4,'commandId',gen_random_uuid(),
+      'summary','Waiting for Enemy','beatId','fight','hold',jsonb_build_object('round',2,
+        'targetId',enemy_id,'weaponId','heavy_pistol','trigger','closer','statLabel','REF','statValue',6,
+        'skillLabel','Handgun','skillValue',5,'ammo',jsonb_build_object('inventoryId',weapon_id,'expectedLoaded',5,'ammoLoaded',4)));
+    PERFORM set_config('test.reject_event','combat_held',true);
+    BEGIN
+      PERFORM public.record_combat_hold(reservation);
+      RAISE EXCEPTION 'hold receipt failure ignored';
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected receipt failure' THEN RAISE; END IF; END;
+    PERFORM set_config('test.reject_event','',true);
+    IF (SELECT version FROM public.encounters WHERE id=encounter) <> 4
+      OR (SELECT data ? 'held' FROM public.encounter_combatants WHERE id=player_id)
+      THEN RAISE EXCEPTION 'hold partially saved'; END IF;
+    saved := public.record_combat_hold(reservation);
+    IF public.record_combat_hold(reservation) IS DISTINCT FROM saved OR NOT EXISTS (
+      SELECT 1 FROM public.encounter_combatants WHERE id=player_id AND data->'held'=reservation->'hold'
+        AND data->'turn' @> '{"round":2,"actionUsed":true,"shotsThisRound":0,"metresMoved":4}')
+      OR (SELECT ammo_loaded FROM public.campaign_inventory WHERE id=weapon_id) <> 5
+      THEN RAISE EXCEPTION 'reserve replay or cost incorrect'; END IF;
+    FOREACH invalid IN ARRAY ARRAY[
+      reservation||jsonb_build_object('commandId',gen_random_uuid()),
+      reservation||jsonb_build_object('commandId',gen_random_uuid(),'version',5),
+      jsonb_set(reservation,'{hold,trigger}','"step"')
+    ] LOOP
+      BEGIN
+        PERFORM public.record_combat_hold(invalid);
+        RAISE EXCEPTION 'changed, competing or already spent hold accepted';
+      EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+    END LOOP;
+    released := (movement-'move') || jsonb_build_object('version',5,'round',3,
+      'ammo',jsonb_build_object('inventory_id',weapon_id,'loaded',4),
+      'events',jsonb_build_array(jsonb_build_object('campaign_id',campaign,'beat_id','fight',
+        'type','attack','summary','Held Action','roll','{"total":17}'::jsonb,
+        'data','{"player_attack":true,"reaction":{"round":2,"at":{"x":5,"y":15}}}'::jsonb)));
+    released := jsonb_set(released,'{combatants,1,hp_current}','24');
+    UPDATE public.campaign_inventory SET ammo_loaded=3 WHERE id=weapon_id;
+    BEGIN
+      PERFORM public.resolve_held_attack(released);
+      RAISE EXCEPTION 'stale magazine overwritten';
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+    UPDATE public.campaign_inventory SET ammo_loaded=5 WHERE id=weapon_id;
+    PERFORM set_config('test.reject_event','attack',true);
+    BEGIN
+      PERFORM public.resolve_held_attack(released);
+      RAISE EXCEPTION 'attack receipt failure ignored';
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected receipt failure' THEN RAISE; END IF; END;
+    PERFORM set_config('test.reject_event','',true);
+    IF (SELECT version FROM public.encounters WHERE id=encounter) <> 5
+      OR (SELECT ammo_loaded FROM public.campaign_inventory WHERE id=weapon_id) <> 5
+      OR (SELECT hp_current FROM public.encounter_combatants WHERE id=enemy_id) <> 30
+      THEN RAISE EXCEPTION 'partial release'; END IF;
+    PERFORM public.resolve_held_attack(released);
+    PERFORM public.resolve_held_attack(released);
+    IF (SELECT version FROM public.encounters WHERE id=encounter) <> 6
+      OR (SELECT ammo_loaded FROM public.campaign_inventory WHERE id=weapon_id) <> 4
+      OR (SELECT hp_current FROM public.encounter_combatants WHERE id=enemy_id) <> 24
+      OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='attack')<>1
+      OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='combat_held')<>1
+      OR public.record_combat_hold(reservation) IS DISTINCT FROM (saved||'{"current":false}')
+      THEN RAISE EXCEPTION 'lost response duplicated or changed a held action'; END IF;
+    -- A watched scene Move writes the reaction first and the Move receipt
+    -- last. Reject that last insert after damage to test the whole boundary.
+    IF scene THEN
+      UPDATE public.encounter_combatants SET data=data || '{"watch":{"round":3,"label":"Door","zone":[{"x":5,"y":11}]}}'
+        WHERE id=enemy_id;
+      movement := jsonb_set(movement || '{"round":3,"version":6}', '{move,commandId}',to_jsonb(gen_random_uuid()));
+      movement := jsonb_set(movement,'{move,event,data}',
+        '{"metres":2,"costMetres":2,"to":{"x":5,"y":11},"path":[{"x":5,"y":9},{"x":5,"y":11}]}');
+      movement := jsonb_set(movement,'{combatants,0,data,position}','{"x":5,"y":11}');
+      movement := jsonb_set(movement,'{combatants,0,data,turn}',
+        '{"round":3,"metresMoved":2,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null}');
+      movement := jsonb_set(movement,'{combatants,0,hp_current}','35');
+      movement := jsonb_set(movement,'{player,hp_current}','35');
+      movement := jsonb_set(movement,'{combatants,1,hp_current}','24');
+      movement := jsonb_set(movement,'{combatants,1,data,watch}',
+        '{"round":3,"label":"Door","zone":[{"x":5,"y":11}],"spent":true}');
+      movement := jsonb_set(movement,'{events}',
+        '[{"type":"attack","summary":"Reaction","data":{"player_attack":false,"reaction":{"round":3,"at":{"x":5,"y":11}}},"roll":{"total":20}}]');
+      PERFORM set_config('test.reject_move','on',true);
+      BEGIN
+        PERFORM public.record_combat_move(movement);
+        RAISE EXCEPTION 'watched move receipt failure ignored';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'injected Move receipt failure' THEN RAISE; END IF; END;
+      PERFORM set_config('test.reject_move','off',true);
+      IF (SELECT version FROM public.encounters WHERE id=encounter)<>6
+        OR (SELECT hp_current FROM public.campaign_vitals WHERE campaign_id=campaign)<>40
+        OR (SELECT data#>'{watch,spent}' FROM public.encounter_combatants WHERE id=enemy_id) IS NOT NULL
+        OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='attack')<>1
+        THEN RAISE EXCEPTION 'partial enemy reaction'; END IF;
+      saved := public.record_combat_move(movement);
+      IF public.record_combat_move(movement) IS DISTINCT FROM saved
+        OR (SELECT version FROM public.encounters WHERE id=encounter)<>7
+        OR (SELECT hp_current FROM public.campaign_vitals WHERE campaign_id=campaign)<>35
+        OR (SELECT data#>'{watch,spent}' FROM public.encounter_combatants WHERE id=enemy_id) IS DISTINCT FROM 'true'::jsonb
+        OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='attack')<>2
+        THEN RAISE EXCEPTION 'enemy reaction replay failed'; END IF;
+    END IF;
     PERFORM set_config('role', 'none', true);
   END LOOP;
 END;

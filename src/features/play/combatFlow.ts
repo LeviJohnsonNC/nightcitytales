@@ -1,3 +1,4 @@
+import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
@@ -394,8 +395,27 @@ export async function runNpcTurns(
   const emit = async (event: CampaignEventInsert) => {
     events.push(event);
   };
-  const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) =>
-    frames.push({ live: { ...live, state, data, cover }, kind, text, ...details });
+  let heldAmmo: { inventoryId: string; loaded: number } | null = null;
+  const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) => {
+    const frame = { live: { ...live, state, data, cover }, kind, text, ...details };
+    if (kind === "move" && details.actorId && details.path) {
+      const reaction = releaseOnMove(
+        { ...frame, actorId: details.actorId, path: details.path },
+        campaignId,
+        beatId,
+      );
+      if (reaction) {
+        state = reaction.live.state;
+        data = reaction.live.data;
+        heldAmmo = reaction.ammo;
+        events.push(reaction.event);
+        lines.push(reaction.line);
+        frames.push(...reaction.frames);
+        return;
+      }
+    }
+    frames.push(frame);
+  };
 
   if (from === "spent") {
     const actor = currentCombatant(state);
@@ -411,6 +431,17 @@ export async function runNpcTurns(
     // combatant on the clock has not acted yet.
     const priorRound = state.round;
     if (i > 0 || from !== "current") state = advanceTurn(state);
+    if (state.round > priorRound) {
+      const player = playerCombatant(state);
+      if (player && data[player.id]?.held) {
+        const runner = { ...data[player.id]! };
+        delete runner.held;
+        data = { ...data, [player.id]: runner };
+        const line = "Round over · your held attack expired without an opening.";
+        lines.push(line);
+        capture("status", line, { actorId: player.id });
+      }
+    }
     if (garage && mechanicId && state.round > priorRound && state.status === "active") {
       const player = playerCombatant(state);
       const runner = player && data[player.id];
@@ -847,6 +878,23 @@ export async function runNpcTurns(
         }
       }
     }
+    const watch = target.isPlayer && declareWatch({ ...live, state, data, cover });
+    if (watch) {
+      data = { ...data, [actor.id]: { ...stats, watch } };
+      const line = `${actor.name} spends their Action watching ${watch.label} until the end of the round.`;
+      lines.push(line);
+      capture("status", line, {
+        actorId: actor.id,
+        radio: true,
+        beat: {
+          kind: "intercept",
+          label: "Watching · " + watch.label,
+          face: watch.zone[0]!,
+          speech: "I’ve got " + watch.label + ".",
+        },
+      });
+      continue;
+    }
     const meleeWeapon = stats.meleeWeapon
       ? weaponProfile(stats.meleeWeapon, live_actor.body)
       : null;
@@ -1045,6 +1093,7 @@ export async function runNpcTurns(
       }
     }
 
+    if (state.combatants[actor.id]?.defeated) continue;
     const receiver = target;
     const striker = actor;
     if (meleeWeapon) {
@@ -1105,7 +1154,7 @@ export async function runNpcTurns(
         rangeMetres(stats.position, aimPoint),
       );
       if (coverDv === null) continue;
-      const woundPenalty = woundActionPenalty(live_actor.woundState);
+      const woundPenalty = woundActionPenalty(state.combatants[actor.id]!.woundState);
       const shot = resolveAttack({
         statLabel: "REF",
         statValue: live_actor.ref,
@@ -1212,11 +1261,12 @@ export async function runNpcTurns(
           beatId,
           live: resolved,
           pending: inbound,
+          ammo: heldAmmo,
           events,
           ...(from === "current" ? {} : { handoverRound: live.state.round }),
         })
       : null;
-  const next = arrival?.live ?? (await saveLiveEncounter(resolved, null, events));
+  const next = arrival?.live ?? (await saveLiveEncounter(resolved, heldAmmo, events));
   if (arrival) lines.push(arrival.line);
   // No visual result escapes until the authoritative save succeeds.
   publishCombatFrames(
@@ -1345,6 +1395,7 @@ async function savePlayerMove(input: {
   live: LiveEncounter;
   player: Combatant;
   plan: Extract<PlannedStep, { ok: true }>;
+  submittedAt?: number | undefined;
   commandId: string;
   event: CampaignEventInsert;
 }): Promise<MovePlayerResult> {
@@ -1361,23 +1412,36 @@ async function savePlayerMove(input: {
       },
     },
   };
+  const move = {
+    live: next,
+    kind: "move" as const,
+    text: `${player.name} moves ${plan.moved} m.`,
+    actorId: player.id,
+    path: plan.path,
+  };
+  const reaction = releaseOnMove(
+    move,
+    event.campaign_id,
+    event.beat_id ?? null,
+    commandId,
+    input.submittedAt,
+  );
+  const final = reaction?.live ?? next;
   const outcome = await recordCombatMove({
-    ...encounterSavePayload(next),
+    ...encounterSavePayload(final, null, reaction ? [reaction.event] : []),
     move: { commandId, event },
   });
   if (!outcome) throw new EncounterChangedError();
   if (!outcome.current) return { live, refusal: null };
 
-  const saved = { ...next, version: live.version + 1 };
-  publishCombatFrames(event.campaign_id, [
-    {
-      live: saved,
-      kind: "move",
-      text: `${player.name} moves ${plan.moved} m.`,
-      actorId: player.id,
-      path: plan.path,
-    },
-  ]);
+  const saved = { ...final, version: live.version + 1 };
+  publishCombatFrames(
+    event.campaign_id,
+    (reaction?.frames ?? [move]).map((frame) => ({
+      ...frame,
+      live: { ...frame.live, version: saved.version },
+    })),
+  );
   return { live: saved, refusal: null };
 }
 
@@ -1389,6 +1453,7 @@ async function savePlayerMove(input: {
  * length. The board's own path (movePlayerTo) is where a player picks the spot.
  */
 export async function movePlayer(input: {
+  submittedAt?: number | undefined;
   commandId: string;
   campaignId: string;
   beatId: string | null;
@@ -1431,6 +1496,7 @@ export async function movePlayer(input: {
     player,
     plan,
     commandId: input.commandId,
+    submittedAt: input.submittedAt,
     event: {
       campaign_id: input.campaignId,
       type: MOVE_EVENT,
@@ -1462,6 +1528,7 @@ export async function movePlayer(input: {
  * coverBlocking what that changed.
  */
 export async function movePlayerTo(input: {
+  submittedAt?: number | undefined;
   commandId: string;
   campaignId: string;
   beatId: string | null;
@@ -1510,6 +1577,7 @@ export async function movePlayerTo(input: {
     player,
     plan,
     commandId: input.commandId,
+    submittedAt: input.submittedAt,
     event: {
       campaign_id: input.campaignId,
       type: MOVE_EVENT,

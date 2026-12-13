@@ -1393,6 +1393,33 @@ describe("shipping turn orchestration", () => {
     await endPlayerTurn(b);
     expect(io.npc).toHaveBeenCalledOnce();
   });
+  it("lets a refreshed player pass after an outside writer changes the held magazine", async () => {
+    const b = bundle();
+    const runner = b.encounter!.data["p"]!;
+    runner.held = {
+      round: b.encounter!.state.round,
+      trigger: "step",
+      weaponId: "heavy_pistol",
+      targetId: "h",
+      statLabel: "REF",
+      statValue: 6,
+      skillLabel: "Handgun",
+      skillValue: 5,
+      ammo: { inventoryId: "removed", expectedLoaded: 5, ammoLoaded: 4 },
+    };
+    runner.turn = {
+      round: b.encounter!.state.round,
+      metresMoved: 2,
+      actionUsed: true,
+      shotsThisRound: 0,
+      shotWeaponId: null,
+    };
+    await endPlayerTurn(b);
+    const start = io.npc.mock.calls[0]![0] as LiveEncounter;
+    expect(start.data["p"]!.held).toBeUndefined();
+    expect(start.data["p"]!.turn).toEqual(runner.turn);
+    expect(runner.held).toBeDefined();
+  });
   it("does not skip somebody else's turn", async () => {
     const b = bundle();
     b.encounter!.state.activeIndex = 1;

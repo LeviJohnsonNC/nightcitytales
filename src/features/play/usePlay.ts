@@ -1,6 +1,7 @@
 import { useDispatchPlan } from "./useDispatchPlan";
 import { evasionFor } from "./encounterModel";
 import {
+  type HoldChoice,
   attackPercent,
   manifestCommand,
   evidenceIntent,
@@ -34,6 +35,7 @@ import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
 import { effectiveStatsRecord } from "./playModel";
 import {
   commitAttack,
+  commitHold,
   commitBoardMove,
   commitCallShot,
   commitReload,
@@ -135,7 +137,7 @@ import { lastStoryDayFor } from "@/features/campaign/publishing";
 import { combatCheckAwaitingNarration } from "@/features/campaign/skillCheckLog";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
 
-type JobTurn = { input: string; requestId: string; operaAction?: OperaAction };
+type JobTurn = { submittedAt: number; input: string; requestId: string; operaAction?: OperaAction };
 type TerrainControl =
   { kind: "shutter" } | { kind: "security-door"; command?: SecurityDoorCommand };
 type CheckRequest = {
@@ -160,10 +162,10 @@ export function usePlay(campaignId: string) {
     );
 
   const turn = useMutation({
-    mutationFn: ({ input, requestId, operaAction }: JobTurn) => {
+    mutationFn: ({ submittedAt, input, requestId, operaAction }: JobTurn) => {
       if (!query.data) throw new Error("Still loading.");
       if (operaAction) return resolveOperaAction(query.data, operaAction, input, requestId);
-      return narrate(query.data, input, { requestId });
+      return narrate(query.data, input, { requestId, submittedAt });
     },
     onSettled: invalidate,
   });
@@ -332,8 +334,32 @@ export function usePlay(campaignId: string) {
   const boardMove = useMutation({
     onMutate: playback.begin,
     onError: onWriteError,
-    mutationFn: ({ bundle, to, commandId }: { bundle: PlayBundle; to: Point; commandId: string }) =>
-      commitBoardMove(bundle, to, commandId),
+    mutationFn: ({
+      bundle,
+      to,
+      commandId,
+      submittedAt,
+    }: {
+      bundle: PlayBundle;
+      to: Point;
+      commandId: string;
+      submittedAt: number;
+    }) => commitBoardMove(bundle, to, commandId, submittedAt),
+    onSuccess: invalidate,
+  });
+
+  const hold = useMutation({
+    onMutate: playback.begin,
+    onError: onWriteError,
+    mutationFn: ({
+      bundle,
+      choice,
+      commandId,
+    }: {
+      bundle: PlayBundle;
+      choice: HoldChoice;
+      commandId: string;
+    }) => commitHold(bundle, choice, commandId),
     onSuccess: invalidate,
   });
 
@@ -431,6 +457,7 @@ export function usePlay(campaignId: string) {
     (combat.error as Error | null) ??
     // The board's own actions failed silently before this: they were never in
     // the list the screen reads.
+    (hold.error as Error | null) ??
     (boardMove.error as Error | null) ??
     (endTurn.error as Error | null) ??
     (reload.error as Error | null) ??
@@ -568,6 +595,7 @@ export function usePlay(campaignId: string) {
 
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
+  const canRetryHold = hold.isError && !(hold.error instanceof EncounterChangedError);
   const canRetryMove = boardMove.isError && !(boardMove.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
   const failedHandover = endTurn.variables?.encounter;
@@ -599,6 +627,7 @@ export function usePlay(campaignId: string) {
     if (canRetryDeath) death.mutate(death.variables);
     else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    else if (canRetryHold) hold.mutate(hold.variables);
     else if (canRetryMove) boardMove.mutate(boardMove.variables);
     else if (canRetryReload) reload.mutate(reload.variables);
     else if (canRetryEndTurn) endTurn.mutate(endTurn.variables);
@@ -743,6 +772,7 @@ export function usePlay(campaignId: string) {
           retry ?? {
             input,
             requestId: crypto.randomUUID(),
+            submittedAt: Date.now(),
             ...(operaAction ? { operaAction } : {}),
           },
         );
@@ -1031,11 +1061,13 @@ export function usePlay(campaignId: string) {
             ? check.reset
             : reload.isError
               ? reload.reset
-              : boardMove.isError
-                ? boardMove.reset
-                : endTurn.isError
-                  ? endTurn.reset
-                  : undefined,
+              : hold.isError
+                ? hold.reset
+                : boardMove.isError
+                  ? boardMove.reset
+                  : endTurn.isError
+                    ? endTurn.reset
+                    : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -1045,8 +1077,12 @@ export function usePlay(campaignId: string) {
      * Walk to a spot on the board. The engine decides how far they get; a
      * Move does not end the Turn, so the Action is still theirs afterwards.
      */
+    holdAction: (choice: HoldChoice) => {
+      if (bundle) hold.mutate({ bundle, choice, commandId: crypto.randomUUID() });
+    },
     moveTo: (to: Point) => {
-      if (bundle) boardMove.mutate({ bundle, to, commandId: crypto.randomUUID() });
+      if (bundle)
+        boardMove.mutate({ bundle, to, commandId: crypto.randomUUID(), submittedAt: Date.now() });
     },
     /** Put rounds back in a gun, spending the Action the gate prices it at. */
     reload: (weaponItemId: string) => {
@@ -1070,7 +1106,12 @@ export function usePlay(campaignId: string) {
      * bundle the server has already moved past, and combatant positions are
      * written last-write-wins.
      */
-    turnBusy: boardMove.isPending || endTurn.isPending || reload.isPending || callShot.isPending,
+    turnBusy:
+      hold.isPending ||
+      boardMove.isPending ||
+      endTurn.isPending ||
+      reload.isPending ||
+      callShot.isPending,
     /** Roll the attack — the engine resolves To-Hit, damage and armor. */
     rollAttack: (pending: PendingAttack, option: AttackOption, luckSpend = 0) => {
       if (!bundle?.encounter) throw new Error("There is no encounter to attack in.");
@@ -1140,6 +1181,7 @@ export function usePlay(campaignId: string) {
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||
+      hold.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||
       reload.isPending ||
@@ -1154,6 +1196,7 @@ export function usePlay(campaignId: string) {
       (canRetryDeath ||
         canRetryAttack ||
         canRetryReload ||
+        canRetryHold ||
         canRetryMove ||
         canRetryEndTurn ||
         canRetryCombatCheck ||

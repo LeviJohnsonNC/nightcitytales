@@ -6,6 +6,7 @@ import {
   weaponProfile,
 } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { declareWatch } from "@/features/play/heldAction";
 import { CombatBoard } from "@/features/play/CombatBoard";
 import { targetCapabilities } from "@/features/play/capabilityModel";
 
@@ -20,6 +21,15 @@ const live = sceneReviewEncounter(
 live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
+if (location.hash === "#watch") {
+  live.data["player"]!.position = { x: 11, y: 13 };
+  live.state.order = ["raider_two", ...live.state.order.filter((id) => id !== "raider_two")];
+  live.state.combatants["raider_two"]!.initiative = 22;
+  const watch = declareWatch(live);
+  if (!watch) throw new Error("Expected a live watch across the shop floor.");
+  live.data["raider_two"]!.watch = watch;
+  live.state.activeIndex = 1;
+}
 const cleared = location.hash === "#clear";
 const guarded = location.hash === "#guarded";
 if (overlap) {
@@ -93,6 +103,9 @@ export function SceneReview() {
       }}
       weaponId={weapon.itemId}
       onWeaponId={() => {}}
+      onHold={(choice) => {
+        location.hash += "-hold-" + choice.targetId + "-" + choice.trigger;
+      }}
       onEvacuation={(command) => {
         location.hash = command;
       }}

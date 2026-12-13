@@ -22,7 +22,7 @@ stop. Refresh an open fight to pick up the new controls.
 - The board shows the route cost and usable squares left. Cyan on the Move
   control stays available. Amber shows what the proposed stop would spend.
   A second selection or explicit confirmation commits. Escape or Cancel is free.
-- **Return** previews a trip to the previous stop if the current field can
+- **Move back** (originally **Return**) previews a trip to the previous stop if the current field can
   reach it. It checks the current position, current round, latest receipt,
   terrain and occupants. It works after refresh and after an Action. It
   does not rewind anything. Any other reachable square is still selectable.
@@ -80,9 +80,9 @@ step and refresh. A missing opportunity is pending. Stop on unintended execution
    step and cancel. Expect zero writes. Confirm one straight square, refresh,
    and check one fewer square, one receipt and Action ready.
 2. Take a legal Action. Check the remaining movement and refresh. Preview
-   Return, cancel, then preview again and confirm. Expect one more receipt,
+   Move back, cancel, then preview again and confirm. Expect one more receipt,
    movement charged both ways, no restored Action and no second execution
-   on refresh. Try a different destination while Return is available.
+   on refresh. Try a different destination while Move back is available.
 3. On another turn, take one of two legal attacks. Move and check that the
    second attack is still available when legal. Resolve it, then use the
    remaining distance. Expect one handover. If an exit offers a free choice,
@@ -101,5 +101,25 @@ step and refresh. A missing opportunity is pending. Stop on unintended execution
    saved stop in both tabs on refresh.
 
 Collect a first-time player's prediction of where their turn ends before
-explaining the controls. The published result, physical phones and whether
-repeated peeking is fun remain open until observed.
+explaining the controls. Physical phones and whether repeated peeking
+is fun in a long fight remain open.
+
+## Published results
+
+The desktop tester passed both disposable encounters on the published
+`index-HdisngIJ.js` bundle. They verified 18 Move receipts, one stale-tab
+HTTP 409 and zero unintended executions. Four intermediate Pier Nine network
+statuses were missing, with all four receipts accounted for. A one-square
+typed request kept the Action. Movement between attacks preserved the
+second attack. The free exit remained available at zero movement and
+zero attacks.
+
+In the service alley, retreating to the same square did not keep the
+opponent from catching up. At Pier Nine, a threatened interception made a
+diversion worthwhile. Neither fight established a dominant loop. Longer
+stationary fights, unfamiliar players, physical phones and the exact
+published commit remain unverified. Touch checks used emulation.
+
+[The Enemy Is Watching](enemy-is-watching.md) follows up with one paid,
+predictable reaction. It also clarifies the cost of moving back and a
+diagonal step, and separates a rejected save from a pending roll.

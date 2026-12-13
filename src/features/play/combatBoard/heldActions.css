@@ -1,0 +1,168 @@
+.hold-dialog {
+  max-width: min(94vw, 460px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: linear-gradient(135deg, #112832, #09131e 65%);
+  color: #e3f7f5;
+  border-color: #35616b;
+  border-top: 2px solid #61e9dd;
+  gap: 14px;
+}
+.hold-dialog fieldset {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.hold-kicker,
+.hold-dialog legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #7debdc;
+  text-transform: uppercase;
+  font: 600 11px monospace;
+  letter-spacing: 0.1em;
+}
+.hold-dialog legend {
+  padding-bottom: 7px;
+}
+.hold-dialog p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c2d5dc;
+}
+.hold-dialog fieldset button,
+.hold-confirm {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  color: #d5e7ea;
+  border: 1px solid #344e58;
+  background: #142630;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hold-dialog small {
+  font-weight: 400;
+  text-align: right;
+}
+.hold-dialog button[aria-pressed="true"] {
+  border-color: #65eee0;
+  color: #8bffec;
+  background: #163f42;
+  box-shadow: inset 3px 0 #65eee0;
+}
+.hold-confirm {
+  color: #042123;
+  background: #6aeee0;
+  justify-content: center;
+}
+.hold-dialog button:hover {
+  filter: brightness(1.16);
+}
+.hold-terms {
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid #ffb068;
+}
+.watch-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 5px 10px;
+  color: #ffb7a9;
+  background: linear-gradient(90deg, #100f19, #441f2b, #100f19);
+  font-size: 12px;
+  border-block: 1px solid #703843;
+  line-height: 1.25;
+}
+.watch-strip svg {
+  flex: none;
+}
+.watch-strip strong {
+  color: #fff;
+}
+.watch-strip[data-crossing="true"] {
+  background:
+    repeating-linear-gradient(120deg, transparent 0 9px, #ffd5ba0a 9px 11px),
+    linear-gradient(90deg, #401524, #912836 50%, #401524);
+  color: #fff;
+}
+.watch-strip.own {
+  background: #0c3439;
+  color: #8cfff1;
+  border-color: #1f5159;
+}
+.combat-screen .combat-actions .combat-hold {
+  color: #87dbe1;
+}
+@media (max-width: 1250px) {
+  .combat-screen .combat-actions:has(.combat-hold) > button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 2px;
+  }
+  .combat-screen .combat-actions:has(.combat-hold) small {
+    display: none;
+  }
+  .combat-screen .combat-actions:has(.combat-hold) span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .watch-strip {
+    gap: 6px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .combat-screen .combat-actions:has(.combat-hold) span {
+    font-size: 9px;
+    overflow-wrap: anywhere;
+  }
+  .combat-screen .combat-actions:has(.combat-hold) .combat-improvise span {
+    font-size: 0;
+  }
+  .combat-screen .combat-actions:has(.combat-hold) .combat-improvise span::after {
+    content: "Try…";
+    font-size: 9px;
+  }
+}
+.watch-row {
+  display: flex;
+  align-items: stretch;
+}
+.watch-row .watch-strip {
+  flex: 1;
+}
+.watch-stop {
+  font-size: 12px;
+  padding: 4px 10px;
+  background: #183138;
+  color: #a4fff1;
+  border: 1px solid #61e9dd;
+}
+.watch-stop:hover {
+  background: #26535a;
+}
+.combat-screen .combat-actions .back-price {
+  display: none;
+}
+@media (max-width: 1250px) {
+  .combat-screen .combat-actions:has(.combat-hold) .back-price {
+    display: block;
+    color: #7ae6dc;
+  }
+}
+@media (max-width: 520px) {
+  .watch-row:has(.watch-stop) .watch-strip u,
+  .watch-row:has(.watch-stop) .watch-strip svg {
+    display: none;
+  }
+  .watch-stop {
+    max-width: 75px;
+  }
+}

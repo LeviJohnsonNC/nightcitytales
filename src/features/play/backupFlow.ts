@@ -107,6 +107,7 @@ export async function arriveBackup(input: {
   beatId: string | null;
   live: LiveEncounter;
   pending: PendingBackup;
+  ammo?: { inventoryId: string; loaded: number } | null;
   events: CampaignEventInsert[];
   handoverRound?: number;
 }): Promise<{ live: LiveEncounter; line: string }> {
@@ -170,7 +171,7 @@ export async function arriveBackup(input: {
     ? `${tier.name} arrives — ${recruits.length} of them, Combat ${tier.combat}, SP ${tier.sp}, HP ${tier.hp}. ${tier.note}`
     : `${tier.name} has no room to deploy.`;
   const outcome = await recordBackupArrival({
-    ...encounterSavePayload(live, null, input.events),
+    ...encounterSavePayload(live, input.ammo, input.events),
     arrival: {
       commandId: crypto.randomUUID(),
       pending: input.pending,

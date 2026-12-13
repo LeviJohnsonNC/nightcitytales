@@ -25,6 +25,7 @@ export type AttackParts = {
 };
 
 export type AttackLogContext = {
+  reaction?: { round: number; at: { x: number; y: number } };
   playerAttack?: boolean;
   attackerName: string;
   targetName: string;
@@ -45,6 +46,7 @@ export function attackEvent(
   // The field names belong to engine/ledger.ts, which settlement reads back
   // through the same module. Spelling them here is how the two sides drift.
   const data = attackEventData({
+    reaction: context.reaction,
     attacker: context.attackerName,
     playerAttack: context.playerAttack,
     target: context.targetName,

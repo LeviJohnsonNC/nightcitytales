@@ -268,6 +268,8 @@ export function beginTurn(state: EncounterState, rng: RNG = defaultRng): BeginTu
 // ---------------------------------------------------------------------------
 
 export type PerformAttackParams = {
+  /** One clock reading per command, including a retry. */
+  now?: () => Date;
   attackerId: string;
   targetId: string;
   /** "REF" for ranged, "DEX" for melee. */
@@ -346,6 +348,7 @@ export function performAttack(
   const modifiers = attackModifiers(attacker, params.modifiers);
 
   const input = {
+    ...(params.now ? { now: params.now } : {}),
     statLabel: params.statLabel,
     statValue: params.statValue,
     skillLabel: params.skillLabel,

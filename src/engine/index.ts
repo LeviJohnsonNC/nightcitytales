@@ -55,6 +55,7 @@ export * from "./threats";
 export * from "./combatTables";
 export * from "./combat";
 export * from "./weaponProfile";
+export * from "./heldAction";
 export * from "./capability";
 export * from "./legality";
 

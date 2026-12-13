@@ -1,6 +1,11 @@
 /** Shared combat operations for any campaign phase. No mission or narrator dependency. */
 import {
   currentCombatant,
+  holdRefusal,
+  ONE_ACTION,
+  weaponProfile,
+  type HoldChoice,
+  type HeldAttack,
   judgeAction,
   remainingCombatTurn,
   previewAttack,
@@ -12,6 +17,7 @@ import {
 } from "@/engine";
 import {
   appendCampaignEvent,
+  recordCombatHold,
   recordCombatReload,
   recordCombatAttack,
   recordCombatDeathSave,
@@ -40,6 +46,7 @@ import { describeAttack, movePlayerTo, runNpcTurns, settleNpcTurns } from "./com
 import { publishCombatFrames } from "./combatPlayback";
 import {
   distanceToTarget,
+  weaponAttackFactors,
   pendingAttackFrom,
   type AttackOption,
   type PendingAttack,
@@ -49,6 +56,7 @@ import { pendingBackup, combatRoleEffects, withPlayerRoleEffects } from "./roleA
 import { ammoAfterShot, buildCapabilitySnapshot, withAttackSpent } from "./capabilityModel";
 import { liveInventory } from "./liveInventory";
 import { hasFreeExit } from "./combatTurn";
+import { effectiveStatsRecord } from "./playModel";
 import { spendTurn } from "./encounterModel";
 
 /** The live inputs combat needs; a Life encounter has no beat. */
@@ -246,11 +254,13 @@ export async function commitBoardMove(
   bundle: CombatBundle,
   to: Point,
   commandId: string,
+  submittedAt?: number,
 ): Promise<void> {
   if (!bundle.encounter) throw new Error("There is no fight to move in.");
   if (owesASave(bundle)) return;
   const beatId = bundle.beat?.id ?? null;
   const moved = await movePlayerTo({
+    submittedAt,
     commandId,
     campaignId: bundle.campaign.id,
     beatId,
@@ -505,7 +515,38 @@ async function runTheTurnOver(
   campaignId: string,
   handover: "next" | "spent",
 ): Promise<void> {
-  const npc = await runNpcTurns(campaignId, beatId, from, handover, pendingBackup(bundle.campaign));
+  // A separate inventory writer can invalidate a reservation. Once the
+  // changed kit is visible, let initiative continue without substituting a
+  // different copy or overwriting its count. The SQL release checks the race.
+  const actor = currentCombatant(from.state);
+  const runner = actor?.isPlayer && from.data[actor.id];
+  const ammo = runner && runner.held?.ammo;
+  let start = from;
+  if (
+    actor &&
+    runner &&
+    ammo &&
+    !bundle.inventory.some(
+      (row) =>
+        row.id === ammo.inventoryId &&
+        row.item_id === runner.held?.weaponId &&
+        row.quantity > 0 &&
+        row.condition !== "broken" &&
+        row.ammo_loaded === ammo.expectedLoaded,
+    )
+  ) {
+    const unarmed = { ...runner };
+    delete unarmed.held;
+    start = { ...from, data: { ...from.data, [actor.id]: unarmed } };
+    lines.push("Your held attack expired because the reserved magazine changed.");
+  }
+  const npc = await runNpcTurns(
+    campaignId,
+    beatId,
+    start,
+    handover,
+    pendingBackup(bundle.campaign),
+  );
   const live = npc.live;
   lines.push(...npc.lines);
   if (!npc.backupArrived)
@@ -606,4 +647,52 @@ export async function commitDeathSave(
     ]);
   }
   return outcome.receipt;
+}
+
+/** Buy one conditional attack now. Its cost survives a missed opportunity.
+ * Keep only the roll inputs, never a pre-rolled hit or an old line of sight. */
+export async function commitHold(bundle: CombatBundle, choice: HoldChoice, commandId: string) {
+  const live = bundle.encounter;
+  const actor = live && currentCombatant(live.state);
+  if (!live || !actor?.isPlayer) throw new EncounterChangedError();
+  const reason = holdRefusal(live.state, snapshotFor(bundle), choice.weaponId, choice.targetId);
+  if (reason) throw new Error(reason);
+  const weapon = weaponProfile(choice.weaponId, actor.body);
+  const stats = effectiveStatsRecord(bundle.character, {
+    vitals: bundle.vitals,
+    inventory: bundle.inventory,
+  });
+  const ammo = ammoAfterShot(bundle.inventory, weapon.itemId);
+  if (weapon.magazine !== null && !ammo) throw new EncounterChangedError();
+  const held: HeldAttack = {
+    ...choice,
+    round: live.state.round,
+    ...weaponAttackFactors(weapon, stats, bundle.character.skills),
+    ...(ammo ? { ammo } : {}),
+  };
+  const existing = live.data[actor.id]!;
+  const turn = spendTurn(existing.turn, live.state.round, ONE_ACTION);
+  const target = live.state.combatants[choice.targetId]!;
+  const when = choice.trigger === "closer" ? "closes in" : "moves";
+  const summary = `Held Action · ${weapon.name} if ${target.name} ${when} and gives you a clear opening this round.`;
+  const beatId = bundle.beat?.id ?? null;
+  const outcome = await recordCombatHold({
+    encounter_id: live.id,
+    version: live.version,
+    hold: held,
+    commandId,
+    summary,
+    beatId,
+  });
+  if (!outcome) throw new EncounterChangedError();
+  if (!outcome.current) return;
+  const saved = {
+    ...live,
+    version: live.version + 1,
+    data: { ...live.data, [actor.id]: { ...existing, turn, held } },
+  };
+  publishCombatFrames(bundle.campaign.id, [
+    { live: saved, kind: "status", actorId: actor.id, text: summary },
+  ]);
+  await finishCombatAction(bundle, saved, beatId);
 }
