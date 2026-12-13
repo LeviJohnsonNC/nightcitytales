@@ -19,6 +19,7 @@ import { evidenceRouteLabels, type evidenceActions } from "../evidenceCombat";
 import type { BoardArena, Project } from "./boardTypes";
 import type { dispatchPins } from "./dispatchPins";
 import { points, squareCorners } from "./boardGeometry";
+import { routeReason } from "./routeReason";
 import "./evidence.css";
 
 type Props = {
@@ -96,12 +97,13 @@ export function EvidenceControls({
   const closed = !!data.officeSecurityDoorClosed;
   const preview = (key: ManifestRouteKind) => {
     const route = routes?.[key];
+    const reason = routeReason(routes, key, busy, canMove);
     const RouteIcon = key === "screened" ? Shield : key === "door" ? DoorOpen : Route;
     return (
       <button
         type="button"
         key={key}
-        disabled={busy || !canMove || !route?.next}
+        disabled={!!reason}
         aria-pressed={selected === key}
         onClick={() => onRoute(key)}
       >
@@ -109,10 +111,8 @@ export function EvidenceControls({
         <span>
           {evidenceRouteLabels[key]}
           <small>
-            {!route ? (
-              "No clear route"
-            ) : !canMove ? (
-              "Move spent"
+            {reason || !route ? (
+              reason
             ) : (
               <>
                 {route.cost} sq · {route.stopExposed ? <em>Exposed</em> : "Screened"}

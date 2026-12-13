@@ -14,6 +14,7 @@ export type DispatchIdea = Partial<DispatchPlan> & {
   clarification?: string;
   goal?: DispatchGoal;
   destination?: DispatchExit;
+  chooseHandoffExit?: boolean;
   later?: DispatchPlan[];
 };
 
@@ -69,6 +70,9 @@ function mentionsCourier(text: string, witness: string) {
     (!!subject && text.split(" ").includes(subject))
   );
 }
+const officialRole = /\b(?:inspectors?|inspection|auditors?|audit|compliance officer)\b/;
+const requestsPapers =
+  /\b(?:demand|ask|request|check|inspect|examine)\b.*\b(?:permits?|licenses?|credentials|badges?|papers|records|ids?)\b/;
 function intent(text: string, witness: string): DispatchMove | null {
   const dispatcher = mentionsCourier(text, witness);
   const file =
@@ -79,11 +83,25 @@ function intent(text: string, witness: string): DispatchMove | null {
   const guards = /\b(?:guards?|gangers?|crew|security|them|everyone|lookouts?)\b/.test(text);
   if (
     dispatcher &&
-    /\b(?:wait|hold (?:on|off|tight|position)|stay put|stand by|hang back)\b/.test(text) &&
+    /\b(?:wait|sit tight|hold (?:on|off|tight|position)|stay put|stand by|hang back)\b/.test(
+      text,
+    ) &&
     !guards
   )
     return "signal";
   if (!dispatcher && !authority.test(text)) {
+    if (
+      officialRole.test(text) &&
+      /\b(?:voice|tone|persona|impression|guise|routine)\b/.test(text) &&
+      requestsPapers.test(text)
+    )
+      return "inspect";
+    if (
+      guards &&
+      /\b(?:bet|wager|quiz|riddle|trivia)\b/.test(text) &&
+      /\b(?:distract|attention|busy|occupied|stop watching)\b/.test(text)
+    )
+      return "talk";
     if (
       /\b(?:pretend|pose|posing|act|claim|impersonate|pass myself off|bluff|say|tell|announce)\b/.test(
         text,
@@ -159,7 +177,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     return "handoff";
   if (
     channel.test(text) &&
-    /\b(?:page|announce|play|call|send|broadcast|lure|draw|fake|spoof|trick|divert|distract)\b/.test(
+    /\b(?:page|summons|announce|play|call|send|broadcast|lure|draw|fake|spoof|trick|divert|distract)\b/.test(
       text,
     )
   )
@@ -187,7 +205,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     return "conceal";
   if (
     /\b(?:read|study|watch|scan|survey|assess|check|predict|size up|map|observe)\b/.test(text) &&
-    /\b(?:room|sight ?lines?|guards?|patrols?|office|reactions?|angles?|fields? of view)\b/.test(
+    /\b(?:room|sight ?lines?|guards?|sentries|faces|gazes?|expressions|patrols?|office|reactions?|angles?|fields? of view)\b/.test(
       text,
     )
   )
@@ -196,7 +214,7 @@ function intent(text: string, witness: string): DispatchMove | null {
     /\b(?:make|cause|raise|create|kick up|start)\b.*\b(?:noise|racket|din|commotion|ruckus|clatter)\b/.test(
       text,
     ) ||
-    /\b(?:bang on|clap|whistle|stomp)\b/.test(text) ||
+    /\b(?:drum .{0,50}on|bang on|clap|whistle|stomp)\b/.test(text) ||
     /^(?:i )?(?:shout|yell|scream)(?: here| loudly)?$/.test(text)
   )
     return "noise";
@@ -249,6 +267,21 @@ function clauses(input: string) {
       .map(words)
       .reduce<string[]>((parts, part) => {
         const prev = parts.at(-1);
+        // Merge only a bounded prelude and its matching performance. A
+        // following independent verb still occupies its own plan slot.
+        const performance =
+          prev &&
+          ((/^(?:i )?(?:catch|meet|hold|follow|seek) (?:the |both |their )?(?:(?:guards?|sentries|crew|gangers?) )?(?:eyes|gaze|eye contact)$/.test(
+            prev,
+          ) &&
+            /^(?:i )?(?:read|study|watch|scan|assess|observe)\b/.test(part) &&
+            intent(part, "") === "read") ||
+            (/^(?:i )?(?:put on|adopt|use|do|try) (?:[a-z]+ ){0,6}(?:voice|tone|persona|impression|guise|routine)$/.test(
+              prev,
+            ) &&
+              officialRole.test(prev) &&
+              /^(?:i )?(?:demand|ask|request|check|inspect|examine)\b/.test(part) &&
+              requestsPapers.test(part)));
         const courier =
           /^(?:(?:ask|tell|have|urge|instruct|send|let) (?:her|him|them|the dispatcher) (?:to )?)?(?:walk|carry|take|get|bring|slip|sneak|run|deliver|hurry|head) (?:it |them |the (?:file|original|order) )?(?:out )?(?:together )?(?:via|through|by|past|to|toward|for|out) (?:the )?(?:reception|lobby|staff|front|back|service|main|rear|employee)(?: (?:entrance|door|exit|way|hall))?$/.test(
             part,
@@ -259,14 +292,15 @@ function clauses(input: string) {
           );
         if (
           prev &&
-          ((courier &&
-            (/\b(?:original|file|order|evidence|document|packet|paperwork)\b/.test(prev) ||
-              (/\bsend\b/.test(prev) && !!namedExit(prev))) &&
-            !collect.test(prev) &&
-            !/\b(?:empty|decoy|fake)\b/.test(prev) &&
-            /^(?:(?:ask|tell|have|urge|instruct|send|let) |(?:walk|carry|take|get|bring|slip|sneak|run|deliver) (?:it|them) )/.test(
-              part,
-            )) ||
+          (performance ||
+            (courier &&
+              (/\b(?:original|file|order|evidence|document|packet|paperwork)\b/.test(prev) ||
+                (/\bsend\b/.test(prev) && !!namedExit(prev))) &&
+              !collect.test(prev) &&
+              !/\b(?:empty|decoy|fake)\b/.test(prev) &&
+              /^(?:(?:ask|tell|have|urge|instruct|send|let) |(?:walk|carry|take|get|bring|slip|sneak|run|deliver) (?:it|them) )/.test(
+                part,
+              )) ||
             (watch && namedExit(prev) && intent(prev, "") === "reinforcements"))
         )
           parts[parts.length - 1] = prev + " and " + part;
@@ -300,11 +334,19 @@ export function proposeDispatchAlternative(input: string, goal: DispatchGoal): D
 /** Model and local suggestions pass the same shape checks. In particular an
  * unknown exit is never resolved by guessing a direction for the player. */
 export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): DispatchIdea {
+  if (uncertain.test(words(decisions(input)))) return { clarification: unclearDispatch };
   const plans = steps.filter((p): p is DispatchPlan => !!p);
   if (!plans.length || plans.length > MAX_DISPATCH_STEPS) return { clarification: unclearDispatch };
   const parts = clauses(input);
   if (parts.length !== steps.length || steps.length > MAX_DISPATCH_STEPS)
-    return { clarification: "I couldn’t match all the steps. Which should come first?" };
+    return {
+      clarification:
+        parts.length > 1
+          ? "I couldn’t combine these instructions. Should I preview only “" +
+            parts[0]!.slice(0, 100) +
+            "”? Refine your idea to keep just that step."
+          : "I found more than one possible action. What should change first, the guards’ attention or the file’s location?",
+    };
   const missing: string[] = [];
   for (const [i, plan] of steps.entries()) {
     if (!plan) {
@@ -375,8 +417,9 @@ export function recoverDispatch(input: string, witness: string): DispatchIdea | 
   const recovered = reviewDispatch(steps, input);
   return recovered.move ? recovered : null;
 }
+const negated = /\b(?:dont|wont|cant|wouldnt|shouldnt|cannot|isnt|not|never|cancel)\b/;
 const uncertain =
-  /\b(?:if|unless|dont|wont|cant|wouldnt|shouldnt|not|never|cancel|instead of|or)\b/;
+  /\b(?:if|unless|dont|wont|cant|wouldnt|shouldnt|cannot|isnt|not|never|cancel|instead of|or)\b/;
 const remoteNoise = /\b(?:over there|across|away|throw|toss|remote)\b/;
 
 /** null leaves normal play alone. Only unfamiliar ideas need interpretation.
@@ -390,6 +433,53 @@ export function dispatchIntent(
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
   const text = words(decisions(input));
+  // A question can explain a consequence or ask for a choice, never
+  // select a move. Check negation before inferring any positive goal.
+  if (negated.test(text)) {
+    return {
+      clarification:
+        intent(text, witness) === "handoff"
+          ? "No handoff planned. Keep the original at the desk or take it yourself with Secure the evidence?"
+          : "I’ve left that out. What would you like to try instead? Nothing has been spent.",
+    };
+  }
+  if (
+    namedExit(text) === "both" &&
+    /\bor\b/.test(text) &&
+    intent(text, witness) === "handoff" &&
+    !input.includes("?") &&
+    !/\b(?:if|unless|instead of)\b/.test(text) &&
+    /(?:reception|lobby|staff)(?: entrance| door| exit)? or (?:the )?(?:reception|lobby|staff)\b/.test(
+      text,
+    ) &&
+    clauses(input).length <= 2
+  ) {
+    return {
+      chooseHandoffExit: true,
+      clarification:
+        "Which way should the dispatcher carry the original? Preview Reception or Staff entrance.",
+    };
+  }
+  if (
+    /\b(?:truce|deal|exchange|trade|passage|bargain)\b/.test(text) &&
+    /\b(?:copy|copies)\b/.test(text) &&
+    /\b(?:leave|pass|passage|through|go|walk)\b/.test(text)
+  ) {
+    // A deal and its requested terms are one goal. No exit or carried
+    // evidence is inferred from either side of the offer.
+    const terms = clauses(input);
+    if (
+      !uncertain.test(text) &&
+      !input.includes("?") &&
+      !ordinary.test(text) &&
+      !collect.test(text) &&
+      (terms.length === 1 ||
+        (terms.length === 2 &&
+          /^(?:lets?|allows?) (?:me|us) (?:to )?(?:leave|pass|go|walk)\b/.test(terms[1]!)))
+    )
+      return gap("bargain");
+    return { clarification: gap("bargain").clarification };
+  }
   if (/\b(?:bribe|pay off)\b/.test(text))
     return (
       recoverDispatch(input, witness) ?? {
@@ -439,11 +529,33 @@ export function dispatchIntent(
     /^(?:what|where|when|why|how|can i|could i|should i|would|is|are)\b/.test(text) ||
     uncertain.test(text)
   )
-    return { clarification: unclearDispatch };
+    return {
+      clarification:
+        namedExit(text) === "both"
+          ? "Which exit do you mean for this step, Reception or Staff entrance?"
+          : intent(text, witness) === "talk"
+            ? "Questions can keep the guards talking. A successful distraction can hide a handoff through next round. Want to try that?"
+            : intent(text, witness) === "handoff"
+              ? "The dispatcher can carry the original out through Reception or Staff entrance. Which route would you like to preview?"
+              : unclearDispatch,
+    };
   const parts = clauses(input);
   if (parts.length > MAX_DISPATCH_STEPS)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (parts.length === 1 && !ordinary.test(text) && !collect.test(text)) {
+    if (
+      !mentionsCourier(text, witness) &&
+      /\b(?:official|municipal|bureaucrat|city hall|regulator)\b/.test(text) &&
+      requestsPapers.test(text) &&
+      !intent(text, witness)
+    )
+      return proposeDispatchAlternative(input, "authority");
+    if (
+      /\b(?:cart|trolley|speaker|radio|toy)\b/.test(text) &&
+      /\b(?:noise|sound|squeaky|rattle|clatter|ring)\b/.test(text) &&
+      /\b(?:away|distant|far|corridor|investigate)\b/.test(text)
+    )
+      return proposeDispatchAlternative(input, "divert");
     if (
       /\b(?:ring|rings|ringing|vibrate|alarm|timer|buzz|beep|ringtones?)\b/.test(text) &&
       /\b(?:agent|phone|handset|device|timer|alarm)\b/.test(text) &&
@@ -451,13 +563,13 @@ export function dispatchIntent(
     )
       return proposeDispatchAlternative(input, "divert");
     if (
-      /\b(?:tuck|conceal|stash|hide|disguise|mix|slip|bury|blend)\b/.test(text) &&
+      /\b(?:tuck|conceal|stash|hide|disguise|mix|slip|slide|bury|blend)\b/.test(text) &&
       /\b(?:payroll|outgoing|envelopes|mailbag|correspondence|invoices|junk mail|mail pile)\b/.test(
         text,
       ) &&
       /\b(?:file|order|document|original|paperwork)\b/.test(text)
     )
-      return proposeDispatchAlternative(input, "smuggle");
+      return proposeDispatchAlternative(input, mentionsCourier(text, witness) ? "smuggle" : "hide");
     if (
       !mentionsCourier(text, witness) &&
       /\b(?:guards?|gangers?|crew|security)\b/.test(text) &&

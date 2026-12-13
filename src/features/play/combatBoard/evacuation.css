@@ -505,3 +505,15 @@
     min-height: 27px;
   }
 }
+
+.evac-walk button:disabled {
+  opacity: 1;
+  background: #101e28;
+  color: #bbcdd9;
+}
+.evac-walk .evac-reason {
+  display: block;
+  color: #ffd187;
+  font-size: 11px;
+  font-weight: 500;
+}

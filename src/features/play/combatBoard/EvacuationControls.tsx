@@ -28,6 +28,7 @@ import { pinOffset, pinBox, type Box } from "../calloutPlacement";
 import { points, squareCorners } from "./boardGeometry";
 import { crewColors as colors } from "../crewAppearance";
 import type { MovementOverlay } from "./useMovementOverlay";
+import { routeReason } from "./routeReason";
 import "./evacuation.css";
 
 type Readout = {
@@ -36,6 +37,8 @@ type Readout = {
   plans: ReturnType<typeof crewRoute>[];
 };
 type Commands = {
+  waiting: boolean;
+  canMove: boolean;
   routes: ReturnType<typeof manifestRoutes> | null;
   onRoute: (kind: ManifestRouteKind) => void;
   choose: (choice: Signal | null) => void;
@@ -50,6 +53,8 @@ export function EvacuationControls({
   selected,
   plans,
   routes,
+  waiting,
+  canMove,
   onRoute,
   choose,
   onCommand,
@@ -75,18 +80,26 @@ export function EvacuationControls({
   const crewId = useId();
   const [rosterOpen, setRosterOpen] = useState(false);
   const [moving, setMoving] = useState(false);
-  const walk = (kind: ManifestRouteKind, label: string) => (
-    <button
-      key={kind}
-      type="button"
-      aria-label={"Preview route to " + label}
-      disabled={!routes?.[kind]?.next}
-      onClick={() => onRoute(kind)}
-    >
-      <Route size={13} />
-      {label}
-    </button>
-  );
+  const walk = (kind: ManifestRouteKind, label: string) => {
+    const reason = routeReason(routes, kind, waiting, canMove);
+    return (
+      <button
+        key={kind}
+        type="button"
+        aria-label={"Preview route to " + label}
+        disabled={!!reason}
+        aria-description={reason ?? undefined}
+        title={reason ?? undefined}
+        onClick={() => onRoute(kind)}
+      >
+        <Route size={13} />
+        <span>
+          {label}
+          {reason && <span className="evac-reason">{reason}</span>}
+        </span>
+      </button>
+    );
+  };
   return (
     <>
       {!allSafe && (enforcer || decoy) && (
@@ -174,7 +187,9 @@ export function EvacuationControls({
                   {safe
                     ? "Safe · R" + safe.round + " · " + safe.via
                     : !plan
-                      ? "Route blocked"
+                      ? order?.phase === "contesting" && order.target === selected
+                        ? order.label + " held · redirect"
+                        : "Route blocked"
                       : plan.label +
                         " · " +
                         (plan.race ??
@@ -285,7 +300,15 @@ export function EvacuationControls({
             </div>
           ) : (
             <small>
-              {allSafe ? "Everyone’s out. Move to either pickup." : "Your Move · preview a route"}
+              {waiting
+                ? "Waiting for control"
+                : !canMove
+                  ? "Move available next turn"
+                  : allSafe
+                    ? routes?.exit?.next || routes?.service?.next
+                      ? "Crew safe · choose an open pickup"
+                      : "Crew safe · wait for a path or reposition"
+                    : "Your Move · preview a route"}
             </small>
           )}
           {action.walkOut ? (
@@ -310,6 +333,7 @@ export function EvacuationControls({
 
 /** Crew forecasts have a solid first move and dashed continuation. They never reserve a square. */
 export function EvacuationMap({
+  blocked,
   movement,
   unitTop,
   action,
@@ -324,6 +348,7 @@ export function EvacuationMap({
   plans,
   selected,
 }: Readout & {
+  blocked: ReturnType<typeof manifestRoutes>["blocked"] | undefined;
   unitTop: number;
   movement: MovementOverlay;
   arena: BoardArena;
@@ -432,6 +457,26 @@ export function EvacuationMap({
             ))}
           </g>
         ))}
+        {allSafe &&
+          !action.walkOut &&
+          !stop &&
+          !movement &&
+          [blocked?.exit, blocked?.service].map((obstacle, i) => {
+            if (!obstacle || obstacle.path.length < 2) return null;
+            const end = project(obstacle.path.at(-1)!);
+            return (
+              <g key={i} data-route="blocked">
+                <polyline
+                  points={points(obstacle.path.map(project))}
+                  fill="none"
+                  stroke="#ffd187"
+                  strokeWidth={2 * scale}
+                  strokeDasharray={4 * scale + " " + 4 * scale}
+                />
+                <circle cx={end.x} cy={end.y} r={5 * scale} fill="#ffd187" />
+              </g>
+            );
+          })}
         {action.walkOut && !stop && !movement && (
           <polyline
             data-route="walk-out"

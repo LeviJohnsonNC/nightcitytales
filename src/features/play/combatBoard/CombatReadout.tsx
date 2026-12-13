@@ -138,8 +138,8 @@ export function CombatReadout({
             {inspectedCover.destroyed
               ? "The route through this footprint is open."
               : inspectedCover.piece.blocksMovement === false
-                ? "Blocks the shot; its footprint is walkable."
-                : "Intact cover blocks the shot and the walking route."}
+                ? "Blocks sight. You can walk through."
+                : "Intact cover blocks sight and movement."}
           </p>
         </div>
       ) : spotTile ? (
@@ -258,7 +258,8 @@ export function CombatReadout({
               onClick={() => dispatch({ kind: "find-firing-position" })}
               disabled={!canMove}
             >
-              Find firing position <Footprints size={16} />
+              {weapon?.melee ? "Find a closer square" : "Find firing position"}{" "}
+              <Footprints size={16} />
             </button>
           ) : (
             <button
@@ -295,7 +296,13 @@ export function CombatReadout({
               <CombatPortrait name={actor.name} look={look} hostile={actor.side === "hostile"} />
               <span>
                 {actor.name}
-                <small>{preview?.gap ? "No shot" : `${preview?.distance ?? "—"} m`}</small>
+                <small>
+                  {preview?.gap
+                    ? weapon?.melee
+                      ? "Out of reach"
+                      : "No shot"
+                    : `${preview?.distance ?? "—"} m`}
+                </small>
               </span>
               <strong>{preview?.dv ? `DV ${preview.dv}` : "—"}</strong>
             </button>

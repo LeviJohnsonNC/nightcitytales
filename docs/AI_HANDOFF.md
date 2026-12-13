@@ -5,7 +5,9 @@ test covered eight encounters, four payments and a tied intercom check incorrect
 marked successful. Work in progress, local only. Audit fixed DVs, office intent,
 route explanations, playback, mobile and clear-field departure. Keep split movement
 for the next milestone. Fixed DV checks, previews, Luck and clue thresholds agree. 5,290 tests passed.
-Typecheck exposed a macOS filename collision in ExtractionRendezvous. Rename the panel.
+Typecheck exposed a macOS filename collision in ExtractionRendezvous. Panel renamed. Typecheck passed. Checkpoint a5213cea.
+196 Dispatch checks passed. Descriptive preambles, negotiations, solo concealment,
+exit ambiguity and negations now preserve player choice. 113 route, departure, crew and board tests passed. Typecheck clean.
 No deployment. Human and hosted checks remain separate.
 
 # Think Like a Game Master · 2026-12-12 21:00 CST

@@ -120,7 +120,14 @@ export function DispatchDialog({
       : null;
   const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
-  const choices = intent.goal ? dispatchAlternatives(room, intent.goal, intent.destination) : [];
+  const choices: Alternative[] = intent.chooseHandoffExit
+    ? [
+        { first: { move: "handoff", exit: "reception" } },
+        { first: { move: "handoff", exit: "staff" } },
+      ]
+    : intent.goal
+      ? dispatchAlternatives(room, intent.goal, intent.destination)
+      : [];
   const pivots = selected && !editing && !retry && !stale ? rethinkDispatch(room, plan) : [];
   function alternatives(options: Alternative[], title: string) {
     if (!options.length) return null;

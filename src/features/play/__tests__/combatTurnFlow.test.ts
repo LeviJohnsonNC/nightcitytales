@@ -934,7 +934,11 @@ describe("shipping turn orchestration", () => {
     expect(saved.state.status).toBe("resolved");
     expect(saved.state.round).toBe(live.state.round);
     expect(saved.data["p"]!.position).not.toEqual(start);
-    expect(rescueResult(layout, saved.state, saved.data)).toMatchObject({
+    const reloaded = JSON.parse(JSON.stringify(saved)) as LiveEncounter;
+    b.encounter = reloaded;
+    await expect(leave()).rejects.toThrow(/clear/);
+    expect(io.save).toHaveBeenCalledTimes(2); // rejected write, then one successful close
+    expect(rescueResult(layout, reloaded.state, reloaded.data)).toMatchObject({
       outcome: "escaped",
       leftVia: expect.any(String),
     });
