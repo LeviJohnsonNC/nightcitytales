@@ -1,10 +1,12 @@
-# Combat Comes Alive · 2026-12-12 18:24 CST
+# Combat Comes Alive · 2026-12-12 18:42 CST
 
 LeviJohnsonNC/nightcitytales, /workspace/nightcitytales, codex/combat-comes-alive from verified main 8814ca47. #477 merged and published. Preserve untracked attachments/. User reviews, merges and publishes.
 
-Local checkpoint in src/engine, src/data/rules and src/features/play. Staged long offices closer on a legal public approach, Run after clearing the desk, individual diversion preview, complaint intent and pin wording. No database changes. Typecheck and 225 focused tests passed, plus the new isolated two-Move test. 128 matched MOVE 6 approaches now take 1–2 Moves (45 previously took 4). Distraction then Staff produced 58 exits, 61 recoveries and 9 active at cutoff. Recheck simulations after final changes.
+Pushed 0becca45 in src/engine, src/data/rules and src/features/play. Staged long offices closer on a legal public approach, Run after clearing the desk, individual diversion preview, complaint intent and pin wording. No database changes. Typecheck and 225 focused tests passed, plus the new isolated two-Move test. 128 matched MOVE 6 approaches now take 1–2 Moves (45 previously took 4). Distraction then Staff produced 58 exits, 61 recoveries and 9 active at cutoff. Recheck simulations after final changes.
 
-Next: build and verify expressive acting, framing and the handback. Hosted #477 playtest gave 8/10, all eight creative saves persisted. Real phone, blind play and some outcomes remain unverified.
+Second checkpoint in src/features/play, courtyard and e2e. New cast poses, camera cuts, trails and speech panels use saved frames. Fixed a naming collision and a recovery headline conflict found in Chromium. Disposable Chromium with PG16, scripted Life/Job entry, normal rolls, complaint preview and pin R1, desk R2, distraction (natural 10) and unseen handoff (4) R3 persisted, both guards outside sight at R4. Luz out via Staff R6, player via Reception. Job report survived reload. One 1,250 eb payment to 1,750 eb, returned to Life.
+
+29 focused tests passed before the last presentation changes. Intermediate typecheck and desktop/phone reaction, recovery, skip and reload passed. Software WebGL needs the test clock installed after Phaser boot. Expanded test compared the camera across different renderers. Now compare each renderer to its own initial framing. Rerunning browser, final suite, sweep, lint, typecheck and build. Next: record results, screenshots, review PR and hosted test. Hosted #477 gave 8/10, all eight creative saves persisted. Hosted retest, real phone and blind play still outstanding.
 
 # Creative combat — Make Your Own Opening · 2026-12-12 17:13 CST
 

@@ -60,8 +60,8 @@ it("caps the distant figure adjustment, returning to physical scale when focused
   const arena = scene.layout.arena;
   const metric = composedUnitMetrics(arena);
   expect(composedUnitMetrics(arena, 2)).toEqual(metric);
-  expect(composedUnitMetrics(arena, 1).top).toBeCloseTo(32);
-  expect(composedUnitMetrics(arena, 0.25).top).toBeCloseTo(metric.top * 1.35);
+  expect(composedUnitMetrics(arena, 1).top).toBeCloseTo(43);
+  expect(composedUnitMetrics(arena, 0.25).top).toBeCloseTo(metric.top * 1.65);
 });
 it("lights the jacket from the opposite side of the cast shadow and leaves the feet darker", () => {
   const shade = (x: number) => figureTints([0.3, 0.3, 0.3], undefined, 0xffffff, x);

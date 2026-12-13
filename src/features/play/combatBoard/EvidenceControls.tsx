@@ -31,6 +31,7 @@ type Props = {
 export function EvidenceControls({
   action,
   spotted,
+  returning,
   busy,
   canMove,
   routes,
@@ -44,6 +45,7 @@ export function EvidenceControls({
   dismiss,
 }: Props & {
   spotted: string[];
+  returning?: boolean;
   busy: boolean;
   selected: ManifestRouteKind | undefined;
   onCommand: ((command: EvidenceCommand) => void) | undefined;
@@ -60,6 +62,18 @@ export function EvidenceControls({
     () => (waiting && dispatcher ? dispatcherTurn(action.live, dispatcher.id) : null),
     [action.live, dispatcher, waiting],
   );
+  if (returning)
+    return (
+      <section className="dispatch-objective is-secured" aria-label="Evidence objective">
+        <div className="dispatch-status">
+          <FileCheck2 aria-hidden size={22} />
+          <span>
+            <strong>File recovered</strong>
+            <small>Inside the office</small>
+          </span>
+        </div>
+      </section>
+    );
   const opening = office && dispatchOpening(office.state, office.round);
   const distracted = opening && office?.guards.filter((g) => opening.guards.includes(g.id)).length;
   const original = office && fileStatus(office, courier);

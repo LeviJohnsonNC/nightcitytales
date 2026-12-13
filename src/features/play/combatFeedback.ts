@@ -1,6 +1,6 @@
 import { battlefieldFor } from "@/engine";
 import { coverStatuses } from "@/engine";
-import { frameDuration, type PlaybackFrame } from "./combatPlayback";
+import { frameDuration, leadIn, type PlaybackFrame } from "./combatPlayback";
 import { SHOT_TIMING, WALK_FRAME_MS } from "./courtyard/characterAnimation";
 
 export type CombatSound =
@@ -55,7 +55,7 @@ export function feedbackCues(frame: PlaybackFrame): FeedbackCue[] {
     ];
   if (frame.kind === "move") {
     const cues = radio;
-    for (let at = 120; at < frameDuration(frame) - 80; at += WALK_FRAME_MS * 2)
+    for (let at = leadIn(frame) + 120; at < frameDuration(frame) - 80; at += WALK_FRAME_MS * 2)
       cues.push({ at, sound: "step" });
     return cues;
   }

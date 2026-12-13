@@ -97,7 +97,10 @@ import { ScenicFeed } from "./combatBoard/ScenicFeed";
 import { CameraControls } from "./combatBoard/CameraControls";
 import { BoardDefs, DiagramFloor, MoveSquares, ShotPlayback } from "./combatBoard/BoardLayers";
 import { ActorUnit, CoverPieceView } from "./combatBoard/BoardPieces";
-import { shiftLook } from "./lastCallAppearance";
+import { acting } from "./combatBeat";
+import { reactionCamera } from "./combatBoard/reactionCamera";
+import { ReactionShot, ReactionTrail } from "./combatBoard/ReactionShot";
+import { fieldLook } from "./lastCallAppearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
 import type { DispatchMove } from "@/engine/dispatch";
 import { DispatchEffects } from "./combatBoard/DispatchEffects";
@@ -442,24 +445,24 @@ export function CombatBoard({
   if (!live) return null;
   const arena = battlefieldFor(live);
   const theme = scenicTheme(arena);
+  const { project, unproject, pixelsPerMetre } = battlefieldProjection(
+    arena.extent.width,
+    arena.extent.height,
+  );
+  const performing = acting(playback);
   const camera =
     manualCamera ??
+    reactionCamera(playback, project, boardSize) ??
     (arena.environment
       ? battlefieldActionCamera(arena, actionFrame.points, boardSize)
       : { x: 0, y: 0, zoom: theme ? 1.25 : 1 });
   const hasScenicArt = theme !== null;
   const scenic = hasScenicArt && artEnabled && artReady;
-  const { project, unproject, pixelsPerMetre } = battlefieldProjection(
-    arena.extent.width,
-    arena.extent.height,
-  );
   const cover = coverStatuses(arena, live.cover);
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
       data = live.data[id];
-    return actor && data
-      ? [{ actor, data, look: shiftLook(!!rescueLayout, actor, data.key, live.sceneContext) }]
-      : [];
+    return actor && data ? [{ actor, data, look: fieldLook(actor, data, live.sceneContext) }] : [];
   });
   const landmarks = sceneLandmarks(live.sceneContext, arena, actors, cover);
   const landmark = landmarks.find((place) => place.id === landmarkId && place.areas.length);
@@ -516,14 +519,14 @@ export function CombatBoard({
   const outOfRange = shot?.verdict.ok === false && shot.verdict.code === "out_of_range";
   /** The piece standing in the way, so the board can point at it. */
   const blocker =
-    blockedByCover && player && target
+    !performing && blockedByCover && player && target
       ? (shotObstacles(arena, player.data.position, target.data.position, live.cover)[0] ?? null)
       : null;
   const spotTile = readTile(interaction);
   const spot = spotTile ? centreOf(spotTile) : null;
   const spotSquares = spotTile ? moveField?.get(tileKey(spotTile))?.cost : undefined;
   const canMove = canAct && !!moveField && !!remaining?.movementSquares;
-  const showSquares = canMove && interaction.type !== "resolving-action";
+  const showSquares = !playback && canMove && interaction.type !== "resolving-action";
   const route =
     capability && player && spot
       ? previewMovement({
@@ -870,11 +873,13 @@ export function CombatBoard({
   const playbackActor = playback?.actorId ? live.data[playback.actorId] : null;
   const impactPoint =
     playback?.aim ?? (playback?.targetId ? live.data[playback.targetId]?.position : null);
-  const acting = playback?.actorId ? (live.state.combatants[playback.actorId] ?? active) : active;
+  const actingActor = playback?.actorId
+    ? (live.state.combatants[playback.actorId] ?? active)
+    : active;
   const playbackStatus = playback
-    ? acting?.isPlayer
+    ? actingActor?.isPlayer
       ? "Your action"
-      : `${acting?.side === "hostile" ? "Enemy" : "Ally"} turn · ${acting?.name ?? "Combatant"}`
+      : `${actingActor?.side === "hostile" ? "Enemy" : "Ally"} turn · ${actingActor?.name ?? "Combatant"}`
     : null;
   /** Why a commit is refused this instant. Shown instead of nothing happening. */
   const waitingWhy = dice
@@ -1109,7 +1114,7 @@ export function CombatBoard({
         toggleTools={() => setToolsOpen(!toolsOpen)}
         busy={busy}
         statusText={statusText}
-        acting={acting}
+        acting={actingActor}
         turnKey={turnKey}
         playback={playback}
         playbackStatus={playbackStatus}
@@ -1166,6 +1171,7 @@ export function CombatBoard({
         )}
         {evidence && (
           <EvidenceControls
+            returning={performing?.kind === "recover"}
             onDispatch={onDispatch}
             nextDispatch={nextDispatch}
             action={evidence}
@@ -1577,6 +1583,7 @@ export function CombatBoard({
                     actor={actor}
                     data={data}
                     look={look}
+                    response={playback?.actorId === actor.id ? performing?.kind : undefined}
                     project={project}
                     lockedId={lockedId}
                     pointedId={pointedId}
@@ -1611,8 +1618,9 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
+            {playback && <ReactionTrail frame={playback} project={project} ui={ui} />}
             {cues && <DispatchEffects cues={cues} project={project} ui={ui} scenic={scenic} />}
-            {evidence && officePins && (
+            {!performing && evidence && officePins && (
               <EvidenceMap
                 action={evidence}
                 arena={arena}
@@ -1624,7 +1632,7 @@ export function CombatBoard({
                 routes={approaches}
               />
             )}
-            {securityDoor && (
+            {!performing && securityDoor && (
               <SecurityDoorMap
                 offset={officePins?.doorOffset}
                 onInspect={evidence && canCommit ? onSecurityDoor : undefined}
@@ -1669,7 +1677,7 @@ export function CombatBoard({
                 />
               </g>
             )}
-            {evacuation && (
+            {!performing && evacuation && (
               <EvacuationMap
                 unitTop={scenic ? scenicUnitTop : 54}
                 movement={movement}
@@ -1692,10 +1700,14 @@ export function CombatBoard({
                 as much as each person's part in the fight calls for. */}
             {/* Keep the last-position arrow, but don't stack rescue text on the pickup pin. */}
             <ActorMarkersLayer
+              speaker={performing ? playback?.actorId : undefined}
               cues={cues}
               controls={rescueLayout || evidence ? markerControls : []}
               movement={movement}
-              actors={actors.filter(({ data }) => !data.safeRound)}
+              actors={actors.filter(
+                ({ actor, data }) =>
+                  !data.safeRound || (performing && actor.id === playback?.actorId),
+              )}
               lockedId={lockedId}
               pointedId={pointedId}
               hovered={hovered}
@@ -1727,7 +1739,15 @@ export function CombatBoard({
               <SkipForward size={14} /> Skip playback
             </button>
           )}
-          {playback && (
+          {playback && performing && (
+            <ReactionShot
+              key={playback.sequence}
+              frame={playback}
+              actors={actors}
+              portrait={playerPortrait}
+            />
+          )}
+          {playback && !performing && (
             <div className="combat-playback-report" role="status" key={playback.sequence}>
               <span>{playbackHeading(playback)}</span>
               <p>{compactCombatFeedback(playback)}</p>
@@ -1739,7 +1759,7 @@ export function CombatBoard({
               )}
             </div>
           )}
-          {offscreenActors > 0 && (
+          {!performing && offscreenActors > 0 && (
             <button type="button" className="combat-frame-notice" onClick={frameAction}>
               <Crosshair size={14} /> Frame {offscreenActors} offscreen{" "}
               {offscreenActors === 1 ? "participant" : "participants"}

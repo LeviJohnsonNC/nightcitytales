@@ -1,3 +1,4 @@
+import type { ActingBeat } from "./combatBeat";
 import type { ShiftLook } from "./lastCallAppearance";
 
 function Head({ look }: { look: ShiftLook }) {
@@ -29,6 +30,7 @@ export function ShiftBadge({ look }: { look: ShiftLook }) {
       <path fill={look.color} d="M2 33L14 27L5 35L2 42H0ZM15 38L24 30L32 32L26 34L21 41Z" />
       <g transform="translate(1 2)">
         <Head look={look} />
+        {look.trim && <path d="M16 3L22 4L27 10L22 8L18 9L13 7Z" fill={look.trim} />}
       </g>
     </svg>
   );
@@ -36,10 +38,23 @@ export function ShiftBadge({ look }: { look: ShiftLook }) {
 
 /** SVG stays immediately playable while Phaser loads. The crew are in
  * work clothes. A heavy shoulder and a flying scarf mark the opposition. */
-export function ShiftDiagram({ look }: { look: ShiftLook }) {
-  const heavy = look.id === "enforcer",
+export function ShiftDiagram({
+  look,
+  response,
+}: {
+  look: ShiftLook;
+  response?: ActingBeat["kind"] | undefined;
+}) {
+  const radio = response === "escape" || response === "signal";
+  const offer = response === "recover" || response === "handoff";
+  const heavy = look.id === "enforcer" || look.id === "chief",
     watcher = look.id === "lookout",
-    guard = look.id === "arc" || look.id === "cross" || look.id === "crest";
+    guard =
+      look.id === "arc" ||
+      look.id === "cross" ||
+      look.id === "crest" ||
+      look.id === "street" ||
+      look.id === "support";
   return (
     <g
       data-shift={look.id}
@@ -50,7 +65,26 @@ export function ShiftDiagram({ look }: { look: ShiftLook }) {
     >
       <path d="M-9 -22L9 -22L12 -3L5 -3L2 -13L-4 -14L-5 -3H-12Z" fill={look.seam} />
       <path d="M-8 -36L7 -37L10 -18H-9Z" />
-      {heavy || watcher || guard || look.id === "runner" ? (
+      {response ? (
+        <g data-gesture={response}>
+          <path d="M-5 -34L0 -29L6 -35L5 -26L-4 -23Z" fill={look.seam} />
+          <path
+            d={
+              response === "withdraw"
+                ? "M-6 -34L-16 -29L-21 -41L-17 -44L-14 -36L-8 -38ZM6 -34L14 -28L20 -40L16 -43L13 -36L7 -37Z"
+                : radio
+                  ? "M-8 -35L-15 -29L-10 -18L-6 -22L-10 -29L-4 -30ZM7 -35L15 -30L12 -44L8 -45L9 -38Z"
+                  : "M-7 -36L-17 -32L-29 -36L-30 -31L-18 -26L-6 -29ZM7 -36L15 -30L8 -23L4 -27L8 -30L4 -32Z"
+            }
+          />
+          {(offer || response === "carry") && (
+            <path d="M-28 -39H-21L-19 -37H-11V-28H-28Z" fill="#ffda71" />
+          )}
+          {radio && (
+            <path d="M13 -48Q20 -44 14 -40M17 -53Q28 -44 18 -36" fill="none" stroke={look.color} />
+          )}
+        </g>
+      ) : heavy || watcher || guard || look.id === "runner" ? (
         <>
           {watcher && <path d="M4 -37L25 -32L17 -31L24 -23L5 -29Z" />}
           <path d="M-8 -34L-16 -25L-12 -22L-4 -28L2 -23L6 -29Z" fill={look.seam} />
@@ -88,6 +122,7 @@ export function ShiftDiagram({ look }: { look: ShiftLook }) {
       )}
       <g transform="translate(-12 -54) scale(.63)" stroke="none">
         <Head look={look} />
+        {look.trim && <path d="M16 3L22 4L27 10L22 8L18 9L13 7Z" fill={look.trim} />}
       </g>
     </g>
   );

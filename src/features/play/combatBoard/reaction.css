@@ -1,0 +1,158 @@
+.reaction {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #02060cbb, transparent 34%),
+    radial-gradient(ellipse, transparent 55%, #00091952 100%);
+  z-index: 2;
+}
+.reaction-strip {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  display: flex;
+  align-items: stretch;
+  max-width: min(470px, calc(100% - 186px));
+  border-left: 3px solid var(--voice);
+  color: #f7fbff;
+  background: linear-gradient(105deg, #101b2b, #06111af5 72%, #101c2def);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+.reaction .combat-portrait {
+  width: 56px;
+  height: auto;
+  min-height: 58px;
+  flex: none;
+  border: 0;
+  border-right: 1px solid var(--voice);
+}
+.reaction .combat-portrait svg[data-shift] {
+  position: absolute;
+  inset: 0;
+}
+.reaction-copy {
+  padding: 9px 18px 10px 13px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.reaction-copy strong {
+  color: var(--voice);
+  font-weight: 700;
+}
+.reaction-copy span {
+  font: 600 10px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #d4e0f0;
+  display: inline-block;
+  margin-left: 8px;
+}
+.reaction-copy p {
+  margin: 3px 0 0;
+}
+.reaction-exchange {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+.reaction-exchange > svg {
+  align-self: center;
+  color: #ffdf7f;
+}
+.combat-stage:has(.reaction) .combat-map-hint {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .speaker-pulse {
+    animation: speaking 760ms ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .reaction-strip {
+    animation: respond 150ms ease-out both;
+  }
+  .reaction-exchange > svg {
+    animation: return-file 1.1s ease-in-out both;
+  }
+}
+@keyframes return-file {
+  0%,
+  18% {
+    transform: translate(-9px, 5px) rotate(-12deg);
+  }
+  56% {
+    transform: translate(9px, -5px) rotate(7deg);
+  }
+  84%,
+  100% {
+    transform: translate(21px, 4px);
+  }
+}
+@keyframes respond {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes speaking {
+  from {
+    opacity: 1;
+    transform: scale(0.68);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+
+@media (max-width: 900px), (max-height: 540px) {
+  .reaction .combat-portrait {
+    width: 36px;
+    min-height: 40px;
+  }
+  .reaction-strip {
+    left: 6px;
+    bottom: 6px;
+    max-width: min(420px, calc(100% - 69px));
+  }
+  .reaction-copy {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .reaction-copy span {
+    font-size: 9px;
+  }
+  .reaction-copy p {
+    margin: 0;
+  }
+  .combat-stage:has(.reaction) .combat-skip {
+    font-size: 0;
+    gap: 0;
+    padding: 12px;
+    bottom: 6px;
+    right: 6px;
+  }
+  .reaction-exchange {
+    gap: 10px;
+  }
+  .reaction-exchange > svg {
+    width: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .reaction[data-beat="recover"] .reaction-copy span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reaction-trail {
+    animation: reaction-route 850ms linear infinite;
+  }
+}
+@keyframes reaction-route {
+  to {
+    stroke-dashoffset: -24;
+  }
+}

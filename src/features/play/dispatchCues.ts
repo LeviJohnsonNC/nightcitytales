@@ -32,12 +32,12 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
   // The saved move already includes its response. Let the last guard
   // follow the signal until the end of that move, then clear it.
   const answering =
-    playback?.kind === "move" &&
+    (playback?.kind === "move" || playback?.beat?.kind === "divert") &&
     playback.radio &&
     playback.animate !== false &&
     playback.live.id === live.id &&
     playback.actorId;
-  if (carrier && !state?.escaped)
+  if (carrier && !state?.escaped && playback?.beat?.kind !== "recover")
     files.set(carrier.id, state?.conceal?.success ? "sleeve" : "original");
   for (const guard of actors) {
     if (guard.side !== "hostile" || guard.defeated) continue;
