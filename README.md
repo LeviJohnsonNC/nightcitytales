@@ -63,7 +63,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [Think Like a Game Master](docs/think-like-a-game-master.md) lets you revise the
   idea in place, see how to protect an exposed handoff or try another tactic
   against the same exit. Pick Quick, Full or Instant playback in the combat
-  header (under Tools on a phone). Peaceful collection still works.
+  header (under Tools on a phone). [Combat You Can Trust](docs/combat-trust.md)
+  explains unavailable routes and ambiguous plans. A fixed check must beat
+  its DV. A tie fails, and the preview includes that rule. Peaceful collection still works.
   Deliver it for the negotiated fee, leak it and read the clipping, or destroy
   it to protect the source. The source leaves a private number for the following
   week. All three choices settle the job.

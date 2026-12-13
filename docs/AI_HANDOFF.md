@@ -1,18 +1,24 @@
-# Combat you can trust · 2026-12-12
+# Combat You Can Trust · 2026-12-13 00:07 CST
 
-Branch codex/combat-trust from verified origin/main 4adfa949 (#479). The published
-test covered eight encounters, four payments and a tied intercom check incorrectly
-marked successful. Work in progress, local only. Audit fixed DVs, office intent,
-route explanations, playback, mobile and clear-field departure. Keep split movement
-for the next milestone. Fixed DV checks, previews, Luck and clue thresholds agree. 5,290 tests passed.
-Typecheck exposed a macOS filename collision in ExtractionRendezvous. Panel renamed. Typecheck passed. Checkpoint a5213cea.
-196 Dispatch checks passed. Descriptive preambles, negotiations, solo concealment,
-exit ambiguity and negations now preserve player choice. 113 route, departure, crew and board tests passed. Typecheck clean.
-8b9e81da includes 24 additional first-idea checks, all passed. Local playback,
-camera and landscape changes in src/features/play and e2e passed typecheck,
-100 targeted tests and 16 Chromium cases. Instant fixture 67 ms desktop, 47 ms phone.
-2026-12-13 00:04 CST. Verify full suite, lint, typecheck and build, then open draft.
-No deployment. Human and hosted checks remain separate.
+LeviJohnsonNC/nightcitytales, branch codex/combat-trust from main 4adfa949 (#479).
+Attached worktree ~/.codex/worktrees/combat-trust/nightcitytales. User reviews,
+merges and publishes. [Draft PR #480](https://github.com/LeviJohnsonNC/nightcitytales/pull/480).
+Original checkout and unrelated changes untouched.
+
+Pushed a5213cea (strict DV checks, clues, previews and panel filename), 8b9e81da
+(Dispatch, routes, crew, melee) and 992c0e10 (timing, camera, landscape and tests).
+Changes in src/engine, src/data/rules, src/features, e2e. This docs checkpoint adds
+[findings and follow-up](combat-trust.md), README, ROADMAP and combat direction.
+No schema, deployment, live provider or production campaign changes.
+
+5,330 tests passed in 411 files. Typecheck, production build, scoped formatting,
+lint with existing Fast Refresh warnings. 16 Chromium passes including Walk out,
+guarded refresh, two exit choices and Instant. Six office cases passed again after
+fixture lint cleanup. Desktop clear-floor capture inspected. No physical phone.
+The live eval has no provider key. Human recognition and hosted timings remain open.
+
+Next check CI, then after user review, merge and publication run the linked
+follow-up. Keep split movement separate until the playtest passes.
 
 # Think Like a Game Master · 2026-12-12 21:00 CST
 
