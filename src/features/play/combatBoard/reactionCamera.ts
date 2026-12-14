@@ -22,7 +22,10 @@ export function reactionCamera(
   if ((!beat && !approach) || !actor || width < 260 || height < 154) return null;
   const points = [actor.position, ...(arrival ?? frame?.path ?? [])];
   if (
-    (beat?.kind === "recover" || beat?.kind === "handoff" || beat?.kind === "intercept") &&
+    (beat?.kind === "contact" ||
+      beat?.kind === "recover" ||
+      beat?.kind === "handoff" ||
+      beat?.kind === "intercept") &&
     beat.face
   )
     points.push(beat.face);

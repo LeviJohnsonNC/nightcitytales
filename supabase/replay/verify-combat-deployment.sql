@@ -5,7 +5,7 @@ DECLARE
   endpoint text;
   signature regprocedure;
 BEGIN
-  FOREACH endpoint IN ARRAY ARRAY['record_combat_hold','resolve_held_attack','record_combat_move'] LOOP
+  FOREACH endpoint IN ARRAY ARRAY['record_combat_hold','resolve_held_attack','record_combat_move','record_combat_contact'] LOOP
     signature := to_regprocedure(format('public.%I(jsonb)',endpoint));
     IF signature IS NULL OR NOT EXISTS (
       SELECT 1 FROM pg_proc

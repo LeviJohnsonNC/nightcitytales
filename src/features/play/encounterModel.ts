@@ -8,6 +8,7 @@
  * improvised NPCs, not rules data) and are stored on the combatant row so the
  * fight survives a reload.
  */
+import { readGrip, type Grip } from "@/engine/closeContact";
 import { readHeld, readWatch, type HeldAttack, type Watch } from "@/engine/heldAction";
 import {
   readDispatch,
@@ -120,6 +121,8 @@ export type CombatantData = {
   evasion?: number;
   meleeWeapon?: string;
   /** What this combatant has spent of the current Round, when tracked. */
+  grip?: Grip;
+  contactOutcome?: "restrained" | "surrendered";
   held?: HeldAttack;
   watch?: Watch;
   turn?: CombatantTurnState;
@@ -237,6 +240,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
   const dispatch = row.is_player && readDispatch(raw.dispatch);
   const decoy = row.is_player && raw.evacuationDecoy;
   const held = row.is_player && readHeld(raw.held);
+  const grip = !row.is_player && readGrip(raw.grip);
   const watch = !row.is_player && readWatch(raw.watch);
   const turn = turnStateOf(raw.turn);
   const armorRaw = raw.armor;
@@ -314,6 +318,10 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
       : {}),
     ...(held ? { held } : {}),
     ...(watch ? { watch } : {}),
+    ...(grip ? { grip } : {}),
+    ...(raw.contactOutcome === "restrained" || raw.contactOutcome === "surrendered"
+      ? { contactOutcome: raw.contactOutcome }
+      : {}),
     ...(turn ? { turn } : {}),
     ...(raw.threatRole === "mook" || raw.threatRole === "lieutenant" || raw.threatRole === "boss"
       ? { threatRole: raw.threatRole }

@@ -48,6 +48,7 @@ const io = vi.hoisted(() => ({
   }[],
   events: [] as Record<string, unknown>[],
   save: vi.fn(),
+  contact: vi.fn(),
   reload: vi.fn(),
   attack: vi.fn(),
   move: vi.fn(),
@@ -67,6 +68,7 @@ vi.mock("@/features/scenes/adventureEncounter", async (original) => ({
 }));
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  recordCombatContact: io.contact,
   recordCombatReload: io.reload,
   recordCombatAttack: io.attack,
   recordCombatMove: io.move,
@@ -281,6 +283,7 @@ const { getCampaign } = await import("@/lib/backend");
 const { commitEvacuation } = await import("../evacuationCombat");
 const { previewDispatch, rollDispatch, commitDispatch } = await import("../dispatchCombat");
 const { commitEvidence } = await import("../evidenceCombat");
+const { commitContact } = await import("../closeContact");
 const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
   await import("../officeSecurityDoor");
@@ -1437,6 +1440,45 @@ describe("shipping turn orchestration", () => {
     await endPlayerTurn(b);
     expect(io.npc).not.toHaveBeenCalled();
   });
+  it.each([3, 16])(
+    "retries the exact Contact payload after a lost response with %i metres used",
+    async (moved) => {
+      const b = bundle(),
+        live = b.encounter!;
+      live.data["p"]!.position = { x: 5, y: 5 };
+      live.data["p"]!.turn = { ...EMPTY_TURN_ECONOMY, round: 1, metresMoved: moved };
+      Object.assign(live.data["h"]!, { position: { x: 5, y: 7 }, dex: 4, attackSkill: 3 });
+      const command = {
+        bundle: b,
+        choice: { targetId: "h", kind: "grab" as const },
+        commandId: "a0000001-3112-4235-b000-000000000001",
+        submittedAt: 100,
+      };
+      io.contact
+        .mockRejectedValueOnce(new Error("timeout"))
+        .mockResolvedValueOnce({ current: true, receipt: "saved" })
+        .mockResolvedValueOnce({ current: false, receipt: "saved" });
+      await expect(commitContact(command)).rejects.toThrow("timeout");
+      expect(io.npc).not.toHaveBeenCalled();
+      expect(await commitContact(command)).toBe("saved");
+      expect(await commitContact(command)).toBe("saved");
+      expect(io.contact.mock.calls[0]).toEqual(io.contact.mock.calls[1]);
+      expect(io.contact.mock.calls[1]).toEqual(io.contact.mock.calls[2]);
+      expect(io.contact.mock.calls[0]![0]).toMatchObject({
+        version: 0,
+        contact: {
+          commandId: command.commandId,
+          event: {
+            type: "combat_contact",
+            data: { kind: "grab", targetId: "h" },
+            roll: { actorSide: { skillLabel: "Brawling" } },
+          },
+        },
+      });
+      expect(io.npc).toHaveBeenCalledTimes(moved === 16 ? 1 : 0);
+      expect(io.save).not.toHaveBeenCalled();
+    },
+  );
   it.each([
     { loaded: 5, spare: 21, moved: 0, rounds: 3 },
     { loaded: 5, spare: 2, moved: 2, rounds: 2 },

@@ -255,6 +255,26 @@ function heldRelease(payload: SaveEncounterPayload) {
   });
 }
 
+export async function recordCombatContact(
+  payload: SaveEncounterPayload & { contact: { commandId: string; event: CampaignEventInsert } },
+) {
+  const send = () =>
+    backendClient.rpc("record_combat_contact", { payload: payload as unknown as Json });
+  let result = await send();
+  if ([0, 502, 503, 504].includes(result.status)) result = await send();
+  if (result.error?.code === "PT409") return null;
+  const outcome = unwrap(result);
+  if (
+    !outcome ||
+    typeof outcome !== "object" ||
+    Array.isArray(outcome) ||
+    typeof outcome["current"] !== "boolean" ||
+    !outcome["receipt"]
+  )
+    throw new Error("Missing Close Contact receipt.");
+  return { current: outcome["current"], receipt: outcome["receipt"] };
+}
+
 export async function recordCombatHold(payload: {
   encounter_id: string;
   version: number;

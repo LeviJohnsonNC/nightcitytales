@@ -416,3 +416,33 @@ test("holding requires an explicit target and trigger confirmation and respects 
   await modal.getByRole("button", { name: /Hold for Street enforcer/ }).click();
   await expect(page).toHaveURL(/#watch-hold-raider_one-closer$/);
 });
+
+test("Close Contact requires a free square and explicit confirmation on both screens", async ({
+  page,
+}, info) => {
+  await mountShift(page, "garage", "#contact");
+  const open = page.getByRole("button", { name: "Close Contact", exact: true });
+  await open.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Roll · Grab" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Restrain", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Roll · Restrain" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Shove", exact: true }).click();
+  const land = dialog.getByRole("button", { name: "Land at 15, 13" });
+  await expect(dialog.getByRole("button", { name: "Land at 11, 13" })).toHaveCount(0);
+  const confirm = dialog.getByRole("button", { name: "Confirm · Shove" });
+  await expect(confirm).toBeDisabled();
+  await land.click();
+  await expect(confirm).toBeEnabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/#contact$/);
+  await open.click();
+  await dialog.getByRole("button", { name: "Shove", exact: true }).click();
+  await land.click();
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  if (info.project.name === "phone") await confirm.tap();
+  else await confirm.click();
+  await expect(page).toHaveURL(/#contact-shove-raider_one-15-13$/);
+});

@@ -1,0 +1,245 @@
+.combat-screen .combat-actions .combat-contact[data-near="true"] {
+  color: #ffcf83;
+  --plate-edge: #ffae5b;
+}
+.contact-dialog {
+  width: min(96vw, 520px);
+  max-height: 92dvh;
+  padding: 16px;
+  gap: 13px;
+  overflow: auto;
+  background: linear-gradient(150deg, #172533, #07111b 66%);
+  border: 1px solid #365061;
+  border-top: 3px solid #ffbd70;
+  color: #edfdff;
+  overscroll-behavior: contain;
+}
+.contact-code,
+.contact-accent,
+.contact-intent {
+  color: #ffd393;
+}
+.contact-code,
+.contact-vs,
+.contact-people small {
+  font: 11px/1.45 monospace;
+  letter-spacing: 0.04em;
+}
+.contact-intent {
+  overflow-wrap: anywhere;
+}
+.contact-dialog header h2 {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  margin: 3px 0;
+}
+.contact-dialog header p,
+.contact-detail p,
+.contact-terms,
+.contact-intent,
+.contact-tip {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.contact-dialog header p,
+.contact-terms {
+  color: #abc4cf;
+}
+.contact-dialog button {
+  touch-action: manipulation;
+}
+.contact-methods,
+.contact-people,
+.contact-dialog footer,
+.contact-detail,
+.contact-vs {
+  display: flex;
+  gap: 6px;
+}
+.contact-people,
+.contact-methods,
+.contact-vs {
+  flex-wrap: wrap;
+}
+.contact-dialog .contact-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+}
+.contact-dialog button:not([aria-label="Close"]) {
+  border: 1px solid #385362;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 13px;
+  background: #0b1621;
+  color: #c7dce6;
+  border-radius: 4px;
+  flex: 1 1 auto;
+}
+.contact-dialog button[aria-pressed="true"]:not([aria-label="Close"]),
+.contact-dialog button:not([aria-label="Close"]):hover {
+  color: #93fff1;
+  border-color: #5edece;
+  background: #12393d;
+}
+.contact-people button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contact-people small {
+  display: block;
+  color: #a9c9cb;
+}
+.contact-methods button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+.contact-detail {
+  gap: 15px;
+  align-items: center;
+  background: #020b135e;
+  padding: 10px;
+  border-block: 1px solid #243a48;
+}
+.contact-detail strong {
+  color: #9effee;
+}
+.contact-art {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 44px);
+  grid-auto-rows: 44px;
+  gap: 3px;
+}
+.contact-art span,
+.contact-art button {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px #243744;
+  background: repeating-linear-gradient(135deg, #14202b 0 3px, #0e1b25 3px 6px);
+  font: bold 10px monospace;
+}
+.contact-art span[data-at="target"] {
+  background: #753f30;
+  color: #ffdeb4;
+}
+.contact-art span[data-at="you"] {
+  background: #0c544f;
+  color: #acfff3;
+}
+.contact-dialog .contact-art button:not([aria-label="Close"]) {
+  border-color: #33aea4;
+  color: #6cfff2;
+}
+.contact-dialog .contact-art button[aria-pressed="true"]:not([aria-label="Close"]),
+.contact-dialog footer button:last-child:not([aria-label="Close"]) {
+  background: #77eddb;
+  color: #09242d;
+  font-weight: 700;
+}
+.contact-vs {
+  justify-content: space-between;
+  color: #bbd4da;
+}
+.contact-tip {
+  color: #ffe1a3;
+  border-left: 2px solid #ffba66;
+  padding-left: 10px;
+}
+.contact-dialog footer {
+  position: sticky;
+  bottom: -16px;
+  padding: 8px 0;
+  background: #09131d;
+  z-index: 1;
+}
+.contact-dialog footer button:disabled {
+  opacity: 0.45;
+}
+@media (max-height: 470px) and (min-width: 680px) {
+  .contact-dialog {
+    width: min(94vw, 770px);
+    max-width: 770px;
+    grid-template-columns: 1fr 1.18fr;
+    gap: 5px 12px;
+    padding: 10px;
+  }
+  .contact-dialog header h2 {
+    font-size: 20px;
+    display: inline;
+    margin-right: 8px;
+  }
+  .contact-dialog header {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 6px;
+    align-items: center;
+  }
+  .contact-dialog header p {
+    display: none;
+  }
+  .contact-dialog .contact-people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .contact-dialog .contact-people button:not([aria-label="Close"]) {
+    font-size: 12px;
+    padding: 4px 2px;
+  }
+  .contact-dialog .contact-people small {
+    letter-spacing: 0;
+  }
+  .contact-dialog > header,
+  .contact-dialog > .contact-people,
+  .contact-dialog > .contact-methods,
+  .contact-tip,
+  .contact-intent {
+    grid-column: 1;
+  }
+  .contact-dialog > .contact-detail {
+    grid-column: 2;
+    grid-row: 1/3;
+    margin-right: 40px;
+  }
+  .contact-dialog > .contact-vs,
+  .contact-dialog > .contact-terms {
+    grid-column: 2;
+  }
+  .contact-dialog footer {
+    grid-column: 1/-1;
+    bottom: -10px;
+    padding: 0;
+  }
+  .contact-dialog:not(:has(.contact-tip, .contact-intent)) .contact-people {
+    grid-row: 2/4;
+  }
+  .contact-dialog:not(:has(.contact-tip, .contact-intent)) .contact-methods {
+    grid-row: 4;
+  }
+  .contact-dialog > .contact-vs {
+    grid-row: 3;
+  }
+  .contact-dialog > .contact-terms {
+    grid-row: 4;
+    align-self: center;
+  }
+}
+@media (max-width: 650px) {
+  .combat-screen .combat-actions:has(.combat-contact) {
+    gap: 3px;
+  }
+  .combat-screen .combat-actions:has(.combat-contact) button span {
+    font-size: 9px;
+  }
+  .contact-dialog {
+    gap: 9px;
+    padding: 12px;
+  }
+  .contact-detail {
+    padding: 7px;
+    gap: 10px;
+  }
+  .contact-dialog footer {
+    bottom: -12px;
+  }
+}

@@ -31,6 +31,8 @@ DECLARE
   weapon_id uuid;
   reservation jsonb;
   released jsonb;
+  contact jsonb;
+  ready jsonb := '{"round":1,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null,"metresMoved":0}';
 BEGIN
   IF has_function_privilege('anon', 'public.record_combat_move(jsonb)', 'execute') THEN
     RAISE EXCEPTION 'anonymous execution granted'; END IF;
@@ -91,6 +93,71 @@ BEGIN
 
     PERFORM set_config('role', 'authenticated', true);
     PERFORM set_config('request.jwt.claim.sub', owner_id::text, true);
+    -- A nested transaction leaves the Move fixture unchanged.
+    BEGIN
+      UPDATE public.encounter_combatants SET data=jsonb_set(data,'{position}','{"x":5,"y":7}')
+        WHERE id=enemy_id;
+      UPDATE public.encounter_combatants SET data=jsonb_set(data,'{turn}',ready) WHERE id=player_id;
+      contact := (movement-'move') || jsonb_build_object('contact',jsonb_build_object(
+        'commandId',command_id,'event',jsonb_build_object('type','combat_contact','campaign_id',campaign,
+        'summary','Shove','roll','{"success":true}'::jsonb,'data',jsonb_build_object('round',1,
+        'targetId',enemy_id,'kind','shove','from','{"x":5,"y":7}'::jsonb,'to','{"x":7,"y":7}'::jsonb,'success',true))));
+      contact := jsonb_set(contact,'{combatants,0,data,position}','{"x":5,"y":5}');
+      contact := jsonb_set(contact,'{combatants,0,data,turn}',ready||'{"actionUsed":true}');
+      contact := jsonb_set(contact,'{combatants,1,data,position}','{"x":7,"y":7}');
+      BEGIN
+        PERFORM public.record_combat_contact(jsonb_set(contact,'{combatants,0,data,turn,actionUsed}','false'));
+        RAISE EXCEPTION 'unspent Action accepted';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid close contact' THEN RAISE; END IF; END;
+      BEGIN
+        -- Fail the nested save after the receipt insert.
+        PERFORM public.record_combat_contact(jsonb_set(contact,'{combatants,1,death_save_penalty}','-1'));
+        RAISE EXCEPTION 'rejected exchange committed';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid combatant state' THEN RAISE; END IF; END;
+      IF EXISTS (SELECT 1 FROM public.campaign_events WHERE id=command_id)
+        OR (SELECT version FROM public.encounters WHERE id=encounter)<>0
+        OR (SELECT data->'turn' FROM public.encounter_combatants WHERE id=player_id)<>ready
+        THEN RAISE EXCEPTION 'partial contact save'; END IF;
+      BEGIN
+        invalid := jsonb_set(contact,'{combatants,1,data,position}','{"x":5,"y":5}');
+        PERFORM public.record_combat_contact(jsonb_set(invalid,'{contact,event,data,to}','{"x":5,"y":5}'));
+        RAISE EXCEPTION 'occupied landing accepted';
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid contact destination' THEN RAISE; END IF; END;
+      -- Last standing opponent. Keep current HP, close once, preserve event order on resend.
+      BEGIN
+        second := jsonb_set(contact,'{status}','"friendlies_won"');
+        second := jsonb_set(second,'{combatants,1,defeated}','true');
+        second := jsonb_set(second,'{combatants,1,data}','{"position":{"x":5,"y":7},"contactOutcome":"surrendered"}');
+        second := jsonb_set(second,'{contact,event,data,to}','{"x":5,"y":7}');
+        second := jsonb_set(second,'{contact,event,data,kind}','"yield"');
+        second := second || jsonb_build_object('completion',jsonb_build_object('summary','Out alive',
+          'data',jsonb_build_object('encounterId',encounter,'status','friendlies_won','sceneResult','{"version":1}'::jsonb)));
+        saved := public.record_combat_contact(second);
+        IF public.record_combat_contact(second) IS DISTINCT FROM saved
+          OR NOT EXISTS (SELECT 1 FROM public.encounters WHERE id=encounter AND status='friendlies_won' AND version=1)
+          OR NOT EXISTS (SELECT 1 FROM public.encounter_combatants WHERE id=enemy_id AND defeated AND hp_current=30)
+          OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='encounter_ended'
+            AND seq>(SELECT seq FROM public.campaign_events WHERE id=command_id))<>1
+          OR (SELECT ammo_loaded FROM public.campaign_inventory WHERE id=weapon_id)<>5
+          THEN RAISE EXCEPTION 'nonlethal ending replay'; END IF;
+        RAISE EXCEPTION 'restore active encounter' USING ERRCODE='ZC002';
+      EXCEPTION WHEN SQLSTATE 'ZC002' THEN NULL; END;
+      saved := public.record_combat_contact(contact);
+      IF public.record_combat_contact(contact) IS DISTINCT FROM saved
+        OR (SELECT version FROM public.encounters WHERE id=encounter)<>1
+        OR (SELECT data->'position' FROM public.encounter_combatants WHERE id=enemy_id)<>'{"x":7,"y":7}'::jsonb
+        OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='combat_contact')<>1
+        THEN RAISE EXCEPTION 'contact replay'; END IF;
+      BEGIN
+        PERFORM public.record_combat_contact(jsonb_set(contact,'{contact,commandId}',to_jsonb(gen_random_uuid())));
+        RAISE EXCEPTION 'stale contact accepted';
+      EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+      BEGIN
+        PERFORM public.record_combat_contact(jsonb_set(contact,'{contact,event,summary}','"changed"'));
+        RAISE EXCEPTION 'modified contact accepted';
+      EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+      RAISE EXCEPTION 'restore Move fixture' USING ERRCODE='ZC001';
+    EXCEPTION WHEN SQLSTATE 'ZC001' THEN NULL; END;
     PERFORM set_config('test.reject_move', 'on', true);
     BEGIN
       PERFORM public.record_combat_move(movement);
