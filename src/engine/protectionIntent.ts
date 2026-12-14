@@ -144,7 +144,10 @@ export function protectionIntent(
       ...base,
       goal: "attention",
       method: "acting",
-      note: "Act out a call to occupy one listener. No signal goes out. Who should hear you?",
+      note:
+        guards.length === 1
+          ? "Stage a call for " + guards[0]!.name + ". No crew order or actual call goes out."
+          : "Act out a call to occupy one listener. No signal goes out. Who should hear you?",
     };
   if (
     existing ||

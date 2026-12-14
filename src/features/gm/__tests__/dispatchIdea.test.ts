@@ -50,9 +50,12 @@ it("asks only about unfamiliar ideas and never falls through to a paid turn on f
   ask.mockResolvedValueOnce({ move: "read" }).mockRejectedValueOnce(new Error("private details"));
   expect(await interpretDispatch(input, witness)).toEqual({ move: "read" });
   expect(ask).toHaveBeenCalledWith({ data: { input, witness } });
-  expect(await interpretDispatch(input, witness)).toEqual({
+  const fallback = await interpretDispatch(input, witness);
+  expect(fallback).toMatchObject({
     clarification: expect.stringContaining("Nothing has been spent"),
+    advice: expect.any(Object),
   });
+  expect(fallback?.move).toBeUndefined();
 });
 
 it("accepts only a short input and the witness's name", () => {
@@ -214,4 +217,26 @@ it("keeps an explicit intercom announcement about an alarm", () => {
       steps: [{ move: "intercom", exit: "staff" }],
     }),
   ).toEqual({ move: "intercom", exit: "staff" });
+});
+
+it.each([
+  ["report", "I pantomime phoning in a description of this pair.", "delay"],
+  ["chime", "A mechanical signal would give us a head start.", "warning"],
+  ["pocket", "I want the inked sheet delivered directly into my possession.", "carrier"],
+] as const)("a semantic suggestion for %s needs a human choice", (move, text, subject) => {
+  const advice = normalizeDispatchProposal(text, { kind: "plan", steps: [{ move, exit: null }] });
+  expect(advice.move).toBeUndefined();
+  expect(advice.advice?.subject).toBe(subject);
+  if (subject) expect(advice.advice?.choices).toContainEqual({ move });
+});
+
+it("answers an unsupported idea with a scoped question and no model-invented destination", async () => {
+  const text = "I would like to monopolize Ganger 2's imagination with a shadow puppet show.";
+  ask.mockResolvedValueOnce(normalizeDispatchProposal(text, { kind: "unsupported", steps: [] }));
+  const idea = await interpretDispatch(text, witness);
+  expect(idea?.move).toBeUndefined();
+  expect(idea?.advice?.choices).toEqual([
+    { move: "report", guard: "Ganger 2" },
+    { move: "talk", guard: "Ganger 2" },
+  ]);
 });

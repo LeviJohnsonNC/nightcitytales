@@ -18,6 +18,7 @@ DECLARE
   plan jsonb;
   dispatcher text;
   reviewer text;
+  listeners text;
   attempt jsonb;
   intent text;
   on_success text;
@@ -185,6 +186,12 @@ BEGIN
         WHERE encounter_id=fight.id AND id::text=payload#>>'{observers,0}';
     END IF;
 
+    IF tactic='report' THEN
+      SELECT string_agg(name, ', ' ORDER BY name,id) INTO listeners
+        FROM public.encounter_combatants WHERE encounter_id=fight.id
+          AND payload->'observers' ? id::text;
+    END IF;
+
     -- Only the named check can commit its effect. The journal comes from
     -- the chosen action and persisted scene, never from the typed request.
     SELECT d.skill_name,d.intent,d.on_success,d.on_failure INTO skill_name,intent,on_success,on_failure
@@ -193,8 +200,9 @@ BEGIN
        dispatcher || ' slips you the signed original and keeps working. You have the file, unseen.',
        dispatcher || ' pulls back. The signed original stays on the desk.'),
       ('report','acting','Acting','Stage a live witness report',
-       'They stop to listen to your staged call. The exchange can slip past them through next round.',
-       'They see through your staged call. Nobody looks away.'),
+       'Your staged call holds the attention of ' || listeners || '.' ||
+         CASE WHEN file_at_desk THEN ' They can miss the exchange through next round.' ELSE '' END,
+       'Your staged call fails to distract ' || listeners || '.'),
       ('chime','basic_tech','Basic Tech','Arm the service door chime',
        'Chime armed. The first guard through the service door will stop at the threshold.',
        'The door panel stays silent. No warning will sound.'),

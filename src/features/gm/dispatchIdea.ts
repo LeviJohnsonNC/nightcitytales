@@ -86,7 +86,14 @@ export function normalizeDispatchProposal(input: string, value: unknown): Dispat
   if (
     parsed.data.steps.some((s) => s.move === "report" || s.move === "chime" || s.move === "pocket")
   )
-    return askAboutGoal(input);
+    return askAboutGoal(
+      input,
+      parsed.data.steps.length === 1 &&
+        !parsed.data.steps[0]?.exit &&
+        parsed.data.steps[0]?.move !== "unresolved"
+        ? parsed.data.steps[0]?.move
+        : undefined,
+    );
   if (parsed.data.steps.some((s) => s.move === "unresolved" && s.exit))
     return { clarification: unclearDispatch };
   const plans = parsed.data.steps.map(({ move, exit }) =>

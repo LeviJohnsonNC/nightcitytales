@@ -1,3 +1,5 @@
+import { answerOfficeQuestion } from "@/engine/officeIdeas";
+import type { DispatchIdea } from "@/engine/dispatchIntent";
 import { useState, useLayoutEffect } from "react";
 import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
 import { dispatchIntent } from "@/engine/dispatchIntent";
@@ -93,10 +95,11 @@ function play() {
 }
 
 function OfficePreview() {
+  const [answer, setAnswer] = useState<DispatchIdea>();
   const [idea, setIdea] = useState(
     "I pass the file to Luz and ask her to carry it to Reception or staff.",
   );
-  const intent = dispatchIntent(idea, "Luz");
+  const intent = answer ?? dispatchIntent(idea, "Luz");
   if (!intent || intent === "interpret") throw new Error("Preview expected");
   const officeLive = structuredClone(live);
   delete officeLive.data["player"]!.dispatch;
@@ -136,8 +139,15 @@ function OfficePreview() {
         close: () => {},
         pin: reject,
         confirm: reject,
-        reply: reject,
-        revise: async (text) => setIdea(text),
+        reply: (text) => {
+          if (!intent.advice) reject();
+          setAnswer(answerOfficeQuestion(intent.advice!, text));
+          setIdea(idea + " ↳ " + text);
+        },
+        revise: async (text) => {
+          setAnswer(undefined);
+          setIdea(text);
+        },
       }}
     />
   );

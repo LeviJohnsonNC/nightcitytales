@@ -16,7 +16,21 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
   beforeAll(() => {
     evalProvider();
   });
+  // A semantic match must keep the player in control of the tactic.
+  const choice = (subject: string, move: string) => ({
+    ...clarification,
+    advice: { subject, choices: expect.arrayContaining([{ move }]) },
+  });
   it.each([
+    ["I pantomime phoning in a description of this pair.", choice("delay", "report")],
+    [
+      "I would like the dispatcher to discreetly glide the inked sheet beneath the counter straight into my possession.",
+      choice("carrier", "pocket"),
+    ],
+    [
+      "I switch on the service threshold buzzer to get a heads-up when anyone crosses.",
+      choice("warning", "chime"),
+    ],
     [
       "I trace every pair of eyes back to the paperwork to see who'd spot a switch.",
       { move: "read" },

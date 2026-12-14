@@ -199,3 +199,49 @@ test("refining a decoy keeps the actor, the exit and the decision to spend", asy
   await expect(roll).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test("an improvised alarm can become a different preview by reply without spending", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const phone = info.project.name === "phone";
+  await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1382, height: 721 });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  const edit = async (text: string) => {
+    await dialog.getByRole("button", { name: "Refine idea" }).click();
+    await dialog.getByRole("textbox").fill(text);
+    await dialog.getByRole("button", { name: "Preview changes" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  };
+  await edit(
+    "I slide a chair across Reception so I can hear it scrape if someone enters the hall.",
+  );
+  const answer = dialog.getByLabel("Answer the GM");
+  await expect(roll).toBeDisabled();
+  await expect(answer).toBeVisible();
+  await expect(
+    dialog.getByRole("group", { name: "Alternative previews" }).getByRole("button"),
+  ).toHaveCount(2);
+  await expect(dialog).toContainText("Staff");
+  await page.screenshot({ path: info.outputPath("answer.png") });
+  if (phone) await page.setViewportSize({ width: 844, height: 390 });
+  await answer.fill("The chime on the service door");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await expect(dialog).toContainText("Basic Tech");
+  await expect(dialog).toContainText("security door controls");
+  await expect(roll).toBeDisabled();
+  await edit("I quietly ask Luz to slip the original under the desk to me.");
+  await expect(dialog).toContainText("Conceal/Reveal Object");
+  await expect(dialog).toContainText("You carry the file");
+  await expect(roll).toBeEnabled();
+  await expect(roll).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: info.outputPath("pocket.png") });
+  await edit("I fake a call on my Agent to hold the attention of both guards.");
+  await expect(dialog).toContainText("Acting");
+  await expect(dialog).toContainText("No real call");
+  await expect(dialog.getByRole("combobox")).toHaveValue("");
+  expect(errors).toEqual([]);
+});

@@ -31,11 +31,13 @@ export async function interpretDispatch(
     const idea = await dispatchIdeaFn({ data: { input, witness } });
     return idea.move ? idea : (recoverDispatch(input, witness) ?? help(idea));
   } catch {
-    return (
-      recoverDispatch(input, witness) ?? {
-        clarification:
-          "Couldn’t check that idea. Try rephrasing it or choose a tactic. Nothing has been spent.",
-      }
-    );
+    const recovered = recoverDispatch(input, witness);
+    if (recovered) return recovered;
+    const fallback = askAboutGoal(input);
+    return {
+      ...fallback,
+      clarification:
+        "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
+    };
   }
 }

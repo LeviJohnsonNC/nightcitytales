@@ -383,7 +383,7 @@ describe("rollHistory", () => {
     expect(rolls[0]?.detail).toEqual([
       "the working",
       "16 damage · SP 7 → 6 · 9 HP lost",
-      "Critical Injury — +5 straight to HP",
+      "Critical Injury · 5 bonus damage bypasses armor",
     ]);
   });
 

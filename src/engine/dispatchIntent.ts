@@ -504,7 +504,7 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
   if (
     plans.length === 2 &&
     plans[0]?.move === "handoff" &&
-    (plans[1]?.move === "talk" || plans[1]?.move === "scatter") &&
+    (plans[1]?.move === "report" || plans[1]?.move === "talk" || plans[1]?.move === "scatter") &&
     /\bwhile\b/i.test(input)
   ) {
     plans.reverse();
@@ -562,8 +562,49 @@ export function dispatchIntent(
   if (input.length > MAX_DISPATCH_TEXT)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
-  const method = officeMethod(input, witness);
-  if (method) return method;
+  // Reporting an alarm over the PA is different from setting one up.
+  const method = channel.test(words(input)) ? undefined : officeMethod(input, witness);
+  if (method) {
+    // Reuse the existing ordered plan for an explicit sequence. A compound
+    // proposal with a normal command, a question or an unclear step must
+    // stay unselected. In particular "then" is never a queue of commands.
+    if (/\bthen\b/i.test(input) && !input.includes("?")) {
+      const parts = clauses(input);
+      if (parts.length > 1 && parts.length <= MAX_DISPATCH_STEPS) {
+        const steps = parts.map((part): DispatchPlan | null => {
+          const idea = officeMethod(part, witness);
+          if (idea)
+            return idea.move
+              ? { move: idea.move, ...(idea.guard ? { guard: idea.guard } : {}) }
+              : null;
+          if (ordinary.test(part) || collect.test(part)) return null;
+          const move = intent(part, witness);
+          const exit = namedExit(part);
+          if (
+            !move ||
+            exit === "both" ||
+            (exit && !needsDispatchExit(move)) ||
+            (move === "noise" && remoteNoise.test(part))
+          )
+            return null;
+          return exit ? { move, exit } : { move };
+        });
+        if (
+          steps.every((s) => s !== null) &&
+          steps.some((s) => s.move === "chime" || s.move === "report" || s.move === "pocket")
+        ) {
+          if (steps.some((s) => s.move === "handoff") && steps.some((s) => s.move === "pocket"))
+            return { clarification: "The original can only have one carrier. Who should take it?" };
+          return reviewDispatch(steps, input);
+        }
+        return {
+          clarification:
+            "I can’t combine every part of that plan. Which step should we preview first?",
+        };
+      }
+    }
+    return method;
+  }
   const text = words(decisions(input));
   // A question can explain a consequence or ask for a choice, never
   // select a move. Check negation before inferring any positive goal.

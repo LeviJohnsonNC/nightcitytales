@@ -5,12 +5,11 @@ import type { DispatchPlan } from "./dispatch";
 type Question = "carrier" | "audience" | "warning" | "goal" | "delay";
 export type OfficeAdvice = {
   subject: Question;
-  question: string;
   choices: DispatchPlan[];
 };
 
 function advice(subject: Question, question: string, ...choices: DispatchPlan[]): DispatchIdea {
-  return { clarification: question, advice: { subject, question, choices } };
+  return { clarification: question, advice: { subject, choices } };
 }
 
 const ownFile = { move: "pocket" } as const;
@@ -37,6 +36,18 @@ export function officeMethod(input: string, witness: string): DispatchIdea | und
       !(warning && /\bif (?:someone|somebody|anyone|anybody|a guard|they)\b/.test(text)))
   )
     return { clarification: limitReason(p) };
+  if (warning && !staged && !reverse && !/\b(attack|shoot|steal|force)\b/.test(text)) {
+    const elsewhere = /\b(reception|front|chair|cart|bell|both|lobby)\b/.test(text);
+    if (!elsewhere && /\bchime\b/.test(text) && !text.includes("?")) return chime;
+    return advice(
+      "warning",
+      "You want warning of pursuit. " +
+        (elsewhere ? "I can’t move the furniture or rig Reception. " : "") +
+        "The security door on the Staff side has a chime that stops the first guard crossing. Use that door or draw them away?",
+      chime,
+      { move: "intercom" },
+    );
+  }
   if (
     text.includes("?") ||
     /\b(guarantee|everyone will|make them surrender|force|shoot|attack|steal|teleport)\b/.test(
@@ -49,19 +60,25 @@ export function officeMethod(input: string, witness: string): DispatchIdea | und
       "Which part do you want to explore first? Each step needs its own decision.",
       ...[...(reverse ? [ownFile] : []), ...(staged ? [call] : []), ...(warning ? [chime] : [])],
     );
-  if (warning) {
-    if (/\bchime\b/.test(text) && !/\b(reception|front|chair|cart|bell|both)\b/.test(text))
-      return chime;
-    return advice(
-      "warning",
-      "You want warning of pursuit. I can’t move the furniture or rig Reception. The security door on the Staff side has a chime that stops the first guard crossing. Use that door or draw them away?",
-      chime,
-      { move: "intercom" },
-    );
-  }
+  if (
+    staged &&
+    /\b(luz|the (?:courier|clerk|dispatcher)|she|they) (?:is |should |will )?(?:pretend|fake|stage|mimic|mime|make|call|feign|act|dial)/.test(
+      text,
+    )
+  )
+    return {
+      clarification:
+        "Only you can stage the call. Should you distract them yourself or arrange a signal with the dispatcher?",
+    };
   const first = witness.split(" ")[0]!.toLowerCase();
   if (reverse) {
     if (/\bwhile i\b/.test(text)) return;
+    if (
+      /\b(?:i|i'll) (?:quietly |discreetly |secretly )?(?:give|hand|pass|slip|slide|send) (?:the )?(?:courier|clerk|dispatcher|luz)\b|\b(?:to|for) (?:the )?(?:luz|courier|dispatcher|clerk)\b/.test(
+        text,
+      )
+    )
+      return advice("carrier", "Which of you will leave with the original?", ownFile, handoff);
     const clerk =
       text.split(/[^\p{L}]+/u).includes(first) ||
       /\b(clerk|courier|dispatcher|receptionist)\b/.test(text);
@@ -72,7 +89,7 @@ export function officeMethod(input: string, witness: string): DispatchIdea | und
     )
       return advice(
         "carrier",
-        "The original is at the desk. Should the dispatcher slip it to you, or carry it out personally?",
+        "You need the signed original. Should the dispatcher slip it to you, or carry it out personally?",
         ownFile,
         handoff,
       );
@@ -117,10 +134,26 @@ export function officeMethod(input: string, witness: string): DispatchIdea | und
 
 // Last resort when a model or the local parser can't offer a specific step.
 // These are choices. Nothing here selects a roll, invents a route or spends.
-export function askAboutGoal(input: string): DispatchIdea {
+export function askAboutGoal(input: string, suggestion?: DispatchPlan["move"]): DispatchIdea {
   const p = readCreativePlan(input);
   if (p.denial || p.delegated || p.multiple || p.condition)
     return { clarification: limitReason(p) };
+  if (p.audience.length === 1)
+    return advice(
+      "audience",
+      "How do you want to occupy " +
+        p.audience[0] +
+        "? Try a staged report or draw them into a conversation.",
+      reportTo(p.audience),
+      { ...conversation, guard: p.audience[0]! },
+    );
+  if (suggestion === "chime" || p.warning)
+    return advice(
+      "warning",
+      "The Staff door can signal a crossing and stop the first guard there. Would that help, or do you want to send them away instead?",
+      chime,
+      { move: "intercom" },
+    );
   if (p.file && /\b(copy|copies|photo|scan|duplicate|facsimile|digital)\b/.test(p.text))
     return advice(
       "carrier",
@@ -128,7 +161,7 @@ export function askAboutGoal(input: string): DispatchIdea {
       ownFile,
       handoff,
     );
-  if (p.file)
+  if (p.file || suggestion === "pocket")
     return advice(
       "carrier",
       "Who should carry the original? You can receive it discreetly, send the dispatcher, or first hide it in a sleeve.",
@@ -137,6 +170,7 @@ export function askAboutGoal(input: string): DispatchIdea {
       { move: "conceal" },
     );
   if (
+    suggestion === "report" ||
     p.delay ||
     p.audience.length ||
     /\b(attention|scene|lie|noise|trick|fool|bluff|guard|guards|argument|performance|ganger|look|lure)\b/.test(
@@ -182,26 +216,48 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
     p.audience.length > 1
   )
     return { clarification: limitReason(p) };
+  if (p.audience.length && p.group)
+    return { clarification: "Which guard should hear you?", advice: question };
+  // A location alone is neither consent to a page nor a request to put
+  // a chime there. Ask again if the reply still depends on the wrong door.
+  const front = /\b(reception|front|lobby)\b/.test(text);
+  const staff = /\b(staff|back door|service door)\b/.test(text);
+  const page = /\b(elsewhere|away|page|intercom|draw them|send them|divert)\b/.test(text);
+  if (question.subject === "warning" && front && !page)
+    return {
+      clarification:
+        "Reception has no chime. Use the Staff chime, or page the guards to Reception?",
+      advice: question,
+    };
+  const toPlayer = /\b(to me|into my|me the|me that)\b/.test(text);
   const matches = question.choices.filter(({ move }) => {
     switch (move) {
       case "pocket":
-        return /\b(me|i will|i carry|mine|myself|my bag|i take|to me)\b/.test(text);
+        return (
+          toPlayer ||
+          /\b(me|i will|i'll carry|i carry|mine|myself|my bag|i take|to me)\b/.test(text)
+        );
       case "handoff":
-        return /\b(luz|her|courier|dispatcher|staff|reception|she)\b/.test(text);
+        return !toPlayer && /\b(luz|her|courier|dispatcher|she)\b/.test(text);
       case "report":
         return (
-          /\b(eyes|looking|look|listening|both|everyone|me|report|call|attention|distract|acting|perform|both guards)\b/.test(
+          !/\b(talk|questions|conversation|argue)\b/.test(text) &&
+          (/\b(eyes|looking|look|listening|both|everyone|me|report|call|attention|distract|acting|perform|both guards)\b/.test(
             text,
-          ) || p.audience.length === 1
+          ) ||
+            p.audience.length === 1)
         );
       case "inspect":
         return /\b(inspector|back down|stand down)\b/.test(text);
       case "intercom":
-        return /\b(elsewhere|away|page|intercom|reception|staff entrance)\b/.test(text);
+        return page;
       case "talk":
         return /\b(conversation|talk|questions|argue)\b/.test(text);
       case "chime":
-        return /\b(chime|warning|alert|door|slow|pursuit)\b/.test(text);
+        return (
+          /\b(chime|warning|alert)\b/.test(text) ||
+          (!page && !front && (staff || /\b(door|slow|pursuit)\b/.test(text)))
+        );
       case "conceal":
         return /\b(sleeve|hide)\b/.test(text);
       default:
@@ -214,10 +270,16 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
       clarification: "I’m still unsure. Choose a preview below or refine the original idea.",
       advice: question,
     };
-  if (first.move === "report" && p.audience.length === 1) return reportTo(p.audience);
+  if (first.move === "report" || first.move === "talk") {
+    if (p.audience.length === 1) return { ...first, guard: p.audience[0]! };
+    if (first.guard && p.group)
+      return {
+        clarification:
+          "Your first idea was for one guard. Choose a name or refine the idea for everyone.",
+        advice: question,
+      };
+  }
   if (first.move === "handoff" || first.move === "intercom") {
-    const staff = /\bstaff\b/.test(text),
-      front = /\breception\b/.test(text);
     if (staff !== front) return { ...first, exit: staff ? "staff" : "reception" };
     return { ...first, clarification: "Which way, Reception or Staff entrance?" };
   }

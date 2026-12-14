@@ -265,7 +265,7 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
       : "The remaining guards already know who has the file.";
   }
   if (needsDispatchExit(move) ? !isDispatchExit(exit) : exit !== undefined)
-    return "Choose a way out.";
+    return move === "handoff" ? "Choose a way out." : "Choose where the guards should look.";
   if (!s.actionReady) return "Action spent. Try on your next turn.";
   return null;
 }

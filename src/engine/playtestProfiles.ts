@@ -31,7 +31,8 @@ export type PlaytestRole = keyof typeof builds;
 export const playtestRoles = Object.keys(builds) as PlaytestRole[];
 export function playtestProfile(role: PlaytestRole) {
   const { name, focus, preset, row } = builds[role];
-  const method = role === "fixer" ? "complete_package" : "edgerunner";
+  const method: "complete_package" | "edgerunner" =
+    role === "fixer" ? "complete_package" : "edgerunner";
   const stats =
     role === "fixer"
       ? { int: 7, ref: 6, dex: 6, tech: 5, cool: 8, will: 6, luck: 6, move: 6, body: 5, emp: 7 }

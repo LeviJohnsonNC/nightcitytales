@@ -1,18 +1,16 @@
+import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
 import { contestGrip, contactVerdict } from "@/engine/closeContact";
 import { answerChallenge } from "@/engine/intervention";
 import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { samePoint } from "@/engine/grid";
+import { chimePath } from "@/engine/evidenceObjective";
 import { attackImpact, courierBeat } from "./combatBeat";
 import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
-import {
-  chimePath,
-  dispatchDoubt,
-  dispatchGuardStep,
-  dispatchStandDown,
-} from "@/engine/dispatchTurns";
+import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
   ENFORCER_MENTALITY,
@@ -404,19 +402,21 @@ export async function runNpcTurns(
     events.push(event);
   };
   let heldAmmo: { inventoryId: string; loaded: number } | null = null;
+  const chimeArmed = () => {
+    const id = playerCombatant(state)?.id;
+    return (
+      !!id &&
+      !!data[id]?.dispatch?.chime?.success &&
+      !Object.values(data).some((g) => g.dispatchResponded?.includes("chime"))
+    );
+  };
   const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) => {
     // Clip the actual movement before resolving a Hold. No trigger or
     // playback beyond the stop. The response is saved with this NPC turn.
     const id = details.actorId;
     const guard = id && state.combatants[id];
     if (kind === "move" && evidence && id && guard && guard.side === "hostile" && details.path) {
-      const player = playerCombatant(state);
-      const clipped = chimePath(
-        evidence,
-        details.path,
-        player ? data[player.id]?.dispatch : undefined,
-        Object.values(data).some((g) => g.dispatchResponded?.includes("chime")),
-      );
+      const clipped = chimePath(evidence, details.path, chimeArmed());
       if (clipped) {
         const pos = clipped.at(-1)!;
         const current = data[id]!;
@@ -611,10 +611,10 @@ export async function runNpcTurns(
       const { path, stop } = route;
       data = { ...data, [actor.id]: { ...data[actor.id]!, position: stop } };
       if (lookoutId && route.sighting) {
-        data = {
-          ...data,
-          [lookoutId]: { ...data[lookoutId]!, evacuationSighting: route.lookoutRisk ?? undefined },
-        };
+        const observer = { ...data[lookoutId]! };
+        if (route.lookoutRisk) observer.evacuationSighting = route.lookoutRisk;
+        else delete observer.evacuationSighting;
+        data = { ...data, [lookoutId]: observer };
       }
       if (path.length > 1) {
         const line = actor.name + " heads for " + route.label + ".";
@@ -1036,6 +1036,7 @@ export async function runNpcTurns(
         cover,
         layout: evidence,
         dispatch: targetStats.dispatch,
+        chimeArmed: chimeArmed(),
         round: state.round,
         guardId: actor.id,
         responded: stats.dispatchResponded,
@@ -1103,7 +1104,10 @@ export async function runNpcTurns(
                     }
                   : undefined,
         });
-        lines.push(line);
+        // A door alert may have stopped the guard before the planned
+        // post. Use that square for the rest of their activation.
+        stats = data[actor.id]!;
+        if (samePoint(stats.position, path.at(-1)!) || response) lines.push(line);
       }
       if (skipAttack) continue;
     } else if (guardsManifest && stats.rangeType) {
@@ -1405,7 +1409,9 @@ export function describeAttack(
   if (result.damage && applied) {
     parts.push(
       `${result.damage.total} damage rolled, ${applied.damageThroughArmor} through armor` +
-        (applied.criticalInjury ? " plus a Critical Injury (5 extra damage)" : "") +
+        (applied.criticalInjury
+          ? ` plus a Critical Injury (${CRITICAL_INJURY_BONUS_DAMAGE} extra damage)`
+          : "") +
         `, ${targetName} is at ${applied.hpAfter} HP`,
     );
   }

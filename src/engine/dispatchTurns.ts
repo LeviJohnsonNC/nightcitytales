@@ -94,20 +94,6 @@ export function dispatcherStep(
   };
 }
 
-/** A single service-door alert. Entering the threshold counts, starting
- * there or leaving it does not. The first guard's saved response disarms it. */
-export function chimePath(
-  layout: EvidenceLayout,
-  path: Point[],
-  state: DispatchState | undefined,
-  spent: boolean,
-) {
-  if (!state?.chime?.success || spent) return;
-  const inside = (p: Point) => layout.threshold.some((t) => samePoint(t, p));
-  const step = path.findIndex((p, i) => i > 0 && inside(p) && !inside(path[i - 1]!));
-  return step > 0 ? path.slice(0, step + 1) : undefined;
-}
-
 type GuardInput = Parameters<typeof evidenceGuardPlan>[0] & {
   guardId: string;
   round: number;

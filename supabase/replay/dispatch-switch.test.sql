@@ -201,9 +201,13 @@ BEGIN
           THEN RAISE EXCEPTION 'incorrect opening %',scenario.action; END IF;
         UPDATE public.encounters SET round=3 WHERE id=fight;
         retry := jsonb_set(jsonb_set(next_request,'{turn,round}','3'),'{turn,metresMoved}','0') || jsonb_build_object('version',1,'commandId',gen_random_uuid());
-        IF succeeds AND scenario.action IN ('talk','inspect') THEN
+        IF scenario.action='report' AND strpos(next_receipt#>>'{receipt,summary}',
+             (SELECT name FROM public.encounter_combatants WHERE id=guard_id)) = 0 THEN
+          RAISE EXCEPTION 'missing named listener';
+        END IF;
+        IF succeeds AND scenario.action IN ('talk','inspect','report') THEN
           PERFORM pg_temp.expect_dispatch_error(retry || jsonb_build_object('action',
-            CASE scenario.action WHEN 'talk' THEN 'scatter' ELSE 'verify' END), 'invalid dispatch access');
+            CASE scenario.action WHEN 'talk' THEN 'scatter' WHEN 'report' THEN 'talk' ELSE 'verify' END), 'invalid dispatch access');
         END IF;
         UPDATE public.encounter_combatants SET data=initial WHERE id=player_id;
         IF scenario.action='pocket' AND succeeds THEN

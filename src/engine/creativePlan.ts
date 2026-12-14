@@ -11,7 +11,7 @@ export function readCreativePlan(input: string) {
       text,
     );
   const recipient =
-    /\b((?:to|for) me|me the|me (?:a|that)|my (?:open |waiting |coat |inside |jacket )?(bag|pocket|satchel|case|briefcase|sleeve|backpack|hands?|pack|jacket|coat)|i (?:take|receive|carry) (?:it|the))\b/.test(
+    /\b((?:to|for) me|me the|me (?:a|that)|my (?:open |waiting |coat |inside |jacket )?(bag|pocket|satchel|case|briefcase|sleeve|backpack|hands?|pack|jacket|coat)|i (?:discreetly |quietly |secretly )?(?:take|receive|carry) (?:it|the))\b/.test(
       text,
     );
   const covert =
@@ -20,12 +20,12 @@ export function readCreativePlan(input: string) {
     );
   const reverse = file && delivery && recipient && covert;
   const communication =
-    /\b(agent|phone|call|radio|headset|hotline|earpiece|dispatch|dispatcher|live stream|livestream|witness statement|on the line|on speaker|calling|calling in|comms)\b/.test(
+    /\b(agent|phone|call|phonecall|radio|headset|hotline|earpiece|live stream|livestream|witness statement|on the line|on speaker|calling|calling in|comms)\b/.test(
       text,
     );
   const staged =
-    communication &&
-    /\b(pretend|mime|mimic|feign|make (?:it|them) (?:look|think|sound|believe)|fake|imaginary|nonexistent|non-existent|bluff|staged?|simulate|act (?:as if|like)|one.sided|play act|as though|faking|phony|bogus)\b/.test(
+    (communication || /\b(imaginary|nonexistent|fake) (?:dispatcher|dispatch)\b/.test(text)) &&
+    /\b(pretend(?:ing)?|mim(?:e|ing)|mimic|feign|make (?:it|them) (?:look|think|sound|believe)|fake|act out|imaginary|nonexistent|non-existent|bluff|staged?|simulate|act (?:as if|like)|one.sided|play act|as though|faking|phony|bogus)\b/.test(
       text,
     ) &&
     !/\b(backup|reinforcements|arriving|intercom|page|loudspeaker|siren|recording|alarm|signal|broadcast|pickup)\b/.test(
@@ -43,12 +43,12 @@ export function readCreativePlan(input: string) {
       text,
     );
   const denial =
-    /\b(don't|do not|never|won't|cancel|not (?:the|to|a|ganger|guard|ren|kit|val|luz))\b/.test(
+    /\b(don't|dont|do not|never|won't|cancel|can't|cannot|not|instead of|except|without (?:calling|using|giving|telling|alerting|asking))\b/.test(
       text,
     );
-  const condition = /\b(unless|maybe|if)\b/.test(text.replace(/\bas if\b/g, ""));
+  const condition = /\b(unless|maybe|if|or)\b/.test(text.replace(/\bas if\b/g, ""));
   const multiple =
-    /\b(then i|and then|and (?:i |also )?(?:shove|grab|shoot|move|run|give|take|hand|pass|steal|open|close|roll|send))\b/.test(
+    /\b(and then|(?:then|and|while|before|after) (?:i |also )?(?:shove|grab|shoot|move|run|give|take|hand|pass|steal|open|close|roll|send|attack|leave|flee|snatch|page|escape))\b/.test(
       text,
     );
   const audience = [

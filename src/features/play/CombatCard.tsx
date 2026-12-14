@@ -24,6 +24,7 @@
  * attack event the prompt resolves and this unmounts. What happened is kept by
  * the ledger and the Rolls panel, which is why it can afford to be three lines.
  */
+import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
 import { useMemo, useState } from "react";
 import { LuckStepper } from "./LuckStepper";
 import {
@@ -293,7 +294,7 @@ export function CombatCard({
               </p>
               {result.applied.criticalInjury && (
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-neon-pink">
-                  Two or more 6s: +5 straight to HP
+                  Critical Injury · {CRITICAL_INJURY_BONUS_DAMAGE} bonus damage bypasses armor
                 </p>
               )}
             </DamageDice>

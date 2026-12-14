@@ -42,13 +42,15 @@ export function fileStatus(room: DispatchSituation, actorName = "Dispatcher") {
   );
 }
 
-export function dispatchStakes(plan: DispatchPlan, name: string) {
+export function dispatchStakes(plan: DispatchPlan, name: string, taken = false) {
   const way = plan.exit ? dispatchExitLabel(plan.exit) : "the selected exit";
   switch (plan.move) {
     case "report":
       return [
         "Act out a live witness report. Guards in sight and earshot can hear you. No real call goes out.",
-        "They stay put and lose their next attack. They miss a handoff through next round. This uses your one distraction.",
+        taken
+          ? "Listeners stay put and give up their next attack. Other guards keep their plans."
+          : "They stay put and lose their next attack. They miss a handoff through next round. This uses your one distraction.",
         "They call your bluff. You can still try another distraction.",
       ];
     case "pocket":
