@@ -161,6 +161,7 @@ describe("Hold Action", () => {
     live.data["player"]!.held!.targetId = later;
     const hit = advance(live, route)!;
     expect(hit.frames.map((f) => f.kind)).toEqual(["move", "attack", "move"]);
+    expect(hit.frames[1]?.beat?.face).toEqual(route[1]);
     expect(hit.frames[1]?.live.data[later]?.position).toEqual(route[1]);
     expect(hit.live.data[later]?.position).toEqual(route.at(-1));
     expect(hit.ammo).toEqual({ inventoryId: "mag", loaded: 4 });

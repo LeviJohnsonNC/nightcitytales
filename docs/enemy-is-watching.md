@@ -150,3 +150,17 @@ that never arose **pending**.
    Separate observed passes, failures, unavailable opportunities, real
    devices and emulation. An unfamiliar human's first prediction matters
    more than a tester who has already read the rules.
+
+## Published results
+
+The initial production run found a missing reservation RPC. Both enemy watches changed the plan. The tester stopped short, then accepted the predicted 30% risk in the warehouse. In Dispatch, a false page broke the watch and drew both guards to Reception. Three Jobs settled once. After Drizzle 0033 the retest saved five reservations, triggered three (including Brawling) and expired two. A player interrupted the enforcer before Val reached the pickup. The tester rated combat 8.4/10, up from 7.4. Untriggered enemy watch expiry, independent players and physical devices remain open.
+
+### Release check
+
+Run [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql) against the release database before publishing. CI runs the same read-only check on a clean replay. This verifies signatures, invoker mode and grants. Check the actual API cache by reserving and triggering a Hold in a signed-in disposable fight. Expect one 200 per command and the same receipts after refresh.
+
+### Make Every Reaction Count
+
+- Test both orders of Move and Take manifest. Spending the last resource hands over once unless a free exit remains.
+- Watch the amber square during the cut. Confirm the Journal names a spent watch. In Last Call check for a stopped interception only when the reacting attack actually removes the interceptor. An open route is a forecast.
+- In Dispatch ask one guard to sign a parking notice, or address a lottery announcement to Ganger 2 alone. A private conversation is offered explicitly in place of a broad page. Check the audience, then confirm only if intended. A guard outside that audience keeps their watch. Check the larger Stop short control on a landscape phone.

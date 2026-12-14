@@ -1340,39 +1340,50 @@ describe("shipping turn orchestration", () => {
     expect(io.save).not.toHaveBeenCalled();
   });
 
-  it("holds a spent pickup turn until the player explicitly ends it", async () => {
-    const b = bundle();
-    const scene = composeWarehouseManifest("pickup-turn", "north_heywood", 0);
-    const live = b.encounter!;
-    const pickup = scene.layout.arena.environment!.manifest!.pickup[0]!;
-    live.layout = scene.layout;
-    live.origin = { version: 1, missionId: "warehouse_manifest" };
-    live.state.round = 2;
-    live.state.requiresExtraction = true;
-    live.data["p"]!.position = pickup;
-    live.data["p"]!.turn = {
-      round: 2,
-      actionUsed: false,
-      metresMoved: 10,
-      shotsThisRound: 0,
-      shotWeaponId: null,
-    };
+  it.each([10, 16])(
+    "hands over after pickup only if movement is exhausted (%i m used)",
+    async (metresMoved) => {
+      const b = bundle();
+      const scene = composeWarehouseManifest("pickup-turn", "north_heywood", 0);
+      const live = b.encounter!;
+      const pickup = scene.layout.arena.environment!.manifest!.pickup[0]!;
+      live.layout = scene.layout;
+      live.origin = { version: 1, missionId: "warehouse_manifest" };
+      live.state.round = 2;
+      live.state.requiresExtraction = true;
+      live.data["p"]!.position = pickup;
+      live.data["p"]!.turn = {
+        round: 2,
+        actionUsed: false,
+        metresMoved,
+        shotsThisRound: 0,
+        shotWeaponId: null,
+      };
 
-    await commitManifest(b, "pickup");
+      await commitManifest(b, "pickup");
 
-    expect(io.npc).not.toHaveBeenCalled();
-    expect(io.save).toHaveBeenCalledOnce();
-    const saved = io.latest as LiveEncounter;
-    expect(saved.state).toMatchObject({ round: 2, activeIndex: 0, status: "active" });
-    expect(saved.data["p"]).toMatchObject({
-      position: pickup,
-      manifestTakenRound: 2,
-      turn: { round: 2, actionUsed: true, metresMoved: 10 },
-    });
+      if (metresMoved === 16) {
+        expect(io.npc).toHaveBeenCalledOnce();
+        expect(io.npc.mock.calls[0]?.[0].data.p).toMatchObject({
+          manifestTakenRound: 2,
+          turn: { actionUsed: true, metresMoved },
+        });
+        return;
+      }
+      expect(io.npc).not.toHaveBeenCalled();
+      expect(io.save).toHaveBeenCalledOnce();
+      const saved = io.latest as LiveEncounter;
+      expect(saved.state).toMatchObject({ round: 2, activeIndex: 0, status: "active" });
+      expect(saved.data["p"]).toMatchObject({
+        position: pickup,
+        manifestTakenRound: 2,
+        turn: { round: 2, actionUsed: true, metresMoved: 10 },
+      });
 
-    await endPlayerTurn({ ...b, encounter: saved });
-    expect(io.npc).toHaveBeenCalledExactlyOnceWith(saved);
-  });
+      await endPlayerTurn({ ...b, encounter: saved });
+      expect(io.npc).toHaveBeenCalledExactlyOnceWith(saved);
+    },
+  );
   it("lets the player split movement after both attacks, handing over only on the last step", async () => {
     const b = bundle();
     await shoot(b);

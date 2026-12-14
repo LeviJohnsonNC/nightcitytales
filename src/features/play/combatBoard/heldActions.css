@@ -139,6 +139,7 @@
   flex: 1;
 }
 .watch-stop {
+  min-height: 44px;
   font-size: 12px;
   padding: 4px 10px;
   background: #183138;
@@ -158,7 +159,14 @@
   }
 }
 @media (max-width: 520px) {
-  .watch-row:has(.watch-stop) .watch-strip u,
+  .watch-row .watch-strip {
+    min-height: 44px;
+    gap: 5px;
+  }
+  .watch-strip u {
+    text-underline-offset: 3px;
+    color: #fff;
+  }
   .watch-row:has(.watch-stop) .watch-strip svg {
     display: none;
   }

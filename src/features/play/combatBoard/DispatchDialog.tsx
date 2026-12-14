@@ -41,6 +41,7 @@ import {
 import { MAX_DISPATCH_STEPS, MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { CombatBundle } from "../combatOps";
 import { LuckStepper } from "../LuckStepper";
+import { activeWatch } from "../heldAction";
 import { previewDispatch } from "../dispatchCombat";
 import type { useDispatchPlan } from "../useDispatchPlan";
 import { trickNames, fileStatus, dispatchStakes } from "./dispatchCopy";
@@ -85,6 +86,7 @@ export function DispatchDialog({
     retry?.action ?? intent.move ?? (intent.clarification ? undefined : "handoff"),
   );
   const [exit, setExit] = useState(retry?.exit ?? intent.exit);
+  const [guard, setGuard] = useState(intent.guard);
   const [expand, setExpand] = useState(!idea || !intent.move);
   const [keepNext, setKeepNext] = useState(true);
   const [luck, setLuck] = useState(retry?.luckSpent ?? 0);
@@ -95,7 +97,11 @@ export function DispatchDialog({
   const name = actor?.name ?? "the dispatcher";
   const editing = draft !== null;
   const lock = busy || stale || !!retry || editing;
-  const plan: DispatchPlan = { move: selected ?? "handoff", ...(exit ? { exit } : {}) };
+  const plan: DispatchPlan = {
+    move: selected ?? "handoff",
+    ...(guard && (selected === "talk" || selected === "doubt") ? { guard } : {}),
+    ...(exit ? { exit } : {}),
+  };
   const preview = previewDispatch(bundle, plan, luck);
   if (!preview) return null;
   const { room, check, audience } = preview;
@@ -195,6 +201,7 @@ export function DispatchDialog({
       ? dispatchAudience(room, "handoff").filter((g) => !audience.some((a) => a.id === g.id))
       : [];
   const affected = audience.map((g) => g.name).join(", ");
+  const watch = activeWatch(live);
   const reveal = room.state.read?.success;
   const diversion = selected && isDiversion(selected);
   return (
@@ -361,6 +368,45 @@ export function DispatchDialog({
                     )}
                   </div>
                   <p>{method}</p>
+                  {!action && (selected === "talk" || selected === "doubt") && (
+                    <label className="switch-sight">
+                      Address{" "}
+                      <select
+                        disabled={lock}
+                        value={guard ?? ""}
+                        onChange={(e) => setGuard(e.target.value || undefined)}
+                        className="bg-slate-950 text-white border border-teal-700 rounded p-2"
+                      >
+                        <option value="">
+                          {selected === "talk" ? "All eligible guards" : "Nearest eligible guard"}
+                        </option>
+                        {room.guards.map((g) => (
+                          <option key={g.id} value={g.name}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {watch &&
+                    !action &&
+                    selected &&
+                    [
+                      "talk",
+                      "doubt",
+                      "scatter",
+                      "bluff",
+                      "intercom",
+                      "noise",
+                      "reinforcements",
+                    ].includes(selected) && (
+                      <p className="switch-sight">
+                        {watch.actor.name} ·{" "}
+                        {audience.some((g) => g.id === watch.actor.id)
+                          ? "Success breaks the watch on " + watch.label
+                          : "Still watching " + watch.label}
+                      </p>
+                    )}
                   {reason && (
                     <p role="status" className="switch-notice">
                       {reason}
@@ -370,7 +416,10 @@ export function DispatchDialog({
                   {(asksWithdrawal(plan.move) || selected === "doubt") &&
                     audience[0] &&
                     !action && (
-                      <p className="switch-sight">Nearest eligible guard · {audience[0].name}</p>
+                      <p className="switch-sight">
+                        {plan.guard ? "Selected guard" : "Nearest eligible guard"} ·{" "}
+                        {audience[0].name}
+                      </p>
                     )}
                   {attention && !action && !!audience.length && (
                     <div className="switch-opening">

@@ -1,0 +1,21 @@
+-- Read-only release check. Run in the target database before publishing a client.
+-- Also verify actual API exposure with the signed-in browser smoke test.
+DO $$
+DECLARE
+  endpoint text;
+  signature regprocedure;
+BEGIN
+  FOREACH endpoint IN ARRAY ARRAY['record_combat_hold','resolve_held_attack','record_combat_move'] LOOP
+    signature := to_regprocedure(format('public.%I(jsonb)',endpoint));
+    IF signature IS NULL OR NOT EXISTS (
+      SELECT 1 FROM pg_proc
+      WHERE oid = signature AND proargnames[1] = 'payload'
+        AND prorettype = 'jsonb'::regtype AND NOT prosecdef
+        AND has_function_privilege('authenticated',oid,'EXECUTE')
+        AND NOT has_function_privilege('anon',oid,'EXECUTE')
+    ) THEN
+      RAISE EXCEPTION 'Check deployment of public.%(payload jsonb) and execution grants',endpoint;
+    END IF;
+  END LOOP;
+END;
+$$;

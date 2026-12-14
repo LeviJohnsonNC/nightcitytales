@@ -18,6 +18,7 @@ import {
   type Watch,
   type WeaponRangeType,
 } from "@/engine";
+import { crewOpposition, crewRoute } from "./crewRoute";
 import { LAST_CALL_LOOKOUT } from "@/engine/evacuationOpposition";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { attackEvent } from "@/features/campaign/combatLog";
@@ -78,7 +79,7 @@ export function declareWatch(live: LiveEncounter): Watch | null {
         ? [
             ...(runner.evidenceTakenRound
               ? []
-              : [{ label: "Evidence desk", points: office.pickup }]),
+              : [{ label: "Transfer desk", points: office.pickup }]),
             ...exits(office),
           ]
         : manifest
@@ -233,12 +234,49 @@ export function releaseOnMove(
         }
       : result.state;
   const next = { ...live, state: nextState, data: { ...data, [actor.id]: updated } };
+  const order = held && crewOpposition(live);
+  const layout = live.sceneContext?.evacuation;
+  const signal = data[player.id]?.evacuationSignal;
+  const consequence = (() => {
+    if (guard) return guard.actor.name + "’s watch is spent.";
+    if (
+      order &&
+      order.enforcerId === actorId &&
+      order.source === "lookout" &&
+      order.phase !== "spent" &&
+      !crewOpposition(next) &&
+      layout &&
+      signal
+    ) {
+      const clear = Object.values(state.combatants)
+        .filter(
+          (c) =>
+            c.side === "neutral" &&
+            crewRoute(live, c.id, layout, signal)?.race === "enforcer first" &&
+            crewRoute(next, c.id, layout, signal),
+        )
+        .map((c) => c.name);
+      return (
+        "Interception stopped at " +
+        order.label +
+        "." +
+        (clear.length ? " Route open for " + clear.join(", ") + "." : "")
+      );
+    }
+    if (after.defeated || after.hp <= 0) return runner.name + " is down.";
+    if (after.woundState !== runner.woundState)
+      return runner.name + " is now " + after.woundState + ".";
+    return "";
+  })();
+  if (consequence) event.summary += " " + consequence;
   const crossing = (snapshot: LiveEncounter) => ({
     ...snapshot,
     data: { ...snapshot.data, [actorId]: { ...data[actorId]!, position: at } },
   });
   const impact = result.attack.hit ? `HIT · ${runner.hp} → ${after.hp} HP` : "MISS";
-  const line = `${actor.name} reacts to ${runner.name} · ${weapon} · ${impact}`;
+  const line =
+    `${actor.name} reacts to ${runner.name} · ${weapon} · ${impact}` +
+    (consequence ? " · " + consequence : "");
   const more = index < path.length - 1;
   const frames: CombatFrame[] = [
     {

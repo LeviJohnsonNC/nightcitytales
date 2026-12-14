@@ -142,3 +142,28 @@ it("invites the player to choose a decoy route without guessing a destination", 
     { first: { move: "bluff", exit: "staff" } },
   ]);
 });
+
+it("keeps the requested listener and offers a narrower alternative to a public page", () => {
+  expect(
+    dispatchIntent(
+      "I distract Ganger 2 alone by calling out a fake lottery win in their name over the desk intercom.",
+      "Luz",
+    ),
+  ).toMatchObject({
+    move: "talk",
+    guard: "Ganger 2",
+    clarification: expect.stringContaining("both guards"),
+  });
+  expect(
+    dispatchIntent(
+      "I hold up a parking violation notice and distract Ganger 1 by asking them to sign for their own tow.",
+      "Luz",
+    ),
+  ).toEqual({ move: "talk", guard: "Ganger 1" });
+  expect(
+    dispatchIntent(
+      "I plant doubt in Ganger 1 by claiming the cleanup order has a forged signature.",
+      "Luz",
+    ),
+  ).toEqual({ move: "doubt", guard: "Ganger 1" });
+});
