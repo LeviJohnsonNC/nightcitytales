@@ -142,6 +142,10 @@ BEGIN
     -- rolls back the Action, Luck and observation. Replaying a committed
     -- request returns the same receipt, even when the check failed.
     FOR scenario IN SELECT * FROM (VALUES
+      ('alibi','acting','Acting','COOL'),
+      ('rift','persuasion','Persuasion','COOL'),
+      ('lead','acting','Acting','COOL'),
+      ('sign','bureaucracy','Bureaucracy','INT'),
       ('pocket','conceal_reveal_object','Conceal/Reveal Object','INT'),
       ('report','acting','Acting','COOL'),
       ('chime','basic_tech','Basic Tech','TECH'),
@@ -156,7 +160,18 @@ BEGIN
         next_request := (request - 'exit') || jsonb_build_object('commandId',gen_random_uuid(),
           'action',scenario.action,'skillId',scenario.skill_id,'roll',
           replace(replace(trace::text,'COOL',scenario.stat),'Persuasion',scenario.skill_name)::jsonb);
-        IF scenario.action='reinforcements' THEN
+        IF scenario.action='rift' THEN
+          PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch observers');
+          second_guard := gen_random_uuid();
+          INSERT INTO public.encounter_combatants(id,encounter_id,is_player,name,side,
+            ref,body,hp_max,hp_current,seriously_wounded_threshold,initiative,data)
+            VALUES(second_guard,fight,false,'Partner','hostile',6,6,25,25,12,7,
+              '{"key":"guard_two","position":{"x":15,"y":5}}');
+          UPDATE public.encounters SET order_ids=order_ids || jsonb_build_array(second_guard) WHERE id=fight;
+          PERFORM pg_temp.expect_dispatch_error(next_request || jsonb_build_object(
+            'observers',jsonb_build_array(guard_id,second_guard)),'invalid dispatch observers');
+        END IF;
+        IF scenario.action IN ('lead','reinforcements') THEN
           PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch exit');
           next_request := next_request || '{"exit":"reception"}';
         END IF;
@@ -174,8 +189,8 @@ BEGIN
         ELSE
           PERFORM pg_temp.expect_dispatch_error(next_request || '{"observers":[]}', 'invalid dispatch observers');
         END IF;
-        PERFORM pg_temp.expect_dispatch_error(next_request || '{"skillId":"bureaucracy"}','invalid dispatch check');
-        IF scenario.action IN ('pocket','report','chime') THEN
+        PERFORM pg_temp.expect_dispatch_error(next_request || '{"skillId":"unknown"}','invalid dispatch check');
+        IF scenario.action IN ('pocket','report','chime','rift','alibi','lead','sign') THEN
           PERFORM pg_temp.expect_dispatch_error(jsonb_set(next_request,'{roll,dv}','3'), 'invalid dispatch check');
           PERFORM pg_temp.expect_dispatch_error(jsonb_set(next_request,'{roll,success}',to_jsonb(NOT succeeds)), 'invalid dispatch check');
         END IF;
@@ -192,7 +207,7 @@ BEGIN
           OR next_receipt#>>'{receipt,data,action}' IS DISTINCT FROM scenario.action
           OR next_receipt#>>'{receipt,data,skill_name}' IS DISTINCT FROM scenario.skill_name
           OR (SELECT data FROM public.encounter_combatants WHERE id=player_id) IS DISTINCT FROM
-            initial || (CASE WHEN succeeds AND scenario.action='pocket' THEN '{"evidenceTakenRound":2}'::jsonb ELSE '{}'::jsonb END)
+            initial || (CASE WHEN succeeds AND scenario.action IN ('pocket','sign') THEN '{"evidenceTakenRound":2}'::jsonb ELSE '{}'::jsonb END)
             || jsonb_build_object('turn',next_turn,'dispatch',jsonb_build_object(scenario.action,
               jsonb_strip_nulls(jsonb_build_object('round',2,'success',succeeds,'at',initial->'position',
                 'exit',next_request->>'exit','observers',next_request->'observers'))))
@@ -201,7 +216,7 @@ BEGIN
           THEN RAISE EXCEPTION 'incorrect opening %',scenario.action; END IF;
         UPDATE public.encounters SET round=3 WHERE id=fight;
         retry := jsonb_set(jsonb_set(next_request,'{turn,round}','3'),'{turn,metresMoved}','0') || jsonb_build_object('version',1,'commandId',gen_random_uuid());
-        IF scenario.action='report' AND strpos(next_receipt#>>'{receipt,summary}',
+        IF scenario.action IN ('report','alibi','lead','rift') AND strpos(next_receipt#>>'{receipt,summary}',
              (SELECT name FROM public.encounter_combatants WHERE id=guard_id)) = 0 THEN
           RAISE EXCEPTION 'missing named listener';
         END IF;
@@ -210,12 +225,18 @@ BEGIN
             CASE scenario.action WHEN 'talk' THEN 'scatter' WHEN 'report' THEN 'talk' ELSE 'verify' END), 'invalid dispatch access');
         END IF;
         UPDATE public.encounter_combatants SET data=initial WHERE id=player_id;
-        IF scenario.action='pocket' AND succeeds THEN
+        IF scenario.action IN ('pocket','sign') AND succeeds THEN
           PERFORM pg_temp.expect_dispatch_error(pickup || jsonb_build_object('version',1,'turn',retry->'turn'),'invalid scene interaction');
           PERFORM pg_temp.expect_dispatch_error(request || jsonb_build_object('version',1,'turn',retry->'turn'),'invalid dispatch access');
         END IF;
+        IF (scenario.action='sign' AND succeeds) OR (scenario.action IN ('rift','lead','alibi') AND NOT succeeds) THEN
+          -- Even with an old projection, the immutable receipt still binds the listener.
+          PERFORM pg_temp.expect_dispatch_error((retry || jsonb_build_object('action',
+            CASE WHEN scenario.action='lead' THEN 'alibi' ELSE 'lead' END,
+            'exit','staff')) - (CASE WHEN scenario.action='lead' THEN 'exit' ELSE 'unused' END), 'invalid dispatch observers');
+        END IF;
         IF scenario.action='chime' THEN initial := jsonb_set(initial,'{position,x}','5'); END IF;
-        PERFORM pg_temp.expect_dispatch_error(retry,CASE WHEN scenario.action='pocket' AND succeeds THEN 'invalid dispatch access' ELSE 'PT409' END);
+        PERFORM pg_temp.expect_dispatch_error(retry,CASE WHEN scenario.action IN ('pocket','sign') AND succeeds THEN 'invalid dispatch access' ELSE 'PT409' END);
         RAISE SQLSTATE 'Z0001' USING MESSAGE='restore opening';
       EXCEPTION WHEN SQLSTATE 'Z0001' THEN NULL; END;
     END LOOP;

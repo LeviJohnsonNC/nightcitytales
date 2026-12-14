@@ -1079,16 +1079,30 @@ export async function runNpcTurns(
           path,
           radio: !!response,
           beat:
-            response === "report" || response === "talk" || response === "scatter"
+            response === "report" ||
+            response === "talk" ||
+            response === "scatter" ||
+            response === "alibi" ||
+            response === "rift" ||
+            response === "sign"
               ? {
                   kind: "listen",
-                  label:
-                    response === "report"
-                      ? "On the line"
-                      : response === "talk"
-                        ? "Distracted"
-                        : "Looking down",
-                  face: targetStats.position,
+                  label: {
+                    report: "On the line",
+                    talk: "Distracted",
+                    scatter: "Looking down",
+                    alibi: "Suspicion shifts",
+                    rift: "Demanding answers",
+                    sign: "Checking signature",
+                  }[response],
+                  ...(response === "rift"
+                    ? {}
+                    : {
+                        face:
+                          response === "alibi"
+                            ? targetStats.dispatch!.alibi!.at
+                            : targetStats.position,
+                      }),
                   ...(reply ? { speech: reply } : {}),
                 }
               : response === "handoff"

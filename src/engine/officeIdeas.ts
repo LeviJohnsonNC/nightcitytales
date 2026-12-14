@@ -2,7 +2,7 @@ import { limitReason, readCreativePlan } from "./creativePlan";
 import type { DispatchIdea } from "./dispatchIntent";
 import type { DispatchPlan } from "./dispatch";
 
-type Question = "carrier" | "audience" | "warning" | "goal" | "delay";
+type Question = "carrier" | "audience" | "warning" | "goal" | "delay" | "passage" | "purpose";
 export type OfficeAdvice = {
   subject: Question;
   choices: DispatchPlan[];
@@ -229,16 +229,30 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
         "Reception has no chime. Use the Staff chime, or page the guards to Reception?",
       advice: question,
     };
+  // A pronoun alone can answer "who carries it?". In a sentence, require
+  // transfer language. "Protect me" and "defend Luz" change the proposal.
+  const recipientOnly =
+    /^(?:just |only )?(?:me|mine|myself|my bag|luz|her|courier|dispatcher|she)(?:,? (?:via |to |through )?(?:staff(?: entrance)?|reception))?[.!]?$/.test(
+      text,
+    );
   const toPlayer = /\b(to me|into my|me the|me that)\b/.test(text);
   const matches = question.choices.filter(({ move }) => {
     switch (move) {
+      case "sign":
+        return /^(openly|publicly|public signature|on the record|in my name)[.!]?$/.test(text);
       case "pocket":
         return (
+          /^(discreetly|secretly|quietly|off the record|under the desk)[.!]?$/.test(text) ||
           toPlayer ||
-          /\b(me|i will|i'll carry|i carry|mine|myself|my bag|i take|to me)\b/.test(text)
+          (recipientOnly && /\b(me|mine|myself|my bag)\b/.test(text)) ||
+          /^(i will|i'll carry|i carry|i take|to me)\b/.test(text)
         );
       case "handoff":
-        return !toPlayer && /\b(luz|her|courier|dispatcher|she)\b/.test(text);
+        return (
+          !toPlayer &&
+          (recipientOnly || /\b(carry|takes?|goes|bring|send|deliver)\b/.test(text)) &&
+          /\b(luz|her|courier|dispatcher|she)\b/.test(text)
+        );
       case "report":
         return (
           !/\b(talk|questions|conversation|argue)\b/.test(text) &&

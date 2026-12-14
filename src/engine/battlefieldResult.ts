@@ -254,6 +254,26 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
     const who =
       guards.length < 2 ? guards[0] : guards.slice(0, -1).join(", ") + " and " + guards.at(-1);
     const text = {
+      alibi: !success
+        ? "The alibi fell apart."
+        : who
+          ? `${who} turned attention from ${name} to you.`
+          : `Your story covered for ${name}.`,
+      rift: !success
+        ? "Your insinuation fell flat."
+        : who
+          ? `${who} stopped to challenge a partner.`
+          : "You sowed suspicion inside the crew.",
+      lead: !success
+        ? "Your tip went nowhere."
+        : who
+          ? `${who} went after your false lead toward ${destination}.`
+          : `You sold a false lead toward ${destination}.`,
+      sign: !success
+        ? "The dispatcher refused your signature."
+        : who
+          ? `You signed out the original while ${who} checked the register.`
+          : "You signed for the original in your own name.",
       report: !success
         ? "They called your bluff."
         : who

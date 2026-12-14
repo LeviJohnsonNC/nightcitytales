@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "source": "Quiet Inquiry, Dispatch office. Apply the RED p.130 Simple and Everyday bands to one attempt per tactic. Stage the encounter within ten squares of the desk along the public approach when possible. The witness waits by the transfer desk for five rounds and gives a nearby player a sixth. A sleeve or emergency lighting prevents recognition of the paperwork, never detection of a person. A conversation or falling papers distract through the next round. Spoken diversions reach guards within 12 metres or over the desk intercom. A signal buys three more rounds beyond the desk deadline. A staged report uses Acting to hold the attention of visible listeners. A concealed reverse transfer puts the original in the runner’s hands. A one-use service door chime costs the first crossing guard the remainder of that Move. Only one successful distraction and one agreed withdrawal per fight.",
+  "source": "Quiet Inquiry, Dispatch office. Apply the RED p.130 Simple and Everyday bands to one attempt per tactic. Stage the encounter within ten squares of the desk along the public approach when possible. The witness waits by the transfer desk for five rounds and gives a nearby player a sixth. A sleeve or emergency lighting prevents recognition of the paperwork, never detection of a person. A conversation or falling papers distract through the next round. Spoken diversions reach guards within 12 metres or over the desk intercom. A signal buys three more rounds beyond the desk deadline. A staged report uses Acting to hold the attention of visible listeners. A concealed reverse transfer puts the original in the runner’s hands. A one-use service door chime costs the first crossing guard the remainder of that Move. Only one successful distraction and one agreed withdrawal per fight. An alibi diverts suspicion to the speaker through the next round, without preventing attacks. A rift occupies one listener for one activation. A personal lead sends one listener to an exit. Listeners remember a failed personal story and refuse the other two. Public sign-out buys one activation to check the register and identifies the carrier to every guard.",
   "approachSquares": 10,
   "waitRound": 5,
   "deskRound": 6,
@@ -8,6 +8,10 @@
   "voiceMetres": 12,
   "signalRounds": 3,
   "checks": {
+    "alibi": { "skillId": "acting", "dv": 13 },
+    "rift": { "skillId": "persuasion", "dv": 13 },
+    "lead": { "skillId": "acting", "dv": 13 },
+    "sign": { "skillId": "bureaucracy", "dv": 13 },
     "report": { "skillId": "acting", "dv": 13 },
     "pocket": { "skillId": "conceal_reveal_object", "dv": 13 },
     "chime": { "skillId": "basic_tech", "dv": 9 },

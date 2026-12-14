@@ -121,6 +121,13 @@ export function protectHandoff(
 
 export function rethinkDispatch(room: DispatchSituation, plan: DispatchPlan): Alternative[] {
   if (!dispatchRefusal(room, plan) || (needsDispatchExit(plan.move) && !plan.exit)) return [];
+  if (
+    plan.move === "lead" ||
+    plan.move === "rift" ||
+    plan.move === "alibi" ||
+    (plan.move === "talk" && plan.guard)
+  )
+    return [];
   if (isDiversion(plan.move)) return dispatchAlternatives(room, "divert", plan.exit, plan);
   if (plan.move === "report") {
     const talk: DispatchPlan = { move: "talk", ...(plan.guard ? { guard: plan.guard } : {}) };

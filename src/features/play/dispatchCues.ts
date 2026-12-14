@@ -1,5 +1,11 @@
 import { playerCombatant, type Point } from "@/engine";
-import { dispatchOpening, dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
+import {
+  alibiThrough,
+  caughtStory,
+  dispatchOpening,
+  dispatchExitLabel,
+  type DispatchMove,
+} from "@/engine/dispatch";
 import { dispatchDoubt, dispatchStandDown, pendingDispatchDiversion } from "@/engine/dispatchTurns";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { landmarkCenter } from "./combatBoard/landmarkModel";
@@ -7,7 +13,11 @@ import type { PlaybackFrame } from "./combatPlayback";
 
 export type DispatchFile = "original" | "sleeve" | "empty";
 export type DispatchCues = NonNullable<ReturnType<typeof dispatchCues>>;
-type Lure = { move: "bluff" | "noise" | "intercom" | "reinforcements"; at: Point; label: string };
+type Lure = {
+  move: "lead" | "bluff" | "noise" | "intercom" | "reinforcements";
+  at: Point;
+  label: string;
+};
 
 /** Read the same audience and response flags as the guard's next turn.
  * A decoy at the exit never replaces the real file on its carrier. */
@@ -43,9 +53,24 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
     if (guard.side !== "hostile" || guard.defeated) continue;
     const responded = live.data[guard.id]?.dispatchResponded;
     if (dispatchStandDown(state, guard.id, responded)) standingDown = guard.id;
-    if (dispatchDoubt(state, guard.id, responded)) attention.set(guard.id, "Morale check pending");
+    const alibi = alibiThrough(state, live.state.round, guard.id);
+    if (state?.sign?.success)
+      attention.set(
+        guard.id,
+        responded?.includes("sign") ? "Knows you signed" : "Checking the register",
+      );
+    else if (
+      state?.rift?.success &&
+      state.rift.observers.includes(guard.id) &&
+      !responded?.includes("rift")
+    )
+      attention.set(guard.id, "Distrusts partner");
+    else if (dispatchDoubt(state, guard.id, responded))
+      attention.set(guard.id, "Morale check pending");
     else if (opening?.guards.includes(guard.id))
       attention.set(guard.id, "Distracted through R" + opening.through);
+    else if (alibi) attention.set(guard.id, "Watching you through R" + alibi);
+    else if (state && caughtStory(state, guard.id)) attention.set(guard.id, "Caught your lie");
     const lure = pendingDispatchDiversion(
       state,
       guard.id,
@@ -83,6 +108,14 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
  * or refresh cannot change the speaker. No guard knows the private plan. */
 export function dispatchReply(move: DispatchMove, post: string, second: boolean) {
   switch (move) {
+    case "lead":
+      return `You stay. I’ll check ${post}.`;
+    case "rift":
+      return "Hold on. What else haven’t you told me?";
+    case "alibi":
+      return second ? "Leave the clerk. Watch the visitor." : "You’re the one I want to talk to.";
+    case "sign":
+      return second ? "I’m checking that signature." : "Got a name. Pull the register.";
     case "report":
       return second
         ? "Tell them you got the wrong address!"

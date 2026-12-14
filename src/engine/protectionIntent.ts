@@ -1,3 +1,4 @@
+import { officePurpose } from "./officePurpose";
 import { readCreativePlan, limitReason } from "./creativePlan";
 import type { Approach } from "./intervention";
 
@@ -62,7 +63,15 @@ export function protectionIntent(
 ): ProtectionIdea | undefined {
   const idea = readCreativePlan(text);
   const s = idea.text;
-  if (!explicit && roster.courier && (idea.staged || idea.reverse || idea.warning)) return;
+  if (
+    !explicit &&
+    roster.courier &&
+    (idea.staged ||
+      idea.reverse ||
+      idea.warning ||
+      officePurpose(text, roster.people.find((p) => p.id === roster.courier)?.name ?? "dispatcher"))
+  )
+    return;
   const people = mentions(s, roster.people, true, roster.courier),
     guards = mentions(s, roster.opponents, false);
   const positioning = position.test(s);

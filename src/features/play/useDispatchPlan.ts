@@ -5,10 +5,16 @@ import type { DispatchPlan } from "@/engine/dispatch";
 import { itemCapabilities } from "./capabilityModel";
 import type { CombatBundle } from "./combatOps";
 import { commitDispatch, rollDispatch } from "./dispatchCombat";
-import { answerOfficeQuestion } from "@/engine/officeIdeas";
-import { interpretDispatch, type DispatchIdea } from "./dispatchIdea";
+import { interpretDispatch, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
 
-type Sheet = { id: string; version: number; intent: DispatchIdea; idea: string; pinned: boolean };
+type Sheet = {
+  edit: number;
+  id: string;
+  version: number;
+  intent: DispatchIdea;
+  idea: string;
+  pinned: boolean;
+};
 type Proposal = { id: string; idea: string; next: DispatchPlan[] };
 
 /** Only confirmed actions belong to the campaign. Later steps are suggestions
@@ -43,11 +49,20 @@ export function useDispatchPlan(
     onSettled: invalidate,
   });
   const parse = useMutation({
-    mutationFn: ({ input, witness }: { input: string; witness: string }) =>
+    mutationFn: ({
+      input,
+      witness,
+      draft,
+    }: {
+      input: string;
+      witness: string;
+      draft?: OfficeDraft;
+    }) =>
       interpretDispatch(
         input,
         witness,
         itemCapabilities(bundle?.inventory ?? []).map((item) => item.name),
+        draft,
       ),
   });
   const pending = resolve.isPending || parse.isPending;
@@ -62,16 +77,16 @@ export function useDispatchPlan(
   function inspect(intent: DispatchIdea, idea = "", pinned = false) {
     if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
-    setSheet({ id: live.id, version: live.version, intent, idea, pinned });
+    setSheet({ edit: 0, id: live.id, version: live.version, intent, idea, pinned });
   }
-  async function interpret(input: string) {
+  async function interpret(input: string, draft?: OfficeDraft) {
     const witness =
       live?.sceneContext?.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
-    return parse.mutateAsync({ input, witness });
+    return parse.mutateAsync({ input, witness, ...(draft ? { draft } : {}) });
   }
   return {
     pending,
-    next: next[0]?.move,
+    next: next[0],
     open: () =>
       next[0] ? inspect({ ...next[0], later: next.slice(1) }, proposal?.idea, true) : inspect({}),
     submit: async (input: string) => {
@@ -89,10 +104,9 @@ export function useDispatchPlan(
       close: () => {
         if (!pending) setSheet(null);
       },
-      reply: (answer: string) => {
+      reply: async (answer: string, selected?: DispatchPlan, followUp: DispatchPlan[] = []) => {
         if (
           !answer.trim() ||
-          !active.intent.advice ||
           pending ||
           blocked ||
           prior ||
@@ -100,14 +114,21 @@ export function useDispatchPlan(
           resolve.error instanceof EncounterChangedError
         )
           return;
-        const intent = answerOfficeQuestion(active.intent.advice, answer);
+        const intent = await interpret(answer, {
+          idea: active.idea,
+          intent: active.intent,
+          followUp,
+          ...(selected ? { selected } : {}),
+        });
+        if (!intent) return;
         setSheet((current) =>
           current === active
             ? {
                 ...active,
+                edit: active.edit + 1,
                 intent,
                 pinned: false,
-                idea: active.idea.split("\n↳ ")[0] + "\n↳ " + answer.trim(),
+                idea: [...active.idea.split("\n↳ ").slice(-3), answer.trim()].join("\n↳ "),
               }
             : current,
         );
@@ -128,6 +149,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                edit: active.edit + 1,
                 idea: input,
                 pinned: false,
                 intent: intent ?? {

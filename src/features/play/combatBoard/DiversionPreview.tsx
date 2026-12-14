@@ -1,6 +1,11 @@
 import { coverStatuses, type Point } from "@/engine";
 import {
   dispatchExitLabel,
+  dispatchAudience,
+  isStory,
+  needsListener,
+  caughtStory,
+  alibiThrough,
   diversionBarrier,
   type DispatchPlan,
   type DispatchSituation,
@@ -23,28 +28,54 @@ export function DiversionPreview({
   const { arena, guards, layout, state, witness } = room;
   const { width, height } = arena.extent;
   const destination = plan.exit ? dispatchExitLabel(plan.exit) : null;
-  const lure = destination ? layout.exits.find((e) => e.label === destination)?.squares : [room.at];
+  const lure = destination
+    ? layout.exits.find((e) => e.label === destination)?.squares
+    : plan.move === "noise" || plan.move === "alibi"
+      ? [room.at]
+      : [];
+  const observers = plan.move === "read" ? dispatchAudience(room, "handoff") : [];
   const carrier = state.handoff?.success && !state.escaped && witness;
   const people = guards.map((g) => {
     const actor = live.state.combatants[g.id]!;
     const data = live.data[g.id]!;
     const look = shiftLook(false, actor, data.key, live.sceneContext);
     const block = diversionBarrier(room, plan.move, g);
-    const reason =
-      block === "sight"
-        ? "Can’t see the folder"
-        : block === "voice"
-          ? "Out of speaking reach"
-          : block === "witness"
-            ? state.read?.success || data.dispatchResponded?.includes("handoff")
-              ? "Saw the switch"
-              : "Won’t take the bait"
-            : destination
-              ? "Can be drawn to " + destination
-              : "Can be drawn here";
+    const addressed = !plan.guard || g.name === plan.guard;
+    const direct = isStory(plan.move);
+    const selected = addressed && (!needsListener(plan.move) || !!plan.guard);
+    const reason = (() => {
+      if (plan.move === "sign") return "Will check your signature";
+      if (plan.move === "read") {
+        if (state.sign?.success) return "Knows you signed for it";
+        if (block === "witness") return "Saw the handoff · tracking the courier";
+        if (caughtStory(state, g.id)) return "Caught your lie · wary of another story";
+        if (alibiThrough(state, room.round, g.id)) return "Watching you instead of the desk";
+        if (state.handoff?.success || room.taken) return "Can still follow a decoy";
+        return observers.includes(g) ? "Watching the exchange" : "Would miss the handoff from here";
+      }
+      if (direct && !addressed)
+        return plan.move === "rift" ? "Partner · still acts" : "Not addressed";
+      if (block === "sight") return "Can’t see the folder";
+      if (block === "voice") return "Out of earshot · use the desk";
+      if (block === "skeptical") return "Caught your earlier lie";
+      if (block === "witness")
+        return state.sign?.success
+          ? "Knows you signed for it"
+          : state.read?.success || data.dispatchResponded?.includes("handoff")
+            ? "Saw the switch"
+            : "Won’t take the bait";
+      if (direct && !selected) return "Available to address";
+      if (plan.move === "alibi") return "Will watch you · can still attack";
+      if (plan.move === "rift") return "Will challenge their partner";
+      return destination
+        ? "Can be drawn to " + destination
+        : plan.move === "lead"
+          ? "Choose a destination"
+          : "Can be drawn here";
+    })();
     // Keep named numbers stable when an earlier guard leaves.
     const number = g.name.match(/\b(\d+)$/)?.[1];
-    return { ...g, look, reason, eligible: !block, number };
+    return { ...g, look, reason, eligible: selected && !block, number };
   });
   const pin = (point: Point) => `translate(${point.x} ${point.y})`;
   return (

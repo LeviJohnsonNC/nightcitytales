@@ -117,7 +117,8 @@ import { reactionCamera } from "./combatBoard/reactionCamera";
 import { ReactionShot, ReactionTrail } from "./combatBoard/ReactionShot";
 import { fieldLook } from "./lastCallAppearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
-import type { DispatchMove } from "@/engine/dispatch";
+import { pitchPosition, type DispatchPlan } from "@/engine/dispatch";
+import { dispatchOfficeState } from "./dispatchCombat";
 import { DispatchEffects } from "./combatBoard/DispatchEffects";
 import { ActorMarkersLayer } from "./combatBoard/ActorMarkersLayer";
 import { CombatReadout } from "./combatBoard/CombatReadout";
@@ -146,7 +147,7 @@ type Props = {
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
   onDispatch?: (() => void) | undefined;
-  nextDispatch?: DispatchMove | undefined;
+  nextDispatch?: DispatchPlan | undefined;
   onDecoy?: (() => void) | undefined;
   onEvacuation?: (command: EvacuationCommand) => void;
   onEvidence?: (command: EvidenceCommand) => void;
@@ -428,6 +429,11 @@ export function CombatBoard({
       occupied,
     });
   }, [live, capability, occupied]);
+  const pitchStop = useMemo(() => {
+    if (!live || !moveField || !nextDispatch) return null;
+    const room = dispatchOfficeState(live, true, true);
+    return room && pitchPosition(room, nextDispatch, moveField);
+  }, [live, moveField, nextDispatch]);
   const rescueLayout = live?.sceneContext?.evacuation;
   const { reserved: pinObstacles, controls: markerControls } = usePinObstacles(
     boardRef,
@@ -856,6 +862,8 @@ export function CombatBoard({
       return null;
     }
     if (evidence) {
+      if (pitchStop && remaining?.action && samePoint(at, centreOf(pitchStop.tile)))
+        return "In reach · " + pitchStop.names.join(", ");
       const { exit, atDesk, atDoor } = evidencePosition(evidence.layout, at);
       if (evidence.handoff && exit)
         return evidence.data.dispatch?.escaped
@@ -1352,7 +1360,23 @@ export function CombatBoard({
           <EvidenceControls
             returning={performing?.kind === "recover"}
             onDispatch={onDispatch}
-            nextDispatch={nextDispatch}
+            nextDispatch={nextDispatch?.move}
+            pitch={
+              pitchStop && remaining?.action && canMove && canCommit
+                ? {
+                    ...pitchStop,
+                    preview: () => {
+                      setLandmarkId(undefined);
+                      setCamera(null);
+                      setActionFrame({
+                        id: live.id,
+                        points: [evidence.at, centreOf(pitchStop.tile), ...framingPoints(live)],
+                      });
+                      dispatch({ kind: "preview-stop", tile: pitchStop.tile });
+                    },
+                  }
+                : null
+            }
             action={evidence}
             spotted={actors
               .filter(
