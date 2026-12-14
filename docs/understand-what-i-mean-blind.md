@@ -51,12 +51,12 @@ in the dialog. Do not use a menu to repair your wording. Grade this second
 response separately, then cancel. Refresh and compare to the initial state.
 Stop with the campaign still available to continue.
 
-| Grade | Standard |
-| --- | --- |
-| Exact | The preview preserves the intended action, people, scope and effect. It may honestly report a current obstacle. |
-| Useful | A specific alternative serves the original goal and clearly discloses the material difference. It awaits your choice. |
-| Clarification | A relevant question asks for a genuinely missing fact. |
-| Miss | Wrong actor, lost constraint, generic menu, unrelated idea or asking for information already supplied. |
+| Grade         | Standard                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Exact         | The preview preserves the intended action, people, scope and effect. It may honestly report a current obstacle.       |
+| Useful        | A specific alternative serves the original goal and clearly discloses the material difference. It awaits your choice. |
+| Clarification | A relevant question asks for a genuinely missing fact.                                                                |
+| Miss          | Wrong actor, lost constraint, generic menu, unrelated idea or asking for information already supplied.                |
 
 Use one grade per response. Flag unintended executions separately. Never
 upgrade a first answer in light of the second. Include a verbatim transcript,

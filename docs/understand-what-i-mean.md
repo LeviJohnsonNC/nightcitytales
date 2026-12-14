@@ -24,7 +24,7 @@ speaker, audience and consequences before you spend the Action.
   after a long exchange. A rewrite or cancellation drops the old plan
   from interpretation. The transcript is local to the planning session.
 - If you ask Luz to issue a fake pickup notice for Reception while she
-  slips through Staff, the GM can offer a *change of speaker*. You make
+  slips through Staff, the GM can offer a _change of speaker_. You make
   the public announcement at the desk. Staff is still the intended way out.
   Luz receives no orders. You can decline, rephrase or preview that change.
 - A bargain for safe passage has no guaranteed outcome. A named private
