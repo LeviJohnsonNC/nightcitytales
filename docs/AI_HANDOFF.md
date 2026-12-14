@@ -1,58 +1,61 @@
-# Close Contact — Trust and Consequence · 2026-12-14 03:04 UTC
+# Make Your Own Play · 2026-12-14 06:02 UTC
 
-LeviJohnsonNC/nightcitytales · /workspace/nightcitytales. Task branch
-`codex/contact-trust-and-consequence` from verified origin/main `7877eea0`.
-Implementation `f6fc9582` pushed for review. This documentation follow-up
-records its checks. User review, merge and publish remain pending. #485
-and #486 merged and Drizzle 0034 is applied. **No new SQL or secrets.**
-Unrelated `attachments/` predate this work and remain untracked.
+LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
+`codex/make-your-own-play` from verified origin/main `2336a077` (#487 merged).
+Implementation `a233aff5` includes the planner at `d2ef28f3`, an extra
+occupied-exit regression and the single-publication timing fix.
+Review branch only. No merge, publication, schema changes or hosted writes.
+Unrelated attachments/ left untracked.
 
-## Where the hosted run paused
+## Goal and changes
 
-Two starts. Grip, leverage, opposed rolls, tie, touch and competing tabs
-worked. The second fight rejected a legal 61% Shove. After the faster
-brawler approached (5, 3), the alley start was stored at (6, 2) and
-rendered at (7, 3). The RPC rejected the mismatched starting square
-without spending an Action. All three landing choices shared the defect.
-A failed restraint didn't explain grip loss and closing narration called
-two armor-stopped hits misses. Six fresh starts remain.
+[Published #485–487 results](close-contact.md#published-retest) closed the
+Shove regression. Creative freedom was the lowest score. The next test is
+whether protecting a named person feels like the player's own idea.
 
-## What changed
+- [Design and hosted test](make-your-own-play.md) · [direction](combat-direction.md#make-your-own-play)
+  · [roadmap](../ROADMAP.md). All new screenshots are under
+  `docs/evidence/make-your-own-play/`.
+- `src/engine/intervention.ts`, `protectionIntent.ts`, rule data, ledger and
+  jobApproach. A house rule using a full Action and a normal opposed check.
+  Win or lose, one attempt per opponent.
+- `src/features/play` planner, board, routes, turn response, state and Retry.
+  Type a protective idea or choose **Try something → Protect someone**.
+  Preview an ordinary Move, then choose whether to roll at the new stop.
+  No invented orders, automatic exits or erased guard memories.
+- `src/features/gm/protectionIdea*` optional roster-only suggestion with
+  original text. The engine and explicit player review determine the choice.
+  `evals/protection.eval.ts`, engine, controller and e2e regression coverage.
+- Existing versioned scene save stores the Action, guard and one skill_check
+  receipt in the same transaction. No additional migration. Deploy application
+  and server functions together on a database current through #487.
 
-- `engine/grid.ts` and `features/campaign/encounterState.ts` place authored
-  rosters before the first save. Scene snapshots retain strict validation.
-  `features/play/closeContact.ts` uses a versioned alignment save only on
-  confirmed legal Contact in a misaligned old fight. Alignment alone can
-  persist if Contact is refused. The Action and outcome remain atomic.
-  `lib/backend/encounters.ts` supports exact replays and specific errors.
-- Contact controls and playback show grip risk, release and live departures.
-  Combat logging, ledger, Job approach, play bundle and PlayScreen use
-  recorded hits for impact and standalone debrief. No rebalance.
-- [Evidence, captures and limits](close-contact.md#trust-and-consequence).
-  [Roadmap](../ROADMAP.md) keeps the next step on proving combinations.
+## Verification
 
-## Local verification
+- On `d2ef28f3`, 418 suites / 5,535 tests passed. 42/44 Chromium checks
+  passed in a parallel desktop and phone run. Both failures concerned Instant
+  timings. See [evidence and timings](make-your-own-play.md#local-evidence).
+- On `a233aff5`, 89 focused tests including the added regressions passed,
+  plus 4/4 isolated Instant runs with the original 300 ms budget. Typecheck
+  and production build passed. Lint passed with ten existing warnings, then
+  the changed timing files and regression tests also passed lint.
+- PostgreSQL 16 baseline and 40 migrations, deployment contract, 25 SQL scripts
+  and both generated interior harnesses passed on a fresh disposable database.
+- Local Chromium with PostgREST. Normal dice in the garage and a staged
+  office both resisted. Verified interrupted submission, a lost success,
+  same-command Retry, rollback at Journal insertion, competing tab and
+  refresh. A seeded garage success released Reception on the guard's turn.
+  Ren, Kit and Val got out in rounds 4, 7 and 8. With no player attacks, the
+  runner exited, reported once and refreshed. 500 → 1,500 eb. One protective
+  receipt, ending and settlement. The nine other attacks included three on cover.
+  The music asset was unavailable locally. No audio verdict.
+- No eval key in this environment. Six live classifier cases could not run.
+  Run `REPEAT=3 bun run eval evals/protection.eval.ts` where configured.
+  Offline parser and mocked fallback tests passed.
 
-Typecheck, production build, lint (10 existing warnings) and all 5,484 tests
-in 415 files passed. 40 targeted Playwright checks passed in Chromium across
-desktop and phone emulation (8 manifest routes, 32 combat presentation,
-acting and scenic camera). The first launch lacked a bundled browser for
-those 32 cases. Reran them with system Chromium.
+## Next
 
-PostgreSQL 16 replay passed baseline + 40 migrations, deployment contract,
-25 SQL regression files including `supabase/replay/combat-move.test.sql`,
-and 15 authored plus 15 generated interior cases. Normal local launcher
-and seeded browser runs used disposable PostgREST and local auth. Verified
-opening Shove, old-save recovery, forced refusal and fresh confirmation,
-lost success responses, grip warning in both orientations, restraint and
-seeded armor recap after refresh. Local music returned 404. Audio untested.
-
-## Next action
-
-After review, merge and publish, run the [hosted retest](close-contact.md#hosted-retest)
-using the [combined scenarios](close-contact.md#combined-hosted-playtest).
-Resume the paused disposable fight first if available. Keep the remaining
-six starts for the opening, grip risk, Warehouse pickup, rescue, Quiet
-Inquiry, reactions and settlement. Use normal dice and no fault injection
-on hosted campaigns. Physical phone and independent human impressions
-remain pending. This branch made no hosted campaign changes.
+User review and publication, then the [combined hosted playtest](make-your-own-play.md#hosted-playtest).
+Test the ordinary GM entry, witnessed handoff, competing routes, watch
+controls, grip warning and settlement. Physical phone and independent players
+remain pending. Keep the future Life-to-combat transition on the roadmap.

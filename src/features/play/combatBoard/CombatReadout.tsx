@@ -31,6 +31,7 @@ export function CombatReadout({
   spotTile,
   route,
   endsTurn,
+  consequences,
   spotSquares,
   objectiveAtDestination,
   sheltered,
@@ -68,6 +69,7 @@ export function CombatReadout({
   spotTile: Tile | null;
   route: RoutePreview | null;
   endsTurn: boolean;
+  consequences: string | null;
   spotSquares: number | undefined;
   objectiveAtDestination: string | null;
   sheltered: Set<string> | null;
@@ -168,6 +170,11 @@ export function CombatReadout({
               (route?.reason ?? "Select a square.")
             )}
           </p>
+          {consequences && (
+            <p className="protect-note" aria-live="polite">
+              {consequences}
+            </p>
+          )}
           {objectiveAtDestination && <p>{objectiveAtDestination}</p>}
           {futureShot && target && (
             <p className="combat-future">
@@ -224,6 +231,19 @@ export function CombatReadout({
               ? "unwounded"
               : target.actor.woundState.replaceAll("_", " ")}
           </span>
+          {target.data.attention && (
+            <p className="protect-memory">
+              {target.data.attention.status === "drawn"
+                ? "Drawn to your last call"
+                : target.data.attention.status === "resisted"
+                  ? "Resisted your diversion"
+                  : "Answered your diversion"}
+              {" · "}
+              {live.state.combatants[target.data.attention.personId]?.name ?? "Escort"}
+              {" · Round "}
+              {target.data.attention.round}
+            </p>
+          )}
           <div className="combat-big-number">
             {weapon?.melee ? "Evasion" : (shot?.dv ?? "—")}
             <small>{weapon?.melee ? "opposed check" : "range DV"}</small>

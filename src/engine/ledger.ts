@@ -1,3 +1,4 @@
+import type { Approach } from "./intervention";
 import type { ContactKind } from "./closeContact";
 import type { Point } from "./battlefield";
 import type { ExtractionOutcome } from "./officeExtraction";
@@ -322,6 +323,51 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // ---------------------------------------------------------------------------
 // skill_check
 // ---------------------------------------------------------------------------
+
+type InterventionReceipt = {
+  encounterId: string;
+  commandId: string;
+  round: number;
+  targetId: string;
+  target: string;
+  personId: string;
+  person: string;
+  method: Approach;
+  success: boolean;
+  margin: number;
+  watch: string | null;
+  intercept: string | null;
+};
+
+export function interventionEventData(row: InterventionReceipt) {
+  return {
+    intervention: row,
+    skill_id: row.method,
+    skill_name: row.method === "acting" ? "Acting" : "Persuasion",
+    success: row.success,
+    margin: row.margin,
+    luck_spent: 0,
+    opposed: { npc_name: row.target },
+  };
+}
+export function readIntervention(raw: unknown): InterventionReceipt | null {
+  const d = payloadOf({ data: raw })["intervention"] as InterventionReceipt | undefined;
+  if (
+    !d ||
+    (d.method !== "acting" && d.method !== "persuasion") ||
+    ![d.encounterId, d.commandId, d.targetId, d.target, d.personId, d.person].every(
+      (x) => typeof x === "string" && x,
+    ) ||
+    typeof d.success !== "boolean" ||
+    !Number.isInteger(d.round) ||
+    d.round < 1 ||
+    !Number.isInteger(d.margin) ||
+    d.margin > 0 !== d.success ||
+    ![d.watch, d.intercept].every((x) => x === null || typeof x === "string")
+  )
+    return null;
+  return d;
+}
 
 /** Only the half settlement reads: which Skill, and whether it landed. */
 export type SkillCheckEventData = { skillId: string; success: boolean | null };

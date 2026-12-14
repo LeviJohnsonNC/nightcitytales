@@ -1029,6 +1029,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         objective={bundle.beat?.title ?? "Contact"}
         moveHistory={bundle.events}
         actionFailed={!!play.actionError}
+        protection={play.protection}
         contact={play.contact}
         onHold={play.holdAction}
         onMoveTo={play.moveTo}

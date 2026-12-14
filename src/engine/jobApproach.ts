@@ -5,6 +5,7 @@ import {
   readAttackEventData,
   readCoverAttacker,
   readContactEvent,
+  readIntervention,
   readEncounterId,
   readEncounterRecap,
   readRescueCombatEnd,
@@ -109,6 +110,17 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
     if (event.type === "encounter_ended") {
       combat = true;
       moment = decision(event.data) ?? moment;
+    }
+    if (event.type === LEDGER_EVENTS.skillCheck) {
+      const play = readIntervention(event.data);
+      if (play?.success) {
+        const effect = play.intercept
+          ? "called off the interception at " + play.intercept
+          : play.watch
+            ? "dropped the watch at " + play.watch
+            : "turned their attention to you";
+        contact.add("You bought time for " + play.person + ". " + play.target + " " + effect + ".");
+      }
     }
     if (event.type === LEDGER_EVENTS.combatContact) {
       const row = readContactEvent(event.data);

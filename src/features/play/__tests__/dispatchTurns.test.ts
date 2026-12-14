@@ -41,6 +41,9 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatFrame } from "../combatPlayback";
 import { combatantDataOf, hostileCombatant } from "../encounterModel";
 import { runNpcTurns } from "../combatFlow";
+import { stageIntervention } from "../intervention";
+import { forecastWin, outlook, protectivePositions } from "../protectionRoutes";
+import { interventionPreview } from "@/engine/intervention";
 import { stageContact } from "../closeContact";
 
 const io = vi.hoisted(() => ({
@@ -836,4 +839,62 @@ it("keeps a private distraction off the other guard and refuses stale names", ()
       live.state.round,
     )?.guards,
   ).toEqual([other.id]);
+});
+
+it("buys Luz a turn against exactly the witness, without erasing the handoff or claiming the exit early", async () => {
+  const live = office();
+  const [first, second] = situation(live).guards.map((g) => g.id) as [string, string];
+  live.state.order = ["p", first, courierId, second];
+  live.state.activeIndex = 0;
+  live.data[first]!.position = { x: 7, y: 11 };
+  live.data[second]!.position = { x: 9, y: 3 };
+  live.data["p"]!.position = { x: 7, y: 13 };
+  expect(attempt(live, { move: "handoff", exit: "reception" })).toEqual([first]);
+  live.state.round++;
+  const route = outlook(live, courierId);
+  expect(route.arrives).toBe(true);
+  const check = interventionPreview(
+    { ...live, arena: battlefieldFor(live) },
+    { cool: 8, persuasion: 4, acting: 10 },
+    { targetId: first, personId: courierId, method: "acting" },
+  )!;
+  const projection = forecastWin(live, check, "acting")!;
+  expect(projection.after.arrives).toBe(true);
+  const call = stageIntervention(
+    live,
+    { targetId: first, personId: courierId, method: "acting" },
+    { cool: 8, persuasion: 4, acting: 10 },
+    "65aa3897-f504-45aa-b021-ab24c9827729",
+    123,
+  );
+  expect(call.roll.success).toBe(true);
+  expect(call.saved.data[second]).toEqual(live.data[second]);
+  expect(call.saved.data["p"]!.dispatch?.escaped).toBeUndefined();
+  vi.spyOn(Math, "random").mockReturnValue(0.4);
+  io.save.mockRejectedValueOnce(new Error("save refused"));
+  await expect(advance(call.saved)).rejects.toThrow("save refused");
+  expect(io.publish).not.toHaveBeenCalled();
+  expect(call.saved.data[first]!.attention?.status).toBe("drawn");
+  const after = refresh((await advance(call.saved)).live);
+  expect(after.data[first]!.attention?.status).toBe("answered");
+  expect(after.data[first]!.position).toEqual(projection.path.at(-1));
+  expect(after.data[courierId]!.position).toEqual(projection.after.path.at(-1));
+  expect(after.data["p"]!.dispatch?.handoff?.observers).toEqual([first]);
+  expect(after.data["p"]!.dispatch?.escaped).toEqual({ exit: "reception", round: 2 });
+  const frames = io.publish.mock.calls[0]![1];
+  expect(frames.filter((f) => f.beat?.label === "Eyes on you" && f.actorId === first)).toHaveLength(
+    1,
+  );
+  expect(frames.some((f) => f.kind === "attack" && f.actorId === first)).toBe(false);
+});
+
+it.each([0, 1, 2, 3])("offers a first leg toward a distant guard at office %s", (seed) => {
+  const live = office(seed);
+  const [guard] = situation(live).guards;
+  live.state.order = ["p", ...live.state.order.filter((id) => id !== "p")];
+  live.state.activeIndex = 0;
+  const { moveField } = officeRoutes(live, 2);
+  const choices = protectivePositions(live, moveField, courierId, guard!.id);
+  expect(choices.some((c) => c.approach && c.cost <= 2)).toBe(true);
+  expect(choices.some((c) => c.clear)).toBe(false);
 });

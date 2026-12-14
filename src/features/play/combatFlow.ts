@@ -1,4 +1,5 @@
 import { contestGrip, contactVerdict } from "@/engine/closeContact";
+import { answerChallenge } from "@/engine/intervention";
 import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
@@ -836,6 +837,36 @@ export async function runNpcTurns(
 
     const targetStats = data[target.id];
     if (!stats || !targetStats) continue;
+    // Withdrawal, grip and survival still take precedence. No remote tracking:
+    // approach the original call, then resume ordinary objectives next time.
+    const answer = answerChallenge({ state, data, arena, cover }, actor.id);
+    if (answer) {
+      const { mark, path } = answer;
+      const responding = {
+        ...stats,
+        position: path.at(-1)!,
+        attention: { ...mark, status: "answered" as const },
+      };
+      delete responding.evacuationSighting;
+      data = { ...data, [actor.id]: responding };
+      const speech =
+        mark.method === "acting"
+          ? evacuation
+            ? "Hey! What’s going on over there?"
+            : "What the hell are you doing?"
+          : evacuation
+            ? "You want my attention? You got it."
+            : "You want to see my orders?";
+      const line = actor.name + " spends the turn answering your diversion. “" + speech + "”";
+      lines.push(line);
+      capture(path.length > 1 ? "move" : "status", line, {
+        actorId: actor.id,
+        path,
+        radio: true,
+        beat: { kind: "divert", label: "Eyes on you", face: mark.at, speech },
+      });
+      continue;
+    }
     if (evacuation && enforcerId && live_actor.hp > 0 && live_actor.side === "hostile") {
       if (
         actor.id === lookoutId &&

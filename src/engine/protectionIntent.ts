@@ -1,0 +1,164 @@
+import type { Approach } from "./intervention";
+
+type Person = { id: string; name: string };
+export type ProtectionRoster = {
+  people: Person[];
+  opponents: Person[];
+  courier?: string | undefined;
+};
+export type ProtectionIdea = {
+  text: string;
+  goal: "position" | "attention" | "options" | "clarify";
+  personId?: string;
+  targetId?: string;
+  method?: Approach;
+  note?: string;
+};
+export type ProtectionSuggestion = {
+  method: Approach | "position" | "unknown";
+  listener: string | null;
+  beneficiary: string | null;
+};
+
+function mentions(s: string, people: Person[], friendly: boolean, personId?: string) {
+  const words = " " + s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ") + " ";
+  return people.filter(({ name }) => {
+    const tokens = name
+      .toLowerCase()
+      .split(/[^\p{L}\d]+/u)
+      .filter(Boolean);
+    return (
+      words.includes(" " + tokens.join(" ") + " ") ||
+      (friendly &&
+        (words.includes(" " + tokens[0] + " ") ||
+          (people.length === 1 &&
+            people[0]?.id === personId &&
+            /\b(courier|dispatcher|clerk)\b/.test(words)))) ||
+      (!friendly &&
+        tokens.some((t) => ["lookout", "enforcer"].includes(t) && words.includes(" " + t + " ")))
+    );
+  });
+}
+
+const position =
+  /\b(interpose|shield|screen|escort|put myself between|plant myself between|get out of .{1,30} way|get between|step between|stand between|in between|in the way|out of the way|clear (?:a |the |her |his |their )?(?:way|path|route|lane|exit|doorway)|block (?:the |his |her |their )?(?:way|path|route|approach)|make (?:some )?room|step aside|give .{1,35} room)\b/;
+const challenge =
+  /\b(argu(?:e|ing)|ask .{1,25} for directions|challenge|confront|pick a fight|question|call out|heckle|taunt|yell|demand|shout)\b/;
+const performance =
+  /\b(wave (?:my |both )?arms|pretend|feign|fake|act out|put on|make a scene|make a show|stage|play dead|stumble|collapse|perform)\b/;
+const attention =
+  /\b(eyes on me|look(?:ing)? at me|focus on me|attention|occup(?:y|ied)|tie .{1,35} up|draw .{1,40} (?:off|away)|distract|delay|stall|divert|keep .{1,38} busy|distracted)\b/;
+const goal =
+  /\b(protect|safeguard|give myself up|take the fall|keep .{1,28} off .{1,26}|help .{1,32} (?:escape|get out|through)|guard .{1,22} (?:while|until)|buy .{0,35}time|cover .{1,30}'s (?:escape|retreat)|cover (?:for |their |her |his )?(?:escape|retreat|the courier)|keep .{1,35} safe|hold .{1,38} off|stop .{1,30} (?:from |getting|reaching)|don't let|do not let|take the heat|without exposing myself)\b/;
+
+/** An idea opens a draft. Only names in the original sentence can become
+ * selections. The classifier cannot supply an audience, route or order. */
+export function protectionIntent(
+  text: string,
+  roster: ProtectionRoster,
+  explicit = false,
+  suggestion?: ProtectionSuggestion,
+): ProtectionIdea | undefined {
+  const s = text.toLowerCase().trim().replace(/’/g, "'").replace(/\s+/g, " ");
+  const people = mentions(s, roster.people, true, roster.courier),
+    guards = mentions(s, roster.opponents, false);
+  const positioning = position.test(s);
+  const vocal = challenge.test(s),
+    act = performance.test(s),
+    draw = attention.test(s);
+  // Leave existing direct Contact, courier handoffs, relay calls and pages
+  // to their own previews. A request to protect somebody can add a method.
+  const delegated =
+    /\b(?:tell|ask|have|order|get) (?:the )?(?:[\p{L}\d'-]+ ){1,2}to (?:distract|stop|draw|challenge|occupy|protect|shield|delay|stall)\b/u.test(
+      s,
+    );
+  const existing =
+    /\b(hand (?:off|over)|handoff|pass|slip|give .{1,25} (?:the |a )?(?:file|folder|order|document)|empty folder|decoy|intercom|loudspeaker|page|signal|scatter|blackout|fake backup|parking|forged)\b/.test(
+      s,
+    );
+  if (
+    !explicit &&
+    !goal.test(s) &&
+    !(delegated && people.length && guards.length) &&
+    (existing ||
+      (!positioning &&
+        !/\b(eyes on me|look(?:ing)? at me|focus on me|attention|occupied|draw .{1,40} (?:off|away))\b/.test(
+          s,
+        ) &&
+        !(
+          (draw || vocal || act || /\b(while|until|so|as)\b/.test(s)) &&
+          people.length &&
+          guards.length
+        )))
+  )
+    return;
+  const base = {
+    text,
+    ...(people.length === 1 ? { personId: people[0]!.id } : {}),
+    ...(guards.length === 1 ? { targetId: guards[0]!.id } : {}),
+  };
+  if (
+    !s ||
+    /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(s) ||
+    delegated ||
+    /\b(?:whisper to|signal to|ask|tell|instruct|have) .{1,24} (?:to |that they )(?:run|go|leave|pretend|act|fake|make|feign|hide|stand|stall|move|duck|block)\b/.test(
+      s,
+    ) ||
+    /\b((?:i |and |then )attack|fire at|shoot|shove|grab|drag|restrain)\b/.test(s) ||
+    /\b(?:then|and) (?:i )?(?:shove|move|run|grab|fire|shoot|take|pull|send|give|hand|attack)\b/.test(
+      s,
+    ) ||
+    people.length > 1 ||
+    guards.length > 1 ||
+    /\b(both|everyone|everybody|all guards|all three|guards|crowd)\b/.test(s)
+  )
+    return {
+      text,
+      goal: "clarify",
+      note: "This play covers one person and one opponent. Choose a single step. No orders will be sent.",
+    };
+  if (
+    existing ||
+    /\b(surrender|deal|trade|give myself up|bargain|guarantee|force|hack|smoke|teleport|bullet|invincible|fire alarm|take a hit)\b/.test(
+      s,
+    )
+  )
+    return {
+      ...base,
+      goal: "options",
+      note: "That method isn’t available here. You can plan a position or try to draw one person’s attention instead.",
+    };
+  if (s.endsWith("?") || /^(?:could|can|what|would|how|is there)\b/.test(s))
+    return {
+      ...base,
+      goal: "options",
+      note: "Explore the route or a diversion. A forecast can change before their turn.",
+    };
+  if ((vocal || act || draw) && !(vocal && act))
+    return {
+      ...base,
+      goal: "attention",
+      ...(vocal ? { method: "persuasion" as const } : act ? { method: "acting" as const } : {}),
+      ...(positioning
+        ? {
+            note: "Preview a position first. After moving, check the situation and choose whether to spend your Action.",
+          }
+        : {}),
+    };
+  if (positioning) return { ...base, goal: "position" };
+  if (
+    suggestion &&
+    suggestion.method !== "unknown" &&
+    (!suggestion.beneficiary ||
+      (people.length === 1 && suggestion.beneficiary === people[0]!.name)) &&
+    (!suggestion.listener || (guards.length === 1 && suggestion.listener === guards[0]!.name))
+  ) {
+    return {
+      ...base,
+      goal: suggestion.method === "position" ? "position" : "attention",
+      ...(suggestion.method !== "position" ? { method: suggestion.method } : {}),
+      note: "Suggested interpretation. Check the people and the method before deciding.",
+    };
+  }
+  return { ...base, goal: "options" };
+}

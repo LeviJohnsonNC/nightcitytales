@@ -39,6 +39,7 @@ export function CombatCommand({
   onReload,
   weapon,
   improvisation,
+  hasPlan,
   setPanel,
   weaponArt,
   failedWeaponArt,
@@ -69,6 +70,7 @@ export function CombatCommand({
   onReload: ((weaponId: string) => void) | undefined;
   weapon: RaisedWeapon;
   improvisation: ReactNode;
+  hasPlan: boolean;
   setPanel: (panel: "journal" | "improvise" | null) => void;
   weaponArt: ReturnType<typeof itemArt> | null;
   failedWeaponArt: string | null;
@@ -199,7 +201,8 @@ export function CombatCommand({
         >
           <MessageSquare />
           <span>
-            Try something…<small>Your own idea</small>
+            {hasPlan ? "Your plan" : "Try something…"}
+            <small>{hasPlan ? "Review next step" : "Your own idea"}</small>
           </span>
         </button>
       </div>

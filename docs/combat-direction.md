@@ -102,6 +102,20 @@ and direction. When the method is unavailable, keep the goal visible and let
 the player choose an alternative. Judge the outcome by what the guards saw
 and did, who got out and where they actually went.
 
+## Make Your Own Play
+
+[Implementation, limits and playtest](make-your-own-play.md)
+
+“Keep Ganger 1 arguing with me while Luz gets to Staff.” Show the person,
+listener, current route and a real alternative position. Say when moving
+would make things worse. Treat a Move and a contested Action as separate
+decisions, especially after crossing a watch. Offer a specific risk to draw
+one opponent's attention. No made-up orders, automatic rescues or erased
+memories. Carry the change into that person's own turn, the Journal and the
+account of the Job. Prove it again with Val at Redline Motors. Compare
+an open path, an occupied doorway, a failed intervention and a genuine exit.
+Keep the same choices reachable in landscape and Diagram.
+
 ## From Life to the same room
 
 Future milestone. A player should be able to escalate an encounter in Life and recognize the same moment on the tactical board. In the club, the older bouncer is holding her ground. The bartender has both hands visible at the bar. The Muses are watching from the rink rail and the room knows Danger's handle. The bartender has demanded the shotgun be put down. A demand alone cannot establish that Danger complied.

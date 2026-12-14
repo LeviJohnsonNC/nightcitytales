@@ -1,0 +1,80 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { interpretProtection } from "../protectionIdea";
+
+const interpret = vi.hoisted(() => vi.fn());
+vi.mock("@/features/gm/protectionIdea.server", () => ({ protectionIdeaFn: interpret }));
+const live = sceneReviewEncounter(
+  composeEvacuation(
+    "closing",
+    "north_heywood",
+    LAST_CALL_SITES.find((s) => s.recipe === "garage")!,
+  ),
+);
+beforeEach(() => {
+  interpret.mockReset();
+});
+it("keeps ordinary commands and explicit plans local", async () => {
+  expect(await interpretProtection(live, "I step between the enforcer and Val")).toMatchObject({
+    personId: "shift_val",
+    targetId: "raider_one",
+    goal: "position",
+  });
+  expect(await interpretProtection(live, "Send the crew to Reception")).toBeUndefined();
+  expect(await interpretProtection(live, "I shout at both guards to protect Val")).toMatchObject({
+    goal: "clarify",
+  });
+  expect(await interpretProtection(live, "I shoot the enforcer while Kit gets out")).toMatchObject({
+    goal: "clarify",
+  });
+  expect(interpret).not.toHaveBeenCalled();
+});
+it("uses just the original words and roster for an unfamiliar approach, preserving both people on failure", async () => {
+  const text = "I mime an opera for the enforcer while Kit gets clear";
+  const before = structuredClone(live);
+  interpret
+    .mockResolvedValueOnce({
+      method: "acting",
+      beneficiary: "Kit Flores",
+      listener: "Street enforcer",
+    })
+    .mockRejectedValueOnce(new Error("timeout"));
+  const idea = await interpretProtection(live, text);
+  expect(idea).toMatchObject({ method: "acting", personId: "shift_kit", targetId: "raider_one" });
+  expect(interpret).toHaveBeenCalledWith({
+    data: {
+      input: text,
+      people: expect.arrayContaining(["Kit Flores", "Ren Seo", "Val Reed"]),
+      opponents: expect.arrayContaining(["Street enforcer", "Night lookout"]),
+    },
+  });
+  const fallback = await interpretProtection(live, text);
+  expect(fallback).toMatchObject({
+    goal: "options",
+    note: expect.stringMatching(/nothing spent/i),
+    personId: "shift_kit",
+    targetId: "raider_one",
+  });
+  expect(fallback?.method).toBeUndefined();
+  expect(live).toEqual(before);
+});
+it("rejects a model substitution and never confuses the last worker with the dispatcher", async () => {
+  interpret.mockResolvedValueOnce({
+    method: "persuasion",
+    listener: "Night lookout",
+    beneficiary: "Ren Seo",
+  });
+  const proposal = await interpretProtection(
+    live,
+    "I haggle with the enforcer until Ren gets free",
+  );
+  expect(proposal?.targetId).toBe("raider_one");
+  expect(proposal?.method).toBeUndefined();
+  const late = structuredClone(live);
+  late.state.combatants["shift_ren"]!.defeated = true;
+  late.state.combatants["shift_kit"]!.defeated = true;
+  expect(
+    (await interpretProtection(late, "I shield the courier from the lookout"))?.personId,
+  ).toBeUndefined();
+});
