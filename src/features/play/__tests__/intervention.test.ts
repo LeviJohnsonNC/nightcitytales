@@ -197,3 +197,23 @@ describe("Protecting the shift", () => {
     expect(protectivePositions(live, new Map(), personId, targetId)).toEqual([]);
   });
 });
+
+it("does not vacate a held exit before the enforcer's own activation", () => {
+  const live = setup();
+  live.data[us]!.position = { x: 5, y: 3 };
+  live.data[targetId]!.position = { x: 1, y: 5 };
+  live.data[targetId]!.intercept = { target: "primary", source: "lookout", phase: "contesting" };
+  const preview = () =>
+    forecastWin(live, interventionPreview(field(live), voice, choice)!, "persuasion")!;
+  expect(outlook(live, personId).blocked).toBe(true);
+  const forecast = preview();
+  expect(forecast.after.blocked).toBe(false);
+  expect(forecast.delta?.text).toContain("open a path to Reception");
+  const won = stage(live).saved;
+  expect(crewOpposition(won)?.phase).toBe("spent");
+  expect(outlook(won, personId).blocked).toBe(true);
+  expect(answerChallenge(field(won), targetId)?.path).toEqual(forecast.path);
+  live.state.order = [targetId, us, ...live.state.order.slice(2)];
+  live.state.activeIndex = 1;
+  expect(preview().after.blocked).toBe(true);
+});

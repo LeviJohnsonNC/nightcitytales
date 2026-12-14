@@ -35,6 +35,7 @@ it("measures Instant presentation separately while refresh still owns the contro
   const entries = (label: string) => performance.getEntriesByName("nct-combat-" + label);
   timing.start("Instant");
   timing.save();
+  expect(entries("last-save")[0]!.startTime).toBe(entries("saved")[0]!.startTime);
   let release!: () => void;
   const refresh = timing.refresh(
     () =>

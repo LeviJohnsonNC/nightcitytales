@@ -23,9 +23,9 @@ export function combatTiming() {
     "ready",
   ];
   const name = (label: string) => "nct-combat-" + label;
-  function mark(label: string) {
+  function mark(label: string, startTime = performance.now()) {
     performance.clearMarks(name(label));
-    performance.mark(name(label), { detail: { pace } });
+    performance.mark(name(label), { startTime, detail: { pace } });
   }
   return {
     start(value: PlaybackPace) {
@@ -49,10 +49,13 @@ export function combatTiming() {
     save() {
       if (!active) return;
       try {
-        if (!saved) mark("saved");
+        // One publication has one timestamp. Two reads here can otherwise
+        // make presentation longer than save-to-ready for a single save.
+        const at = performance.now();
+        if (!saved) mark("saved", at);
         saved = true;
         presented = false;
-        mark("last-save");
+        mark("last-save", at);
       } catch {
         active = false;
       }
