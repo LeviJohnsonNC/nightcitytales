@@ -104,6 +104,8 @@ and did, who got out and where they actually went.
 
 ## Make Your Own Play
 
+[Implementation, limits and playtest](make-your-own-play.md)
+
 “Keep Ganger 1 arguing with me while Luz gets to Staff.” Show the person,
 listener, current route and a real alternative position. Say when moving
 would make things worse. Treat a Move and a contested Action as separate
