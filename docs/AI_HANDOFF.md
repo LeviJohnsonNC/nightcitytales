@@ -1,71 +1,59 @@
-# Office plays deployed · 2026-12-14 17:36 UTC
+# The Living Game Master · 2026-12-14 18:49 UTC
 
-Applied `20261214020000_gm_office_plays.sql` unchanged to production as
-Drizzle 0035. Checkout `/dev-server`, main `383626b7` with #489 merged.
-Live `record_scene_interaction(jsonb)` matches the source body exactly:
-MD5 `96170643a3918acfbad4c262029a36c9`, 21,250 bytes. It returns jsonb,
-uses invoker security and `search_path=public`; authenticated can execute,
-anon cannot. Generated types were refreshed by the migration tool.
+LeviJohnsonNC/nightcitytales · /workspace/nightcitytales · [PR #490](https://github.com/LeviJohnsonNC/nightcitytales/pull/490)
+`codex/living-game-master` from verified origin/main d8006e4f after #489.
+Implementation 36dc2f8e, final regression revision 0e409f02 and guide 4e62d7ec
+pushed for review into main. This handoff follows those commits. Check the
+latest PR and CI before resuming. No hosted changes or merge by the coding
+agent. Preserve the user's untracked attachments.
 
 ## Start here
 
-- [Release order](think-like-a-gm-ii.md#release-order) · the office SQL is
-  applied. The five endpoint checks in `verify-combat-deployment.sql` pass,
-  evaluated through an equivalent read-only SELECT rather than its DO wrapper.
-  Eight focused test files passed: 219 tests, exit 0
-  (`/tmp/gm-office-plays-tests.log`). Publish the client and server functions
-  together, then follow the [hosted playtest](think-like-a-gm-ii.md#hosted-playtest).
-- Fresh-database replay, signed-in API exposure and hosted gameplay were not
-  tested in this session. `supabase/migrations/APPLIED.md` remains Pending:
-  that directory is edit-protected, so this handoff records deployment.
-- For an independent sample give the tester the blind step before examples.
-- [Published #488](make-your-own-play.md#published-results) completed 8 Jobs,
-  12 rescues and 2 courier escapes. All 10 social attempts with base 5
-  were resisted. None of 3 original ideas received a useful response.
+- [Published #489](think-like-a-gm-ii.md#published-results) passed deployment
+  retest after Drizzle 0035. The ledger now records it. None of six original
+  ideas had a useful first response. Those ideas are regressions now.
+- **Before publishing #490**, apply [20261214030000_living_game_master.sql](../supabase/migrations/20261214030000_living_game_master.sql)
+  after 0035 and run [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql)
+  on that database. The existing RPC needs a new body. Record the verified
+  deployment in APPLIED.md. Publish client and server functions together.
+- Send the tester [only the independent brief](living-game-master-blind.md)
+  first. Save the six new ideas and first responses before showing any
+  examples. Then use the [hosted checklist](living-game-master.md#hosted-playtest).
+  Check the first signed-in save before widening to settlement and Last Call.
+  Carry forward the first hostile chime crossing from #489. Independent
+  human impressions and real phones remain separate from agent emulation.
 
 ## What changed
 
-- src/engine/{creativePlan,officeIdeas,dispatch*,protectionIntent} and
-  src/features/{gm,play} preserve actor, receiver and listeners. Follow-up
-  replies propose previews. The model cannot execute a plan. A staged report,
-  an under-desk transfer to the player and a one-use Staff threshold chime
-  use the existing versioned scene transaction and Journal.
-- src/data/rules, evidenceObjective, evacuationOpposition, combatFlow,
-  crewRoute and combatBoard cover the first crossing, visible route changes,
-  abandoned pickups, shorter protective moves and landscape controls.
-  Quick pacing, injury copy and IP presentation changed. No odds or payout
-  rebalance. src/features/dev and playtestProfiles add Solo, Fixer, Tech
-  and Balanced Edgerunner options to both disposable launchers.
-- Regression deck, server fixtures, evals/dispatch.eval.ts, e2e/combat-*,
-  SQL replay and five screenshots. User attachments were kept out of Git.
+- src/engine/officePurpose, officeIdeas, dispatch*, protectionIntent,
+  src/features/gm and play. A conversation can correct the listener, exit,
+  method or purpose in Quiet Inquiry's Dispatch office. Explicit sequences
+  stay separate decisions. Pin a draft and use Find a spot to reach a
+  listener. A preview alone never spends a turn.
+- src/data/rules/dispatch.json, dispatchTurns, heldAction, battlefieldResult
+  and combatBoard. Alibis, suspicion, false leads and public sign-out change
+  attention, actions, witnesses, custody and the closing account. A real door
+  operation and Read can address two more goals. Life escalation remains future.
+- supabase/migrations and replay extend the existing versioned
+  record_scene_interaction. Rejected writes, retry, selective memory and
+  competing custody covered in SQL. Added e2e, evals, tests and screenshots.
 
-## Checks and limits
+## Local checks and limits
 
-- Implementation 8378c5be passed GitHub CI including migration replay.
-  Typecheck, build, lint (10 existing warnings) and 419 files / 5,592
-  tests passed locally. Under concurrent Chromium load one warehouse test
-  exceeded five seconds. The complete isolated run passed unchanged.
-- Chromium combat specs 36/36 during development, plus 4/4 relevant desktop
-  and emulated phone reruns after the final reply changes. PostgreSQL 16
-  clean replay passed baseline + 41 migrations, deployment verification,
-  25 SQL regressions and both generated interior suites.
-- Disposable Chromium with PostgREST. Two of the three original proposals
-  got direct previews. The chair got an explicit alternative at a different
-  door. Fixer received the original 20 vs 13, staged a report 21 vs 13
-  and failed the chime 8 vs 9. Two deliberately lost success responses,
-  identical retries, one receipt per action after refresh. The office was
-  staged at the climax and the last check at the controls. A successful
-  threshold crossing was verified deterministically, not in hosted play.
-- Last Call Fixer lost a 10–10 tie, won 34 vs 15 to release a staged
-  interception and won 20 vs 15 in a fresh fight. Stepped out and back.
-  One saved answer aimed at the original call square survived refresh.
-- No local OPENAI_API_KEY. The live evaluation stopped before requests.
-  Run `REPEAT=3 bun run eval evals/dispatch.eval.ts evals/protection.eval.ts`
-  where configured. Local music asset missing. No audio verdict.
-
-## Next
-
-User review, SQL and publish, then the hosted guide above. Verify ordinary
-GM entry, unseen creative ideas, natural chime, a winning intervention,
-adaptation, settlement and Quick medians. Independent human and physical
-phone evidence remain open. Life-to-combat continuity remains future work.
+- Typecheck, lint (10 existing warnings), changed-code Prettier and 5,631
+  tests in 420 files passed on 0e409f02. Production build passed on the same
+  runtime code with a chunk-size warning. Fixed the general odds fixture to
+  assert missing listener and partner refusals before legal rolls.
+- PostgreSQL 16 clean replay passed baseline + 42 migrations, deployment
+  verification, 25 SQL scripts and both generated interior suites. The
+  release check correctly rejected the previous body inside a rolled-back test.
+- Chromium desktop and emulated phone passed 38/38 combat cases during
+  development and 12/12 acting cases after the last gameplay edits. Reviewed
+  desktop, portrait and landscape. [Local evidence](living-game-master.md#local-evidence)
+  includes a staged disposable Fixer through PostgREST, a dropped alibi
+  response, one saved roll per play, both signature outcomes and a charge
+  of six Luck on a success. Hosted music returned 404 locally. No full
+  Job settlement or physical phone claimed for this build.
+- All 26 provider prompts reached the interpretation path offline. No
+  OPENAI_API_KEY locally. The live eval stopped before requests. Rerun
+  `REPEAT=3 bun run eval evals/dispatch.eval.ts` in a configured environment.
