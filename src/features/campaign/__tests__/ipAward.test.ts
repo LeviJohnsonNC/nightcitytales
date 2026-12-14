@@ -197,6 +197,35 @@ describe("who earned the credit", () => {
     expect(jobApproach([event("attack", "Unknown")], "River")).toMatch(/could not be attributed/);
   });
 
+  it("reconciles the attack account with the cost of a mixed encounter", () => {
+    const events = [own, cover, start, incoming, incoming, incoming, cover];
+    expect(jobApproach(events, "River")).toContain(
+      "You made no attacks. Others made 4 attacks. All sides combined · 3 shots at people · 1 attack on cover.",
+    );
+    const melee = event(
+      "attack",
+      "Melee",
+      attackEventData({
+        attacker: "River",
+        target: "Lookout",
+        hit: false,
+        margin: -1,
+        playerAttack: true,
+        attackStyle: "melee",
+      }),
+    );
+    events.push(melee);
+    expect(jobApproach(events, "River")).toContain(
+      "You made one attack. Others made 4 attacks. All sides combined · 3 shots at people · 1 attack on cover · 1 melee attack.",
+    );
+    expect(readSettlement({ events, playerName: "River" })).toContainEqual(
+      expect.objectContaining({ observation: "loud", because: "3 shots at people" }),
+    );
+    expect(jobApproach([...events, event("attack", "Unknown")], "River")).not.toContain(
+      "All sides combined",
+    );
+  });
+
   it("keeps the crew and separate exits, prices all the noise, and grounds even a hostile model assessment", async () => {
     const site = LAST_CALL_SITES.find((s) => s.recipe === "warehouse")!;
     const crew = LAST_CALL_CREW.map((person) => ({
@@ -274,6 +303,8 @@ describe("who earned the credit", () => {
       },
     });
     expect(tally.award.ip).toBe(40);
+    expect(tally.base).toEqual({ source: "group", ip: 40 });
+    expect(tally.standout).toEqual({ source: "warrior", ip: 20 });
     expect(tally.judgement.reason).toBe(approach);
     expect(io.commitIpAward).toHaveBeenCalledOnce();
     expect(JSON.stringify(io.commitIpAward.mock.calls)).not.toMatch(/shooting|fired repeatedly/);

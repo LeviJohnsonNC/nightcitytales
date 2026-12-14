@@ -67,7 +67,7 @@ export function outlook(live: LiveEncounter, id: string): Outlook {
       cost: route.cost,
       threat:
         route.race === "enforcer first"
-          ? "Enforcer first"
+          ? "Enforcer acts first"
           : route.race === "at risk"
             ? "Pickup at risk"
             : route.lookoutRisk

@@ -54,8 +54,25 @@ export function IpTallyCard({
           </span>
         </p>
         <p>{tally.judgement.reason}</p>
-        <details className="text-muted-foreground">
-          <summary className="cursor-pointer">Rulebook wording for this IP tier</summary>
+        <details className="space-y-2 text-muted-foreground">
+          <summary className="cursor-pointer text-foreground">How you earned this IP</summary>
+          <p>
+            {tally.base.source === "group"
+              ? "Finishing the Job uses the GM’s group rating."
+              : "The higher of your two playstyle ratings sets the base."}{" "}
+            A standout replaces it only if it earns more.
+          </p>
+          <dl className="num grid grid-cols-[1fr_auto] gap-x-2">
+            <dt>Base · {tally.base.source}</dt>
+            <dd>{tally.base.ip} IP</dd>
+            {tally.standout && (
+              <>
+                <dt>Standout · {tally.standout.source}</dt>
+                <dd>{tally.standout.ip} IP</dd>
+              </>
+            )}
+          </dl>
+          <p>Rulebook wording for the awarded tier</p>
           <p className="italic">{tally.award.descriptor}</p>
         </details>
         {tally.award.fromStandout && tally.judgement.standout && (

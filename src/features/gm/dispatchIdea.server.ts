@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { meterTurn } from "@/lib/aiMeter";
 import type { DispatchIdea } from "@/engine/dispatchIntent";
-import { DispatchInput, dispatchRequest, normalizeDispatchProposal } from "./dispatchIdea";
+import { DispatchInput, dispatchRequest, reviewInterpretation } from "./dispatchIdea";
 
 export const dispatchIdeaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -21,7 +21,7 @@ export const dispatchIdeaFn = createServerFn({ method: "POST" })
         ...dispatchRequest(data),
         abortSignal: AbortSignal.timeout(10000),
       });
-      return normalizeDispatchProposal(data.input, object);
+      return reviewInterpretation(data, object);
     } catch (error) {
       throw textGenerationError(error, model);
     }

@@ -1,5 +1,6 @@
 import {
   addressesGuard,
+  isStory,
   needsDispatchExit,
   type DispatchExit,
   type DispatchPlan,
@@ -55,7 +56,7 @@ function unsafe(text: string) {
 }
 
 export function officePurpose(input: string, witness: string): OfficePurpose | undefined {
-  const { text, audience } = readCreativePlan(input);
+  const { text, audience, mentioned } = readCreativePlan(input, witness);
   const dispatcher =
     /\b(dispatcher|clerk|witness|receptionist)\b/.test(text) ||
     text.split(/[^\p{L}]+/u).includes(witness.toLowerCase().split(" ")[0]!);
@@ -70,6 +71,7 @@ export function officePurpose(input: string, witness: string): OfficePurpose | u
     return "blockPassage";
   if (
     dispatcher &&
+    !/\b(?:another|other) (?:clerk|dispatcher|courier|receptionist)\b/.test(text) &&
     /\b(alibi|turned me away|turning me away|refus(?:ing|ed|es) (?:me|to)|follow(?:s|ed|ing) (?:the )?(?:rules|procedure|protocol)|did nothing wrong|blameless|innocent|clear (?:her|his|their) name|wasn't involved|had nothing to do with|take the blame)\b/.test(
       text,
     )
@@ -83,7 +85,7 @@ export function officePurpose(input: string, witness: string): OfficePurpose | u
     return "publicCustody";
   if (
     crew &&
-    (audience.length > 1 ||
+    (mentioned.length > 1 ||
       /\b(partner|other guard|each other|one another|teammate|the rest of (?:the|his|her|their) crew)\b/.test(
         text,
       )) &&
@@ -123,15 +125,20 @@ export function purposePreview(
   input: string,
   purpose: OfficePurpose,
   offered = false,
+  witness = "",
 ): DispatchIdea {
-  const p = readCreativePlan(input);
+  const p = readCreativePlan(input, witness);
   const { text } = p;
   const guard = listener(text, p.audience, purpose);
   const exit = location(text);
   const addressed = guard ? { guard } : {};
   const one = purpose === "divideCrew" || purpose === "sendLooking";
   if (
-    unsafe(text) ||
+    unsafe(
+      purpose === "protectReputation"
+        ? p.positive.replace(/\b(?:is|was) not involved\b/g, "is innocent")
+        : p.positive,
+    ) ||
     (purpose !== "publicCustody" &&
       /\b(?:ask|tell|order|have|make|get) (?:the )?[\p{L}'-]+(?: [\p{L}'-]+)? to (?:say|tell|lie|convince|pretend|cover|vouch|trick|announce)\b/u.test(
         text,
@@ -198,18 +205,36 @@ export function purposePreview(
       clarification: why + " Would this work?",
       advice: { subject: "purpose", choices: [plan] },
     };
-  return { ...plan, clarification: why };
+  return isStory(plan.move) ? plan : { ...plan, clarification: why };
 }
 
 /** Corrections edit a draft. A slot-only reply keeps the other slots.
  * A new tactic replaces the previous one and never appends a command. */
 export function amendPreview(plan: DispatchPlan, input: string): DispatchIdea | undefined {
-  const { text, audience } = readCreativePlan(input);
-  const reply = text.replace(/[.!]+$/, "");
+  const { positive, audience, denial, condition, multiple, delegated } = readCreativePlan(input);
+  const reply = positive.replace(/[.!]+$/, "");
+  if (denial || condition) return;
+  // A description of past coercion adds a reason to the alibi. It doesn't
+  // authorize an additional action, or change who hears it.
+  if (
+    plan.move === "alibi" &&
+    !audience.length &&
+    !multiple &&
+    !delegated &&
+    /\b(?:tell|say|explain|claim|argue|because|story|story is|let .+ believe)\b/.test(reply) &&
+    /\bi (?:forced|threatened|pressured|coerced|made|intimidated|blackmailed) (?:him|her|them|the clerk|the dispatcher)\b/.test(
+      reply,
+    ) &&
+    !/\?|[.;]|\b(?:then|and|while|everyone|both|attack|move|give|hand|take)\b/.test(reply)
+  )
+    return {
+      ...plan,
+      clarification: "You’ll say the dispatcher had no choice. The story puts the blame on you.",
+    };
   if (
     addressesGuard(plan.move) &&
     audience.length === 1 &&
-    /^(?:(?:only|just|to|tell|for|address|make it) )?(?:the )?(?:guard|ganger)\s*\d+(?: only| instead)?$/.test(
+    /^(?:(?:only|just|to|tell|for|address|make it|let|i mean|i want) )?(?:the )?(?:guard|ganger)\s*\d+(?: (?:only|instead|(?:to )?hear (?:it|me|this|that)|is the one|is listening))?$/.test(
       reply,
     )
   )

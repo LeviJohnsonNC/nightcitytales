@@ -1,82 +1,58 @@
-# The Living Game Master · production deployment · 2026-12-14 19:12 UTC
+# Understand What I Mean · 2026-12-14 21:18 UTC
 
-## Latest deployment
+LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
+Branch `codex/understand-what-i-mean` from verified `origin/main` 6400517b.
+Implementation 43e4a32d pushed to the review branch. PR targets main. User handles merge and publication. No hosted changes or SQL.
+Preserve the pre-existing untracked attachments directory.
 
-- Applied `20261214030000_living_game_master.sql` unchanged on `/dev-server`,
-  `main` at `e8db3c51` (merged #490), as Drizzle `0036_living_game_master`.
-- Live `record_scene_interaction(jsonb)` body matches the source exactly:
-  MD5 `66e5098b1bf78df75eb38962f28a9781`. Deployment copy is byte-identical.
-- All five endpoint assertions and both tactic-marker assertions in
-  `verify-combat-deployment.sql` pass through an equivalent read-only SELECT,
-  not the file's DO wrapper. All five keep invoker security, public search path,
-  authenticated execution and no anonymous execution.
-- 342 focused tests in 11 files passed (exit 0; session log
-  `/tmp/living-game-master-tests.log`). Fresh-database replay was not rerun:
-  no disposable connection configured. Signed-in API exposure and hosted
-  gameplay remain untested in this deployment session.
-- `supabase/migrations/APPLIED.md` remains unchanged: the migration-history
-  directory is edit-protected. This handoff records the applied state instead.
-- Next: publish client and server functions together, then the first signed-in
-  confirmation and independent hosted checklist below.
-- Fresh-chat prompt: “Read the latest deployment in docs/AI_HANDOFF.md and
-  verify the hosted Living Game Master checklist after publishing.”
+## Next action
 
-## Implementation handoff · 2026-12-14 18:49 UTC
-
-LeviJohnsonNC/nightcitytales · /workspace/nightcitytales · [PR #490](https://github.com/LeviJohnsonNC/nightcitytales/pull/490)
-`codex/living-game-master` from verified origin/main d8006e4f after #489.
-Implementation 36dc2f8e, final regression revision 0e409f02 and guide 4e62d7ec
-pushed for review into main. This handoff follows those commits. Check the
-latest PR and CI before resuming. No hosted changes or merge by the coding
-agent. Preserve the user's untracked attachments.
-
-## Start here
-
-- [Published #489](think-like-a-gm-ii.md#published-results) passed deployment
-  retest after Drizzle 0035. The ledger now records it. None of six original
-  ideas had a useful first response. Those ideas are regressions now.
-- **Before publishing #490**, review the verified deployment above.
-  [20261214030000_living_game_master.sql](../supabase/migrations/20261214030000_living_game_master.sql)
-  is applied after 0035 and the deployment assertions pass. Publish client
-  and server functions together; signed-in hosted verification remains open.
-- Send the tester [only the independent brief](living-game-master-blind.md)
-  first. Save the six new ideas and first responses before showing any
-  examples. Then use the [hosted checklist](living-game-master.md#hosted-playtest).
-  Check the first signed-in save before widening to settlement and Last Call.
-  Carry forward the first hostile chime crossing from #489. Independent
-  human impressions and real phones remain separate from agent emulation.
+1. Review the [changes, results and screenshots](understand-what-i-mean.md).
+   #490's deployed Drizzle 0036 is sufficient. After merging, publish
+   the client and server functions together.
+2. **First send only [the blind brief](understand-what-i-mean-blind.md)**
+   to a fresh tester without prior examples. Freeze ten first answers,
+   then score one-reply recoveries separately. No primer or PR before
+   the first report. Follow with the [directed checks](understand-what-i-mean.md#directed-follow-up-after-the-blind-report).
+3. Aim for six exact, nine exact or useful, at least 75% recovery and
+   zero unintended executions. Keep the comparison with [#490](living-game-master.md#published-results)
+   honest. Its agent saw 0/6 exact, 1/6 useful and 9/9 directed corrections.
+   Seek three independent humans and physical phones. Still need a successful
+   Divide the crew and an eligible hostile crossing at the armed chime.
 
 ## What changed
 
-- src/engine/officePurpose, officeIdeas, dispatch*, protectionIntent,
-  src/features/gm and play. A conversation can correct the listener, exit,
-  method or purpose in Quiet Inquiry's Dispatch office. Explicit sequences
-  stay separate decisions. Pin a draft and use Find a spot to reach a
-  listener. A preview alone never spends a turn.
-- src/data/rules/dispatch.json, dispatchTurns, heldAction, battlefieldResult
-  and combatBoard. Alibis, suspicion, false leads and public sign-out change
-  attention, actions, witnesses, custody and the closing account. A real door
-  operation and Read can address two more goals. Life escalation remains future.
-- supabase/migrations and replay extend the existing versioned
-  record_scene_interaction. Rejected writes, retry, selective memory and
-  competing custody covered in SQL. Added e2e, evals, tests and screenshots.
+- src/engine creativePlan, officeMeaning, officePurpose, dispatchIntent and
+  protectionIntent distinguish audience, speaker, beneficiary and route.
+  src/features/gm dispatchIdea and evals/dispatch.eval.ts use bounded scene
+  context and structured proposals. Engine checks and saved actions still
+  determine consequences.
+- src/features/play dispatchIdea, useDispatchPlan and combatBoard keep
+  earlier wording, show who acts, label the interpretation source and
+  disclose substitutions before confirmation. The Last Call radio projects
+  a warned pursuit separately from initiative.
+- src/engine settlement, jobApproach, improvementPoints and the campaign
+  IP tally show why shots, attacks and award tiers differ. Current tally
+  shows the comparison before refresh. No pricing or scoring change.
+- Tests in src, e2e and evals. README and ROADMAP link the guides.
 
-## Local checks and limits
+## Evidence and limits
 
-- Typecheck, lint (10 existing warnings), changed-code Prettier and 5,631
-  tests in 420 files passed on 0e409f02. Production build passed on the same
-  runtime code with a chunk-size warning. Fixed the general odds fixture to
-  assert missing listener and partner refusals before legal rolls.
-- PostgreSQL 16 clean replay passed baseline + 42 migrations, deployment
-  verification, 25 SQL scripts and both generated interior suites. The
-  release check correctly rejected the previous body inside a rolled-back test.
-- Chromium desktop and emulated phone passed 38/38 combat cases during
-  development and 12/12 acting cases after the last gameplay edits. Reviewed
-  desktop, portrait and landscape. [Local evidence](living-game-master.md#local-evidence)
-  includes a staged disposable Fixer through PostgREST, a dropped alibi
-  response, one saved roll per play, both signature outcomes and a charge
-  of six Luck on a success. Hosted music returned 404 locally. No full
-  Job settlement or physical phone claimed for this build.
-- All 26 provider prompts reached the interpretation path offline. No
-  OPENAI_API_KEY locally. The live eval stopped before requests. Rerun
-  `REPEAT=3 bun run eval evals/dispatch.eval.ts` in a configured environment.
+- Final typecheck, build, changed-code formatting and diff checks passed.
+  The full run passed 5,677 tests in 423 files. After the final optional
+  field cleanup, 72 directly affected checks passed. Lint passed with ten
+  existing warnings.
+- 42/42 Chromium acting and presentation tests passed across desktop and
+  phone emulation after correcting fixture startup. Later typed-acceptance
+  changes got 11/12 on rerun with a page error during a dev reload.
+  All four isolated decoy and route checks passed on 43e4a32d.
+  Desktop, portrait and landscape captures inspected.
+- Local disposable PostgreSQL 16 and PostgREST, staged Quiet Inquiry, normal
+  Chromium controls. All six known prompts previewed without spending.
+  Corrected to Ganger 2, confirmed a separate 11 m Move, saved one alibi
+  (22 vs DV13, HTTP 200), refreshed with one matching receipt. Verified
+  the typed page retained both destinations through pin and reopen on the
+  updated code without a new save. Local music URL returned 404.
+- Offline routing passed 30/30. The metered provider run stopped before
+  requests without OPENAI_API_KEY. Run `REPEAT=3 bun run eval evals/dispatch.eval.ts`
+  where configured. No live accuracy or blind score claimed.

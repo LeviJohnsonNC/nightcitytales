@@ -51,6 +51,7 @@ import {
   type Alternative,
 } from "@/engine/dispatchAlternatives";
 import { MAX_DISPATCH_STEPS, MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import { officeReading } from "@/engine/officeMeaning";
 import type { CombatBundle } from "../combatOps";
 import { LuckStepper } from "../LuckStepper";
 import { activeWatch } from "../heldAction";
@@ -122,8 +123,8 @@ export function DispatchDialog({
   );
   const name = actor?.name ?? "the dispatcher";
   const editing = draft !== null;
-  const words = idea.split("\n↳ ");
-  const latest = words.at(-1)!;
+  const history = sheet.history ?? [];
+  const reading = intent.pitch ?? officeReading(idea, name).reading;
   const correcting = !!answer.trim();
   const lock = busy || stale || !!retry || editing;
   const plan: DispatchPlan = {
@@ -149,6 +150,13 @@ export function DispatchDialog({
     room.taken,
   );
   const story = !!selected && isStory(selected);
+  const pitch =
+    !retry &&
+    !stale &&
+    !editing &&
+    idea &&
+    selected &&
+    (addressesGuard(selected) || selected === "intercom");
   const attention = selected === "report" || selected === "talk" || selected === "scatter";
   const substitute = attention && (intent.move === "talk" || intent.move === "scatter");
   const later = replacement
@@ -333,15 +341,29 @@ export function DispatchDialog({
               <div className="switch-idea">
                 {idea && (
                   <div className="switch-thread">
-                    {words.length > 1 && (
+                    {history.length > 0 && (
                       <details>
-                        <summary>Earlier wording · {words.length - 1}</summary>
-                        {words.slice(0, -1).map((word, index) => (
-                          <p key={index}>{word}</p>
+                        <summary>Earlier wording · {history.length}</summary>
+                        {history.map((word, index) => (
+                          <p key={index}>
+                            <b>{index ? "Revision " + index : "Original idea"}</b> {word}
+                          </p>
                         ))}
                       </details>
                     )}
-                    <blockquote>{latest}</blockquote>
+                    <div className="switch-attribution">
+                      Your words
+                      <span>
+                        {sheet.pinned
+                          ? "Pinned"
+                          : intent.via === "model"
+                            ? "AI assisted"
+                            : intent.via === "fallback"
+                              ? "Local fallback"
+                              : "Local"}
+                      </span>
+                    </div>
+                    <blockquote>{idea}</blockquote>
                   </div>
                 )}
                 <button
@@ -349,7 +371,7 @@ export function DispatchDialog({
                   disabled={lock}
                   onClick={() => {
                     setAnswer("");
-                    setDraft(latest);
+                    setDraft(idea);
                   }}
                 >
                   {idea ? "Refine idea" : "Describe your own plan"}
@@ -361,6 +383,54 @@ export function DispatchDialog({
           {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
           <div className="switch-details" key={replacement?.first.move ?? "draft"}>
             {stale && !selected && <p className="switch-notice">{reason}</p>}
+            {pitch && (
+              <section className="switch-pitch" aria-label="Pitch preview" aria-live="polite">
+                <div>
+                  <strong>You</strong>
+                  <span aria-hidden="true">→</span>
+                  <strong>
+                    {selected === "intercom"
+                      ? "Office speakers"
+                      : (plan.guard ??
+                        (needsListener(selected)
+                          ? "Choose a listener"
+                          : selected === "doubt"
+                            ? "Nearest eligible guard"
+                            : "All eligible guards"))}
+                  </strong>
+                </div>
+                {selected === "alibi" && <p>Take the blame so {name} looks innocent.</p>}
+                {selected === "rift" && <p>Put their partner’s loyalty in doubt.</p>}
+                {selected === "lead" && (
+                  <p>
+                    Send one listener to investigate
+                    {plan.exit ? " " + dispatchExitLabel(plan.exit) : " a false lead"}.
+                  </p>
+                )}
+                {(selected === "report" || selected === "talk") && (
+                  <p>
+                    Keep their attention on you
+                    {reading.beneficiary === "dispatcher" ? " to give " + name + " time" : ""}.
+                  </p>
+                )}
+                {selected === "intercom" && (
+                  <p>
+                    Draw eligible guards{" "}
+                    {plan.exit ? "to " + dispatchExitLabel(plan.exit) : "away from the desk"}.
+                  </p>
+                )}
+                {selected === "doubt" && <p>Make the job feel like a setup.</p>}
+                {reading.speaker === "dispatcher" && (
+                  <small>Change of speaker · You do this yourself. {name} gets no order.</small>
+                )}
+                {reading.escape && (
+                  <small>
+                    {dispatchExitLabel(reading.escape)} is the intended escape route. No route
+                    change.
+                  </small>
+                )}
+              </section>
+            )}
             {intent.clarification &&
               (!selected ||
                 (intent.goal && replacement) ||
@@ -387,6 +457,12 @@ export function DispatchDialog({
                 </button>
               )}
             {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
+            {!stale && !retry && !selected && intent.advice && !choices.length && (
+              <p className="switch-notice">
+                Those options are no longer available in this fight. Try another approach or explore
+                the remaining tactics.
+              </p>
+            )}
             {!action && later?.length ? (
               <div className="switch-sequence">
                 <ol aria-label="Your plan">
@@ -504,7 +580,7 @@ export function DispatchDialog({
                       <strong>{check?.percent}%</strong>
                     )}
                   </div>
-                  <p>{method}</p>
+                  {!(pitch && story) && <p>{method}</p>}
                   {selected === "report" &&
                     !action &&
                     room.guards.some((g) => !audience.includes(g)) && (

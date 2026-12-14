@@ -3,22 +3,43 @@ import { amendPreview, officePurpose } from "@/engine/officePurpose";
 import { addressesGuard, needsDispatchExit, type DispatchPlan } from "@/engine/dispatch";
 import { readCreativePlan } from "@/engine/creativePlan";
 import {
+  officeReading,
+  offerForMeaning,
+  type OfficeContext,
+  type Reading,
+} from "@/engine/officeMeaning";
+import {
   unclearDispatch,
+  tooManySteps,
   unsupportedDispatch,
   dispatchIntent,
   recoverDispatch,
   MAX_DISPATCH_TEXT,
-  type DispatchIdea,
+  type DispatchIdea as EngineIdea,
 } from "@/engine/dispatchIntent";
 import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 
-export type { DispatchIdea };
+// Display context for a continued pitch. Only the current plan chooses
+// an actual listener or destination.
+export type DispatchIdea = EngineIdea & {
+  pitch?: Pick<Reading, "escape" | "speaker" | "beneficiary">;
+};
 export type OfficeDraft = {
   idea: string;
+  history?: string[];
   intent: DispatchIdea;
   selected?: DispatchPlan;
   followUp?: DispatchPlan[];
 };
+
+// Keep the first proposal visible locally. The model only sees bounded
+// context for a reply. An explicit rewrite starts a fresh interpretation.
+function priorWording(draft: OfficeDraft) {
+  const first = draft.history?.[0];
+  if (!first) return draft.idea.slice(0, MAX_DISPATCH_TEXT);
+  const latest = draft.idea.slice(-MAX_DISPATCH_TEXT / 2);
+  return first.slice(0, MAX_DISPATCH_TEXT - latest.length - 3) + "\n↳ " + latest;
+}
 
 // Use the player's current selection, even if it differs from our original
 // guess. A question with multiple answers has no implicit first choice.
@@ -70,6 +91,7 @@ export async function interpretDispatch(
   witness: string,
   kit: readonly string[] = [],
   draft?: OfficeDraft,
+  scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
@@ -77,25 +99,58 @@ export async function interpretDispatch(
     if (!text || /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(text))
       return { clarification: "Set aside. What would you like to try instead?" };
     const previous = priorPlan(draft);
+    // A short acceptance or a listener edit doesn't restate the reason
+    // for the plan. Carry that context only along explicit continuations.
+    const { speaker, escape, beneficiary } =
+      draft.intent.pitch ?? officeReading(draft.idea, witness).reading;
+    const continued = (result: DispatchIdea): DispatchIdea =>
+      speaker === "dispatcher" || escape || beneficiary
+        ? {
+            ...result,
+            pitch: { speaker, ...(escape && { escape }), ...(beneficiary && { beneficiary }) },
+          }
+        : result;
     const edit = previous && amendPreview(previous, text);
     if (edit) {
       // A listener/exit edit leaves explicitly retained steps in view.
       // Never restore a step the player has removed from the draft.
-      if (edit.move === previous?.move && draft.followUp?.length)
-        return { ...edit, later: draft.followUp };
-      return edit;
+      if (edit.move !== previous?.move) return edit;
+      return continued(draft.followUp?.length ? { ...edit, later: draft.followUp } : edit);
     }
     const question = draft.intent.advice;
+    const continuation = readCreativePlan(text);
+    if (
+      question &&
+      !continuation.denial &&
+      !continuation.condition &&
+      !continuation.multiple &&
+      !text.includes("?")
+    ) {
+      const byMe =
+        /^(?:i(?:'ll| will| can)? (?:do it|make (?:the |that )?(?:page|announcement)|say it)(?: myself)?|me|myself)[.!]?$/i.test(
+          continuation.text,
+        );
+      if (byMe && previous && officeReading(draft.idea, witness).request) {
+        if (previous.guard && /\b(page|announcement)\b/.test(continuation.text))
+          return {
+            clarification:
+              "A page goes to the whole office. Keep this between you and " + previous.guard + "?",
+            advice: { subject: "purpose", choices: [previous] },
+          };
+        return continued(previous);
+      }
+    }
     if (
       question?.subject === "purpose" &&
       previous &&
       /^(yes|exactly|that one|show me)[.!]?$/i.test(text)
     )
-      return previous;
+      return continued(previous);
     if (
       question &&
       text.split(/\s+/).length <= 8 &&
       !officePurpose(text, witness) &&
+      !officeReading(text, witness).clears &&
       !/\b(?:instead|sign|leave it)\b/i.test(text)
     ) {
       const answer = answerOfficeQuestion(question, text);
@@ -105,12 +160,28 @@ export async function interpretDispatch(
           /^(?:use )?(?:the )?(?:reception|front|lobby)(?: door)?(?: chime)?[.!]?$/i.test(text)) ||
         !answer.advice
       )
-        return answer;
+        return answer.move ? continued(answer) : answer;
     }
   } else if (/^(?:no|nope)(?:$|[, —:!])/i.test(text)) {
     return { clarification: "Nothing spent. What would you like to do instead?" };
   }
   const local = dispatchIntent(text, witness, kit);
+  const { reading, plan: p } = officeReading(text, witness);
+  function fallbackAdvice() {
+    if (
+      !p.denial &&
+      !p.multiple &&
+      !p.condition &&
+      !p.delegated &&
+      p.audience.length <= 1 &&
+      !p.group &&
+      (reading.aim === "misdirect" || (reading.aim === "occupy" && reading.beneficiary))
+    ) {
+      const offer = offerForMeaning(reading, witness);
+      if (offer) return offer;
+    }
+    return askAboutGoal(text);
+  }
   function help(idea: DispatchIdea | null) {
     if (!idea)
       return draft
@@ -120,30 +191,56 @@ export async function interpretDispatch(
       !idea.move &&
       !idea.goal &&
       (idea.clarification === unclearDispatch || idea.clarification === unsupportedDispatch)
-        ? askAboutGoal(text)
+        ? fallbackAdvice()
         : idea;
     return draft ? keepLimits(result, draft, text) : result;
   }
-  if (local !== "interpret") return help(local);
+  // A split into too many clauses is sometimes just backstory or a motive.
+  // Never send a veto, conditional, explicit queue or ordinary order through
+  // this second look. Keep the original refusal if the provider can't help.
+  const reconsider =
+    local &&
+    local !== "interpret" &&
+    !local.move &&
+    !local.advice &&
+    !local.goal &&
+    (local.clarification === unclearDispatch || local.clarification === tooManySteps) &&
+    text.length <= MAX_DISPATCH_TEXT &&
+    !p.denial &&
+    !p.condition &&
+    !p.multiple &&
+    !p.delegated &&
+    !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b|\?/i.test(text);
+  if (local !== "interpret" && !reconsider) return help(local);
+  function reviewed(idea: DispatchIdea, via: "model" | "fallback") {
+    const result = help(idea);
+    return result && scene ? { ...result, via } : result;
+  }
   try {
     const idea = await dispatchIdeaFn({
       data: {
         input: text,
         witness,
-        ...(draft ? { previous: draft.idea.slice(-MAX_DISPATCH_TEXT) } : {}),
+        ...(draft ? { previous: priorWording(draft) } : {}),
+        ...(scene && { scene }),
       },
     });
-    return help(
-      idea.move || idea.advice || idea.goal ? idea : (recoverDispatch(text, witness) ?? idea),
-    );
+    if (!idea.move && !idea.advice && !idea.goal) {
+      const recovered = recoverDispatch(text, witness);
+      if (recovered) return reviewed(recovered, "fallback");
+    }
+    return reviewed(idea, "model");
   } catch {
     const recovered = recoverDispatch(text, witness);
-    if (recovered) return help(recovered);
-    const fallback = askAboutGoal(text);
-    return help({
-      ...fallback,
-      clarification:
-        "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
-    });
+    if (recovered) return reviewed(recovered, "fallback");
+    const fallback = fallbackAdvice();
+    return reviewed(
+      {
+        ...fallback,
+        clarification:
+          "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
+      },
+      "fallback",
+    );
   }
 }

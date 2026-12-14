@@ -21,7 +21,7 @@ exactly (MD5 `66e5098b1bf78df75eb38962f28a9781`); the deployed SQL copy is
 byte-identical. All five endpoint checks and both tactic-marker checks pass
 through an equivalent read-only SELECT, not the verification file's DO wrapper.
 342 focused tests pass. Fresh-database replay was not rerun in this deployment
-session; signed-in API exposure and hosted gameplay remain untested.
+session. See [published results](#published-results) for the later hosted run.
 The edit-protected APPLIED.md remains unchanged; AI_HANDOFF.md records deployment.
 
 1. Apply [20261214030000_living_game_master.sql](../supabase/migrations/20261214030000_living_game_master.sql)
@@ -195,3 +195,23 @@ provider path. `REPEAT=3 bun run eval evals/dispatch.eval.ts` stopped
 before requests because OPENAI_API_KEY was unavailable locally. Rerun in
 a configured environment. Mocked proposals and known prompts cannot
 establish live model accuracy.
+
+## Published results
+
+The signed-in desktop agent settled eight Jobs, rescued all three workers
+and committed 15 creative checks (10 successes, five failures). All four
+new office tactics saved. The agent observed no save failures, duplicate
+results, lost outcomes or unintended executions. Quick medians were 2.60 s
+for routine turns and 3.98 s for busy turns.
+
+Ganger 2 stopped buying the player's stories after catching a lie. Ganger 1
+still believed Luz's alibi and missed the handoff. The agent successfully
+corrected nine pitches in nine directed attempts. The first response was
+much weaker. Of six blind ideas, none were exact and one got a useful
+alternative. None of three later informed experiments were exact either.
+These were agent observations. Independent players and physical devices
+remain outstanding. Three attempts to divide the crew were resisted. No
+qualifying hostile crossed the armed threshold.
+
+[Understand What I Mean](understand-what-i-mean.md) takes up the first
+response. Keep new blind ideas separate from the six regression examples.

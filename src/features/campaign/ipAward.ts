@@ -3,7 +3,7 @@
  *
  * Both are the same act: read everything since the last award, have the GM pick
  * printed tiers off it (`ipJudgement.ts`), let the engine compute the award
- * (`awardImprovementPoints`), and commit it in one transaction
+ * (`reviewImprovementPoints`), and commit it in one transaction
  * (`award_improvement_points`). They differ only in what the session WAS — a
  * job, finished or not, or a life with no job in it — which is the caller's to
  * say.
@@ -16,14 +16,13 @@
  */
 import {
   attackAuthor,
-  awardImprovementPoints,
+  reviewImprovementPoints,
   eventsForThisJob,
   jobApproach,
   readJobApproach,
   ipAwardedEventData,
   LEDGER_EVENTS,
   readIpAwardedEventData,
-  type IpAward,
   type IpAwardKind,
   type IpPlaystyle,
 } from "@/engine";
@@ -38,7 +37,10 @@ import {
   type Json,
 } from "@/lib/backend";
 
-export type IpTally = { award: IpAward; judgement: IpJudgement; total: number };
+export type IpTally = ReturnType<typeof reviewImprovementPoints> & {
+  judgement: IpJudgement;
+  total: number;
+};
 
 export type Playstyles = { primary: IpPlaystyle; secondary: IpPlaystyle };
 
@@ -160,7 +162,7 @@ export async function judgeAndAward(input: {
         },
       }
     : assessment;
-  const award = awardImprovementPoints({
+  const review = reviewImprovementPoints({
     missionFinished: input.finished,
     groupIp: judgement.groupIp,
     primary: input.playstyles.primary,
@@ -170,6 +172,7 @@ export async function judgeAndAward(input: {
     standout: judgement.standout,
   });
 
+  const { award } = review;
   const what = input.kind === "life" ? "for the life since the last award" : "for the job";
   const total = await commitIpAward({
     campaign_id: input.campaignId,
@@ -185,5 +188,5 @@ export async function judgeAndAward(input: {
     }) as unknown as Json,
     expected_last_award_seq: last.seq,
   });
-  return { award, judgement, total };
+  return { ...review, judgement, total };
 }

@@ -1,7 +1,65 @@
+// A mention isn't necessarily a listener. Keep the full sentence for review
+// and for finding a beneficiary, even when an aside isn't an instruction.
+function socialRoles(text: string, witness: string) {
+  const excluded: string[] = [];
+  // Only consume a contrast between objects of attention or blame. "Don't
+  // blame her", "not now" and "instead of calling" still veto the action.
+  const positive = text.replace(
+    /\b(me|myself|(?:guard|ganger)\s*\d+)\s*,?\s+(?:not|instead of|rather than)\s+(her|him|them|(?:the )?(?:clerk|dispatcher|courier)|(?:guard|ganger)\s*\d+|[\p{L}'-]+)(?=[.!?,]|$|\s+(?:so|while|because)\b)/gu,
+    (phrase, focus: string, other: string, offset: number) => {
+      const prefix = text.slice(0, offset);
+      if (
+        focus === other ||
+        !/\b(?:watch\w*|focus\w*|eyes|listen\w*|look\w*|blam\w+|suspect\w*|attention|follow\w*|accus\w+|tell|ask|address|distract|convince|for|at|to|on|hear\w*)\b[^.!?]{0,42}$/.test(
+          prefix,
+        )
+      )
+        return phrase;
+      if (/^(?:guard|ganger)/.test(focus) !== /^(?:guard|ganger)/.test(other)) return phrase;
+      if (
+        !/^(?:her|him|them|(?:the )?(?:clerk|courier|dispatcher)|(?:guard|ganger)\s*\d+)$/.test(
+          other,
+        ) &&
+        other !== witness.toLowerCase().split(" ")[0]
+      )
+        return phrase;
+      excluded.push(other);
+      return focus;
+    },
+  );
+  const names = (s: string) => [
+    ...new Set(Array.from(s.matchAll(/\b(?:guard|ganger)\s*(\d+)\b/g), (m) => "Ganger " + m[1])),
+  ];
+  const mentioned = names(positive);
+  // Resolve a background observer or the subject of a story only when
+  // there's positive evidence for a single, separately addressed listener.
+  const addresses =
+    /\b(?:tell|convince|ask|inform|distract|occupy|persuade|warn|address|whisper to|call out to|shout (?:at|to)|say to|yell (?:at|to)|speak to|talk to|keep|want|get|make|have|give|for|so) (?:only |just )?(?:guard|ganger)\s*\d+\b/g;
+  const directed = names((positive.match(addresses) ?? []).join(" "));
+  const context = names(
+    (
+      positive.match(
+        /\b(?:guard|ganger)\s*\d+ (?:had |already |just )?(?:saw|caught|noticed|witnessed|knows|is|was|has|kept|took|stole|pocketed|skimmed|betrayed|sold|didn't|doesn't)\b/g,
+      ) ?? []
+    ).join(" "),
+  );
+  const joint =
+    /\b(?:and|or|both|plus|also|then|except) (?:the )?(?:guard|ganger)\s*\d+|(?:guard|ganger)\s*\d+\s*,\s*(?:guard|ganger)\s*\d+/.test(
+      positive,
+    );
+  const audience =
+    directed.length === 1 &&
+    !joint &&
+    mentioned.every((name) => directed.includes(name) || context.includes(name))
+      ? directed
+      : mentioned;
+  return { positive, audience, mentioned, excluded };
+}
+
 // Free text is evidence for a preview, never authority to execute. Both
 // planners read the same constraints before considering a method. A receiver
 // ("into my bag") is different from the person doing the passing.
-export function readCreativePlan(input: string) {
+export function readCreativePlan(input: string, witness = "") {
   const text = input.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
   const file = /\b(document|original|file|papers?|evidence|envelope|order|folder|paperwork)\b/.test(
     text,
@@ -42,18 +100,16 @@ export function readCreativePlan(input: string) {
     /\b(buy .{0,28}time|delay|occupy|stall|distract|distracted|attention|eyes (?:off|on)|look (?:at|away)|keep .{1,28} busy|buy .{0,22}seconds|keep .{1,30} (?:looking|listening|talking)|focus on me)\b/.test(
       text,
     );
+  const { positive, audience, mentioned, excluded } = socialRoles(text, witness);
   const denial =
     /\b(don't|dont|do not|never|won't|cancel|can't|cannot|not|instead of|except|without (?:calling|using|giving|telling|alerting|asking))\b/.test(
-      text,
+      positive,
     );
   const condition = /\b(unless|maybe|if|or)\b/.test(text.replace(/\bas if\b/g, ""));
   const multiple =
     /\b(and then|(?:then|and|while|before|after) (?:i |also )?(?:shove|grab|shoot|move|run|give|take|hand|pass|steal|open|close|roll|send|attack|leave|flee|snatch|page|escape))\b/.test(
       text,
     );
-  const audience = [
-    ...new Set(Array.from(text.matchAll(/\b(?:guard|ganger)\s*(\d+)\b/g), (m) => "Ganger " + m[1])),
-  ];
   const group =
     /\b(both|everyone|everybody|all guards|all three|guards|crowd|two guys|pair of)\b/.test(text);
   const delegated =
@@ -62,6 +118,9 @@ export function readCreativePlan(input: string) {
     );
   return {
     text,
+    positive,
+    excluded,
+    mentioned,
     file,
     reverse,
     staged,

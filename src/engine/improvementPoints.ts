@@ -81,24 +81,28 @@ export type IpAward = {
 
 /** Compute the session's I.P. award. Highest applicable printed value wins. */
 export function awardImprovementPoints(input: IpAwardInput): IpAward {
+  return reviewImprovementPoints(input).award;
+}
+
+/** Keep the comparison available to the player without changing the receipt. */
+export function reviewImprovementPoints(input: IpAwardInput) {
   const base: { ip: number; source: "group" | IpPlaystyle } = input.missionFinished
     ? { ip: snapToIpTier(input.groupIp), source: "group" }
     : snapToIpTier(input.primaryIp) >= snapToIpTier(input.secondaryIp)
       ? { ip: snapToIpTier(input.primaryIp), source: input.primary }
       : { ip: snapToIpTier(input.secondaryIp), source: input.secondary };
 
-  const standoutIp = input.standout ? snapToIpTier(input.standout.ip) : 0;
-  const useStandout = Boolean(input.standout) && standoutIp > base.ip;
-  const winner: { ip: number; source: "group" | IpPlaystyle } = useStandout
-    ? { ip: standoutIp, source: (input.standout as IpStandout).playstyle }
-    : base;
-
-  return {
+  const standout = input.standout
+    ? { ip: snapToIpTier(input.standout.ip), source: input.standout.playstyle }
+    : null;
+  const winner = standout && standout.ip > base.ip ? standout : base;
+  const award: IpAward = {
     ip: winner.ip,
     source: winner.source,
     descriptor: ipDescriptor(winner.ip, winner.source),
-    fromStandout: useStandout,
+    fromStandout: winner === standout,
   };
+  return { base, standout, award };
 }
 
 // ---------------------------------------------------------------------------

@@ -90,6 +90,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   mid-conversation, find a square to reach a particular listener and see
   who still believes you. Protect the dispatcher with an alibi, split the
   crew, plant a private lead or sign for the original in public.
+  [Understand What I Mean](docs/understand-what-i-mean.md) keeps a guard
+  mentioned in passing separate from the one you're addressing. Review
+  your original pitch and decide whether to accept a change of speaker
+  or approach before rolling.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

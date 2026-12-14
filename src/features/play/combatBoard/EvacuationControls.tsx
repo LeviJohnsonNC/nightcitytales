@@ -23,6 +23,7 @@ import {
 } from "@/engine";
 import type { evacuationActions } from "../evacuationCombat";
 import type { crewRoute } from "../crewRoute";
+import type { pickupForecast } from "../pickupForecast";
 import type { BoardArena, Project, BoardSize, BoardActor } from "./boardTypes";
 import { pinOffset, pinBox, type Box } from "../calloutPlacement";
 import { points, squareCorners } from "./boardGeometry";
@@ -44,6 +45,7 @@ type Readout = {
   plans: ReturnType<typeof crewRoute>[];
 };
 type Commands = {
+  pursuit?: ReturnType<typeof pickupForecast>;
   waiting: boolean;
   canMove: boolean;
   routes: ReturnType<typeof manifestRoutes> | null;
@@ -56,6 +58,7 @@ type Commands = {
 };
 
 export function EvacuationControls({
+  pursuit,
   action,
   selected,
   plans,
@@ -124,7 +127,8 @@ export function EvacuationControls({
                 </>
               ) : (
                 <>
-                  <b>Enforcer → {order.label}</b> · {threatened ? counter : other}
+                  <b>Enforcer → {order.label}</b>
+                  {pursuit && " · " + pursuit} · {threatened ? counter : other}
                 </>
               )
             ) : falseLead ? (
@@ -230,12 +234,14 @@ export function EvacuationControls({
                         : "Route blocked"
                       : plan.label +
                         " · " +
-                        (plan.race ??
-                          (plan.arrives
-                            ? "can get out"
-                            : plan.exposed
-                              ? "open stop"
-                              : "screened stop"))}
+                        (plan.race === "enforcer first"
+                          ? "enforcer acts first"
+                          : (plan.race ??
+                            (plan.arrives
+                              ? "can get out"
+                              : plan.exposed
+                                ? "open stop"
+                                : "screened stop")))}
                 </span>
               </div>
             );

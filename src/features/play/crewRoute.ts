@@ -73,7 +73,7 @@ export function contactRoute(live: LiveEncounter, choice: ContactChoice) {
       route.label +
       " · " +
       (route.race === "enforcer first"
-        ? "enforcer first"
+        ? "enforcer acts first"
         : route.arrives
           ? "in reach next turn"
           : "more than one Move away") +
