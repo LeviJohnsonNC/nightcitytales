@@ -15,6 +15,15 @@ guard who heard it stops believing your other personal stories.
 
 ## Release order
 
+Applied unchanged on 2026-12-14 at 19:12 UTC from merged #490 (`e8db3c51`),
+as Drizzle `0036_living_game_master`. The live function body matches the source
+exactly (MD5 `66e5098b1bf78df75eb38962f28a9781`); the deployed SQL copy is
+byte-identical. All five endpoint checks and both tactic-marker checks pass
+through an equivalent read-only SELECT, not the verification file's DO wrapper.
+342 focused tests pass. Fresh-database replay was not rerun in this deployment
+session; signed-in API exposure and hosted gameplay remain untested.
+The edit-protected APPLIED.md remains unchanged; AI_HANDOFF.md records deployment.
+
 1. Apply [20261214030000_living_game_master.sql](../supabase/migrations/20261214030000_living_game_master.sql)
    after the deployed office plays migration (Drizzle 0035). Apply it once
    to the project serving the published game. This replaces the body of
