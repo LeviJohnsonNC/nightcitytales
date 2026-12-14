@@ -4,6 +4,7 @@
  * is at stake. Every number here comes from the engine and the rules JSON; this
  * file never invents a DV, a STAT, or a Skill Level.
  */
+import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
 import {
   areaForCheck,
   checkOutlook,
@@ -463,7 +464,8 @@ function damageLines(data: Record<string, unknown>): string[] {
     if (hpBefore !== null && hpAfter !== null) parts.push(`${hpBefore - hpAfter} HP lost`);
     lines.push(parts.join(" · "));
   }
-  if (data["critical_injury"] === true) lines.push("Critical Injury — +5 straight to HP");
+  if (data["critical_injury"] === true)
+    lines.push(`Critical Injury · ${CRITICAL_INJURY_BONUS_DAMAGE} bonus damage bypasses armor`);
   if (typeof data["target_wound_state"] === "string" && data["target_wound_state"] !== "none") {
     lines.push(`${data["target"]} is ${String(data["target_wound_state"]).replace("_", " ")}`);
   }

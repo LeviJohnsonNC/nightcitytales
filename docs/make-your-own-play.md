@@ -200,3 +200,20 @@ refresh once, compare with the prior checkpoint and stop that path.
    A quiet solution should never be credited with an attack. Report unobserved
    branches as pending. Include the strongest improvised moment, any surprise
    cost or interpretation, and separate ratings for agency, fun and clarity.
+
+## Published results
+
+The #488 testing agent completed eight Jobs with eight correct payments,
+rescued 12 workers and saw two courier escapes. All 18 scripted routing
+and safety cases passed, with no unintended executions or duplicated saves
+observed. Moving one square to clear Luz's route was the highlight.
+All ten protective checks were resisted with a social base of five. The
+observed arithmetic was correct. Successful responses still needed a
+published check. Quick medians were 3.35 seconds in the office and 4.54
+in a busy rescue. The agent rated creative freedom 6.1 and the overall
+experience 8.0, with emulated mobile coverage only.
+
+All three original ideas missed without a useful alternative. [Think Like
+a Game Master II](think-like-a-gm-ii.md) takes those ideas into a new
+playtest with a choice of character builds. That follow-up has a separate
+SQL prerequisite.

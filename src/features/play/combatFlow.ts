@@ -1,9 +1,12 @@
+import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
 import { contestGrip, contactVerdict } from "@/engine/closeContact";
 import { answerChallenge } from "@/engine/intervention";
 import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
+import { samePoint } from "@/engine/grid";
+import { chimePath } from "@/engine/evidenceObjective";
 import { attackImpact, courierBeat } from "./combatBeat";
 import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
@@ -12,6 +15,7 @@ import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./cr
 import {
   ENFORCER_MENTALITY,
   interceptStep,
+  reportSighting,
   LAST_CALL_ENFORCER,
   LAST_CALL_LOOKOUT,
   pickupAt,
@@ -398,7 +402,42 @@ export async function runNpcTurns(
     events.push(event);
   };
   let heldAmmo: { inventoryId: string; loaded: number } | null = null;
+  const chimeArmed = () => {
+    const id = playerCombatant(state)?.id;
+    return (
+      !!id &&
+      !!data[id]?.dispatch?.chime?.success &&
+      !Object.values(data).some((g) => g.dispatchResponded?.includes("chime"))
+    );
+  };
   const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) => {
+    // Clip the actual movement before resolving a Hold. No trigger or
+    // playback beyond the stop. The response is saved with this NPC turn.
+    const id = details.actorId;
+    const guard = id && state.combatants[id];
+    if (kind === "move" && evidence && id && guard && guard.side === "hostile" && details.path) {
+      const clipped = chimePath(evidence, details.path, chimeArmed());
+      if (clipped) {
+        const pos = clipped.at(-1)!;
+        const current = data[id]!;
+        data = {
+          ...data,
+          [id]: {
+            ...current,
+            position: pos,
+            dispatchResponded: [...(current.dispatchResponded ?? []), "chime"],
+          },
+        };
+        text = `Service door chimes. ${guard.name} stops on the threshold.`;
+        lines.push(text);
+        details = {
+          ...details,
+          path: clipped,
+          radio: true,
+          beat: { kind: "signal", label: "Door chime · Move stopped", face: pos },
+        };
+      }
+    }
     const frame = { live: { ...live, state, data, cover }, kind, text, ...details };
     if (kind === "move" && details.actorId && details.path) {
       const reaction = releaseOnMove(
@@ -571,11 +610,11 @@ export async function runNpcTurns(
       }
       const { path, stop } = route;
       data = { ...data, [actor.id]: { ...data[actor.id]!, position: stop } };
-      if (lookoutId && route.lookoutRisk) {
-        data = {
-          ...data,
-          [lookoutId]: { ...data[lookoutId]!, evacuationSighting: route.lookoutRisk },
-        };
+      if (lookoutId && route.sighting) {
+        const observer = { ...data[lookoutId]! };
+        if (route.lookoutRisk) observer.evacuationSighting = route.lookoutRisk;
+        else delete observer.evacuationSighting;
+        data = { ...data, [lookoutId]: observer };
       }
       if (path.length > 1) {
         const line = actor.name + " heads for " + route.label + ".";
@@ -868,23 +907,27 @@ export async function runNpcTurns(
       continue;
     }
     if (evacuation && enforcerId && live_actor.hp > 0 && live_actor.side === "hostile") {
+      const sighting = reportSighting(data[enforcerId]?.intercept, stats.evacuationSighting);
       if (
         actor.id === lookoutId &&
-        stats.evacuationSighting &&
+        sighting &&
         crewRemaining() &&
-        !data[enforcerId]?.intercept &&
         rescueOpponent({ ...live, state, data }, LAST_CALL_ENFORCER)
       ) {
-        const { evacuationSighting: target, ...rest } = stats;
+        const rest = { ...stats };
+        delete rest.evacuationSighting;
         data = {
           ...data,
           [actor.id]: rest,
           [enforcerId]: {
             ...data[enforcerId]!,
-            intercept: { target, phase: "queued", source: "lookout" },
+            intercept: sighting,
           },
         };
-        const speech = "Saw movement. Check " + pickupAt(evacuation, target).label + "!";
+        const speech =
+          (sighting.revised ? "They turned! Switch to " : "Saw movement. Check ") +
+          pickupAt(evacuation, sighting.target).label +
+          "!";
         const line = actor.name + " radios, “" + speech + "”";
         lines.push(line);
         capture("status", line, {
@@ -904,6 +947,11 @@ export async function runNpcTurns(
           occupied: othersStanding({ ...live, state, data }, actor.id),
           allowance: moveSquares(stats.move, live_actor.woundState),
           crewRemaining: crewRemaining(),
+          crewPositions: Object.values(state.combatants).flatMap((c) =>
+            c.side === "neutral" && !c.defeated && c.hp > 0 && data[c.id]
+              ? [data[c.id]!.position]
+              : [],
+          ),
           otherOpen:
             stats.intercept.phase === "contesting" &&
             alternativeOpen({ ...live, state, data, cover }, evacuation, stats.intercept.target),
@@ -917,7 +965,9 @@ export async function runNpcTurns(
             (order.source === "decoy"
               ? " spends the turn chasing the false lead at " + label + "."
               : order.phase === "contesting"
-                ? " holds " + label + ". The crew can’t get through."
+                ? order.waits
+                  ? " scans the approach to " + label + ". Still holding."
+                  : " holds " + label + ". The crew can’t get through."
                 : order.phase === "warned"
                   ? " runs toward " + label + "."
                   : " calls off the intercept at " + label + ".");
@@ -986,6 +1036,7 @@ export async function runNpcTurns(
         cover,
         layout: evidence,
         dispatch: targetStats.dispatch,
+        chimeArmed: chimeArmed(),
         round: state.round,
         guardId: actor.id,
         responded: stats.dispatchResponded,
@@ -1028,10 +1079,15 @@ export async function runNpcTurns(
           path,
           radio: !!response,
           beat:
-            response === "talk" || response === "scatter"
+            response === "report" || response === "talk" || response === "scatter"
               ? {
                   kind: "listen",
-                  label: response === "talk" ? "Distracted" : "Looking down",
+                  label:
+                    response === "report"
+                      ? "On the line"
+                      : response === "talk"
+                        ? "Distracted"
+                        : "Looking down",
                   face: targetStats.position,
                   ...(reply ? { speech: reply } : {}),
                 }
@@ -1048,7 +1104,10 @@ export async function runNpcTurns(
                     }
                   : undefined,
         });
-        lines.push(line);
+        // A door alert may have stopped the guard before the planned
+        // post. Use that square for the rest of their activation.
+        stats = data[actor.id]!;
+        if (samePoint(stats.position, path.at(-1)!) || response) lines.push(line);
       }
       if (skipAttack) continue;
     } else if (guardsManifest && stats.rangeType) {
@@ -1350,7 +1409,9 @@ export function describeAttack(
   if (result.damage && applied) {
     parts.push(
       `${result.damage.total} damage rolled, ${applied.damageThroughArmor} through armor` +
-        (applied.criticalInjury ? " plus a Critical Injury (+5 to HP)" : "") +
+        (applied.criticalInjury
+          ? ` plus a Critical Injury (${CRITICAL_INJURY_BONUS_DAMAGE} extra damage)`
+          : "") +
         `, ${targetName} is at ${applied.hpAfter} HP`,
     );
   }

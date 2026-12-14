@@ -111,7 +111,7 @@ function evidenceResult(
         a.side === "hostile" &&
         (!asksWithdrawal(move) ||
           (attempt.observers.length === 1 && a.defeated && guard?.exitReason === "withdrawn")) &&
-        attempt.observers.includes(a.id) &&
+        (move === "chime" || attempt.observers.includes(a.id)) &&
         guard?.dispatchResponded?.includes(move)
         ? [guard.key]
         : [];
@@ -254,6 +254,19 @@ export function dispatchDebrief(file: BattlefieldResult["evidence"], actors: Res
     const who =
       guards.length < 2 ? guards[0] : guards.slice(0, -1).join(", ") + " and " + guards.at(-1);
     const text = {
+      report: !success
+        ? "They called your bluff."
+        : who
+          ? `Your staged report kept ${who} listening.`
+          : "You sold the fake call.",
+      chime: !success
+        ? "The door panel stayed silent."
+        : who
+          ? `The door chime caught ${who} crossing.`
+          : "You armed the security door chime.",
+      pocket: success
+        ? `${name} slipped you the signed original under the desk.`
+        : "The quiet transfer fell through.",
       talk: !success
         ? "The guards cut you off."
         : who

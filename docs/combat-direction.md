@@ -116,6 +116,22 @@ account of the Job. Prove it again with Val at Redline Motors. Compare
 an open path, an occupied doorway, a failed intervention and a genuine exit.
 Keep the same choices reachable in landscape and Diagram.
 
+## Think Like a Game Master II · Help Me Express My Plan
+
+[Implementation and hosted playtest](think-like-a-gm-ii.md)
+
+The player wants a chair to scrape if anyone comes through Reception.
+The GM should recognize the warning they want, name what the room can
+actually do, and point out that the usable chime is at a different door.
+The player gets to say no. A good alternative leaves them with a real
+decision, including whether a different location defeats the whole plan.
+
+Measure a first idea before showing examples. Score exact understanding,
+useful alternatives and misread intent separately. Ask who acts, who
+knows, and what changes on the next turn. A preview costs nothing. A
+confirmed choice has to survive a refresh and matter to someone in the room.
+Compare a Fixer and a Solo before changing a social check.
+
 ## From Life to the same room
 
 Future milestone. A player should be able to escalate an encounter in Life and recognize the same moment on the tactical board. In the club, the older bouncer is holding her ground. The bartender has both hands visible at the bar. The Muses are watching from the rink rail and the room knows Danger's handle. The bartender has demanded the shotgun be put down. A demand alone cannot establish that Danger complied.

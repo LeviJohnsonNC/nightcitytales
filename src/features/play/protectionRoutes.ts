@@ -164,7 +164,9 @@ export function protectivePositions(
   const safe = options.filter((o) => !o.delta?.risk && !o.after.blocked);
   const pick = [
     safe.find((s) => s.delta && !s.delta.reroute),
-    safe.find((s) => s.clear || s.approach),
+    // A midpoint may use the whole Move. Offer the cheapest sightline
+    // first so the player can step away after drawing attention.
+    safe.filter((s) => s.clear || s.approach).sort((a, b) => a.cost - b.cost)[0],
     safe.find((s) => s.between),
     ...(!targetId ? [safe[0]] : []),
     options.find((s) => s.clear || s.approach || s.between),

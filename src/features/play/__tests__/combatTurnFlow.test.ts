@@ -1141,7 +1141,11 @@ describe("shipping turn orchestration", () => {
   it.each(DISPATCH_MOVES)(
     "previews the exact Skill, odds modifier and Luck rolled for %s",
     (move) => {
-      const { b } = switchFight();
+      const { b, runner, layout } = switchFight();
+      if (move === "chime") {
+        expect(previewDispatch(b, { move }, 2)?.refusal).toMatch(/door controls/);
+        runner.position = layout.controls[0]!;
+      }
       const plan = needsDispatchExit(move) ? { move, exit: "reception" as const } : { move };
       const check = previewDispatch(b, plan, 2)!;
       expect(check.refusal).toBeNull();

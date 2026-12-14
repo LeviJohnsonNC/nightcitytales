@@ -1,4 +1,11 @@
-import { dispatchIntent, recoverDispatch, type DispatchIdea } from "@/engine/dispatchIntent";
+import { askAboutGoal } from "@/engine/officeIdeas";
+import {
+  unclearDispatch,
+  unsupportedDispatch,
+  dispatchIntent,
+  recoverDispatch,
+  type DispatchIdea,
+} from "@/engine/dispatchIntent";
 import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 
 export type { DispatchIdea };
@@ -11,16 +18,26 @@ export async function interpretDispatch(
   kit: readonly string[] = [],
 ): Promise<DispatchIdea | null> {
   const local = dispatchIntent(input, witness, kit);
-  if (local !== "interpret") return local;
+  function help(idea: DispatchIdea | null) {
+    return idea &&
+      !idea.move &&
+      !idea.goal &&
+      (idea.clarification === unclearDispatch || idea.clarification === unsupportedDispatch)
+      ? askAboutGoal(input)
+      : idea;
+  }
+  if (local !== "interpret") return help(local);
   try {
     const idea = await dispatchIdeaFn({ data: { input, witness } });
-    return idea.move ? idea : (recoverDispatch(input, witness) ?? idea);
+    return idea.move ? idea : (recoverDispatch(input, witness) ?? help(idea));
   } catch {
-    return (
-      recoverDispatch(input, witness) ?? {
-        clarification:
-          "Couldn’t check that idea. Try rephrasing it or choose a tactic. Nothing has been spent.",
-      }
-    );
+    const recovered = recoverDispatch(input, witness);
+    if (recovered) return recovered;
+    const fallback = askAboutGoal(input);
+    return {
+      ...fallback,
+      clarification:
+        "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
+    };
   }
 }

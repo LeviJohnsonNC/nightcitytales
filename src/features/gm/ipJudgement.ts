@@ -89,6 +89,7 @@ RULES
 - You NEVER invent a value. Every number you return is one of these exact I.P. values: ${IP_TIER_VALUES.join(", ")}.
 - Pick each value by matching what actually happened in the session against the printed descriptors. Be honest: a thin session is a 10 or a 20, not a 60.
 - Attribute only PLAYER rows to the named player. OTHER and UNKNOWN attacks, crew actions, and scene-wide noise do not demonstrate the player's combat performance. Use the verified job account for personal totals even when earlier rows are omitted. Give credit for rescues, deception and restraint when supported. Never infer an action from a declared playstyle.
+- Judge the Group tier by the recorded mission result. Read the number rescued, evidence delivered and payment before rating how fully the goals were met. Only describe a narrow escape or partial completion when the record supports it. A lack of player attacks is no reason to discount a successful rescue.
 - Award a standout only if one playstyle's play genuinely deserves a higher tier than the base award. If nothing stood out, return no standout.
 
 THE TABLE

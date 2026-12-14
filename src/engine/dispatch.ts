@@ -7,6 +7,7 @@ export const DISPATCH_WAIT_ROUND = rules.waitRound;
 export const DISPATCH_DESK_ROUND = rules.deskRound;
 export const DISPATCH_SIGNAL_ROUND = rules.deskRound + rules.signalRounds;
 export const DISPATCH_OPENINGS = [
+  "report",
   "talk",
   "scatter",
   "inspect",
@@ -15,6 +16,8 @@ export const DISPATCH_OPENINGS = [
   "signal",
 ] as const;
 export const DISPATCH_MOVES = [
+  "pocket",
+  "chime",
   "handoff",
   "bluff",
   "intercom",
@@ -108,7 +111,7 @@ export type DispatchSituation = {
   actionReady: boolean;
 };
 export function paperworkHidden(state: DispatchState) {
-  return !!(state.conceal?.success || state.blackout?.success);
+  return !!(state.conceal?.success || state.blackout?.success || state.pocket?.success);
 }
 
 export function dispatchDeadline(state: DispatchState | undefined, atDesk: boolean) {
@@ -117,7 +120,7 @@ export function dispatchDeadline(state: DispatchState | undefined, atDesk: boole
 }
 
 export function dispatchOpening(state: DispatchState | undefined, round: number) {
-  for (const move of ["talk", "scatter"] as const) {
+  for (const move of ["talk", "scatter", "report"] as const) {
     const attempt = state?.[move];
     if (!attempt?.success) continue;
     const through = attempt.round + rules.attentionRounds;
@@ -152,7 +155,13 @@ export function diversionBarrier(s: DispatchSituation, move: DispatchMove, guard
  * the real exchange survives a later blackout or an audible diversion. */
 export function dispatchAudience(s: DispatchSituation, move: DispatchMove, guard?: string) {
   const { guards, state, witness, arena, cover, at } = s;
-  if (move === "signal" || (move === "handoff" && (paperworkHidden(state) || !witness))) return [];
+  if (
+    move === "chime" ||
+    move === "pocket" ||
+    move === "signal" ||
+    (move === "handoff" && (paperworkHidden(state) || !witness))
+  )
+    return [];
   const informed = state.handoff?.success ? state.handoff.observers : [];
   const busy = dispatchOpening(state, s.round)?.guards;
   const { atDesk } = evidencePosition(s.layout, at);
@@ -165,6 +174,7 @@ export function dispatchAudience(s: DispatchSituation, move: DispatchMove, guard
       return true;
     if (isDiversion(move)) return !diversionBarrier(s, move, g);
     if (move !== "doubt" && informed.includes(g.id)) return false;
+    if (move === "report") return rangeMetres(at, g.position) <= rules.voiceMetres && sees(at);
     if (move === "talk" || move === "doubt")
       return atDesk || (rangeMetres(at, g.position) <= rules.voiceMetres && sees(at));
     if (move === "scatter")
@@ -185,33 +195,44 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
   if (!isDispatchMove(move)) return "Choose a tactic.";
   if (
     plan.guard &&
-    (!(move === "talk" || move === "doubt") || dispatchAudience(s, move, plan.guard).length !== 1)
+    (!(move === "talk" || move === "report" || move === "doubt") ||
+      dispatchAudience(s, move, plan.guard).length !== 1)
   )
     return "That guard can’t be reached with this tactic. Choose who to address.";
   if (s.state[move]) return "Already tried this fight.";
   if (asksWithdrawal(move) && (s.state.inspect?.success || s.state.verify?.success))
     return "One guard already agreed to stand down. The others won’t take your word for it.";
   if (
-    (move === "talk" || move === "scatter") &&
-    (s.state.talk?.success || s.state.scatter?.success)
+    (move === "talk" || move === "report" || move === "scatter") &&
+    (s.state.talk?.success || s.state.report?.success || s.state.scatter?.success)
   )
     return "You already caught their attention once. Try a different approach.";
   if (move === "signal" && s.state.handoff) return "The dispatcher has already decided.";
+  if (move === "chime" && !atDoor) return "Reach the security door controls to set the chime.";
+  if (move === "report" && !dispatchAudience(s, move, plan.guard).length)
+    return "Get within speaking distance and in view of a guard who hasn’t seen the exchange.";
+  if (move === "pocket" && s.state.handoff)
+    return "The dispatcher has already decided. Check who has the original.";
   const fileTaken = s.taken || s.state.handoff?.success;
   if (
-    (move === "handoff" || move === "verify" || move === "signal" || move === "conceal") &&
+    (move === "pocket" ||
+      move === "handoff" ||
+      move === "verify" ||
+      move === "signal" ||
+      move === "conceal") &&
     fileTaken
   )
     return "The original has left the desk.";
   if (
-    (move === "handoff" || move === "verify" || move === "signal") &&
+    (move === "pocket" || move === "handoff" || move === "verify" || move === "signal") &&
     (!s.witness || !evidencePosition(s.layout, s.witness.position).atDesk)
   )
     return "The dispatcher is gone. You can still take the original.";
   if (move === "blackout" && !atDoor && !atDesk) return "Reach the desk or door controls.";
   if (move === "verify" && !s.guards.length) return "No guard remains to challenge.";
   if (
-    (move === "handoff" ||
+    (move === "pocket" ||
+      move === "handoff" ||
       move === "verify" ||
       move === "conceal" ||
       move === "intercom" ||
@@ -244,7 +265,7 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
       : "The remaining guards already know who has the file.";
   }
   if (needsDispatchExit(move) ? !isDispatchExit(exit) : exit !== undefined)
-    return "Choose a way out.";
+    return move === "handoff" ? "Choose a way out." : "Choose where the guards should look.";
   if (!s.actionReady) return "Action spent. Try on your next turn.";
   return null;
 }

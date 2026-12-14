@@ -1,61 +1,69 @@
-# Make Your Own Play · 2026-12-14 06:02 UTC
+# Think Like a Game Master II · Help Me Express My Plan
 
-LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
-`codex/make-your-own-play` from verified origin/main `2336a077` (#487 merged).
-Implementation `a233aff5` includes the planner at `d2ef28f3`, an extra
-occupied-exit regression and the single-publication timing fix.
-Review branch only. No merge, publication, schema changes or hosted writes.
-Unrelated attachments/ left untracked.
+2026-12-14 15:58 UTC · [PR #489](https://github.com/LeviJohnsonNC/nightcitytales/pull/489)
+for review. LeviJohnsonNC/nightcitytales · /workspace/nightcitytales ·
+`codex/think-like-a-gm-ii` from verified `origin/main` c422eddb (#488).
+Implementation 0351a777 and 8378c5be pushed. The following documentation
+commit carries this handoff, the roadmap and the playtest evidence.
+No hosted database changes, merge or publication by this agent.
 
-## Goal and changes
+## Start here
 
-[Published #485–487 results](close-contact.md#published-retest) closed the
-Shove regression. Creative freedom was the lowest score. The next test is
-whether protecting a named person feels like the player's own idea.
+- [Release order](think-like-a-gm-ii.md#release-order) · **SQL required before publishing.**
+  After Drizzle 0034 apply [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql),
+  then run [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql)
+  against the target project. The old function has the same signature.
+  Publish the client and server functions together. Keep APPLIED.md pending
+  until the hosted change is confirmed.
+- [Local evidence](think-like-a-gm-ii.md#local-evidence) · [hosted playtest](think-like-a-gm-ii.md#hosted-playtest).
+  For an independent sample give the tester the blind step before examples.
+- [Published #488](make-your-own-play.md#published-results) completed 8 Jobs,
+  12 rescues and 2 courier escapes. All 10 social attempts with base 5
+  were resisted. None of 3 original ideas received a useful response.
 
-- [Design and hosted test](make-your-own-play.md) · [direction](combat-direction.md#make-your-own-play)
-  · [roadmap](../ROADMAP.md). All new screenshots are under
-  `docs/evidence/make-your-own-play/`.
-- `src/engine/intervention.ts`, `protectionIntent.ts`, rule data, ledger and
-  jobApproach. A house rule using a full Action and a normal opposed check.
-  Win or lose, one attempt per opponent.
-- `src/features/play` planner, board, routes, turn response, state and Retry.
-  Type a protective idea or choose **Try something → Protect someone**.
-  Preview an ordinary Move, then choose whether to roll at the new stop.
-  No invented orders, automatic exits or erased guard memories.
-- `src/features/gm/protectionIdea*` optional roster-only suggestion with
-  original text. The engine and explicit player review determine the choice.
-  `evals/protection.eval.ts`, engine, controller and e2e regression coverage.
-- Existing versioned scene save stores the Action, guard and one skill_check
-  receipt in the same transaction. No additional migration. Deploy application
-  and server functions together on a database current through #487.
+## What changed
 
-## Verification
+- src/engine/{creativePlan,officeIdeas,dispatch*,protectionIntent} and
+  src/features/{gm,play} preserve actor, receiver and listeners. Follow-up
+  replies propose previews. The model cannot execute a plan. A staged report,
+  an under-desk transfer to the player and a one-use Staff threshold chime
+  use the existing versioned scene transaction and Journal.
+- src/data/rules, evidenceObjective, evacuationOpposition, combatFlow,
+  crewRoute and combatBoard cover the first crossing, visible route changes,
+  abandoned pickups, shorter protective moves and landscape controls.
+  Quick pacing, injury copy and IP presentation changed. No odds or payout
+  rebalance. src/features/dev and playtestProfiles add Solo, Fixer, Tech
+  and Balanced Edgerunner options to both disposable launchers.
+- Regression deck, server fixtures, evals/dispatch.eval.ts, e2e/combat-*,
+  SQL replay and five screenshots. User attachments were kept out of Git.
 
-- On `d2ef28f3`, 418 suites / 5,535 tests passed. 42/44 Chromium checks
-  passed in a parallel desktop and phone run. Both failures concerned Instant
-  timings. See [evidence and timings](make-your-own-play.md#local-evidence).
-- On `a233aff5`, 89 focused tests including the added regressions passed,
-  plus 4/4 isolated Instant runs with the original 300 ms budget. Typecheck
-  and production build passed. Lint passed with ten existing warnings, then
-  the changed timing files and regression tests also passed lint.
-- PostgreSQL 16 baseline and 40 migrations, deployment contract, 25 SQL scripts
-  and both generated interior harnesses passed on a fresh disposable database.
-- Local Chromium with PostgREST. Normal dice in the garage and a staged
-  office both resisted. Verified interrupted submission, a lost success,
-  same-command Retry, rollback at Journal insertion, competing tab and
-  refresh. A seeded garage success released Reception on the guard's turn.
-  Ren, Kit and Val got out in rounds 4, 7 and 8. With no player attacks, the
-  runner exited, reported once and refreshed. 500 → 1,500 eb. One protective
-  receipt, ending and settlement. The nine other attacks included three on cover.
-  The music asset was unavailable locally. No audio verdict.
-- No eval key in this environment. Six live classifier cases could not run.
-  Run `REPEAT=3 bun run eval evals/protection.eval.ts` where configured.
-  Offline parser and mocked fallback tests passed.
+## Checks and limits
+
+- Implementation 8378c5be passed GitHub CI including migration replay.
+  Typecheck, build, lint (10 existing warnings) and 419 files / 5,592
+  tests passed locally. Under concurrent Chromium load one warehouse test
+  exceeded five seconds. The complete isolated run passed unchanged.
+- Chromium combat specs 36/36 during development, plus 4/4 relevant desktop
+  and emulated phone reruns after the final reply changes. PostgreSQL 16
+  clean replay passed baseline + 41 migrations, deployment verification,
+  25 SQL regressions and both generated interior suites.
+- Disposable Chromium with PostgREST. Two of the three original proposals
+  got direct previews. The chair got an explicit alternative at a different
+  door. Fixer received the original 20 vs 13, staged a report 21 vs 13
+  and failed the chime 8 vs 9. Two deliberately lost success responses,
+  identical retries, one receipt per action after refresh. The office was
+  staged at the climax and the last check at the controls. A successful
+  threshold crossing was verified deterministically, not in hosted play.
+- Last Call Fixer lost a 10–10 tie, won 34 vs 15 to release a staged
+  interception and won 20 vs 15 in a fresh fight. Stepped out and back.
+  One saved answer aimed at the original call square survived refresh.
+- No local OPENAI_API_KEY. The live evaluation stopped before requests.
+  Run `REPEAT=3 bun run eval evals/dispatch.eval.ts evals/protection.eval.ts`
+  where configured. Local music asset missing. No audio verdict.
 
 ## Next
 
-User review and publication, then the [combined hosted playtest](make-your-own-play.md#hosted-playtest).
-Test the ordinary GM entry, witnessed handoff, competing routes, watch
-controls, grip warning and settlement. Physical phone and independent players
-remain pending. Keep the future Life-to-combat transition on the roadmap.
+User review, SQL and publish, then the hosted guide above. Verify ordinary
+GM entry, unseen creative ideas, natural chime, a winning intervention,
+adaptation, settlement and Quick medians. Independent human and physical
+phone evidence remain open. Life-to-combat continuity remains future work.

@@ -898,3 +898,89 @@ it.each([0, 1, 2, 3])("offers a first leg toward a distant guard at office %s", 
   expect(choices.some((c) => c.approach && c.cost <= 2)).toBe(true);
   expect(choices.some((c) => c.clear)).toBe(false);
 });
+
+it.each([false, true])(
+  "a staged report reaches just the addressed guard, success=%s",
+  async (success) => {
+    vi.spyOn(Math, "random").mockReturnValue(0.4);
+    const live = office();
+    const [a, b] = situation(live).guards as [
+      DispatchSituation["guards"][number],
+      DispatchSituation["guards"][number],
+    ];
+    live.data["p"]!.position = { x: 7, y: 13 };
+    live.data[a.id]!.position = { x: 7, y: 11 };
+    live.data[b.id]!.position = { x: 9, y: 3 };
+    live.state.order = ["p", a.id, b.id, courierId];
+    live.state.activeIndex = 0;
+    expect(attempt(live, { move: "report", guard: a.name }, success)).toEqual([a.id]);
+    const s = situation(live);
+    expect(!!dispatchOpening(s.state, s.round + 1)).toBe(success);
+    expect(dispatchOpening(s.state, s.round + 2)).toBeFalsy();
+    expect(!!dispatchRefusal(s, { move: "talk" })).toBe(success);
+    expect(!!dispatchRefusal(s, { move: "report" })).toBe(true);
+    const result = refresh((await advance(live)).live);
+    expect(!!result.data[a.id]!.dispatchResponded?.includes("report")).toBe(success);
+    expect(result.data[b.id]!.dispatchResponded).toBeUndefined();
+    const frames = io.publish.mock.calls[0]![1];
+    expect(frames.some((f) => f.actorId === a.id && f.beat?.kind === "listen")).toBe(success);
+    if (success) expect(frames.some((f) => f.actorId === a.id && f.kind === "attack")).toBe(false);
+  },
+);
+
+it.each([true, false])(
+  "receiving the file never orders the courier to flee, success=%s",
+  (success) => {
+    const live = office();
+    const s = situation(live);
+    const player = live.data["p"]!;
+    expect(dispatchRefusal(s, { move: "pocket" })).toMatch(/desk/);
+    player.position = s.layout.pickup[2]!;
+    expect(attempt(live, { move: "pocket" }, success)).toEqual([]);
+    if (success) player.evidenceTakenRound = 1;
+    const step = dispatcherStep({
+      arena: s.arena,
+      layout: s.layout,
+      cover: s.cover,
+      runner: player.position,
+      from: s.witness!.position,
+      dispatch: player.dispatch,
+      carrying: success,
+      round: 1,
+      occupied: [],
+      allowance: 5,
+    });
+    expect(step).toBeNull();
+    expect(!!dispatchRefusal(situation(live), { move: "handoff", exit: "staff" })).toBe(success);
+    const result = battlefieldResult({ ...live, arena: s.arena, evidence: s.layout });
+    expect(result.evidence?.takenRound).toBe(success ? 1 : null);
+    expect(result.evidence?.dispatch?.actions).toEqual([{ move: "pocket", success, round: 1 }]);
+  },
+);
+
+it("a chime clips only the first entering guard at the real threshold, then stays spent after refresh", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.4);
+  const live = office();
+  const s = situation(live);
+  expect(dispatchRefusal(s, { move: "chime" })).toMatch(/controls/);
+  const [near, far] = s.layout.controls;
+  const threshold = s.layout.threshold[0]!;
+  const p = live.data["p"]!;
+  p.position = near!;
+  expect(attempt(live, { move: "chime" })).toEqual([]);
+  const [a, b] = s.guards.map((g) => g.id) as [string, string];
+  live.data[a]!.position = far!;
+  live.state.order = ["p", a, b, courierId];
+  live.state.activeIndex = 0;
+  // False page via the public desk makes this a known approach to Reception.
+  p.position = s.layout.pickup[2]!;
+  const guards = attempt(live, { move: "intercom", exit: "reception" });
+  expect(guards).toContain(a);
+  const next = refresh((await advance(live)).live);
+  const responders = Object.values(next.data).filter((g) => g.dispatchResponded?.includes("chime"));
+  expect(responders).toHaveLength(1);
+  expect(responders[0]!.position).toEqual(threshold);
+  const first = io.publish.mock.calls[0]![1].find((f) => f.text.includes("door chimes"));
+  expect(first?.path?.at(-1)).toEqual(threshold);
+  expect((await advance(next)).lines.filter((l) => l.includes("door chimes"))).toHaveLength(0);
+});

@@ -1,3 +1,4 @@
+import { readCreativePlan, limitReason } from "./creativePlan";
 import type { Approach } from "./intervention";
 
 type Person = { id: string; name: string };
@@ -59,10 +60,23 @@ export function protectionIntent(
   explicit = false,
   suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
-  const s = text.toLowerCase().trim().replace(/’/g, "'").replace(/\s+/g, " ");
+  const idea = readCreativePlan(text);
+  const s = idea.text;
+  if (!explicit && roster.courier && (idea.staged || idea.reverse || idea.warning)) return;
   const people = mentions(s, roster.people, true, roster.courier),
     guards = mentions(s, roster.opponents, false);
   const positioning = position.test(s);
+  const improvising =
+    !roster.courier &&
+    people.length > 0 &&
+    !/\b(signal|send|call for backup|order|move closer|shoot|hold|route|redirect|shove|grab|intercom|radio the crew)\b/.test(
+      s,
+    ) &&
+    (idea.staged ||
+      idea.delay ||
+      /\b(breathe|bottleneck|cover|room|time|draw|stall|run interference|interfere|path|clear|clearance|attention|distract|busy|diversion|distracted|cross|block|undetected|escape|get past|slip past)\b/.test(
+        s,
+      ));
   const vocal = challenge.test(s),
     act = performance.test(s),
     draw = attention.test(s);
@@ -79,6 +93,7 @@ export function protectionIntent(
   if (
     !explicit &&
     !goal.test(s) &&
+    !improvising &&
     !(delegated && people.length && guards.length) &&
     (existing ||
       (!positioning &&
@@ -101,6 +116,7 @@ export function protectionIntent(
     !s ||
     /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(s) ||
     delegated ||
+    idea.delegated ||
     /\b(?:whisper to|signal to|ask|tell|instruct|have) .{1,24} (?:to |that they )(?:run|go|leave|pretend|act|fake|make|feign|hide|stand|stall|move|duck|block)\b/.test(
       s,
     ) ||
@@ -115,7 +131,23 @@ export function protectionIntent(
     return {
       text,
       goal: "clarify",
-      note: "This play covers one person and one opponent. Choose a single step. No orders will be sent.",
+      note: limitReason(idea),
+    };
+  if (idea.audience.length && !guards.length)
+    return {
+      ...base,
+      goal: "options",
+      note: "That guard isn’t here. Pick a standing opponent, or preview a move without one.",
+    };
+  if (idea.staged && !roster.courier)
+    return {
+      ...base,
+      goal: "attention",
+      method: "acting",
+      note:
+        guards.length === 1
+          ? "Stage a call for " + guards[0]!.name + ". No crew order or actual call goes out."
+          : "Act out a call to occupy one listener. No signal goes out. Who should hear you?",
     };
   if (
     existing ||

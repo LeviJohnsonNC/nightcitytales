@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { playtestProfile, playtestRoles, type PlaytestRole } from "@/engine/playtestProfiles";
 import { useState } from "react";
 import { GARAGE_LAYOUTS, LAST_CALL_SITES } from "@/engine";
 import {
@@ -39,6 +40,7 @@ const PLAYTEST_TITLES: Record<CombatPlaytest, string> = {
 };
 
 export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
+  const [role, setRole] = useState<PlaytestRole>("solo");
   const [venue, setVenue] = useState(0);
   const garage = job === "garage";
   const retrieval = job === "retrieval";
@@ -53,7 +55,7 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
     mutationFn: () => {
       switch (job) {
         case "inquiry":
-          return startInquiryPlaytest();
+          return startInquiryPlaytest(role);
         case "rent":
           return startRentDeadlinePlaytest();
         case "expiring-offer":
@@ -63,7 +65,7 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
         case "retrieval":
           return startRetrievalPlaytest(site);
         case "last-call":
-          return startLastCallPlaytest(LAST_CALL_SITES[venue]!);
+          return startLastCallPlaytest(LAST_CALL_SITES[venue]!, role);
         case "garage":
           return startGaragePlaytest(seed);
         case "extraction":
@@ -145,6 +147,32 @@ export function CombatJobPlaytest({ job }: { job: CombatPlaytest }) {
           </select>
           <span className="text-muted-foreground">{LAST_CALL_SITES[venue]!.call}</span>
         </label>
+      )}
+      {(job === "inquiry" || job === "last-call") && (
+        <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <legend className="font-mono mb-2 text-xs tracking-widest uppercase">
+            Choose your runner · skill bases
+          </legend>
+          {playtestRoles.map((id) => {
+            const build = playtestProfile(id);
+            return (
+              <button
+                type="button"
+                key={id}
+                disabled={start.isPending}
+                aria-pressed={id === role}
+                onClick={() => setRole(id)}
+                className="grid gap-1 p-3 text-left border border-slate-600 bg-slate-950/40 aria-pressed:border-teal-300 aria-pressed:bg-teal-400/10"
+              >
+                <strong className="text-teal-200">{build.name}</strong>
+                <span className="text-sm">{build.focus}</span>
+                <small className="font-mono">
+                  Challenge {build.challenge} · Make a scene {build.scene}
+                </small>
+              </button>
+            );
+          })}
+        </fieldset>
       )}
       {garage && (
         <label className="grid gap-2 text-sm">

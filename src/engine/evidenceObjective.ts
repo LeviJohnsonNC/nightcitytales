@@ -97,6 +97,15 @@ export function evidenceIntent(input: string): EvidenceCommand | null {
   return null;
 }
 
+/** A single service-door alert. Entering the threshold counts, starting
+ * there or leaving it does not. The first guard's saved response disarms it. */
+export function chimePath(layout: EvidenceLayout, path: Point[], armed: boolean) {
+  if (!armed) return;
+  const inside = (p: Point) => layout.threshold.some((t) => samePoint(t, p));
+  const step = path.findIndex((p, i) => i > 0 && inside(p) && !inside(path[i - 1]!));
+  return step > 0 ? path.slice(0, step + 1) : undefined;
+}
+
 export function evidencePosition(layout: EvidenceLayout, at: Point) {
   return {
     atDesk: layout.pickup.some((p) => samePoint(p, at)),
@@ -159,6 +168,7 @@ export function evidenceGuardPlan(input: {
   runner: Point;
   carrying: boolean;
   seen: boolean;
+  chimeArmed?: boolean;
 }) {
   const { arena, cover, from, runner, carrying, seen, layout, roster, key } = input;
   const visible = (p: Point) => shotObstacles(arena, p, runner, cover).length === 0;
@@ -187,7 +197,7 @@ export function evidenceGuardPlan(input: {
     target: seesRunner ? runner : null,
     toward: spotted ? exit.squares : layout.pickup,
   });
-  const position = path.at(-1)!;
+  const position = (chimePath(layout, path, input.chimeArmed === true) ?? path).at(-1)!;
   const spotsFile = !seen && carrying && (seesRunner || visible(position));
   return {
     path,

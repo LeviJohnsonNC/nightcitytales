@@ -175,6 +175,11 @@ once it has actually been run.
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
+- `20261214020000_gm_office_plays.sql` — pending hosted application after
+  Drizzle 0034. Extends `record_scene_interaction` in place for the three
+  office tactics. Run the read-only `supabase/replay/verify-combat-deployment.sql`
+  before publishing. A local replay does not verify the hosted deployment.
+
 - `20261214010000_close_contact.sql` — apply after Drizzle 0033 and before
   publishing Close Contact. Adds `record_combat_contact`. Run the
   [deployment check](../replay/verify-combat-deployment.sql) before the

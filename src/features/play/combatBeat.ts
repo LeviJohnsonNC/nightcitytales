@@ -52,6 +52,16 @@ export function pitchBeat(
     };
   if (move === "bluff")
     return { kind: "talk", label: success ? "Empty folder · Sold" : "Empty folder · Called out" };
+  if (move === "pocket")
+    return {
+      kind: "talk",
+      label: success ? "Under the desk · original secured" : "Exchange refused",
+      ...(witness ? { face: witness.position } : {}),
+    };
+  if (move === "report")
+    return { kind: "listen", label: success ? "On the record" : "Bluff called" };
+  if (move === "chime")
+    return { kind: "signal", label: success ? "Door chime armed" : "Chime failed" };
   if (move === "scatter") return { kind: "talk", label: "Scattered papers" };
   if (move === "talk" || move === "doubt" || move === "inspect" || move === "verify")
     return { kind: "talk", label: success ? "They’re listening" : "No sale" };

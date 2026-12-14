@@ -398,6 +398,27 @@ test("a declared watch names the first crossing and offers a shorter preview in 
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   });
   expect(overlaps).toBe(false);
+  if (info.project.name === "phone") {
+    const confirm = page
+      .getByRole("button", { name: "Confirm move", exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(confirm).toBeInViewport({ ratio: 0.99 });
+    await expect
+      .poll(() =>
+        confirm.evaluate((el) => {
+          const a = el.getBoundingClientRect(),
+            b = document.querySelector(".watch-row")!.getBoundingClientRect();
+          return (
+            a.bottom <= b.top + 0.5 &&
+            [a.top + 3, a.bottom - 3].every((y) =>
+              el.contains(document.elementFromPoint(a.x + a.width / 2, y)),
+            )
+          );
+        }),
+      )
+      .toBe(true);
+  }
   if (info.project.name === "phone") await stop.tap();
   else await stop.click();
   await expect(strip).toContainText("Route avoids watch");

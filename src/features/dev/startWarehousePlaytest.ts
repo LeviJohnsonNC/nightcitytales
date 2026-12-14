@@ -1,3 +1,4 @@
+import { playtestProfile, type PlaytestRole } from "@/engine/playtestProfiles";
 import {
   CAMPAIGN_START_CLOCK,
   DEFAULT_START,
@@ -43,18 +44,23 @@ export function startWarehousePlaytest(): Promise<string> {
 }
 
 /** Match the Reclamation Zone playtest without waiting through the offer cycle. */
-export function startInquiryPlaytest(): Promise<string> {
+export function startInquiryPlaytest(role: PlaytestRole = "solo"): Promise<string> {
   const mission = generateJob(37587);
   if (mission.investigation?.source !== "Luz Varela" || mission.force?.members.length !== 2)
     return Promise.reject(new Error("The generated inquiry fixture has changed."));
-  return startCombatPlaytest(mission, "Quiet Inquiry Playtest");
+  return startCombatPlaytest(mission, "Quiet Inquiry Playtest", undefined, role);
 }
 
-export function startLastCallPlaytest(site: LastCallSite) {
-  return startPlaytest("Last Call Playtest", 5, async (campaignId) => {
-    await setCampaignFlag(campaignId, LAST_CALL_OFFERED, true);
-    await postHookOffer(campaignId, "life", lastCallMission(site));
-  });
+export function startLastCallPlaytest(site: LastCallSite, role: PlaytestRole = "solo") {
+  return startPlaytest(
+    "Last Call Playtest",
+    5,
+    async (campaignId) => {
+      await setCampaignFlag(campaignId, LAST_CALL_OFFERED, true);
+      await postHookOffer(campaignId, "life", lastCallMission(site));
+    },
+    { role },
+  );
 }
 
 export function startGaragePlaytest(seed: number): Promise<string> {
@@ -156,12 +162,22 @@ export function startMeleePlaytest(opponent: "weapon" | "brawling"): Promise<str
   );
 }
 
-function startCombatPlaytest(mission: Mission, name: string, seed?: number): Promise<string> {
-  return startPlaytest(name, seed === undefined ? 3 : 5, async (campaignId) => {
-    if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
-    else await setCampaignFlag(campaignId, GARAGE_PLAYTEST_LAYOUT, seed);
-    await postHookOffer(campaignId, "life", mission);
-  });
+function startCombatPlaytest(
+  mission: Mission,
+  name: string,
+  seed?: number,
+  role?: PlaytestRole,
+): Promise<string> {
+  return startPlaytest(
+    name,
+    seed === undefined ? 3 : 5,
+    async (campaignId) => {
+      if (seed === undefined) await setCampaignFlag(campaignId, WAREHOUSE_OFFERED, true);
+      else await setCampaignFlag(campaignId, GARAGE_PLAYTEST_LAYOUT, seed);
+      await postHookOffer(campaignId, "life", mission);
+    },
+    role ? { role } : {},
+  );
 }
 
 async function startPlaytest(
@@ -169,14 +185,17 @@ async function startPlaytest(
   handgunLevel: number,
   prepare: (campaignId: string, characterId: string) => Promise<void>,
   {
+    role,
     meleeKit = false,
     openingChoice = "take_work",
   }: {
+    role?: PlaytestRole;
     meleeKit?: boolean;
     openingChoice?: OpeningChoice;
   } = {},
 ): Promise<string> {
-  const stats: StatBlock = {
+  const build = role && playtestProfile(role);
+  const stats: StatBlock = build?.stats ?? {
     int: 5,
     ref: 7,
     dex: 6,
@@ -196,8 +215,8 @@ async function startPlaytest(
     character: {
       name,
       handle: null,
-      role: "solo",
-      creation_method: "streetrat",
+      role: build?.role ?? "solo",
+      creation_method: build?.method ?? "streetrat",
       portrait_id: null,
       portrait_path: null,
     },
@@ -208,7 +227,11 @@ async function startPlaytest(
       humanity_current: columns.humanity_max,
       emp_max: stats.emp,
     },
-    skills: [
+    skills: build?.skills.map((s) => ({
+      skill_id: s.skillId,
+      level: s.level,
+      specialization: s.specialization,
+    })) ?? [
       { skill_id: "basic_tech", level: 3, specialization: null },
       ...(meleeKit
         ? [
@@ -224,7 +247,13 @@ async function startPlaytest(
         ? [{ skill_id: pistol.skillId, level: handgunLevel, specialization: null }]
         : []),
     ],
-    role_ability: null,
+    role_ability: build
+      ? {
+          ability_id: build.ability.abilityId,
+          rank: build.ability.startingRank,
+          metadata: { name: build.ability.abilityName },
+        }
+      : null,
     gear: [
       ...(meleeKit
         ? [

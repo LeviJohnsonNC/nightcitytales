@@ -37,7 +37,10 @@ export function dispatcherStep(
   const handoff = dispatch?.handoff;
   const lastRound = dispatchDeadline(dispatch, evidencePosition(layout, runner).atDesk);
   const waiting =
-    !handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk;
+    !handoff &&
+    (!carrying || dispatch?.pocket?.success) &&
+    round <= lastRound &&
+    evidencePosition(layout, from).atDesk;
   const sidestep = waiting ? makeRoomAtDesk(input) : null;
   if (waiting && !sidestep) return null;
 
