@@ -137,6 +137,31 @@ export function snapToOpenTile(arena: Arena, damage: CoverDamage, point: Point):
   return best ?? centreOf(start);
 }
 
+/** Place an authored roster before initiative or restore a pre-grid save.
+ * Give existing centres priority over loose spawns, regardless of initiative.
+ * Frozen scene positions go through readBattlefieldPositions instead. */
+export function placeOnGrid(
+  arena: Arena,
+  damage: CoverDamage,
+  bodies: readonly { position: Point; defeated: boolean }[],
+): Point[] {
+  const taken = new Set<TileKey>();
+  const key = (p: Point) => tileKey(tileOf(arena, p));
+  const snapped = bodies.map(({ position, defeated }) => {
+    const point = snapToOpenTile(arena, damage, position);
+    if (!defeated && samePoint(point, position)) taken.add(key(point));
+    return point;
+  });
+  return snapped.map((point, i) => {
+    const { position, defeated } = bodies[i]!;
+    if (defeated || samePoint(point, position)) return point;
+    const open = taken.has(key(point)) ? freeTileNear(arena, damage, position, taken) : point;
+    if (!open) throw new Error("No open square for this combatant.");
+    taken.add(key(open));
+    return open;
+  });
+}
+
 export function tilesFor(arena: Arena): Tile[] {
   const { cols, rows } = gridExtent(arena);
   const tiles: Tile[] = [];

@@ -146,7 +146,7 @@ export function ContactButton({
           <p className="contact-tip">
             {held.name} ·{" "}
             {live.data[held.id]?.grip?.tested
-              ? "Held. Restrain now or release by moving or acting."
+              ? "Firm grip. Moving or taking another Action lets go."
               : "Grabbed. Moving releases them before their escape attempt."}
           </p>
         )}
@@ -255,7 +255,7 @@ export function ContactButton({
                     {to ? "Landing · (" + to.x + ", " + to.y + ")" : "Choose a lit square"}
                   </p>
                 )}
-                {!shift &&
+                {kind === "yield" &&
                   target.hostile &&
                   target.near &&
                   (preview.locked || preview.hurt || preview.pinned) && (
@@ -295,11 +295,17 @@ export function ContactButton({
                 </span>
               </div>
             )}
-            <div role="status" className="contact-terms">
+            <div
+              role="status"
+              className="contact-terms"
+              data-risk={target.gripped && !preview.reason}
+            >
               {preview.reason ??
                 (preview.percent === null
                   ? "Guaranteed · one square, no damage."
-                  : "Both roll a d10. Ties favor them. A failed attempt still costs the Action.")}
+                  : target.gripped
+                    ? "If you lose or tie, you spend the Action and lose your grip. They’re free to act."
+                    : "Both roll a d10. Ties favor them. A failed attempt still costs the Action.")}
             </div>
           </>
         )}
@@ -353,20 +359,35 @@ export function ContactMark({
   if (!at) return null;
   const a = project(live.data[actor.id]!.position),
     b = project(at);
+  const phase = flash?.contact ?? (target && live.data[target]?.grip?.tested ? "firm" : "grip");
+  const secured = phase === "restrained" || phase === "surrendered";
+  const broken = phase === "release" || phase === "resisted";
+  const color = secured ? "#64ffe4" : broken ? "#ff876f" : "#ffd482";
+  const link = phase === "grip" || phase === "firm";
+  const line = "M" + a.x + " " + a.y + "L" + b.x + " " + b.y;
   return (
-    <g data-contact-mark="" pointerEvents="none" aria-hidden="true" fill="none">
-      <path
-        d={"M" + a.x + " " + a.y + "L" + b.x + " " + b.y}
-        stroke="#101729"
-        strokeWidth={8 * ui}
-      />
-      <path
-        d={"M" + a.x + " " + a.y + "L" + b.x + " " + b.y}
-        stroke="#ffca75"
-        strokeDasharray={6 * ui + " " + 3 * ui}
-        strokeWidth={4 * ui}
-      />
-      <ellipse cx={b.x} cy={b.y} rx={22 * ui} ry={11 * ui} stroke="#ffd482" strokeWidth={2 * ui} />
+    <g data-contact-mark={phase} pointerEvents="none" aria-hidden="true" fill="none">
+      {link && (
+        <>
+          <path d={line} stroke="#101729" strokeWidth={8 * ui} />
+          <path
+            d={line}
+            stroke={color}
+            strokeDasharray={phase === "grip" ? 6 * ui + " " + 3 * ui : undefined}
+            strokeWidth={4 * ui}
+          />
+        </>
+      )}
+      <g transform={`translate(${b.x} ${b.y}) scale(${ui})`} stroke={color} strokeWidth={2}>
+        <ellipse rx={22} ry={11} strokeDasharray={broken ? "10 6" : undefined} />
+        {phase === "firm" && <ellipse rx={26} ry={15} />}
+        {(broken || secured) && (
+          <g transform="translate(22 -9)" strokeLinecap="round">
+            <circle r={10} fill="#101729" />
+            <path d={broken ? "M-4 -4L4 4M-4 4L4 -4" : "M-5 0L-1 4L5 -4"} />
+          </g>
+        )}
+      </g>
     </g>
   );
 }

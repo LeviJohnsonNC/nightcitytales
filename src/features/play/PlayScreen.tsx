@@ -1,5 +1,8 @@
 import { LastCallBrief } from "./LastCallBrief";
+import { battlefieldDebrief } from "./playBundleOps";
 import {
+  armorStoppedHit,
+  readAttackEventData,
   GARAGE_HOLDOUT,
   lastCallSite,
   readRescueCombatEnd,
@@ -149,6 +152,9 @@ function EventBlock({
       return (
         <p className="font-mono text-xs text-muted-foreground">
           <span className="text-accent">◆</span> {text}
+          {event.type === "attack" && armorStoppedHit(readAttackEventData(event.data)) && (
+            <strong className="text-accent"> · Hit stopped by armor</strong>
+          )}
         </p>
       );
     case "oracle_roll":
@@ -1584,6 +1590,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
 
   if (jobScene) {
     const { mission, beat } = jobScene;
+    const debrief = battlefieldDebrief(bundle);
     const isOpera = mission.id === NIGHT_AT_THE_OPERA.id;
     const jobEvents = eventsForThisJob(bundle.events);
     const sceneEvents = jobEvents.filter((event) => event.beat_id === beat.id);
@@ -1593,7 +1600,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
       .filter(
         (event) =>
           event.type === "gm_narration" ||
-          (event.type === "encounter_ended" && readSceneCombatEnd(event.data)),
+          (event.type === "encounter_ended" &&
+            (event.id === debrief?.id || readSceneCombatEnd(event.data))),
       )
       .at(-1);
     const latestTurn =
@@ -1636,7 +1644,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         blocked={blocked}
         tools={headerActions}
         history={jobEvents.map((event) => (
-          <EventBlock key={event.id} event={event} />
+          <EventBlock key={event.id} event={debrief?.id === event.id ? debrief : event} />
         ))}
         status={
           <LifeCharacterCard
@@ -1677,12 +1685,18 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
           </>
         }
         currentTurn={
-          latestTurn && (
+          debrief && !latestTurn ? (
             <div className="opera-current-turn">
-              <SceneFaces scene faces={currentFaces([latestTurn], bundle.npcs, true)} />
-              {latestRoll && <EventBlock event={latestRoll} />}
-              <EventBlock event={latestTurn} isCurrentTurn />
+              <p className="scene-narration">{debrief.summary}</p>
             </div>
+          ) : (
+            latestTurn && (
+              <div className="opera-current-turn">
+                <SceneFaces scene faces={currentFaces([latestTurn], bundle.npcs, true)} />
+                {latestRoll && <EventBlock event={latestRoll} />}
+                <EventBlock event={latestTurn} isCurrentTurn />
+              </div>
+            )
           )
         }
         prompts={

@@ -16,7 +16,9 @@ import {
   readBattlefieldPositions,
   type BattlefieldSnapshot,
   coverDamageFrom,
-  snapToOpenTile,
+  placeOnGrid,
+  samePoint,
+  type Arena,
   type CoverDamage,
   type EncounterState,
 } from "@/engine";
@@ -66,14 +68,31 @@ export type LiveEncounter = {
    * afterwards is measured from where they are standing.
    */
   version: number;
+  /** This version was read from loose metre positions in a pre-grid save. */
+  loosePositionVersion?: number;
 };
+
+function gridRoster(
+  ground: Arena,
+  cover: CoverDamage,
+  state: EncounterState,
+  data: Record<string, CombatantData>,
+) {
+  const positions = placeOnGrid(
+    ground,
+    cover,
+    state.order.map((id) => ({
+      position: data[id]!.position,
+      defeated: state.combatants[id]!.defeated,
+    })),
+  );
+  return Object.fromEntries(
+    state.order.map((id, i) => [id, { ...data[id]!, position: positions[i]! }]),
+  );
+}
 
 function liveFrom(full: FullEncounter): LiveEncounter {
   const arena = full.encounter.arena ?? null;
-  // Everybody stands on a square. Rows written before the grid existed hold
-  // loose metres, so they are snapped on the way in rather than migrated: the
-  // worst case is a body shifting under a metre, and no fight in progress is
-  // left standing between two squares the board cannot draw them on.
   const layout =
     full.encounter.layout == null ? undefined : readBattlefieldSnapshot(full.encounter.layout);
   if (full.encounter.origin && (full.encounter.origin as { version?: unknown }).version !== 1)
@@ -100,15 +119,20 @@ function liveFrom(full: FullEncounter): LiveEncounter {
     ...layout,
     arena: battlefieldFor({ arena, layout, state, data, sceneContext }),
   };
+  const version = full.encounter.version ?? 0;
+  const roster = currentLayout ? data : gridRoster(ground, cover, state, data);
+  let needsAlignment = false;
   for (const row of full.combatants) {
-    const combatant = data[row.id]!;
-    combatant.position = currentLayout
-      ? readBattlefieldPositions(
-          currentLayout,
-          [(row.data as { position?: unknown })?.position],
-          cover,
-        )[0]!
-      : snapToOpenTile(ground, cover, combatant.position);
+    if (currentLayout) {
+      roster[row.id]!.position = readBattlefieldPositions(
+        currentLayout,
+        [(row.data as { position?: unknown })?.position],
+        cover,
+      )[0]!;
+    } else {
+      const raw = (row.data as { position?: CombatantData["position"] })?.position;
+      if (!raw || !samePoint(raw, roster[row.id]!.position)) needsAlignment = true;
+    }
   }
   if (currentLayout)
     readBattlefieldPositions(
@@ -119,13 +143,14 @@ function liveFrom(full: FullEncounter): LiveEncounter {
   return {
     id: full.encounter.id,
     state,
-    data,
+    data: roster,
     arena,
     ...(layout ? { layout } : {}),
     ...(sceneContext ? { sceneContext } : {}),
     ...(full.encounter.origin ? { origin: full.encounter.origin } : {}),
     cover,
-    version: full.encounter.version ?? 0,
+    version,
+    ...(needsAlignment ? { loosePositionVersion: version } : {}),
   };
 }
 
@@ -149,7 +174,10 @@ export async function createLiveEncounter(input: {
   sceneRef?: { id: string; revision: number };
   initiatingIntent?: SceneAttackIntent;
 }): Promise<LiveEncounter> {
-  const payload = startEncounterPayload(input);
+  const data = input.layout
+    ? input.data
+    : gridRoster(arenaFor(input.arena), {}, input.state, input.data);
+  const payload = startEncounterPayload({ ...input, data });
   if (input.layout) {
     const full = await getCampaign(input.campaignId);
     if (!full) throw new Error("Campaign not found.");
@@ -191,7 +219,7 @@ export async function createLiveEncounter(input: {
   return {
     id,
     state: input.state,
-    data: input.data,
+    data,
     arena: input.arena,
     ...(input.layout ? { layout: input.layout } : {}),
     cover: {},
@@ -231,10 +259,20 @@ export function encounterEndReceipt(live: LiveEncounter) {
         data: live.data,
       })
     : null;
+  const departures = live.state.order.flatMap((id) => {
+    const actor = live.state.combatants[id]!;
+    const row = live.data[id];
+    if (actor.side !== "hostile" || !actor.defeated) return [];
+    if (row?.contactOutcome === "restrained") return [actor.name + " is restrained and alive."];
+    if (row?.contactOutcome === "surrendered") return [actor.name + " surrendered."];
+    return row?.exitCause === "morale" ? [actor.name + " broke and withdrew."] : [];
+  });
   const summary = result
     ? battlefieldResultText(result)
     : won
-      ? "The opposition is finished; the fight is over."
+      ? departures.length
+        ? [...departures, "The fight is over."].join(" ")
+        : "The opposition is finished; the fight is over."
       : "The player is down; the fight is over.";
   return {
     summary,

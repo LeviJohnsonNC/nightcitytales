@@ -43,6 +43,7 @@ import {
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
 import { describeAttack, movePlayerTo, runNpcTurns, settleNpcTurns } from "./combatFlow";
+import { attackImpact } from "./combatBeat";
 import { publishCombatFrames } from "./combatPlayback";
 import {
   distanceToTarget,
@@ -187,9 +188,11 @@ export async function commitAttack({ bundle, pending, option, result, commandId 
       weaponRange: option.weapon.rangeType,
       attackStyle: option.weapon.melee ? "melee" : "ranged",
       text: line,
-      impact: result.attack.hit
-        ? `HIT · ${pending.target.hp} → ${result.state.combatants[pending.target.id]?.hp} HP`
-        : "MISS",
+      impact: attackImpact(
+        result,
+        pending.target.hp,
+        result.state.combatants[pending.target.id]!.hp,
+      ),
     },
   ]);
 

@@ -3,7 +3,7 @@ import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
 import { battlefieldFor } from "@/engine";
-import { courierBeat } from "./combatBeat";
+import { attackImpact, courierBeat } from "./combatBeat";
 import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
 import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
@@ -516,6 +516,7 @@ export async function runNpcTurns(
           actorId: actor.id,
           beat: {
             kind: "contact",
+            contact: escape.success ? "release" : "firm",
             label: escape.success ? "Broke free" : "Control held",
             face: data[playerCombatant(state)!.id]!.position,
           },
@@ -1255,6 +1256,8 @@ export async function runNpcTurns(
         result,
         {
           attackerName: striker.name,
+          encounterId: live.id,
+          playerTarget: receiver.isPlayer,
           playerAttack: striker.isPlayer,
           targetName: receiver.name,
           weapon,
@@ -1272,9 +1275,7 @@ export async function runNpcTurns(
         hit: result.attack.hit,
         weaponRange,
         attackStyle,
-        impact: result.attack.hit
-          ? `HIT · ${targetHpBefore} → ${result.state.combatants[receiver.id]?.hp} HP`
-          : "MISS",
+        impact: attackImpact(result, targetHpBefore, result.state.combatants[receiver.id]!.hp),
       });
     }
   }

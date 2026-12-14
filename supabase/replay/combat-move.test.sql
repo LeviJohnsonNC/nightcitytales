@@ -32,6 +32,8 @@ DECLARE
   reservation jsonb;
   released jsonb;
   contact jsonb;
+  landing jsonb;
+  aligned jsonb;
   ready jsonb := '{"round":1,"actionUsed":false,"shotsThisRound":0,"shotWeaponId":null,"metresMoved":0}';
 BEGIN
   IF has_function_privilege('anon', 'public.record_combat_move(jsonb)', 'execute') THEN
@@ -105,6 +107,49 @@ BEGIN
       contact := jsonb_set(contact,'{combatants,0,data,position}','{"x":5,"y":5}');
       contact := jsonb_set(contact,'{combatants,0,data,turn}',ready||'{"actionUsed":true}');
       contact := jsonb_set(contact,'{combatants,1,data,position}','{"x":7,"y":7}');
+      -- An opening enemy turn left the alley player at loose metres. A
+      -- refresh aligned the board, but never moved the persisted player.
+      IF NOT scene THEN
+        FOR landing IN SELECT value FROM jsonb_array_elements(
+          '[{"x":5,"y":1},{"x":3,"y":3},{"x":5,"y":5},{"x":5,"y":3}]'::jsonb)
+        LOOP
+          BEGIN
+            UPDATE public.encounter_combatants SET data=jsonb_set(data,'{position}','{"x":6,"y":2}') WHERE id=player_id;
+            UPDATE public.encounter_combatants SET data=jsonb_set(data,'{position}','{"x":5,"y":3}') WHERE id=enemy_id;
+            second := jsonb_set(contact,'{combatants,0,data,position}','{"x":7,"y":3}');
+            second := jsonb_set(second,'{combatants,1,data,position}',landing);
+            second := jsonb_set(second,'{contact,event,data,from}','{"x":5,"y":3}');
+            second := jsonb_set(second,'{contact,event,data,to}',landing);
+            IF landing='{"x":5,"y":3}' THEN -- defender wins, no displacement
+              second := jsonb_set(second,'{contact,event,data,success}','false');
+              second := jsonb_set(second,'{contact,event,roll,success}','false');
+            END IF;
+            BEGIN
+              PERFORM public.record_combat_contact(second);
+              RAISE EXCEPTION 'Contact allowed an uncommitted actor shift';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'invalid close contact' THEN RAISE; END IF; END;
+            aligned := jsonb_set(second-'contact','{combatants,0,data,turn}',ready);
+            aligned := jsonb_set(aligned,'{combatants,1,data,position}','{"x":5,"y":3}');
+            PERFORM public.save_encounter_state(aligned);
+            IF EXISTS (SELECT 1 FROM public.campaign_events WHERE campaign_id=campaign AND type='combat_contact')
+              OR (SELECT data->'turn' FROM public.encounter_combatants WHERE id=player_id)<>ready
+              THEN RAISE EXCEPTION 'alignment spent a turn or recorded a roll'; END IF;
+            BEGIN
+              PERFORM public.record_combat_contact(second);
+              RAISE EXCEPTION 'old version accepted after alignment';
+            EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL; END;
+            second := jsonb_set(second,'{version}','1');
+            saved := public.record_combat_contact(second);
+            IF public.record_combat_contact(second) IS DISTINCT FROM saved
+              OR (SELECT version FROM public.encounters WHERE id=encounter)<>2
+              OR (SELECT data->'position' FROM public.encounter_combatants WHERE id=enemy_id) IS DISTINCT FROM landing
+              OR (SELECT data#>'{turn,actionUsed}' FROM public.encounter_combatants WHERE id=player_id) IS DISTINCT FROM 'true'::jsonb
+              OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=campaign AND type='combat_contact')<>1
+              THEN RAISE EXCEPTION 'opening alley Shove replay failed'; END IF;
+            RAISE EXCEPTION 'restore alley fixture' USING ERRCODE='ZC003';
+          EXCEPTION WHEN SQLSTATE 'ZC003' THEN NULL; END;
+        END LOOP;
+      END IF;
       BEGIN
         PERFORM public.record_combat_contact(jsonb_set(contact,'{combatants,0,data,turn,actionUsed}','false'));
         RAISE EXCEPTION 'unspent Action accepted';

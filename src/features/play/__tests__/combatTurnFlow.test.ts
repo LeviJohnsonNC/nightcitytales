@@ -1,6 +1,8 @@
 import { DISPATCH_MOVES, dispatchCheck, needsDispatchExit } from "@/engine/dispatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions, inquiryExit } from "../playSceneOps";
+import { battlefieldDebrief } from "../playBundleOps";
+import { EncounterChangedError } from "@/features/campaign/encounterState";
 import { moveEndsTurn } from "../combatTurn";
 import type { RolledAttack } from "../combatOps";
 import type { PlayBundle } from "../playOps";
@@ -49,6 +51,7 @@ const io = vi.hoisted(() => ({
   events: [] as Record<string, unknown>[],
   save: vi.fn(),
   contact: vi.fn(),
+  receipt: vi.fn(),
   reload: vi.fn(),
   attack: vi.fn(),
   move: vi.fn(),
@@ -69,6 +72,7 @@ vi.mock("@/features/scenes/adventureEncounter", async (original) => ({
 vi.mock("@/lib/backend", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   recordCombatContact: io.contact,
+  hasContactReceipt: io.receipt,
   recordCombatReload: io.reload,
   recordCombatAttack: io.attack,
   recordCombatMove: io.move,
@@ -283,7 +287,7 @@ const { getCampaign } = await import("@/lib/backend");
 const { commitEvacuation } = await import("../evacuationCombat");
 const { previewDispatch, rollDispatch, commitDispatch } = await import("../dispatchCombat");
 const { commitEvidence } = await import("../evidenceCombat");
-const { commitContact } = await import("../closeContact");
+const { commitContact, stageContact } = await import("../closeContact");
 const { commitManifest } = await import("../manifestCombat");
 const { commitOfficeSecurityDoor, officeSecurityDoorPreview } =
   await import("../officeSecurityDoor");
@@ -1343,6 +1347,36 @@ describe("shipping turn orchestration", () => {
     expect(io.save).not.toHaveBeenCalled();
   });
 
+  it("clears the manifest approach by Shove but requires another Action to take it", async () => {
+    const b = bundle();
+    const scene = composeWarehouseManifest("pickup-turn", "north_heywood", 0);
+    const live = b.encounter!;
+    live.layout = scene.layout;
+    live.origin = { version: 1, missionId: "warehouse_manifest" };
+    live.state.requiresExtraction = true;
+    live.data["p"]!.position = { x: 11, y: 5 };
+    live.data["p"]!.turn = { ...EMPTY_TURN_ECONOMY, round: 1, metresMoved: 4 };
+    Object.assign(live.data["h"]!, { position: { x: 13, y: 5 }, dex: 3, attackSkill: 2 });
+    const { saved, data } = stageContact(
+      live,
+      { kind: "shove", targetId: "h", to: { x: 13, y: 7 } },
+      { dex: 8, brawling: 10, cool: 8, persuasion: 10 },
+      "65aa3897-f504-45aa-b021-ab24c9827729",
+      123,
+    );
+    expect(data.success).toBe(true);
+    expect(saved.data["p"]!.turn).toMatchObject({ actionUsed: true, metresMoved: 4 });
+    expect(saved.data["h"]!.position).toEqual({ x: 13, y: 7 });
+    b.encounter = saved;
+    await commitBoardMove(b, { x: 13, y: 5 }, "to-rack");
+    b.encounter = { ...saved, ...(io.latest as Partial<LiveEncounter>) };
+    expect(b.encounter.data["p"]!.turn).toMatchObject({ actionUsed: true, metresMoved: 6 });
+    await expect(commitManifest(b, "pickup")).rejects.toThrow(/Action/);
+    expect(io.save).not.toHaveBeenCalled();
+    b.encounter.state = { ...saved.state, round: 2 };
+    await commitManifest(b, "pickup");
+    expect((io.latest as LiveEncounter).data["p"]!.manifestTakenRound).toBe(2);
+  });
   it.each([10, 16])(
     "hands over after pickup only if movement is exhausted (%i m used)",
     async (metresMoved) => {
@@ -1440,6 +1474,83 @@ describe("shipping turn orchestration", () => {
     await endPlayerTurn(b);
     expect(io.npc).not.toHaveBeenCalled();
   });
+  it("aligns a loose roster only on legal confirmation and preserves the command on replay", async () => {
+    const b = bundle();
+    const live = b.encounter!;
+    live.arena = "alley";
+    live.loosePositionVersion = live.version;
+    live.data["p"]!.position = { x: 7, y: 3 };
+    Object.assign(live.data["h"]!, { position: { x: 5, y: 3 }, dex: 6, attackSkill: 3 });
+    const command = {
+      bundle: b,
+      choice: { targetId: "h", kind: "shove" as const, to: { x: 5, y: 1 } },
+      commandId: "a0000001-3112-4235-b000-000000000001",
+      submittedAt: 100,
+    };
+    await expect(
+      commitContact({ ...command, choice: { ...command.choice, to: { x: 7, y: 3 } } }),
+    ).rejects.toThrow(/landing/);
+    expect(io.save).not.toHaveBeenCalled();
+    io.save.mockRejectedValueOnce(new EncounterChangedError());
+    io.receipt.mockResolvedValueOnce(false);
+    await expect(commitContact(command)).rejects.toBeInstanceOf(EncounterChangedError);
+    expect(io.contact).not.toHaveBeenCalled();
+    io.contact.mockRejectedValueOnce(new Error("timeout"));
+    await expect(commitContact(command)).rejects.toThrow("timeout");
+    expect(io.save.mock.lastCall![0]).toBe(live);
+    expect(live.data["p"]!.turn).toBeUndefined();
+    expect(live.data["h"]!.position).toEqual({ x: 5, y: 3 });
+    expect(io.contact.mock.calls[0]![0]).toMatchObject({ version: 1 });
+    io.save.mockRejectedValueOnce(new EncounterChangedError());
+    io.receipt.mockResolvedValueOnce(true);
+    io.contact.mockResolvedValueOnce({ current: false, receipt: "saved" });
+    expect(await commitContact(command)).toBe("saved");
+    expect(io.contact.mock.calls[1]).toEqual(io.contact.mock.calls[0]);
+    expect(io.npc).not.toHaveBeenCalled();
+  });
+  it("keeps armor stops distinct from misses, injury, other targets and earlier fights in the closing Journal", async () => {
+    const b = bundle();
+    b.encounter = null;
+    b.campaign.phase = "job";
+    b.mission = BATTLEFIELD_PLAYTEST;
+    b.beat = BATTLEFIELD_PLAYTEST.beats[0]!;
+    const hit = {
+      attacker: "Brawler",
+      target: "Red",
+      player_target: true,
+      encounterId: "now",
+      hit: true,
+      through_armor: 0,
+      hp_before: 40,
+      hp_after: 40,
+    };
+    b.events = [
+      { type: "attack", data: { ...hit, encounterId: "old" } },
+      { type: "attack", data: { ...hit, damage: 6 } },
+      { type: "encounter_started", data: { encounterId: "now" } },
+      { type: "attack", data: { ...hit, damage: 5 } },
+      { type: "attack", data: { ...hit, hit: false } },
+      { type: "attack", data: { ...hit, player_target: false } },
+      { type: "attack", data: { ...hit, critical_injury: true, hp_after: 35 } },
+      { type: "attack", data: { ...hit, through_armor: 2, hp_after: 33 } },
+      { type: "encounter_ended", summary: "The brawler withdrew.", data: { encounterId: "now" } },
+    ].map((event, seq) => ({
+      id: String(seq),
+      campaign_id: "c",
+      created_at: "",
+      beat_id: "battlefield",
+      roll: null,
+      seq,
+      ...event,
+      summary: event.summary ?? null,
+    }));
+    expect(battlefieldDebrief(b)?.summary).toBe("The brawler withdrew. Your armor stopped 2 hits.");
+    expect(needsOpeningScene(b)).toBe(false);
+    await openScene(b);
+    expect(io.narrate).not.toHaveBeenCalled();
+    b.mission = NIGHT_AT_THE_OPERA;
+    expect(battlefieldDebrief(b)).toBeUndefined();
+  });
   it.each([3, 16])(
     "retries the exact Contact payload after a lost response with %i metres used",
     async (moved) => {
@@ -1463,6 +1574,7 @@ describe("shipping turn orchestration", () => {
       expect(await commitContact(command)).toBe("saved");
       expect(await commitContact(command)).toBe("saved");
       expect(io.contact.mock.calls[0]).toEqual(io.contact.mock.calls[1]);
+      expect(io.save).not.toHaveBeenCalled();
       expect(io.contact.mock.calls[1]).toEqual(io.contact.mock.calls[2]);
       expect(io.contact.mock.calls[0]![0]).toMatchObject({
         version: 0,

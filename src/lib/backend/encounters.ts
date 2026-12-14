@@ -255,6 +255,20 @@ function heldRelease(payload: SaveEncounterPayload) {
   });
 }
 
+/** A repeated legacy command may have already checkpointed its grid AND
+ * committed Contact. Only the RPC can verify the exact payload fingerprint. */
+export async function hasContactReceipt(campaignId: string, commandId: string) {
+  return !!unwrap(
+    await backendClient
+      .from("campaign_events")
+      .select("id")
+      .eq("campaign_id", campaignId)
+      .eq("type", "combat_contact")
+      .eq("id", commandId)
+      .maybeSingle(),
+  );
+}
+
 export async function recordCombatContact(
   payload: SaveEncounterPayload & { contact: { commandId: string; event: CampaignEventInsert } },
 ) {
@@ -263,6 +277,14 @@ export async function recordCombatContact(
   let result = await send();
   if ([0, 502, 503, 504].includes(result.status)) result = await send();
   if (result.error?.code === "PT409") return null;
+  if (result.error?.message === "invalid contact destination")
+    throw new Error(
+      "That landing square was refused. No Action spent. Reopen Contact to choose another square.",
+    );
+  if (result.error?.message === "invalid close contact")
+    throw new Error(
+      "The saved fight didn’t match the Contact preview. No Action spent. Check the refreshed board before trying again.",
+    );
   const outcome = unwrap(result);
   if (
     !outcome ||
