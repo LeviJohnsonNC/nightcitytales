@@ -1,4 +1,4 @@
-import { answerOfficeQuestion } from "@/engine/officeIdeas";
+import { interpretDispatch } from "@/features/play/dispatchIdea";
 import type { DispatchIdea } from "@/engine/dispatchIntent";
 import { useState, useLayoutEffect } from "react";
 import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
@@ -130,6 +130,7 @@ function OfficePreview() {
       bundle={bundle}
       sheet={{
         id: live.id,
+        edit: 0,
         version: 0,
         intent,
         idea,
@@ -139,10 +140,16 @@ function OfficePreview() {
         close: () => {},
         pin: reject,
         confirm: reject,
-        reply: (text) => {
-          if (!intent.advice) reject();
-          setAnswer(answerOfficeQuestion(intent.advice!, text));
-          setIdea(idea + " ↳ " + text);
+        reply: async (text, selected, followUp = []) => {
+          const next = await interpretDispatch(text, "Luz", [], {
+            idea,
+            intent,
+            ...(selected ? { selected } : {}),
+            followUp,
+          });
+          if (!next) throw new Error("Expected a draft");
+          setAnswer(next);
+          setIdea(idea + "\n↳ " + text);
         },
         revise: async (text) => {
           setAnswer(undefined);

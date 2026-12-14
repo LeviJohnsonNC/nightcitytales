@@ -984,3 +984,37 @@ it("a chime clips only the first entering guard at the real threshold, then stay
   expect(first?.path?.at(-1)).toEqual(threshold);
   expect((await advance(next)).lines.filter((l) => l.includes("door chimes"))).toHaveLength(0);
 });
+
+it.each(["rift", "lead", "alibi", "sign"] as const)(
+  "resolves %s on the right initiative and restores exactly one response per listener",
+  async (move) => {
+    vi.spyOn(Math, "random").mockReturnValue(0.4);
+    const live = office();
+    const [a, b] = situation(live).guards;
+    const player = live.data["p"]!;
+    player.position = situation(live).layout.pickup[1]!;
+    live.state.order = ["p", a!.id, b!.id, courierId];
+    live.state.activeIndex = 0;
+    const audience = attempt(live, {
+      move,
+      ...(move === "lead" ? { exit: "staff" } : {}),
+      ...(move === "sign" ? {} : { guard: a!.name }),
+    });
+    expect(audience).toEqual(move === "sign" ? [a!.id, b!.id] : [a!.id]);
+    if (move === "sign") player.evidenceTakenRound = 1;
+    const saved = refresh((await advance(live)).live);
+    const frames = io.publish.mock.calls[0]![1];
+    for (const id of audience) {
+      expect(saved.data[id]!.dispatchResponded).toEqual([move]);
+      expect(frames.filter((f) => f.actorId === id && !!f.beat?.speech)).toHaveLength(1);
+      if (move !== "alibi")
+        expect(frames.some((f) => f.actorId === id && f.kind === "attack")).toBe(false);
+    }
+    if (move !== "sign") expect(saved.data[b!.id]!.dispatchResponded).toBeUndefined();
+    expect(saved.data["p"]!.dispatch?.[move]?.observers).toEqual(audience);
+    expect(!!saved.data["p"]!.evidenceTakenRound).toBe(move === "sign");
+    if (move === "sign") expect(saved.data[courierId]!.exitReason).toBeUndefined();
+    const next = refresh((await advance(saved)).live);
+    for (const id of audience) expect(next.data[id]!.dispatchResponded).toEqual([move]);
+  },
+);

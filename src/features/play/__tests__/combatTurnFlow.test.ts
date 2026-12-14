@@ -1,4 +1,4 @@
-import { DISPATCH_MOVES, dispatchCheck, needsDispatchExit } from "@/engine/dispatch";
+import { DISPATCH_MOVES, dispatchCheck, needsDispatchExit, needsListener } from "@/engine/dispatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distinctSuggestions, inquiryExit } from "../playSceneOps";
 import { battlefieldDebrief } from "../playBundleOps";
@@ -1141,15 +1141,26 @@ describe("shipping turn orchestration", () => {
   it.each(DISPATCH_MOVES)(
     "previews the exact Skill, odds modifier and Luck rolled for %s",
     (move) => {
-      const { b, runner, layout } = switchFight();
+      const { b, runner, layout, live } = switchFight();
       if (move === "chime") {
         expect(previewDispatch(b, { move }, 2)?.refusal).toMatch(/door controls/);
         runner.position = layout.controls[0]!;
       }
-      const plan = needsDispatchExit(move) ? { move, exit: "reception" as const } : { move };
+      const target = live.state.combatants["h"]!;
+      if (move === "rift") {
+        expect(previewDispatch(b, { move, guard: target.name }, 2)?.refusal).toMatch(/partner/);
+        live.state.combatants["other"] = { ...target, id: "other", name: "Partner" };
+        live.data["other"] = { ...live.data["h"]!, position: layout.controls[0]! };
+        live.state.order.push("other");
+      }
+      const step = needsDispatchExit(move) ? { move, exit: "reception" as const } : { move };
+      if (needsListener(move))
+        expect(previewDispatch(b, step, 2)?.refusal).toMatch(/Choose one guard/);
+      const plan = needsListener(move) ? { ...step, guard: target.name } : step;
       const check = previewDispatch(b, plan, 2)!;
       expect(check.refusal).toBeNull();
       const { payload } = rollDispatch(b, 0, plan, 2, () => 0.55);
+      if (needsListener(move)) expect(payload.observers).toEqual([target.id]);
       expect(payload.skillId).toBe(dispatchCheck(move).skillId);
       expect(payload.roll).toMatchObject({ modifier: check.check!.base, dv: check.check!.against });
       expect(payload.turn).toMatchObject({ actionUsed: true, metresMoved: 0 });

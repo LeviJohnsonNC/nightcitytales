@@ -10,6 +10,7 @@ import {
 } from "@/engine";
 import {
   dispatchOpening,
+  alibiThrough,
   dispatchAudience,
   dispatchExitLabel,
   type DispatchMove,
@@ -42,6 +43,7 @@ export function EvidenceControls({
   onDoor,
   onDispatch,
   nextDispatch,
+  pitch,
   error,
   dismiss,
 }: Props & {
@@ -53,6 +55,7 @@ export function EvidenceControls({
   onDoor: (() => void) | undefined;
   onDispatch?: (() => void) | undefined;
   nextDispatch?: DispatchMove | undefined;
+  pitch?: { names: string[]; cost: number; preview: () => void } | null;
   error: string | undefined;
   dismiss: (() => void) | undefined;
 }) {
@@ -78,6 +81,9 @@ export function EvidenceControls({
   const opening = office && dispatchOpening(office.state, office.round);
   const distracted = opening && office?.guards.filter((g) => opening.guards.includes(g.id)).length;
   const original = office && fileStatus(office, courier);
+  const alibi = office?.guards
+    .map((g) => alibiThrough(office.state, office.round, g.id))
+    .find(Boolean);
   const intel =
     office?.state.read?.success && !taken
       ? dispatchAudience(office, "handoff")
@@ -152,12 +158,16 @@ export function EvidenceControls({
               ) : (
                 original
               )
+            ) : data.dispatch?.sign?.success ? (
+              "Signed out · crew knows you carry it"
             ) : taken ? (
               spotted.length ? (
                 `Spotted by ${spotted.join(", ")}`
               ) : (
                 "Leave or finish the fight"
               )
+            ) : alibi && !plan ? (
+              "Alibi through R" + alibi
             ) : opening && distracted && !plan ? (
               `${distracted} ${distracted === 1 ? "guard" : "guards"} busy through R${opening.through}`
             ) : intel !== null ? (
@@ -174,6 +184,17 @@ export function EvidenceControls({
           <span>
             {nextDispatch ? "Next step" : "The Switch"}
             <small>{nextDispatch ? trickNames[nextDispatch] : "Plan a tactic"}</small>
+          </span>
+        </button>
+      )}
+      {pitch && (
+        <button className="dispatch-pitch" type="button" onClick={pitch.preview} disabled={busy}>
+          <Route size={16} />
+          <span>
+            Find a spot
+            <small>
+              {pitch.names.join(" + ")} · {pitch.cost} sq
+            </small>
           </span>
         </button>
       )}

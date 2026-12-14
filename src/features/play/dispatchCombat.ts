@@ -161,7 +161,7 @@ export async function commitDispatch(request: ReturnType<typeof rollDispatch>) {
         ...player,
         turn: payload.turn,
         dispatch,
-        ...(payload.action === "pocket" && attempt.success
+        ...((payload.action === "pocket" || payload.action === "sign") && attempt.success
           ? { evidenceTakenRound: live.state.round }
           : {}),
       },

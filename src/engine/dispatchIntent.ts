@@ -1,9 +1,11 @@
 import {
   needsDispatchExit,
+  needsListener,
   type DispatchExit,
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { officePurpose, purposePreview } from "./officePurpose";
 import { officeMethod, type OfficeAdvice } from "./officeIdeas";
 import { gap, type DispatchGoal } from "./dispatchAlternatives";
 import { SKILLS } from "./rulesData";
@@ -450,9 +452,7 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
     return {
       clarification:
         parts.length > 1
-          ? "I couldn’t combine these instructions. Should I preview only “" +
-            parts[0]!.slice(0, 100) +
-            "”? Refine your idea to keep just that step."
+          ? "I may have split your idea in the wrong place. What do you want the other person to believe or do?"
           : "I found more than one possible action. What should change first, the guards’ attention or the file’s location?",
     };
   const missing: string[] = [];
@@ -552,6 +552,59 @@ const uncertain =
   /\b(?:if|unless|dont|wont|cant|wouldnt|shouldnt|cannot|isnt|not|never|cancel|instead of|or)\b/;
 const remoteNoise = /\b(?:over there|across|away|throw|toss|remote)\b/;
 
+// Preserve the whole pretext within each decision. Only an explicit "then"
+// separates these steps. No partial match, guessed listener, model call or
+// ordinary turn is allowed into a chain of social plays.
+function pitchSequence(input: string, witness: string, kit: readonly string[]): DispatchIdea {
+  const parts = input.split(/\b(?:and\s+)?then\b/i);
+  const unclear = {
+    clarification: "Which step should we preview first? Each play needs its own decision.",
+  };
+  if (parts.length > MAX_DISPATCH_STEPS || input.includes("?")) return unclear;
+  const plans: DispatchPlan[] = [];
+  for (const part of parts) {
+    const text = part.trim().replace(/[.,;]$/, "");
+    if (!text) return unclear;
+    // Each part has no "then" and cannot re-enter pitchSequence.
+    const next = dispatchIntent(text, witness, kit);
+    if (
+      !next ||
+      next === "interpret" ||
+      !next.move ||
+      next.later ||
+      next.advice ||
+      next.goal ||
+      next.chooseHandoffExit ||
+      (needsDispatchExit(next.move) && !next.exit) ||
+      (needsListener(next.move) && !next.guard)
+    )
+      return unclear;
+    const { move, guard, exit } = next;
+    if (plans.some((p) => p.move === move))
+      return { clarification: "Each tactic is available once. Which step should we keep?" };
+    plans.push({ move, ...(guard && { guard }), ...(exit && { exit }) });
+  }
+  if (
+    plans.filter((p) => p.move === "sign" || p.move === "pocket" || p.move === "handoff").length > 1
+  )
+    return { clarification: "The original can only have one carrier. Who should take it?" };
+  const sign = plans.findIndex((p) => p.move === "sign");
+  if (
+    sign >= 0 &&
+    (sign !== plans.length - 1 || plans.some((p) => p.move === "blackout" || p.move === "conceal"))
+  )
+    return {
+      clarification:
+        "Signing publicly identifies the carrier. Leave the file visible and sign last, or keep your plan discreet?",
+    };
+  return {
+    ...plans[0],
+    later: plans.slice(1),
+    clarification:
+      "Review the first play now. On success you can reconsider the next step in the changed room.",
+  };
+}
+
 /** null leaves normal play alone. Only unfamiliar ideas need interpretation.
  * An unresolved clause never lets an adjacent real command run on its own. */
 export function dispatchIntent(
@@ -562,6 +615,9 @@ export function dispatchIntent(
   if (input.length > MAX_DISPATCH_TEXT)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
+  const purpose = officePurpose(input, witness);
+  if (purpose && /\bthen\b/i.test(input)) return pitchSequence(input, witness, kit);
+  if (purpose) return purposePreview(input, purpose);
   // Reporting an alarm over the PA is different from setting one up.
   const method = channel.test(words(input)) ? undefined : officeMethod(input, witness);
   if (method) {

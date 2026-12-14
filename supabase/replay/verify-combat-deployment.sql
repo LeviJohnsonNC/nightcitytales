@@ -23,5 +23,9 @@ BEGIN
        LIKE ALL (ARRAY['%''pocket''%', '%''report''%', '%''chime''%'])) THEN
     RAISE EXCEPTION 'Apply the office plays migration 20261214020000 before publishing';
   END IF;
+  IF NOT (pg_get_functiondef('public.record_scene_interaction(jsonb)'::regprocedure)
+       LIKE ALL (ARRAY['%''alibi''%', '%''lead''%', '%''sign''%', '%''rift''%'])) THEN
+    RAISE EXCEPTION 'Apply 20261214030000_living_game_master.sql before publishing';
+  END IF;
 END;
 $$;

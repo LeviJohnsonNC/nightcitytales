@@ -10,6 +10,10 @@ import {
 import { evidencePosition } from "@/engine";
 
 export const trickNames: Record<DispatchMove, string> = {
+  alibi: "Give an alibi",
+  rift: "Divide the crew",
+  lead: "False lead",
+  sign: "Sign for it",
   report: "Stage a call",
   pocket: "Under the desk",
   chime: "Door chime",
@@ -31,6 +35,7 @@ export const trickNames: Record<DispatchMove, string> = {
 
 export function fileStatus(room: DispatchSituation, actorName = "Dispatcher") {
   const { state, witness, taken, layout, at } = room;
+  if (state.sign?.success) return "Signed out to you · on the record";
   if (taken) return "You have the original";
   if (state.escaped) return actorName + " out via " + dispatchExitLabel(state.escaped.exit);
   if (state.handoff?.success) return actorName + " has the original";
@@ -44,7 +49,34 @@ export function fileStatus(room: DispatchSituation, actorName = "Dispatcher") {
 
 export function dispatchStakes(plan: DispatchPlan, name: string, taken = false) {
   const way = plan.exit ? dispatchExitLabel(plan.exit) : "the selected exit";
+  const listener = plan.guard ?? "One guard";
+  const exposed =
+    "They catch the lie. Anyone who heard it will reject your next alibi, false lead or attempt to divide the crew.";
   switch (plan.move) {
+    case "alibi":
+      return [
+        `Make ${name} look innocent and put yourself under scrutiny.`,
+        "Listeners come looking for you and can still attack. They miss a handoff through next round. The file stays put.",
+        exposed,
+      ];
+    case "rift":
+      return [
+        "Make one guard suspect their partner of a double-cross.",
+        `${listener} stays put and gives up one attack to demand answers. Their partner still acts. They can both see an exchange.`,
+        exposed,
+      ];
+    case "lead":
+      return [
+        `Feed one guard a story worth checking at ${way}.`,
+        `${listener} gives up their next attack to investigate ${way}. Everyone else keeps their plan.`,
+        exposed,
+      ];
+    case "sign":
+      return [
+        `Ask ${name} to enter your name as courier on the public register.`,
+        "You take the original openly. The crew spends one turn checking your signature, then guards the exits. They’ll know you have the file. No safe passage.",
+        "The file stays at the desk. You can still secure it yourself.",
+      ];
     case "report":
       return [
         "Act out a live witness report. Guards in sight and earshot can hear you. No real call goes out.",

@@ -882,6 +882,7 @@ export function usePlay(campaignId: string) {
       },
     },
     requestShutter: () => inspectTerrain({ kind: "shutter" }),
+    previewDoorClosure: () => inspectTerrain({ kind: "security-door", command: "close" }),
     requestSecurityDoor: () => inspectTerrain({ kind: "security-door" }),
     shutterPreview,
     securityDoorPreview,

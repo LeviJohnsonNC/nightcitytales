@@ -22,6 +22,28 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
     advice: { subject, choices: expect.arrayContaining([{ move }]) },
   });
   it.each([
+    [
+      "I want the suspicion to fall on me so the desk clerk comes out smelling like roses.",
+      choice("purpose", "alibi"),
+    ],
+    ["I want a little bad blood between those two.", choice("purpose", "rift")],
+    [
+      "I want an official paper trail showing I'm the person walking off with that document.",
+      choice("purpose", "sign"),
+    ],
+    [
+      "I'd like to float an incendiary accusation and gauge the uniforms' expressions.",
+      choice("purpose", "read"),
+    ],
+    [
+      "I quietly feed one of the uniforms bogus intel to lure him elsewhere.",
+      choice("purpose", "lead"),
+    ],
+    [
+      "I'd like to turn all this office junk into a roadblock at the staff side.",
+      choice("passage", "chime"),
+    ],
+
     ["I pantomime phoning in a description of this pair.", choice("delay", "report")],
     [
       "I would like the dispatcher to discreetly glide the inked sheet beneath the counter straight into my possession.",

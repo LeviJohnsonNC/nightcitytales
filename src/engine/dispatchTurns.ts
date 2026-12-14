@@ -1,6 +1,7 @@
 import type { Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import {
+  alibiThrough,
   dispatchDeadline,
   dispatchOpening,
   paperworkHidden,
@@ -38,7 +39,7 @@ export function dispatcherStep(
   const lastRound = dispatchDeadline(dispatch, evidencePosition(layout, runner).atDesk);
   const waiting =
     !handoff &&
-    (!carrying || dispatch?.pocket?.success) &&
+    (!carrying || dispatch?.pocket?.success || dispatch?.sign?.success) &&
     round <= lastRound &&
     evidencePosition(layout, from).atDesk;
   const sidestep = waiting ? makeRoomAtDesk(input) : null;
@@ -144,8 +145,13 @@ export function pendingDispatchDiversion(
   guardId: string,
   responded: DispatchMove[] | undefined,
 ) {
-  if (sawSwitch(dispatch, guardId) || dispatchStandDown(dispatch, guardId, responded)) return null;
-  for (const move of ["bluff", "intercom", "noise", "reinforcements"] as const) {
+  if (
+    dispatch?.sign?.success ||
+    sawSwitch(dispatch, guardId) ||
+    dispatchStandDown(dispatch, guardId, responded)
+  )
+    return null;
+  for (const move of ["lead", "bluff", "intercom", "noise", "reinforcements"] as const) {
     const attempt = dispatch?.[move];
     if (
       attempt?.success &&
@@ -190,6 +196,20 @@ export function dispatchGuardStep(input: GuardInput): GuardStep {
       skipAttack: false,
     };
   }
+  // The public register supersedes any outstanding cover story. A
+  // guard spends one activation verifying it, then covers their exit.
+  if (dispatch?.sign?.success) {
+    if (dispatch.sign.observers.includes(guardId) && !responded?.includes("sign"))
+      return { path: [from], post: "the register", response: "sign", skipAttack: true };
+    const plan = evidenceGuardPlan({ ...input, carrying: true, seen: true });
+    return { path: plan.path, post: plan.post, skipAttack: false };
+  }
+  if (
+    dispatch?.rift?.success &&
+    dispatch.rift.observers.includes(guardId) &&
+    !responded?.includes("rift")
+  )
+    return { path: [from], post: "their partner", response: "rift", skipAttack: true };
   // A guard answers only on their own initiative. Attention can still
   // mask a handoff next round after that one response has been consumed.
   const opening = dispatchOpening(dispatch, input.round);
@@ -205,6 +225,17 @@ export function dispatchGuardStep(input: GuardInput): GuardStep {
       post: exit?.label ?? "the noise",
       response: attempt.move,
       skipAttack: true,
+    };
+  }
+  const alibi = dispatch?.alibi;
+  if (alibi && alibiThrough(dispatch, input.round, guardId) && !responded?.includes("alibi")) {
+    // They heard the pitch. They don't know where you moved behind a wall.
+    const visible = !shotObstacles(arena, from, input.runner, cover).length;
+    return {
+      path: approach([visible ? input.runner : alibi.at], visible ? input.runner : null),
+      post: "the speaker",
+      response: "alibi",
+      skipAttack: false,
     };
   }
   const plan = evidenceGuardPlan({

@@ -58,6 +58,18 @@ export function pitchBeat(
       label: success ? "Under the desk · original secured" : "Exchange refused",
       ...(witness ? { face: witness.position } : {}),
     };
+  if (move === "alibi" || move === "lead" || move === "rift" || move === "sign") {
+    const labels = {
+      alibi: "Cover story",
+      lead: "False lead",
+      rift: "Seeds of distrust",
+      sign: "On the record",
+    };
+    return {
+      kind: "talk",
+      label: success ? labels[move] : move === "sign" ? "Signature refused" : "Lie exposed",
+    };
+  }
   if (move === "report")
     return { kind: "listen", label: success ? "On the record" : "Bluff called" };
   if (move === "chime")

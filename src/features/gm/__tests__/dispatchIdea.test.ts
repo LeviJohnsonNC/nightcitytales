@@ -240,3 +240,138 @@ it("answers an unsupported idea with a scoped question and no model-invented des
     { move: "talk", guard: "Ganger 2" },
   ]);
 });
+
+it("changes purpose, listener, and destination across consecutive replies without routing a turn", async () => {
+  const idea = "I ask Ganger 1 about the deposit.";
+  const prior = { idea, intent: { move: "talk" as const, guard: "Ganger 1" } };
+  const changed = await interpretDispatch(
+    "No, I’m trying to make Ganger 2 think Ganger 1 is keeping his share of the money.",
+    witness,
+    [],
+    prior,
+  );
+  expect(changed).toMatchObject({ move: "rift", guard: "Ganger 2" });
+  const second = await interpretDispatch(
+    "Actually, I tell him a buyer just left through Reception so he can chase them.",
+    witness,
+    [],
+    { idea, intent: changed! },
+  );
+  expect(second).toMatchObject({ move: "lead", guard: "Ganger 2", exit: "reception" });
+  const third = await interpretDispatch("Staff entrance instead", witness, [], {
+    idea,
+    intent: second!,
+  });
+  expect(third).toEqual({ move: "lead", guard: "Ganger 2", exit: "staff" });
+  expect(await interpretDispatch("Just Guard 1", witness, [], { idea, intent: third! })).toEqual({
+    move: "lead",
+    guard: "Ganger 1",
+    exit: "staff",
+  });
+  expect(await interpretDispatch("I take the evidence.", witness, [], prior)).toEqual({
+    clarification: expect.stringContaining("board"),
+  });
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it("can reject the whole premise of a question and protect someone instead", async () => {
+  const draft = {
+    idea: "I want to help Luz",
+    intent: {
+      advice: {
+        subject: "carrier" as const,
+        choices: [{ move: "pocket" as const }, { move: "handoff" as const }],
+      },
+    },
+  };
+  const idea = await interpretDispatch(
+    "Nobody. Leave it on the desk. I’m giving Luz an alibi so the crew thinks she turned me away.",
+    witness,
+    [],
+    draft,
+  );
+  expect(idea).toMatchObject({ move: "alibi" });
+  expect(idea).not.toHaveProperty("later");
+  const sign = await interpretDispatch(
+    "I will. I want the guards to see me sign for it. Luz stays at her desk.",
+    witness,
+    [],
+    draft,
+  );
+  expect(sign).toMatchObject({ move: "sign" });
+  expect(
+    await interpretDispatch("off the record", witness, [], { idea: "Sign", intent: sign! }),
+  ).toMatchObject({ move: "pocket" });
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it("offers new meanings for review, grounding a listener in the previous draft only", async () => {
+  const previous = "I want Ganger 2 busy";
+  const draft = { idea: previous, intent: { move: "talk" as const, guard: "Ganger 2" } };
+  const text = "I want a little bad blood between those two.";
+  const suggestion = normalizeDispatchProposal(text, { kind: "divideCrew", steps: [] });
+  expect(suggestion).not.toHaveProperty("move");
+  ask.mockResolvedValueOnce(suggestion);
+  const result = await interpretDispatch(text, witness, [], draft);
+  expect(ask).toHaveBeenCalledWith({ data: { input: text, witness, previous } });
+  expect(result?.advice?.choices).toEqual([{ move: "rift", guard: "Ganger 2" }]);
+  for (const candidate of [
+    { kind: "divideCrew", steps: [], listener: "Ganger 1" },
+    { kind: "divideCrew", steps: read.steps },
+    { kind: "plan", steps: [{ move: "lead", exit: "staff" }] },
+    { kind: "plan", steps: [...read.steps, { move: "sign", exit: null }] },
+  ])
+    expect(normalizeDispatchProposal(text, candidate)).toEqual({
+      clarification: expect.any(String),
+    });
+});
+
+it("doesn't mistake a new idea for an answer about custody or reuse a rejected listener", async () => {
+  const draft = {
+    idea: "Who carries it?",
+    intent: {
+      advice: {
+        subject: "carrier" as const,
+        choices: [{ move: "pocket" as const }, { move: "handoff" as const }],
+      },
+    },
+  };
+  const proposed = await interpretDispatch("Protect me", witness, [], draft);
+  expect(proposed?.move).not.toBe("pocket");
+  expect(await interpretDispatch("No, I take the file", witness)).toEqual({
+    clarification: expect.any(String),
+  });
+  const previous = { idea: "Only Ganger 1", intent: { move: "alibi" as const, guard: "Ganger 1" } };
+  const other = await interpretDispatch(
+    "Give Luz an alibi with the other guard",
+    witness,
+    [],
+    previous,
+  );
+  expect(other).toMatchObject({ move: "alibi" });
+  expect(other).not.toHaveProperty("guard");
+  expect(await interpretDispatch("Cancel", witness, [], previous)).toEqual({
+    clarification: expect.stringContaining("Set aside"),
+  });
+});
+
+it("retains a genuine choice when two listeners or contradictory custody terms were given", async () => {
+  const idea = "I convince Ganger 2 and Ganger 1 their partner is skimming.";
+  const intent = await interpretDispatch(idea, witness);
+  expect(intent?.move).toBeUndefined();
+  expect(await interpretDispatch("Guard 1", witness, [], { idea, intent: intent! })).toEqual({
+    move: "rift",
+    guard: "Ganger 1",
+  });
+  const contradictory = "I sign for the original quietly under the desk.";
+  const draft = await interpretDispatch(contradictory, witness);
+  expect(draft?.move).toBeUndefined();
+  for (const [reply, move] of [
+    ["Openly", "sign"],
+    ["Under the desk", "pocket"],
+  ] as const) {
+    expect(
+      await interpretDispatch(reply, witness, [], { idea: contradictory, intent: draft! }),
+    ).toEqual({ move });
+  }
+});

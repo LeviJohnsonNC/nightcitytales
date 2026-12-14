@@ -177,6 +177,10 @@ export function distractionBreaksWatch(
 ) {
   if (dispatchOpening(dispatch, round)?.guards.includes(id)) return true;
   return [
+    dispatch?.lead,
+    dispatch?.rift,
+    dispatch?.sign,
+    dispatch?.alibi,
     dispatch?.bluff,
     dispatch?.noise,
     dispatch?.intercom,

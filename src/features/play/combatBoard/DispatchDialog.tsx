@@ -1,6 +1,11 @@
 import { useState } from "react";
 import {
   BellRing,
+  Fingerprint,
+  Split,
+  DoorClosed,
+  VenetianMask,
+  Signpost,
   FileCheck,
   AudioLines,
   MessagesSquare,
@@ -26,6 +31,10 @@ import {
   DISPATCH_MOVES,
   DISPATCH_OPENINGS,
   dispatchOpening,
+  addressesGuard,
+  needsListener,
+  isStory,
+  alibiThrough,
   dispatchRefusal,
   isDiversion,
   dispatchAudience,
@@ -52,6 +61,10 @@ import { DiversionPreview } from "./DiversionPreview";
 import "./dispatchDialog.css";
 
 const icons = {
+  sign: Fingerprint,
+  rift: Split,
+  alibi: VenetianMask,
+  lead: Signpost,
   report: RadioTower,
   pocket: FileCheck,
   chime: BellRing,
@@ -76,11 +89,13 @@ type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
 export function DispatchDialog({
   bundle,
   sheet,
+  onDoor,
   remaining,
   busy,
 }: {
   bundle: CombatBundle;
   sheet: Sheet;
+  onDoor?: () => void;
   remaining: number;
   busy: boolean;
 }) {
@@ -93,8 +108,12 @@ export function DispatchDialog({
     retry?.action ?? intent.move ?? (intent.clarification ? undefined : "handoff"),
   );
   const [exit, setExit] = useState(retry?.exit ?? intent.exit);
-  const [guard, setGuard] = useState(intent.guard);
-  const [expand, setExpand] = useState(!idea || (!intent.move && !intent.advice));
+  const [guard, setGuard] = useState(() => {
+    if (!retry) return intent.guard;
+    const id = retry.observers[0];
+    return id && retry.observers.length === 1 ? live?.state.combatants[id]?.name : undefined;
+  });
+  const [expand, setExpand] = useState(!idea || (!intent.move && !intent.advice && !intent.goal));
   const [keepNext, setKeepNext] = useState(true);
   const [luck, setLuck] = useState(retry?.luckSpent ?? 0);
   if (!live) return null;
@@ -103,12 +122,13 @@ export function DispatchDialog({
   );
   const name = actor?.name ?? "the dispatcher";
   const editing = draft !== null;
+  const words = idea.split("\n↳ ");
+  const latest = words.at(-1)!;
+  const correcting = !!answer.trim();
   const lock = busy || stale || !!retry || editing;
   const plan: DispatchPlan = {
     move: selected ?? "handoff",
-    ...(guard && (selected === "talk" || selected === "report" || selected === "doubt")
-      ? { guard }
-      : {}),
+    ...(guard && selected && addressesGuard(selected) ? { guard } : {}),
     ...(exit ? { exit } : {}),
   };
   const preview = previewDispatch(bundle, plan, luck);
@@ -121,12 +141,14 @@ export function DispatchDialog({
     : retry
       ? "Save interrupted. Retry the same die and Luck."
       : preview.refusal;
-  const legal = !!selected && !!check && !editing && !busy && !stale && (!reason || !!retry);
+  const legal =
+    !!selected && !!check && !correcting && !editing && !busy && !stale && (!reason || !!retry);
   const [method, success, failure] = dispatchStakes(
     action?.exit ? { ...plan, exit: action.exit } : plan,
     name,
     room.taken,
   );
+  const story = !!selected && isStory(selected);
   const attention = selected === "report" || selected === "talk" || selected === "scatter";
   const substitute = attention && (intent.move === "talk" || intent.move === "scatter");
   const later = replacement
@@ -141,7 +163,7 @@ export function DispatchDialog({
         .filter(
           (p) =>
             !room.state[p.move] &&
-            (!(p.move === "handoff" || p.move === "pocket") ||
+            (!(p.move === "handoff" || p.move === "pocket" || p.move === "sign") ||
               (!room.taken && !room.state.handoff && !!room.witness)),
         )
         .map((first) => ({ first }))
@@ -216,6 +238,7 @@ export function DispatchDialog({
   function choose(move: DispatchMove) {
     if (selected === move) return;
     setSelected(move);
+    setGuard(move === intent.move ? intent.guard : addressesGuard(move) ? guard : undefined);
     setReplacement(null);
     setKeepNext(true);
     setExit(
@@ -229,13 +252,37 @@ export function DispatchDialog({
   }
   const opening = dispatchOpening(room.state, room.round);
   const watchers =
-    attention && !action
+    (attention || selected === "alibi") && !action
       ? dispatchAudience(room, "handoff").filter((g) => !audience.some((a) => a.id === g.id))
       : [];
   const affected = audience.map((g) => g.name).join(", ");
   const watch = activeWatch(live);
   const reveal = room.state.read?.success;
   const diversion = selected && isDiversion(selected);
+  const map =
+    (!action && (diversion || story || selected === "sign")) || (selected === "read" && reveal) ? (
+      <DiversionPreview live={live} room={room} plan={plan} />
+    ) : null;
+  const canReply = !!idea && !retry && !stale && !editing;
+  const reply = canReply && (
+    <form
+      className="switch-reply"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!lock && correcting) void sheet.reply(answer, selected ? plan : undefined, followUp);
+      }}
+    >
+      <input
+        aria-label="Answer the GM"
+        maxLength={360}
+        value={answer}
+        onChange={(event) => setAnswer(event.currentTarget.value)}
+        disabled={lock}
+        placeholder={selected ? "Change who, where or why…" : "Answer in your own words…"}
+      />
+      <button disabled={lock || !correcting}>{busy ? "Reading…" : "Review reply"}</button>
+    </form>
+  );
   return (
     <Dialog
       open
@@ -284,10 +331,31 @@ export function DispatchDialog({
               </form>
             ) : (
               <div className="switch-idea">
-                {idea && <blockquote>{idea}</blockquote>}
-                <button type="button" disabled={lock} onClick={() => setDraft(idea)}>
+                {idea && (
+                  <div className="switch-thread">
+                    {words.length > 1 && (
+                      <details>
+                        <summary>Earlier wording · {words.length - 1}</summary>
+                        {words.slice(0, -1).map((word, index) => (
+                          <p key={index}>{word}</p>
+                        ))}
+                      </details>
+                    )}
+                    <blockquote>{latest}</blockquote>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={lock}
+                  onClick={() => {
+                    setAnswer("");
+                    setDraft(latest);
+                  }}
+                >
                   {idea ? "Refine idea" : "Describe your own plan"}
                 </button>
+                {reply}
+                {canReply && map}
               </div>
             ))}
           {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
@@ -299,25 +367,25 @@ export function DispatchDialog({
                 (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
                 <p className="switch-notice">{intent.clarification}</p>
               )}
-            {!stale && !retry && !selected && !editing && intent.advice && (
-              <form
-                className="switch-reply"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!lock) sheet.reply(answer);
-                }}
-              >
-                <input
-                  aria-label="Answer the GM"
-                  maxLength={180}
-                  value={answer}
-                  onChange={(event) => setAnswer(event.currentTarget.value)}
+            {!stale &&
+              !retry &&
+              !selected &&
+              !editing &&
+              intent.advice?.subject === "passage" &&
+              onDoor && (
+                <button
+                  className="switch-door"
+                  type="button"
                   disabled={lock}
-                  placeholder="Answer in your own words…"
-                />
-                <button disabled={lock || !answer.trim()}>Review reply</button>
-              </form>
-            )}
+                  onClick={() => {
+                    close();
+                    onDoor();
+                  }}
+                >
+                  <DoorClosed size={17} /> Preview closing the security door{" "}
+                  <ChevronRight size={15} />
+                </button>
+              )}
             {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
             {!action && later?.length ? (
               <div className="switch-sequence">
@@ -325,6 +393,7 @@ export function DispatchDialog({
                   <li>
                     <b>Now</b>
                     {trickNames[plan.move]}
+                    {plan.guard && " · " + plan.guard}
                     {exit ? " → " + dispatchExitLabel(exit) : ""}
                   </li>
                   {keepNext &&
@@ -332,6 +401,7 @@ export function DispatchDialog({
                       <li key={i}>
                         <b>{i ? "Then" : "Next"}</b>
                         {trickNames[p.move]}
+                        {p.guard && " · " + p.guard}
                         {p.exit
                           ? " → " + dispatchExitLabel(p.exit)
                           : needsDispatchExit(p.move)
@@ -345,7 +415,7 @@ export function DispatchDialog({
                 </button>
               </div>
             ) : null}
-            {idea && !selected && intent.advice && (
+            {idea && !selected && (intent.advice || intent.goal) && (
               <button
                 className="switch-all"
                 type="button"
@@ -368,7 +438,7 @@ export function DispatchDialog({
               </button>
             )}
             <div
-              hidden={!selected && !!intent.advice && !expand}
+              hidden={!selected && !!(intent.advice || intent.goal) && !expand}
               className={expand ? "switch-layout" : "switch-layout compact-plan"}
             >
               <div role="group" aria-label="Office tactics" className="switch-menu">
@@ -446,38 +516,43 @@ export function DispatchDialog({
                           .join(", ")}
                       </p>
                     )}
-                  {!action &&
-                    (selected === "talk" || selected === "report" || selected === "doubt") && (
-                      <label className="switch-sight">
-                        Address{" "}
-                        <select
-                          disabled={lock}
-                          value={guard ?? ""}
-                          onChange={(e) => setGuard(e.target.value || undefined)}
-                          className="bg-slate-950 text-white border border-teal-700 rounded p-2"
-                        >
-                          <option value="">
-                            {selected !== "doubt"
+                  {!action && selected && addressesGuard(selected) && (
+                    <label className="switch-sight">
+                      Address{" "}
+                      <select
+                        disabled={lock}
+                        value={guard ?? ""}
+                        onChange={(e) => setGuard(e.target.value || undefined)}
+                        className="bg-slate-950 text-white border border-teal-700 rounded p-2"
+                      >
+                        <option value="">
+                          {needsListener(selected)
+                            ? "Choose one guard"
+                            : selected !== "doubt"
                               ? "All eligible guards"
                               : "Nearest eligible guard"}
+                        </option>
+                        {guard && !room.guards.some((g) => g.name === guard) && (
+                          <option value={guard} disabled>
+                            {guard} · unavailable
                           </option>
-                          {guard && !room.guards.some((g) => g.name === guard) && (
-                            <option value={guard} disabled>
-                              {guard} · unavailable
-                            </option>
-                          )}
-                          {room.guards.map((g) => (
-                            <option key={g.id} value={g.name}>
-                              {g.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
+                        )}
+                        {room.guards.map((g) => (
+                          <option key={g.id} value={g.name}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {watch &&
                     !action &&
                     selected &&
                     [
+                      "alibi",
+                      "lead",
+                      "sign",
+                      "rift",
                       "report",
                       "talk",
                       "doubt",
@@ -497,6 +572,19 @@ export function DispatchDialog({
                   {reason && (
                     <p role="status" className="switch-notice">
                       {reason}
+                      {idea &&
+                        !sheet.pinned &&
+                        story &&
+                        !stale &&
+                        !retry &&
+                        room.actionReady &&
+                        !audience.length && (
+                          <span className="switch-tip">
+                            {" "}
+                            Pin the plan. If a better square is in reach, Find a spot previews the
+                            walk.
+                          </span>
+                        )}
                     </p>
                   )}
                   {alternatives(pivots, "Try from here")}
@@ -508,7 +596,7 @@ export function DispatchDialog({
                         {audience[0].name}
                       </p>
                     )}
-                  {attention && !action && !!audience.length && (
+                  {(attention || selected === "alibi") && !action && !!audience.length && (
                     <div className="switch-opening">
                       <span>In reach · {affected}</span>
                       {!room.taken && !room.state.handoff && room.witness && (
@@ -549,7 +637,18 @@ export function DispatchDialog({
                       ))}
                     </div>
                   )}
-                  {!action && diversion && <DiversionPreview live={live} room={room} plan={plan} />}
+                  {!canReply && map}
+                  {selected === "handoff" &&
+                    !action &&
+                    room.guards.map((g) => {
+                      const through = alibiThrough(room.state, room.round, g.id);
+                      return through ? (
+                        <p className="switch-sight" key={g.id}>
+                          {g.name} · Watching you through R{through}
+                        </p>
+                      ) : null;
+                    })}
+
                   {!action && selected === "handoff" && (
                     <div className="switch-sight">
                       <Eye size={16} />
@@ -616,7 +715,9 @@ export function DispatchDialog({
           </div>
         </div>
         <footer>
-          {selected && !action && !lock && (idea || sheet.pinned) ? (
+          {correcting ? (
+            <span role="status">Review your reply first</span>
+          ) : selected && !action && !lock && (idea || sheet.pinned) ? (
             <button
               className="switch-pin"
               type="button"

@@ -245,3 +245,61 @@ test("an improvised alarm can become a different preview by reply without spendi
   await expect(dialog.getByRole("combobox")).toHaveValue("");
   expect(errors).toEqual([]);
 });
+
+test("the player can change an alibi into a private lead and correct the exit for free", async ({
+  page,
+}, info) => {
+  await page.setViewportSize(
+    info.project.name === "phone" ? { width: 390, height: 844 } : { width: 1382, height: 721 },
+  );
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  await dialog.getByRole("button", { name: "Refine idea" }).click();
+  await dialog
+    .getByLabel("Revise your idea")
+    .fill("I take the blame and tell the crew Luz followed procedure.");
+  await dialog.getByRole("button", { name: "Preview changes" }).click();
+  await expect(dialog).toContainText("Give an alibi");
+  await expect(roll).toBeEnabled();
+  const answer = dialog.getByLabel("Answer the GM");
+  const change = async (text: string) => {
+    await answer.fill(text);
+    await expect(roll).toBeDisabled();
+    await dialog.getByRole("button", { name: "Review reply" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  };
+  await change("Only Ganger 2");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 2");
+  await expect(dialog).toContainText("Not addressed");
+  await expect(roll).toBeEnabled();
+  await page.screenshot({ path: info.outputPath("alibi.png") });
+  await change("No, I tell him the buyer just left via Reception so he can chase them.");
+  await expect(dialog).toContainText("False lead");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 2");
+  await change("Staff entrance instead");
+  await expect(dialog.getByRole("button", { name: "Staff entrance", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 2");
+  await expect(roll).toBeEnabled();
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await expect(roll).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("lead.png") });
+  await change(
+    "I give Luz an alibi with guard 2 then I have Luz carry the original out through Staff then I wave the empty folder toward Reception",
+  );
+  const sequence = dialog.getByRole("list", { name: "Your plan" });
+  await expect(sequence.getByRole("listitem")).toHaveCount(3);
+  await change("Guard 1 instead");
+  await expect(sequence.getByRole("listitem").first()).toContainText("Ganger 1");
+  await expect(sequence.getByRole("listitem").last()).toContainText("Reception");
+  await dialog.getByRole("button", { name: "First step only" }).click();
+  await change("Just Ganger 2");
+  await expect(sequence).toHaveCount(0);
+  await change("Cancel");
+  await expect(roll).toBeDisabled();
+  await expect(dialog).toContainText("Set aside");
+});
