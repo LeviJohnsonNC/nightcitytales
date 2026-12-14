@@ -82,6 +82,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   dangerous step, stop short or risk crossing. [Close Contact](docs/close-contact.md)
   makes the next square matter. Pull a worker clear, shove an opponent out of
   a doorway, grab an interceptor or try to end a fight with everyone alive.
+  [Make Your Own Play](docs/make-your-own-play.md) shows how your next
+  step could help or block a civilian. [Think Like a Game Master II](docs/think-like-a-gm-ii.md)
+  lets you answer a question about a plan, stage a call for one guard,
+  receive the original under the desk or set the Staff door chime.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest
