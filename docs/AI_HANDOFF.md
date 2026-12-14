@@ -1,4 +1,22 @@
-# Close Contact · 2026-12-14 00:31 UTC
+# Close Contact · 2026-12-14 01:06 UTC
+
+## Production deployment
+
+- Applied `20261214010000_close_contact.sql` unchanged as Drizzle 0034 from
+  `/dev-server`, main implementation base `005d36cf`; local history includes
+  merged #485 (`8e0108cc`) and #486 (`6f63d94c`).
+- Live `record_combat_contact` body MD5 is `eb202856d6ff70834787f9a8c9750a85`,
+  matching source exactly; the applied SQL is byte-identical to source.
+- Evaluated every assertion in `verify-combat-deployment.sql` through an
+  equivalent read-only SELECT (not its DO wrapper). All four endpoints pass:
+  payload argument, jsonb return, invoker security, authenticated execution,
+  no anonymous execution. All retain `search_path=public`.
+- Focused contact, held-action, turn-flow and schema tests: 118/118 passed,
+  exit 0 (`/tmp/close-contact-tests.log`). Preview build OK at 01:05:37 UTC.
+- No disposable `PGURL`: fresh-database replay not rerun. Authenticated API
+  exposure and hosted gameplay remain untested; deployment list not edited.
+- Deployment files, regenerated types and this handoff are being committed
+  on the connected branch; publication remains the user's action.
 
 LeviJohnsonNC/nightcitytales · /workspace/nightcitytales. Verified origin/main
 `7713453e` includes the Held Actions migration as Drizzle 0033.
@@ -56,9 +74,9 @@ Neither this session's browser tests nor the database replay used production.
 
 ## Next action
 
-Apply [20261214010000_close_contact.sql](../supabase/migrations/20261214010000_close_contact.sql)
-after Drizzle 0033 and before publication. Run [the read-only release check](../supabase/replay/verify-combat-deployment.sql).
-The user will publish. Then run the [combined hosted playtest](close-contact.md#combined-hosted-playtest).
+The migration is applied after Drizzle 0033, and the read-only release-check
+conditions pass. The user will publish. Then verify authenticated API exposure
+and run the [combined hosted playtest](close-contact.md#combined-hosted-playtest).
 Watch expiry, real device controls, longer stationary fights and unfamiliar
 human opinions remain open. No hosted check is implied by local results.
 

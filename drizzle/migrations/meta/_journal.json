@@ -239,6 +239,13 @@
       "when": 1797204843103,
       "tag": "0033_held_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797210323964,
+      "tag": "0034_close_contact",
+      "breakpoints": true
     }
   ]
 }

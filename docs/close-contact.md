@@ -60,6 +60,13 @@ mechanic keep their own movement rules.
 
 ## Release and persistence
 
+Deployment confirmed 2026-12-14 01:06 UTC: the migration below was applied
+unchanged as Drizzle 0034. The live function body matches source exactly.
+All assertions from the read-only deployment check pass for its four endpoints,
+evaluated through an equivalent SELECT rather than the file's DO wrapper.
+118 focused tests pass and the preview builds clean. Fresh-database replay
+was not rerun; authenticated API exposure and hosted gameplay remain untested.
+
 1. Merge [#485](https://github.com/LeviJohnsonNC/nightcitytales/pull/485)
    into main first. Merge Close Contact into main after it. Check the base
    of the second review before merging.
