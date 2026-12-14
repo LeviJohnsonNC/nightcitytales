@@ -1,3 +1,4 @@
+import { readOfficeEffect, aimFor } from "./officeRuling";
 import { readCreativePlan } from "./creativePlan";
 import {
   dispatchExitLabel,
@@ -16,6 +17,8 @@ export const aims = [
   "passage",
   "separate",
   "observe",
+  "disputeExchange",
+  "delayPursuit",
   "conceal",
   "transfer",
   "unknown",
@@ -94,6 +97,12 @@ export function officeReading(input: string, witness: string) {
     /\b(?:lure|draw|draws|divert|redirect|chase|investigate|detour|flock|hurry|going|go looking|scramble|rush|check out|lose interest)\b/.test(
       text,
     );
+  const effect = !request && !trade && !clears ? readOfficeEffect(plan) : undefined;
+  const performer =
+    effect &&
+    /\b(?:ask|tell|have|get|want|make|let|instruct|order) (?:the )?(?:dispatcher|courier|clerk|her|him|them) (?:to )?(?:quietly |secretly )?(?:flash|display|parade|wave|hold up|study|watch|read|give|show|brandish|present|observe|monitor|plant)\b/.test(
+      roleText,
+    );
   const aim: Aim = trade
     ? "passage"
     : messenger || lure
@@ -104,7 +113,7 @@ export function officeReading(input: string, witness: string) {
           ? "occupy"
           : "unknown";
   const reading: Reading = {
-    speaker: request ? (named ? "dispatcher" : "other") : "player",
+    speaker: request || performer ? (named ? "dispatcher" : "other") : "player",
     ...(audience.length === 1 && !plan.group && { listener: audience[0]! }),
     ...((named || escape) &&
       (trade || clears || escape || plan.excluded.length || plan.delay) && {
@@ -113,9 +122,9 @@ export function officeReading(input: string, witness: string) {
     ...(/\b(?:on my behalf|for me)\b/.test(text) && request && { beneficiary: "player" as const }),
     ...(escape && { escape }),
     ...(diversion && { diversion }),
-    aim,
+    aim: effect ? aimFor[effect] : aim,
   };
-  return { reading, plan, trade, request, clears, pretext };
+  return { reading, plan, trade, request, clears, pretext, effect };
 }
 
 export function offerForMeaning(reading: Reading, name: string): DispatchIdea | undefined {

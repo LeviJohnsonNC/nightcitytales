@@ -10,6 +10,7 @@ import {
   type ProtectionChoice,
   type Voice,
 } from "@/engine/intervention";
+import { officeReading } from "@/engine/officeMeaning";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import type { ReachField } from "@/engine/grid";
@@ -31,6 +32,7 @@ export type ProtectionControls = {
   voice: Voice;
   idea: ProtectionIdea | undefined;
   close: () => void;
+  reviewOffice?: ((input: string, previous: string) => Promise<boolean>) | undefined;
   commit: (choice: ProtectionChoice) => void;
 };
 
@@ -107,6 +109,18 @@ export function ProtectionDialog({
     if (!text.trim() || pending) return;
     setPending(true);
     try {
+      // A clarification in Buy them time can reveal the player actually
+      // meant to observe or mislead. Only switch to another preview.
+      const courier = roster.people.find((p) => p.id === roster.courier);
+      if (
+        controls.reviewOffice &&
+        courier &&
+        officeReading(text, courier.name).effect &&
+        (await controls.reviewOffice(text, idea.text))
+      ) {
+        close();
+        return;
+      }
       const next = await interpretProtection(live, text, true);
       if (!next) return;
       setIdea(next);
@@ -133,7 +147,20 @@ export function ProtectionDialog({
         }}
       >
         <header>
-          <div className="protect-label">ROUND {live.state.round} / MAKE YOUR OWN PLAY</div>
+          <div className="protect-label">
+            ROUND {live.state.round} / MAKE YOUR OWN PLAY
+            {idea.text && !dirty && (
+              <>
+                {" "}
+                ·{" "}
+                {idea.via === "model"
+                  ? "AI assisted"
+                  : idea.via === "fallback"
+                    ? "Local fallback"
+                    : "Local"}
+              </>
+            )}
+          </div>
           <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
             Buy them time
           </DialogTitle>

@@ -8,9 +8,11 @@ export type ProtectionRoster = {
   people: Person[];
   opponents: Person[];
   courier?: string | undefined;
+  absent?: Person[];
 };
 export type ProtectionIdea = {
   text: string;
+  via?: "model" | "fallback";
   goal: "position" | "attention" | "options" | "clarify";
   personId?: string;
   targetId?: string;
@@ -69,7 +71,8 @@ export function protectionIntent(
   if (
     !explicit &&
     office &&
-    (office.request ||
+    (office.effect ||
+      office.request ||
       office.trade ||
       office.clears ||
       idea.staged ||
@@ -83,6 +86,16 @@ export function protectionIntent(
       idea.audience.length === 1 && !idea.group
         ? mentions(idea.audience[0]!, roster.opponents, false)
         : mentions(s, roster.opponents, false);
+  const absent = mentions(s, roster.absent ?? [], true);
+  if (absent.length && (goal.test(s) || idea.staged || attention.test(s) || position.test(s))) {
+    return {
+      text,
+      goal: "clarify",
+      note:
+        absent.map((p) => p.name).join(" and ") +
+        " already left the field. Who still needs your help? No order or broadcast went out.",
+    };
+  }
   const positioning = position.test(s);
   // An office distraction without a beneficiary is a pitch to the room.
   // Don't intercept it just because it mentions attention or a whole group.
@@ -98,6 +111,20 @@ export function protectionIntent(
       /\b(breathe|bottleneck|cover|room|time|draw|stall|run interference|interfere|path|clear|clearance|attention|distract|busy|diversion|distracted|cross|block|undetected|escape|get past|slip past)\b/.test(
         s,
       ));
+  // A civilian mentioned in a story is not automatically someone we
+  // should protect. Require a positive intervention before taking a pitch
+  // away from the office interpreter, even when a guard is also named.
+  if (
+    !explicit &&
+    office &&
+    !positioning &&
+    !goal.test(s) &&
+    !office.reading.escape &&
+    !/\b(?:draw|distract|divert|occupy|buy|delay|stall|away from|busy|look at me|eyes on me|focus on me|attention (?:off|away|on|to)|instead of|rather than)\b/.test(
+      s,
+    )
+  )
+    return;
   const vocal = challenge.test(s),
     act = performance.test(s),
     draw = attention.test(s);

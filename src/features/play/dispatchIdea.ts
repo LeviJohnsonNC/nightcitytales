@@ -17,6 +17,7 @@ import {
   MAX_DISPATCH_TEXT,
   type DispatchIdea as EngineIdea,
 } from "@/engine/dispatchIntent";
+import { groundRuling, rulingFor } from "@/engine/officeRuling";
 import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 
 // Display context for a continued pitch. Only the current plan chooses
@@ -68,6 +69,27 @@ function keepLimits(idea: DispatchIdea, draft: OfficeDraft, text: string): Dispa
   const exit = previous?.exit;
   const keepExit =
     exit && !/\b(reception|lobby|front|staff|service|back|other|different|either)\b/i.test(text);
+  if (
+    keepGuard &&
+    (idea.move === "intercom" ||
+      idea.move === "noise" ||
+      idea.move === "bluff" ||
+      idea.goal === "divert" ||
+      idea.goal === "decoy")
+  ) {
+    const target = idea.exit ?? idea.destination ?? (keepExit ? exit : undefined);
+    const personal: DispatchPlan = { move: "lead", guard, ...(target && { exit: target }) };
+    const proposed: DispatchPlan[] = idea.move
+      ? [{ move: idea.move, ...(target && needsDispatchExit(idea.move) && { exit: target }) }]
+      : [];
+    return {
+      clarification:
+        "That could reach the whole room. Keep the tip between you and " +
+        guard +
+        " or let everyone notice?",
+      advice: { subject: "purpose", choices: [personal, ...proposed] },
+    };
+  }
   function merge<T extends DispatchIdea>(choice: T) {
     if (!choice.move) return choice;
     return {
@@ -93,23 +115,53 @@ export async function interpretDispatch(
   draft?: OfficeDraft,
   scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
+  const result = await readProposal(input, witness, kit, draft, scene);
+  if (!result || !scene) return result;
+  return groundRuling(result, officeReading(input, witness), scene);
+}
+
+async function readProposal(
+  input: string,
+  witness: string,
+  kit: readonly string[],
+  draft?: OfficeDraft,
+  scene?: OfficeContext,
+): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
   if (draft) {
     if (!text || /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(text))
       return { clarification: "Set aside. What would you like to try instead?" };
     const previous = priorPlan(draft);
+    // A correction can be a different goal entirely. Resolve that before
+    // looking for a slot in the old question ("eyes" isn't consent to a call).
+    const correction = officeReading(text, witness);
+    if (correction.effect) {
+      const revised = rulingFor(correction, correction.effect);
+      return keepLimits(revised, draft, text);
+    }
     // A short acceptance or a listener edit doesn't restate the reason
     // for the plan. Carry that context only along explicit continuations.
     const { speaker, escape, beneficiary } =
       draft.intent.pitch ?? officeReading(draft.idea, witness).reading;
-    const continued = (result: DispatchIdea): DispatchIdea =>
-      speaker === "dispatcher" || escape || beneficiary
+    const priorIntent = draft.intent;
+    function continued(result: DispatchIdea): DispatchIdea {
+      const evidence = priorIntent.evidence;
+      const same =
+        result.move &&
+        (previous?.move === result.move ||
+          priorIntent.advice?.choices.some((c) => c.move === result.move));
+      const accepted =
+        same && evidence
+          ? { ...result, evidence, ...(priorIntent.via && { via: priorIntent.via }) }
+          : result;
+      return speaker === "dispatcher" || escape || beneficiary
         ? {
-            ...result,
+            ...accepted,
             pitch: { speaker, ...(escape && { escape }), ...(beneficiary && { beneficiary }) },
           }
-        : result;
+        : accepted;
+    }
     const edit = previous && amendPreview(previous, text);
     if (edit) {
       // A listener/exit edit leaves explicitly retained steps in view.
@@ -180,6 +232,31 @@ export async function interpretDispatch(
       const offer = offerForMeaning(reading, witness);
       if (offer) return offer;
     }
+    if (
+      reading.listener &&
+      reading.diversion &&
+      !p.multiple &&
+      !p.condition &&
+      !p.denial &&
+      !p.group &&
+      !p.delegated &&
+      !p.reverse
+    ) {
+      const guard = reading.listener;
+      return {
+        clarification:
+          "Keep this between you and " +
+          guard +
+          ". Should they stay occupied here, or investigate somewhere else?",
+        advice: {
+          subject: "purpose" as const,
+          choices: [
+            { move: "talk" as const, guard },
+            { move: "lead" as const, guard, ...(reading.diversion && { exit: reading.diversion }) },
+          ],
+        },
+      };
+    }
     return askAboutGoal(text);
   }
   function help(idea: DispatchIdea | null) {
@@ -213,6 +290,8 @@ export async function interpretDispatch(
     !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b|\?/i.test(text);
   if (local !== "interpret" && !reconsider) return help(local);
   function reviewed(idea: DispatchIdea, via: "model" | "fallback") {
+    if (idea.clarification === unclearDispatch || idea.clarification === unsupportedDispatch)
+      via = "fallback";
     const result = help(idea);
     return result && scene ? { ...result, via } : result;
   }

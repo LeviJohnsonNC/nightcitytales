@@ -22,7 +22,7 @@ const meaning = {
   aim: "occupy",
   fit: "alternative",
 };
-const proposal = { meaning, kind: "unsupported", steps: [] };
+const proposal = { meaning, evidence: null, kind: "unsupported", steps: [] };
 it("can offer a new way to get attention but never substitute a different listener", () => {
   expect(reviewInterpretation(data, proposal)).toMatchObject({
     advice: {
@@ -66,6 +66,7 @@ it("keeps hidden state, arbitrary instructions and ids out of the room descripti
 });
 it("rejects a provider's change of actor, even with an otherwise valid plan", () => {
   const value = {
+    evidence: null,
     meaning: { ...meaning, fit: "direct" },
     kind: "plan",
     steps: [{ move: "talk", exit: null }],
@@ -151,6 +152,7 @@ it("a long pretext gets one semantic review, with no automatic order", async () 
     "My badge is plastic. My suit is cheap. The client is waiting. I hint to Ganger 2 that I'm the one to blame.";
   const data = { input, witness, scene };
   const suggestion = reviewInterpretation(data, {
+    evidence: null,
     kind: "protectReputation",
     steps: [],
     meaning: { ...meaning, listener: "Ganger 2", aim: "clearName", fit: "direct" },
@@ -168,6 +170,7 @@ it("refuses an invented route or a silent transfer of custody", () => {
   const result = reviewInterpretation(
     { ...data, input: "I want the clerk to get it out." },
     {
+      evidence: null,
       meaning: {
         ...meaning,
         speaker: "dispatcher",
@@ -181,6 +184,7 @@ it("refuses an invented route or a silent transfer of custody", () => {
   );
   expect(result).not.toHaveProperty("exit");
   const substitute = reviewInterpretation(data, {
+    evidence: null,
     meaning,
     kind: "plan",
     steps: [{ move: "intercom", exit: "staff" }],
@@ -190,6 +194,7 @@ it("refuses an invented route or a silent transfer of custody", () => {
 });
 it("won't accept a syntactically valid custody switch in place of a distraction", () => {
   const result = reviewInterpretation(data, {
+    evidence: null,
     meaning: { ...meaning, fit: "direct" },
     kind: "plan",
     steps: [{ move: "handoff", exit: null }],

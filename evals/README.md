@@ -415,3 +415,41 @@ functions behind auth middleware and cannot be called from a script. Everything
 else is imported from them: the same prompts, the same wire schemas, the same
 normalizers. If the real call ever grows a `temperature` or a `maxTokens`, it
 has to be added here too, or the eval stops measuring what plays.
+
+### Replay ten private office proposals
+
+Use this after collecting blind responses. Keep the originals, explanations
+and grades separately. Have an evaluator independently encode ten distinct
+single-decision **Dispatch office** proposals in a local JSON array outside
+the checkout. Each record uses this shape.
+
+```json
+{
+  "input": "I plant a false lead with Ganger 2 at Reception.",
+  "exact": ["lead"],
+  "useful": [],
+  "guard": "Ganger 2",
+  "exit": "reception",
+  "reply": "Only Ganger 2 should hear it."
+}
+```
+
+Use move IDs in `src/engine/dispatch.ts`. Omit guard or exit to require no
+specific guard or exit. Empty exact is valid when only a compromise works.
+Use the same scope for each acceptable outcome. A reply is optional and
+only tried after all first responses. Do not include personal data, campaign
+IDs, credentials or logs. Run either mode with the same file.
+
+```sh
+OFFICE_HOLDOUT=/tmp/office.json DISPATCH_ROUTES_ONLY=1 bun run eval evals/listening.eval.ts
+OFFICE_HOLDOUT=/tmp/office.json bun run eval evals/listening.eval.ts
+```
+
+The first run forces the local offline fallback. The second can spend up
+to twenty provider requests. The upstream player wording and bounded scene
+are all the interpreter sees. The fixture has two guards and Luz present
+with the file at the desk. A different planner counts as a miss here.
+An offer requires an explanation and a matching option. A follow-up action
+fails the single-decision check. Judge semantic fidelity, in-room legality,
+protection plays, natural replies and actual enjoyment in the browser.
+Only the separate blind test establishes player acceptance.

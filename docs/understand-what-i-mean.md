@@ -180,3 +180,19 @@ that they reach the classifier through the local readers. All 30 passed.
 `REPEAT=3 bun run eval evals/dispatch.eval.ts` still needs a configured
 environment. The live run stopped before requests because the local
 environment lacked `OPENAI_API_KEY`.
+
+## Published results
+
+The #491 agent completed six Jobs, rescued six workers, verified settlement
+and found no unintended executions, wrong deductions, incorrect observed DVs
+or lost outcomes. A successful split of the guards and a hostile triggering
+the armed chime were finally observed. Median Quick handovers took 2.713 s
+in ordinary play and 5.435 s in a busy rescue.
+
+All six directed regressions passed. The separate blind sample scored 0/10
+exact or useful and 2/10 recovered after one reply. Another five ideas after
+learning the controls scored 2/5 exact. The composite rating was 8.0, agency
+9.0 and creative freedom 4.5. The blind totals came from the directed report.
+The ten original blind prompts were unavailable for diagnosis. Human and
+physical phone results remain open. [The Game Master Listens](the-game-master-listens.md)
+follows from this gap.

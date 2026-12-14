@@ -22,6 +22,7 @@ type Sheet = {
 type Proposal = Pick<Sheet, "id" | "idea" | "history" | "contextStart"> & {
   next: DispatchPlan[];
   pitch?: DispatchIdea["pitch"];
+  evidence?: DispatchIdea["evidence"];
 };
 
 /** Only confirmed actions belong to the campaign. Later steps are suggestions
@@ -93,7 +94,7 @@ export function useDispatchPlan(
       ? resolve.variables
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
-  function inspect(intent: DispatchIdea, idea = "", pin?: Proposal) {
+  function inspect(intent: DispatchIdea, idea = "", pin?: Proposal, previous?: string) {
     if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
     setSheet({
@@ -103,7 +104,7 @@ export function useDispatchPlan(
       intent,
       idea,
       pinned: !!pin,
-      history: pin?.history ?? [],
+      history: pin?.history ?? (previous ? [previous] : []),
       contextStart: pin?.contextStart ?? 0,
     });
   }
@@ -118,17 +119,22 @@ export function useDispatchPlan(
     open: () =>
       next[0] && proposal
         ? inspect(
-            { ...next[0], later: next.slice(1), ...(proposal.pitch && { pitch: proposal.pitch }) },
+            {
+              ...next[0],
+              later: next.slice(1),
+              ...(proposal.pitch && { pitch: proposal.pitch }),
+              ...(proposal.evidence && { evidence: proposal.evidence }),
+            },
             proposal.idea,
             proposal,
           )
         : inspect({}),
-    submit: async (input: string) => {
+    submit: async (input: string, previous?: string) => {
       if (!live?.sceneContext?.evidence) return false;
       if (blocked || pending) return true;
-      const intent = await interpret(input);
+      const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
       if (!intent) return false;
-      inspect(intent, input);
+      inspect(intent, input, undefined, previous);
       return true;
     },
     sheet: active && {
@@ -210,6 +216,11 @@ export function useDispatchPlan(
                   idea: active.idea,
                   history: active.history ?? [],
                   contextStart: active.contextStart ?? 0,
+                  evidence:
+                    next[0]?.move === active.intent.move ||
+                    active.intent.advice?.choices.some((c) => c.move === next[0]?.move)
+                      ? active.intent.evidence
+                      : undefined,
                   pitch: next[0]?.move === active.intent.move ? active.intent.pitch : undefined,
                 }
               : null,

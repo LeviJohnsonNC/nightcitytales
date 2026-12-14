@@ -79,7 +79,11 @@ export function dispatchStakes(plan: DispatchPlan, name: string, taken = false) 
       ];
     case "report":
       return [
-        "Act out a live witness report. Guards in sight and earshot can hear you. No real call goes out.",
+        plan.guard
+          ? "Act out a live witness report for " +
+            listener +
+            ". They need to see and hear you. No real call goes out."
+          : "Act out a live witness report. Guards in sight and earshot can hear you. No real call goes out.",
         taken
           ? "Listeners stay put and give up their next attack. Other guards keep their plans."
           : "They stay put and lose their next attack. They miss a handoff through next round. This uses your one distraction.",
@@ -99,7 +103,11 @@ export function dispatchStakes(plan: DispatchPlan, name: string, taken = false) 
       ];
     case "talk":
       return [
-        "Keep the guards busy with questions. At the desk, the intercom reaches the whole office.",
+        plan.guard
+          ? "Keep " +
+            listener +
+            " busy with your story. Only this guard can be distracted by the check."
+          : "Keep the guards busy with questions. At the desk, the intercom reaches the whole office.",
         "They stay put and give up their next attack. They’ll miss a handoff through next round. This uses your one distraction.",
         "They cut you off. You could still scatter papers at the desk.",
       ];

@@ -119,6 +119,7 @@ it("sends the same bounded classification request as the live eval", async () =>
             role: "assistant",
             content: JSON.stringify({
               ...read,
+              evidence: null,
               meaning: {
                 speaker: "player",
                 listener: null,

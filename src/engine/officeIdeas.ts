@@ -263,6 +263,15 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
         );
       case "inspect":
         return /\b(inspector|back down|stand down)\b/.test(text);
+      case "lead":
+        return (
+          /\b(tip|privately|lead|investigate|elsewhere|away|look for|go looking)\b/.test(text) ||
+          front !== staff
+        );
+      case "bluff":
+        return /\b(decoy|bluff|folder|show it|flash it)\b/.test(text) || front !== staff;
+      case "read":
+        return /\b(read|study|observe|watch|find out|watching)\b/.test(text);
       case "intercom":
         return page;
       case "talk":
@@ -284,8 +293,13 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
       clarification: "I’m still unsure. Choose a preview below or refine the original idea.",
       advice: question,
     };
-  if (first.move === "report" || first.move === "talk") {
-    if (p.audience.length === 1) return { ...first, guard: p.audience[0]! };
+  if (first.move === "report" || first.move === "talk" || first.move === "lead") {
+    if (p.audience.length === 1)
+      return {
+        ...first,
+        guard: p.audience[0]!,
+        ...(first.move === "lead" && front !== staff && { exit: front ? "reception" : "staff" }),
+      };
     if (first.guard && p.group)
       return {
         clarification:
@@ -293,7 +307,12 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
         advice: question,
       };
   }
-  if (first.move === "handoff" || first.move === "intercom") {
+  if (
+    first.move === "handoff" ||
+    first.move === "intercom" ||
+    first.move === "bluff" ||
+    first.move === "lead"
+  ) {
     if (staff !== front) return { ...first, exit: staff ? "staff" : "reception" };
     if (!staff && first.exit) return first;
     return { ...first, clarification: "Which way, Reception or Staff entrance?" };

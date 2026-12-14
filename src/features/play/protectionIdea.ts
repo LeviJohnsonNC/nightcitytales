@@ -1,4 +1,5 @@
 import { battlefieldFor } from "@/engine";
+import { LAST_CALL_CREW } from "@/engine/missions/lastCall";
 import { protectedPeople } from "@/engine/intervention";
 import { protectionIntent, type ProtectionIdea } from "@/engine/protectionIntent";
 import { protectionIdeaFn } from "@/features/gm/protectionIdea.server";
@@ -12,6 +13,9 @@ export function protectionRoster(live: LiveEncounter) {
   });
   return {
     people,
+    ...(live.sceneContext?.evacuation && {
+      absent: LAST_CALL_CREW.filter((p) => !people.some((person) => person.name === p.name)),
+    }),
     opponents,
     courier: people.find((p) => live.data[p.id]?.key === "dispatcher")?.id,
   };
@@ -33,10 +37,12 @@ export async function interpretProtection(
         opponents: roster.opponents.map((o) => o.name),
       },
     });
-    return protectionIntent(text, roster, true, suggestion);
+    const result = protectionIntent(text, roster, true, suggestion);
+    return result && { ...result, via: "model" };
   } catch {
     return {
       ...draft,
+      via: "fallback",
       note: "Couldn’t check the wording. Choose a position or method yourself. Nothing spent.",
     };
   }

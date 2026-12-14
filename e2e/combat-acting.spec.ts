@@ -393,3 +393,131 @@ test("offline interpretation keeps a private listener and the reply stays a prev
   await expect(dialog).toContainText("5 of 5 left");
   expect(errors).toEqual([]);
 });
+
+test("observing, hiding an exchange and showing a decoy stay distinct through corrections", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/rpc/")) writes.push(req.method());
+  });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const answer = dialog.getByLabel("Answer the GM");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  async function reply(text: string) {
+    await answer.fill(text);
+    await expect(roll).toBeDisabled();
+    await dialog.getByRole("button", { name: "Review reply" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  }
+  await reply(
+    "I turn my pockets inside out in front of the pair of them to convince them nothing has changed hands yet.",
+  );
+  await expect(dialog).toContainText("can’t erase a sighting");
+  await expect(roll).toBeDisabled();
+  const choices = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(choices).toContainText("Read the room");
+  await expect(choices).not.toContainText("Give an alibi");
+  await reply("No, I’m trying to learn something. I don’t want them to notice me.");
+  await expect(dialog).toContainText("Human Perception");
+  await expect(roll).toBeEnabled();
+  await reply(
+    "I scrawl a bogus signature on my shopping list and flash it like the prize so their eyes follow the wrong sheet.",
+  );
+  await expect(dialog).toContainText("empty-folder bluff");
+  await expect(roll).toBeDisabled();
+  await reply("Staff entrance instead");
+  await expect(dialog).toContainText("Flash an empty folder and make for Staff entrance.");
+  await expect(roll).toBeDisabled();
+  await reply("I give Ganger 2 a false lead that the signed order is waiting at Reception.");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 2");
+  await expect(dialog.getByRole("button", { name: "Reception", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog.getByText(/Earlier wording/)).toBeVisible();
+  await expect(roll).toBeInViewport();
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const size = await close.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(44);
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: info.outputPath("private-lead.png"), scale: "css" });
+  await reply("Cancel");
+  await expect(roll).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("an improvised method keeps the player's words and waits for approval", async ({
+  page,
+}, info) => {
+  // Exercise the real validator and UI, replacing only the metered call.
+  const input =
+    "I drone on to Ganger 1 about last decade’s tax codes until he stops checking the desk.";
+  const evidence = {
+    technique: "engage",
+    method: "drone on to Ganger 1 about last decade’s tax codes",
+    purpose: "he stops checking the desk",
+  };
+  const proposal = {
+    meaning: {
+      speaker: "player",
+      listener: "Ganger 1",
+      beneficiary: "unknown",
+      aim: "occupy",
+      fit: "alternative",
+    },
+    kind: "unsupported",
+    evidence,
+    steps: [],
+  };
+  await page.route("**/src/features/gm/dispatchIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `import { reviewInterpretation } from "/src/features/gm/dispatchIdea.ts";
+    export async function dispatchIdeaFn({data}) {
+      return reviewInterpretation(data, ${JSON.stringify(proposal)});
+    }`,
+    }),
+  );
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  await dialog.getByRole("button", { name: "Refine idea" }).click();
+  await dialog.getByLabel("Revise your idea").fill(input);
+  await dialog.getByRole("button", { name: "Preview changes" }).click();
+  await expect(dialog).toContainText("AI assisted");
+  const meaning = dialog.getByRole("region", { name: "How I read your plan" });
+  await expect(meaning).toContainText(evidence.method);
+  await expect(meaning).toContainText(evidence.purpose);
+  await expect(roll).toBeDisabled();
+  await expect(
+    dialog
+      .getByRole("group", { name: "Alternative previews" })
+      .getByRole("button", { name: /Ganger 1/ }),
+  ).toHaveCount(1);
+  await expect(dialog).toContainText("Keep Ganger 1 busy with your story.");
+  await expect(dialog).not.toContainText("the intercom reaches the whole office");
+  await page.screenshot({ path: info.outputPath("method.png"), scale: "css" });
+  await dialog.getByLabel("Answer the GM").fill("Yes");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
+  await expect(meaning).toContainText(evidence.method);
+  await dialog.getByLabel("Answer the GM").fill("No, I just want to study their faces.");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await expect(dialog).toContainText("Human Perception");
+  await expect(meaning).toBeHidden();
+  await expect(dialog.getByRole("combobox")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

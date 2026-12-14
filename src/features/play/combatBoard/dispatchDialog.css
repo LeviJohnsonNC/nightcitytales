@@ -796,3 +796,36 @@
     padding: 8px 0;
   }
 }
+
+/* The icon can stay small. Reserve a full touch target inside the header. */
+.switch-dialog > button.absolute {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  top: 1px;
+  right: 2px;
+}
+.switch-dialog header {
+  padding-right: 48px;
+  min-height: 46px;
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .with-idea > .switch-idea {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .switch-idea .switch-reply {
+    margin-top: 0;
+    padding-top: 6px;
+  }
+  .switch-idea .switch-thread blockquote {
+    padding-block: 1px;
+    max-height: calc(3lh + 2px);
+  }
+  .with-idea .switch-pitch,
+  .with-idea .switch-notice,
+  .switch-body.with-idea .switch-change {
+    padding: 6px 12px;
+  }
+}

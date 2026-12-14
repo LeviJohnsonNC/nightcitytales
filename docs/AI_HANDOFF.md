@@ -1,58 +1,61 @@
-# Understand What I Mean · 2026-12-14 21:18 UTC
+# The Game Master Listens · 2026-12-14 23:29 UTC
 
 LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
-Branch `codex/understand-what-i-mean` from verified `origin/main` 6400517b.
-Implementation 43e4a32d pushed to the review branch. PR targets main. User handles merge and publication. No hosted changes or SQL.
-Preserve the pre-existing untracked attachments directory.
+
+[PR #492](https://github.com/LeviJohnsonNC/nightcitytales/pull/492) from
+codex/the-game-master-listens to main. Verified origin/main at 54b363ea
+after #491. Implementation 397f7117 and ed596c3f pushed. This documentation
+checkpoint follows ed596c3f. User reviews, merges and publishes. Preserve
+untracked attachments/. No production changes made by this build.
 
 ## Next action
 
-1. Review the [changes, results and screenshots](understand-what-i-mean.md).
-   #490's deployed Drizzle 0036 is sufficient. After merging, publish
-   the client and server functions together.
-2. **First send only [the blind brief](understand-what-i-mean-blind.md)**
-   to a fresh tester without prior examples. Freeze ten first answers,
-   then score one-reply recoveries separately. No primer or PR before
-   the first report. Follow with the [directed checks](understand-what-i-mean.md#directed-follow-up-after-the-blind-report).
-3. Aim for six exact, nine exact or useful, at least 75% recovery and
-   zero unintended executions. Keep the comparison with [#490](living-game-master.md#published-results)
-   honest. Its agent saw 0/6 exact, 1/6 useful and 9/9 directed corrections.
-   Seek three independent humans and physical phones. Still need a successful
-   Divide the crew and an eligible hostile crossing at the armed chime.
+Check PR and publication status. Publish client and server functions
+together after review. No new migration. Existing Drizzle 0036 suffices.
 
-## What changed
+Send **only [the independent brief](understand-what-i-mean-blind.md)** to
+a fresh playtester first. Get ten frozen proposals with intentions, acceptable
+compromises, complete first responses and separate corrections. Then send
+[the directed follow-up](the-game-master-listens.md#directed-tests-after-the-blind-report).
+Target 6/10 exact, 9/10 exact or useful, 75% one-reply recovery and zero
+unintended executions. Keep agent, human and development samples separate.
+The [published #491 report](understand-what-i-mean.md#published-results)
+gave 6/6 directed, 0/10 blind exact or useful and 2/10 recovered. We did
+not receive its ten original blind sentences.
 
-- src/engine creativePlan, officeMeaning, officePurpose, dispatchIntent and
-  protectionIntent distinguish audience, speaker, beneficiary and route.
-  src/features/gm dispatchIdea and evals/dispatch.eval.ts use bounded scene
-  context and structured proposals. Engine checks and saved actions still
-  determine consequences.
-- src/features/play dispatchIdea, useDispatchPlan and combatBoard keep
-  earlier wording, show who acts, label the interpretation source and
-  disclose substitutions before confirmation. The Last Call radio projects
-  a warned pursuit separately from initiative.
-- src/engine settlement, jobApproach, improvementPoints and the campaign
-  IP tally show why shots, attacks and award tiers differ. Current tally
-  shows the comparison before refresh. No pricing or scoring change.
-- Tests in src, e2e and evals. README and ROADMAP link the guides.
+## Changes
 
-## Evidence and limits
+- src/engine/officeRuling.ts, officeMeaning, creativePlan, officeIdeas,
+  dispatch intent and alternatives, protectionIntent. Distinguish learning
+  about attention from diverting it. Scope private tips and visual decoys,
+  preserve custody and guard memory and flag absent Last Call workers.
+- src/features/gm/dispatchIdea.ts and tests. A proposed new method requires
+  a compatible aim and verbatim evidence for method and purpose. The engine
+  offers existing actions. Costs, dice, saves and adjudication stay in place.
+- src/features/play planners, usePlay and combatBoard. Show the interpretation
+  and prior wording, correct across planners, choose a compromise and confirm
+  separately. Updated small-screen controls and scoped previews.
+- e2e/combat-acting.spec.ts, [optional private replay](../evals/README.md#replay-ten-private-office-proposals),
+  evals/listening.eval.ts, README, ROADMAP and linked milestone notes.
 
-- Final typecheck, build, changed-code formatting and diff checks passed.
-  The full run passed 5,677 tests in 423 files. After the final optional
-  field cleanup, 72 directly affected checks passed. Lint passed with ten
-  existing warnings.
-- 42/42 Chromium acting and presentation tests passed across desktop and
-  phone emulation after correcting fixture startup. Later typed-acceptance
-  changes got 11/12 on rerun with a page error during a dev reload.
-  All four isolated decoy and route checks passed on 43e4a32d.
-  Desktop, portrait and landscape captures inspected.
-- Local disposable PostgreSQL 16 and PostgREST, staged Quiet Inquiry, normal
-  Chromium controls. All six known prompts previewed without spending.
-  Corrected to Ganger 2, confirmed a separate 11 m Move, saved one alibi
-  (22 vs DV13, HTTP 200), refreshed with one matching receipt. Verified
-  the typed page retained both destinations through pin and reopen on the
-  updated code without a new save. Local music URL returned 404.
-- Offline routing passed 30/30. The metered provider run stopped before
-  requests without OPENAI_API_KEY. Run `REPEAT=3 bun run eval evals/dispatch.eval.ts`
-  where configured. No live accuracy or blind score claimed.
+## Local evidence
+
+- 5,703 tests across 424 files passed with two workers. Typecheck, production
+  build, formatting and lint passed. Ten existing lint warnings. The final
+  private-listener copy and browser assertion were checked separately with
+  typecheck, lint, build and four desktop/phone browser cases.
+- At 397f7117 both combat browser suites passed 44/44. Eight focused cases
+  passed after revisions, including a simulated model response. Inspected
+  desktop, emulated portrait and landscape screenshots.
+- Normal Chromium controls against disposable local PostgreSQL and PostgREST
+  in restored Quiet Inquiry. Six previous and four newer previews, cancelled
+  without changing state. Protection and alibi both corrected to observation.
+  Confirmed one read, HTTP 200 record_scene_interaction, 18 vs DV9. One Action,
+  no movement and one original check after refresh. An unrelated local music
+  asset neon-storm-front.mp3 returned 404. Disposable services stopped.
+- Offline eval passed 30 route checks and a structural replay on ten
+  developer-written inputs. These are regressions, not blind evidence.
+  REPEAT=3 bun run eval evals/dispatch.eval.ts stopped before any requests
+  because OPENAI_API_KEY was unavailable. Run in a configured environment.
+  Live model quality, fresh hosted blind and directed checks, three unfamiliar
+  players and physical phones remain open. See [verification](the-game-master-listens.md).
