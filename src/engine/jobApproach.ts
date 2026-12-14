@@ -4,6 +4,7 @@ import {
   LEDGER_EVENTS,
   readAttackEventData,
   readCoverAttacker,
+  readContactEvent,
   readEncounterRecap,
   readRescueCombatEnd,
 } from "./ledger";
@@ -74,10 +75,24 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
     unknown = 0;
   let moment: ReturnType<typeof decision> = null;
   let combat = false;
+  let contactAttempt = false;
+  const contact = new Set<string>();
   for (const event of eventsForThisJob(events)) {
     if (event.type === "encounter_ended") {
       combat = true;
       moment = decision(event.data) ?? moment;
+    }
+    if (event.type === LEDGER_EVENTS.combatContact) {
+      const row = readContactEvent(event.data);
+      if (row) {
+        contactAttempt = true;
+        if (row.success) {
+          if (row.kind === "yield") contact.add(row.target + " surrendered.");
+          else if (row.kind === "restrain") contact.add("You restrained " + row.target + " alive.");
+          else if (row.kind === "assist") contact.add("You pulled " + row.target + " clear.");
+          else if (row.watchBroken) contact.add("You broke " + row.target + "’s watch.");
+        }
+      }
     }
     const author = attackAuthor(event, playerName);
     if (author === "player") own++;
@@ -86,16 +101,19 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
   }
   if (!combat && !own && !other && !unknown) return null;
   const lines = moment ? [moment.text] : [];
+  lines.push(...contact);
   if (unknown) lines.push("Some attacks could not be attributed.");
   else if (own || other || !moment || moment.rescued) {
     lines.push(
-      !own && moment?.rescued
-        ? "You got the whole shift out without making an attack."
-        : own === 0
-          ? "You made no attacks."
-          : own === 1
-            ? "You made one attack."
-            : "You made " + own + " attacks.",
+      !own && contactAttempt
+        ? "You made no weapon or unarmed strikes."
+        : !own && moment?.rescued
+          ? "You got the whole shift out without making an attack."
+          : own === 0
+            ? "You made no attacks."
+            : own === 1
+              ? "You made one attack."
+              : "You made " + own + " attacks.",
     );
     if (other)
       lines.push(

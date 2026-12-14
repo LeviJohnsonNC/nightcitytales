@@ -3,6 +3,8 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 
 export function departureLabel(live: LiveEncounter, id: string) {
   const data = live.data[id];
+  if (data?.contactOutcome === "restrained") return "Restrained";
+  if (data?.contactOutcome === "surrendered") return "Surrendered";
   if (data?.key === "dispatcher" && data.exitReason === "withdrawn") {
     const player = playerCombatant(live.state);
     const escaped = player && live.data[player.id]?.dispatch?.escaped;

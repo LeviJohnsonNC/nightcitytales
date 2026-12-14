@@ -21,6 +21,13 @@ const live = sceneReviewEncounter(
 live.origin = { version: 1, missionId: lastCallId(site) };
 const weapon = weaponProfile("very_heavy_pistol");
 
+if (location.hash === "#contact") {
+  live.data["player"]!.position = { x: 11, y: 13 };
+  live.data["raider_one"]!.position = { x: 13, y: 13 };
+  live.data["raider_two"]!.position = { x: 17, y: 13 };
+  live.state.order = ["player", ...live.state.order.filter((id) => id !== "player")];
+  live.state.activeIndex = 0;
+}
 if (location.hash === "#watch") {
   live.data["player"]!.position = { x: 11, y: 13 };
   live.state.order = ["raider_two", ...live.state.order.filter((id) => id !== "raider_two")];
@@ -103,6 +110,22 @@ export function SceneReview() {
       }}
       weaponId={weapon.itemId}
       onWeaponId={() => {}}
+      contact={{
+        profile: { dex: 6, brawling: 5, cool: 5, persuasion: 3 },
+        idea: undefined,
+        close: () => {},
+        commit: (choice) => {
+          location.hash =
+            "contact-" +
+            choice.kind +
+            "-" +
+            choice.targetId +
+            "-" +
+            choice.to?.x +
+            "-" +
+            choice.to?.y;
+        },
+      }}
       onHold={(choice) => {
         location.hash += "-hold-" + choice.targetId + "-" + choice.trigger;
       }}

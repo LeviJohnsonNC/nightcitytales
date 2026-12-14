@@ -7,6 +7,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
  * Journal. Never infer a response from the wording of a roll or a name. */
 export type ActingBeat = {
   kind:
+    | "contact"
     | "talk"
     | "listen"
     | "signal"

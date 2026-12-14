@@ -1,3 +1,6 @@
+import { contactIntent, contactTargets, type ContactChoice } from "@/engine/closeContact";
+import { contactProfile, commitContact } from "./closeContact";
+import { battlefieldFor } from "@/engine";
 import { useDispatchPlan } from "./useDispatchPlan";
 import { evasionFor } from "./encounterModel";
 import {
@@ -351,6 +354,17 @@ export function usePlay(campaignId: string) {
     onSuccess: invalidate,
   });
 
+  const [contactIdea, setContactIdea] = useState<{
+    id: string;
+    version: number;
+    idea: NonNullable<ReturnType<typeof contactIntent>>;
+  } | null>(null);
+  const contact = useMutation({
+    onMutate: playback.begin,
+    onError: onWriteError,
+    mutationFn: commitContact,
+    onSuccess: invalidate,
+  });
   const hold = useMutation({
     onMutate: playback.begin,
     onError: onWriteError,
@@ -460,6 +474,7 @@ export function usePlay(campaignId: string) {
     (combat.error as Error | null) ??
     // The board's own actions failed silently before this: they were never in
     // the list the screen reads.
+    (contact.error as Error | null) ??
     (hold.error as Error | null) ??
     (boardMove.error as Error | null) ??
     (endTurn.error as Error | null) ??
@@ -598,6 +613,7 @@ export function usePlay(campaignId: string) {
 
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
+  const canRetryContact = contact.isError && !(contact.error instanceof EncounterChangedError);
   const canRetryHold = hold.isError && !(hold.error instanceof EncounterChangedError);
   const canRetryMove = boardMove.isError && !(boardMove.error instanceof EncounterChangedError);
   const canRetryReload = reload.isError && !(reload.error instanceof EncounterChangedError);
@@ -630,6 +646,7 @@ export function usePlay(campaignId: string) {
     if (canRetryDeath) death.mutate(death.variables);
     else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    else if (canRetryContact) contact.mutate(contact.variables);
     else if (canRetryHold) hold.mutate(hold.variables);
     else if (canRetryMove) boardMove.mutate(boardMove.variables);
     else if (canRetryReload) reload.mutate(reload.variables);
@@ -712,6 +729,16 @@ export function usePlay(campaignId: string) {
     /** Resolves true when the turn landed, false when it failed. */
     submit: async (input: string, mode?: "regular") => {
       try {
+        if (live && !pendingCheck && !pendingAttack && !pendingDeathSave && mode !== "regular") {
+          const idea = contactIntent(
+            input,
+            contactTargets({ ...live, arena: battlefieldFor(live) }),
+          );
+          if (idea) {
+            setContactIdea({ id: live.id, version: live.version, idea });
+            return true;
+          }
+        }
         const exit = bundle && inquiryExit(bundle, input);
         if (exit && !pendingCheck && !pendingAttack && !pendingDeathSave) {
           await choose.mutateAsync(exit);
@@ -1064,13 +1091,15 @@ export function usePlay(campaignId: string) {
             ? check.reset
             : reload.isError
               ? reload.reset
-              : hold.isError
-                ? hold.reset
-                : boardMove.isError
-                  ? boardMove.reset
-                  : endTurn.isError
-                    ? endTurn.reset
-                    : undefined,
+              : contact.isError
+                ? contact.reset
+                : hold.isError
+                  ? hold.reset
+                  : boardMove.isError
+                    ? boardMove.reset
+                    : endTurn.isError
+                      ? endTurn.reset
+                      : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -1080,6 +1109,24 @@ export function usePlay(campaignId: string) {
      * Walk to a spot on the board. The engine decides how far they get; a
      * Move does not end the Turn, so the Action is still theirs afterwards.
      */
+    contact:
+      bundle && live
+        ? {
+            profile: contactProfile(bundle),
+            idea:
+              contactIdea?.id === live.id && contactIdea.version === live.version
+                ? contactIdea.idea
+                : undefined,
+            close: () => setContactIdea(null),
+            commit: (choice: ContactChoice) =>
+              contact.mutate({
+                bundle,
+                choice,
+                commandId: crypto.randomUUID(),
+                submittedAt: Date.now(),
+              }),
+          }
+        : undefined,
     holdAction: (choice: HoldChoice) => {
       if (bundle) hold.mutate({ bundle, choice, commandId: crypto.randomUUID() });
     },
@@ -1110,6 +1157,7 @@ export function usePlay(campaignId: string) {
      * written last-write-wins.
      */
     turnBusy:
+      contact.isPending ||
       hold.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||
@@ -1184,6 +1232,7 @@ export function usePlay(campaignId: string) {
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||
+      contact.isPending ||
       hold.isPending ||
       boardMove.isPending ||
       endTurn.isPending ||
@@ -1199,6 +1248,7 @@ export function usePlay(campaignId: string) {
       (canRetryDeath ||
         canRetryAttack ||
         canRetryReload ||
+        canRetryContact ||
         canRetryHold ||
         canRetryMove ||
         canRetryEndTurn ||

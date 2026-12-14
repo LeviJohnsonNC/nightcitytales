@@ -41,6 +41,7 @@ import {
   battlefieldActionCamera,
   playerCamera,
 } from "./courtyard/courtyardPresentation";
+import { ContactButton, ContactMark, type ContactControls } from "./combatBoard/ContactButton";
 import { activeWatch } from "./heldAction";
 import { HoldButton, HoldStrip, WatchMap } from "./combatBoard/HeldActions";
 import { watchRisk, DIAGONAL_COST, type HoldChoice, battlefieldFor } from "@/engine";
@@ -124,6 +125,7 @@ type Props = {
   live: LiveEncounter | null;
   capability: CapabilitySnapshot | null;
   moveHistory?: readonly { type: string; data: unknown }[];
+  contact?: ContactControls | undefined;
   onHold?: (choice: HoldChoice) => void;
   actionFailed?: boolean;
   onMoveTo?: (point: Point) => void;
@@ -183,6 +185,7 @@ export function CombatBoard({
   capability,
   moveHistory = [],
   actionFailed,
+  contact,
   onHold,
   onMoveTo,
   onEndTurn,
@@ -292,6 +295,9 @@ export function CombatBoard({
   const toolsId = useId();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [panel, setPanel] = useState<"journal" | "improvise" | null>(null);
+  useEffect(() => {
+    if (contact?.idea) setPanel(null);
+  }, [contact?.idea]);
   /** The combatant whose dossier is open. Their art is on file; the fight is not. */
   const [dossier, setDossier] = useState<string | null>(null);
   const [manualCamera, setCamera] = useState<{ x: number; y: number; zoom: number } | null>(
@@ -1750,6 +1756,7 @@ export function CombatBoard({
                 onInspect={busy ? undefined : onShutter}
               />
             )}
+            {contact && <ContactMark live={live} frame={playback} project={project} ui={ui} />}
             {playback && <ReactionTrail frame={playback} project={project} ui={ui} />}
             {cues && <DispatchEffects cues={cues} project={project} ui={ui} scenic={scenic} />}
             {!performing && evidence && officePins && (
@@ -2022,21 +2029,30 @@ export function CombatBoard({
       )}
       <CombatCommand
         hold={
-          onHold &&
-          capability &&
-          weapon && (
-            <HoldButton
-              key={live.version + "-" + weapon.itemId}
-              live={live}
-              capability={capability}
-              weapon={weapon}
-              enabled={canCommit}
-              onHold={(choice) => {
-                dispatch({ kind: "cancel" });
-                onHold(choice);
-              }}
-            />
-          )
+          <>
+            {contact && (
+              <ContactButton
+                key={live.id + "-" + live.version + "-" + (contact.idea?.text ?? "")}
+                live={live}
+                controls={contact}
+                enabled={canCommit}
+                onInspect={() => dispatch({ kind: "cancel" })}
+              />
+            )}
+            {onHold && capability && weapon && (
+              <HoldButton
+                key={live.version + "-" + weapon.itemId}
+                live={live}
+                capability={capability}
+                weapon={weapon}
+                enabled={canCommit}
+                onHold={(choice) => {
+                  dispatch({ kind: "cancel" });
+                  onHold(choice);
+                }}
+              />
+            )}
+          </>
         }
         player={player}
         playerPortrait={playerPortrait}

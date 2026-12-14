@@ -1,3 +1,4 @@
+import { contestGrip, contactVerdict } from "@/engine/closeContact";
 import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
 import type { SceneAttackIntent } from "@/engine";
@@ -498,6 +499,30 @@ export async function runNpcTurns(
     const live_actor = state.combatants[actor.id];
     if (!live_actor || live_actor.defeated) continue;
 
+    if (data[actor.id]?.grip) {
+      const escape = contestGrip({ state, data, arena, cover }, actor.id);
+      const stats = { ...data[actor.id]! };
+      if (escape && !escape.success) stats.grip = { ...stats.grip!, tested: true };
+      else delete stats.grip;
+      data = { ...data, [actor.id]: stats };
+      if (escape) {
+        const line =
+          actor.name +
+          (escape.success ? " breaks free." : " is still in your grasp. Restrain them next turn.") +
+          " " +
+          contactVerdict(escape);
+        lines.push(line);
+        capture("status", line, {
+          actorId: actor.id,
+          beat: {
+            kind: "contact",
+            label: escape.success ? "Broke free" : "Control held",
+            face: data[playerCombatant(state)!.id]!.position,
+          },
+        });
+        continue;
+      }
+    }
     if (actor.id === contactId) {
       const stats = data[actor.id]!;
       const player = playerCombatant(state);

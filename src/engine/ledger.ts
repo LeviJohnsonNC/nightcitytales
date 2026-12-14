@@ -1,3 +1,4 @@
+import type { ContactKind } from "./closeContact";
 import type { Point } from "./battlefield";
 import type { ExtractionOutcome } from "./officeExtraction";
 import { LAST_CALL_CREW, lastCallSite, LAST_CALL_SITES } from "./missions/lastCall";
@@ -52,6 +53,7 @@ import type { Goal } from "./goals";
 /** The event types whose payloads carry mechanical weight. */
 export const LEDGER_EVENTS = {
   combatHeld: "combat_held",
+  combatContact: "combat_contact",
   attack: "attack",
   coverDamage: "cover_damaged",
   deathSave: "death_save",
@@ -1764,4 +1766,33 @@ export function jobApproachData(account: string | null) {
 
 export function readJobApproach(data: unknown) {
   return str(payloadOf({ data })["approach"])?.trim() || null;
+}
+
+export type ContactEventData = {
+  kind: ContactKind;
+  targetId: string;
+  target: string;
+  round: number;
+  success: boolean;
+  from: Point;
+  to: Point;
+  watchBroken: boolean;
+};
+export function contactEventData(input: ContactEventData) {
+  return { ...input };
+}
+export function readContactEvent(data: unknown): ContactEventData | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as ContactEventData;
+  return ["grab", "shove", "assist", "restrain", "yield"].includes(d.kind) &&
+    typeof d.targetId === "string" &&
+    typeof d.target === "string" &&
+    !!d.target.trim() &&
+    Number.isInteger(d.round) &&
+    d.round > 0 &&
+    typeof d.success === "boolean" &&
+    typeof d.watchBroken === "boolean" &&
+    [d.from?.x, d.from?.y, d.to?.x, d.to?.y].every(Number.isFinite)
+    ? d
+    : null;
 }
