@@ -75,6 +75,8 @@ async function officeFixture(page: import("@playwright/test").Page, hash = "") {
     }),
   );
   await page.goto("/scene-review?dispatch" + hash, { waitUntil: "domcontentloaded" });
+  if (hash === "#preview")
+    await page.getByRole("button", { name: "Open office preview" }).click({ timeout: 30000 });
 }
 test("an ambiguous pass stays free while refining and rotating", async ({ page }) => {
   const errors: string[] = [];
@@ -326,7 +328,7 @@ test("an alternative names the speaker change and keeps the courier route separa
   await expect(proposal.getByRole("button")).toHaveCount(1);
   const offer = proposal.getByRole("button", { name: /False page → Reception/ });
   await expect(offer).toBeVisible();
-  await page.screenshot({ path: info.outputPath("notice.png") });
+  await page.screenshot({ path: info.outputPath("notice.png"), scale: "css" });
   await offer.click();
   const pitch = dialog.getByRole("region", { name: "Pitch preview" });
   await expect(pitch).toContainText("Change of speaker");
@@ -339,7 +341,7 @@ test("an alternative names the speaker change and keeps the courier route separa
   await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
   await expect(roll).toBeEnabled();
   await expect(roll).toBeInViewport({ ratio: 1 });
-  await page.screenshot({ path: info.outputPath("take-blame.png") });
+  await page.screenshot({ path: info.outputPath("take-blame.png"), scale: "css" });
   for (const guard of ["2", "1", "2", "1", "2"]) {
     await dialog.getByLabel("Answer the GM").fill("Only Ganger " + guard);
     await expect(roll).toBeDisabled();
@@ -352,7 +354,7 @@ test("an alternative names the speaker change and keeps the courier route separa
   await expect(dialog.locator(".switch-thread details")).toContainText("I raise my voice");
   await expect(roll).toBeInViewport({ ratio: 1 });
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: info.outputPath("history.png") });
+  await page.screenshot({ path: info.outputPath("history.png"), scale: "css" });
   await revise("Do not give Luz an alibi.");
   await expect(roll).toBeDisabled();
   await expect(pitch).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { useDispatchPlan } from "@/features/play/useDispatchPlan";
-import { useRef, useLayoutEffect } from "react";
+import { useLayoutEffect } from "react";
 import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
 import type { CombatBundle } from "@/features/play/combatOps";
 import { bindEvidence, composeAdventureScene, generateJob, getBeat } from "@/engine";
@@ -117,13 +117,18 @@ function OfficePreview() {
   // Drive the same async parse, draft history, edits and version guards as
   // play. The fixture has no campaign, so even a mistaken roll fails closed.
   const { sheet, pending, submit } = useDispatchPlan(bundle, false, reject, reject);
-  const started = useRef(false);
-  useLayoutEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void submit("I pass the file to Luz and ask her to carry it to Reception or staff.");
-  }, [submit]);
-  if (!sheet) return null;
+  if (!sheet)
+    return (
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          void submit("I pass the file to Luz and ask her to carry it to Reception or staff.")
+        }
+      >
+        Open office preview
+      </button>
+    );
   return (
     <DispatchDialog
       key={sheet.edit}
