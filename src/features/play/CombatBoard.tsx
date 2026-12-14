@@ -1531,6 +1531,24 @@ export function CombatBoard({
                 project={project}
               />
             )}
+            {playback?.kind === "attack" &&
+              acting(playback)?.kind === "intercept" &&
+              playback.beat?.face && (
+                <g data-reaction-crossing="" pointerEvents="none" aria-hidden="true">
+                  <polygon
+                    points={points(squareCorners(tileOf(arena, playback.beat.face)).map(project))}
+                    stroke="#130c1c"
+                    strokeWidth={6 * ui}
+                    fill="#ff934755"
+                  />
+                  <polygon
+                    points={points(squareCorners(tileOf(arena, playback.beat.face)).map(project))}
+                    stroke="#ffde85"
+                    strokeWidth={3 * ui}
+                    fill="none"
+                  />
+                </g>
+              )}
             {watch && (
               <WatchMap
                 watch={watch}

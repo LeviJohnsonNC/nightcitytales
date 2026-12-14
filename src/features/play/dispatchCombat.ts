@@ -11,6 +11,7 @@ import { EncounterChangedError, type LiveEncounter } from "@/features/campaign/e
 import { recordSceneInteraction } from "@/lib/backend";
 import { describePendingCheck } from "./checkPrompt";
 import { finishCombatAction, owesASave, snapshotFor, type CombatBundle } from "./combatOps";
+import { activeWatch } from "./heldAction";
 import { pitchBeat } from "./combatBeat";
 import { publishCombatFrames } from "./combatPlayback";
 import { spendTurn } from "./encounterModel";
@@ -78,7 +79,7 @@ function prepareDispatch(bundle: CombatBundle, plan: DispatchPlan, luckSpend: nu
     player,
     room,
     refusal: dispatchRefusal(room, plan),
-    audience: dispatchAudience(room, plan.move),
+    audience: dispatchAudience(room, plan.move, plan.guard),
     rollInput: { ...bundle, vitals, pending, luckSpend },
   };
 }
@@ -156,6 +157,11 @@ export async function commitDispatch(request: ReturnType<typeof rollDispatch>) {
     version: live.version + 1,
     data: { ...live.data, [playerId]: { ...player, turn: payload.turn, dispatch } },
   };
+  const watch = activeWatch(live);
+  const broken =
+    watch && !activeWatch(saved)
+      ? " " + watch.actor.name + " drops the watch on " + watch.label + "."
+      : "";
   publishCombatFrames(bundle.campaign.id, [
     {
       live: saved,
@@ -163,7 +169,7 @@ export async function commitDispatch(request: ReturnType<typeof rollDispatch>) {
       actorId: playerId,
       radio: payload.action === "intercom",
       beat: pitchBeat(saved, payload.action, attempt.success),
-      text: result.line,
+      text: result.line + broken,
     },
   ]);
   await finishCombatAction(bundle, saved, bundle.beat?.id ?? null);

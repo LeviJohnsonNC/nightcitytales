@@ -134,7 +134,7 @@ function situation(live: LiveEncounter): DispatchSituation {
 function attempt(live: LiveEncounter, plan: DispatchPlan, success = true) {
   const s = situation(live);
   expect(dispatchRefusal(s, plan)).toBeNull();
-  const observers = dispatchAudience(s, plan.move).map((c) => c.id);
+  const observers = dispatchAudience(s, plan.move, plan.guard).map((c) => c.id);
   live.data["p"]!.dispatch = {
     ...s.state,
     [plan.move]: {
@@ -789,4 +789,23 @@ it("prepares an observed handoff and keeps the intended exit and the next decoy"
     exit: "staff",
   };
   expect(rethinkDispatch(s, bluff).some((a) => a.first.move === "intercom")).toBe(false);
+});
+
+it("keeps a private distraction off the other guard and refuses stale names", () => {
+  const live = office();
+  live.data["p"]!.position = { x: 7, y: 13 };
+  const room = situation(live);
+  const other = room.guards[1]!;
+  expect(dispatchRefusal(room, { move: "talk", guard: "missing" })).toBeTruthy();
+  expect(attempt(live, { move: "talk", guard: other.name })).toEqual([other.id]);
+  expect(
+    dispatchOpening(
+      combatantDataOf({
+        id: "p",
+        is_player: true,
+        data: JSON.parse(JSON.stringify(live.data["p"])),
+      } as EncounterCombatant).dispatch,
+      live.state.round,
+    )?.guards,
+  ).toEqual([other.id]);
 });

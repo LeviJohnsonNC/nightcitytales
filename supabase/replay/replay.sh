@@ -82,3 +82,7 @@ else
   echo "Baseline applied; $applied migrations after it, $failed failed."
 fi
 [ "$failed" -eq 0 ] || exit 1
+
+# Also runnable independently on an already deployed target before publication.
+run "$HERE/verify-combat-deployment.sql" || exit 1
+echo "ok   combat deployment contract"

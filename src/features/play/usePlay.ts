@@ -227,6 +227,9 @@ export function usePlay(campaignId: string) {
     onSettled: invalidate,
   });
   const combatJob = useMutation({
+    onMutate: (command) => {
+      if (command === "pickup") playback.begin();
+    },
     mutationFn: (
       command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
     ) => {

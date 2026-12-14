@@ -62,7 +62,7 @@ export function dispatchStakes(plan: DispatchPlan, name: string) {
       ];
     case "doubt":
       return [
-        "Convince the nearest guard in earshot their boss is setting them up. The desk intercom reaches farther.",
+        "Convince a guard in earshot their boss is setting them up. The desk intercom reaches farther.",
         "They test Morale on their turn. If they break, they withdraw. If they hold, they can still act.",
         "They shrug off your warning and keep fighting.",
       ];

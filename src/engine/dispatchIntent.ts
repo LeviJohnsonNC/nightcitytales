@@ -148,6 +148,12 @@ function intent(text: string, witness: string): DispatchMove | null {
   )
     return "signal";
   if (!dispatcher && !authority.test(text)) {
+    if (guards && /\bplant doubt\b/.test(text)) return "doubt";
+    if (
+      guards &&
+      /\b(?:distract|stall|occupy)\b.*\b(?:sign|signature|asking|questions?)\b/.test(text)
+    )
+      return "talk";
     if (conversationalAsk(text) || dispatchPerformance(text) === "talk") return "talk";
     if (
       officialRole.test(text) &&
@@ -323,6 +329,11 @@ function clauses(input: string) {
   // the bluff. “And I move to reception” is a separate order.
   return (
     decisions(input)
+      // Showing a slip while asking for a signature is one conversation.
+      .replace(
+        /^(?:i )?(?:show|hold up|wave|brandish|flash) (?:my |an? |the )?(?:[a-z]+ ){0,3}(?:notice|ticket|form|slip|receipt) and (?=(?:distract|ask|stall|occupy)\b)/,
+        "",
+      )
       // Leaning over a counter introduces the demand. It isn't a second Action.
       .replace(
         /^(?:i )?lean (?:over|across) (?:the )?(?:reception |front )?(?:desk|counter) and /,
@@ -449,6 +460,13 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
       continue;
     }
     const part = parts[i]!;
+    const guards = [...new Set(part.match(/\b(?:ganger|guard) \d+\b/g))];
+    if (guards.length === 1 && (plan.move === "talk" || plan.move === "doubt")) {
+      const guard = guards[0]!.replace(/^guard /, "ganger ");
+      // Only input can constrain the audience. Don't mutate a model suggestion.
+      const index = plans.indexOf(plan);
+      plans[index] = { ...plan, guard: guard[0]!.toUpperCase() + guard.slice(1) };
+    }
     const named = namedExit(part);
     // A destination tells us where the player wants attention. It does
     // not authorize a page or noise here. Mixed plans still need review.
@@ -548,6 +566,27 @@ export function dispatchIntent(
         intent(text, witness) === "handoff"
           ? "No handoff planned. Keep the original at the desk or take it yourself with Secure the evidence?"
           : "I’ve left that out. What would you like to try instead? Nothing has been spent.",
+    };
+  }
+  const only = text.match(/\b(?:ganger|guard) (\d+)\b/);
+  if (
+    only &&
+    channel.test(text) &&
+    /\b(?:alone|only|just|in their name)\b/.test(text) &&
+    clauses(input).length === 1 &&
+    !input.includes("?") &&
+    !uncertain.test(text) &&
+    !mentionsCourier(text, witness) &&
+    !ordinary.test(text)
+  ) {
+    const guard = "Ganger " + only[1];
+    return {
+      move: "talk",
+      guard,
+      clarification:
+        "A false page can draw both guards. To single out " +
+        guard +
+        ", preview a direct distraction instead. Nothing has been spent.",
     };
   }
   if (

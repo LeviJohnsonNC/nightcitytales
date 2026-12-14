@@ -21,7 +21,11 @@ export function reactionCamera(
     !!frame.live.sceneContext?.evacuation;
   if ((!beat && !approach) || !actor || width < 260 || height < 154) return null;
   const points = [actor.position, ...(arrival ?? frame?.path ?? [])];
-  if ((beat?.kind === "recover" || beat?.kind === "handoff") && beat.face) points.push(beat.face);
+  if (
+    (beat?.kind === "recover" || beat?.kind === "handoff" || beat?.kind === "intercept") &&
+    beat.face
+  )
+    points.push(beat.face);
   if (approach || arrival) {
     const player = Object.values(frame!.live.state.combatants).find((c) => c.isPlayer);
     const runner = player && frame!.live.data[player.id]?.position;
@@ -39,7 +43,14 @@ export function reactionCamera(
     y2 = Math.max(...ys);
   const pad = width < 600 ? 36 : 62;
   const top = height < 280 ? 30 : 54;
-  const bottom = height < 280 ? 60 : width < 600 ? 108 : 94;
+  const bottom =
+    height < 280
+      ? 60
+      : beat?.kind === "intercept" && frame?.kind === "attack"
+        ? Math.min(142, height * 0.36)
+        : width < 600
+          ? 108
+          : 94;
   const base = Math.min(width / 1100, height / 680);
   const scale = Math.min(
     (width - 2 * pad) / (x2 - x1 + 74),

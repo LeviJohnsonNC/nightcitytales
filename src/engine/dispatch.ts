@@ -27,7 +27,7 @@ export const DISPATCH_MOVES = [
 ] as const;
 export type DispatchMove = (typeof DISPATCH_MOVES)[number];
 export type DispatchExit = "reception" | "staff";
-export type DispatchPlan = { move: DispatchMove; exit?: DispatchExit };
+export type DispatchPlan = { move: DispatchMove; exit?: DispatchExit; guard?: string };
 export type DispatchAttempt = {
   round: number;
   success: boolean;
@@ -150,13 +150,14 @@ export function diversionBarrier(s: DispatchSituation, move: DispatchMove, guard
 
 /** Freeze what each guard could see when the player committed. Knowledge of
  * the real exchange survives a later blackout or an audible diversion. */
-export function dispatchAudience(s: DispatchSituation, move: DispatchMove) {
+export function dispatchAudience(s: DispatchSituation, move: DispatchMove, guard?: string) {
   const { guards, state, witness, arena, cover, at } = s;
   if (move === "signal" || (move === "handoff" && (paperworkHidden(state) || !witness))) return [];
   const informed = state.handoff?.success ? state.handoff.observers : [];
   const busy = dispatchOpening(state, s.round)?.guards;
   const { atDesk } = evidencePosition(s.layout, at);
   const audience = guards.filter((g) => {
+    if (guard && g.name.toLowerCase() !== guard.toLowerCase()) return false;
     const sees = (point: Point) => shotObstacles(arena, g.position, point, cover).length === 0;
     if (move === "handoff") return !busy?.includes(g.id) && sees(witness!.position);
     if (move === "inspect") return sees(at);
@@ -182,6 +183,11 @@ export function dispatchRefusal(s: DispatchSituation, plan: DispatchPlan): strin
   const { atDesk, atDoor } = evidencePosition(s.layout, s.at);
   if (!s.canAct) return "Wait until you can act.";
   if (!isDispatchMove(move)) return "Choose a tactic.";
+  if (
+    plan.guard &&
+    (!(move === "talk" || move === "doubt") || dispatchAudience(s, move, plan.guard).length !== 1)
+  )
+    return "That guard can’t be reached with this tactic. Choose who to address.";
   if (s.state[move]) return "Already tried this fight.";
   if (asksWithdrawal(move) && (s.state.inspect?.success || s.state.verify?.success))
     return "One guard already agreed to stand down. The others won’t take your word for it.";
