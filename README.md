@@ -93,7 +93,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   [Understand What I Mean](docs/understand-what-i-mean.md) keeps a guard
   mentioned in passing separate from the one you're addressing. Review
   your original pitch and decide whether to accept a change of speaker
-  or approach before rolling.
+  or approach before rolling. [The Game Master Listens](docs/the-game-master-listens.md)
+  lets you study the room without distracting anyone and review a concrete
+  compromise when your own method stretches the rules.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest
