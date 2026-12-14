@@ -277,9 +277,12 @@ export function resolveContact(
           tested: false,
         }
       : undefined;
+  const lostGrip = !success && preview.available.gripped;
   const position = success && choice.to ? choice.to : from;
   const effect = !success
-    ? "They resist."
+    ? lostGrip
+      ? "They resist and break your grip. They can act on their turn."
+      : "They resist."
     : grip
       ? "Grabbed. They must try to break free on their turn."
       : outcome
@@ -291,6 +294,7 @@ export function resolveContact(
     state: outcome ? defeatCombatant(state, target.id) : state,
     position,
     grip,
+    lostGrip,
     outcome,
     contest: result,
     success,

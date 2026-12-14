@@ -1,7 +1,20 @@
-import { battlefieldFor, battlefieldResult, playerCombatant, type Point } from "@/engine";
+import {
+  battlefieldFor,
+  battlefieldResult,
+  playerCombatant,
+  type Point,
+  type PerformAttackResult,
+} from "@/engine";
 import { dispatchExitLabel, type DispatchMove } from "@/engine/dispatch";
 import type { CombatFrame, PlaybackFrame } from "./combatPlayback";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+
+export function attackImpact(result: PerformAttackResult, before: number, after: number) {
+  if (!result.attack.hit) return "MISS";
+  if (result.applied?.damageThroughArmor === 0 && result.applied.totalHpLoss === 0)
+    return "HIT · Armor held";
+  return `HIT · ${before} → ${after} HP`;
+}
 
 /** Ephemeral stage directions. Quotes come from the same branch as the
  * Journal. Never infer a response from the wording of a roll or a name. */
@@ -20,6 +33,7 @@ export type ActingBeat = {
     | "recover"
     | "intercept";
   label: string;
+  contact?: "grip" | "firm" | "release" | "restrained" | "surrendered" | "shift" | "resisted";
   speech?: string;
   face?: Point;
 };

@@ -112,6 +112,7 @@ export type HitLocation = "head" | "body";
  * the parser accepts it and callers check the fields they need.
  */
 export type AttackEventData = {
+  playerTarget?: boolean;
   playerAttack?: boolean;
   attacker: string;
   target: string;
@@ -150,6 +151,8 @@ export type AttackEventData = {
  * that is a deliberate act rather than a typo.
  */
 type AttackWire = {
+  encounterId?: string;
+  player_target?: boolean;
   player_attack?: boolean;
   attacker: string;
   target: string;
@@ -174,6 +177,8 @@ type AttackWire = {
 
 /** Build the payload for a resolved attack. The only place these names are written. */
 export function attackEventData(input: {
+  encounterId?: string | undefined;
+  playerTarget?: boolean | undefined;
   reaction?: AttackEventData["reaction"];
   playerAttack?: boolean | undefined;
   attacker: string;
@@ -206,6 +211,8 @@ export function attackEventData(input: {
     hit: input.hit,
     margin: input.margin,
   };
+  if (input.encounterId) wire.encounterId = input.encounterId;
+  if (input.playerTarget !== undefined) wire.player_target = input.playerTarget;
   if (input.playerAttack !== undefined) wire.player_attack = input.playerAttack;
   if (input.weapon !== undefined) wire.weapon = input.weapon;
   if (input.reaction) wire.reaction = input.reaction;
@@ -264,6 +271,7 @@ export function readAttackEventData(raw: unknown): AttackEventData | null {
     attacker,
     target,
     ...(typeof d["player_attack"] === "boolean" ? { playerAttack: d["player_attack"] } : {}),
+    ...(typeof d["player_target"] === "boolean" ? { playerTarget: d["player_target"] } : {}),
     hit: typeof d["hit"] === "boolean" ? d["hit"] : null,
     margin: num(d["margin"]),
     weapon: str(d["weapon"]),
@@ -1193,6 +1201,10 @@ export function encounterEndEventData(input: {
   sceneResult?: ReturnType<typeof battlefieldResult>;
 }) {
   return { ...input };
+}
+
+export function readEncounterId(data: unknown) {
+  return str(payloadOf({ data })["encounterId"]);
 }
 
 /** A warehouse ending belongs to the committed encounter completion receipt. */

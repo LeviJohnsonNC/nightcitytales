@@ -1,11 +1,84 @@
 import { describe, expect, it, vi } from "vitest";
 
 const getActiveFight = vi.fn();
+const startEncounter = vi.fn().mockResolvedValue("enc");
 const saveEncounter = vi.fn<(payload: unknown) => Promise<undefined>>(async () => undefined);
-vi.mock("@/lib/backend", () => ({ saveEncounter, getActiveFight }));
+vi.mock("@/lib/backend", () => ({ saveEncounter, getActiveFight, startEncounter }));
 
-const { EncounterChangedError, saveLiveEncounter, loadLiveEncounter } =
+const { EncounterChangedError, saveLiveEncounter, loadLiveEncounter, createLiveEncounter } =
   await import("../encounterState");
+
+describe("Authored positions before the first Move", () => {
+  it.each([
+    ["p", "h"],
+    ["h", "p"],
+  ])("starts with %s first, aligned through refresh", async (first, second) => {
+    const { ARENAS, placeHostiles, snapToOpenTile } = await import("@/engine");
+    for (const arena of ARENAS) {
+      const order = [first, second, "other"];
+      const enemy = placeHostiles(arena, 2);
+      const rows = [arena.playerStart, ...enemy].map((position, index) => ({
+        id: ["p", "h", "other"][index]!,
+        is_player: index === 0,
+        side: index === 0 ? "friendly" : "hostile",
+        defeated: false,
+        hp_current: 30,
+        data: { position, move: 6 },
+      }));
+      const encounter = {
+        id: "enc",
+        arena: arena.key,
+        cover: {},
+        round: 1,
+        active_index: 0,
+        order_ids: order,
+        status: "active",
+        version: 4,
+      };
+      getActiveFight.mockResolvedValue({ encounter, combatants: rows });
+      const original = (await loadLiveEncounter("c"))!;
+      const data = Object.fromEntries(
+        rows.map((row) => [row.id, { ...original.data[row.id]!, position: row.data.position }]),
+      );
+      const created = await createLiveEncounter({
+        campaignId: "c",
+        characterId: "player",
+        name: "Fight",
+        arena: arena.key,
+        beatId: null,
+        state: original.state,
+        data,
+      });
+      const saved = startEncounter.mock.lastCall![0];
+      expect(saved.order_ids).toEqual(order);
+      for (const row of rows) {
+        const expected = snapToOpenTile(arena, {}, row.data.position);
+        expect(created.data[row.id]!.position).toEqual(expected);
+        expect(saved.combatants[order.indexOf(row.id)].data.position).toEqual(expected);
+        expect(original.data[row.id]!.position).toEqual(expected);
+      }
+      if (arena.key === "alley") {
+        expect(data["p"]!.position).toEqual({ x: 6, y: 2 });
+        expect(created.data["p"]!.position).toEqual({ x: 7, y: 3 });
+        expect(original.loosePositionVersion).toBe(4);
+      }
+      getActiveFight.mockResolvedValue({ encounter, combatants: saved.combatants });
+      expect((await loadLiveEncounter("c"))!.loosePositionVersion).toBeUndefined();
+    }
+    expect(saveEncounter).not.toHaveBeenCalled();
+  });
+  it("preserves occupied centres and uses a free square when loose slots coincide", async () => {
+    const { arenaFor, placeOnGrid } = await import("@/engine");
+    const positions = placeOnGrid(arenaFor("alley"), {}, [
+      { position: { x: 6, y: 2 }, defeated: false },
+      { position: { x: 7, y: 3 }, defeated: false },
+      { position: { x: 7, y: 3 }, defeated: true },
+    ]);
+    expect(positions[1]).toEqual({ x: 7, y: 3 });
+    expect(positions[0]).not.toEqual(positions[1]);
+    expect(positions[2]).toEqual(positions[1]);
+  });
+});
 
 describe("saveLiveEncounter", () => {
   it("persists the exchange and all durable player consequences together", async () => {

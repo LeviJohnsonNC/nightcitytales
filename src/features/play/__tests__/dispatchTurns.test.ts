@@ -41,6 +41,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatFrame } from "../combatPlayback";
 import { combatantDataOf, hostileCombatant } from "../encounterModel";
 import { runNpcTurns } from "../combatFlow";
+import { stageContact } from "../closeContact";
 
 const io = vi.hoisted(() => ({
   save: vi.fn<(payload: SaveEncounterPayload) => Promise<void>>().mockResolvedValue(undefined),
@@ -322,6 +323,33 @@ it("respects both closed and occupied exits, and records the actual fallback wit
   expect(rescued.data[courierId]!.exitReason).toBe("withdrawn");
   expect(rescued.state.combatants[courierId]!.defeated).toBe(true);
   expect(rescued.data["p"]!.evidenceTakenRound).toBeUndefined();
+});
+
+it("a Grab occupies the guard who saw the handoff while Luz carries the file out", async () => {
+  const live = office();
+  const [first, second] = situation(live).guards.map((g) => g.id) as [string, string];
+  live.state.order = ["p", first, courierId, second];
+  live.state.activeIndex = 0;
+  live.data[first]!.position = { x: 7, y: 11 };
+  live.data[second]!.position = { x: 9, y: 3 };
+  live.data["p"]!.position = { x: 7, y: 13 };
+  expect(attempt(live, { move: "handoff", exit: "reception" })).toEqual([first]);
+  live.state.round++;
+  vi.spyOn(Math, "random").mockReturnValue(0.4);
+  const grab = stageContact(
+    live,
+    { kind: "grab", targetId: first },
+    { dex: 8, brawling: 10, cool: 7, persuasion: 5 },
+    "65aa3897-f504-45aa-b021-ab24c9827729",
+    123,
+  );
+  expect(grab.data.success).toBe(true);
+  const after = refresh((await advance(grab.saved)).live);
+  expect(after.data[first]!.grip?.tested).toBe(true);
+  expect(after.data["p"]!.dispatch?.escaped).toEqual({ exit: "reception", round: 2 });
+  expect(after.data["p"]!.evidenceTakenRound).toBeUndefined();
+  const frames = io.publish.mock.calls[0]![1];
+  expect(frames.some((f) => f.kind === "attack" && f.actorId === first)).toBe(false);
 });
 
 it.each(["noise", "intercom", "bluff", "reinforcements"] as const)(

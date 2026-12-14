@@ -25,6 +25,7 @@ import { attackEvent } from "@/features/campaign/combatLog";
 import { othersStanding } from "./dispatchRoute";
 import { evasionFor } from "./encounterModel";
 import type { CombatFrame } from "./combatPlayback";
+import { attackImpact } from "./combatBeat";
 
 function sight(live: LiveEncounter, id: string) {
   const stats = live.data[id]!;
@@ -200,6 +201,8 @@ export function releaseOnMove(
   );
   const ammo = held?.ammo;
   const event = attackEvent(campaignId, result, {
+    encounterId: live.id,
+    playerTarget: runner.isPlayer,
     attackerName: actor.name,
     playerAttack: actor.isPlayer,
     targetName: runner.name,
@@ -273,7 +276,7 @@ export function releaseOnMove(
     ...snapshot,
     data: { ...snapshot.data, [actorId]: { ...data[actorId]!, position: at } },
   });
-  const impact = result.attack.hit ? `HIT · ${runner.hp} → ${after.hp} HP` : "MISS";
+  const impact = attackImpact(result, runner.hp, after.hp);
   const line =
     `${actor.name} reacts to ${runner.name} · ${weapon} · ${impact}` +
     (consequence ? " · " + consequence : "");

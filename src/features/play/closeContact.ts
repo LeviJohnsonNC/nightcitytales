@@ -9,9 +9,15 @@ import { contactEventData, LEDGER_EVENTS } from "@/engine/ledger";
 import {
   EncounterChangedError,
   encounterSavePayload,
+  saveLiveEncounter,
   type LiveEncounter,
 } from "@/features/campaign/encounterState";
-import { recordCombatContact, type Json, type CampaignEventInsert } from "@/lib/backend";
+import {
+  hasContactReceipt,
+  recordCombatContact,
+  type Json,
+  type CampaignEventInsert,
+} from "@/lib/backend";
 import { effectiveStatsRecord } from "./playModel";
 import { finishCombatAction, snapshotFor, type CombatBundle } from "./combatOps";
 import { spendTurn } from "./encounterModel";
@@ -98,13 +104,12 @@ export async function commitContact({
 }) {
   const live = bundle.encounter;
   if (!live || snapshotFor(bundle).incapacitated) throw new EncounterChangedError();
-  const { saved, summary, data, result } = stageContact(
-    live,
-    choice,
-    contactProfile(bundle),
-    commandId,
-    submittedAt,
-  );
+  const {
+    saved: staged,
+    summary,
+    data,
+    result,
+  } = stageContact(live, choice, contactProfile(bundle), commandId, submittedAt);
   const beatId = bundle.beat?.id ?? null;
   const event: CampaignEventInsert = {
     campaign_id: bundle.campaign.id,
@@ -114,13 +119,44 @@ export async function commitContact({
     data,
     ...(result.contest ? { roll: result.contest as unknown as Json } : {}),
   };
+  // Pre-grid fights can have loose metres for anyone on the board. Only
+  // after a legal confirmation, checkpoint the unchanged, aligned roster
+  // under its original version. No roll, receipt, turn or target change in
+  // that save. Contact still compares every square and commits atomically.
+  let saved = staged;
+  if (!live.layout && live.loosePositionVersion === live.version) {
+    try {
+      const aligned = await saveLiveEncounter(live);
+      saved = { ...staged, version: aligned.version };
+    } catch (error) {
+      // Never adopt a competing writer's version. An existing receipt lets
+      // us replay only our own original command, including its exact version.
+      if (
+        !(error instanceof EncounterChangedError) ||
+        !(await hasContactReceipt(bundle.campaign.id, commandId))
+      )
+        throw error;
+      saved = { ...staged, version: live.version + 1 };
+    }
+  }
   const outcome = await recordCombatContact({
     ...encounterSavePayload(saved),
     contact: { commandId, event },
   });
   if (!outcome) throw new EncounterChangedError();
   if (!outcome.current) return outcome.receipt;
-  const after = { ...saved, version: live.version + 1 };
+  const after = { ...saved, version: saved.version + 1 };
+  const mark =
+    result.outcome ??
+    (result.grip ? "grip" : result.lostGrip ? "release" : result.success ? "shift" : "resisted");
+  const labels = {
+    release: "Grip lost · Free to act",
+    grip: "Grabbed · Escape attempt next",
+    restrained: "Restrained · Alive",
+    surrendered: "Surrendered · Alive",
+    shift: contactNames[choice.kind] + " · Success",
+    resisted: contactNames[choice.kind] + " · Resisted",
+  };
   const frames: CombatFrame[] = [
     {
       kind: "status",
@@ -130,7 +166,8 @@ export async function commitContact({
       text: summary,
       beat: {
         kind: "contact",
-        label: contactNames[choice.kind] + " · " + (result.success ? "Success" : "Resisted"),
+        contact: mark,
+        label: labels[mark],
         face: result.from,
       },
     },
@@ -144,6 +181,7 @@ export async function commitContact({
       live: after,
       beat: {
         kind: "contact",
+        contact: "shift",
         label: choice.kind === "assist" ? "Pulled clear" : "Driven back",
         face: result.from,
       },

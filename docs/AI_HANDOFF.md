@@ -1,85 +1,58 @@
-# Close Contact · 2026-12-14 01:06 UTC
+# Close Contact — Trust and Consequence · 2026-12-14 03:04 UTC
 
-## Production deployment
+LeviJohnsonNC/nightcitytales · /workspace/nightcitytales. Task branch
+`codex/contact-trust-and-consequence` from verified origin/main `7877eea0`.
+Implementation `f6fc9582` pushed for review. This documentation follow-up
+records its checks. User review, merge and publish remain pending. #485
+and #486 merged and Drizzle 0034 is applied. **No new SQL or secrets.**
+Unrelated `attachments/` predate this work and remain untracked.
 
-- Applied `20261214010000_close_contact.sql` unchanged as Drizzle 0034 from
-  `/dev-server`, main implementation base `005d36cf`; local history includes
-  merged #485 (`8e0108cc`) and #486 (`6f63d94c`).
-- Live `record_combat_contact` body MD5 is `eb202856d6ff70834787f9a8c9750a85`,
-  matching source exactly; the applied SQL is byte-identical to source.
-- Evaluated every assertion in `verify-combat-deployment.sql` through an
-  equivalent read-only SELECT (not its DO wrapper). All four endpoints pass:
-  payload argument, jsonb return, invoker security, authenticated execution,
-  no anonymous execution. All retain `search_path=public`.
-- Focused contact, held-action, turn-flow and schema tests: 118/118 passed,
-  exit 0 (`/tmp/close-contact-tests.log`). Preview build OK at 01:05:37 UTC.
-- No disposable `PGURL`: fresh-database replay not rerun. Authenticated API
-  exposure and hosted gameplay remain untested; deployment list not edited.
-- Deployment files, regenerated types and this handoff are being committed
-  on the connected branch; publication remains the user's action.
+## Where the hosted run paused
 
-LeviJohnsonNC/nightcitytales · /workspace/nightcitytales. Verified origin/main
-`7713453e` includes the Held Actions migration as Drizzle 0033.
-User wants two reviews, then one combined hosted playtest. User merges both.
-Neither this session's browser tests nor the database replay used production.
-
-## Review order
-
-1. [#485 Make Every Reaction Count](https://github.com/LeviJohnsonNC/nightcitytales/pull/485)
-   from `codex/make-reactions-count`, implementation `48615b61`, pushed
-   `b19c0bbb` against main. No new migration. Engine and play changes cover
-   reaction framing, consequences, Dispatch listener selection, exhausted
-   manifest pickup and touch controls. Adds a deployment check under
-   `supabase/replay`. [Published #484 results](enemy-is-watching.md#published-results)
-   include five player Holds, three triggers and two expiries after the 404
-   was resolved. No rebalance. The extra enemy attack counted in the earlier
-   IP report came from opening cover fire.
-2. [Close Contact](close-contact.md) on `codex/close-contact` based on #485.
-   Implementation `efcabb4f` committed and pushed. This documentation batch
-   updates README, ROADMAP, combat direction, screenshots and APPLIED.md.
-   Review the stacked diff against #485. After #485 merges check that the
-   second review targets main before merging. Keep published history intact.
+Two starts. Grip, leverage, opposed rolls, tie, touch and competing tabs
+worked. The second fight rejected a legal 61% Shove. After the faster
+brawler approached (5, 3), the alley start was stored at (6, 2) and
+rendered at (7, 3). The RPC rejected the mismatched starting square
+without spending an Action. All three landing choices shared the defect.
+A failed restraint didn't explain grip loss and closing narration called
+two armor-stopped hits misses. Six fresh starts remain.
 
 ## What changed
 
-- `src/engine/closeContact.ts`, `src/data/rules/close-contact.json`, ledger
-  and Job approach. Grab, Shove, Restrain, Demand surrender and Pull clear.
-  RED opposed dice and explicit house rules for the struggle, leverage
-  and exits. One Action, keep remaining Move. Moving releases a grip.
-- `src/features/play` handles the button, grid, typed previews, persisted
-  grip, escape attempt on initiative, pickup forecast, playback and results.
-  Engine legality, one versioned command and an ordinary later NPC exchange.
-  Backend adapter, generated RPC signature, Supabase migration and replay.
-- Tests in play, e2e and supabase/replay. No AI prompt or provider changes.
+- `engine/grid.ts` and `features/campaign/encounterState.ts` place authored
+  rosters before the first save. Scene snapshots retain strict validation.
+  `features/play/closeContact.ts` uses a versioned alignment save only on
+  confirmed legal Contact in a misaligned old fight. Alignment alone can
+  persist if Contact is refused. The Action and outcome remain atomic.
+  `lib/backend/encounters.ts` supports exact replays and specific errors.
+- Contact controls and playback show grip risk, release and live departures.
+  Combat logging, ledger, Job approach, play bundle and PlayScreen use
+  recorded hits for impact and standalone debrief. No rebalance.
+- [Evidence, captures and limits](close-contact.md#trust-and-consequence).
+  [Roadmap](../ROADMAP.md) keeps the next step on proving combinations.
 
-## Validation on the combined implementation
+## Local verification
 
-- Typecheck and production build passed. Code lint passed with ten existing
-  React Fast Refresh warnings. The first full suite caught a missing pending
-  migration entry. After recording it, all **5,473 tests in 415 files passed**.
-- PostgreSQL 16 baseline plus 40 migrations and the release check passed.
-  All 25 standalone SQL regression files passed. The remaining SQL file is
-  a template. After generating it with tools/scenes/interior-sql.ts, all
-  15 authored and 15 adventure cases passed. Regenerated local types with
-  Postgres Meta and kept the matching new RPC declaration only to preserve
-  the project's existing generator metadata and nullability.
-- 30/30 Chromium Playwright cases passed on desktop and emulated phone.
-  [Three isolated runs](close-contact.md#local-evidence) used the normal
-  browser controls with local test auth, PostgREST and disposable campaigns.
-  Dropped 200s recovered on Grab, typed Shove and touch Shove. One real tie
-  failed. One restraint ended the fight without damage. Music asset 404 in
-  the local server only, audio unverified. No hosted writes or human ratings.
-- Local tools used npm, tsx and system Chromium. Unrelated `attachments/`
-  were present before work and remain untracked.
+Typecheck, production build, lint (10 existing warnings) and all 5,484 tests
+in 415 files passed. 40 targeted Playwright checks passed in Chromium across
+desktop and phone emulation (8 manifest routes, 32 combat presentation,
+acting and scenic camera). The first launch lacked a bundled browser for
+those 32 cases. Reran them with system Chromium.
+
+PostgreSQL 16 replay passed baseline + 40 migrations, deployment contract,
+25 SQL regression files including `supabase/replay/combat-move.test.sql`,
+and 15 authored plus 15 generated interior cases. Normal local launcher
+and seeded browser runs used disposable PostgREST and local auth. Verified
+opening Shove, old-save recovery, forced refusal and fresh confirmation,
+lost success responses, grip warning in both orientations, restraint and
+seeded armor recap after refresh. Local music returned 404. Audio untested.
 
 ## Next action
 
-The migration is applied after Drizzle 0033, and the read-only release-check
-conditions pass. The user will publish. Then verify authenticated API exposure
-and run the [combined hosted playtest](close-contact.md#combined-hosted-playtest).
-Watch expiry, real device controls, longer stationary fights and unfamiliar
-human opinions remain open. No hosted check is implied by local results.
-
-Fresh chat prompt — Read docs/AI_HANDOFF.md, verify the two merge states and
-deployment, then give me the combined Make Every Reaction Count and Close
-Contact playtest instructions from docs/close-contact.md.
+After review, merge and publish, run the [hosted retest](close-contact.md#hosted-retest)
+using the [combined scenarios](close-contact.md#combined-hosted-playtest).
+Resume the paused disposable fight first if available. Keep the remaining
+six starts for the opening, grip risk, Warehouse pickup, rescue, Quiet
+Inquiry, reactions and settlement. Use normal dice and no fault injection
+on hosted campaigns. Physical phone and independent human impressions
+remain pending. This branch made no hosted campaign changes.

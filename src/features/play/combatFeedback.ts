@@ -131,6 +131,7 @@ export function compactCombatFeedback(frame: PlaybackFrame): string {
   const subject = `${actor?.isPlayer ? "You" : (actor?.name ?? "Combat")} → ${target?.name ?? "cover"}`;
   if (frame.hit === false) return `${subject}: MISS`;
   if (frame.hit === true) {
+    if (frame.kind === "attack" && frame.impact) return `${subject}: ${frame.impact}`;
     const hp =
       target && frame.targetHpBefore !== undefined
         ? ` · ${frame.targetHpBefore} → ${target.hp} HP`

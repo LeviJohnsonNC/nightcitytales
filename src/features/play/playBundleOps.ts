@@ -12,6 +12,9 @@ import { loadCurrentScene } from "@/features/scenes/sceneOps";
 import { loadCombat } from "./combatOps";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import {
+  BATTLEFIELD_PLAYTEST,
+  armorDebrief,
+  eventsForThisJob,
   LEDGER_EVENTS,
   currentBeat,
   evidenceEnding,
@@ -201,12 +204,28 @@ export function hasAuthoredOpening(mission: Mission, beat: Beat): boolean {
   );
 }
 
+/** The standalone fight has no new story beat to invent after it ends.
+ * Present the recorded result in both the Journal and the current turn. */
+export function battlefieldDebrief(bundle: PlayBundle) {
+  if (bundle.mission?.id !== BATTLEFIELD_PLAYTEST.id || bundle.encounter) return;
+  const events = eventsForThisJob(bundle.events);
+  const end = events
+    .filter((e) => e.type === "encounter_ended" || e.type === "encounter_started")
+    .at(-1);
+  if (end?.type !== "encounter_ended" || !end.summary) return;
+  return {
+    ...end,
+    summary: [end.summary, armorDebrief(events, end.data)].filter(Boolean).join(" "),
+  };
+}
+
 /** True when the current beat still needs a narrated opening. */
 export function needsOpeningScene(bundle: PlayBundle): boolean {
   if (bundle.campaign.phase !== "job" || bundle.encounter || bundle.campaign.status === "lost")
     return false;
   if (
     !bundle.mission ||
+    battlefieldDebrief(bundle) ||
     isAuthoredCombatJob(bundle.mission.id) ||
     !bundle.beat ||
     hasAuthoredOpening(bundle.mission, bundle.beat) ||

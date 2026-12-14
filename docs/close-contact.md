@@ -24,7 +24,7 @@ attempt. Any remaining Move is yours. The normal handover rules apply.
 | ---------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Grab             | The target spends their next turn trying to break free.               | Moving releases them, even if you come back. If they fail, **Grip** opens your next decision on Restrain. |
 | Shove            | Move the target onto one open square next to them.                    | Choose the landing first. You stay put. They keep their next turn.                                        |
-| Restrain         | Take the target out of the fight alive, preserving HP and armor.      | Requires a grip that held through the escape attempt or a serious wound.                                  |
+| Restrain         | Take the target out of the fight alive, preserving HP and armor.      | Needs a firm grip or serious wound. Losing or tying releases your grip.                                   |
 | Demand surrender | An opponent who stands down leaves the fight alive.                   | Requires control, a serious wound or a blocked square immediately behind them.                            |
 | Pull clear       | Reposition a teammate or a Last Call worker one open square. No roll. | They keep their own turn. Check the route after landing. A forecast alone never counts as a rescue.       |
 
@@ -60,27 +60,12 @@ mechanic keep their own movement rules.
 
 ## Release and persistence
 
-Deployment confirmed 2026-12-14 01:06 UTC: the migration below was applied
-unchanged as Drizzle 0034. The live function body matches source exactly.
-All assertions from the read-only deployment check pass for its four endpoints,
-evaluated through an equivalent SELECT rather than the file's DO wrapper.
-118 focused tests pass and the preview builds clean. Fresh-database replay
-was not rerun; authenticated API exposure and hosted gameplay remain untested.
-
-1. Merge [#485](https://github.com/LeviJohnsonNC/nightcitytales/pull/485)
-   into main first. Merge Close Contact into main after it. Check the base
-   of the second review before merging.
-2. After Held Actions (Drizzle 0033), apply
-   [20261214010000_close_contact.sql](../supabase/migrations/20261214010000_close_contact.sql)
-   in the target database **before publishing the new client**. It adds
-   `public.record_combat_contact(payload jsonb)`. No new tables, backfill,
-   credentials or model configuration.
-3. Run [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql)
-   in that database. Verify the endpoint is exposed to the authenticated
-   client in the smoke test below. A schema-cache 404 is a deployment failure.
-   Check the applied function and refresh the API schema cache as necessary.
-4. Publish and refresh every test tab. Record deployment in
-   [APPLIED.md](../supabase/migrations/APPLIED.md) once confirmed.
+[#485](https://github.com/LeviJohnsonNC/nightcitytales/pull/485) and
+[#486](https://github.com/LeviJohnsonNC/nightcitytales/pull/486) merged.
+[The Contact migration](../supabase/migrations/20261214010000_close_contact.sql)
+was applied as Drizzle 0034 after Held Actions. The [deployment check](../supabase/replay/verify-combat-deployment.sql)
+passed and the hosted playtest reached `record_combat_contact`.
+Trust and Consequence only requires a client publish on that release.
 
 The engine checks legality and rolls the contest. The RPC locks the owned
 encounter, checks the version, turn and submitted changes, and saves the
@@ -91,7 +76,60 @@ An opponent's escape attempt happens later in the ordinary NPC turn save.
 The exchange recap is still a separate write. The client remains the rules
 authority. This is no guarantee against a modified client.
 
-## Local evidence
+## Trust and Consequence
+
+The first two published starts covered six opposed outcomes including a tie,
+a failed escape, firm grip and a failed restraint. Competing tabs and touch
+confirmation worked. A 61% Shove then failed with HTTP 400. Refresh preserved
+the prior turn.
+
+The alley start put the player at (6, 2) in storage. The board snapped that
+point to (7, 3). When the faster brawler approached (5, 3), the two players
+were adjacent on the board but the server saw a different starting square.
+Every offered landing had the same problem. Weakening destination validation
+would leave the next turn vulnerable to the same mismatch.
+
+- New authored fights put everyone on open squares before the first save
+  and opening turn. Frozen scene layouts keep their own strict validation.
+- Opening or cancelling Contact writes nothing. Confirming a legal action
+  on an old, misaligned roster first saves the **displayed starting positions**
+  under the original version. This alignment can persist if Contact then
+  fails. It spends nothing. The subsequent Contact transaction owns the
+  Action, target change, roll and receipt. A competitor cannot borrow the
+  new version. A matching retry returns the saved outcome.
+- The grip warning names the cost of losing or tying before a roll. Playback
+  distinguishes firm control, release and a living opponent leaving combat.
+  The standalone fight now closes from the saved outcome. The armor count
+  uses attacks explicitly tied to that encounter and player. Older receipts
+  without those identifiers contribute no guessed totals.
+
+### Local verification at `f6fc9582`
+
+Disposable PostgreSQL 16, PostgREST and Chromium with a local auth fixture.
+All response interruptions and deliberate rejections were isolated locally.
+
+- [Fresh Brawling start](close-contact/opening-shove.png) via the normal
+  launcher. Both initiative orders saved (7, 3) through refresh. A faster
+  brawler reached (7, 5). The 61% Shove won 17 to 8 and moved them to (5, 5).
+  Dropping the first success produced two identical POSTs and one receipt.
+  Refresh showed one spent Action, zero movement used and no alignment save.
+- Seeded the reported positions. The old roster aligned once (204) then
+  Contact succeeded (200). Shove won 27 to 14 and moved the target to (5, 1).
+  A lost response and repeat request left one roll and receipt. On a separate
+  aligned checkpoint a forced 400 left the turn and positions intact with
+  no receipt. Refresh and a fresh confirmation committed once.
+- Emulated touch at 390×844 and 844×390. An aligned Shove won 19 to 18.
+  Inspected the [portrait warning](close-contact/grip-risk.png) and
+  [landscape warning](close-contact/grip-risk-landscape.png). Restrain at
+  73% won 16 to 0. Both survived a lost success response and refresh.
+  A [separate seeded debrief](close-contact/armor-recap.png) showed two
+  stopped hits and a living, restrained opponent through refresh.
+- SQL replay exercised all three offered destinations and a defended Shove.
+  Automated turn tests cover the Warehouse pickup, Val's next turn after a
+  pull, stopping an interception, a watched route and a witness during
+  Luz's exit. These combinations still need a hosted playthrough.
+
+## Original local evidence for #486
 
 Tested implementation `efcabb4f` on PostgreSQL 16, PostgREST and Chromium.
 The local campaigns used seeded positions, local test sessions and normal
@@ -119,6 +157,31 @@ dice. Only these isolated runs dropped successful HTTP responses.
   tests](../src/features/play/__tests__/closeContact.test.ts) cover both
   initiative orders, grip loss, legal destinations, resistance and the
   intervention in Last Call.
+
+## Hosted retest
+
+After publishing, refresh the tester's paused disposable second fight if
+still available. Use the guardrails below. **Six fresh starts remain** from
+the original eight. The resumed fight does not consume one.
+
+1. Inspect each offered landing without spending anything. Confirm one
+   Shove before moving. An old off-grid save may send one
+   `save_encounter_state` (204) before `record_combat_contact` (200).
+   A fresh aligned start should go directly to Contact. Record both
+   positions before and after. Expect only the target to move on success
+   and neither to move on a loss or tie. Refresh and check the same roll,
+   one receipt, one Action, unchanged Move, ammo, HP and SP.
+2. In a fresh Brawling start, repeat the opening if initiative allows.
+   Check the firm-grip warning before Restrain. A loss or tie must explicitly
+   release the grip. Check immediate playback, the next activation and the
+   refreshed Journal. Compare a stopped hit with a miss in the standalone
+   ending. Record any restraint, surrender or withdrawal.
+3. Prioritize the remaining Warehouse, Last Call and Quiet Inquiry scenarios
+   below. Track who reaches the objective and on whose turn. Check reactions,
+   one settlement per completed Job and refreshed cash and Journal. Cover the
+   phone orientations where possible. Leave chance-dependent outcomes pending.
+   On a new save error capture the safe response details, refresh once and
+   stop that path. Do not resend a request manually.
 
 ## Combined hosted playtest
 

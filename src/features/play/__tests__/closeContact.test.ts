@@ -18,6 +18,7 @@ import { departureLabel } from "../combatDisposition";
 import { runNpcTurns } from "../combatFlow";
 import { combatantDataOf } from "../encounterModel";
 import { crewOpposition } from "../crewRoute";
+import { activeWatch } from "../heldAction";
 
 vi.mock("@/features/campaign/encounterState", async (original) => ({
   ...(await original<object>()),
@@ -69,6 +70,63 @@ function reload(live: LiveEncounter) {
 }
 
 describe("Close Contact", () => {
+  it.each([true, false])(
+    "offers all three alley landings at 61%%, including the edge (NPC first %s)",
+    (earlier) => {
+      const live = setup();
+      live.arena = "alley";
+      live.data[us]!.position = { x: 7, y: 3 };
+      Object.assign(live.data[them]!, { dex: 6, attackSkill: 3, position: { x: 5, y: 3 } });
+      if (earlier) {
+        live.state.order = [them, us];
+        live.state.activeIndex = 1;
+      }
+      const stats = { ...profile, dex: 6, brawling: 5 };
+      const choice = { targetId: them, kind: "shove" } as const;
+      const destinations = contactPreview(field(live), stats, choice)!.destinations;
+      expect(destinations).toEqual(
+        expect.arrayContaining([
+          { x: 3, y: 3 },
+          { x: 5, y: 5 },
+          { x: 5, y: 1 },
+        ]),
+      );
+      expect(destinations).toHaveLength(3);
+      for (const to of destinations) {
+        const action = { ...choice, to };
+        expect(contactPreview(field(live), stats, action)).toMatchObject({
+          percent: 61,
+          reason: null,
+        });
+        for (const [command, success] of [
+          [id, true],
+          ["bbbbbbbb-3112-4235-b000-000000000001", false],
+        ] as const) {
+          const result = stageContact(live, action, stats, command, 123);
+          const saved = reload(result.saved);
+          expect(result.data.success).toBe(success);
+          expect(saved.data[them]!.position).toEqual(success ? to : { x: 5, y: 3 });
+          expect(saved.data[us]!.turn).toMatchObject({ actionUsed: true, metresMoved: 0 });
+          expect(stageContact(live, action, stats, command, 123).data).toEqual(result.data);
+        }
+      }
+    },
+  );
+  it("explains the lost grip on a failed restraint without claiming a release on a wound alone", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.4);
+    const { live } = await runNpcTurns("campaign", null, stage(setup()).saved, "spent");
+    const choice = { ...grab, kind: "restrain" as const };
+    live.data[them]!.attackSkill = 40;
+    const result = stage(live, choice);
+    expect(result.result.lostGrip).toBe(true);
+    expect(result.summary).toContain("break your grip");
+    expect(reload(result.saved).data[them]!.grip).toBeUndefined();
+    expect(result.saved.state.combatants[them]!.defeated).toBe(false);
+    expect(result.saved.data[us]!.turn!.actionUsed).toBe(true);
+    delete live.data[them]!.grip;
+    live.state.combatants[them]!.woundState = "serious";
+    expect(stage(live, choice).summary).not.toContain("grip");
+  });
   it("spends only the Action, preserves a split Move and reconstructs the same dice on resend", () => {
     const live = setup();
     live.data[us]!.turn = {
@@ -118,6 +176,9 @@ describe("Close Contact", () => {
       });
       expect(departureLabel(reload(result.saved), them)).toBe("Restrained");
       expect(encounterSavePayload(result.saved).completion?.summary).toContain("over");
+      expect(encounterSavePayload(result.saved).completion?.summary).toContain(
+        "restrained and alive",
+      );
       expect(
         jobApproach(
           [{ type: "combat_contact", data: result.data }, { type: "encounter_ended" }],
@@ -243,8 +304,12 @@ describe("Close Contact", () => {
     const result = stage(live);
     expect(result.data.watchBroken).toBe(true);
     expect(result.saved.data[them]!.watch?.spent).toBe(true);
+    expect(activeWatch(reload(result.saved))).toBeNull();
     live.data[them]!.attackSkill = 35;
-    expect(stage(live).saved.data[them]!.watch?.spent).toBeFalsy();
+    const failure = reload(stage(live).saved);
+    expect(activeWatch(failure)?.actor.id).toBe(them);
+    failure.state.round++;
+    expect(activeWatch(failure)).toBeNull();
   });
   it("interrupts the Last Call intercept, without awarding a rescue", () => {
     const live = setup(true);
@@ -253,8 +318,28 @@ describe("Close Contact", () => {
     expect(crewOpposition(live)?.phase).toBe("warned");
     const result = stage(live);
     expect(crewOpposition(result.saved)?.phase).toBe("spent");
+    expect(crewOpposition(reload(result.saved))?.phase).toBe("spent");
     expect(result.summary).toContain("called off");
     for (const stats of Object.values(result.saved.data)) expect(stats.safeRound).toBeUndefined();
+  });
+  it("pulls Val onto Reception, then counts the rescue only on her own initiative", async () => {
+    const live = sceneReviewEncounter(garage);
+    const val = "shift_val";
+    live.state.requiresExtraction = true;
+    live.state.order = [val, us, ...live.state.order.filter((id) => id !== us && id !== val)];
+    live.state.activeIndex = 1;
+    live.data[us]!.evacuationSignal = "primary";
+    live.data[val]!.position = { x: 3, y: 5 };
+    const result = stage(live, { kind: "assist", targetId: val, to: { x: 1, y: 5 } });
+    expect(result.summary).toContain("Reception");
+    expect(result.saved.data[val]!.safeRound).toBeUndefined();
+    expect(result.saved.data[us]!.turn!.actionUsed).toBe(true);
+    const next = reload(result.saved);
+    next.state = { ...next.state, activeIndex: 0, round: 2 };
+    const { live: rescued } = await runNpcTurns("c", null, next, "current");
+    expect(reload(rescued).data[val]!.safeRound).toBe(2);
+    expect(rescued.state.combatants[val]!.defeated).toBe(true);
+    expect(rescued.state.status).toBe("active");
   });
   it("interprets a single named request without claiming an ambiguous or compound target", () => {
     const names = [

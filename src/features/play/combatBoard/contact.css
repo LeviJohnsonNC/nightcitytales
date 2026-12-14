@@ -48,6 +48,13 @@
 .contact-dialog button {
   touch-action: manipulation;
 }
+.contact-terms[data-risk="true"] {
+  border-left: 3px solid #ff9b77;
+  background: #421f245e;
+  padding: 6px 10px;
+  color: #ffcfb4;
+  font-weight: 600;
+}
 .contact-methods,
 .contact-people,
 .contact-dialog footer,
