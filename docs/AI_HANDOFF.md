@@ -1,22 +1,24 @@
-# Think Like a Game Master II · Help Me Express My Plan
+# Office plays deployed · 2026-12-14 17:36 UTC
 
-2026-12-14 15:58 UTC · [PR #489](https://github.com/LeviJohnsonNC/nightcitytales/pull/489)
-for review. LeviJohnsonNC/nightcitytales · /workspace/nightcitytales ·
-`codex/think-like-a-gm-ii` from verified `origin/main` c422eddb (#488).
-Implementation 0351a777 and 8378c5be pushed. The following documentation
-commit carries this handoff, the roadmap and the playtest evidence.
-No hosted database changes, merge or publication by this agent.
+Applied `20261214020000_gm_office_plays.sql` unchanged to production as
+Drizzle 0035. Checkout `/dev-server`, main `383626b7` with #489 merged.
+Live `record_scene_interaction(jsonb)` matches the source body exactly:
+MD5 `96170643a3918acfbad4c262029a36c9`, 21,250 bytes. It returns jsonb,
+uses invoker security and `search_path=public`; authenticated can execute,
+anon cannot. Generated types were refreshed by the migration tool.
 
 ## Start here
 
-- [Release order](think-like-a-gm-ii.md#release-order) · **SQL required before publishing.**
-  After Drizzle 0034 apply [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql),
-  then run [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql)
-  against the target project. The old function has the same signature.
-  Publish the client and server functions together. Keep APPLIED.md pending
-  until the hosted change is confirmed.
-- [Local evidence](think-like-a-gm-ii.md#local-evidence) · [hosted playtest](think-like-a-gm-ii.md#hosted-playtest).
-  For an independent sample give the tester the blind step before examples.
+- [Release order](think-like-a-gm-ii.md#release-order) · the office SQL is
+  applied. The five endpoint checks in `verify-combat-deployment.sql` pass,
+  evaluated through an equivalent read-only SELECT rather than its DO wrapper.
+  Eight focused test files passed: 219 tests, exit 0
+  (`/tmp/gm-office-plays-tests.log`). Publish the client and server functions
+  together, then follow the [hosted playtest](think-like-a-gm-ii.md#hosted-playtest).
+- Fresh-database replay, signed-in API exposure and hosted gameplay were not
+  tested in this session. `supabase/migrations/APPLIED.md` remains Pending:
+  that directory is edit-protected, so this handoff records deployment.
+- For an independent sample give the tester the blind step before examples.
 - [Published #488](make-your-own-play.md#published-results) completed 8 Jobs,
   12 rescues and 2 courier escapes. All 10 social attempts with base 5
   were resisted. None of 3 original ideas received a useful response.

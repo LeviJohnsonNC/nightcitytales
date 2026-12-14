@@ -58,9 +58,9 @@ separates the rulebook's tier wording from the judgment of this Job.
 
 ## Release order
 
-1. After Drizzle 0034, apply [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql) once on the target project. It replaces the existing scene function in place. No reset or new table.
-2. Run the [read-only deployment check](../supabase/replay/verify-combat-deployment.sql) on that project. It checks for the new tactics in the function body because the older signature is identical. Keep [the ledger](../supabase/migrations/APPLIED.md) pending until application is confirmed.
-3. Publish the client and server functions together. Check the four builds in the launcher and the three new choices in an office fight before scoring the release.
+**Production status, 2026-12-14 17:36 UTC:** [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql) was applied unchanged as Drizzle 0035. The live scene function matches its body exactly (MD5 `96170643a3918acfbad4c262029a36c9`). All five checks in [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql) pass, evaluated through an equivalent read-only SELECT rather than its DO wrapper. Eight focused test files passed 219 tests. Fresh-database replay, signed-in API exposure and hosted gameplay were not tested in this session. [The ledger](../supabase/migrations/APPLIED.md) remains Pending because that directory is edit-protected; the handoff records deployment.
+
+Publish the client and server functions together. Check the four builds in the launcher and the three new choices in an office fight before scoring the release.
 
 ## Local evidence
 
