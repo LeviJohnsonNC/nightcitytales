@@ -24,7 +24,7 @@ export type Evidence = { technique: Technique; method: string; purpose: string }
 type Plan = ReturnType<typeof readCreativePlan>;
 type Context = ReturnType<typeof officeReading>;
 
-const aimFor: Record<Technique, Aim> = {
+export const aimFor: Readonly<Record<Technique, Aim>> = {
   watch: "observe",
   showDecoy: "misdirect",
   denyExchange: "disputeExchange",
@@ -139,21 +139,29 @@ export function rulingFor(context: Context, technique: Technique, offered = fals
     return {
       clarification: "Do you want just one listener or the whole room? I haven’t picked anyone.",
     };
+  const changeActor = reading.speaker !== "player";
   const propose = (choice: DispatchPlan, clarification: string): DispatchIdea =>
-    offered || plan.text.includes("?")
-      ? offer(clarification, choice)
-      : { ...choice, clarification };
+    changeActor
+      ? offer("You would need to do this yourself. " + clarification, choice)
+      : offered || plan.text.includes("?")
+        ? offer(clarification, choice)
+        : { ...choice, clarification };
   const way = diversion ? " toward " + dispatchExitLabel(diversion) : " toward an exit";
   const lead: DispatchPlan = { move: "lead", ...addressed, ...destination };
   const talk: DispatchPlan = { move: "talk", ...addressed };
   switch (technique) {
     case "watch":
-      if (!offered && !plan.text.includes("?")) return { move: "read" };
+      if (!changeActor && !offered && !plan.text.includes("?")) return { move: "read" };
       return propose(
         { move: "read" },
         "You’re studying their attention. A good read tells you who could spot the switch. Nobody gets a message or a new order.",
       );
     case "showDecoy":
+      if (/\b(?:projector|drone|hologram|flying|illusion|teleport)\b/.test(plan.text) && !listener)
+        return offer(
+          "There’s no equipment for that projection here. Could you sell the same trick in person with the empty folder?",
+          { move: "bluff", ...destination },
+        );
       if (listener || /\b(?:only|privately|quietly to|in secret)\b/.test(plan.text))
         return offer(
           "A visible decoy could catch anyone’s eye. To keep it between you and " +
@@ -178,7 +186,7 @@ export function rulingFor(context: Context, technique: Technique, offered = fals
         talk,
       );
     case "plantTip":
-      if (!offered && !plan.text.includes("?")) return lead;
+      if (!changeActor && !offered && !plan.text.includes("?")) return lead;
       return propose(
         lead,
         "One listener can follow your lead" +
@@ -254,6 +262,8 @@ export function groundRuling(
   if (addressed && !scene.listeners.includes(addressed))
     return { ...source, clarification: addressed + " isn’t here. Who else should hear you?" };
   const guard = context.reading.listener;
+  if (guard && !scene.listeners.includes(guard) && (idea.move || idea.advice || idea.goal))
+    return { ...source, clarification: guard + " isn’t here. Who else should this concern?" };
   if (
     guard &&
     !idea.later &&

@@ -151,7 +151,10 @@ async function readProposal(
         result.move &&
         (previous?.move === result.move ||
           priorIntent.advice?.choices.some((c) => c.move === result.move));
-      const accepted = same && evidence ? { ...result, evidence } : result;
+      const accepted =
+        same && evidence
+          ? { ...result, evidence, ...(priorIntent.via && { via: priorIntent.via }) }
+          : result;
       return speaker === "dispatcher" || escape || beneficiary
         ? {
             ...accepted,

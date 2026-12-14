@@ -83,7 +83,7 @@ export function readCreativePlan(input: string, witness = "") {
     );
   const staged =
     (communication || /\b(imaginary|nonexistent|fake) (?:dispatcher|dispatch)\b/.test(text)) &&
-    /\b(pretend(?:ing)?|mim(?:e|ing)|mimic|feign|make (?:it|them) (?:look|think|sound|believe)|fake|act out|imaginary|nonexistent|non-existent|bluff|staged?|simulate|act (?:as if|like)|one.sided|play act|as though|faking|phony|bogus)\b/.test(
+    /\b(pretend(?:ing)?|mim(?:e|ing)|mimic|feign|make (?:it|them) (?:look|think|sound|believe)|make (?:my|the) [^.!?]{1,45} (?:sound|look|seem) like|fake|act out|imaginary|nonexistent|non-existent|bluff|staged?|simulate|act (?:as if|like)|one.sided|play act|as though|faking|phony|bogus)\b/.test(
       text,
     ) &&
     !/\b(backup|reinforcements|arriving|intercom|page|loudspeaker|siren|recording|alarm|signal|broadcast|pickup)\b/.test(
@@ -112,9 +112,13 @@ export function readCreativePlan(input: string, witness = "") {
     );
   const group =
     /\b(both|everyone|everybody|all guards|all three|guards|crowd|two guys|pair of)\b/.test(text);
+  // In "make a live call" the object is the call. In "make her call"
+  // there is a different speaker. Keep every real delegation in the
+  // sentence even if a performance also mentions making a call.
+  const actors = text.replace(/\bmake (?:a|an|the) (?:[\p{L}-]+ )?call\b/gu, "place a call");
   const delegated =
     /\b(?:tell|ask|have|order|get|make|signal) (?:the )?(?:[\p{L}\d'-]+ ){1,2}(?:to )?(?:distract|stop|draw|challenge|occupy|protect|shield|delay|stall|pretend|fake|call|perform|stage|act)\b/u.test(
-      text,
+      actors,
     );
   return {
     text,

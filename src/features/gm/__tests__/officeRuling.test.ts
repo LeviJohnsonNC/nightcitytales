@@ -200,3 +200,26 @@ it("doesn't promote a named guard's visual trick to a broadcast", async () => {
   expect(result).not.toHaveProperty("move");
   expect(result?.advice?.choices).toEqual([{ move: "lead", guard: "Ganger 2", exit: "staff" }]);
 });
+
+it("distinguishes performing a call from making somebody else call", async () => {
+  for (const text of [
+    "I make my complaint sound like a live report on my Agent.",
+    "I pretend to make a live call so both guards hear my report.",
+    "I make a phone call as though I'm reporting both guards.",
+  ]) {
+    expect(await tryIdea(text)).toMatchObject({ move: "report" });
+  }
+  for (const text of [
+    "I make Luz call in a fake report.",
+    "I ask her to pretend to make a live call while I wait.",
+  ]) {
+    expect(await tryIdea(text)).not.toHaveProperty("move");
+  }
+});
+
+it("never silently changes who performs a visual deception", async () => {
+  const result = await tryIdea("I ask Luz to flash a bogus docket like the prize by Reception.");
+  expect(result).not.toHaveProperty("move");
+  expect(result?.advice?.choices).toEqual([{ move: "bluff", exit: "reception" }]);
+  expect(result?.clarification).toContain("yourself");
+});

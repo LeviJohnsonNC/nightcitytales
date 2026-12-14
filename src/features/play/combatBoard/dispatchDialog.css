@@ -820,7 +820,8 @@
     padding-top: 6px;
   }
   .switch-idea .switch-thread blockquote {
-    max-height: 4.2em;
+    padding-block: 1px;
+    max-height: calc(3lh + 2px);
   }
   .with-idea .switch-pitch,
   .with-idea .switch-notice,
