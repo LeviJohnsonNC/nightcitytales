@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
-import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck, Waypoints } from "lucide-react";
+import { useId, useMemo, useRef, useState } from "react";
+import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { battlefieldFor, type Point } from "@/engine";
+import { coverDestroyed } from "@/engine/cover";
+import { battlefieldFor, playerCombatant, type Point } from "@/engine";
 import {
   interventionPreview,
   methods,
@@ -9,12 +10,14 @@ import {
   type ProtectionChoice,
   type Voice,
 } from "@/engine/intervention";
+import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import type { ReachField } from "@/engine/grid";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { interventionStakes } from "../intervention";
 import {
   gripWarning,
+  forecastWin,
   describeOutlook,
   outlook,
   protectivePositions,
@@ -52,6 +55,7 @@ export function ProtectionDialog({
   close,
   preview,
   enabled,
+  onDispatch,
 }: {
   live: LiveEncounter;
   controls: ProtectionControls;
@@ -60,7 +64,9 @@ export function ProtectionDialog({
   close: () => void;
   preview: (at: Point, idea: ProtectionIdea) => void;
   enabled: boolean;
+  onDispatch?: (() => void) | undefined;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const roster = protectionRoster(live);
   const [idea, setIdea] = useState(initial);
   const [text, setText] = useState(idea.text);
@@ -72,22 +78,30 @@ export function ProtectionDialog({
   const [method, setMethod] = useState<Approach | undefined>(idea.method);
   const person = roster.people.find((p) => p.id === personId);
   const target = roster.opponents.find((p) => p.id === targetId);
-  const check =
-    method &&
-    person &&
-    target &&
-    interventionPreview({ ...live, arena: battlefieldFor(live) }, controls.voice, {
-      targetId,
-      personId,
-      method,
-    });
+  const check = useMemo(
+    () =>
+      method &&
+      personId &&
+      targetId &&
+      interventionPreview({ ...live, arena: battlefieldFor(live) }, controls.voice, {
+        targetId,
+        personId,
+        method,
+      }),
+    [method, personId, targetId, controls.voice, live],
+  );
   const stakes = interventionStakes(live, targetId);
+  const handoff = live.data[playerCombatant(live.state)!.id]!.dispatch?.handoff;
   const grip = gripWarning(live);
   const positions = useMemo(
     () => (reach && personId ? protectivePositions(live, reach, personId, targetId) : []),
     [live, reach, personId, targetId],
   );
-  const route = person && outlook(live, person.id);
+  const forecast = useMemo(() => {
+    if (!personId) return;
+    const current = outlook(live, personId);
+    return { current, projected: check && method ? forecastWin(live, check, method) : undefined };
+  }, [live, personId, method, check]);
   const dirty = text !== idea.text;
   const revise = async () => {
     if (!text.trim() || pending) return;
@@ -111,18 +125,28 @@ export function ProtectionDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="protect-dialog">
+      <DialogContent
+        className="protect-dialog"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus({ preventScroll: true });
+        }}
+      >
         <header>
-          <div className="protect-label">ROUND {live.state.round}　/　MAKE YOUR OWN PLAY</div>
-          <DialogTitle>Buy them time</DialogTitle>
-          <DialogDescription>Plan for free. Their next turn is still theirs.</DialogDescription>
+          <div className="protect-label">ROUND {live.state.round} / MAKE YOUR OWN PLAY</div>
+          <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
+            Buy them time
+          </DialogTitle>
+          <DialogDescription>
+            Preview for free. A Move and a diversion need separate confirmation.
+          </DialogDescription>
         </header>
         <div className="protect-edit">
           <input
             aria-label="Your protective idea"
             value={text}
             disabled={pending}
-            maxLength={1200}
+            maxLength={MAX_DISPATCH_TEXT}
             onChange={(e) => setText(e.currentTarget.value)}
             placeholder={
               live.sceneContext?.evacuation
@@ -148,7 +172,7 @@ export function ProtectionDialog({
         )}
         <div className="protect-columns">
           <section>
-            <div className="protect-label">01　/　Protect</div>
+            <div className="protect-label">01 / Protect</div>
             <div className="protect-list">
               {roster.people.map((p) => (
                 <button
@@ -161,16 +185,8 @@ export function ProtectionDialog({
               ))}
               {!roster.people.length && <p>No one left to escort.</p>}
             </div>
-            {route && (
-              <div className="protect-route">
-                <Waypoints size={18} />
-                <span>
-                  <small>Current route</small>
-                  {describeOutlook(route)}
-                </span>
-              </div>
-            )}
-            <div className="protect-label">02　/　Opponent</div>
+
+            <div className="protect-label">02 / Opponent</div>
             <div className="protect-list opponent">
               {roster.opponents.map((p) => (
                 <button
@@ -183,9 +199,29 @@ export function ProtectionDialog({
               ))}
               {!roster.opponents.length && <p>No opposition left.</p>}
             </div>
+            {forecast && (
+              <RouteStudy
+                key={personId + "-" + targetId + "-" + method}
+                live={live}
+                targetId={targetId}
+                {...forecast}
+              />
+            )}
+            {forecast?.current.waiting && onDispatch && live.sceneContext?.evidence && (
+              <button
+                className="protect-switch-link"
+                disabled={locked}
+                onClick={() => {
+                  close();
+                  onDispatch();
+                }}
+              >
+                Open The Switch to plan a handoff →
+              </button>
+            )}
             {person && (
               <>
-                <div className="protect-label">Position　/　Move only</div>
+                <div className="protect-label">Position / Move only</div>
                 <div className="protect-stops">
                   {positions.map((p) => (
                     <button
@@ -207,12 +243,18 @@ export function ProtectionDialog({
                           Preview {p.cost} {p.cost === 1 ? "square" : "squares"}
                         </b>
                         <small>
-                          {p.delta?.text ??
-                            (p.between
-                              ? "Step between them"
-                              : p.clear
-                                ? "In sight of opponent"
-                                : "Step aside")}
+                          {[
+                            p.approach
+                              ? "Toward a sightline · still short"
+                              : p.between
+                                ? "Step between them"
+                                : p.clear
+                                  ? "In reach and in sight"
+                                  : null,
+                            p.delta?.text,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "Step aside"}
                         </small>
                       </span>
                       <ArrowRight size={15} />
@@ -228,7 +270,7 @@ export function ProtectionDialog({
             )}
           </section>
           <section>
-            <div className="protect-label">03　/　Draw attention · 1 Action</div>
+            <div className="protect-label">03 / Draw attention · 1 Action</div>
             <div className="protect-methods">
               <button
                 aria-pressed={method === "persuasion"}
@@ -259,8 +301,8 @@ export function ProtectionDialog({
                   </div>
                   {check.reason && <p className="protect-note">{check.reason}</p>}
                   <p>
-                    <b>Win</b> · {check.target.name} spends their next turn answering you here if
-                    still in the fight. Other opponents keep their plans.
+                    <b>Win</b> · If still in the fight, {check.target.name} spends their next turn
+                    answering where you called from. Others keep their plans.
                   </p>
                   {stakes.watch && <p>Breaks the watch on {stakes.watch}.</p>}
                   {stakes.intercept && (
@@ -284,7 +326,15 @@ export function ProtectionDialog({
               )}
             </div>
             <small>Once per opponent · No Luck · No change to orders</small>
-            {grip && <p className="protect-note">Acting or moving releases your grip.</p>}
+            {check && !check.reason && <small>Movement by others can change the forecast.</small>}
+            {target && handoff?.success && (
+              <small className="protect-memory">
+                {handoff.observers.includes(targetId)
+                  ? target.name + " saw the handoff. You can occupy them, but they’ll remember."
+                  : target.name + " didn't see the handoff."}
+              </small>
+            )}
+            {grip && <p className="protect-note">Rolling or moving releases your grip.</p>}
           </section>
         </div>
         <footer>
@@ -345,5 +395,141 @@ export function ProjectedPath({
         />
       )}
     </g>
+  );
+}
+
+// A scale drawing of the saved room. The two routes are projections of
+// engine steps, never alternative paths calculated by the view.
+function RouteStudy({
+  live,
+  current,
+  projected,
+  targetId,
+}: {
+  live: LiveEncounter;
+  current: Outlook;
+  projected: ReturnType<typeof forecastWin>;
+  targetId: string;
+}) {
+  const [compare, setCompare] = useState(true);
+  const grid = useId();
+  const arena = battlefieldFor(live),
+    { width, height } = arena.extent;
+  const win = compare && projected;
+  const route = win ? win.after : current;
+  const runner = live.data[playerCombatant(live.state)!.id]!.position;
+  const target = live.data[targetId]?.position;
+  const path = (line: Point[]) => line.map((p) => p.x + "," + p.y).join(" ");
+  const finish = route.path.at(-1)!;
+  const opponent = live.state.combatants[targetId]?.name;
+  const first = win && (win.first ? opponent : current.name);
+  return (
+    <div className="protect-study">
+      <svg
+        viewBox={[-1, -1, width + 2, height + 2].join(" ")}
+        role="img"
+        aria-label={"Top view · " + route.name + " · " + describeOutlook(route)}
+      >
+        <defs>
+          <pattern id={grid} width="2" height="2" patternUnits="userSpaceOnUse">
+            <path d="M0 2V0H2" stroke="#2a4958" strokeWidth=".12" fill="none" />
+          </pattern>
+        </defs>
+        <rect
+          width={width}
+          height={height}
+          fill={"url(#" + grid + ")"}
+          stroke="#50808b"
+          strokeWidth=".2"
+        />
+        {arena.environment?.structures.map((w) => (
+          <rect key={w.id} {...w.rect} fill="#59717a" />
+        ))}
+        {arena.cover?.map(
+          (c) =>
+            !coverDestroyed(c, live.cover) && (
+              <rect key={c.id} {...c.rect} fill="#344e5d" stroke="#132532" strokeWidth=".15" />
+            ),
+        )}
+        {win && (
+          <polyline
+            fill="none"
+            points={path(current.path)}
+            stroke="#a3b4c0"
+            strokeWidth=".34"
+            strokeDasharray=".55 .6"
+          />
+        )}
+        <polyline points={path(route.path)} stroke="#6effdc" strokeWidth=".55" fill="none" />
+        <circle
+          cx={finish.x}
+          cy={finish.y}
+          r="1.12"
+          fill="none"
+          stroke="#6effdc"
+          strokeWidth=".36"
+        />
+        <circle cx={route.path[0]!.x} cy={route.path[0]!.y} r="1" fill="#6effdc" />
+        {target && (
+          <>
+            {win && (
+              <polyline
+                fill="none"
+                points={path(win.path)}
+                stroke="#ff987f"
+                strokeWidth=".65"
+                strokeDasharray=".8 .45"
+              />
+            )}
+            <path
+              d="M0 -1.45L1.35 1H-1.35Z"
+              transform={"translate(" + target.x + " " + target.y + ")"}
+              fill="#ff9076"
+            />
+          </>
+        )}
+        <rect
+          x={runner.x - 1}
+          y={runner.y - 1}
+          width="2"
+          height="2"
+          stroke="#071722"
+          strokeWidth=".22"
+          fill="#ffe3a6"
+        />
+      </svg>
+      <div aria-live="polite">
+        {projected ? (
+          <div className="protect-switch">
+            <button aria-pressed={!compare} onClick={() => setCompare(false)}>
+              Now
+            </button>
+            <button aria-pressed={compare} onClick={() => setCompare(true)}>
+              On a win
+            </button>
+          </div>
+        ) : (
+          <small>Current route</small>
+        )}
+        <p>
+          <b>{route.name}</b> · {describeOutlook(route)}
+        </p>
+        {win && (
+          <small>
+            {first} acts first of the pair.{" "}
+            {win.delta?.text ?? (route.waiting ? "No new orders sent." : "Same route for now.")}
+          </small>
+        )}
+        <small className="protect-key">
+          <span>■ You</span> · <span>● Route</span>
+          {target && (
+            <>
+              {" "}
+              · <span>▲ Them</span>
+            </>
+          )}
+        </small>
+      </div>
+    </div>
   );
 }

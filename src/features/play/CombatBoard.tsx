@@ -7,7 +7,7 @@ import {
   type ProtectionControls,
 } from "./combatBoard/Protection";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
-import { gripWarning, routeChanges, afterStop, outlook } from "./protectionRoutes";
+import { gripWarning, routeChanges, afterStop, outlook, describeOutlook } from "./protectionRoutes";
 import { crewPreview } from "./crewRoute";
 import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
@@ -316,6 +316,10 @@ export function CombatBoard({
     version: number;
   } | null>(null);
   const planning = protection?.idea ?? (plan?.version === live?.version ? plan?.idea : undefined);
+  useEffect(() => {
+    setPin(null);
+    setPlan(null);
+  }, [live?.id]);
   const proposed = intent.type === "move-preview" ? intent.tile : null;
   const forecasts = useMemo(() => {
     if (!live || !proposed) return [];
@@ -432,6 +436,13 @@ export function CombatBoard({
   const { activeSignal, selectedSignal, plans } = useMemo(
     () => crewPreview(live, previewSignal),
     [live, previewSignal],
+  );
+  const plannedRoutes = useMemo(
+    () =>
+      live && activeSignal && proposed
+        ? crewPreview(afterStop(live, centreOf(proposed)), activeSignal)
+        : null,
+    [live, activeSignal, proposed],
   );
   // A typed signal commits through the same channel. Return to its live routes
   // only after the new signal is visible in saved state.
@@ -662,6 +673,8 @@ export function CombatBoard({
     !live.state.combatants[selectedPerson]?.defeated
       ? outlook(afterStop(live, route.position), selectedPerson)
       : null;
+  if (projected && !changes.some((c) => c.after.id === selectedPerson))
+    consequences.push(projected.name + " · " + describeOutlook(projected));
   const hasDiagonal =
     route?.ok &&
     route.path.some((p, i, path) => i > 0 && p.x !== path[i - 1]!.x && p.y !== path[i - 1]!.y);
@@ -1171,7 +1184,7 @@ export function CombatBoard({
         cover,
         ...(hasDiagonal ? [`Diagonal step · ${DIAGONAL_COST} squares`] : []),
       ];
-      lines.push(...consequences.filter((s): s is string => !!s));
+      lines.splice(risk ? 2 : 1, 0, ...consequences.filter((s): s is string => !!s));
       if (breaksLookoutSight) lines.push("Breaks the lookout’s current sightline");
       if (objectiveAtDestination) lines.push(objectiveAtDestination);
       if (laterNote) lines.push(laterNote);
@@ -1889,22 +1902,31 @@ export function CombatBoard({
                 arena={arena}
                 project={project}
                 scale={ui}
-                plans={plans}
-                selected={selectedSignal}
+                plans={checkingStop && plannedRoutes ? plannedRoutes.plans : plans}
+                selected={checkingStop && activeSignal ? activeSignal : selectedSignal}
               />
             )}
             {changes.map((c) => (
               <ProjectedPath
                 key={c.after.id}
-                next={c.after.blocked ? { ...c.before, blocked: true } : c.after}
+                next={
+                  c.after.blocked && route?.ok ? { ...c.after, path: [route.position] } : c.after
+                }
                 project={project}
                 ui={ui}
                 risk={c.risk}
               />
             ))}
-            {projected && !changes.some((c) => c.after.id === selectedPerson) && (
-              <ProjectedPath next={projected} project={project} ui={ui} risk={projected.blocked} />
-            )}
+            {projected &&
+              !projected.waiting &&
+              !changes.some((c) => c.after.id === selectedPerson) && (
+                <ProjectedPath
+                  next={projected}
+                  project={project}
+                  ui={ui}
+                  risk={projected.blocked}
+                />
+              )}
             {landmark && <LandmarkOutline place={landmark} project={project} />}
             {/* Who everybody is, in screen pixels and above everything standing:
                 one readable size at every zoom, kept on screen and apart, and saying
@@ -1998,6 +2020,11 @@ export function CombatBoard({
             {!playback && (
               <>
                 <span className="combat-eyebrow">{hintTitle}</span>
+                {resume && checkingStop && !showReadout && canCommit && onMoveTo && (
+                  <button className="combat-confirm protect-confirm-move" onClick={confirmMove}>
+                    Confirm move
+                  </button>
+                )}
                 {hintBody}
               </>
             )}
@@ -2158,6 +2185,7 @@ export function CombatBoard({
           initial={planning}
           live={live}
           controls={protection}
+          onDispatch={onDispatch}
           reach={canMove ? moveField : null}
           enabled={canCommit}
           close={() => {

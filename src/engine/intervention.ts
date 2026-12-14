@@ -3,7 +3,7 @@ import { metresBetween, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { currentCombatant, turnDeathSaveOwed, type Combatant } from "./encounter";
 import { woundActionPenalty, combatMoveSquares } from "./combat";
-import { centreOf, pathTo, reachableTiles, tileOf } from "./grid";
+import { centreOf, pathTo, reachableTiles, tileOf, tileKey } from "./grid";
 import { opposedPercent } from "./checkOdds";
 import type { ContactField } from "./closeContact";
 import type { OpposedSide } from "./opposedCheck";
@@ -186,14 +186,47 @@ export function protectionStops(
           (at.x - person.x) * (target.y - person.y) - (at.y - person.y) * (target.x - person.x),
         ) <= metresBetween(person, target);
       const clear = !!target && !challengeRange(field, at, target);
-      return { at, cost, between, clear, offset: metresBetween(at, midpoint || person) };
+      return {
+        at,
+        cost,
+        between,
+        clear,
+        approach: false,
+        offset: metresBetween(at, midpoint || person),
+      };
     });
+  // No incentive to spend a Move on an arbitrary square. When a clear sightline
+  // is beyond this Move, find a legal route to one and offer just the first leg.
+  const actor = currentCombatant(field.state);
+  if (actor?.isPlayer && target && stops.length && !stops.some((s) => s.clear)) {
+    const { arena, cover } = field;
+    const occupied = field.state.order
+      .filter((id) => id !== actor.id && !field.state.combatants[id]!.defeated)
+      .map((id) => field.data[id]!.position);
+    const all = reachableTiles({
+      arena,
+      cover,
+      occupied,
+      from: tileOf(arena, field.data[actor.id]!.position),
+      allowance: Infinity,
+    });
+    const goal = [...all.values()]
+      .sort((a, b) => a.cost - b.cost)
+      .find((s) => !challengeRange(field, centreOf(s.tile), target));
+    const next =
+      goal &&
+      pathTo(all, goal.tile)
+        ?.reverse()
+        .find((tile) => reach.has(tileKey(tile)));
+    const selected = next && stops.find((s) => tileKey(tileOf(arena, s.at)) === tileKey(next));
+    if (selected) selected.approach = true;
+  }
   const ordered = stops.sort((a, b) => a.cost - b.cost || a.offset - b.offset);
   const best = [...stops].sort((a, b) => a.offset - b.offset || a.cost - b.cost);
   return [
     ...new Set([
       best.find((s) => s.between && s.clear),
-      ordered.find((s) => s.clear),
+      ordered.find((s) => s.clear || s.approach),
       ...ordered.slice(0, 4),
       ...best.slice(0, 2),
     ]),

@@ -40,6 +40,45 @@ export function interventionStakes(live: LiveEncounter, targetId: string) {
   return { watch, intercept };
 }
 
+// Shared by the hypothetical win and the committed roll. No roll, events or
+// initiative advance here. The guard's answer is always a separate activation.
+export function interventionEffect(
+  live: LiveEncounter,
+  check: NonNullable<ReturnType<typeof interventionPreview>>,
+  method: ProtectionChoice["method"],
+  success: boolean,
+) {
+  const { actor, target, person } = check;
+  const runner = live.data[actor.id]!,
+    guard = live.data[target.id]!;
+  const { round } = live.state;
+  const { watch, intercept } = success
+    ? interventionStakes(live, target.id)
+    : { watch: null, intercept: null };
+  const saved: LiveEncounter = {
+    ...live,
+    data: {
+      ...live.data,
+      [actor.id]: { ...runner, turn: spendTurn(runner.turn, round, ONE_ACTION) },
+      [target.id]: {
+        ...guard,
+        attention: {
+          personId: person.id,
+          method,
+          round,
+          at: runner.position,
+          status: success ? "drawn" : "resisted",
+        },
+        ...(watch && guard.watch ? { watch: { ...guard.watch, spent: true } } : {}),
+        ...(intercept && guard.intercept
+          ? { intercept: { ...guard.intercept, phase: "spent" } }
+          : {}),
+      },
+    },
+  };
+  return { saved, watch, intercept };
+}
+
 export function stageIntervention(
   live: LiveEncounter,
   choice: ProtectionChoice,
@@ -54,33 +93,8 @@ export function stageIntervention(
   const roll = resolveOpposedCheck(a.roll, b.roll, seededRng(parseInt(commandId.slice(0, 8), 16)), {
     now: () => new Date(submittedAt),
   });
-  const runner = live.data[actor.id]!,
-    guard = live.data[target.id]!;
+  const { saved, watch, intercept } = interventionEffect(live, check, choice.method, roll.success);
   const { round } = live.state;
-  const { watch, intercept } = roll.success
-    ? interventionStakes(live, target.id)
-    : { watch: null, intercept: null };
-  const saved: LiveEncounter = {
-    ...live,
-    data: {
-      ...live.data,
-      [actor.id]: { ...runner, turn: spendTurn(runner.turn, round, ONE_ACTION) },
-      [target.id]: {
-        ...guard,
-        attention: {
-          personId: person.id,
-          method: choice.method,
-          round,
-          at: runner.position,
-          status: roll.success ? "drawn" : "resisted",
-        },
-        ...(watch && guard.watch ? { watch: { ...guard.watch, spent: true } } : {}),
-        ...(intercept && guard.intercept
-          ? { intercept: { ...guard.intercept, phase: "spent" } }
-          : {}),
-      },
-    },
-  };
   const data = interventionEventData({
     round,
     commandId,

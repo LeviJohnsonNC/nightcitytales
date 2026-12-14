@@ -1,6 +1,14 @@
 import { battlefieldFor, playerCombatant, samePoint, type Point } from "@/engine";
 import { gripOn } from "@/engine/closeContact";
-import { protectedPeople, protectionStops } from "@/engine/intervention";
+import { pickupRace } from "@/engine/evacuationOpposition";
+import { interventionEffect } from "./intervention";
+import {
+  answerChallenge,
+  type Approach,
+  type interventionPreview,
+  protectedPeople,
+  protectionStops,
+} from "@/engine/intervention";
 import type { ReachField } from "@/engine/grid";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { crewRoute } from "./crewRoute";
@@ -75,7 +83,7 @@ export function outlook(live: LiveEncounter, id: string): Outlook {
     ...base,
     path: step.path,
     arrives: !!step.escaped,
-    label: step.destination ?? step.label ?? (step.makingRoom ? "Making room" : "Exit"),
+    label: step.label ?? step.destination ?? (step.makingRoom ? "Making room" : "Exit"),
     blocked: step.path.length <= 1 && !step.escaped,
     threat: step.fallback ? step.fallback + " blocked" : null,
   };
@@ -90,7 +98,13 @@ export function describeOutlook(r: Outlook) {
 }
 
 function change(before: Outlook, after: Outlook) {
-  if (after.waiting || before.waiting) return;
+  if (after.waiting && before.waiting) return;
+  if (after.waiting) return { risk: false, text: "Stays at the desk" };
+  if (before.waiting)
+    return {
+      risk: after.blocked,
+      text: after.blocked ? "No open route" : "Leaves the desk · " + after.label,
+    };
   if (!before.blocked && after.blocked) return { risk: true, text: "You’d block the route" };
   if (before.blocked && !after.blocked)
     return { risk: false, text: "You open a path to " + after.label };
@@ -103,7 +117,7 @@ function change(before: Outlook, after: Outlook) {
   if (before.threat !== after.threat)
     return {
       risk: !!after.threat,
-      text: after.threat ?? "Clear of " + before.threat?.toLowerCase(),
+      text: after.threat ?? "Threat reduced on the next leg",
     };
   if (before.cost !== undefined && after.cost !== undefined && before.cost !== after.cost) {
     const risk = after.cost > before.cost;
@@ -150,10 +164,33 @@ export function protectivePositions(
   const safe = options.filter((o) => !o.delta?.risk && !o.after.blocked);
   const pick = [
     safe.find((s) => s.delta && !s.delta.reroute),
+    safe.find((s) => s.clear || s.approach),
     safe.find((s) => s.between),
-    safe.find((s) => s.clear),
-    safe[0],
-    options[0],
+    ...(!targetId ? [safe[0]] : []),
+    options.find((s) => s.clear || s.approach || s.between),
   ];
   return [...new Set(pick)].filter((s) => !!s).slice(0, 2);
+}
+
+// Compare only these two activations against today's occupancy. Applying the
+// guard's step before a faster civilian would incorrectly free a doorway.
+export function forecastWin(
+  live: LiveEncounter,
+  check: NonNullable<ReturnType<typeof interventionPreview>>,
+  method: Approach,
+) {
+  if (check.reason) return;
+  const { target, person } = check;
+  const { saved } = interventionEffect(live, check, method, true);
+  const first = pickupRace(saved.state, target.id, person.id, false) === "enforcer first";
+  const answer = first && answerChallenge({ ...saved, arena: battlefieldFor(saved) }, target.id);
+  const path = answer ? answer.path : [];
+  const snapshot = answer
+    ? {
+        ...saved,
+        data: { ...saved.data, [target.id]: { ...saved.data[target.id]!, position: path.at(-1)! } },
+      }
+    : saved;
+  const after = outlook(snapshot, person.id);
+  return { first, path, after, delta: change(outlook(live, person.id), after) };
 }

@@ -10,7 +10,11 @@ export function protectionRoster(live: LiveEncounter) {
     const actor = live.state.combatants[id];
     return actor?.side === "hostile" && !actor.defeated && actor.hp > 0 ? [actor] : [];
   });
-  return { people, opponents };
+  return {
+    people,
+    opponents,
+    courier: people.find((p) => live.data[p.id]?.key === "dispatcher")?.id,
+  };
 }
 
 export async function interpretProtection(

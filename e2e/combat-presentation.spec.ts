@@ -388,7 +388,16 @@ test("a declared watch names the first crossing and offers a shorter preview in 
   await page.getByRole("button", { name: "Diagram view" }).click();
   await expect(ring).toBeVisible();
   await expect(strip).toContainText("Reacts on step 4");
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
   const stop = page.getByRole("button", { name: "Stop short" });
+  await expect(stop).toBeInViewport({ ratio: 0.99 });
+  await expect(strip).toBeInViewport({ ratio: 0.99 });
+  const overlaps = await stop.evaluate((el) => {
+    const a = el.getBoundingClientRect(),
+      b = document.querySelector(".watch-row .watch-strip")!.getBoundingClientRect();
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  });
+  expect(overlaps).toBe(false);
   if (info.project.name === "phone") await stop.tap();
   else await stop.click();
   await expect(strip).toContainText("Route avoids watch");
@@ -445,4 +454,47 @@ test("Close Contact requires a free square and explicit confirmation on both scr
   if (info.project.name === "phone") await confirm.tap();
   else await confirm.click();
   await expect(page).toHaveURL(/#contact-shove-raider_one-15-13$/);
+});
+
+test("Protect someone previews position separately and rolls only for the reviewed pair", async ({
+  page,
+}, info) => {
+  if (info.project.name === "phone") await page.setViewportSize({ width: 390, height: 844 });
+  await mountShift(page, "garage", "#protect");
+  await page.getByRole("button", { name: /Try something/i }).click();
+  await page.getByRole("button", { name: /Protect someone/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Your protective idea").fill("I challenge the enforcer to protect Val");
+  await dialog.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Val Reed", pressed: true })).toBeVisible();
+  const roll = dialog.getByRole("button", { name: /Roll · Challenge · Street enforcer/i });
+  await expect(roll).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "On a win", pressed: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Now", exact: true }).click();
+  await expect(dialog.getByRole("img", { name: /Top view · Val/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "On a win" }).click();
+  await dialog.locator(".protect-stops button").first().click();
+  await expect(page.locator("[data-projected-person=shift_val]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Confirm move" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Cancel move" })).toBeEnabled();
+  await expect(page).toHaveURL(/#protect$/);
+  await page.getByRole("button", { name: /Your plan/i }).click();
+  await page.getByRole("button", { name: /Return to plan · Val/ }).click();
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await expect(roll).toBeEnabled();
+  await dialog.getByLabel("Your protective idea").fill("I protect Kit instead");
+  await expect(roll).toBeDisabled();
+  await dialog.getByLabel("Your protective idea").fill("I challenge the enforcer to protect Val");
+  if (info.project.name === "phone") await roll.tap();
+  else await roll.click();
+  await expect(page).toHaveURL(/#shift_val-raider_one-persuasion$/);
+});
+
+test("Moving with a grip warns before spending anything", async ({ page }) => {
+  await mountShift(page, "garage", "#grip");
+  const board = page.locator("svg.combat-arena");
+  await board.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText(/Moving releases Street enforcer/i).first()).toBeVisible();
+  await expect(page).toHaveURL(/#grip$/);
 });

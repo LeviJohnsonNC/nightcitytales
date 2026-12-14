@@ -231,6 +231,19 @@ export function CombatReadout({
               ? "unwounded"
               : target.actor.woundState.replaceAll("_", " ")}
           </span>
+          {target.data.attention && (
+            <p className="protect-memory">
+              {target.data.attention.status === "drawn"
+                ? "Drawn to your last call"
+                : target.data.attention.status === "resisted"
+                  ? "Resisted your diversion"
+                  : "Answered your diversion"}
+              {" · "}
+              {live.state.combatants[target.data.attention.personId]?.name ?? "Escort"}
+              {" · Round "}
+              {target.data.attention.round}
+            </p>
+          )}
           <div className="combat-big-number">
             {weapon?.melee ? "Evasion" : (shot?.dv ?? "—")}
             <small>{weapon?.melee ? "opposed check" : "range DV"}</small>
