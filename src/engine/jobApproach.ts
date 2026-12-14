@@ -10,7 +10,7 @@ import {
   readEncounterRecap,
   readRescueCombatEnd,
 } from "./ledger";
-import { eventsForThisJob, type SettlementEvent } from "./settlement";
+import { eventsForThisJob, settlementAttackCounts, type SettlementEvent } from "./settlement";
 
 export function armorStoppedHit(hit: ReturnType<typeof readAttackEventData>) {
   return (
@@ -106,7 +106,8 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
   let combat = false;
   let contactAttempt = false;
   const contact = new Set<string>();
-  for (const event of eventsForThisJob(events)) {
+  const job = eventsForThisJob(events);
+  for (const event of job) {
     if (event.type === "encounter_ended") {
       combat = true;
       moment = decision(event.data) ?? moment;
@@ -159,6 +160,15 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
       lines.push(
         other === 1 ? "Someone else made one attack." : "Others made " + other + " attacks.",
       );
+    const { shots, melee, cover } = settlementAttackCounts(job);
+    if (cover || melee) {
+      const parts = [
+        shots === 1 ? "1 shot at a person" : shots + " shots at people",
+        cover && (cover === 1 ? "1 attack on cover" : cover + " attacks on cover"),
+        melee && (melee === 1 ? "1 melee attack" : melee + " melee attacks"),
+      ];
+      lines.push("All sides combined · " + parts.filter(Boolean).join(" · ") + ".");
+    }
   }
   return lines.join(" ");
 }

@@ -172,6 +172,21 @@ export function readMechanicalCost(input: SettlementReadInput): JobMechanicalCos
   };
 }
 
+/** Both the cost and the account need the same categories. Cover attempts
+ * have their own receipt. Legacy attacks on people predate the melee tag. */
+export function settlementAttackCounts(events: readonly SettlementEvent[]) {
+  let shots = 0;
+  let melee = 0;
+  let cover = 0;
+  for (const e of events) {
+    if (e.type === LEDGER_EVENTS.coverDamage) cover++;
+    if (e.type !== LEDGER_EVENTS.attack) continue;
+    if (readAttackEventData(payloadOf(e))?.attackStyle === "melee") melee++;
+    else shots++;
+  }
+  return { shots, melee, cover };
+}
+
 /**
  * Read a finished job.
  *
@@ -219,10 +234,7 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   // Gunfire in quantity. A single shot in a back room is not the street
   // noticing; a firefight is. Counted on resolved attacks, so a fight the
   // narration skipped over still counts.
-  const shots = events.filter(
-    (e) =>
-      e.type === LEDGER_EVENTS.attack && readAttackEventData(payloadOf(e))?.attackStyle !== "melee",
-  ).length;
+  const { shots } = settlementAttackCounts(events);
   if (shots >= LOUD_SHOT_THRESHOLD) add("loud", 1, `${shots} shots at people`);
 
   // Calling for backup is a radio call somebody else can hear, and it brings

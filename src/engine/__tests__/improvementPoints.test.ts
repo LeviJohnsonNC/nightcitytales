@@ -3,6 +3,7 @@ import {
   IP_PLAYSTYLES,
   IP_TIER_VALUES,
   awardImprovementPoints,
+  reviewImprovementPoints,
   daysUntilLifeAward,
   getIpTier,
   LIFE_AWARD_EVERY_DAYS,
@@ -75,6 +76,25 @@ describe("awardImprovementPoints", () => {
       standout: { playstyle: "explorer", ip: 20 },
     });
     expect(award).toMatchObject({ ip: 50, source: "group", fromStandout: false });
+  });
+
+  it("shows the actual printed comparison, including a tie and a higher standout", () => {
+    const input = {
+      ...base,
+      missionFinished: false,
+      standout: { playstyle: "socializer" as const, ip: 39 },
+    };
+    expect(reviewImprovementPoints(input)).toMatchObject({
+      base: { source: "roleplayer", ip: 30 },
+      standout: { source: "socializer", ip: 30 },
+      award: { source: "roleplayer", fromStandout: false, ip: 30 },
+    });
+    const higher = { ...input, missionFinished: true, standout: { ...input.standout, ip: 60 } };
+    expect(reviewImprovementPoints(higher)).toEqual({
+      base: { source: "group", ip: 50 },
+      standout: { source: "socializer", ip: 60 },
+      award: awardImprovementPoints(higher),
+    });
   });
 });
 
