@@ -145,3 +145,20 @@ export function rethinkDispatch(room: DispatchSituation, plan: DispatchPlan): Al
     return dispatchAlternatives(room, "challenge", undefined, plan);
   return [];
 }
+
+/** Lead with a preview that works now. A position-dependent suggestion
+ * stays available with its actual obstacle. Never replace it with another
+ * audience, spend a second attempt or imply the file is still on the desk. */
+export function rankOfficeChoices(room: DispatchSituation, choices: DispatchPlan[]): Alternative[] {
+  const possible = choices.filter(({ move }) => {
+    if (room.state[move]) return false;
+    if (move === "rift" && room.guards.length < 2) return false;
+    if (move === "alibi" && !room.witness) return false;
+    if (move === "conceal" && (room.taken || room.state.handoff?.success)) return false;
+    if (move === "handoff" || move === "pocket" || move === "sign")
+      return !room.taken && !room.state.handoff && !!room.witness;
+    return true;
+  });
+  const blocked = (plan: DispatchPlan) => Number(!!dispatchRefusal(room, plan));
+  return possible.sort((a, b) => blocked(a) - blocked(b)).map((first) => ({ first }));
+}

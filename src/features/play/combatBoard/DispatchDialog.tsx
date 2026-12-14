@@ -47,6 +47,7 @@ import {
 import {
   dispatchAlternatives,
   protectHandoff,
+  rankOfficeChoices,
   rethinkDispatch,
   type Alternative,
 } from "@/engine/dispatchAlternatives";
@@ -167,14 +168,7 @@ export function DispatchDialog({
   const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
   const choices: Alternative[] = intent.advice
-    ? intent.advice.choices
-        .filter(
-          (p) =>
-            !room.state[p.move] &&
-            (!(p.move === "handoff" || p.move === "pocket" || p.move === "sign") ||
-              (!room.taken && !room.state.handoff && !!room.witness)),
-        )
-        .map((first) => ({ first }))
+    ? rankOfficeChoices(room, intent.advice.choices)
     : intent.chooseHandoffExit
       ? [
           { first: { move: "handoff", exit: "reception" } },
@@ -383,6 +377,21 @@ export function DispatchDialog({
           {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
           <div className="switch-details" key={replacement?.first.move ?? "draft"}>
             {stale && !selected && <p className="switch-notice">{reason}</p>}
+            {intent.evidence &&
+              !retry &&
+              !editing &&
+              !stale &&
+              (!selected ||
+                selected === intent.move ||
+                intent.advice?.choices.some((p) => p.move === selected)) && (
+                <section className="switch-pitch" aria-label="How I read your plan">
+                  <div>Your approach</div>
+                  <p>“{intent.evidence.method}”</p>
+                  {intent.evidence.purpose !== intent.evidence.method && (
+                    <small>Your aim · “{intent.evidence.purpose}”</small>
+                  )}
+                </section>
+              )}
             {pitch && (
               <section className="switch-pitch" aria-label="Pitch preview" aria-live="polite">
                 <div>
@@ -434,6 +443,9 @@ export function DispatchDialog({
             {intent.clarification &&
               (!selected ||
                 (intent.goal && replacement) ||
+                (intent.evidence &&
+                  replacement &&
+                  intent.advice?.choices.some((p) => p.move === selected)) ||
                 (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
                 <p className="switch-notice">{intent.clarification}</p>
               )}

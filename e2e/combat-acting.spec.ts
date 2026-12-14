@@ -393,3 +393,65 @@ test("offline interpretation keeps a private listener and the reply stays a prev
   await expect(dialog).toContainText("5 of 5 left");
   expect(errors).toEqual([]);
 });
+
+test("observing, hiding an exchange and showing a decoy stay distinct through corrections", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/rpc/")) writes.push(req.method());
+  });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const answer = dialog.getByLabel("Answer the GM");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  async function reply(text: string) {
+    await answer.fill(text);
+    await expect(roll).toBeDisabled();
+    await dialog.getByRole("button", { name: "Review reply" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  }
+  await reply(
+    "I turn my pockets inside out in front of the pair of them to convince them nothing has changed hands yet.",
+  );
+  await expect(dialog).toContainText("can’t erase a sighting");
+  await expect(roll).toBeDisabled();
+  const choices = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(choices).toContainText("Read the room");
+  await expect(choices).not.toContainText("Give an alibi");
+  await reply("No, I’m trying to learn something. I don’t want them to notice me.");
+  await expect(dialog).toContainText("Human Perception");
+  await expect(roll).toBeEnabled();
+  await reply(
+    "I scrawl a bogus signature on my shopping list and flash it like the prize so their eyes follow the wrong sheet.",
+  );
+  await expect(dialog).toContainText("empty-folder bluff");
+  await expect(roll).toBeDisabled();
+  await reply("Staff entrance instead");
+  await expect(dialog).toContainText("Flash an empty folder and make for Staff entrance.");
+  await expect(roll).toBeDisabled();
+  await reply("I give Ganger 2 a false lead that the signed order is waiting at Reception.");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 2");
+  await expect(dialog.getByRole("button", { name: "Reception", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog.getByText(/Earlier wording/)).toBeVisible();
+  await expect(roll).toBeInViewport();
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const size = await close.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(44);
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: info.outputPath("private-lead.png"), scale: "css" });
+  await reply("Cancel");
+  await expect(roll).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});

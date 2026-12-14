@@ -1,3 +1,4 @@
+import { readOfficeEffect } from "./officeRuling";
 import { readCreativePlan } from "./creativePlan";
 import {
   dispatchExitLabel,
@@ -16,6 +17,8 @@ export const aims = [
   "passage",
   "separate",
   "observe",
+  "disputeExchange",
+  "delayPursuit",
   "conceal",
   "transfer",
   "unknown",
@@ -115,7 +118,8 @@ export function officeReading(input: string, witness: string) {
     ...(diversion && { diversion }),
     aim,
   };
-  return { reading, plan, trade, request, clears, pretext };
+  const effect = !request && !trade && !clears ? readOfficeEffect(plan) : undefined;
+  return { reading, plan, trade, request, clears, pretext, effect };
 }
 
 export function offerForMeaning(reading: Reading, name: string): DispatchIdea | undefined {

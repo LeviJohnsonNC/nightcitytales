@@ -5,6 +5,7 @@ import {
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { rulingFor, type Evidence } from "./officeRuling";
 import { officePurpose, purposePreview } from "./officePurpose";
 import { officeReading, socialAlternative } from "./officeMeaning";
 import { officeMethod, type OfficeAdvice } from "./officeIdeas";
@@ -16,6 +17,7 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
   via?: "model" | "fallback";
+  evidence?: Evidence;
   clarification?: string;
   advice?: OfficeAdvice;
   goal?: DispatchGoal;
@@ -646,6 +648,8 @@ export function dispatchIntent(
   const purpose =
     officePurpose(input, witness) ??
     (context.clears && !context.plan.staged ? "protectReputation" : undefined);
+  if (context.effect && !purpose && !/\bthen\b/i.test(input))
+    return rulingFor(context, context.effect);
   if (purpose && /\bthen\b/i.test(input)) return pitchSequence(input, witness, kit);
   if (purpose) return purposePreview(input, purpose, false, witness);
   // Reporting an alarm over the PA is different from setting one up.
