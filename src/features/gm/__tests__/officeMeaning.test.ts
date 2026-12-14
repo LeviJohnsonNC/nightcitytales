@@ -86,7 +86,11 @@ it("a reply can accept the change of speaker while preserving the distraction ex
   expect(intent).not.toHaveProperty("move");
   expect(
     await interpretDispatch("I'll make the page myself", witness, [], { idea, intent: intent! }),
-  ).toEqual({ move: "intercom", exit: "staff" });
+  ).toEqual({
+    move: "intercom",
+    exit: "staff",
+    pitch: { speaker: "dispatcher", escape: "reception", beneficiary: "dispatcher" },
+  });
   expect(ask).not.toHaveBeenCalled();
 });
 it("distinguishes provider and local fallback and keeps one bounded context on replies", async () => {
@@ -126,9 +130,21 @@ it("keeps the audience for an explanation, but doesn't restore a canceled step",
   expect(await interpretDispatch("Let Ganger 2 hear it", witness, [], draft)).toEqual({
     move: "alibi",
     guard: "Ganger 2",
+    pitch: { speaker: "player", beneficiary: "dispatcher" },
   });
   expect(await interpretDispatch("Cancel", witness, [], draft)).not.toHaveProperty("move");
   expect(ask).not.toHaveBeenCalled();
+});
+it("checks before a reply turns a private suggestion into a public page", async () => {
+  const idea = "I ask Luz to send a pickup notice to Ganger 1 at Reception.";
+  const intent = await interpretDispatch(idea, witness);
+  expect(intent?.advice?.choices).toEqual([{ move: "lead", guard: "Ganger 1", exit: "reception" }]);
+  const reply = await interpretDispatch("I'll make the page myself", witness, [], {
+    idea,
+    intent: intent!,
+  });
+  expect(reply?.clarification).toContain("whole office");
+  expect(reply).not.toHaveProperty("move");
 });
 it("a long pretext gets one semantic review, with no automatic order", async () => {
   const input =

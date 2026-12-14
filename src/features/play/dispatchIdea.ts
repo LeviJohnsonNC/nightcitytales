@@ -2,7 +2,12 @@ import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
 import { amendPreview, officePurpose } from "@/engine/officePurpose";
 import { addressesGuard, needsDispatchExit, type DispatchPlan } from "@/engine/dispatch";
 import { readCreativePlan } from "@/engine/creativePlan";
-import { officeReading, offerForMeaning, type OfficeContext } from "@/engine/officeMeaning";
+import {
+  officeReading,
+  offerForMeaning,
+  type OfficeContext,
+  type Reading,
+} from "@/engine/officeMeaning";
 import {
   unclearDispatch,
   tooManySteps,
@@ -10,11 +15,15 @@ import {
   dispatchIntent,
   recoverDispatch,
   MAX_DISPATCH_TEXT,
-  type DispatchIdea,
+  type DispatchIdea as EngineIdea,
 } from "@/engine/dispatchIntent";
 import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 
-export type { DispatchIdea };
+// Display context for a continued pitch. Only the current plan chooses
+// an actual listener or destination.
+export type DispatchIdea = EngineIdea & {
+  pitch?: Pick<Reading, "escape" | "speaker" | "beneficiary">;
+};
 export type OfficeDraft = {
   idea: string;
   history?: string[];
@@ -90,13 +99,23 @@ export async function interpretDispatch(
     if (!text || /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(text))
       return { clarification: "Set aside. What would you like to try instead?" };
     const previous = priorPlan(draft);
+    // A short acceptance or a listener edit doesn't restate the reason
+    // for the plan. Carry that context only along explicit continuations.
+    const { speaker, escape, beneficiary } =
+      draft.intent.pitch ?? officeReading(draft.idea, witness).reading;
+    const continued = (result: DispatchIdea): DispatchIdea =>
+      speaker === "dispatcher" || escape || beneficiary
+        ? {
+            ...result,
+            pitch: { speaker, ...(escape && { escape }), ...(beneficiary && { beneficiary }) },
+          }
+        : result;
     const edit = previous && amendPreview(previous, text);
     if (edit) {
       // A listener/exit edit leaves explicitly retained steps in view.
       // Never restore a step the player has removed from the draft.
-      if (edit.move === previous?.move && draft.followUp?.length)
-        return { ...edit, later: draft.followUp };
-      return edit;
+      if (edit.move !== previous?.move) return edit;
+      return continued(draft.followUp?.length ? { ...edit, later: draft.followUp } : edit);
     }
     const question = draft.intent.advice;
     const continuation = readCreativePlan(text);
@@ -111,14 +130,22 @@ export async function interpretDispatch(
         /^(?:i(?:'ll| will| can)? (?:do it|make (?:the |that )?(?:page|announcement)|say it)(?: myself)?|me|myself)[.!]?$/i.test(
           continuation.text,
         );
-      if (byMe && previous && officeReading(draft.idea, witness).request) return previous;
+      if (byMe && previous && officeReading(draft.idea, witness).request) {
+        if (previous.guard && /\b(page|announcement)\b/.test(continuation.text))
+          return {
+            clarification:
+              "A page goes to the whole office. Keep this between you and " + previous.guard + "?",
+            advice: { subject: "purpose", choices: [previous] },
+          };
+        return continued(previous);
+      }
     }
     if (
       question?.subject === "purpose" &&
       previous &&
       /^(yes|exactly|that one|show me)[.!]?$/i.test(text)
     )
-      return previous;
+      return continued(previous);
     if (
       question &&
       text.split(/\s+/).length <= 8 &&
@@ -133,7 +160,7 @@ export async function interpretDispatch(
           /^(?:use )?(?:the )?(?:reception|front|lobby)(?: door)?(?: chime)?[.!]?$/i.test(text)) ||
         !answer.advice
       )
-        return answer;
+        return answer.move ? continued(answer) : answer;
     }
   } else if (/^(?:no|nope)(?:$|[, —:!])/i.test(text)) {
     return { clarification: "Nothing spent. What would you like to do instead?" };

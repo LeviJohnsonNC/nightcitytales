@@ -334,10 +334,19 @@ test("an alternative names the speaker change and keeps the courier route separa
   await expect(pitch).toContainText("Change of speaker");
   await expect(pitch).toContainText("Staff entrance is the intended escape route");
   await expect(roll).toBeEnabled();
+  await revise("I ask Luz to page everyone to Staff while she slips out through Reception.");
+  await expect(roll).toBeDisabled();
+  await dialog.getByLabel("Answer the GM").fill("I'll make the page myself");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await expect(pitch).toContainText("Draw eligible guards to Staff entrance");
+  await expect(pitch).toContainText("Reception is the intended escape route");
+  await expect(pitch).toContainText("Change of speaker");
   await revise(
     "I raise my voice so Ganger 1 hears me complain that Luz refused to show me a single page. I want him blaming me, not her.",
   );
   await expect(pitch).toContainText("Ganger 1");
+  await expect(pitch).not.toContainText("escape route");
+  await expect(pitch).not.toContainText("Change of speaker");
   await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
   await expect(roll).toBeEnabled();
   await expect(roll).toBeInViewport({ ratio: 1 });

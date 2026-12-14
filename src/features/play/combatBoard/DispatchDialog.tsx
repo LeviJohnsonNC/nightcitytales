@@ -124,7 +124,7 @@ export function DispatchDialog({
   const name = actor?.name ?? "the dispatcher";
   const editing = draft !== null;
   const history = sheet.history ?? [];
-  const { reading } = officeReading(idea, name);
+  const reading = intent.pitch ?? officeReading(idea, name).reading;
   const correcting = !!answer.trim();
   const lock = busy || stale || !!retry || editing;
   const plan: DispatchPlan = {

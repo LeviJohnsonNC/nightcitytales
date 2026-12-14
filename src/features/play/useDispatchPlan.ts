@@ -19,7 +19,10 @@ type Sheet = {
   contextStart?: number;
   pinned: boolean;
 };
-type Proposal = { id: string; idea: string; next: DispatchPlan[]; history?: string[] };
+type Proposal = Pick<Sheet, "id" | "idea" | "history" | "contextStart"> & {
+  next: DispatchPlan[];
+  pitch?: DispatchIdea["pitch"];
+};
 
 /** Only confirmed actions belong to the campaign. Later steps are suggestions
  * for this board, re-checked on opening, and spend nothing automatically. */
@@ -42,12 +45,13 @@ export function useDispatchPlan(
       later: DispatchPlan[];
       idea: string;
       history: string[];
+      contextStart: number;
     }) => commitDispatch(request),
-    onSuccess: (_receipt, { request, later, idea, history }) => {
+    onSuccess: (_receipt, { request, later, idea, history, contextStart }) => {
       setSheet(null);
       setProposal(
         request.payload.roll.success && later.length
-          ? { id: request.live.id, next: later, idea, history }
+          ? { id: request.live.id, next: later, idea, history, contextStart }
           : null,
       );
     },
@@ -89,10 +93,19 @@ export function useDispatchPlan(
       ? resolve.variables
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
-  function inspect(intent: DispatchIdea, idea = "", pinned = false, history: string[] = []) {
+  function inspect(intent: DispatchIdea, idea = "", pin?: Proposal) {
     if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
-    setSheet({ edit: 0, id: live.id, version: live.version, intent, idea, pinned, history });
+    setSheet({
+      edit: 0,
+      id: live.id,
+      version: live.version,
+      intent,
+      idea,
+      pinned: !!pin,
+      history: pin?.history ?? [],
+      contextStart: pin?.contextStart ?? 0,
+    });
   }
   async function interpret(input: string, draft?: OfficeDraft) {
     const witness =
@@ -103,8 +116,12 @@ export function useDispatchPlan(
     pending,
     next: next[0],
     open: () =>
-      next[0]
-        ? inspect({ ...next[0], later: next.slice(1) }, proposal?.idea, true, proposal?.history)
+      next[0] && proposal
+        ? inspect(
+            { ...next[0], later: next.slice(1), ...(proposal.pitch && { pitch: proposal.pitch }) },
+            proposal.idea,
+            proposal,
+          )
         : inspect({}),
     submit: async (input: string) => {
       if (!live?.sceneContext?.evidence) return false;
@@ -187,7 +204,14 @@ export function useDispatchPlan(
         if (!pending && !blocked && active.version === live?.version && !prior) {
           setProposal(
             next.length
-              ? { id: active.id, next, idea: active.idea, history: active.history ?? [] }
+              ? {
+                  id: active.id,
+                  next,
+                  idea: active.idea,
+                  history: active.history ?? [],
+                  contextStart: active.contextStart ?? 0,
+                  pitch: next[0]?.move === active.intent.move ? active.intent.pitch : undefined,
+                }
               : null,
           );
           setSheet(null);
@@ -209,6 +233,7 @@ export function useDispatchPlan(
             later,
             idea: active.idea,
             history: active.history ?? [],
+            contextStart: active.contextStart ?? 0,
           },
         );
       },
