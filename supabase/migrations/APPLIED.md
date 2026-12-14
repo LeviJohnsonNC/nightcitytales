@@ -166,14 +166,19 @@ once it has actually been run.
 - `20261213010000_split_movement.sql` — applied December 13 as Drizzle 0032
   (`1431d667`). Published split movement and stale-tab rejection passed.
 
+- `20261213020000_held_actions.sql` — applied December 13 as Drizzle 0033
+  (`7713453e`). The published retest saved five reservations, three reactions
+  and two expiries. See [the results](../../docs/enemy-is-watching.md#published-results).
+
 ## Pending
 
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
-- `20261213020000_held_actions.sql` — apply before publishing The Enemy Is
-  Watching. Adds `record_combat_hold` and `resolve_held_attack` for player
-  reservations and their transactional release.
+- `20261214010000_close_contact.sql` — apply after Drizzle 0033 and before
+  publishing Close Contact. Adds `record_combat_contact`. Run the
+  [deployment check](../replay/verify-combat-deployment.sql) before the
+  [combined hosted test](../../docs/close-contact.md#combined-hosted-playtest).
 
 - `20261212040000_creative_openings.sql` — apply after Dispatch 0030 and before
   publishing Make Your Own Opening. Extends `record_scene_interaction` in place.

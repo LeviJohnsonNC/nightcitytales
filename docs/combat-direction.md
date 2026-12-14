@@ -145,8 +145,16 @@ cover when the opposition advanced or a rescue was at stake.
 both sides. A combatant gives up an Action to react later this round. Can
 a player notice where the danger starts and use a detour, timing or a
 distraction to waste that investment? Check whether these moments prompt
-new plans in longer fights. Then test close contact, grappling, nonlethal
-outcomes and Role options in solo encounters. Audit the source tables before expanding Autofire
+new plans in longer fights.
+
+[Close Contact](close-contact.md) turns the last square of a Move into a
+decision. Stay to keep a grip, release someone to reach the door, clear a
+pickup for a worker or use leverage to end a fight without another injury.
+Test a plan that depends on an opponent's next turn. Did the player
+understand the risk, see the response and recognize their decision in the
+Job recap? Check that taking an opponent out leaves unfinished objectives
+open. Use these stories to choose the next Role options in solo encounters.
+Audit the source tables before expanding Autofire
 (roadmap debt 25). Keep destructible, all-or-nothing cover, range bands, armor
 ablation and Death Saves. Record departures from RAW and why they play better.
 

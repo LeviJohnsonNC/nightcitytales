@@ -79,7 +79,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   the cost of stepping back with **Move back**. [The Enemy Is Watching](docs/enemy-is-watching.md)
   lets you hold one attack for a later opponent. A striped area warns when
   an enemy has spent their own turn watching an objective. Preview the first
-  dangerous step, stop short or risk crossing.
+  dangerous step, stop short or risk crossing. [Close Contact](docs/close-contact.md)
+  makes the next square matter. Pull a worker clear, shove an opponent out of
+  a doorway, grab an interceptor or try to end a fight with everyone alive.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest
