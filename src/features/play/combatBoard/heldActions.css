@@ -174,3 +174,38 @@
     max-width: 75px;
   }
 }
+
+/* Keep a watch in flow even when the objective, destination and action
+   docks compete for the short axis. The trigger must own its full hit area. */
+.combat-screen > .watch-row,
+.combat-screen > .watch-strip.own {
+  flex: none;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+.watch-row .watch-strip {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.watch-row .watch-stop {
+  flex: none;
+}
+@media (max-height: 550px) and (min-width: 500px) {
+  .combat-screen:has(> .watch-row) .combat-main {
+    min-height: 0;
+  }
+  .watch-row .watch-strip {
+    padding: 3px 8px;
+    font-size: 11px;
+    gap: 8px;
+  }
+  .watch-row .watch-stop {
+    min-width: 106px;
+    min-height: 44px;
+  }
+  .watch-row .watch-strip strong {
+    flex: none;
+    max-width: 28%;
+  }
+}

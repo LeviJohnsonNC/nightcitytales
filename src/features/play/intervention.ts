@@ -1,0 +1,163 @@
+import { battlefieldFor, ONE_ACTION, seededRng } from "@/engine";
+import { contactVerdict } from "@/engine/closeContact";
+import { interventionEventData, LEDGER_EVENTS } from "@/engine/ledger";
+import { resolveOpposedCheck } from "@/engine/opposedCheck";
+import { interventionPreview, type ProtectionChoice, type Voice } from "@/engine/intervention";
+import {
+  EncounterChangedError,
+  saveLiveEncounter,
+  type LiveEncounter,
+} from "@/features/campaign/encounterState";
+import type { CampaignEventInsert, Json } from "@/lib/backend";
+import { finishCombatAction, snapshotFor, type CombatBundle } from "./combatOps";
+import { publishCombatFrames } from "./combatPlayback";
+import { spendTurn } from "./encounterModel";
+import { activeWatch } from "./heldAction";
+import { crewOpposition } from "./crewRoute";
+import { contactProfile } from "./closeContact";
+
+export function voiceFor(bundle: CombatBundle): Voice {
+  const { cool, persuasion } = contactProfile(bundle);
+  return {
+    cool,
+    persuasion,
+    acting: bundle.character.skills.find((s) => s.skill_id === "acting")?.level ?? 0,
+  };
+}
+
+export function canProtect(live: LiveEncounter) {
+  return !!(live.origin && (live.sceneContext?.evidence || live.sceneContext?.evacuation));
+}
+
+export function interventionStakes(live: LiveEncounter, targetId: string) {
+  const danger = activeWatch(live),
+    order = crewOpposition(live);
+  const watch = danger?.actor.id === targetId ? danger.label : null;
+  const intercept =
+    order?.enforcerId === targetId && order.source === "lookout" && order.phase !== "spent"
+      ? order.label
+      : null;
+  return { watch, intercept };
+}
+
+export function stageIntervention(
+  live: LiveEncounter,
+  choice: ProtectionChoice,
+  voice: Voice,
+  commandId: string,
+  submittedAt: number,
+) {
+  if (!canProtect(live)) throw new EncounterChangedError();
+  const check = interventionPreview({ ...live, arena: battlefieldFor(live) }, voice, choice);
+  if (!check || check.reason) throw new EncounterChangedError();
+  const { actor, target, person, a, b } = check;
+  const roll = resolveOpposedCheck(a.roll, b.roll, seededRng(parseInt(commandId.slice(0, 8), 16)), {
+    now: () => new Date(submittedAt),
+  });
+  const runner = live.data[actor.id]!,
+    guard = live.data[target.id]!;
+  const { round } = live.state;
+  const { watch, intercept } = roll.success
+    ? interventionStakes(live, target.id)
+    : { watch: null, intercept: null };
+  const saved: LiveEncounter = {
+    ...live,
+    data: {
+      ...live.data,
+      [actor.id]: { ...runner, turn: spendTurn(runner.turn, round, ONE_ACTION) },
+      [target.id]: {
+        ...guard,
+        attention: {
+          personId: person.id,
+          method: choice.method,
+          round,
+          at: runner.position,
+          status: roll.success ? "drawn" : "resisted",
+        },
+        ...(watch && guard.watch ? { watch: { ...guard.watch, spent: true } } : {}),
+        ...(intercept && guard.intercept
+          ? { intercept: { ...guard.intercept, phase: "spent" } }
+          : {}),
+      },
+    },
+  };
+  const data = interventionEventData({
+    round,
+    commandId,
+    encounterId: live.id,
+    targetId: target.id,
+    target: target.name,
+    personId: person.id,
+    person: person.name,
+    method: choice.method,
+    success: roll.success,
+    margin: roll.margin,
+    watch,
+    intercept,
+  });
+  const summary = [
+    "Buy time for " +
+      person.name +
+      " · " +
+      target.name +
+      (roll.success ? " turns to you." : " refuses the distraction. Their plan stands."),
+    watch && "Watch broken at " + watch + ".",
+    intercept && "Interception at " + intercept + " called off.",
+    contactVerdict(roll),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return { saved, summary, data, roll, actor, target };
+}
+
+/** Both adventures are versioned origin scenes. One skill_check goes in the
+ * save with the Action and guard state. Reuse the original seed/time on retry. */
+export async function commitIntervention({
+  bundle,
+  choice,
+  commandId,
+  submittedAt,
+}: {
+  bundle: CombatBundle;
+  choice: ProtectionChoice;
+  commandId: string;
+  submittedAt: number;
+}) {
+  const live = bundle.encounter;
+  if (!live || snapshotFor(bundle).incapacitated) throw new EncounterChangedError();
+  const { saved, summary, data, roll, actor, target } = stageIntervention(
+    live,
+    choice,
+    voiceFor(bundle),
+    commandId,
+    submittedAt,
+  );
+  const campaignId = bundle.campaign.id,
+    beatId = bundle.beat?.id ?? null;
+  const event: CampaignEventInsert = {
+    campaign_id: campaignId,
+    beat_id: beatId,
+    type: LEDGER_EVENTS.skillCheck,
+    summary,
+    data,
+    roll: roll as unknown as Json,
+  };
+  const after = await saveLiveEncounter(saved, null, [event]);
+  publishCombatFrames(campaignId, [
+    {
+      kind: "status",
+      actorId: target.id,
+      targetId: actor.id,
+      live: after,
+      text: summary,
+      radio: true,
+      beat: {
+        kind: roll.success ? "listen" : "doubt",
+        label: roll.success ? "Attention drawn" : "Not convinced",
+        face: saved.data[actor.id]!.position,
+        speech: roll.success ? "Hey. You." : "Nice try.",
+      },
+    },
+  ]);
+  await finishCombatAction(bundle, after, beatId, [summary]);
+}

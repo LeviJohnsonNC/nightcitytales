@@ -158,6 +158,17 @@ dice. Only these isolated runs dropped successful HTTP responses.
   initiative orders, grip loss, legal destinations, resistance and the
   intervention in Last Call.
 
+## Published retest
+
+The #485–487 agent reported 38 passes, one failure and eight pending checks
+in seven completed encounters. The original alley save aligned once (204)
+and the brawler defended 25 to 17 (200). One receipt remained. All 15
+opposed outcomes and four payments checked out. Both pickup orders,
+restraint, surrender and voluntary release worked. The agent scored combat
+8.6/10, creative freedom 6.7 and mobile usability 7.4. The new screenshot
+collection was lost. Verify landscape controls and grip warnings again.
+Physical devices and independent players remain untested.
+
 ## Hosted retest
 
 After publishing, refresh the tester's paused disposable second fight if

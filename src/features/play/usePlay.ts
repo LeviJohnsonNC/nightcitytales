@@ -1,3 +1,7 @@
+import { canProtect, commitIntervention, voiceFor } from "./intervention";
+import { interpretProtection } from "./protectionIdea";
+import type { ProtectionIdea } from "@/engine/protectionIntent";
+import type { ProtectionChoice } from "@/engine/intervention";
 import { contactIntent, contactTargets, type ContactChoice } from "@/engine/closeContact";
 import { contactProfile, commitContact } from "./closeContact";
 import { battlefieldFor } from "@/engine";
@@ -354,6 +358,26 @@ export function usePlay(campaignId: string) {
     onSuccess: invalidate,
   });
 
+  const [protectionIdea, setProtectionIdea] = useState<{
+    id: string;
+    version: number;
+    idea: ProtectionIdea;
+  } | null>(null);
+  const interpretPlay = useMutation({
+    mutationFn: ({
+      encounter,
+      input,
+    }: {
+      encounter: NonNullable<PlayBundle["encounter"]>;
+      input: string;
+    }) => interpretProtection(encounter, input),
+  });
+  const intervention = useMutation({
+    onMutate: playback.begin,
+    onError: onWriteError,
+    mutationFn: commitIntervention,
+    onSuccess: invalidate,
+  });
   const [contactIdea, setContactIdea] = useState<{
     id: string;
     version: number;
@@ -474,6 +498,7 @@ export function usePlay(campaignId: string) {
     (combat.error as Error | null) ??
     // The board's own actions failed silently before this: they were never in
     // the list the screen reads.
+    (intervention.error as Error | null) ??
     (contact.error as Error | null) ??
     (hold.error as Error | null) ??
     (boardMove.error as Error | null) ??
@@ -613,6 +638,8 @@ export function usePlay(campaignId: string) {
 
   const canRetryAttack = combat.isError && !(combat.error instanceof EncounterChangedError);
   const canRetryDeath = death.isError && !(death.error instanceof EncounterChangedError);
+  const canRetryIntervention =
+    intervention.isError && !(intervention.error instanceof EncounterChangedError);
   const canRetryContact = contact.isError && !(contact.error instanceof EncounterChangedError);
   const canRetryHold = hold.isError && !(hold.error instanceof EncounterChangedError);
   const canRetryMove = boardMove.isError && !(boardMove.error instanceof EncounterChangedError);
@@ -646,6 +673,7 @@ export function usePlay(campaignId: string) {
     if (canRetryDeath) death.mutate(death.variables);
     else if (canRetryAttack) combat.mutate(combat.variables);
     else if (canRetryCombatCheck && failedCombatCheck) check.mutate(failedCombatCheck);
+    else if (canRetryIntervention) intervention.mutate(intervention.variables);
     else if (canRetryContact) contact.mutate(contact.variables);
     else if (canRetryHold) hold.mutate(hold.variables);
     else if (canRetryMove) boardMove.mutate(boardMove.variables);
@@ -737,6 +765,13 @@ export function usePlay(campaignId: string) {
           if (idea) {
             setContactIdea({ id: live.id, version: live.version, idea });
             return true;
+          }
+          if (canProtect(live)) {
+            const play = await interpretPlay.mutateAsync({ encounter: live, input });
+            if (play) {
+              setProtectionIdea({ id: live.id, version: live.version, idea: play });
+              return true;
+            }
           }
         }
         const exit = bundle && inquiryExit(bundle, input);
@@ -1091,15 +1126,17 @@ export function usePlay(campaignId: string) {
             ? check.reset
             : reload.isError
               ? reload.reset
-              : contact.isError
-                ? contact.reset
-                : hold.isError
-                  ? hold.reset
-                  : boardMove.isError
-                    ? boardMove.reset
-                    : endTurn.isError
-                      ? endTurn.reset
-                      : undefined,
+              : intervention.isError
+                ? intervention.reset
+                : contact.isError
+                  ? contact.reset
+                  : hold.isError
+                    ? hold.reset
+                    : boardMove.isError
+                      ? boardMove.reset
+                      : endTurn.isError
+                        ? endTurn.reset
+                        : undefined,
     attackFailed: combat.isError,
     /** The attack waiting on the player's dice, if any. */
     pendingAttack,
@@ -1109,6 +1146,24 @@ export function usePlay(campaignId: string) {
      * Walk to a spot on the board. The engine decides how far they get; a
      * Move does not end the Turn, so the Action is still theirs afterwards.
      */
+    protection:
+      bundle && live && canProtect(live)
+        ? {
+            voice: voiceFor(bundle),
+            idea:
+              protectionIdea?.id === live.id && protectionIdea.version === live.version
+                ? protectionIdea.idea
+                : undefined,
+            close: () => setProtectionIdea(null),
+            commit: (choice: ProtectionChoice) =>
+              intervention.mutate({
+                bundle,
+                choice,
+                commandId: crypto.randomUUID(),
+                submittedAt: Date.now(),
+              }),
+          }
+        : undefined,
     contact:
       bundle && live
         ? {
@@ -1157,6 +1212,7 @@ export function usePlay(campaignId: string) {
      * written last-write-wins.
      */
     turnBusy:
+      intervention.isPending ||
       contact.isPending ||
       hold.isPending ||
       boardMove.isPending ||
@@ -1221,6 +1277,7 @@ export function usePlay(campaignId: string) {
     busy:
       playback.locked ||
       query.isFetching ||
+      interpretPlay.isPending ||
       turn.isPending ||
       choose.isPending ||
       open.isPending ||
@@ -1232,6 +1289,7 @@ export function usePlay(campaignId: string) {
       combatJob.isPending ||
       terrain.isPending ||
       combat.isPending ||
+      intervention.isPending ||
       contact.isPending ||
       hold.isPending ||
       boardMove.isPending ||
@@ -1248,6 +1306,7 @@ export function usePlay(campaignId: string) {
       (canRetryDeath ||
         canRetryAttack ||
         canRetryReload ||
+        canRetryIntervention ||
         canRetryContact ||
         canRetryHold ||
         canRetryMove ||
