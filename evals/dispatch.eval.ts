@@ -3,18 +3,35 @@
 import { generateObject } from "ai";
 import { beforeAll, describe, expect, it } from "vitest";
 import { dispatchIntent } from "@/engine/dispatchIntent";
-import { dispatchRequest, normalizeDispatchProposal } from "@/features/gm/dispatchIdea";
+import { contactIntent } from "@/engine/closeContact";
+import { protectionIntent } from "@/engine/protectionIntent";
+import { dispatchRequest, reviewInterpretation } from "@/features/gm/dispatchIdea";
 import { evalProvider, modelFor, providerFor } from "./runTurn";
 import { withRetry } from "./pacing";
 
 const witness = "Luz Vela";
+const routingOnly = process.env["DISPATCH_ROUTES_ONLY"] === "1";
+const roster = {
+  courier: "c",
+  people: [{ id: "c", name: witness }],
+  opponents: [
+    { id: "a", name: "Ganger 1" },
+    { id: "b", name: "Ganger 2" },
+  ],
+};
+const scene = {
+  listeners: roster.opponents.map((o) => o.name),
+  dispatcherPresent: true,
+  custody: "desk" as const,
+  tried: [],
+};
 const only = process.env["ONLY"]?.split(",").map((id) => id.trim());
 const repeats = Math.max(1, Number(process.env["REPEAT"] ?? 3));
 const clarification = { clarification: expect.any(String) };
 
 describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative intent", () => {
   beforeAll(() => {
-    evalProvider();
+    if (!routingOnly) evalProvider();
   });
   // A semantic match must keep the player in control of the tactic.
   const choice = (subject: string, move: string) => ({
@@ -101,8 +118,45 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
       { goal: "decoy", ...clarification },
     ],
     ["I want to pull something clever here.", clarification],
-  ] as const)("%s", async (input, expected) => {
+    [
+      "To Ganger 1 I paint the woman behind the counter as another victim of my con.",
+      {
+        ...clarification,
+        advice: { subject: "purpose", choices: [{ move: "alibi", guard: "Ganger 1" }] },
+      },
+    ],
+    [
+      "I let Ganger 2 in on a secret about his partner quietly siphoning their earnings.",
+      {
+        ...clarification,
+        advice: { subject: "purpose", choices: [{ move: "rift", guard: "Ganger 2" }] },
+      },
+    ],
+    [
+      "I float a tip to Ganger 1 about a lucrative collection waiting in the lobby.",
+      {
+        ...clarification,
+        advice: {
+          subject: "purpose",
+          choices: [{ move: "lead", guard: "Ganger 1", exit: "reception" }],
+        },
+      },
+    ],
+    [
+      "I mime reporting a scandal on a make-believe handset for Ganger 1's benefit.",
+      {
+        ...clarification,
+        advice: expect.objectContaining({
+          choices: expect.arrayContaining([{ move: "report", guard: "Ganger 1" }]),
+        }),
+      },
+    ],
+  ] as const)(routingOnly ? "Routing only · %s" : "%s", async (input, expected) => {
+    expect(contactIntent(input, roster.opponents)).toBeUndefined();
+    expect(protectionIntent(input, roster)).toBeUndefined();
     expect(dispatchIntent(input, witness)).toBe("interpret");
+    if (routingOnly) return;
+    const data = { input, witness, scene };
     const provider = evalProvider();
     const gateway = await providerFor(provider);
     const model = gateway(provider.modelId(modelFor("gm")));
@@ -110,10 +164,10 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
       const { object } = await withRetry(() =>
         generateObject({
           model,
-          ...dispatchRequest({ input, witness }),
+          ...dispatchRequest(data),
         }),
       );
-      expect.soft(normalizeDispatchProposal(input, object), "Attempt " + (i + 1)).toEqual(expected);
+      expect.soft(reviewInterpretation(data, object), "Attempt " + (i + 1)).toEqual(expected);
     }
   });
 });

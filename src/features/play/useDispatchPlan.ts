@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
-import type { DispatchPlan } from "@/engine/dispatch";
+import { DISPATCH_MOVES, type DispatchPlan } from "@/engine/dispatch";
 import { itemCapabilities } from "./capabilityModel";
 import type { CombatBundle } from "./combatOps";
-import { commitDispatch, rollDispatch } from "./dispatchCombat";
+import { commitDispatch, rollDispatch, dispatchOfficeState } from "./dispatchCombat";
 import { interpretDispatch, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
 
 type Sheet = {
@@ -13,9 +13,13 @@ type Sheet = {
   version: number;
   intent: DispatchIdea;
   idea: string;
+  history?: string[];
+  // A rewrite or cancellation starts a new context, without erasing what
+  // the player can inspect under Earlier wording.
+  contextStart?: number;
   pinned: boolean;
 };
-type Proposal = { id: string; idea: string; next: DispatchPlan[] };
+type Proposal = { id: string; idea: string; next: DispatchPlan[]; history?: string[] };
 
 /** Only confirmed actions belong to the campaign. Later steps are suggestions
  * for this board, re-checked on opening, and spend nothing automatically. */
@@ -37,12 +41,13 @@ export function useDispatchPlan(
       request: ReturnType<typeof rollDispatch>;
       later: DispatchPlan[];
       idea: string;
+      history: string[];
     }) => commitDispatch(request),
-    onSuccess: (_receipt, { request, later, idea }) => {
+    onSuccess: (_receipt, { request, later, idea, history }) => {
       setSheet(null);
       setProposal(
         request.payload.roll.success && later.length
-          ? { id: request.live.id, next: later, idea }
+          ? { id: request.live.id, next: later, idea, history }
           : null,
       );
     },
@@ -57,13 +62,23 @@ export function useDispatchPlan(
       input: string;
       witness: string;
       draft?: OfficeDraft;
-    }) =>
-      interpretDispatch(
+    }) => {
+      const room = live && dispatchOfficeState(live, false, false);
+      return interpretDispatch(
         input,
         witness,
         itemCapabilities(bundle?.inventory ?? []).map((item) => item.name),
         draft,
-      ),
+        room
+          ? {
+              listeners: room.guards.map((g) => g.name).slice(0, 6),
+              dispatcherPresent: !!room.witness,
+              custody: room.taken ? "player" : room.state.handoff?.success ? "dispatcher" : "desk",
+              tried: DISPATCH_MOVES.filter((move) => !!room.state[move]),
+            }
+          : undefined,
+      );
+    },
   });
   const pending = resolve.isPending || parse.isPending;
   const prior =
@@ -74,10 +89,10 @@ export function useDispatchPlan(
       ? resolve.variables
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
-  function inspect(intent: DispatchIdea, idea = "", pinned = false) {
+  function inspect(intent: DispatchIdea, idea = "", pinned = false, history: string[] = []) {
     if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
-    setSheet({ edit: 0, id: live.id, version: live.version, intent, idea, pinned });
+    setSheet({ edit: 0, id: live.id, version: live.version, intent, idea, pinned, history });
   }
   async function interpret(input: string, draft?: OfficeDraft) {
     const witness =
@@ -88,7 +103,9 @@ export function useDispatchPlan(
     pending,
     next: next[0],
     open: () =>
-      next[0] ? inspect({ ...next[0], later: next.slice(1) }, proposal?.idea, true) : inspect({}),
+      next[0]
+        ? inspect({ ...next[0], later: next.slice(1) }, proposal?.idea, true, proposal?.history)
+        : inspect({}),
     submit: async (input: string) => {
       if (!live?.sceneContext?.evidence) return false;
       if (blocked || pending) return true;
@@ -116,6 +133,7 @@ export function useDispatchPlan(
           return;
         const intent = await interpret(answer, {
           idea: active.idea,
+          history: active.history?.slice(active.contextStart) ?? [],
           intent: active.intent,
           followUp,
           ...(selected ? { selected } : {}),
@@ -128,7 +146,11 @@ export function useDispatchPlan(
                 edit: active.edit + 1,
                 intent,
                 pinned: false,
-                idea: [...active.idea.split("\n↳ ").slice(-3), answer.trim()].join("\n↳ "),
+                history: [...(active.history ?? []), active.idea],
+                contextStart: /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(answer.trim())
+                  ? (active.history?.length ?? 0) + 1
+                  : (active.contextStart ?? 0),
+                idea: answer.trim(),
               }
             : current,
         );
@@ -150,6 +172,8 @@ export function useDispatchPlan(
             ? {
                 ...active,
                 edit: active.edit + 1,
+                history: active.idea ? [...(active.history ?? []), active.idea] : [],
+                contextStart: active.idea ? (active.history?.length ?? 0) + 1 : 0,
                 idea: input,
                 pinned: false,
                 intent: intent ?? {
@@ -161,7 +185,11 @@ export function useDispatchPlan(
       },
       pin: (next: DispatchPlan[]) => {
         if (!pending && !blocked && active.version === live?.version && !prior) {
-          setProposal(next.length ? { id: active.id, next, idea: active.idea } : null);
+          setProposal(
+            next.length
+              ? { id: active.id, next, idea: active.idea, history: active.history ?? [] }
+              : null,
+          );
           setSheet(null);
         }
       },
@@ -180,6 +208,7 @@ export function useDispatchPlan(
             request: rollDispatch(bundle, active.version, plan, luck),
             later,
             idea: active.idea,
+            history: active.history ?? [],
           },
         );
       },

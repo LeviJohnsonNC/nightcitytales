@@ -727,3 +727,72 @@
     place-self: center;
   }
 }
+
+.switch-attribution,
+.switch-pitch div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--ice);
+}
+.switch-attribution {
+  justify-content: space-between;
+  padding: 2px 0 6px;
+  font: 600 10px monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.switch-attribution span {
+  color: #afc4d5;
+  font-weight: 400;
+}
+.switch-thread details b {
+  display: block;
+  color: #d7eaf1;
+}
+.switch-pitch {
+  padding: 10px 16px;
+  background: linear-gradient(110deg, #13363b, #0e1c2b);
+  border-bottom: 1px solid #315459;
+  overflow-wrap: anywhere;
+}
+.switch-pitch p {
+  margin: 2px 0 0;
+  color: #e2edf3;
+}
+.switch-pitch small {
+  display: block;
+  margin-top: 4px;
+  color: var(--paper);
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  .switch-idea:has(.switch-thread) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .switch-idea .switch-thread,
+  .switch-idea .switch-audience {
+    grid-column: 1 / -1;
+  }
+  .switch-idea .switch-reply {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+  }
+  .switch-idea .switch-reply input {
+    min-width: 0;
+    width: 100%;
+  }
+  .switch-idea .switch-reply button {
+    width: 100%;
+    justify-content: center;
+  }
+  .switch-idea > button {
+    align-self: end;
+  }
+  .switch-thread summary {
+    padding: 8px 0;
+  }
+}

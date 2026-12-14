@@ -6,6 +6,7 @@ import {
   type DispatchPlan,
 } from "./dispatch";
 import { officePurpose, purposePreview } from "./officePurpose";
+import { officeReading, socialAlternative } from "./officeMeaning";
 import { officeMethod, type OfficeAdvice } from "./officeIdeas";
 import { gap, type DispatchGoal } from "./dispatchAlternatives";
 import { SKILLS } from "./rulesData";
@@ -14,6 +15,7 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
+  via?: "model" | "fallback";
   clarification?: string;
   advice?: OfficeAdvice;
   goal?: DispatchGoal;
@@ -25,6 +27,7 @@ export type DispatchIdea = Partial<DispatchPlan> & {
 export const MAX_DISPATCH_STEPS = 3;
 export const MAX_DISPATCH_TEXT = 1200;
 export const unclearDispatch = "What do you want to change in the office? Nothing has been spent.";
+export const tooManySteps = "Try a shorter plan, one decision at a time.";
 export const unsupportedDispatch =
   "I can’t resolve that in this office. Try a different approach. Nothing has been spent.";
 const separate =
@@ -612,12 +615,16 @@ export function dispatchIntent(
   witness: string,
   kit: readonly string[] = [],
 ): DispatchIdea | "interpret" | null {
-  if (input.length > MAX_DISPATCH_TEXT)
-    return { clarification: "Try a shorter plan, one decision at a time." };
+  if (input.length > MAX_DISPATCH_TEXT) return { clarification: tooManySteps };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
-  const purpose = officePurpose(input, witness);
+  const reading = officeReading(input, witness);
+  const change = socialAlternative(reading, witness);
+  if (change) return change;
+  const purpose =
+    officePurpose(input, witness) ??
+    (reading.clears && !reading.plan.staged ? "protectReputation" : undefined);
   if (purpose && /\bthen\b/i.test(input)) return pitchSequence(input, witness, kit);
-  if (purpose) return purposePreview(input, purpose);
+  if (purpose) return purposePreview(input, purpose, false, witness);
   // Reporting an alarm over the PA is different from setting one up.
   const method = channel.test(words(input)) ? undefined : officeMethod(input, witness);
   if (method) {
@@ -790,8 +797,7 @@ export function dispatchIntent(
               : unclearDispatch,
     };
   const parts = clauses(input);
-  if (parts.length > MAX_DISPATCH_STEPS)
-    return { clarification: "Try a shorter plan, one decision at a time." };
+  if (parts.length > MAX_DISPATCH_STEPS) return { clarification: tooManySteps };
   if (parts.length === 1 && !ordinary.test(text) && !collect.test(text)) {
     if (namedExit(text) && dispatchPerformance(text) === "divert")
       return proposeDispatchAlternative(input, "divert");

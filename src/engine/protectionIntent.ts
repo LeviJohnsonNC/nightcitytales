@@ -1,4 +1,5 @@
 import { officePurpose } from "./officePurpose";
+import { officeReading } from "./officeMeaning";
 import { readCreativePlan, limitReason } from "./creativePlan";
 import type { Approach } from "./intervention";
 
@@ -61,20 +62,31 @@ export function protectionIntent(
   explicit = false,
   suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
-  const idea = readCreativePlan(text);
+  const witness = roster.people.find((p) => p.id === roster.courier)?.name ?? "dispatcher";
+  const office = roster.courier && officeReading(text, witness);
+  const idea = office ? office.plan : readCreativePlan(text);
   const s = idea.text;
   if (
     !explicit &&
-    roster.courier &&
-    (idea.staged ||
+    office &&
+    (office.request ||
+      office.trade ||
+      office.clears ||
+      idea.staged ||
       idea.reverse ||
       idea.warning ||
-      officePurpose(text, roster.people.find((p) => p.id === roster.courier)?.name ?? "dispatcher"))
+      officePurpose(text, witness))
   )
     return;
   const people = mentions(s, roster.people, true, roster.courier),
-    guards = mentions(s, roster.opponents, false);
+    guards =
+      idea.audience.length === 1 && !idea.group
+        ? mentions(idea.audience[0]!, roster.opponents, false)
+        : mentions(s, roster.opponents, false);
   const positioning = position.test(s);
+  // An office distraction without a beneficiary is a pitch to the room.
+  // Don't intercept it just because it mentions attention or a whole group.
+  if (!explicit && office && !people.length && !positioning && !goal.test(s)) return;
   const improvising =
     !roster.courier &&
     people.length > 0 &&
@@ -123,7 +135,9 @@ export function protectionIntent(
   };
   if (
     !s ||
-    /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(s) ||
+    /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(
+      idea.positive,
+    ) ||
     delegated ||
     idea.delegated ||
     /\b(?:whisper to|signal to|ask|tell|instruct|have) .{1,24} (?:to |that they )(?:run|go|leave|pretend|act|fake|make|feign|hide|stand|stall|move|duck|block)\b/.test(
@@ -184,7 +198,11 @@ export function protectionIntent(
         ? {
             note: "Preview a position first. After moving, check the situation and choose whether to spend your Action.",
           }
-        : {}),
+        : office && office.reading.escape
+          ? {
+              note: "You’re buying time for the courier. This draws attention to you without issuing a route order or promising a clear exit.",
+            }
+          : {}),
     };
   if (positioning) return { ...base, goal: "position" };
   if (

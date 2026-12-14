@@ -303,3 +303,57 @@ test("the player can change an alibi into a private lead and correct the exit fo
   await expect(roll).toBeDisabled();
   await expect(dialog).toContainText("Set aside");
 });
+test("an alternative names the speaker change and keeps the courier route separate", async ({
+  page,
+}, info) => {
+  const phone = info.project.name === "phone";
+  await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1382, height: 721 });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  const revise = async (text: string) => {
+    await dialog.getByRole("button", { name: "Refine idea" }).click();
+    await dialog.getByLabel("Revise your idea").fill(text);
+    await dialog.getByRole("button", { name: "Preview changes" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  };
+  await revise(
+    "Luz just had to double back. I ask her to send the guards a routine pickup notice for Reception while she slips through Staff.",
+  );
+  await expect(roll).toBeDisabled();
+  const proposal = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(proposal.getByRole("button")).toHaveCount(1);
+  const offer = proposal.getByRole("button", { name: /False page → Reception/ });
+  await expect(offer).toBeVisible();
+  await page.screenshot({ path: info.outputPath("notice.png") });
+  await offer.click();
+  const pitch = dialog.getByRole("region", { name: "Pitch preview" });
+  await expect(pitch).toContainText("Change of speaker");
+  await expect(pitch).toContainText("Staff entrance is the intended escape route");
+  await expect(roll).toBeEnabled();
+  await revise(
+    "I raise my voice so Ganger 1 hears me complain that Luz refused to show me a single page. I want him blaming me, not her.",
+  );
+  await expect(pitch).toContainText("Ganger 1");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
+  await expect(roll).toBeEnabled();
+  await expect(roll).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("take-blame.png") });
+  for (const guard of ["2", "1", "2", "1", "2"]) {
+    await dialog.getByLabel("Answer the GM").fill("Only Ganger " + guard);
+    await expect(roll).toBeDisabled();
+    await dialog.getByRole("button", { name: "Review reply" }).click();
+    await expect(pitch).toContainText("Ganger " + guard);
+  }
+  if (phone) await page.setViewportSize({ width: 844, height: 390 });
+  await dialog.locator("summary").filter({ hasText: "Earlier wording" }).click();
+  await expect(dialog.locator(".switch-thread details")).toContainText("I pass the file to Luz");
+  await expect(dialog.locator(".switch-thread details")).toContainText("I raise my voice");
+  await expect(roll).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: info.outputPath("history.png") });
+  await revise("Do not give Luz an alibi.");
+  await expect(roll).toBeDisabled();
+  await expect(pitch).toHaveCount(0);
+});

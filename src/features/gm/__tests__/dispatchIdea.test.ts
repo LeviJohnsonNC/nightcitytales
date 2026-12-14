@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { generateObject } from "ai";
-import { DispatchInput, dispatchRequest, normalizeDispatchProposal } from "../dispatchIdea";
+import {
+  DispatchInput,
+  dispatchRequest,
+  normalizeDispatchProposal,
+  reviewInterpretation,
+} from "../dispatchIdea";
 import { interpretDispatch } from "@/features/play/dispatchIdea";
 
 const ask = vi.hoisted(() => vi.fn());
@@ -110,7 +115,19 @@ it("sends the same bounded classification request as the live eval", async () =>
         {
           index: 0,
           finish_reason: "stop",
-          message: { role: "assistant", content: JSON.stringify(read) },
+          message: {
+            role: "assistant",
+            content: JSON.stringify({
+              ...read,
+              meaning: {
+                speaker: "player",
+                listener: null,
+                beneficiary: "unknown",
+                aim: "observe",
+                fit: "direct",
+              },
+            }),
+          },
         },
       ],
       usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
@@ -121,7 +138,7 @@ it("sends the same bounded classification request as the live eval", async () =>
     model: createOpenAIProvider("test")(textModelFor("gm", {})),
     ...dispatchRequest({ input, witness }),
   });
-  expect(normalizeDispatchProposal(input, object)).toEqual({ move: "read" });
+  expect(reviewInterpretation({ input, witness }, object)).toEqual({ move: "read" });
   expect(transport).toHaveBeenCalledTimes(1);
 });
 

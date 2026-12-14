@@ -96,6 +96,7 @@ function play() {
 
 function OfficePreview() {
   const [answer, setAnswer] = useState<DispatchIdea>();
+  const [history, setHistory] = useState<string[]>([]);
   const [idea, setIdea] = useState(
     "I pass the file to Luz and ask her to carry it to Reception or staff.",
   );
@@ -134,6 +135,7 @@ function OfficePreview() {
         version: 0,
         intent,
         idea,
+        history,
         stale: false,
         pinned: false,
         retry: undefined,
@@ -149,10 +151,12 @@ function OfficePreview() {
           });
           if (!next) throw new Error("Expected a draft");
           setAnswer(next);
-          setIdea(idea + "\n↳ " + text);
+          setHistory([...history, idea]);
+          setIdea(text);
         },
         revise: async (text) => {
-          setAnswer(undefined);
+          setHistory([...history, idea]);
+          setAnswer((await interpretDispatch(text, "Luz")) ?? undefined);
           setIdea(text);
         },
       }}

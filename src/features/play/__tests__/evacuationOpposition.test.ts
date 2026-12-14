@@ -21,6 +21,7 @@ import { type EncounterCombatant, type SaveEncounterPayload } from "@/lib/backen
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { combatantDataOf, hostileCombatant } from "../encounterModel";
 import { crewOpposition, crewRoute, crewPreview } from "../crewRoute";
+import { pickupForecast } from "../pickupForecast";
 import { runNpcTurns } from "../combatFlow";
 import type { CombatFrame } from "../combatPlayback";
 
@@ -181,10 +182,12 @@ it("saves the sighting, gives a response across initiative wrap and does not hea
     target: "primary",
   });
   expect(crewPreview(warned, "primary").plans.some((p) => p?.race)).toBe(true);
+  expect(pickupForecast(warned)).toBe("In reach next turn");
   expect(crewPreview(warned, "secondary").plans.some((p) => p?.race)).toBe(false);
   warned.data["p"]!.evacuationSignal = "secondary";
   const { live: held } = await advance(warned);
   expect(crewOpposition(held)).toMatchObject({ phase: "contesting", target: "primary" });
+  expect(pickupForecast(held)).toBeNull();
   expect(crewPreview(held, "primary").plans.every((x) => !x)).toBe(true);
   const split = crewPreview(held, "split").plans.filter(Boolean);
   expect(split.length).toBeGreaterThan(0);
@@ -392,3 +395,19 @@ if (process.env["LAST_CALL_SWEEP"] === "1") {
     60000,
   );
 }
+it("separates the enforcer's initiative from actual reach and occupancy", () => {
+  const live = fight(LAST_CALL_SITES[3], 3);
+  live.state.order = ["p", enforcer, ...remaining(live).map((a) => a.id), lookout];
+  live.state.activeIndex = 0;
+  const guard = live.data[enforcer]!;
+  guard.intercept = { source: "lookout", target: "primary", phase: "warned" };
+  guard.move = 1;
+  const before = structuredClone(live);
+  expect(crewPreview(live, "primary").plans.some((p) => p?.race === "enforcer first")).toBe(true);
+  expect(pickupForecast(live)).toBe("More than one turn away");
+  expect(live).toEqual(before);
+  guard.move = 0;
+  expect(pickupForecast(live)).toBe("Route blocked now");
+  guard.intercept.source = "decoy";
+  expect(pickupForecast(live)).toBeNull();
+});

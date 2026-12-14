@@ -25,7 +25,7 @@ function reportTo(names: string[]): DispatchPlan {
 // An explanation is separate from a tactic. In particular, we must not
 // interpret an imagined obstruction as furniture that exists in the room.
 export function officeMethod(input: string, witness: string): DispatchIdea | undefined {
-  const p = readCreativePlan(input);
+  const p = readCreativePlan(input, witness);
   const { text, reverse, staged, warning, audience } = p;
   if (!reverse && !staged && !warning) return;
   if (
@@ -295,6 +295,7 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
   }
   if (first.move === "handoff" || first.move === "intercom") {
     if (staff !== front) return { ...first, exit: staff ? "staff" : "reception" };
+    if (!staff && first.exit) return first;
     return { ...first, clarification: "Which way, Reception or Staff entrance?" };
   }
   return first;

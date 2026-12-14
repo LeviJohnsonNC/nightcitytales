@@ -9,6 +9,7 @@ import {
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import { gripWarning, routeChanges, afterStop, outlook, describeOutlook } from "./protectionRoutes";
 import { crewPreview } from "./crewRoute";
+import { pickupForecast } from "./pickupForecast";
 import { evacuationExit, onSquare, type Signal, type EvacuationCommand } from "@/engine";
 import { EvidenceControls, EvidenceMap } from "./combatBoard/EvidenceControls";
 import { dispatchPins } from "./combatBoard/dispatchPins";
@@ -435,6 +436,7 @@ export function CombatBoard({
     return room && pitchPosition(room, nextDispatch, moveField);
   }, [live, moveField, nextDispatch]);
   const rescueLayout = live?.sceneContext?.evacuation;
+  const pursuit = useMemo(() => pickupForecast(live), [live]);
   const { reserved: pinObstacles, controls: markerControls } = usePinObstacles(
     boardRef,
     !!rescueLayout || !!live?.sceneContext?.evidence,
@@ -1343,6 +1345,7 @@ export function CombatBoard({
           <EvacuationControls
             key={live.id + "-" + live.state.round + "-" + evacuation.exit?.label}
             action={evacuation}
+            pursuit={pursuit}
             selected={selectedSignal}
             plans={plans}
             routes={approaches}
