@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  BellRing,
+  FileCheck,
   AudioLines,
   MessagesSquare,
   Files,
@@ -49,6 +51,9 @@ import { DiversionPreview } from "./DiversionPreview";
 import "./dispatchDialog.css";
 
 const icons = {
+  report: RadioTower,
+  pocket: FileCheck,
+  chime: BellRing,
   talk: MessagesSquare,
   scatter: Files,
   inspect: BadgeCheck,
@@ -80,6 +85,7 @@ export function DispatchDialog({
 }) {
   const { intent, retry, idea, stale, close, confirm } = sheet;
   const live = bundle.encounter;
+  const [answer, setAnswer] = useState("");
   const [draft, setDraft] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<Alternative | null>(null);
   const [selected, setSelected] = useState<DispatchMove | undefined>(
@@ -99,7 +105,9 @@ export function DispatchDialog({
   const lock = busy || stale || !!retry || editing;
   const plan: DispatchPlan = {
     move: selected ?? "handoff",
-    ...(guard && (selected === "talk" || selected === "doubt") ? { guard } : {}),
+    ...(guard && (selected === "talk" || selected === "report" || selected === "doubt")
+      ? { guard }
+      : {}),
     ...(exit ? { exit } : {}),
   };
   const preview = previewDispatch(bundle, plan, luck);
@@ -117,7 +125,7 @@ export function DispatchDialog({
     action?.exit ? { ...plan, exit: action.exit } : plan,
     name,
   );
-  const attention = selected === "talk" || selected === "scatter";
+  const attention = selected === "report" || selected === "talk" || selected === "scatter";
   const substitute = attention && (intent.move === "talk" || intent.move === "scatter");
   const later = replacement
     ? replacement.later
@@ -126,14 +134,23 @@ export function DispatchDialog({
       : null;
   const followUp = keepNext && later ? later : [];
   const group = selected && isOpening(selected) ? "Openings" : "File & room";
-  const choices: Alternative[] = intent.chooseHandoffExit
-    ? [
-        { first: { move: "handoff", exit: "reception" } },
-        { first: { move: "handoff", exit: "staff" } },
-      ]
-    : intent.goal
-      ? dispatchAlternatives(room, intent.goal, intent.destination)
-      : [];
+  const choices: Alternative[] = intent.advice
+    ? intent.advice.choices
+        .filter(
+          (p) =>
+            !room.state[p.move] &&
+            (!(p.move === "handoff" || p.move === "pocket") ||
+              (!room.taken && !room.state.handoff && !!room.witness)),
+        )
+        .map((first) => ({ first }))
+    : intent.chooseHandoffExit
+      ? [
+          { first: { move: "handoff", exit: "reception" } },
+          { first: { move: "handoff", exit: "staff" } },
+        ]
+      : intent.goal
+        ? dispatchAlternatives(room, intent.goal, intent.destination)
+        : [];
   const pivots = selected && !editing && !retry && !stale ? rethinkDispatch(room, plan) : [];
   function alternatives(options: Alternative[], title: string) {
     if (!options.length) return null;
@@ -156,6 +173,7 @@ export function DispatchDialog({
               disabled={lock}
               onClick={() => {
                 setSelected(first.move);
+                setGuard(first.guard);
                 setExit(first.exit);
                 setKeepNext(true);
                 setReplacement(
@@ -267,6 +285,25 @@ export function DispatchDialog({
                 (intent.move === selected && (!needsExit || !!intent.exit || !exit))) && (
                 <p className="switch-notice">{intent.clarification}</p>
               )}
+            {!stale && !retry && !selected && intent.advice && (
+              <form
+                className="switch-reply"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!lock) sheet.reply(answer);
+                }}
+              >
+                <input
+                  aria-label="Answer the GM"
+                  maxLength={180}
+                  value={answer}
+                  onChange={(event) => setAnswer(event.currentTarget.value)}
+                  disabled={lock}
+                  placeholder="Answer in your own words…"
+                />
+                <button disabled={lock || !answer.trim()}>Review reply</button>
+              </form>
+            )}
             {!stale && !retry && !selected && alternatives(choices, "Alternative previews")}
             {!action && later?.length ? (
               <div className="switch-sequence">
@@ -353,7 +390,9 @@ export function DispatchDialog({
               </div>
               {!selected ? (
                 <section className="switch-empty">
-                  Choose a tactic to see who it affects, the odds and what it costs.
+                  {intent.advice
+                    ? "Try a reply or pick a preview. You decide when to spend your Action."
+                    : "Choose a tactic to see who it affects, the odds and what it costs."}
                 </section>
               ) : (
                 <section className="switch-info" aria-live="polite">
@@ -368,30 +407,34 @@ export function DispatchDialog({
                     )}
                   </div>
                   <p>{method}</p>
-                  {!action && (selected === "talk" || selected === "doubt") && (
-                    <label className="switch-sight">
-                      Address{" "}
-                      <select
-                        disabled={lock}
-                        value={guard ?? ""}
-                        onChange={(e) => setGuard(e.target.value || undefined)}
-                        className="bg-slate-950 text-white border border-teal-700 rounded p-2"
-                      >
-                        <option value="">
-                          {selected === "talk" ? "All eligible guards" : "Nearest eligible guard"}
-                        </option>
-                        {room.guards.map((g) => (
-                          <option key={g.id} value={g.name}>
-                            {g.name}
+                  {!action &&
+                    (selected === "talk" || selected === "report" || selected === "doubt") && (
+                      <label className="switch-sight">
+                        Address{" "}
+                        <select
+                          disabled={lock}
+                          value={guard ?? ""}
+                          onChange={(e) => setGuard(e.target.value || undefined)}
+                          className="bg-slate-950 text-white border border-teal-700 rounded p-2"
+                        >
+                          <option value="">
+                            {selected !== "doubt"
+                              ? "All eligible guards"
+                              : "Nearest eligible guard"}
                           </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                          {room.guards.map((g) => (
+                            <option key={g.id} value={g.name}>
+                              {g.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                   {watch &&
                     !action &&
                     selected &&
                     [
+                      "report",
                       "talk",
                       "doubt",
                       "scatter",
@@ -476,7 +519,7 @@ export function DispatchDialog({
                         {selected === "handoff" &&
                           audience.length > 0 &&
                           (audience.length === room.guards.length
-                            ? " · Nobody will fall for a diversion. Hide the file first to keep that option."
+                            ? " · Every guard will see who has the file. Hide it first to bluff with a decoy. You can still occupy a witness with Protect someone."
                             : " · Witnesses won’t fall for a diversion.")}
                       </span>
                     </div>

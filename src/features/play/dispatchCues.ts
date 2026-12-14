@@ -83,6 +83,10 @@ export function dispatchCues(live: LiveEncounter, playback?: PlaybackFrame | nul
  * or refresh cannot change the speaker. No guard knows the private plan. */
 export function dispatchReply(move: DispatchMove, post: string, second: boolean) {
   switch (move) {
+    case "report":
+      return second
+        ? "Tell them you got the wrong address!"
+        : "Who’s on the other end of that call?";
     case "talk":
       return second
         ? "Wait, slow down. Start from the top."

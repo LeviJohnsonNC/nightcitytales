@@ -95,6 +95,9 @@ export function EvidenceControls({
   const { exit, atDesk, atDoor } = evidencePosition(layout, at);
   const Icon = taken ? FileCheck2 : FileText;
   const closed = !!data.officeSecurityDoorClosed;
+  const chime =
+    data.dispatch?.chime?.success &&
+    !Object.values(action.live.data).some((row) => row.dispatchResponded?.includes("chime"));
   const preview = (key: ManifestRouteKind) => {
     const route = routes?.[key];
     const reason = routeReason(routes, key, busy, canMove);
@@ -132,7 +135,10 @@ export function EvidenceControls({
       <div className="dispatch-status" aria-live="polite">
         <Icon aria-hidden size={22} />
         <span>
-          <strong>{label}</strong>
+          <strong>
+            {label}
+            {chime && " · Chime armed"}
+          </strong>
           <small>
             {handoff ? (
               waiting && plan?.exit ? (

@@ -12,6 +12,8 @@ import {
   LAST_CALL_ENFORCER,
   LAST_CALL_LOOKOUT,
   observeCrewMove,
+  canReport,
+  reportSighting,
   pickupAt,
   pickupRace,
   type Pickup,
@@ -107,8 +109,10 @@ export function crewRoute(
   });
   if (!route) return null;
   const lookout =
-    !order && rescueOpponent(live, LAST_CALL_ENFORCER) && rescueOpponent(live, LAST_CALL_LOOKOUT);
-  const lookoutRisk = lookout
+    canReport(order) &&
+    rescueOpponent(live, LAST_CALL_ENFORCER) &&
+    rescueOpponent(live, LAST_CALL_LOOKOUT);
+  const sighting = lookout
     ? observeCrewMove({
         layout,
         arena,
@@ -121,7 +125,8 @@ export function crewRoute(
     order?.source === "lookout" && order.phase === "warned" && order.label === route.label
       ? pickupRace(live.state, order.enforcerId, id, route.arrives)
       : null;
-  return { ...route, lookoutRisk, race };
+  const lookoutRisk = reportSighting(order, sighting)?.target ?? null;
+  return { ...route, sighting, lookoutRisk, race };
 }
 
 /** Recheck actual occupancy on each guarding turn. Even one worker pinned

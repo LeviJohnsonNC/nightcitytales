@@ -4,6 +4,7 @@ import {
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { officeMethod, type OfficeAdvice } from "./officeIdeas";
 import { gap, type DispatchGoal } from "./dispatchAlternatives";
 import { SKILLS } from "./rulesData";
 import { evidenceIntent } from "./evidenceObjective";
@@ -12,6 +13,7 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
   clarification?: string;
+  advice?: OfficeAdvice;
   goal?: DispatchGoal;
   destination?: DispatchExit;
   chooseHandoffExit?: boolean;
@@ -461,7 +463,10 @@ export function reviewDispatch(steps: (DispatchPlan | null)[], input: string): D
     }
     const part = parts[i]!;
     const guards = [...new Set(part.match(/\b(?:ganger|guard) \d+\b/g))];
-    if (guards.length === 1 && (plan.move === "talk" || plan.move === "doubt")) {
+    if (
+      guards.length === 1 &&
+      (plan.move === "report" || plan.move === "talk" || plan.move === "doubt")
+    ) {
       const guard = guards[0]!.replace(/^guard /, "ganger ");
       // Only input can constrain the audience. Don't mutate a model suggestion.
       const index = plans.indexOf(plan);
@@ -557,6 +562,8 @@ export function dispatchIntent(
   if (input.length > MAX_DISPATCH_TEXT)
     return { clarification: "Try a shorter plan, one decision at a time." };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
+  const method = officeMethod(input, witness);
+  if (method) return method;
   const text = words(decisions(input));
   // A question can explain a consequence or ask for a choice, never
   // select a move. Check negation before inferring any positive goal.

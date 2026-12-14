@@ -261,6 +261,24 @@
     grid-row: 1/-1;
     max-height: none;
   }
+  /* Keep the complete touch target above the watch strip. When a route
+     description wraps, scroll that text, never the confirmation. */
+  .combat-screen .combat-main:not(.has-readout) .combat-callout:has(.combat-dock-confirm) {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .combat-main .combat-callout:has(.combat-dock-confirm) .combat-callout-act {
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+  }
+  .combat-main .combat-dock-confirm {
+    min-height: 44px;
+  }
   .combat-screen .combat-main.has-readout .combat-intel:not([hidden]) {
     max-height: none;
     grid-column: 2;

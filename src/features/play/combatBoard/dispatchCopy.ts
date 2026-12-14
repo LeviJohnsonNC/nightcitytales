@@ -10,6 +10,9 @@ import {
 import { evidencePosition } from "@/engine";
 
 export const trickNames: Record<DispatchMove, string> = {
+  report: "Stage a call",
+  pocket: "Under the desk",
+  chime: "Door chime",
   talk: "Keep them talking",
   scatter: "Scatter papers",
   inspect: "Pose as inspector",
@@ -42,6 +45,24 @@ export function fileStatus(room: DispatchSituation, actorName = "Dispatcher") {
 export function dispatchStakes(plan: DispatchPlan, name: string) {
   const way = plan.exit ? dispatchExitLabel(plan.exit) : "the selected exit";
   switch (plan.move) {
+    case "report":
+      return [
+        "Act out a live witness report. Guards in sight and earshot can hear you. No real call goes out.",
+        "They stay put and lose their next attack. They miss a handoff through next round. This uses your one distraction.",
+        "They call your bluff. You can still try another distraction.",
+      ];
+    case "pocket":
+      return [
+        `At the desk, ask ${name} to slip you the original out of sight.`,
+        `You carry the file. The guards can see you, but won’t recognize the paperwork. ${name} keeps working until the usual deadline.`,
+        `${name} pulls back. The original stays at the desk. You can still secure it openly.`,
+      ];
+    case "chime":
+      return [
+        "Set a one-use alert at the security door controls on the Staff side. Opening or closing the door is a separate decision.",
+        "The first guard to enter the threshold stops there for the rest of that Move. They can still act. You and the dispatcher pass freely.",
+        "The chime stays silent. The door works as before.",
+      ];
     case "talk":
       return [
         "Keep the guards busy with questions. At the desk, the intercom reaches the whole office.",

@@ -302,7 +302,7 @@ export function ProtectionDialog({
                   {check.reason && <p className="protect-note">{check.reason}</p>}
                   <p>
                     <b>Win</b> · If still in the fight, {check.target.name} spends their next turn
-                    answering where you called from. Others keep their plans.
+                    answering where you called from, even if you move away. Others keep their plans.
                   </p>
                   {stakes.watch && <p>Breaks the watch on {stakes.watch}.</p>}
                   {stakes.intercept && (
@@ -517,7 +517,12 @@ function RouteStudy({
         {win && (
           <small>
             {first} acts first of the pair.{" "}
-            {win.delta?.text ?? (route.waiting ? "No new orders sent." : "Same route for now.")}
+            {win.delta?.text ??
+              (route.waiting
+                ? "No new orders sent."
+                : win.first
+                  ? "They answer before the runner moves. The route stays the same."
+                  : "The runner moves before they can step aside. No immediate shortcut.")}
           </small>
         )}
         <small className="protect-key">

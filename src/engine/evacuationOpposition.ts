@@ -14,6 +14,8 @@ export type Intercept = {
   target: Pickup;
   phase: "queued" | "warned" | "contesting" | "spent";
   source: "lookout" | "decoy";
+  revised?: true;
+  waits?: number;
 };
 export type EvacuationDecoy = { target: Pickup; success: boolean };
 
@@ -23,7 +25,7 @@ export function isPickup(value: unknown): value is Pickup {
 
 export function readIntercept(value: unknown): Intercept | null {
   if (!value || typeof value !== "object") return null;
-  const { target, source, phase } = value as Partial<Intercept>;
+  const { target, source, phase, revised, waits } = value as Partial<Intercept>;
   if (!isPickup(target) || (source !== "decoy" && source !== "lookout")) return null;
   if (
     phase !== "warned" &&
@@ -31,7 +33,35 @@ export function readIntercept(value: unknown): Intercept | null {
     !(source === "lookout" && (phase === "queued" || phase === "contesting"))
   )
     return null;
-  return { target, source, phase };
+  return {
+    target,
+    source,
+    phase,
+    ...(source === "lookout" && revised === true ? { revised } : {}),
+    ...(phase === "contesting" && typeof waits === "number" && Number.isInteger(waits) && waits > 0
+      ? { waits: Math.min(waits, rules.holdTurns) }
+      : {}),
+  };
+}
+
+// Information moves on initiative. A private radio signal is never evidence.
+// Once a pickup is guarded, a new sighting can buy ONE more warning, never
+// an immediate pivot or a way to undo a decoy or a broken intercept.
+export function canReport(order?: Intercept | null) {
+  return !order || (order.source === "lookout" && order.phase === "contesting" && !order.revised);
+}
+
+export function reportSighting(
+  order: Intercept | null | undefined,
+  heading: Pickup | null | undefined,
+): Intercept | null {
+  if (!heading || !canReport(order) || order?.target === heading) return null;
+  return {
+    target: heading,
+    source: "lookout",
+    phase: "queued",
+    ...(order ? { revised: true } : {}),
+  };
 }
 
 export function pickupAt(layout: EvacuationLayout, target: Pickup) {
@@ -85,8 +115,8 @@ export function observeCrewMove(input: {
   return a === b ? null : a < b ? "primary" : "secondary";
 }
 
-/** One order for this fight. The enforcer gives up attacks to pursue and
- * physically guard a pickup for as long as the crew has another way out.
+/** The enforcer gives up attacks to pursue and briefly guard a pickup
+ * while the crew has another way out.
  * A false report costs a single search and never holds. */
 export function interceptStep(input: {
   arena: Arena;
@@ -98,6 +128,7 @@ export function interceptStep(input: {
   order: Intercept;
   crewRemaining: boolean;
   otherOpen: boolean;
+  crewPositions?: Point[];
 }) {
   const { arena, cover, layout, from, occupied, allowance, order, crewRemaining } = input;
   if (order.phase === "queued" || order.phase === "spent") return null;
@@ -106,7 +137,14 @@ export function interceptStep(input: {
     order: { ...order, phase },
   });
   if (order.phase === "contesting") {
-    if (crewRemaining && input.otherOpen) return result([from], "contesting");
+    const watched = input.crewPositions?.some(
+      (at) => shotObstacles(arena, from, at, cover).length === 0,
+    );
+    if (crewRemaining && input.otherOpen && watched)
+      return { path: [from], order: { ...order, waits: 0 } };
+    const waits = order.waits ?? 0;
+    if (crewRemaining && input.otherOpen && waits < rules.holdTurns)
+      return { path: [from], order: { ...order, waits: waits + 1 } };
     // Fall back a full Move where possible to clear narrow approaches. Even boxed in,
     // the enforcer relinquishes the hold and other pickup squares reopen.
     const field = reachableTiles({ arena, cover, from: tileOf(arena, from), occupied, allowance });

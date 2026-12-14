@@ -37,7 +37,10 @@ export function dispatcherStep(
   const handoff = dispatch?.handoff;
   const lastRound = dispatchDeadline(dispatch, evidencePosition(layout, runner).atDesk);
   const waiting =
-    !handoff && !carrying && round <= lastRound && evidencePosition(layout, from).atDesk;
+    !handoff &&
+    (!carrying || dispatch?.pocket?.success) &&
+    round <= lastRound &&
+    evidencePosition(layout, from).atDesk;
   const sidestep = waiting ? makeRoomAtDesk(input) : null;
   if (waiting && !sidestep) return null;
 
@@ -89,6 +92,20 @@ export function dispatcherStep(
     destination: blocked ? layout.exits.find((e) => e !== requested)?.label : requested?.label,
     hasFile: handoff?.success === true,
   };
+}
+
+/** A single service-door alert. Entering the threshold counts, starting
+ * there or leaving it does not. The first guard's saved response disarms it. */
+export function chimePath(
+  layout: EvidenceLayout,
+  path: Point[],
+  state: DispatchState | undefined,
+  spent: boolean,
+) {
+  if (!state?.chime?.success || spent) return;
+  const inside = (p: Point) => layout.threshold.some((t) => samePoint(t, p));
+  const step = path.findIndex((p, i) => i > 0 && inside(p) && !inside(path[i - 1]!));
+  return step > 0 ? path.slice(0, step + 1) : undefined;
 }
 
 type GuardInput = Parameters<typeof evidenceGuardPlan>[0] & {

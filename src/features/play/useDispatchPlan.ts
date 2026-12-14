@@ -5,6 +5,7 @@ import type { DispatchPlan } from "@/engine/dispatch";
 import { itemCapabilities } from "./capabilityModel";
 import type { CombatBundle } from "./combatOps";
 import { commitDispatch, rollDispatch } from "./dispatchCombat";
+import { answerOfficeQuestion } from "@/engine/officeIdeas";
 import { interpretDispatch, type DispatchIdea } from "./dispatchIdea";
 
 type Sheet = { id: string; version: number; intent: DispatchIdea; idea: string; pinned: boolean };
@@ -87,6 +88,29 @@ export function useDispatchPlan(
       stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
       close: () => {
         if (!pending) setSheet(null);
+      },
+      reply: (answer: string) => {
+        if (
+          !answer.trim() ||
+          !active.intent.advice ||
+          pending ||
+          blocked ||
+          prior ||
+          active.version !== live?.version ||
+          resolve.error instanceof EncounterChangedError
+        )
+          return;
+        const intent = answerOfficeQuestion(active.intent.advice, answer);
+        setSheet((current) =>
+          current === active
+            ? {
+                ...active,
+                intent,
+                pinned: false,
+                idea: active.idea.split("\n↳ ")[0] + "\n↳ " + answer.trim(),
+              }
+            : current,
+        );
       },
       revise: async (input: string) => {
         if (

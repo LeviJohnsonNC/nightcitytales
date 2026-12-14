@@ -1,6 +1,7 @@
 {
   "houseRule": true,
-  "source": "Last Call only. The lookout needs consecutive visible steps to make out a heading. The enforcer is paid to finish the intercept. Use the existing Single Player Mode morale row for an experienced combatant on a mission. Keep ordinary stress triggers, combat stats and the lookout's mook mentality.",
+  "source": "Last Call only. The lookout needs consecutive visible steps to make out a heading. The enforcer is paid to finish the intercept. Use the existing Single Player Mode morale row for an experienced combatant on a mission. A fresh observed change of heading can redirect the lookout once. Give up after two further guarding turns without seeing anyone from the crew. Keep ordinary stress triggers, combat stats and the lookout's mook mentality.",
   "visibleSteps": 2,
+  "holdTurns": 2,
   "enforcerMentality": "driven"
 }

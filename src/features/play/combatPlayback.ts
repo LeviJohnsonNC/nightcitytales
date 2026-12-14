@@ -159,8 +159,8 @@ function quickDuration(
     const walking = frameDuration(frame) - leadIn(frame);
     // In a packed sequence put time into the reply at the destination.
     // Single moves keep the gentler walk and spoken lead-in.
-    const factor = crowded ? (arrives ? 0.28 : 0.32) : arrives ? 0.36 : 0.5;
-    return delay + Math.max(frame.beat?.speech ? 1120 : 440, Math.round(walking * factor));
+    const factor = crowded ? (arrives ? 0.28 : 0.32) : arrives ? 0.36 : 0.4;
+    return delay + Math.max(frame.beat?.speech ? 1120 : 350, Math.round(walking * factor));
   }
   if (frame.beat?.kind === "recover") return 1750;
   if (frame.beat?.speech) return reply && crowded ? 1260 : 1380;
@@ -169,7 +169,7 @@ function quickDuration(
   if (frame.handover) return 0;
   // Allow the full 610 ms settle animation even on a crowded turn.
   if (frame.kind === "attack" || frame.kind === "cover") return crowded ? 640 : 690;
-  return 650;
+  return frame.kind === "status" ? 360 : 650;
 }
 
 /** A bounded visual queue; skipping and unmounting cannot call game code. */

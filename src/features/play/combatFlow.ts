@@ -7,11 +7,17 @@ import { battlefieldFor } from "@/engine";
 import { attackImpact, courierBeat } from "./combatBeat";
 import { dispatchReply } from "./dispatchCues";
 import { dispatcherTurn, othersStanding } from "./dispatchRoute";
-import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
+import {
+  chimePath,
+  dispatchDoubt,
+  dispatchGuardStep,
+  dispatchStandDown,
+} from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
   ENFORCER_MENTALITY,
   interceptStep,
+  reportSighting,
   LAST_CALL_ENFORCER,
   LAST_CALL_LOOKOUT,
   pickupAt,
@@ -399,6 +405,39 @@ export async function runNpcTurns(
   };
   let heldAmmo: { inventoryId: string; loaded: number } | null = null;
   const capture = (kind: CombatFrame["kind"], text: string, details: Partial<CombatFrame> = {}) => {
+    // Clip the actual movement before resolving a Hold. No trigger or
+    // playback beyond the stop. The response is saved with this NPC turn.
+    const id = details.actorId;
+    const guard = id && state.combatants[id];
+    if (kind === "move" && evidence && id && guard && guard.side === "hostile" && details.path) {
+      const player = playerCombatant(state);
+      const clipped = chimePath(
+        evidence,
+        details.path,
+        player ? data[player.id]?.dispatch : undefined,
+        Object.values(data).some((g) => g.dispatchResponded?.includes("chime")),
+      );
+      if (clipped) {
+        const pos = clipped.at(-1)!;
+        const current = data[id]!;
+        data = {
+          ...data,
+          [id]: {
+            ...current,
+            position: pos,
+            dispatchResponded: [...(current.dispatchResponded ?? []), "chime"],
+          },
+        };
+        text = `Service door chimes. ${guard.name} stops on the threshold.`;
+        lines.push(text);
+        details = {
+          ...details,
+          path: clipped,
+          radio: true,
+          beat: { kind: "signal", label: "Door chime · Move stopped", face: pos },
+        };
+      }
+    }
     const frame = { live: { ...live, state, data, cover }, kind, text, ...details };
     if (kind === "move" && details.actorId && details.path) {
       const reaction = releaseOnMove(
@@ -571,10 +610,10 @@ export async function runNpcTurns(
       }
       const { path, stop } = route;
       data = { ...data, [actor.id]: { ...data[actor.id]!, position: stop } };
-      if (lookoutId && route.lookoutRisk) {
+      if (lookoutId && route.sighting) {
         data = {
           ...data,
-          [lookoutId]: { ...data[lookoutId]!, evacuationSighting: route.lookoutRisk },
+          [lookoutId]: { ...data[lookoutId]!, evacuationSighting: route.lookoutRisk ?? undefined },
         };
       }
       if (path.length > 1) {
@@ -868,23 +907,27 @@ export async function runNpcTurns(
       continue;
     }
     if (evacuation && enforcerId && live_actor.hp > 0 && live_actor.side === "hostile") {
+      const sighting = reportSighting(data[enforcerId]?.intercept, stats.evacuationSighting);
       if (
         actor.id === lookoutId &&
-        stats.evacuationSighting &&
+        sighting &&
         crewRemaining() &&
-        !data[enforcerId]?.intercept &&
         rescueOpponent({ ...live, state, data }, LAST_CALL_ENFORCER)
       ) {
-        const { evacuationSighting: target, ...rest } = stats;
+        const rest = { ...stats };
+        delete rest.evacuationSighting;
         data = {
           ...data,
           [actor.id]: rest,
           [enforcerId]: {
             ...data[enforcerId]!,
-            intercept: { target, phase: "queued", source: "lookout" },
+            intercept: sighting,
           },
         };
-        const speech = "Saw movement. Check " + pickupAt(evacuation, target).label + "!";
+        const speech =
+          (sighting.revised ? "They turned! Switch to " : "Saw movement. Check ") +
+          pickupAt(evacuation, sighting.target).label +
+          "!";
         const line = actor.name + " radios, “" + speech + "”";
         lines.push(line);
         capture("status", line, {
@@ -904,6 +947,11 @@ export async function runNpcTurns(
           occupied: othersStanding({ ...live, state, data }, actor.id),
           allowance: moveSquares(stats.move, live_actor.woundState),
           crewRemaining: crewRemaining(),
+          crewPositions: Object.values(state.combatants).flatMap((c) =>
+            c.side === "neutral" && !c.defeated && c.hp > 0 && data[c.id]
+              ? [data[c.id]!.position]
+              : [],
+          ),
           otherOpen:
             stats.intercept.phase === "contesting" &&
             alternativeOpen({ ...live, state, data, cover }, evacuation, stats.intercept.target),
@@ -917,7 +965,9 @@ export async function runNpcTurns(
             (order.source === "decoy"
               ? " spends the turn chasing the false lead at " + label + "."
               : order.phase === "contesting"
-                ? " holds " + label + ". The crew can’t get through."
+                ? order.waits
+                  ? " scans the approach to " + label + ". Still holding."
+                  : " holds " + label + ". The crew can’t get through."
                 : order.phase === "warned"
                   ? " runs toward " + label + "."
                   : " calls off the intercept at " + label + ".");
@@ -1028,10 +1078,15 @@ export async function runNpcTurns(
           path,
           radio: !!response,
           beat:
-            response === "talk" || response === "scatter"
+            response === "report" || response === "talk" || response === "scatter"
               ? {
                   kind: "listen",
-                  label: response === "talk" ? "Distracted" : "Looking down",
+                  label:
+                    response === "report"
+                      ? "On the line"
+                      : response === "talk"
+                        ? "Distracted"
+                        : "Looking down",
                   face: targetStats.position,
                   ...(reply ? { speech: reply } : {}),
                 }
@@ -1350,7 +1405,7 @@ export function describeAttack(
   if (result.damage && applied) {
     parts.push(
       `${result.damage.total} damage rolled, ${applied.damageThroughArmor} through armor` +
-        (applied.criticalInjury ? " plus a Critical Injury (+5 to HP)" : "") +
+        (applied.criticalInjury ? " plus a Critical Injury (5 extra damage)" : "") +
         `, ${targetName} is at ${applied.hpAfter} HP`,
     );
   }

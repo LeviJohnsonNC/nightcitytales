@@ -561,3 +561,27 @@
     padding: 10px 14px;
   }
 }
+
+.switch-reply {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.switch-reply input {
+  background: #07161d;
+  border: 1px solid #48636c;
+  color: #e0f5f4;
+  padding: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.switch-reply button {
+  min-height: 44px;
+  background: #113534;
+  border: 1px solid var(--ice);
+  color: var(--ice);
+  padding: 0 10px;
+}
+.switch-reply button:disabled {
+  opacity: 0.55;
+}

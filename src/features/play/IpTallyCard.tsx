@@ -53,8 +53,11 @@ export function IpTallyCard({
             ({tally.award.source} column{tally.award.fromStandout ? ", standout" : ""})
           </span>
         </p>
-        <p className="text-muted-foreground">{tally.award.descriptor}</p>
-        <p className="italic">{tally.judgement.reason}</p>
+        <p>{tally.judgement.reason}</p>
+        <details className="text-muted-foreground">
+          <summary className="cursor-pointer">Rulebook wording for this IP tier</summary>
+          <p className="italic">{tally.award.descriptor}</p>
+        </details>
         {tally.award.fromStandout && tally.judgement.standout && (
           <p className="text-muted-foreground">Standout: {tally.judgement.standout.reason}</p>
         )}

@@ -136,6 +136,7 @@ function OfficePreview() {
         close: () => {},
         pin: reject,
         confirm: reject,
+        reply: reject,
         revise: async (text) => setIdea(text),
       }}
     />

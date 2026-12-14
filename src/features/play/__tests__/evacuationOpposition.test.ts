@@ -5,6 +5,7 @@ import {
   seededRng,
   startEncounter,
   arenaFor,
+  battlefieldFor,
   type LastCallSite,
   type Combatant,
 } from "@/engine";
@@ -12,6 +13,7 @@ import {
   LAST_CALL_ENFORCER as enforcer,
   LAST_CALL_LOOKOUT as lookout,
   observeCrewMove,
+  reportSighting,
   pickupRace,
   interceptStep,
 } from "@/engine/evacuationOpposition";
@@ -192,6 +194,53 @@ it("saves the sighting, gives a response across initiative wrap and does not hea
   expect(crewPreview(held, "primary").plans.some(Boolean)).toBe(true);
 });
 
+it("a new sighting can redirect an established hold once, only after a fresh warning", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.21);
+  const live = fight(LAST_CALL_SITES[1], 3);
+  live.state.order = ["p", lookout, enforcer, ...remaining(live).map((a) => a.id)];
+  live.state.activeIndex = 0;
+  const order = { target: "primary", phase: "contesting", source: "lookout" } as const;
+  const guard = live.data[enforcer]!;
+  guard.position = live.sceneContext!.evacuation!.exits[0]!.squares[0]!;
+  guard.intercept = order;
+  expect(reportSighting(order, null)).toBeNull();
+  expect(reportSighting(order, "primary")).toBeNull();
+  expect(reportSighting({ ...order, phase: "warned" }, "secondary")).toBeNull();
+  // No new signal. A course change has been observed on a crew turn.
+  live.data[lookout]!.evacuationSighting = "secondary";
+  const { live: next } = await advance(live);
+  expect(next.data[enforcer]!.position).toEqual(guard.position);
+  const saved = readRow(enforcer, next.data[enforcer]).intercept!;
+  expect(saved).toEqual({ ...order, target: "secondary", phase: "warned", revised: true });
+  expect(reportSighting({ ...saved, phase: "contesting" }, "primary")).toBeNull();
+  expect(next.data[lookout]?.evacuationSighting).toBeUndefined();
+});
+
+it("an abandoned pickup is not guarded indefinitely", () => {
+  const live = fight(LAST_CALL_SITES[1], 3);
+  const layout = live.sceneContext!.evacuation!;
+  const arena = battlefieldFor(live);
+  const from = layout.exits[0]!.squares[0]!;
+  const step = (waits: number) =>
+    interceptStep({
+      arena,
+      layout,
+      cover: {},
+      from,
+      occupied: [],
+      allowance: 5,
+      crewRemaining: true,
+      otherOpen: true,
+      order: readRow(enforcer, {
+        key: enforcer,
+        intercept: { target: "primary", source: "lookout", phase: "contesting", waits },
+      }).intercept!,
+    })!;
+  expect(step(0).order.waits).toBe(1);
+  expect(step(1).order.waits).toBe(2);
+  expect(step(2).order.phase).toBe("spent");
+});
+
 it("a false lead overrides pending evidence, costs the enforcer one turn and never holds", async () => {
   vi.spyOn(Math, "random").mockReturnValue(0.21);
   const live = fight(LAST_CALL_SITES[1], 3);
@@ -304,9 +353,10 @@ it.each(LAST_CALL_SITES)(
     const wait = await simulate(site, seed, "wait");
     const reroute = await simulate(site, seed, "redirect");
     expect(wait).toMatchObject({ warned: true, held: true, stopped: true });
-    // A motionless player blocks the nightclub's other doorway. The guard
-    // disengages rather than marooning the remaining workers.
-    expect(wait.cleared).toBe(site.recipe === "nightclub");
+    // The nightclub fallback is blocked, and the industrial sites hide
+    // the crew long enough for the guard to leave. In the open market the
+    // guard can still see them. Waiting alone won't solve that one.
+    expect(wait.cleared).toBe(site.recipe !== "intersection");
     expect(reroute).toMatchObject({ redirected: site.recipe !== "nightclub", cleared: true });
   },
 );

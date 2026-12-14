@@ -62,7 +62,7 @@ function prepareDispatch(bundle: CombatBundle, plan: DispatchPlan, luckSpend: nu
   const room = dispatchOfficeState(
     live,
     turn.isPlayerTurn === true && !owesASave(bundle),
-    !turn.actionUsed,
+    !turn.actionUsed && !turn.shotsThisRound,
   );
   if (!room || !player) return null;
   const check = dispatchCheck(plan.move);
@@ -155,7 +155,17 @@ export async function commitDispatch(request: ReturnType<typeof rollDispatch>) {
   const saved = {
     ...live,
     version: live.version + 1,
-    data: { ...live.data, [playerId]: { ...player, turn: payload.turn, dispatch } },
+    data: {
+      ...live.data,
+      [playerId]: {
+        ...player,
+        turn: payload.turn,
+        dispatch,
+        ...(payload.action === "pocket" && attempt.success
+          ? { evidenceTakenRound: live.state.round }
+          : {}),
+      },
+    },
   };
   const watch = activeWatch(live);
   const broken =

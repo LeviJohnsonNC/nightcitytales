@@ -142,6 +142,9 @@ BEGIN
     -- rolls back the Action, Luck and observation. Replaying a committed
     -- request returns the same receipt, even when the check failed.
     FOR scenario IN SELECT * FROM (VALUES
+      ('pocket','conceal_reveal_object','Conceal/Reveal Object','INT'),
+      ('report','acting','Acting','COOL'),
+      ('chime','basic_tech','Basic Tech','TECH'),
       ('talk','conversation','Conversation','EMP'),
       ('scatter','athletics','Athletics','DEX'),
       ('inspect','acting','Acting','COOL'),
@@ -157,13 +160,25 @@ BEGIN
           PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch exit');
           next_request := next_request || '{"exit":"reception"}';
         END IF;
-        IF scenario.action='signal' THEN
+        IF scenario.action='chime' THEN
+          next_request := jsonb_set(next_request,'{roll}',(next_request->'roll') ||
+            CASE WHEN succeeds THEN '{"total":11,"dv":9,"margin":2}'::jsonb
+            ELSE '{"total":7,"dv":9,"margin":-2}'::jsonb END);
+          PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch access');
+          initial := jsonb_set(initial,'{position,x}','7');
+          UPDATE public.encounter_combatants SET data=initial WHERE id=player_id;
+        END IF;
+        IF scenario.action IN ('signal','pocket','chime') THEN
           PERFORM pg_temp.expect_dispatch_error(next_request,'invalid dispatch observers');
           next_request := next_request || '{"observers":[]}';
         ELSE
           PERFORM pg_temp.expect_dispatch_error(next_request || '{"observers":[]}', 'invalid dispatch observers');
         END IF;
         PERFORM pg_temp.expect_dispatch_error(next_request || '{"skillId":"bureaucracy"}','invalid dispatch check');
+        IF scenario.action IN ('pocket','report','chime') THEN
+          PERFORM pg_temp.expect_dispatch_error(jsonb_set(next_request,'{roll,dv}','3'), 'invalid dispatch check');
+          PERFORM pg_temp.expect_dispatch_error(jsonb_set(next_request,'{roll,success}',to_jsonb(NOT succeeds)), 'invalid dispatch check');
+        END IF;
         PERFORM set_config('test.reject_dispatch','on',true);
         PERFORM pg_temp.expect_dispatch_error(next_request,'receipt rejected');
         PERFORM set_config('test.reject_dispatch','off',true);
@@ -177,7 +192,8 @@ BEGIN
           OR next_receipt#>>'{receipt,data,action}' IS DISTINCT FROM scenario.action
           OR next_receipt#>>'{receipt,data,skill_name}' IS DISTINCT FROM scenario.skill_name
           OR (SELECT data FROM public.encounter_combatants WHERE id=player_id) IS DISTINCT FROM
-            initial || jsonb_build_object('turn',next_turn,'dispatch',jsonb_build_object(scenario.action,
+            initial || (CASE WHEN succeeds AND scenario.action='pocket' THEN '{"evidenceTakenRound":2}'::jsonb ELSE '{}'::jsonb END)
+            || jsonb_build_object('turn',next_turn,'dispatch',jsonb_build_object(scenario.action,
               jsonb_strip_nulls(jsonb_build_object('round',2,'success',succeeds,'at',initial->'position',
                 'exit',next_request->>'exit','observers',next_request->'observers'))))
           OR (SELECT luck_current FROM public.campaign_vitals WHERE campaign_id=campaign) IS DISTINCT FROM coalesce(before_luck,5)-2
@@ -190,7 +206,12 @@ BEGIN
             CASE scenario.action WHEN 'talk' THEN 'scatter' ELSE 'verify' END), 'invalid dispatch access');
         END IF;
         UPDATE public.encounter_combatants SET data=initial WHERE id=player_id;
-        PERFORM pg_temp.expect_dispatch_error(retry,'PT409');
+        IF scenario.action='pocket' AND succeeds THEN
+          PERFORM pg_temp.expect_dispatch_error(pickup || jsonb_build_object('version',1,'turn',retry->'turn'),'invalid scene interaction');
+          PERFORM pg_temp.expect_dispatch_error(request || jsonb_build_object('version',1,'turn',retry->'turn'),'invalid dispatch access');
+        END IF;
+        IF scenario.action='chime' THEN initial := jsonb_set(initial,'{position,x}','5'); END IF;
+        PERFORM pg_temp.expect_dispatch_error(retry,CASE WHEN scenario.action='pocket' AND succeeds THEN 'invalid dispatch access' ELSE 'PT409' END);
         RAISE SQLSTATE 'Z0001' USING MESSAGE='restore opening';
       EXCEPTION WHEN SQLSTATE 'Z0001' THEN NULL; END;
     END LOOP;
