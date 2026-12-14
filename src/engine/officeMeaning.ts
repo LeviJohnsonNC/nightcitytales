@@ -52,7 +52,7 @@ export function officeReading(input: string, witness: string) {
     /\b(dispatcher|clerk|courier|receptionist)\b/.test(text);
   const roleText = text.replace(/[\p{L}'-]+/gu, (word) => (word === first ? "dispatcher" : word));
   const request =
-    /\b(?:ask|tell|order|instruct|get|want|have|make|let|signal|persuade|convince|need) (?:the )?(?:dispatcher|clerk|receptionist|courier|her|him|them) (?:to )?(?:quietly |privately |secretly )?(?:lie|say|tell|pretend|fake|act|distract|stage|call|perform|announce|page|send (?=.{0,36}(?:message|notice|alert|summons|announcement))|broadcast|claim|vouch|convince|bluff|trick|mislead|cover for|spread|talk|report|fabricate)\b/.test(
+    /\b(?:ask|tell|order|instruct|get|want|have|make|let|signal|persuade|convince|need) (?:the )?(?:dispatcher|clerk|receptionist|courier|her|him|them) (?:to )?(?:quietly |privately |secretly )?(?:lie|say|tell|pretend|fake|act|distract|stage|call|perform|announce|page|(?:post|send|issue|transmit|relay|put out) (?=.{0,36}(?:message|notice|alert|summons|announcement))|broadcast|claim|vouch|convince|bluff|trick|mislead|cover for|spread|talk|report|fabricate)\b/.test(
       roleText,
     ) ||
     /\b(?:dispatcher|clerk|courier|receptionist) (?:should|could|can|will|would|must) (?:lie|say|tell|pretend|fake|call|announce|page|broadcast|claim|vouch|bluff|trick)\b/.test(
@@ -69,13 +69,25 @@ export function officeReading(input: string, witness: string) {
     !/\b(?:copy|copies|duplicate)\b/.test(text);
   const clears =
     named &&
+    !/\b(?:another|other) (?:clerk|dispatcher|courier|receptionist)\b/.test(roleText) &&
     /\b(?:blam(?:e|es|ing) me|my fault|on me alone|take (?:all )?(?:the )?(?:blame|fall|rap|heat)|forced (?:her|him|them|the dispatcher)|under duress|innocent|not involved|unaware|no (?:part|choice)|wasn't (?:her|his|their) fault|nothing to do with|out of (?:this|trouble)|off the hook|clear (?:her|his|their) name|alibi|refus(?:ed|es|ing) to)\b/.test(
       roleText,
     );
-  const route = roleText.match(
-    /\b(?:(?:while|so|as|let|for|give|allow) )?(?:she|he|they|her|him|them|(?:the )?(?:dispatcher|courier|clerk)) (?:can |to |a |an )?(?:slip\w*|duck\w*|escap\w*|head\w*|walk\w*|go(?:es)?|exit\w*|lane|way|path|route|get\w*|leave\w*|run\w*|sneak\w*) [^.!?,]{0,36}?\b(?:staff|reception|lobby|(?:front|back|service) (?:exit|door|entrance))\b/,
-  );
+  const route = named
+    ? roleText.match(
+        /\b(?:(?:while|so|as|let|for|give|allow) )?(?:she|he|they|her|him|them|(?:the )?(?:dispatcher|courier|clerk)) (?:can |to |a |an )?(?:slip\w*|duck\w*|escap\w*|head\w*|walk\w*|go(?:es)?|exit\w*|lane|way|path|route|get\w*|leave\w*|run\w*|sneak\w*) [^.!?,]{0,36}?\b(?:staff|reception|lobby|(?:front|back|service) (?:exit|door|entrance))\b/,
+      )
+    : null;
   const escape = route && exitIn(route[0]);
+  // Keep a final intended escape separate from the actual pitch. Only
+  // peel off a movement wish, never a handoff, order or later action.
+  const pretext =
+    route &&
+    /^(?:as|so|while) /.test(route[0]) &&
+    /^[.! ]*$/.test(roleText.slice(route.index! + route[0].length)) &&
+    !/\b(?:and|then|with|original|evidence|order|file)\b/.test(route[0])
+      ? roleText.slice(0, route.index).replace(/[, ]+$/, "")
+      : undefined;
   const diversion = exitIn(route ? roleText.replace(route[0], "") : roleText);
   const lure =
     diversion &&
@@ -103,7 +115,7 @@ export function officeReading(input: string, witness: string) {
     ...(diversion && { diversion }),
     aim,
   };
-  return { reading, plan, trade, request, clears };
+  return { reading, plan, trade, request, clears, pretext };
 }
 
 export function offerForMeaning(reading: Reading, name: string): DispatchIdea | undefined {

@@ -133,3 +133,25 @@ it.each([
 ])("lets a room-wide idea reach the office interpreter · %s", (text) => {
   expect(route(text)).toBe("interpret");
 });
+it.each([
+  [
+    "I page the guards to Reception while Luz slips through Staff.",
+    { move: "intercom", exit: "reception" },
+  ],
+  [
+    "I tell Ganger 1 the buyer left via Staff so he can chase them while Luz escapes through Reception.",
+    { move: "lead", guard: "Ganger 1", exit: "staff" },
+  ],
+  [
+    "Ganger 2 knows already. I give Ganger 1 an alibi for Luz.",
+    { move: "alibi", guard: "Ganger 1" },
+  ],
+  ["I tell Ganger 2 that Luz is not involved.", { move: "alibi", guard: "Ganger 2" }],
+] as const)("a single pitch can include a motive or a negative belief · %s", (input, plan) => {
+  expect(route(input)).toEqual(plan);
+});
+it("doesn't treat the wrong person's innocence as an alibi for the dispatcher", () => {
+  expect(
+    route("I tell Ganger 2 that the other clerk is innocent and Luz took the file."),
+  ).not.toMatchObject({ move: "alibi" });
+});

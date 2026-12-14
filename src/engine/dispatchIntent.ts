@@ -617,12 +617,35 @@ export function dispatchIntent(
 ): DispatchIdea | "interpret" | null {
   if (input.length > MAX_DISPATCH_TEXT) return { clarification: tooManySteps };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
-  const reading = officeReading(input, witness);
-  const change = socialAlternative(reading, witness);
+  const context = officeReading(input, witness);
+  const change = socialAlternative(context, witness);
   if (change) return change;
+  if (
+    context.pretext &&
+    context.reading.diversion &&
+    !context.plan.condition &&
+    !context.plan.denial &&
+    !context.plan.multiple &&
+    !/\bthen\b|\?/i.test(input)
+  ) {
+    // The trailing wish isn't another order. Reuse the normal review only
+    // for a single, explicit diversion. Never guess a page from a destination.
+    const pitch = dispatchIntent(context.pretext, witness, kit);
+    if (
+      pitch &&
+      pitch !== "interpret" &&
+      !pitch.later &&
+      pitch.exit === context.reading.diversion &&
+      (pitch.move === "lead" ||
+        pitch.move === "intercom" ||
+        pitch.move === "bluff" ||
+        pitch.move === "reinforcements")
+    )
+      return pitch;
+  }
   const purpose =
     officePurpose(input, witness) ??
-    (reading.clears && !reading.plan.staged ? "protectReputation" : undefined);
+    (context.clears && !context.plan.staged ? "protectReputation" : undefined);
   if (purpose && /\bthen\b/i.test(input)) return pitchSequence(input, witness, kit);
   if (purpose) return purposePreview(input, purpose, false, witness);
   // Reporting an alarm over the PA is different from setting one up.

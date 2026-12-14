@@ -34,7 +34,7 @@ function socialRoles(text: string, witness: string) {
   // Resolve a background observer or the subject of a story only when
   // there's positive evidence for a single, separately addressed listener.
   const addresses =
-    /\b(?:tell|convince|ask|inform|distract|occupy|persuade|warn|address|whisper to|call out to|shout (?:at|to)|say to|yell (?:at|to)|speak to|talk to|keep|want|get|make|have|for|so) (?:only |just )?(?:guard|ganger)\s*\d+\b/g;
+    /\b(?:tell|convince|ask|inform|distract|occupy|persuade|warn|address|whisper to|call out to|shout (?:at|to)|say to|yell (?:at|to)|speak to|talk to|keep|want|get|make|have|give|for|so) (?:only |just )?(?:guard|ganger)\s*\d+\b/g;
   const directed = names((positive.match(addresses) ?? []).join(" "));
   const context = names(
     (

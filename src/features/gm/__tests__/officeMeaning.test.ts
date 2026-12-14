@@ -172,3 +172,12 @@ it("refuses an invented route or a silent transfer of custody", () => {
   expect(substitute).not.toHaveProperty("move");
   expect(substitute.advice?.choices.every((p) => p.guard === "Ganger 1" && !p.exit)).toBe(true);
 });
+it("won't accept a syntactically valid custody switch in place of a distraction", () => {
+  const result = reviewInterpretation(data, {
+    meaning: { ...meaning, fit: "direct" },
+    kind: "plan",
+    steps: [{ move: "handoff", exit: null }],
+  });
+  expect(result).not.toHaveProperty("move");
+  expect(result.advice?.choices.map((c) => c.move)).toEqual(["talk", "report"]);
+});

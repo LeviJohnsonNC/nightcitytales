@@ -71,6 +71,7 @@ export function officePurpose(input: string, witness: string): OfficePurpose | u
     return "blockPassage";
   if (
     dispatcher &&
+    !/\b(?:another|other) (?:clerk|dispatcher|courier|receptionist)\b/.test(text) &&
     /\b(alibi|turned me away|turning me away|refus(?:ing|ed|es) (?:me|to)|follow(?:s|ed|ing) (?:the )?(?:rules|procedure|protocol)|did nothing wrong|blameless|innocent|clear (?:her|his|their) name|wasn't involved|had nothing to do with|take the blame)\b/.test(
       text,
     )
@@ -133,7 +134,11 @@ export function purposePreview(
   const addressed = guard ? { guard } : {};
   const one = purpose === "divideCrew" || purpose === "sendLooking";
   if (
-    unsafe(p.positive) ||
+    unsafe(
+      purpose === "protectReputation"
+        ? p.positive.replace(/\b(?:is|was) not involved\b/g, "is innocent")
+        : p.positive,
+    ) ||
     (purpose !== "publicCustody" &&
       /\b(?:ask|tell|order|have|make|get) (?:the )?[\p{L}'-]+(?: [\p{L}'-]+)? to (?:say|tell|lie|convince|pretend|cover|vouch|trick|announce)\b/u.test(
         text,

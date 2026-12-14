@@ -357,3 +357,28 @@ test("an alternative names the speaker change and keeps the courier route separa
   await expect(roll).toBeDisabled();
   await expect(pitch).toHaveCount(0);
 });
+test("offline interpretation keeps a private listener and the reply stays a preview", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  await expect(roll).toBeDisabled({ timeout: 30000 });
+  await page.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
+  await dialog.getByRole("button", { name: "Refine idea" }).click();
+  await dialog
+    .getByLabel("Revise your idea")
+    .fill("I’d like to monopolize Ganger 1's imagination with some shadow puppets.");
+  await dialog.getByRole("button", { name: "Preview changes" }).click();
+  await expect(dialog).toContainText("Local fallback");
+  await expect(roll).toBeDisabled();
+  const alternatives = dialog.getByRole("group", { name: "Alternative previews" });
+  await expect(alternatives.getByRole("button", { name: /Ganger 1/ })).toHaveCount(2);
+  await dialog.getByLabel("Answer the GM").fill("Keep them talking");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
+  await expect(dialog).toContainText("5 of 5 left");
+  expect(errors).toEqual([]);
+});

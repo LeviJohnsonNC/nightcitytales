@@ -181,7 +181,7 @@ export function reviewInterpretation(
     };
   const intended: Reading = {
     ...reading,
-    speaker: request ? "dispatcher" : meaning.speaker,
+    speaker: request ? reading.speaker : meaning.speaker,
     aim: reading.aim === "unknown" ? meaning.aim : reading.aim,
     ...(meaning.beneficiary !== "unknown" &&
       !reading.beneficiary && { beneficiary: meaning.beneficiary }),
@@ -194,6 +194,19 @@ export function reviewInterpretation(
       !["verify", "signal", "handoff", "pocket"].includes(first ?? ""));
   const alternative = () => offerForMeaning(intended, witness) ?? unclear;
   if (wrongActor || intended.aim === "passage") return alternative();
+  // A classifier can produce well-formed JSON and still answer the wrong
+  // question. Never make a change of custody the price of a social pitch.
+  if (proposal.kind !== "plan" && proposal.steps.length) return unclear;
+  if (first === "handoff" || first === "pocket") {
+    if (intended.aim !== "transfer") return alternative();
+    if (scene && (scene.custody !== "desk" || !scene.dispatcherPresent))
+      return {
+        clarification:
+          "That exchange needs the original and the dispatcher at the desk. What would help the current carrier?",
+      };
+  }
+  if (proposal.kind === "plan" && (intended.aim === "clearName" || intended.aim === "separate"))
+    return alternative();
   if (meaning.fit === "alternative" && proposal.steps.length) return alternative();
   if (listener && (proposal.kind === "delay" || proposal.kind === "divert" || first === "intercom"))
     return (

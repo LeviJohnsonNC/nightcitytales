@@ -1,8 +1,6 @@
-import { interpretDispatch } from "@/features/play/dispatchIdea";
-import type { DispatchIdea } from "@/engine/dispatchIntent";
-import { useState, useLayoutEffect } from "react";
+import { useDispatchPlan } from "@/features/play/useDispatchPlan";
+import { useRef, useLayoutEffect } from "react";
 import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
-import { dispatchIntent } from "@/engine/dispatchIntent";
 import type { CombatBundle } from "@/features/play/combatOps";
 import { bindEvidence, composeAdventureScene, generateJob, getBeat } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
@@ -95,13 +93,6 @@ function play() {
 }
 
 function OfficePreview() {
-  const [answer, setAnswer] = useState<DispatchIdea>();
-  const [history, setHistory] = useState<string[]>([]);
-  const [idea, setIdea] = useState(
-    "I pass the file to Luz and ask her to carry it to Reception or staff.",
-  );
-  const intent = answer ?? dispatchIntent(idea, "Luz");
-  if (!intent || intent === "interpret") throw new Error("Preview expected");
   const officeLive = structuredClone(live);
   delete officeLive.data["player"]!.dispatch;
   officeLive.state.round = 1;
@@ -120,46 +111,26 @@ function OfficePreview() {
     events: [],
     cyberware: [],
   } as unknown as CombatBundle;
-  const reject = () => {
+  const reject = (): never => {
     throw new Error("A preview cannot commit");
   };
+  // Drive the same async parse, draft history, edits and version guards as
+  // play. The fixture has no campaign, so even a mistaken roll fails closed.
+  const { sheet, pending, submit } = useDispatchPlan(bundle, false, reject, reject);
+  const started = useRef(false);
+  useLayoutEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void submit("I pass the file to Luz and ask her to carry it to Reception or staff.");
+  }, [submit]);
+  if (!sheet) return null;
   return (
     <DispatchDialog
-      key={idea}
-      busy={false}
+      key={sheet.edit}
+      busy={pending}
       remaining={5}
       bundle={bundle}
-      sheet={{
-        id: live.id,
-        edit: 0,
-        version: 0,
-        intent,
-        idea,
-        history,
-        stale: false,
-        pinned: false,
-        retry: undefined,
-        close: () => {},
-        pin: reject,
-        confirm: reject,
-        reply: async (text, selected, followUp = []) => {
-          const next = await interpretDispatch(text, "Luz", [], {
-            idea,
-            intent,
-            ...(selected ? { selected } : {}),
-            followUp,
-          });
-          if (!next) throw new Error("Expected a draft");
-          setAnswer(next);
-          setHistory([...history, idea]);
-          setIdea(text);
-        },
-        revise: async (text) => {
-          setHistory([...history, idea]);
-          setAnswer((await interpretDispatch(text, "Luz")) ?? undefined);
-          setIdea(text);
-        },
-      }}
+      sheet={{ ...sheet, pin: reject, confirm: reject }}
     />
   );
 }
