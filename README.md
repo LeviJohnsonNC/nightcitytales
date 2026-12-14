@@ -86,6 +86,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   step could help or block a civilian. [Think Like a Game Master II](docs/think-like-a-gm-ii.md)
   lets you answer a question about a plan, stage a call for one guard,
   receive the original under the desk or set the Staff door chime.
+  In [The Living Game Master](docs/living-game-master.md), change your story
+  mid-conversation, find a square to reach a particular listener and see
+  who still believes you. Protect the dispatcher with an alibi, split the
+  crew, plant a private lead or sign for the original in public.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

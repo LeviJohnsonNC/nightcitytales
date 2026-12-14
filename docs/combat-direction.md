@@ -132,6 +132,21 @@ knows, and what changes on the next turn. A preview costs nothing. A
 confirmed choice has to survive a refresh and matter to someone in the room.
 Compare a Fixer and a Solo before changing a social check.
 
+## The Living Game Master
+
+[Dispatch office and hosted playtest](living-game-master.md)
+
+What if the player talks about money because they want one guard to distrust
+another? Keep the listener separate from the person being accused. Show which
+guard can hear the pitch, what they might give up and what they will remember
+if it falls flat. Let the player correct our reading and move into earshot.
+A success can buy time without hiding the handoff. A witness can know too
+much to be fooled. Carry those differences through the board and the recap.
+
+Judge this by unfamiliar ideas first. Measure the first response separately
+from recovery in conversation. Count a suggested alternative only if it
+preserves what the player was trying to accomplish and makes the tradeoff clear.
+
 ## From Life to the same room
 
 Future milestone. A player should be able to escalate an encounter in Life and recognize the same moment on the tactical board. In the club, the older bouncer is holding her ground. The bartender has both hands visible at the bar. The Muses are watching from the rink rail and the room knows Danger's handle. The bartender has demanded the shotgun be put down. A demand alone cannot establish that Danger complied.

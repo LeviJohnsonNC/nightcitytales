@@ -58,7 +58,7 @@ separates the rulebook's tier wording from the judgment of this Job.
 
 ## Release order
 
-**Production status, 2026-12-14 17:36 UTC:** [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql) was applied unchanged as Drizzle 0035. The live scene function matches its body exactly (MD5 `96170643a3918acfbad4c262029a36c9`). All five checks in [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql) pass, evaluated through an equivalent read-only SELECT rather than its DO wrapper. Eight focused test files passed 219 tests. Fresh-database replay, signed-in API exposure and hosted gameplay were not tested in this session. [The ledger](../supabase/migrations/APPLIED.md) remains Pending because that directory is edit-protected; the handoff records deployment.
+**Production status, 2026-12-14 17:36 UTC:** [20261214020000_gm_office_plays.sql](../supabase/migrations/20261214020000_gm_office_plays.sql) was applied unchanged as Drizzle 0035. The live scene function matches its body exactly (MD5 `96170643a3918acfbad4c262029a36c9`). All five checks in [verify-combat-deployment.sql](../supabase/replay/verify-combat-deployment.sql) pass, evaluated through an equivalent read-only SELECT rather than its DO wrapper. Eight focused test files passed 219 tests. Fresh-database replay, signed-in API exposure and hosted gameplay were not tested in this session. [The ledger](../supabase/migrations/APPLIED.md) now records this deployment.
 
 Publish the client and server functions together. Check the four builds in the launcher and the three new choices in an office fight before scoring the release.
 
@@ -180,3 +180,23 @@ credentials and personal data from evidence.
    single payment through refresh and return to Life. Report each natural
    branch as passed, failed or pending, with exact dice and evidence.
    Restore Quick and clear device emulation.
+
+## Published results
+
+The December 14 #489 test initially stopped at the old office function.
+After Drizzle 0035 (d8006e4f), both blocked checkpoints resumed unchanged.
+Stage a call, Door chime and Under the desk each returned HTTP 200 with one
+persisted check. Only Ganger 2 listened to the call. A natural 1 spoiled the
+unwitnessed handoff and the player recovered the file. The dispatcher passed
+the original unseen in a separate run. The chime armed, the door stayed
+open and the exhausted turn advanced once. Both guards withdrew before
+crossing. Each of the three Jobs paid 1,250 eb once. All eight Jobs across
+the two parts finished. Keep the first hostile crossing, retained Action,
+one-use behavior, failed concealed transfer and physical exit with the
+concealed file on the hosted list. Check the first Read click during a
+transition if it recurs. No confirmed lost write.
+
+The testing agent raised combat from 7.3 to 8.1 after deployment. Creative
+freedom stayed at 4.5. Six original agent proposals yielded no useful first
+response and two useful alternatives on clarification. This is a regression
+sample now. A fresh independent sample is still needed.
