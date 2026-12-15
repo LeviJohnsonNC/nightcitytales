@@ -303,6 +303,7 @@ it("accepts only grounded field proposals without executable steps", () => {
     aim: "withdraw",
     method: null,
     scope: "group",
+    perspective: "unknown",
     purpose: "get back to our families",
     limit: "with our dignity intact",
     approach: null,
@@ -332,4 +333,20 @@ it("accepts only grounded field proposals without executable steps", () => {
     expect(reviewInterpretation(data, candidate).field).toBeUndefined();
     expect(reviewInterpretation(data, candidate).move).toBeUndefined();
   }
+});
+
+it("retains the private tip, destination and explicit consent to a wider audience", async () => {
+  const first = await turn(
+    "I give Ganger 2 a false lead that the signed order is waiting at Reception.",
+  );
+  const second = await turn("Make that Ganger 1 instead. Everything else stays the same.", first);
+  expect(second.intent).toMatchObject({ move: "lead", guard: "Ganger 1", exit: "reception" });
+  const page = await read(
+    "Actually, put that same story over the public intercom so everyone hears it.",
+    second,
+  );
+  expect(page?.move).toBeUndefined();
+  expect(page?.advice?.choices).toContainEqual({ move: "intercom", exit: "reception" });
+  expect(page?.clarification).toMatch(/whole office|public/i);
+  expect(ask).not.toHaveBeenCalled();
 });

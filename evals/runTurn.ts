@@ -201,8 +201,8 @@ export async function runTurn(scenario: Scenario, model: string): Promise<TurnRe
   };
 }
 
-export async function providerFor(provider: EvalProvider) {
-  if (provider.name === "openai") return createOpenAIProvider(provider.apiKey);
+export async function providerFor(provider: EvalProvider, mode: "turn" | "review" = "turn") {
+  if (provider.name === "openai") return createOpenAIProvider(provider.apiKey, mode);
   const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
   return createOpenAICompatible({
     name: provider.name,

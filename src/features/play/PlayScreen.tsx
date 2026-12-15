@@ -1,3 +1,4 @@
+import { CombatComposer } from "./combatBoard/CombatComposer";
 import { FieldDialog } from "./combatBoard/FieldDialog";
 import { LastCallBrief } from "./LastCallBrief";
 import { battlefieldDebrief } from "./playBundleOps";
@@ -813,30 +814,26 @@ function WrapUpCard({
 function InputBar({
   onSend,
   onAskOptions,
-  onRegularAction,
   busy,
   showOptions = true,
   sceneLayout = false,
 }: {
   onSend: (text: string) => Promise<boolean> | void;
   onAskOptions: () => void;
-  onRegularAction?: ((text: string) => Promise<boolean>) | undefined;
   busy: boolean;
   showOptions?: boolean;
   sceneLayout?: boolean;
 }) {
   const [text, setText] = useState("");
-  const [regular, setRegular] = useState(false);
   const send = async () => {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     // Sent as typed. When to reach for the dice is the GM prompt's job, not a
     // note stapled to the player's own words and then shown back to them.
-    const result = await (regular && onRegularAction ? onRegularAction : onSend)(trimmed);
+    const result = await onSend(trimmed);
     // Keep the intent in the box when the turn failed, so it can be retried.
     if (result !== false) {
       setText("");
-      setRegular(false);
     }
   };
   if (sceneLayout) {
@@ -853,17 +850,6 @@ function InputBar({
   }
   return (
     <>
-      {onRegularAction && (
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={regular}
-            onChange={(e) => setRegular(e.target.checked)}
-            disabled={busy}
-          />
-          Skip The Switch for this action. Send to the GM with normal turn costs.
-        </label>
-      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Textarea
           value={text}
@@ -882,7 +868,7 @@ function InputBar({
         />
         <div className="flex gap-2 sm:flex-col">
           <Button className="flex-1 sm:flex-none" onClick={send} disabled={busy || !text.trim()}>
-            {busy ? "…" : regular ? "Send to GM" : "Act"}
+            {busy ? "…" : "Act"}
           </Button>
           {showOptions && (
             <Button
@@ -1183,17 +1169,19 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         improvisation={
           bundle.mission ? (
             <>
-              <InputBar
-                onSend={play.submit}
-                onRegularAction={
-                  bundle.encounter?.sceneContext?.evidence
-                    ? (input) => play.submit(input, "regular")
-                    : undefined
-                }
-                onAskOptions={() => play.askOptions()}
-                showOptions={false}
-                busy={locked || Boolean(play.pendingAttack)}
-              />
+              {bundle.encounter && (
+                <CombatComposer
+                  key={bundle.encounter.id + "/" + bundle.encounter.version}
+                  review={play.reviewCombat}
+                  commit={(input) =>
+                    play.submit(input, {
+                      id: bundle.encounter!.id,
+                      version: bundle.encounter!.version,
+                    })
+                  }
+                  busy={locked || Boolean(play.pendingAttack)}
+                />
+              )}
               {bundle.encounter?.origin && (
                 <div className="flex flex-wrap gap-2 text-sm">
                   <button

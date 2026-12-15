@@ -1,5 +1,8 @@
 # Open-ended combat
 
+See [Restore the AI Game Master](restore-ai-game-master.md) for published
+results and the current review controls.
+
 The [published #493 trial](the-game-master-remembers.md#published-results)
 exposed two different problems. An original proposal could be lost on its
 first reading. A correction could also erase a perfectly good method and
@@ -138,8 +141,8 @@ to the last good state. Redact headers, tokens and account details.
 
 1. In the active [office](https://nightcitytales.lovable.app/combat?playtest=inquiry)
    keep the original at the desk. Record round, actor, HP, Action, remaining
-   Move, positions, Luck, custody, cash and Journal. Leave Skip The Switch
-   off. Check Scout from here against the board. Ask for a reflection from
+   Move, positions, Luck, custody, cash and Journal. Choose **Review for free**.
+   Check Scout from here against the board. Ask for a reflection from
    cover. The answer should describe visible geometry. Cancel.
 2. Ask both guards to cooperate against their employer. Correct it to
    “I want them on the same side as each other and us, against the boss who

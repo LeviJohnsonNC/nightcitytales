@@ -1,3 +1,4 @@
+import { reviewIssues } from "@/features/gm/reviewIssue";
 import { useState } from "react";
 import {
   BellRing,
@@ -341,7 +342,7 @@ export function DispatchDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="switch-dialog">
+      <DialogContent className={sheet.edit ? "switch-dialog animate-none!" : "switch-dialog"}>
         <header>
           <div>
             <Waypoints size={18} /> Dispatch office <span>R{live.state.round}</span>
@@ -384,6 +385,15 @@ export function DispatchDialog({
               <div className="switch-idea">
                 {idea && (
                   <div className="switch-thread">
+                    {sheet.undoReview && !retry && !stale && (
+                      <button
+                        type="button"
+                        className="underline text-xs"
+                        onClick={sheet.undoReview}
+                      >
+                        Restore previous review
+                      </button>
+                    )}
                     {history.length > 0 && (
                       <details>
                         <summary>Earlier wording · {history.length}</summary>
@@ -439,12 +449,7 @@ export function DispatchDialog({
               )}
             {intent.fallbackReason && !retry && !stale && !editing && (
               <small className="switch-reason" role="status">
-                {intent.fallbackReason === "unavailable"
-                  ? "AI review unavailable"
-                  : intent.fallbackReason === "rejected"
-                    ? "Couldn’t verify the interpretation"
-                    : "No matching interpretation"}{" "}
-                · Local review
+                {reviewIssues[intent.fallbackReason]} · Local review
               </small>
             )}
             {stale && !selected && <p className="switch-notice">{reason}</p>}

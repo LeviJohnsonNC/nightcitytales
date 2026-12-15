@@ -31,7 +31,7 @@ describe.skipIf(only?.length && !only.includes("protect"))("Protect someone", ()
     expect(draft?.goal).toBe("options");
     expect(draft?.note).toBeUndefined();
     const provider = evalProvider(),
-      gateway = await providerFor(provider);
+      gateway = await providerFor(provider, "review");
     const model = gateway(provider.modelId(modelFor("gm")));
     for (let i = 0; i < Math.max(1, Number(process.env["REPEAT"] ?? 3)); i++) {
       const { object } = await withRetry(() =>

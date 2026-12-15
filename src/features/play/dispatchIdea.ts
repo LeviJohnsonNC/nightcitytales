@@ -1,4 +1,5 @@
-import { reviewScenePlan } from "@/engine/scenePlan";
+import type { ReviewIssue } from "@/features/gm/reviewIssue";
+import { sceneContextForReview, reviewScenePlan } from "@/engine/scenePlan";
 import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
 import { focusOf, reviseOffice, type OfficeFocus, type Pitch } from "@/engine/officeRevision";
 import { officePurpose } from "@/engine/officePurpose";
@@ -21,7 +22,7 @@ import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 // an actual listener or destination.
 export type DispatchIdea = EngineIdea & {
   pitch?: Pitch;
-  fallbackReason?: "unavailable" | "unmatched" | "rejected";
+  fallbackReason?: ReviewIssue;
 };
 export type OfficeDraft = {
   idea: string;
@@ -420,6 +421,20 @@ async function readProposal(
       }),
     };
   }
+  function failed(reason: ReviewIssue) {
+    const recovered = recoverDispatch(text, witness);
+    if (recovered) return reviewed(recovered, "fallback", reason);
+    const fallback = fallbackAdvice();
+    return reviewed(
+      {
+        ...fallback,
+        clarification:
+          "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
+      },
+      "fallback",
+      reason,
+    );
+  }
   try {
     const idea = await dispatchIdeaFn({
       data: {
@@ -427,9 +442,12 @@ async function readProposal(
         witness,
         ...(draft ? { previous: priorWording(draft) } : {}),
         ...(scene && { scene }),
+        ...(scene &&
+          draft?.intent.field && { priorReview: sceneContextForReview(draft.intent.field) }),
         ...(scene && focus && { draft: focus }),
       },
     });
+    if ("failure" in idea) return failed(idea.failure);
     if (idea.field) return { field: idea.field, via: "model" };
     if (!idea.move && !idea.advice && !idea.goal) {
       const recovered = recoverDispatch(text, witness);
@@ -441,17 +459,6 @@ async function readProposal(
       idea.clarification === unclearDispatch ? "rejected" : "unmatched",
     );
   } catch {
-    const recovered = recoverDispatch(text, witness);
-    if (recovered) return reviewed(recovered, "fallback", "unavailable");
-    const fallback = fallbackAdvice();
-    return reviewed(
-      {
-        ...fallback,
-        clarification:
-          "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
-      },
-      "fallback",
-      "unavailable",
-    );
+    return failed("unavailable");
   }
 }

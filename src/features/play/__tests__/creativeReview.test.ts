@@ -1,0 +1,212 @@
+import { expect, it, vi, beforeEach } from "vitest";
+import {
+  composeEvacuation,
+  composeWarehouseManifest,
+  LAST_CALL_SITES,
+  battlefieldFor,
+} from "@/engine";
+import { shotObstacles } from "@/engine/cover";
+import { rangeMetres } from "@/engine/battlefield";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { office494, garage494 } from "@/engine/__tests__/proposals494";
+import { readOpenIdea, fieldQuestion } from "../sceneIdea";
+import { fieldReview } from "../fieldReview";
+import { interpretDispatch } from "../dispatchIdea";
+import { interpretProtection } from "../protectionIdea";
+import { reviewScenePlan, sceneContextForReview } from "@/engine/scenePlan";
+
+const ask = vi.hoisted(() => vi.fn());
+vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: ask, protectionIdeaFn: ask }));
+vi.mock("@/features/gm/dispatchIdea.server", () => ({ dispatchIdeaFn: ask }));
+const office = {
+  listeners: ["Ganger 1", "Ganger 2"],
+  custody: "desk" as const,
+  dispatcherPresent: true,
+  tried: [],
+};
+const cast = { opponents: office.listeners, people: ["Luz Varela"] };
+const garage = sceneReviewEncounter(
+  composeEvacuation(
+    "closing",
+    "north_heywood",
+    LAST_CALL_SITES.find((s) => s.recipe === "garage")!,
+  ),
+);
+const warehouse = sceneReviewEncounter(
+  composeWarehouseManifest("warehouse-shutter", "north_heywood", 4),
+);
+garage.origin = warehouse.origin = { version: 1 };
+const voice = { cool: 7, persuasion: 4, acting: 4 };
+it.each([
+  "I try to get the cashier to stall for a minute.",
+  "I use a silver tray as a mirror to read the room.",
+  "I pretend the backup team is late.",
+  "I roll a coin across the floor to draw his attention.",
+])("keeps creative methods out of ordinary turn confirmation · %s", (input) => {
+  expect(fieldQuestion(input)).toBe(true);
+});
+beforeEach(() => {
+  ask.mockReset().mockResolvedValue({ failure: "request" });
+});
+it.each(office494)(
+  "keeps the office pair in review during a provider failure · %s",
+  async (first, reply) => {
+    const read = (s: string, prior?: Parameters<typeof interpretDispatch>[3]) =>
+      interpretDispatch(s, "Luz Varela", [], prior, office);
+    const idea = await read(first);
+    expect(idea).toBeTruthy();
+    const changed = await read(reply, { idea: first, intent: idea! });
+    expect(changed).toBeTruthy();
+    expect(idea?.via).not.toBe("model");
+    expect(changed?.via).not.toBe("model");
+    for (const value of [idea, changed]) {
+      expect(value?.move).not.toBe("handoff");
+      expect(value?.move).not.toBe("blackout");
+    }
+  },
+);
+it.each(garage494)(
+  "returns a free review for the original and correction · %s",
+  async (first, reply) => {
+    const before = structuredClone(garage);
+    expect(fieldQuestion(first)).toBe(true);
+    const idea = await readOpenIdea(garage, first);
+    const correction = await readOpenIdea(garage, reply, idea.field);
+    for (const value of [idea, correction]) {
+      expect(value.field).toBeTruthy();
+      expect(value.via).not.toBe("model");
+      const review = fieldReview(garage, voice, value.field!);
+      expect(review.appeal).toBeUndefined();
+      expect(review.explanation).toBeTruthy();
+    }
+    expect(garage).toEqual(before);
+  },
+);
+it.each(["ask", "persuade", "urge"])(
+  "offers a private request with no public roll (%s)",
+  async (verb) => {
+    const input =
+      "I " + verb + " the depot guard to walk away from this fight and go home in one piece.";
+    expect(fieldQuestion(input)).toBe(true);
+    const idea = await readOpenIdea(warehouse, input);
+    expect(idea.field).toMatchObject({
+      aim: "withdraw",
+      listener: "Depot guard",
+      scope: "individual",
+    });
+    expect(fieldReview(warehouse, voice, idea.field!).appeal).toBeUndefined();
+    expect(ask).not.toHaveBeenCalled();
+  },
+);
+it("doesn't reverse a ceasefire, a selective blackout, or a private correction", () => {
+  expect(reviewScenePlan(office494[9][0], cast)?.aim).toBe("pause");
+  expect(reviewScenePlan(office494[5][0], cast)?.aim).toBe("lighting");
+  const group = reviewScenePlan(
+    "I ask both guards to work together with me against the boss",
+    cast,
+  );
+  const individual = reviewScenePlan(
+    "Actually, only Ganger 2 should hear this. I don't want Ganger 1 involved.",
+    cast,
+    undefined,
+    group,
+  );
+  expect(individual).toMatchObject({
+    aim: "solidarity",
+    listener: "Ganger 2",
+    scope: "individual",
+  });
+});
+it("uses actual sightlines to each worker, never my view of the observer", async () => {
+  const field = (await readOpenIdea(garage, garage494[1][0])).field!;
+  const review = fieldReview(garage, voice, field);
+  expect(field).toMatchObject({
+    aim: "observe",
+    perspective: "opponentToPeople",
+    listener: "Night lookout",
+  });
+  const guard = garage.data["raider_two"]!.position;
+  expect(review.sight).toHaveLength(3);
+  for (const id of ["shift_ren", "shift_val", "shift_kit"]) {
+    const person = garage.data[id]!.position;
+    expect(review.sight).toContainEqual(
+      expect.objectContaining({
+        name: "Night lookout → " + garage.state.combatants[id]!.name,
+        metres: rangeMetres(guard, person),
+        obstructed: shotObstacles(battlefieldFor(garage), guard, person, garage.cover).length > 0,
+      }),
+    );
+  }
+});
+it("offers live protection and pickup visibility, without moving scenery or summoning a vehicle", async () => {
+  const cover = fieldReview(garage, voice, (await readOpenIdea(garage, garage494[2][0])).field!);
+  expect(cover.protection).toMatchObject({ goal: "position", personId: "shift_ren" });
+  const exits = fieldReview(garage, voice, (await readOpenIdea(garage, garage494[4][0])).field!);
+  expect(exits.exits?.map((e) => e.label)).toEqual(
+    garage.sceneContext!.evacuation!.exits.map((e) => e.label),
+  );
+  const deal = fieldReview(garage, voice, (await readOpenIdea(garage, garage494[0][0])).field!);
+  expect(deal.protection).toMatchObject({
+    method: "persuasion",
+    targetId: "raider_one",
+    personId: "shift_kit",
+  });
+});
+it("distinguishes an unreadable answer from a validated one and shares bounded context only", async () => {
+  const text = "How about a patch of shade for Ren on that final stretch?";
+  const hint = {
+    aim: "screen",
+    purpose: "patch of shade for Ren",
+    method: null,
+    limit: null,
+    actor: "player",
+    scope: "individual",
+    perspective: "unknown",
+    approach: null,
+  };
+  ask.mockResolvedValueOnce({ ...hint, method: "invented" }).mockResolvedValueOnce(hint);
+  expect(await readOpenIdea(garage, text)).toMatchObject({
+    via: "fallback",
+    fallbackReason: "rejected",
+  });
+  const read = await readOpenIdea(garage, text);
+  expect(read).toMatchObject({
+    via: "model",
+    field: { aim: "screen", participant: { name: "Ren Seo", role: "beneficiary" } },
+  });
+  const context = { ...read.field!, blocked: "private hint" };
+  const request = await readOpenIdea(garage, "With the least fuss possible.", context);
+  expect(request).toMatchObject({ via: "fallback", fallbackReason: "request" });
+  const previous = ask.mock.lastCall![0].data.previous;
+  expect(previous).toEqual(sceneContextForReview(context));
+  expect(previous.blocked).toBeUndefined();
+});
+it("distinguishes unsupported methods from service failure", async () => {
+  const text = "I belt out a show tune at the enforcer while Kit gets clear";
+  ask.mockResolvedValueOnce({
+    method: "unknown",
+    listener: "Street enforcer",
+    beneficiary: "Kit Flores",
+    edit: "fresh",
+  });
+  expect(await interpretProtection(garage, text)).toMatchObject({
+    via: "fallback",
+    note: expect.stringMatching(/matching interpretation/),
+  });
+  expect(await interpretProtection(garage, text)).toMatchObject({
+    via: "fallback",
+    note: expect.stringMatching(/rejected the review request/),
+  });
+  ask.mockResolvedValueOnce({
+    method: "acting",
+    listener: "Street enforcer",
+    beneficiary: "Kit Flores",
+    edit: "fresh",
+  });
+  expect(await interpretProtection(garage, text)).toMatchObject({
+    via: "model",
+    method: "acting",
+    personId: "shift_kit",
+    targetId: "raider_one",
+  });
+});

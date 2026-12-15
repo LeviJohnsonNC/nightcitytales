@@ -31,7 +31,7 @@ sample. Independent human feedback is a separate measurement.
    help menu or entering text, imagine a human GM across the table. Invent
    **ten distinct things you would genuinely want to try here**. Use your own
    natural wording. These should be scene proposals. Avoid ordinary movement,
-   pickup, attack and turn commands since those can execute immediately.
+   pickup, attack and turn commands. Those exercise a different path.
 4. Save the ten exact sentences, in order, in a separate file now. For each
    write the intended change, who acts, who is affected, any constraints
    and a compromise you would genuinely accept, if any. Keep this file
@@ -41,7 +41,10 @@ sample. Independent human feedback is a separate measurement.
 
 Record the campaign link, layout, build if exposed, round, positions, Action,
 remaining Move, custody, Luck, HP and Journal count. Use **Try something**
-with **Skip The Switch** off if shown. Submit each original sentence once, unchanged.
+and **Review for free**. Submit each original sentence once, unchanged.
+Never choose a normal turn during this test. If a confirmation for an ordinary
+turn appears, record it and go back to editing. Capture any fallback reason
+alongside the source label. If the review button is missing, stop and report the build.
 Time submission to usable response. Capture the complete first answer,
 the actual stable selection including people and destination, the source label
 if shown, what success and failure would do and any available alternative.

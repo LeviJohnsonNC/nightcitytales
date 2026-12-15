@@ -1,28 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { meterTurn } from "@/lib/aiMeter";
+import type { ReviewFailure } from "./reviewIssue";
 import type { DispatchIdea } from "@/engine/dispatchIntent";
 import { DispatchInput, dispatchRequest, reviewInterpretation } from "./dispatchIdea";
 
 export const dispatchIdeaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DispatchInput.parse(input))
-  .handler(async ({ data, context }): Promise<DispatchIdea> => {
-    const key = process.env["OPENAI_API_KEY"];
-    if (!key) throw new Error("AI is not configured for this app.");
-    await meterTurn("gm", context.userId);
-    const { generateObject } = await import("ai");
-    const { createOpenAIProvider, textModelFor, textGenerationError } =
-      await import("@/lib/openai.server");
-    const model = textModelFor("gm");
-    try {
-      const { object } = await generateObject({
-        model: createOpenAIProvider(key)(model),
-        ...dispatchRequest(data),
-        abortSignal: AbortSignal.timeout(10000),
-      });
-      return reviewInterpretation(data, object);
-    } catch (error) {
-      throw textGenerationError(error, model);
-    }
+  .handler(async ({ data, context }): Promise<DispatchIdea | ReviewFailure> => {
+    const { withReviewModel } = await import("./reviewRequest.server");
+    return withReviewModel(
+      context.userId,
+      process.env["OPENAI_API_KEY"],
+      async (model, abortSignal) => {
+        const { generateObject } = await import("ai");
+        const { object } = await generateObject({ model, ...dispatchRequest(data), abortSignal });
+        return reviewInterpretation(data, object);
+      },
+    );
   });

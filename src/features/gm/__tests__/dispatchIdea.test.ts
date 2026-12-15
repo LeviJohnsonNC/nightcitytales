@@ -108,7 +108,7 @@ it("sends the same bounded classification request as the live eval", async () =>
     expect(body.messages).toHaveLength(2);
     expect(body.messages[0].content).not.toContain(witness);
     expect(JSON.parse(body.messages[1].content)).toEqual({ input, witness });
-    expect(body.max_completion_tokens).toBe(512);
+    expect(body.max_completion_tokens).toBe(1536);
     return Response.json({
       model: "test",
       choices: [
@@ -136,7 +136,7 @@ it("sends the same bounded classification request as the live eval", async () =>
   });
   vi.stubGlobal("fetch", transport);
   const { object } = await generateObject({
-    model: createOpenAIProvider("test")(textModelFor("gm", {})),
+    model: createOpenAIProvider("test", "review")(textModelFor("gm", {})),
     ...dispatchRequest({ input, witness }),
   });
   expect(reviewInterpretation({ input, witness }, object)).toEqual({ move: "read" });

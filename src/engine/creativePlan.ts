@@ -181,6 +181,10 @@ export function participantReply(input: string, cast: readonly Participant[]) {
   const phrase = normalizeName(input)
     .replace(/[.!]+$/, "")
     .replace(/^(?:actually,? |no,? )/, "")
+    .replace(
+      /[.,; —]+(?:keep )?(?:everything else|the rest|all else) (?:stays? |remains? )?(?:the same|unchanged|as is)$/,
+      "",
+    )
     .replace(/(?: instead| only)$/, "");
   const beneficiary = /^(?:protect|help|buy time for|keep safe) /;
   const listener =
