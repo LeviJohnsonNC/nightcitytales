@@ -1,0 +1,134 @@
+# The Game Master Makes a Ruling
+
+Send [the independent brief](understand-what-i-mean-blind.md) **alone**
+to two fresh testers. Assign Quiet Inquiry to one and Last Call to the other.
+Keep this page out of those conversations until the first reports are frozen.
+Allow at most eight disposable starts across the whole playtest.
+
+## What #495 taught us
+
+All three readers produced assisted reviews in directed play. The Warehouse
+proposal stayed free, four Jobs settled correctly and both Quick medians
+passed. A claims adjuster performance stopped an interception once the
+player named a worker to protect. The same idea had gone nowhere without
+that name.
+
+| Agent sample  | Fully recognized | Exact | Useful | Recovered | Details kept |
+| ------------- | ---------------: | ----: | -----: | --------: | -----------: |
+| Quiet Inquiry |             5/10 |     0 |      1 |       0/9 |        26/42 |
+| Last Call     |             2/10 |     0 |      0 |      0/10 |        31/36 |
+
+Neither sample recorded a reversal or unintended execution. Keep those
+scores frozen. A directed success demonstrates a capability. Only new
+proposals can tell us whether players discover it.
+
+## Rulings and limits
+
+- Ask about ordinary practice, access, the opposition, a possible handoff,
+  a proposed exchange or someone’s condition. Model suggestions require
+  evidence quoted from the proposal. The live scene supplies the people
+  and positions. An unmatched proposal can lead to a further free preview
+  tied to the people involved.
+- Free answers draw from the Job brief, assignments, current conditions,
+  routes and previous rolls. Comparing nearest open pickups issues no
+  orders. The three Last Call venues supply their own routines. You can
+  ask about a neutral person even in a scene without an escort objective.
+- A question about an exchange can lead to Dispatch’s **Read the room**.
+  Asking who leads the opposition offers a different read. Morale tells
+  you who might back down. It cannot establish rank. The signed order
+  stays sealed until the evidence decision.
+- **Read their nerve** costs one Action once per scene fight. Roll EMP
+  - Human Perception against the strongest Resolve in clear sight.
+    Success reveals those visible opponents’ Morale thresholds. The same
+    mentality lookup governs their actual Morale rolls. Nobody hears an
+    appeal or rolls Morale just because they were studied.
+- **Buy time** works for yourself as well as an escort. A performance
+  uses Acting. A challenge or negotiated pause uses Persuasion. Pick one
+  visible opponent within 12 m. A win spoils their watch or live
+  lookout-directed interception. If still able to act, they spend their
+  next activation responding. A diversion draws them toward the original
+  call. A pause keeps their square occupied. Withdrawal, survival and
+  breaking a grip can take precedence.
+- These are [house rules](../src/data/rules/intervention.json). Ties
+  favor the defender. No Luck. A loss also spends the Action. All forms
+  of delay share one attempt per opponent. No one else agrees to stop.
+  A proposed trade can motivate a pause. There is no binding agreement,
+  payment, custody transfer or promise of safe passage.
+- Revisions, alternative previews and **Restore previous review** are
+  free. Review a typed change before rolling. Closing or refreshing can
+  discard drafts. Committed checks use the existing versioned encounter
+  save with one skill check receipt, turn cost and saved effect.
+
+## Release and measurement
+
+Publish client and server together for the expanded interpretation
+vocabulary. No SQL or new secret. With a configured OpenAI evaluation
+binding and API access, run the three readers together. This makes
+paid model calls.
+
+```sh
+REPEAT=3 bun run eval evals/scene.eval.ts evals/dispatch.eval.ts evals/protection.eval.ts
+```
+
+The free check is `DISPATCH_ROUTES_ONLY=1 bun run eval evals/scene.eval.ts evals/dispatch.eval.ts`.
+It checks request construction and dispatch routing. It cannot measure
+provider quality. Keep agent samples, independent human feedback and
+physical phones separate. Use the targets in roadmap item 5.
+
+## Directed pass after the blind tests
+
+Use signed-in desktop Chrome, normal dice, zero Luck and Quick playback.
+Continue the blind campaigns if possible. Use ordinary controls. Capture
+the words, response, selected roles, source, fallback reason, time to use
+and sanitized result. Exclude credentials, private saves and account details.
+Compare round, actor, positions, HP, Move, Action, Luck, money, objectives,
+prompts and Journal before, after and after refresh. On an unexpected
+execution, persistent prompt or save failure, stop that path, refresh once
+and preserve the campaign for diagnosis. Never replay a request.
+
+1. **Free review.** Repeat the [Warehouse and three-reader probes](restore-ai-game-master.md#directed-pass-after-the-blind-tests).
+   Distinguish a local match from a real assisted review and a fallback.
+   Cancel the previews. Restore a changed review. No narration, Journal
+   write or required check from free review.
+2. **Quiet Inquiry.** Ask who might spot Luz passing the original. Inspect
+   **Read the room** and cancel. No handoff, pocket or signature. Ask who
+   is calling the shots. Compare known assignments to the field. Preview
+   **Read their nerve**. Compare the visible opponents with the board.
+   Commit once. Check one opposed roll, Action spent, Move unchanged,
+   no contact and no custody change. Refresh. Check for thresholds only
+   on a win and only for those in sight. Verify a second attempt is
+   unavailable even on a later turn. Where feasible, follow with a public
+   appeal and compare Morale decisions with the thresholds.
+3. **Last Call.** Ask Ren how closing normally works, Kit privately about
+   a spare key without requesting it, and Val whether someone needs help
+   walking. Check for distinct answers, real routes and no transfer, signal
+   or movement. Propose exchanging the car only after the crew are outside.
+   Change just the listener and restore. The condition should survive.
+   No money or keys change hands.
+4. **Two delays.** Try the insurance adjuster pretext on the enforcer
+   without naming a worker. Inspect the Acting preview or the offered Move
+   to reach them. Check chance, target, stakes and cost. Pick a pause,
+   change the listener in words, then restore. Try a personal diversion
+   and a pause on different opponents or campaigns. Refresh before ending
+   the turn when possible. Verify one receipt, saved die and cost. On a
+   winning diversion move away if possible and check the original call
+   location. On a winning pause the opponent stays put. On failure or tie
+   their plan stands. Switching methods cannot bypass the shared attempt.
+   Leave unobserved branches pending.
+5. **Transfer.** In Warehouse try a silent read or personal delay without
+   a courier. Use fresh phrasing in a different setting. If an idea is
+   unmatched, judge whether the clarification helps. Choose a free
+   follow-up, restore, cancel and check the entire round and Journal.
+6. **Touch and completion.** Scroll a long plan with a draft revision at
+   390 × 844 and 844 × 390. Check Close, editing, cancel, restore, target
+   and roll controls. Test real keyboards separately if available.
+   Finish rescue, evidence and Warehouse routes and one peaceful
+   investigation where feasible. Confirm individual outcomes, one payment
+   each, IP and return to Life after refresh. Time at least five routine
+   and five busy Quick handovers if available. Target medians under three
+   and six seconds respectively. Restore desktop settings and Quick playback.
+
+Report first-pass and one-reply grades separately from directed successes.
+Include the best moment, a frustration and one proposed improvement
+that would help in another setting. An accurate refusal earns no playable
+credit unless an offered alternative meets the frozen goal.
