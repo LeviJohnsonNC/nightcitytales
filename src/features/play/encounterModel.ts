@@ -8,6 +8,7 @@
  * improvised NPCs, not rules data) and are stored on the combatant row so the
  * fight survives a reload.
  */
+import { readNerve, type NerveRead } from "@/engine/readNerve";
 import { readAppeal, type Appeal } from "@/engine/appeal";
 import { readAttention, type Attention } from "@/engine/intervention";
 import { readGrip, type Grip } from "@/engine/closeContact";
@@ -126,6 +127,7 @@ export type CombatantData = {
   grip?: Grip;
   attention?: Attention;
   appeal?: Appeal;
+  nerve?: NerveRead;
   contactOutcome?: "restrained" | "surrendered";
   held?: HeldAttack;
   watch?: Watch;
@@ -244,6 +246,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
   const dispatch = row.is_player && readDispatch(raw.dispatch);
   const decoy = row.is_player && raw.evacuationDecoy;
   const held = row.is_player && readHeld(raw.held);
+  const nerve = row.is_player && readNerve(raw.nerve);
   const appeal = row.is_player && readAppeal(raw.appeal);
   const attention = !row.is_player && readAttention(raw.attention);
   const grip = !row.is_player && readGrip(raw.grip);
@@ -325,6 +328,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     ...(held ? { held } : {}),
     ...(watch ? { watch } : {}),
     ...(grip ? { grip } : {}),
+    ...(nerve ? { nerve } : {}),
     ...(appeal ? { appeal } : {}),
     ...(attention ? { attention } : {}),
     ...(raw.contactOutcome === "restrained" || raw.contactOutcome === "surrendered"

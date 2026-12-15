@@ -1,3 +1,4 @@
+import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
 import type { ContactKind } from "./closeContact";
 import type { Point } from "./battlefield";
@@ -324,7 +325,45 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // skill_check
 // ---------------------------------------------------------------------------
 
+type NerveReceipt = NerveRead & {
+  encounterId: string;
+  commandId: string;
+  margin: number;
+  opposedBy: string;
+};
+export function nerveEventData(row: NerveReceipt) {
+  return {
+    nerve: row,
+    skill_id: "human_perception",
+    skill_name: "Human Perception",
+    success: row.success,
+    margin: row.margin,
+    luck_spent: 0,
+    opposed: { npc_name: row.opposedBy },
+  };
+}
+export function readNerveEventData(raw: unknown): NerveReceipt | null {
+  const row = payloadOf({ data: raw })["nerve"] as NerveReceipt | undefined;
+  const nerve = readNerve(row);
+  if (
+    !row ||
+    !nerve ||
+    ![row.commandId, row.encounterId, row.opposedBy].every((x) => typeof x === "string" && x) ||
+    !Number.isInteger(row.margin) ||
+    row.margin > 0 !== nerve.success
+  )
+    return null;
+  return {
+    ...nerve,
+    commandId: row.commandId,
+    encounterId: row.encounterId,
+    opposedBy: row.opposedBy,
+    margin: row.margin,
+  };
+}
+
 type InterventionReceipt = {
+  standstill?: true;
   encounterId: string;
   commandId: string;
   round: number;
@@ -355,6 +394,7 @@ export function readIntervention(raw: unknown): InterventionReceipt | null {
   if (
     !d ||
     (d.method !== "acting" && d.method !== "persuasion") ||
+    (d.standstill !== undefined && (d.standstill !== true || d.method !== "persuasion")) ||
     ![d.encounterId, d.commandId, d.targetId, d.target, d.personId, d.person].every(
       (x) => typeof x === "string" && x,
     ) ||

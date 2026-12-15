@@ -1,3 +1,5 @@
+import { playerCombatant } from "@/engine";
+import { nerveTell } from "@/engine/readNerve";
 import type { ReactNode } from "react";
 import { ChevronRight, Crosshair, Footprints, Shield } from "lucide-react";
 import { previewAttack, tileKey, type CapabilitySnapshot, type Point, type Tile } from "@/engine";
@@ -231,13 +233,26 @@ export function CombatReadout({
               ? "unwounded"
               : target.actor.woundState.replaceAll("_", " ")}
           </span>
+          {live.data[playerCombatant(live.state)?.id ?? ""]?.nerve?.insights
+            .filter((i) => i.id === target.actor.id)
+            .map((i) => (
+              <p className="protect-memory" key={i.id}>
+                Read their nerve · {nerveTell(i)}
+              </p>
+            ))}
           {target.data.attention && (
             <p className="protect-memory">
-              {target.data.attention.status === "drawn"
-                ? "Drawn to your last call"
-                : target.data.attention.status === "resisted"
-                  ? "Resisted your diversion"
-                  : "Answered your diversion"}
+              {target.data.attention.standstill
+                ? {
+                    drawn: "Agreed to pause",
+                    resisted: "Refused the pause",
+                    answered: "Honored the pause",
+                  }[target.data.attention.status]
+                : target.data.attention.status === "drawn"
+                  ? "Drawn to your last call"
+                  : target.data.attention.status === "resisted"
+                    ? "Resisted your diversion"
+                    : "Answered your diversion"}
               {" · "}
               {live.state.combatants[target.data.attention.personId]?.name ?? "Escort"}
               {" · Round "}

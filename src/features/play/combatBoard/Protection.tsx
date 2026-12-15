@@ -161,279 +161,282 @@ export function ProtectionDialog({
           heading.current?.focus({ preventScroll: true });
         }}
       >
-        <header>
-          <div className="protect-label">
-            ROUND {live.state.round} / MAKE YOUR OWN PLAY
-            {idea.text && !dirty && (
-              <>
-                {" "}
-                ·{" "}
-                {idea.via === "model"
-                  ? "AI assisted"
-                  : idea.via === "fallback"
-                    ? "Local fallback"
-                    : "Local"}
-              </>
-            )}
-          </div>
-          <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
-            Buy them time
-          </DialogTitle>
-          <DialogDescription>
-            Preview for free. A Move and a diversion need separate confirmation.
-          </DialogDescription>
-        </header>
-        <div className="protect-edit">
-          <input
-            aria-label="Your protective idea"
-            value={text}
-            disabled={pending}
-            maxLength={MAX_DISPATCH_TEXT}
-            onChange={(e) => setText(e.currentTarget.value)}
-            placeholder={
-              live.sceneContext?.evacuation
-                ? "Keep the enforcer busy while Val runs…"
-                : "Step between Ganger 1 and the courier…"
-            }
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void revise();
-              }
-            }}
-          />
-          <button disabled={!text.trim() || pending || !dirty} onClick={() => void revise()}>
-            {pending ? "Reading…" : "Review"}
-          </button>
-        </div>
-        {previous.length > 0 && (
-          <div className="flex flex-wrap gap-2 items-center">
-            {unresolved && (
-              <p role="status">
-                Change unconfirmed. Your last selections are still shown. Revise again or restore
-                them to continue.
-              </p>
-            )}
-            <button
-              disabled={pending}
-              onClick={() => {
-                const saved = previous.at(-1)!;
-                setIdea(saved);
-                setText(saved.text);
-                setPrevious((list) => list.slice(0, -1));
-                pickPerson(saved.personId ?? "");
-                pickTarget(saved.targetId ?? "");
-                setMethod(saved.method);
-                setUnresolved(false);
-              }}
-            >
-              Restore previous review
-            </button>
-          </div>
-        )}
-        {!!idea.history?.length && (
-          <details className="protect-history">
-            <summary>Earlier wording · {idea.history.length}</summary>
-            {idea.history.map((line, index) => (
-              <p key={index}>{line}</p>
-            ))}
-          </details>
-        )}
-        {idea.note && !dirty && <p className="protect-note">{idea.note}</p>}
-        {dirty && (
-          <p role="status" className="protect-note">
-            Review your new wording before choosing a step.
-          </p>
-        )}
-        <div className="protect-columns">
-          <section>
-            <div className="protect-label">01 / Protect</div>
-            <div className="protect-list">
-              {roster.people.map((p) => (
-                <button
-                  key={p.id}
-                  disabled={pending || unresolved}
-                  aria-pressed={p.id === personId}
-                  onClick={() => pickPerson(p.id)}
-                >
-                  {p.name}
-                </button>
-              ))}
-              {!roster.people.length && <p>No one left to escort.</p>}
-            </div>
-
-            <div className="protect-label">02 / Opponent</div>
-            <div className="protect-list opponent">
-              {roster.opponents.map((p) => (
-                <button
-                  key={p.id}
-                  disabled={pending || unresolved}
-                  aria-pressed={p.id === targetId}
-                  onClick={() => pickTarget(p.id)}
-                >
-                  {p.name}
-                </button>
-              ))}
-              {!roster.opponents.length && <p>No opposition left.</p>}
-            </div>
-            {forecast && (
-              <RouteStudy
-                key={personId + "-" + targetId + "-" + method}
-                live={live}
-                targetId={targetId}
-                {...forecast}
-              />
-            )}
-            {forecast?.current.waiting && onDispatch && live.sceneContext?.evidence && (
-              <button
-                className="protect-switch-link"
-                disabled={locked}
-                onClick={() => {
-                  close();
-                  onDispatch();
-                }}
-              >
-                Open The Switch to plan a handoff →
-              </button>
-            )}
-            {person && (
-              <>
-                <div className="protect-label">Position / Move only</div>
-                <div className="protect-stops">
-                  {positions.map((p) => (
-                    <button
-                      key={p.at.x + "-" + p.at.y}
-                      disabled={locked}
-                      onClick={() =>
-                        preview(p.at, {
-                          ...idea,
-                          personId,
-                          ...(targetId ? { targetId } : {}),
-                          ...(method ? { method } : {}),
-                        })
-                      }
-                    >
-                      <Footprints size={16} />
-                      <span>
-                        <b>
-                          Preview {p.cost} {p.cost === 1 ? "square" : "squares"}
-                        </b>
-                        <small>
-                          {[
-                            p.approach
-                              ? "Toward a sightline · still short"
-                              : p.between
-                                ? "Step between them"
-                                : p.clear
-                                  ? "In reach and in sight"
-                                  : null,
-                            p.delta?.text,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "Step aside"}
-                        </small>
-                      </span>
-                      <ArrowRight size={15} />
-                    </button>
-                  ))}
-                </div>
-                <small>
-                  {positions.length
-                    ? "Blocks space only. Check the route before committing."
-                    : "No suggested stop within your remaining Move."}
-                </small>
-              </>
-            )}
-          </section>
-          <section>
-            <div className="protect-label">03 / Draw attention · 1 Action</div>
-            <div className="protect-methods">
-              <button
-                disabled={pending || unresolved}
-                aria-pressed={method === "persuasion"}
-                onClick={() => setMethod("persuasion")}
-              >
-                <Megaphone size={18} />
-                <b>Challenge</b>
-                <small>Persuasion</small>
-              </button>
-              <button
-                disabled={pending || unresolved}
-                aria-pressed={method === "acting"}
-                onClick={() => setMethod("acting")}
-              >
-                <Drama size={18} />
-                <b>Make a scene</b>
-                <small>Acting</small>
-              </button>
-            </div>
-            <div className="protect-result" aria-live="polite">
-              {check && method ? (
+        <div className="protect-scroll">
+          <header>
+            <div className="protect-label">
+              ROUND {live.state.round} / MAKE YOUR OWN PLAY
+              {idea.text && !dirty && (
                 <>
-                  <div className="protect-score">
-                    <strong>{check.percent}%</strong>
-                    <span>
-                      COOL + {check.a.roll.skillLabel} ({check.a.base})<br />
-                      vs {check.target.name} ({check.b.base})
-                    </span>
-                  </div>
-                  <div className="protect-meter">
-                    <i style={{ width: check.percent + "%" }} />
-                  </div>
-                  {check.reason && <p className="protect-note">{check.reason}</p>}
-                  <p>
-                    <b>Win</b> · If still in the fight, {check.target.name} spends their next turn
-                    answering where you called from, even if you move away. Others keep their plans.
-                  </p>
-                  {stakes.watch && <p>Breaks the watch on {stakes.watch}.</p>}
-                  {stakes.intercept && (
-                    <p>
-                      Calls off the interception at {stakes.intercept}. Occupied squares still block
-                      passage.
-                    </p>
-                  )}
-                  <p>
-                    <b>Lose or tie</b> · Action spent. Their plan stands.
-                  </p>
+                  {" "}
+                  ·{" "}
+                  {idea.via === "model"
+                    ? "AI assisted"
+                    : idea.via === "fallback"
+                      ? "Local fallback"
+                      : "Local"}
                 </>
-              ) : (
-                <p>
-                  {!person
-                    ? "Choose who needs time."
-                    : !target
-                      ? "Pick one opponent to draw away from " + person.name + "."
-                      : "Choose how to get " + target.name + "’s attention."}
-                </p>
               )}
             </div>
-            <small>Once per opponent · No Luck · No change to orders</small>
-            {check && !check.reason && <small>Movement by others can change the forecast.</small>}
-            {target && handoff?.success && (
-              <small className="protect-memory">
-                {handoff.observers.includes(targetId)
-                  ? target.name + " saw the handoff. You can occupy them, but they’ll remember."
-                  : target.name + " didn't see the handoff."}
-              </small>
-            )}
-            {grip && <p className="protect-note">Rolling or moving releases your grip.</p>}
-          </section>
+            <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
+              Buy them time
+            </DialogTitle>
+            <DialogDescription>
+              Preview for free. A Move and a diversion need separate confirmation.
+            </DialogDescription>
+          </header>
+          <div className="protect-edit">
+            <input
+              aria-label="Your protective idea"
+              value={text}
+              disabled={pending}
+              maxLength={MAX_DISPATCH_TEXT}
+              onChange={(e) => setText(e.currentTarget.value)}
+              placeholder={
+                live.sceneContext?.evacuation
+                  ? "Keep the enforcer busy while Val runs…"
+                  : "Step between Ganger 1 and the courier…"
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void revise();
+                }
+              }}
+            />
+            <button disabled={!text.trim() || pending || !dirty} onClick={() => void revise()}>
+              {pending ? "Reading…" : "Review"}
+            </button>
+          </div>
+          {previous.length > 0 && (
+            <div className="flex flex-wrap gap-2 items-center">
+              {unresolved && (
+                <p role="status">
+                  Change unconfirmed. Your last selections are still shown. Revise again or restore
+                  them to continue.
+                </p>
+              )}
+              <button
+                disabled={pending}
+                onClick={() => {
+                  const saved = previous.at(-1)!;
+                  setIdea(saved);
+                  setText(saved.text);
+                  setPrevious((list) => list.slice(0, -1));
+                  pickPerson(saved.personId ?? "");
+                  pickTarget(saved.targetId ?? "");
+                  setMethod(saved.method);
+                  setUnresolved(false);
+                }}
+              >
+                Restore previous review
+              </button>
+            </div>
+          )}
+          {!!idea.history?.length && (
+            <details className="protect-history">
+              <summary>Earlier wording · {idea.history.length}</summary>
+              {idea.history.map((line, index) => (
+                <p key={index}>{line}</p>
+              ))}
+            </details>
+          )}
+          {idea.note && !dirty && <p className="protect-note">{idea.note}</p>}
+          {dirty && (
+            <p role="status" className="protect-note">
+              Review your new wording before choosing a step.
+            </p>
+          )}
+          <div className="protect-columns">
+            <section>
+              <div className="protect-label">01 / Protect</div>
+              <div className="protect-list">
+                {roster.people.map((p) => (
+                  <button
+                    key={p.id}
+                    disabled={pending || unresolved}
+                    aria-pressed={p.id === personId}
+                    onClick={() => pickPerson(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+                {!roster.people.length && <p>No one left to escort.</p>}
+              </div>
+
+              <div className="protect-label">02 / Opponent</div>
+              <div className="protect-list opponent">
+                {roster.opponents.map((p) => (
+                  <button
+                    key={p.id}
+                    disabled={pending || unresolved}
+                    aria-pressed={p.id === targetId}
+                    onClick={() => pickTarget(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+                {!roster.opponents.length && <p>No opposition left.</p>}
+              </div>
+              {forecast && (
+                <RouteStudy
+                  key={personId + "-" + targetId + "-" + method}
+                  live={live}
+                  targetId={targetId}
+                  {...forecast}
+                />
+              )}
+              {forecast?.current.waiting && onDispatch && live.sceneContext?.evidence && (
+                <button
+                  className="protect-switch-link"
+                  disabled={locked}
+                  onClick={() => {
+                    close();
+                    onDispatch();
+                  }}
+                >
+                  Open The Switch to plan a handoff →
+                </button>
+              )}
+              {person && (
+                <>
+                  <div className="protect-label">Position / Move only</div>
+                  <div className="protect-stops">
+                    {positions.map((p) => (
+                      <button
+                        key={p.at.x + "-" + p.at.y}
+                        disabled={locked}
+                        onClick={() =>
+                          preview(p.at, {
+                            ...idea,
+                            personId,
+                            ...(targetId ? { targetId } : {}),
+                            ...(method ? { method } : {}),
+                          })
+                        }
+                      >
+                        <Footprints size={16} />
+                        <span>
+                          <b>
+                            Preview {p.cost} {p.cost === 1 ? "square" : "squares"}
+                          </b>
+                          <small>
+                            {[
+                              p.approach
+                                ? "Toward a sightline · still short"
+                                : p.between
+                                  ? "Step between them"
+                                  : p.clear
+                                    ? "In reach and in sight"
+                                    : null,
+                              p.delta?.text,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Step aside"}
+                          </small>
+                        </span>
+                        <ArrowRight size={15} />
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    {positions.length
+                      ? "Blocks space only. Check the route before committing."
+                      : "No suggested stop within your remaining Move."}
+                  </small>
+                </>
+              )}
+            </section>
+            <section>
+              <div className="protect-label">03 / Draw attention · 1 Action</div>
+              <div className="protect-methods">
+                <button
+                  disabled={pending || unresolved}
+                  aria-pressed={method === "persuasion"}
+                  onClick={() => setMethod("persuasion")}
+                >
+                  <Megaphone size={18} />
+                  <b>Challenge</b>
+                  <small>Persuasion</small>
+                </button>
+                <button
+                  disabled={pending || unresolved}
+                  aria-pressed={method === "acting"}
+                  onClick={() => setMethod("acting")}
+                >
+                  <Drama size={18} />
+                  <b>Make a scene</b>
+                  <small>Acting</small>
+                </button>
+              </div>
+              <div className="protect-result" aria-live="polite">
+                {check && method ? (
+                  <>
+                    <div className="protect-score">
+                      <strong>{check.percent}%</strong>
+                      <span>
+                        COOL + {check.a.roll.skillLabel} ({check.a.base})<br />
+                        vs {check.target.name} ({check.b.base})
+                      </span>
+                    </div>
+                    <div className="protect-meter">
+                      <i style={{ width: check.percent + "%" }} />
+                    </div>
+                    {check.reason && <p className="protect-note">{check.reason}</p>}
+                    <p>
+                      <b>Win</b> · If still in the fight, {check.target.name} spends their next turn
+                      answering where you called from, even if you move away. Others keep their
+                      plans.
+                    </p>
+                    {stakes.watch && <p>Breaks the watch on {stakes.watch}.</p>}
+                    {stakes.intercept && (
+                      <p>
+                        Calls off the interception at {stakes.intercept}. Occupied squares still
+                        block passage.
+                      </p>
+                    )}
+                    <p>
+                      <b>Lose or tie</b> · Action spent. Their plan stands.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    {!person
+                      ? "Choose who needs time."
+                      : !target
+                        ? "Pick one opponent to draw away from " + person.name + "."
+                        : "Choose how to get " + target.name + "’s attention."}
+                  </p>
+                )}
+              </div>
+              <small>Once per opponent · No Luck · No change to orders</small>
+              {check && !check.reason && <small>Movement by others can change the forecast.</small>}
+              {target && handoff?.success && (
+                <small className="protect-memory">
+                  {handoff.observers.includes(targetId)
+                    ? target.name + " saw the handoff. You can occupy them, but they’ll remember."
+                    : target.name + " didn't see the handoff."}
+                </small>
+              )}
+              {grip && <p className="protect-note">Rolling or moving releases your grip.</p>}
+            </section>
+          </div>
+          <footer>
+            <button onClick={close}>Cancel</button>
+            <button
+              className="protect-roll"
+              disabled={locked || !check || !!check.reason}
+              onClick={() => {
+                if (!check || check.reason || !method || locked) return;
+                close();
+                controls.commit({ targetId, personId, method });
+              }}
+            >
+              {method && target
+                ? "Roll · " + methods[method] + " · " + target.name
+                : "Choose your play"}
+            </button>
+          </footer>
         </div>
-        <footer>
-          <button onClick={close}>Cancel</button>
-          <button
-            className="protect-roll"
-            disabled={locked || !check || !!check.reason}
-            onClick={() => {
-              if (!check || check.reason || !method || locked) return;
-              close();
-              controls.commit({ targetId, personId, method });
-            }}
-          >
-            {method && target
-              ? "Roll · " + methods[method] + " · " + target.name
-              : "Choose your play"}
-          </button>
-        </footer>
       </DialogContent>
     </Dialog>
   );

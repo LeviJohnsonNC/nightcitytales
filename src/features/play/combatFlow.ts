@@ -1,5 +1,6 @@
 import { CRITICAL_INJURY_BONUS_DAMAGE } from "@/engine/combat";
 import { contestGrip, contactVerdict } from "@/engine/closeContact";
+import { fightingSpirit } from "@/engine/readNerve";
 import { answerChallenge } from "@/engine/intervention";
 import { declareWatch, releaseOnMove } from "./heldAction";
 import { pickupReply } from "./crewAppearance";
@@ -13,7 +14,6 @@ import { dispatcherTurn, othersStanding } from "./dispatchRoute";
 import { dispatchDoubt, dispatchGuardStep, dispatchStandDown } from "@/engine/dispatchTurns";
 import { alternativeOpen, crewOpposition, crewRoute, rescueOpponent } from "./crewRoute";
 import {
-  ENFORCER_MENTALITY,
   interceptStep,
   reportSighting,
   LAST_CALL_ENFORCER,
@@ -32,7 +32,6 @@ import {
   moveLegData,
   advanceGarageRepair,
   evacuationExit,
-  GARAGE_LOOKOUT,
   EXTRACTION_CONTACT,
   OFFICE_SECURITY_DOOR,
   extractionFollowPath,
@@ -42,7 +41,6 @@ import {
   weaponProfile,
   combatMoveSquares,
   movementBudget,
-  GARAGE_LOOKOUT_MORALE,
   GARAGE_MECHANIC,
   garageEnemyIntent,
   GARAGE_REPAIR_ROUNDS,
@@ -68,7 +66,6 @@ import {
   describeVerdict,
   goalSatisfiedBy,
   judgeAction,
-  mentalityFor,
   moraleTriggerFor,
   rollMorale,
   metresBetween,
@@ -767,8 +764,7 @@ export async function runNpcTurns(
     // that they are out — bolted or surrendered are both "no longer shooting at
     // you", and which of the two it was is the narrator's to say.
     const spent = (data[actor.id]?.moraleSpent ?? []) as string[];
-    const lookoutMorale =
-      garage?.lookout && data[actor.id]?.key === GARAGE_LOOKOUT ? GARAGE_LOOKOUT_MORALE : null;
+    const spirit = fightingSpirit(data[actor.id]!, !!evacuation, !!garage?.lookout);
     const speaker = playerCombatant(state);
     const appeal = speaker && data[speaker.id]?.appeal;
     const heard =
@@ -780,13 +776,9 @@ export async function runNpcTurns(
       ? "appeal"
       : doubt
         ? "set_up"
-        : moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
+        : moraleTriggerFor(state, live_actor, spent, spirit.fromRound);
     if (trigger) {
-      const mentality =
-        actor.id === enforcerId
-          ? ENFORCER_MENTALITY
-          : (lookoutMorale?.mentality ?? mentalityFor(data[actor.id]?.threatRole ?? "mook"));
-      const check = rollMorale(mentality, trigger);
+      const check = rollMorale(spirit.mentality, trigger);
       data = {
         ...data,
         [actor.id]: {
@@ -908,21 +900,33 @@ export async function runNpcTurns(
       };
       delete responding.evacuationSighting;
       data = { ...data, [actor.id]: responding };
-      const speech =
-        mark.method === "acting"
+      const speech = mark.standstill
+        ? "That’s all the time you get."
+        : mark.method === "acting"
           ? evacuation
             ? "Hey! What’s going on over there?"
             : "What the hell are you doing?"
           : evacuation
             ? "You want my attention? You got it."
             : "You want to see my orders?";
-      const line = actor.name + " spends the turn answering your diversion. “" + speech + "”";
+      const line =
+        actor.name +
+        (mark.standstill
+          ? " honors the pause and holds position. “"
+          : " spends the turn answering your diversion. “") +
+        speech +
+        "”";
       lines.push(line);
       capture(path.length > 1 ? "move" : "status", line, {
         actorId: actor.id,
         path,
         radio: true,
-        beat: { kind: "divert", label: "Eyes on you", face: mark.at, speech },
+        beat: {
+          kind: "divert",
+          label: mark.standstill ? "Holding position" : "Eyes on you",
+          face: mark.at,
+          speech,
+        },
       });
       continue;
     }

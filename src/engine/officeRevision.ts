@@ -93,6 +93,24 @@ export function reviseOffice(
   const { plan: before, offered } = focus;
   const { plan: p, reading, request, trade, clears, effect } = officeReading(input, witness);
   const s = p.positive.replace(/[.!]+$/, "");
+  // A player may repeat a description of the same speech while changing
+  // just its addressee. Keep the selected tactic and any later decisions.
+  if (
+    before.move === "talk" &&
+    !p.multiple &&
+    !p.denial &&
+    !p.condition &&
+    !p.delegated &&
+    !p.group &&
+    p.mentioned.length === 1 &&
+    /^(?:give|deliver|repeat|direct|use|make) (?:the |my )?same (?:[\p{L}'-]+ ){0,5}(?:lecture|talk|speech|story|argument|pitch|spiel|routine) (?:to|for|on) (?:ganger|guard) ?\d+$/u.test(
+      s,
+    ) &&
+    (!listeners || listeners.includes(p.mentioned[0]!))
+  ) {
+    const swapped = { ...before, guard: p.mentioned[0]! };
+    return offered ? offer(swapped, "Keep this approach with the new listener?") : swapped;
+  }
   if (
     p.denial ||
     p.condition ||
