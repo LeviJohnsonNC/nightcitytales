@@ -184,6 +184,24 @@ it("distinguishes a trailing then from a queued command", () => {
     reviewScenePlan("Ask for a truce then move.", cast, undefined, prior)?.blocked,
   ).toBeTruthy();
 });
+it("distinguishes a read of resolve from a read of the exchange across settings", async () => {
+  const idea = "I check who is calling the shots and who looks likely to bolt.";
+  const intent = await read(idea);
+  const question =
+    "From their body language alone, can I tell which of those two would be the first to call it quits?";
+  const second = await read(question, { idea, intent: intent! });
+  expect(second?.field?.aim).toBe("leadership");
+  expect(second?.field?.blocked).toBeUndefined();
+  expect(second?.field?.scope).not.toBe("individual");
+  expect(second?.move).toBeUndefined();
+  const other = { people: ["Cashier"], opponents: ["Door staff", "Bouncer"] };
+  expect(reviewScenePlan("Which of them is ready to stand down?", other)?.aim).toBe("leadership");
+  expect(reviewScenePlan("I ask everyone to stand down.", other)?.aim).toBe("withdraw");
+  expect(
+    (await read("Which one would notice an exchange?", { idea: question, intent: second! }))?.field
+      ?.aim,
+  ).toBe("witnesses");
+});
 it("validates repeated names against the actual selection during a beneficiary edit", () => {
   const person = (name: string) => ({ name, id: name });
   const roster = {

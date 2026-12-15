@@ -175,7 +175,7 @@ Both testers received summaries of prior playtests. Treat these as agent
 samples with limited blindness. The deployed build ID was unavailable.
 Each spent one start and stopped on the first player turn. The testers
 reported unchanged state on cancellation and refresh. Neither committed
-a ruling. Directed checks and independent human feedback remain open.
+a ruling. The office tester later ran a separate directed pass.
 
 | Setting       | Recognized | Exact | Useful | Recovered | Details kept |
 | ------------- | ---------: | ----: | -----: | --------: | -----------: |
@@ -197,3 +197,30 @@ requests. Check the plan the game actually presents. Accepting a proposed
 page lost its destination. Asking Kit privately while everyone stayed put
 treated the movement restriction as an audience change. These are useful
 regressions for accepting an offer and revising a single detail.
+
+## Directed Quiet Inquiry sample on the published game
+
+The December 15 agent report and its 32 state observations are separate
+from the first two samples. The tester used three office starts in total.
+Changing browser sessions left the first campaign inaccessible. Its later
+save status is unknown. The replacement combat run and the peaceful control
+both returned to Life and survived reload. No build identifier was exposed.
+
+- All 12 free checkpoints matched the starting state. In 11 matched
+  before/after reload pairs, round, Action, Move, HP, Journal, identities
+  and relative screen positions agreed. Four pairs shifted every actor
+  130 pixels to the right together. These are screen measurements.
+- The silent read won 18–15. An appeal won 19–13. On his next activation
+  one opponent withdrew and the other remained hostile. The checks stayed
+  locked. Delivering the original through Reception and the peaceful
+  evidence decision each paid 1,250 eb once. Combat earned 60 IP and the
+  peaceful run 30 IP. Both finished with 1,750 eb, full HP and full Luck.
+- An assisted request for more time offered door controls. A threshold
+  buzzer became a study of the guards. An invitation lost the condition
+  that nobody takes the paper. Asking who might give up became a read of
+  the exchange. The general reader showed only Local results in this sample.
+  GM feel was 5/10 and overall 7/10.
+- The emulated rotation and pending-edit lock passed. Quick had only
+  one routine and two busy measurements. Physical phones, opposed losses
+  and ties, multi-listener Morale, a witnessed pickup and a directed Garage
+  run remain open. The original frozen grades are unchanged.

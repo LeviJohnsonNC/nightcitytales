@@ -150,6 +150,15 @@ test("read the opposition and back out without rolling or contacting anyone", as
   await box.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("No chain of command");
+  await dialog
+    .getByLabel("Revise your plan")
+    .fill(
+      "From their body language alone, can I tell which of those two would be the first to call it quits?",
+    );
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog).toContainText("body language alone");
+  await expect(dialog).toContainText("Size up the opposition");
+  await expect(dialog.getByRole("button", { name: /Preview Read the room/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: /Preview Read their nerve/ }).click();
   await expect(dialog).toContainText("Street enforcer");
   await expect(dialog).toContainText("Night lookout");

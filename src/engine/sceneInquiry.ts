@@ -20,7 +20,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     );
   if (
     investigate &&
-    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|likely to (?:bolt|run|fold|break|leave)|ready to (?:fold|bolt|break|run)|who .{0,18}defers? to|take(?:s)? (?:their |his |her )?cues? from|most likely to (?:cave|crack|fold))\b/.test(
+    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|(?:likely|ready|first|about) to (?:bolt|run|fold|break|leave|cave|crack|give up|quit|call it quits|stand down|withdraw|back down)|who .{0,18}defers? to|take(?:s)? (?:their |his |her )?cues? from)\b/.test(
       s,
     ) &&
     !/\b(?:convince|pretend|persuade|claim|impersonate|make them believe)\b/.test(s)

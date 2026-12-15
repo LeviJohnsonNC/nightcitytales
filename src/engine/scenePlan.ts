@@ -387,21 +387,24 @@ export function reviewScenePlan(
         ["pause", "stall", "diversion"].includes(aim)))
       ? prior
       : undefined;
-  const individual = /\b(private|privately|just one|alone|only|nobody else|one of)\b/.test(address);
+  // Looking for a tell "from their expressions alone" limits the
+  // evidence. It doesn't narrow a comparison to a private listener.
+  const comparing = ["observe", "leadership", "witnesses", "compare"].includes(aim);
+  const individual =
+    /\b(private|privately|just one|only|nobody else|one of)\b/.test(address) ||
+    (/\balone\b/.test(address) && (!comparing || listeners.length === 1));
   const group =
     collective.test(address) &&
     !individual &&
     !["terms", "welfare", "routine", "access"].includes(aim);
   const ambiguous =
-    (!["observe", "leadership", "witnesses", "compare", "redirect"].includes(aim) &&
-      listeners.length > 1 &&
-      !group) ||
+    (!comparing && aim !== "redirect" && listeners.length > 1 && !group) ||
     (individual && collective.test(address));
   const scope = individual
     ? "individual"
     : group
       ? "group"
-      : listeners.length || /\b(?:private|only|alone|just one|the guy|one of)\b/.test(s)
+      : listeners.length || /\bthe guy\b/.test(address)
         ? "individual"
         : (old?.scope ?? hint?.scope ?? "unknown");
   const keep = (value: string | undefined, live: string[]) =>
