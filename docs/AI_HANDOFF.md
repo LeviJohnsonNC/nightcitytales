@@ -1,51 +1,56 @@
-# The Game Master Follows Through · 2026-12-15 20:01 UTC
+# The Game Master Follows Through · 2026-12-15 20:04 UTC
 
-Milestone 1 approved. /workspace/nightcitytales · LeviJohnsonNC/nightcitytales
+Milestone 1 · /workspace/nightcitytales · LeviJohnsonNC/nightcitytales
 · codex/gm-follows-through. GitHub confirmed #496 merged and origin/main
-3242db1d. Branch includes local validation docs e47e3958 and 0fc68fb8.
-Preserve untracked attachments/. User reviews, merges and publishes.
-No production write, deployment, schema change or Life expansion.
+3242db1d. [Draft PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
+is the review branch. User authorized pushing and a draft. User reviews,
+merges and publishes. No deployment, production writes, new campaign
+starts, schema changes or Life expansion. Preserve untracked attachments/.
+Keep private reports, raw replies, account details and secrets out of Git.
 
-## Current work
+## Branch and validation
 
-[Draft PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
-has b31de663, 43a3998a and a6d513ed. User authorized pushing and a draft. The second batch adds
-browser checks, fixes method and purpose retention on acceptance and
-keeps custody constraints across reviews. Engine sceneInquiry,
-scenePlan, protectionIntent and officeMeaning, GM dispatchIdea and sceneIdea,
-Play dispatchIdea, sceneIdea, fieldReview, review dialogs and useDispatchPlan,
-focused tests and scene/protection live evaluations. Ground the actual
-proposal, carry explicit constraints through revisions and use the same
-offers for textual acceptance and preview buttons. Keep rolls, movement,
-payment, custody and persistence on the existing confirmed paths.
+The branch includes #496 evidence e47e3958 and 0fc68fb8. Checkpoints
+b31de663, 43a3998a and a6d513ed were pushed. Implementation checked
+through 76bd9eca. The documentation commit follows that revision. Verify
+the PR head and latest CI on resuming. Main still ends at #496.
 
-[Earlier evidence](game-master-ruling.md#live-interpretation-on-3242db1d).
-Two exploratory agent samples had prior exposure and no build ID.
-Keep their 5/20 useful, 0 exact, 1/15 recovered and 38/76 details frozen.
-The separate directed office sample passed combat and peaceful settlement.
-All 12 free checkpoints matched. Wait and buzzer substitutions and loss of
-the paper restriction reproduced. No inference about the missing original
-campaign under a different login. Garage directed evidence still pending.
+- Engine sceneInquiry, scenePlan, protectionIntent, officeMeaning,
+  dispatchIntent and officePurpose. GM dispatchIdea and sceneIdea.
+  Play dispatchIdea, sceneIdea, fieldReview, useDispatchPlan and the
+  Dispatch and Field dialogs. Regression coverage in followThrough,
+  creativeReview and e2e/combat-review. Updated scene, protection
+  and listening evaluations. See [implementation and evidence](gm-follows-through.md)
+  and roadmap item 5.
+- Preserve performer, beneficiary, listener, method, destination and
+  explicit conditions. Resolve assent against the choices on screen.
+  Keep rolls, costs, movement, custody and saves on confirmed paths.
+- 76bd9eca passed all 5,844 local tests, typecheck, build, code lint
+  (10 warnings in unchanged files), offline preflight 51/51 and six
+  browser checks for inquiries including the new nerve paraphrase.
+  a6d513ed passed all 48 desktop and emulated phone scenarios and CI.
+  Browser fixtures are separate from hosted play. Logs in /tmp/nct-gm
+  are temporary. No physical device tests.
+- First live run b31de663 passed 48/51 on all three repeats. Replaying
+  the same 153 replies on 76bd9eca passed 49/51. Clerk and tunnel still
+  fail strict clarification checks. Ten developer-written Dispatch ideas
+  improved from 4 exact and 3 offers to 6 exact and 3 offers after fixes.
+  Only one final miss to recover. These examples are now known.
 
-## Validation in progress
+## Next action
 
-First live run b31de663 passed 48/51 cases on all three repeats. On
-43a3998a the same 153 replies scored 49/51. Targeted live 12/12.
-CI, 5841 local tests, build, lint and typecheck passed. Browser 47/48
-then the one missed Instant phone timing passed in isolation at 59.7 ms.
-The 10 self-authored proposals on 43a3998a scored 4 exact, 3 offers
-and 2/3 recovered live. No blind grades. Two model proposals for
-time and doubt were rejected or substituted. Follow-up a6d513ed
-touches engine dispatchIntent and officePurpose, GM dispatchIdea and
-followThrough.test. All 48 browser scenarios passed, plus build,
-typecheck and lint. Same 10 ideas live now 6 exact, 3 offers and 1/1
-recovered. Later tests must use independent wording.
+Keep the [#496 agent grades](game-master-ruling.md#two-agent-samples-on-the-published-game)
+frozen. The two samples had prior exposure and no build ID. The separate
+directed office report passed both settlements. The original save under a
+changed login remains unverified. Directed Garage evidence remains open.
 
-Local changes in sceneInquiry, scenePlan, followThrough.test and
-combat-review.spec cover a new defect from the detailed directed report.
-An inquiry about willingness to quit lost its purpose to a handoff read.
-Reproduced before fix, 466 focused tests now pass. See game-master-ruling.md.
-Finish validation, document evidence and update the draft. Logs under
-/tmp/nct-gm. After publication get two fresh ten-proposal sessions before
-directed checks. Prioritize any control or save defect. Assess recovery
-and retention before moving to ordinary Life. No new tactical features.
+After review and publication of client and server together, get two
+independent ten-proposal samples, Quiet Inquiry and Last Call Garage.
+Share only the [blind brief](understand-what-i-mean-blind.md) until both
+reports are frozen. Compare first answers, recovery, retained details,
+reversals and unexpected commitments. Check acceptance, ambiguous edits,
+changes of actor and purpose, conditions, cancellation and restore in
+directed play afterwards. Separate agent, human and device results.
+Pause tactical expansion. Prioritize control defects and shared
+misunderstandings. If those hold up, seek approval to test ordinary
+Life using the same people, place and stakes through a confrontation.
