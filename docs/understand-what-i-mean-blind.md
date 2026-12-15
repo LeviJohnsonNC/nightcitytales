@@ -14,9 +14,14 @@ sample. Independent human feedback is a separate measurement.
    evidence. Leave personal campaigns untouched. No code, API replays, save
    edits, database access or deployments.
 2. Choose Fixer. Accept the listed fee, start legwork, follow who profited,
-   follow the lead and meeting, then **The Hard Part**. Enter the office
-   confrontation with the cleanup crew. Stop on the first available player
-   turn before securing the signed order.
+   choose **Move on what you found**, then **See it through**. At **The Hard Part**
+   leave **Secure the evidence** alone. It proceeds directly to the peaceful
+   decision. Use the ordinary Job text box to enter “I engage the cleanup
+   crew in combat.” If a Facedown intervenes, resolve it normally, then
+   request initiative against the crew with the order still on the desk.
+   If no board appears, record the response and stop. Treat this as setup.
+   Stop on the
+   first available player turn before securing the signed order.
 3. Look at the room, people and objective. Before opening any tactics or
    help menu or entering text, imagine a human GM across the table. Invent
    **ten distinct things you would genuinely want to try here**. Use your own

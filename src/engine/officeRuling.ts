@@ -285,22 +285,34 @@ export function groundRuling(
   }
   const denial = context.effect === "denyExchange" || idea.evidence?.technique === "denyExchange";
   if (denial && scene.custody !== "desk" && idea.advice)
-    return {
-      ...idea,
-      clarification:
-        "The file already changed hands. A performance won’t undo a sighting. You can still study which guards might follow a decoy.",
-      advice: { subject: "purpose", choices: [{ move: "read" }] },
-    };
+    return scene.tried.includes("read")
+      ? {
+          ...source,
+          clarification:
+            "The file already changed hands. No performance can undo a sighting. You’ve already read the room. Check the exits for a clear route.",
+        }
+      : {
+          ...idea,
+          clarification:
+            "The file already changed hands. A performance won’t undo a sighting. You can still study which guards might follow a decoy.",
+          advice: { subject: "purpose", choices: [{ move: "read" }] },
+        };
   if (
     (idea.move === "bluff" || idea.advice?.choices.some((p) => p.move === "bluff")) &&
     scene.custody === "player" &&
     !idea.later
   )
-    return {
-      ...source,
-      clarification:
-        "You have the original. You can’t sell a second folder as the real one. Read who’s watching before you choose a route?",
-      advice: { subject: "purpose", choices: [{ move: "read" }] },
-    };
+    return scene.tried.includes("read")
+      ? {
+          ...source,
+          clarification:
+            "You have the original. The second-folder bluff won’t work. You’ve already read the room. Check the exits for a clear route.",
+        }
+      : {
+          ...source,
+          clarification:
+            "You have the original. You can’t sell a second folder as the real one. Read who’s watching before you choose a route?",
+          advice: { subject: "purpose", choices: [{ move: "read" }] },
+        };
   return idea;
 }

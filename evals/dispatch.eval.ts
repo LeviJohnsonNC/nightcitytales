@@ -156,7 +156,35 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
     expect(protectionIntent(input, roster)).toBeUndefined();
     expect(dispatchIntent(input, witness)).toBe("interpret");
     if (routingOnly) return;
-    const data = { input, witness, scene };
+    await verify({ input, witness, scene }, expected);
+  });
+
+  it.each([
+    ["Reception is where I'd like their curiosity to lead them.", "Ganger 1", "reception"],
+    ["The one I want listening this time is Ganger 2.", "Ganger 2", "staff"],
+  ])(routingOnly ? "Revision routing only · %s" : "Revision · %s", async (input, guard, exit) => {
+    // The controls have changed since the original sentence. A model
+    // must reference the actual selection and offer just the requested edit.
+    const data = {
+      input,
+      witness,
+      scene,
+      previous: "I give Ganger 2 a false lead about a signature waiting at Reception.",
+      draft: {
+        plan: { move: "lead" as const, guard: "Ganger 1", exit: "staff" as const },
+        pitch: { speaker: "player" as const },
+        offered: false,
+      },
+    };
+    expect(dispatchIntent(input, witness)).toBe("interpret");
+    if (routingOnly) return;
+    await verify(data, {
+      ...clarification,
+      advice: { subject: "purpose", choices: [{ move: "lead", guard, exit }] },
+    });
+  });
+
+  async function verify(data: Parameters<typeof dispatchRequest>[0], expected: unknown) {
     const provider = evalProvider();
     const gateway = await providerFor(provider);
     const model = gateway(provider.modelId(modelFor("gm")));
@@ -169,5 +197,5 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
       );
       expect.soft(reviewInterpretation(data, object), "Attempt " + (i + 1)).toEqual(expected);
     }
-  });
+  }
 });

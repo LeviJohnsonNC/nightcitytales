@@ -85,6 +85,55 @@ const icons = {
   read: ScanFace,
   noise: AudioLines,
 };
+function PlanRevision({
+  before,
+  plan,
+  name,
+  proposed,
+}: {
+  before?: DispatchPlan | undefined;
+  plan: DispatchPlan;
+  name: string;
+  proposed: boolean;
+}) {
+  const fields = (p: DispatchPlan) => ({
+    Method: trickNames[p.move],
+    Audience:
+      p.guard ??
+      (p.move === "intercom" ? "Whole office" : p.move === "bluff" ? "In sight" : undefined),
+    Destination: p.exit ? dispatchExitLabel(p.exit) : undefined,
+    Carrier:
+      p.move === "handoff" ? name : p.move === "pocket" || p.move === "sign" ? "You" : undefined,
+  });
+  const now = fields(plan);
+  const was = before && fields(before);
+  const labels = Object.keys(now) as (keyof typeof now)[];
+  const changed = was && labels.some((label) => was[label] !== now[label]);
+  if (!changed && !now.Carrier) return null;
+  return (
+    <section aria-label="Plan review" className="switch-diff" aria-live="polite">
+      <b>{proposed ? "Proposed change" : changed ? "Revised plan" : "On success"}</b>
+      {labels.map((label) => {
+        const old = was?.[label];
+        const value = now[label];
+        if (!value && !old) return null;
+        if (!changed && label !== "Carrier") return null;
+        return (
+          <span key={label}>
+            {label}{" "}
+            {changed && old && old !== value && (
+              <>
+                <del>{old}</del> →{" "}
+              </>
+            )}
+            <strong>{value ?? "—"}</strong>
+          </span>
+        );
+      })}
+    </section>
+  );
+}
+
 const isOpening = (move: DispatchMove) => DISPATCH_OPENINGS.some((m) => m === move);
 type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
 
@@ -197,7 +246,7 @@ export function DispatchDialog({
             .join(" → ");
           return (
             <button
-              key={description}
+              key={description + first.guard}
               type="button"
               disabled={lock}
               onClick={() => {
@@ -376,6 +425,28 @@ export function DispatchDialog({
             ))}
           {(retry || stale) && idea && <blockquote>{idea}</blockquote>}
           <div className="switch-details" key={replacement?.first.move ?? "draft"}>
+            {!stale &&
+              !retry &&
+              !editing &&
+              !correcting &&
+              (selected || (sheet.before && choices.length === 1)) && (
+                <PlanRevision
+                  before={sheet.before}
+                  plan={selected ? plan : choices[0]!.first}
+                  name={name}
+                  proposed={!selected}
+                />
+              )}
+            {intent.fallbackReason && !retry && !stale && !editing && (
+              <small className="switch-reason" role="status">
+                {intent.fallbackReason === "unavailable"
+                  ? "AI review unavailable"
+                  : intent.fallbackReason === "rejected"
+                    ? "Couldn’t verify the interpretation"
+                    : "No matching interpretation"}{" "}
+                · Local review
+              </small>
+            )}
             {stale && !selected && <p className="switch-notice">{reason}</p>}
             {intent.evidence &&
               !retry &&
@@ -385,7 +456,7 @@ export function DispatchDialog({
                 selected === intent.move ||
                 intent.advice?.choices.some((p) => p.move === selected)) && (
                 <section className="switch-pitch" aria-label="How I read your plan">
-                  <div>Your approach</div>
+                  <div>{history.length ? "Original approach" : "Your approach"}</div>
                   <p>“{intent.evidence.method}”</p>
                   {intent.evidence.purpose !== intent.evidence.method && (
                     <small>Your aim · “{intent.evidence.purpose}”</small>
@@ -434,8 +505,13 @@ export function DispatchDialog({
                 )}
                 {reading.escape && (
                   <small>
-                    {dispatchExitLabel(reading.escape)} is the intended escape route. No route
-                    change.
+                    {dispatchExitLabel(reading.escape)} is the intended escape route
+                    {reading.beneficiary === "player"
+                      ? " for you"
+                      : reading.beneficiary === "dispatcher"
+                        ? " for " + name
+                        : ""}
+                    . No route change.
                   </small>
                 )}
               </section>

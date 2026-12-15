@@ -81,7 +81,10 @@ export function officeReading(input: string, witness: string) {
         /\b(?:(?:while|so|as|let|for|give|allow) )?(?:she|he|they|her|him|them|(?:the )?(?:dispatcher|courier|clerk)) (?:can |to |a |an )?(?:slip\w*|duck\w*|escap\w*|head\w*|walk\w*|go(?:es)?|exit\w*|lane|way|path|route|get\w*|leave\w*|run\w*|sneak\w*) [^.!?,]{0,36}?\b(?:staff|reception|lobby|(?:front|back|service) (?:exit|door|entrance))\b/,
       )
     : null;
-  const escape = route && exitIn(route[0]);
+  const ownRoute = roleText.match(
+    /\b(?:while|so|as) i (?:can |will )?(?:get out|leave|exit|slip out|escape|head out|walk out|run out) (?:by|through|via|toward|at|out of) (?:the )?(?:staff(?: entrance)?|reception|lobby|(?:front|back|service) (?:exit|door|entrance))\b/,
+  );
+  const escape = route ? exitIn(route[0]) : ownRoute && exitIn(ownRoute[0]);
   // Keep a final intended escape separate from the actual pitch. Only
   // peel off a movement wish, never a handoff, order or later action.
   const pretext =
@@ -91,7 +94,9 @@ export function officeReading(input: string, witness: string) {
     !/\b(?:and|then|with|original|evidence|order|file)\b/.test(route[0])
       ? roleText.slice(0, route.index).replace(/[, ]+$/, "")
       : undefined;
-  const diversion = exitIn(route ? roleText.replace(route[0], "") : roleText);
+  const diversion = exitIn(
+    (route ? roleText.replace(route[0], "") : roleText).replace(ownRoute?.[0] ?? "", ""),
+  );
   const lure =
     diversion &&
     /\b(?:lure|draw|draws|divert|redirect|chase|investigate|detour|flock|hurry|going|go looking|scramble|rush|check out|lose interest)\b/.test(
@@ -120,6 +125,7 @@ export function officeReading(input: string, witness: string) {
         beneficiary: "dispatcher" as const,
       }),
     ...(/\b(?:on my behalf|for me)\b/.test(text) && request && { beneficiary: "player" as const }),
+    ...(ownRoute && !route && { beneficiary: "player" as const }),
     ...(escape && { escape }),
     ...(diversion && { diversion }),
     aim: effect ? aimFor[effect] : aim,

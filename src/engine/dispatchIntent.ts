@@ -7,6 +7,7 @@ import {
 } from "./dispatch";
 import { rulingFor, type Evidence } from "./officeRuling";
 import { officePurpose, purposePreview } from "./officePurpose";
+import { officePitch } from "./officeRevision";
 import { officeReading, socialAlternative } from "./officeMeaning";
 import { officeMethod, type OfficeAdvice } from "./officeIdeas";
 import { gap, type DispatchGoal } from "./dispatchAlternatives";
@@ -645,9 +646,25 @@ export function dispatchIntent(
     )
       return pitch;
   }
+  const inferred = officePitch(context);
+  if (inferred) return inferred;
   const purpose =
     officePurpose(input, witness) ??
     (context.clears && !context.plan.staged ? "protectReputation" : undefined);
+  if (
+    !purpose &&
+    context.plan.receive &&
+    !context.plan.reverse &&
+    !context.plan.denial &&
+    !context.plan.multiple &&
+    !context.plan.condition &&
+    !/\b(?:then|leave|escape|run|carry|give up)\b/.test(context.plan.text)
+  )
+    return {
+      clarification:
+        "You want to carry the original yourself. Should the dispatcher slip it to you discreetly, or put your name on the public register?",
+      advice: { subject: "carrier", choices: [{ move: "pocket" }, { move: "sign" }] },
+    };
   if (context.effect && !purpose && !/\bthen\b/i.test(input))
     return rulingFor(context, context.effect);
   if (purpose && /\bthen\b/i.test(input)) return pitchSequence(input, witness, kit);

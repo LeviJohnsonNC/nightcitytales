@@ -1,13 +1,9 @@
 import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
-import { amendPreview, officePurpose } from "@/engine/officePurpose";
+import { focusOf, reviseOffice, type OfficeFocus, type Pitch } from "@/engine/officeRevision";
+import { officePurpose } from "@/engine/officePurpose";
 import { addressesGuard, needsDispatchExit, type DispatchPlan } from "@/engine/dispatch";
 import { readCreativePlan } from "@/engine/creativePlan";
-import {
-  officeReading,
-  offerForMeaning,
-  type OfficeContext,
-  type Reading,
-} from "@/engine/officeMeaning";
+import { officeReading, offerForMeaning, type OfficeContext } from "@/engine/officeMeaning";
 import {
   unclearDispatch,
   tooManySteps,
@@ -23,7 +19,8 @@ import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 // Display context for a continued pitch. Only the current plan chooses
 // an actual listener or destination.
 export type DispatchIdea = EngineIdea & {
-  pitch?: Pick<Reading, "escape" | "speaker" | "beneficiary">;
+  pitch?: Pitch;
+  fallbackReason?: "unavailable" | "unmatched" | "rejected";
 };
 export type OfficeDraft = {
   idea: string;
@@ -51,6 +48,23 @@ function priorPlan(draft: OfficeDraft) {
   return advice?.choices.length === 1 ? advice.choices[0] : undefined;
 }
 
+export function draftFocus(draft: OfficeDraft, witness: string): OfficeFocus | undefined {
+  const plan = priorPlan(draft);
+  if (!plan) return;
+  const sameMethod =
+    plan.move === draft.intent.move ||
+    draft.intent.advice?.choices.some((p) => p.move === plan.move);
+  const pitch = sameMethod
+    ? (draft.intent.pitch ?? officeReading(draft.idea, witness).reading)
+    : { speaker: "player" as const };
+  return focusOf(
+    plan,
+    !draft.selected && !draft.intent.move,
+    pitch,
+    sameMethod ? draft.intent.evidence : undefined,
+  );
+}
+
 /** Keep explicit limits across a change of wording. Never carry a rejected
  * listener through "someone else", or preserve a later command. */
 function keepLimits(idea: DispatchIdea, draft: OfficeDraft, text: string): DispatchIdea {
@@ -65,7 +79,9 @@ function keepLimits(idea: DispatchIdea, draft: OfficeDraft, text: string): Dispa
     guard &&
     !audience.length &&
     !group &&
-    !/\b(another|other|someone else|anyone else|different|neither|nobody)\b/i.test(text);
+    !/\b(another|other|someone else|anyone else|different|neither|nobody)\b/i.test(
+      text.replace(/each other/gi, ""),
+    );
   const exit = previous?.exit;
   const keepExit =
     exit && !/\b(reception|lobby|front|staff|service|back|other|different|either)\b/i.test(text);
@@ -117,7 +133,16 @@ export async function interpretDispatch(
 ): Promise<DispatchIdea | null> {
   const result = await readProposal(input, witness, kit, draft, scene);
   if (!result || !scene) return result;
-  return groundRuling(result, officeReading(input, witness), scene);
+  const context = officeReading(input, witness);
+  const grounded: DispatchIdea = {
+    ...groundRuling(result, context, scene),
+    ...(result.fallbackReason && { fallbackReason: result.fallbackReason }),
+  };
+  if (!grounded.pitch && context.reading.escape && (grounded.move || grounded.advice)) {
+    const { speaker, escape, beneficiary } = context.reading;
+    return { ...grounded, pitch: { speaker, escape, ...(beneficiary && { beneficiary }) } };
+  }
+  return grounded;
 }
 
 async function readProposal(
@@ -129,10 +154,11 @@ async function readProposal(
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
+  const focus = draft && draftFocus(draft, witness);
   if (draft) {
     if (!text || /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(text))
       return { clarification: "Set aside. What would you like to try instead?" };
-    const previous = priorPlan(draft);
+    const previous = focus?.plan;
     // A correction can be a different goal entirely. Resolve that before
     // looking for a slot in the old question ("eyes" isn't consent to a call).
     const correction = officeReading(text, witness);
@@ -143,14 +169,17 @@ async function readProposal(
     // A short acceptance or a listener edit doesn't restate the reason
     // for the plan. Carry that context only along explicit continuations.
     const { speaker, escape, beneficiary } =
-      draft.intent.pitch ?? officeReading(draft.idea, witness).reading;
+      focus?.pitch ?? officeReading(draft.idea, witness).reading;
     const priorIntent = draft.intent;
     function continued(result: DispatchIdea): DispatchIdea {
       const evidence = priorIntent.evidence;
+      const nextMove =
+        result.move ??
+        (result.advice?.choices.length === 1 ? result.advice.choices[0]?.move : undefined);
       const same =
-        result.move &&
-        (previous?.move === result.move ||
-          priorIntent.advice?.choices.some((c) => c.move === result.move));
+        nextMove &&
+        (previous?.move === nextMove ||
+          priorIntent.advice?.choices.some((c) => c.move === nextMove));
       const accepted =
         same && evidence
           ? { ...result, evidence, ...(priorIntent.via && { via: priorIntent.via }) }
@@ -162,10 +191,11 @@ async function readProposal(
           }
         : accepted;
     }
-    const edit = previous && amendPreview(previous, text);
+    const edit = focus && reviseOffice(focus, text, witness, { listeners: scene?.listeners });
     if (edit) {
       // A listener/exit edit leaves explicitly retained steps in view.
       // Never restore a step the player has removed from the draft.
+      if (edit.advice) return continued(edit);
       if (edit.move !== previous?.move) return edit;
       return continued(draft.followUp?.length ? { ...edit, later: draft.followUp } : edit);
     }
@@ -289,11 +319,81 @@ async function readProposal(
     !p.delegated &&
     !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b|\?/i.test(text);
   if (local !== "interpret" && !reconsider) return help(local);
-  function reviewed(idea: DispatchIdea, via: "model" | "fallback") {
+  function reviewed(
+    idea: DispatchIdea,
+    via: "model" | "fallback",
+    fallbackReason: NonNullable<DispatchIdea["fallbackReason"]> = "unmatched",
+  ): DispatchIdea | null {
     if (idea.clarification === unclearDispatch || idea.clarification === unsupportedDispatch)
       via = "fallback";
+    if (via === "fallback" && focus && reading.aim === "unknown") {
+      const hint =
+        reading.diversion &&
+        /\b(?:curiosity|attention|focus|eyes|look|follow|looking|chase|diversion)\b/.test(
+          p.positive,
+        )
+          ? "changeDestination"
+          : reading.listener &&
+              /\b(?:listening|audience|listener|ear|hear|hearing)\b/.test(p.positive)
+            ? "changeListener"
+            : undefined;
+      const edit =
+        hint &&
+        reviseOffice(focus, text, witness, { suggested: hint, listeners: scene?.listeners });
+      if (edit)
+        return {
+          ...edit,
+          via,
+          fallbackReason,
+          pitch: focus.pitch,
+          ...(draft?.intent.evidence && { evidence: draft.intent.evidence }),
+        };
+    }
+    // An unsuccessful lookup cannot change the method. Keep the draft
+    // available, but require a deliberate selection before another roll.
+    if (
+      via === "fallback" &&
+      focus &&
+      draft &&
+      !p.denial &&
+      !p.multiple &&
+      !p.condition &&
+      !p.mentioned.length &&
+      !p.group &&
+      !p.delegated &&
+      !reading.diversion &&
+      !p.reverse &&
+      !p.warning &&
+      !p.staged &&
+      reading.aim === "unknown" &&
+      !/\b(?:then|stop|forget|discard|drop|reject|different|other|instead|attack|move|run|roll|grab|take)\b/.test(
+        p.text,
+      )
+    )
+      return {
+        via,
+        fallbackReason,
+        pitch: focus.pitch,
+        ...(draft.intent.evidence && { evidence: draft.intent.evidence }),
+        clarification:
+          "I couldn’t apply that change. Keep this earlier idea or tell me what to change? Nothing spent.",
+        advice: { subject: "purpose", choices: [focus.plan] },
+      };
     const result = help(idea);
-    return result && scene ? { ...result, via } : result;
+    if (!result || !scene) return result;
+    const same =
+      focus &&
+      (result.move === focus.plan.move ||
+        result.advice?.choices.some((c) => c.move === focus.plan.move));
+    return {
+      ...result,
+      via,
+      ...(via === "fallback" && { fallbackReason }),
+      ...(same && {
+        pitch: focus.pitch,
+        ...(draft?.intent.evidence && !result.evidence && { evidence: draft.intent.evidence }),
+      }),
+    };
   }
   try {
     const idea = await dispatchIdeaFn({
@@ -302,16 +402,21 @@ async function readProposal(
         witness,
         ...(draft ? { previous: priorWording(draft) } : {}),
         ...(scene && { scene }),
+        ...(scene && focus && { draft: focus }),
       },
     });
     if (!idea.move && !idea.advice && !idea.goal) {
       const recovered = recoverDispatch(text, witness);
       if (recovered) return reviewed(recovered, "fallback");
     }
-    return reviewed(idea, "model");
+    return reviewed(
+      idea,
+      "model",
+      idea.clarification === unclearDispatch ? "rejected" : "unmatched",
+    );
   } catch {
     const recovered = recoverDispatch(text, witness);
-    if (recovered) return reviewed(recovered, "fallback");
+    if (recovered) return reviewed(recovered, "fallback", "unavailable");
     const fallback = fallbackAdvice();
     return reviewed(
       {
@@ -320,6 +425,7 @@ async function readProposal(
           "I couldn’t check the wording. Nothing has been spent. " + fallback.clarification,
       },
       "fallback",
+      "unavailable",
     );
   }
 }

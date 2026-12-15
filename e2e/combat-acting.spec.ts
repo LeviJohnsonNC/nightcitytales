@@ -521,3 +521,107 @@ test("an improvised method keeps the player's words and waits for approval", asy
   await expect(dialog.getByRole("combobox")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("a destination edit keeps the decoy and a public change needs consent", async ({
+  page,
+}, info) => {
+  const writes: string[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    if (r.method() === "POST") writes.push(r.url());
+  });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  const roll = dialog.getByRole("button", { name: "Roll · 1 Action" });
+  const revision = dialog.getByRole("region", { name: "Plan review" });
+  const reply = async (text: string) => {
+    await dialog.getByLabel("Answer the GM").fill(text);
+    await expect(roll).toBeDisabled();
+    await dialog.getByRole("button", { name: "Review reply" }).click();
+    await expect(dialog.locator("blockquote")).toContainText(text);
+  };
+  await reply("I wave a fake ledger like the prize.");
+  await reply("I want them following that ledger toward Reception.");
+  await reply("Actually, draw them to the Staff entrance instead.");
+  await expect(revision).toContainText("Empty folder");
+  await expect(revision.locator("del")).toHaveText("Reception");
+  await expect(revision).toContainText("Staff entrance");
+  await expect(dialog.getByRole("button", { name: "Staff entrance", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.screenshot({ path: info.outputPath("decoy.png"), scale: "css" });
+  await reply("I give Ganger 2 a false lead that the signed order is waiting at Reception.");
+  await reply("Tell him it’s at the Staff entrance instead.");
+  await reply("Make that Ganger 1 instead.");
+  await expect(dialog.getByRole("combobox")).toHaveValue("Ganger 1");
+  await reply("Actually I want to announce it publicly to the whole office.");
+  await expect(roll).toBeDisabled();
+  await expect(revision).toContainText("Proposed change");
+  await expect(revision).toContainText("Whole office");
+  await expect(revision).toContainText("Ganger 1");
+  await expect(revision).toContainText("Staff entrance");
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  const choice = dialog.getByRole("button", { name: /False page → Staff entrance/ });
+  await choice.scrollIntoViewIfNeeded();
+  await expect(choice).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(roll).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("scope.png"), scale: "css" });
+  await choice.click();
+  await expect(dialog.getByRole("combobox")).toHaveCount(0);
+  await expect(dialog).toContainText("Office speakers");
+  await expect(dialog.getByRole("button", { name: "Staff entrance", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await reply("Luz should pass me the real sheet under cover of the other paperwork at her desk.");
+  await expect(revision).toContainText("Carrier You");
+  await expect(dialog).toContainText("You carry the file");
+  await expect(dialog.getByRole("button", { name: "Staff entrance", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("closing during a slow reply cannot reopen or replace another draft", async ({ page }) => {
+  await page.route("**/src/features/gm/dispatchIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function dispatchIdeaFn() {
+      await fetch("/deferred-review");
+      throw new Error("Unavailable");
+    }`,
+    }),
+  );
+  let release!: () => void;
+  const wait = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route("**/deferred-review", async (route) => {
+    await wait;
+    await route.fulfill({ body: "done" });
+  });
+  await officeFixture(page, "#preview");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Answer the GM")
+    .fill("I’d like to monopolize Ganger 1's imagination with some shadow puppets.");
+  const started = page.waitForRequest("**/deferred-review");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await started;
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Open office preview" }).click();
+  const complete = page.waitForResponse("**/deferred-review");
+  release();
+  await complete;
+  await expect(dialog.locator("blockquote")).toContainText("I pass the file to Luz");
+  await expect(dialog).not.toContainText("Local fallback");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

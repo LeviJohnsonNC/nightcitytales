@@ -61,9 +61,10 @@ function socialRoles(text: string, witness: string) {
 // ("into my bag") is different from the person doing the passing.
 export function readCreativePlan(input: string, witness = "") {
   const text = input.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
-  const file = /\b(document|original|file|papers?|evidence|envelope|order|folder|paperwork)\b/.test(
-    text,
-  );
+  const file =
+    /\b(document|original|file|sheets?|papers?|evidence|envelope|order|folder|paperwork)\b/.test(
+      text,
+    );
   const delivery =
     /\b(feed|pass|give|slide|hand|send|slip|drop|sneak|tuck|push|palm|transfer|put|take|receive|get|hide|carry|stuff|plant|leave)\b/.test(
       text,
@@ -76,7 +77,18 @@ export function readCreativePlan(input: string, witness = "") {
     /\b(quietly|covertly|discreetly|secretly|palm|sneak|slip|unseen|unnoticed|under(?:neath)? (?:the )?(?:desk|counter|table)|without (?:looking|being|anyone)|sleight of hand|surreptitiously|subtly|on the sly|hide|hidden|my (?:open )?(?:bag|pocket))\b/.test(
       text,
     );
-  const reverse = file && delivery && recipient && covert;
+  // The direction of an exchange survives even when the player has
+  // described a cover story rather than named the exact hiding place.
+  const receive =
+    file &&
+    /\b(?:(?:pass|give|hand|slide|slip|tuck|push|palm|send|feed|transfer)(?:s|ing)? (?:me\b|[^.!?]{0,46}\bto me\b)|i (?:want to )?(?:receive|collect) (?:it|the)|let me sign for)\b/.test(
+      text,
+    );
+  const disguised =
+    /\b(under (?:the )?cover of|in (?:among|between)|hidden (?:in|among)|(?:in|inside|among|between|with) (?:the |a |some )?(?:(?:stack|pile|bundle) of )?(?:other |ordinary |routine |unrelated )?(?:paperwork|forms|sheets|papers)|nobody (?:sees|notices|spots)|out of sight|camouflage|disguise)\b/.test(
+      text,
+    );
+  const reverse = file && ((delivery && recipient && covert) || (receive && (disguised || covert)));
   const communication =
     /\b(agent|phone|call|phonecall|radio|headset|hotline|earpiece|live stream|livestream|witness statement|on the line|on speaker|calling|calling in|comms)\b/.test(
       text,
@@ -126,6 +138,7 @@ export function readCreativePlan(input: string, witness = "") {
     excluded,
     mentioned,
     file,
+    receive,
     reverse,
     staged,
     warning,
@@ -151,4 +164,74 @@ export function limitReason(plan: ReturnType<typeof readCreativePlan>) {
   if (plan.group || plan.audience.length > 1)
     return "A personal diversion occupies one opponent. Which one is getting there first? Choose who to draw away.";
   return "Which person needs time, and who should you distract? Review one step at a time. No orders will be sent.";
+}
+
+// A short correction can change one participant. Require the whole remaining
+// phrase to name a unique person in the current scene, never just a mention.
+// Callers supply the live cast and their aliases, and own all action legality.
+type NamedOption = {
+  id: string;
+  name: string;
+  aliases?: readonly string[];
+};
+type Participant = NamedOption & { role: "beneficiary" | "listener" };
+const normalizeName = (s: string) =>
+  s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^the /, "");
+export function participantReply(input: string, cast: readonly Participant[]) {
+  const phrase = normalizeName(input)
+    .replace(/[.!]+$/, "")
+    .replace(/^(?:actually,? |no,? )/, "")
+    .replace(/(?: instead| only)$/, "");
+  const beneficiary = /^(?:protect|help|buy time for|keep safe) /;
+  const listener =
+    /^(?:distract|address|aim (?:it|that) at|change (?:the )?(?:listener|target) to) /;
+  const role = beneficiary.test(phrase)
+    ? "beneficiary"
+    : listener.test(phrase)
+      ? "listener"
+      : undefined;
+  const prefix =
+    role === "beneficiary"
+      ? beneficiary
+      : role === "listener"
+        ? listener
+        : /^(?:make (?:it|that)|change (?:it|that) to|switch to|same (?:story|idea|plan) (?:but )?(?:for|with)|i (?:meant|mean)|for|just|only) /;
+  const name = normalizeName(phrase.replace(prefix, ""));
+  if (!name) return;
+  const matches = cast.filter(
+    (p) =>
+      (!role || role === p.role) &&
+      [p.name, ...(p.aliases ?? [])].some((alias) => normalizeName(alias) === name),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+// A listener's diversion is different from a route the player wants to take.
+// Only recognize a complete instruction with one destination supplied by the
+// scene. The caller still checks whether the selected tactic can use it.
+export function diversionReply<T extends NamedOption>(
+  input: string,
+  destinations: readonly T[],
+): T | undefined {
+  const text = normalizeName(input)
+    .replace(/’/g, "'")
+    .replace(/[.!]+$/, "")
+    .replace(/ instead$/, "")
+    .replace(/^(?:actually,? |no,? )/, "")
+    .replace(/^(?:i want |i'd like |i mean |let's |i )/, "");
+  const matches = destinations.filter((place) =>
+    [place.name, ...(place.aliases ?? [])].some((alias) => {
+      const suffix = " " + normalizeName(alias);
+      if (!text.endsWith(suffix)) return false;
+      const stem = text.slice(0, -suffix.length).replace(/ the$/, "");
+      return [
+        /^(?:them|him|her|the guards) (?:to )?follow(?:ing)? (?:me|that|the|this|my)(?: [\p{L}'-]+){0,3} (?:to|at|towards?|through|by)$/u,
+        /^(?:lead|lure|draw|send|direct|divert|steer|bring) (?:him|her|them|the guards) (?:to|towards?|through|by)$/,
+        /^(?:tell|let) (?:him|her|them) (?:it's|it is|the [\p{L}'-]+ is|to look) (?:to|towards?|at|by)$/u,
+        /^(?:the )?(?:destination|lure|diversion|decoy) (?:is|to|goes to)$/,
+        /^change (?:the )?(?:destination|exit) to$/,
+      ].some((pattern) => pattern.test(stem));
+    }),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
 }

@@ -179,7 +179,12 @@ export function JobScene({
       approach && approach.to === "opera_clerk" && !atDesk ? "Call the desk clerk" : exit.label;
     return {
       label,
-      detail: approach ? `${approach.hint} · ${formatDuration(approach.minutes)}` : "",
+      detail:
+        exit.to === "evidence" && beat.scene?.entities.some((e) => e.id === "dispatcher")
+          ? "Take the quiet route straight to the file decision. To confront the crew, describe your approach first."
+          : approach
+            ? `${approach.hint} · ${formatDuration(approach.minutes)}`
+            : "",
       run: () => onChoose(exit, label),
     };
   });
