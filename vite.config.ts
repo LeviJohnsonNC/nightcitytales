@@ -4,7 +4,27 @@
 //     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+// Published builds may have no .git metadata. Fingerprint the game sources
+// and dependency lock, independent of host paths, secrets and generated routes.
+const gameSource = createHash("sha256");
+const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+  .map((file) => file.replaceAll("\\", "/"))
+  .filter(
+    (file) =>
+      !file.includes("__tests__/") &&
+      file !== "routeTree.gen.ts" &&
+      /\.(?:tsx?|css|json)$/.test(file),
+  )
+  .sort()
+  .map((file) => "src/" + file);
+for (const file of ["package.json", "bun.lock", "vite.config.ts", ...sources]) {
+  gameSource.update(file).update("\0").update(readFileSync(file)).update("\0");
+}
+process.env["VITE_GAME_REVISION"] = gameSource.digest("hex").slice(0, 16);
 
 // Public backend coordinates, committed on purpose.
 //

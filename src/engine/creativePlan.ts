@@ -176,10 +176,44 @@ type NamedOption = {
 };
 type Participant = NamedOption & { role: "beneficiary" | "listener" };
 const normalizeName = (s: string) =>
-  s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^the /, "");
-export function participantReply(input: string, cast: readonly Participant[]) {
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^the /, "")
+    .replace(
+      /^(first|second) (guard|ganger)$/,
+      (_, order, role) => role + (order === "first" ? " 1" : " 2"),
+    );
+// A command resets the conversation only when addressed to the GM.
+// “Ask him to forget” and “forget the secrecy” still describe the proposal.
+export function reviewControl(input: string) {
+  const text = input
+    .trim()
+    .toLowerCase()
+    .replace(/[.!]+$/, "")
+    .replace(/,? please$/, "");
+  if (
+    /^(?:please )?(?:no|stop|cancel|forget|never ?mind|start over|new plan|change of plan|(?:forget|cancel|drop|scrap) (?:it|that|this|(?:the |my |that |this )?(?:plan|idea|proposal|review)))$/.test(
+      text,
+    )
+  )
+    return "cancel";
+  if (
+    /^(?:new plan|start over|change of plan|forget (?:it|that plan)|cancel that)[.,: —]+/.test(text)
+  )
+    return "replace";
+  return;
+}
+
+export function participantReply(
+  input: string,
+  cast: readonly Participant[],
+  current?: { beneficiary?: string | undefined; listener?: string | undefined },
+) {
   const phrase = normalizeName(input)
     .replace(/[.!]+$/, "")
+    .replace(/,? please$/, "")
     .replace(/^(?:actually,? |no,? )/, "")
     .replace(
       /[.,; —]+(?:keep )?(?:everything else|the rest|all else) (?:stays? |remains? )?(?:the same|unchanged|as is)$/,
@@ -200,14 +234,32 @@ export function participantReply(input: string, cast: readonly Participant[]) {
       : role === "listener"
         ? listener
         : /^(?:make (?:it|that)|change (?:it|that) to|switch to|same (?:story|idea|plan) (?:but )?(?:for|with)|i (?:meant|mean)|for|just|only) /;
-  const name = normalizeName(phrase.replace(prefix, ""));
+  const [name, outgoing, extra] = normalizeName(phrase.replace(prefix, ""))
+    .split(/ (?:instead of|rather than) /)
+    .map(normalizeName);
+  if (extra !== undefined) return;
   if (!name) return;
   const matches = cast.filter(
     (p) =>
       (!role || role === p.role) &&
       [p.name, ...(p.aliases ?? [])].some((alias) => normalizeName(alias) === name),
   );
-  return matches.length === 1 ? matches[0] : undefined;
+  if (matches.length !== 1) return;
+  const replacement = matches[0]!;
+  if (outgoing !== undefined) {
+    const old = cast.filter(
+      (p) =>
+        p.role === replacement.role &&
+        [p.name, ...(p.aliases ?? [])].some((alias) => normalizeName(alias) === outgoing),
+    );
+    if (
+      old.length !== 1 ||
+      old[0]!.id !== current?.[replacement.role] ||
+      old[0]!.id === replacement.id
+    )
+      return;
+  }
+  return replacement;
 }
 
 // A listener's diversion is different from a route the player wants to take.

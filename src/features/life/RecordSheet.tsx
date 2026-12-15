@@ -6,6 +6,7 @@
  * not only to the prompt — and since the chronicle is assembled rather than
  * written, what you read here is exactly what the GM is working from.
  */
+import { GameBuild } from "@/components/GameBuild";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NpcName } from "@/features/cast/NpcName";
@@ -151,6 +152,7 @@ export function RecordSheet({
       >
         <SheetHeader>
           <SheetTitle>Journal · day {bundle.clock.day}</SheetTitle>
+          <GameBuild />
         </SheetHeader>
         {journal?.(() => setOpen(false))}
 

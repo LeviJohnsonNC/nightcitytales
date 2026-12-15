@@ -12,6 +12,8 @@ import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { usePlay } from "@/features/play/usePlay";
 import { CombatComposer } from "@/features/play/combatBoard/CombatComposer";
 import { DispatchDialog } from "@/features/play/combatBoard/DispatchDialog";
+import { ProtectionDialog } from "@/features/play/combatBoard/Protection";
+import { DecoyDialog } from "@/features/play/combatBoard/DecoyDialog";
 import { FieldDialog } from "@/features/play/combatBoard/FieldDialog";
 
 // Exercise the actual play hook, composer, router and draft state. No account,
@@ -95,6 +97,27 @@ function Review() {
           sheet={sheet}
           bundle={play.bundle}
           onDoor={play.previewDoorClosure}
+          remaining={play.luck.remaining}
+          busy={pending}
+        />
+      )}
+      {play.protection?.idea && (
+        <ProtectionDialog
+          live={live}
+          controls={play.protection}
+          reach={null}
+          initial={play.protection.idea}
+          close={play.protection.close}
+          enabled={!pending}
+          preview={() => {
+            throw Error("Unexpected move");
+          }}
+        />
+      )}
+      {play.broadcast && play.bundle && (
+        <DecoyDialog
+          bundle={play.bundle}
+          channel={play.broadcast}
           remaining={play.luck.remaining}
           busy={pending}
         />

@@ -121,3 +121,78 @@ it("keeps the original language when a provider recognizes an unfamiliar method"
   for (const key of ["method", "purpose", "limit"])
     expect(groundedReading(phrase, { ...hint, [key]: "imaginary roll" })).toBe(false);
 });
+
+it("separates a GM command from the intended consequence of a deal", () => {
+  const plan = reviewScenePlan(
+    "I float a hundred eddies to Ganger 2 to walk out and forget he saw us.",
+    cast,
+  )!;
+  expect(plan).toMatchObject({ aim: "payment", listener: "Ganger 2" });
+  expect(plan.blocked).toBeUndefined();
+  const revision = reviewScenePlan(
+    "Forget the secrecy, the hundred is just for him to leave.",
+    cast,
+    undefined,
+    plan,
+  );
+  expect(revision).toMatchObject({ aim: "payment", listener: "Ganger 2" });
+  expect(revision?.blocked).toBeUndefined();
+  for (const text of ["Cancel", "Forget it.", "Forget that plan, please.", "Never mind"]) {
+    expect(reviewScenePlan(text, cast, undefined, plan)).toMatchObject({
+      aim: "unknown",
+      blocked: expect.stringContaining("Set aside"),
+    });
+  }
+  const fresh = reviewScenePlan("New plan, I ask both guards to withdraw", cast, undefined, plan);
+  expect(fresh).toMatchObject({ aim: "withdraw", scope: "group" });
+  expect(fresh?.listener).toBeUndefined();
+  expect(fresh?.blocked).toBeUndefined();
+});
+
+it("keeps refusals distinct from what a disguise should achieve", () => {
+  const text =
+    "I pull a canvas cover over the sedan to disguise it so the enforcer won’t recognize the vehicle.";
+  expect(reviewScenePlan(text, cast)?.aim).toBe("disguise");
+  expect(reviewScenePlan(text, cast)?.blocked).toBeUndefined();
+  expect(reviewScenePlan("I won't ask both guards for a truce.", cast)?.blocked).toBeTruthy();
+});
+
+it("keeps the group when the thing left alone is the evidence", () => {
+  const first = reviewScenePlan(
+    "I ask both guards for a temporary truce, with the signed paper staying on the desk and nobody taking it.",
+    cast,
+  )!;
+  expect(first.limit).toContain("signed paper staying on the desk and nobody taking it");
+  for (const text of [
+    "A brief truce is fine, long enough for Luz to speak while everyone leaves the papers alone.",
+    "I invite them to work with me against their employer.",
+  ]) {
+    const revised = reviewScenePlan(text, cast, undefined, first)!;
+    expect(revised.scope).toBe("group");
+    expect(revised.limit).toContain("nobody taking it");
+    expect(revised.blocked).toBeUndefined();
+  }
+});
+
+it("checks both ends of a replacement against the current selections", () => {
+  const previous = {
+    personId: "Kit Flores",
+    targetId: "Street enforcer",
+    method: "acting" as const,
+  };
+  expect(reviseProtection("Make that Val instead of Kit, please.", garage, previous)).toMatchObject(
+    { ...previous, personId: "Val Reed" },
+  );
+  expect(reviseProtection("The lookout rather than the enforcer.", garage, previous)).toMatchObject(
+    { ...previous, targetId: "Night lookout" },
+  );
+  for (const text of [
+    "Val instead of Ren",
+    "Val instead of the enforcer",
+    "Val or Ren instead of Kit",
+    "Can I check who can see Val from here instead?",
+  ]) {
+    expect(reviseProtection(text, garage, previous)).toBeUndefined();
+  }
+  expect(sceneAim("Which guard looks closest to giving up?")).toBe("leadership");
+});

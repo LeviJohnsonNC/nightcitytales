@@ -163,6 +163,12 @@ test("read the opposition and back out without rolling or contacting anyone", as
   await expect(dialog).toContainText("Street enforcer");
   await expect(dialog).toContainText("Night lookout");
   await expect(dialog.getByRole("button", { name: /^Read their nerve/ })).toBeEnabled();
+  const reply = dialog.getByLabel("Revise your plan");
+  await reply.fill("Check who can see Val instead.");
+  await reply.press("Enter");
+  await expect(dialog).toContainText("Scout from here");
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog.getByRole("button", { name: /^Read their nerve/ })).toBeEnabled();
   await dialog.getByLabel("Revise your plan").fill("Hold on");
   await expect(dialog.getByRole("button", { name: /^Read their nerve/ })).toBeDisabled();
   await page.keyboard.press("Escape");
@@ -194,9 +200,11 @@ test("an improvised diversion and a negotiated pause stay distinct through corre
   await expect(dialog).toContainText("No payment or exchange");
   await dialog.getByRole("button", { name: "Restore previous review" }).click();
   await expect(dialog).toContainText("claim number");
-  await expect(
-    dialog.getByRole("button", { name: /Preview a diversion · Street enforcer/ }),
-  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Distract Street enforcer/ })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Acting · Perform" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(writes).toEqual([]);
 });
 
@@ -220,9 +228,10 @@ test("a listener and method picked in the review survive a correction and undo",
   await dialog.getByRole("button", { name: /Preview a negotiated pause · Night lookout/ }).click();
   await expect(dialog.getByRole("button", { name: /Negotiate with Night lookout/ })).toBeEnabled();
   await dialog.getByRole("button", { name: "Restore previous review" }).click();
-  await dialog
-    .getByRole("button", { name: /Preview a negotiated pause · Street enforcer/ })
-    .click();
+  await expect(dialog.getByRole("button", { name: "Persuasion · Pause" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(
     dialog.getByRole("button", { name: /Negotiate with Street enforcer/ }),
   ).toBeEnabled();
@@ -362,5 +371,109 @@ test("a delayed correction cannot replace a new review after cancellation", asyn
   await expect(dialog).not.toContainText("everyone in earshot");
   await expect(dialog).not.toContainText("timed out");
   await expect(dialog).toContainText("A private question for Kit Flores");
+  expect(writes).toEqual([]);
+});
+
+test("a false page offers the actual public pickup preview and cannot place a call by assent", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "garage");
+  await box.fill(
+    "Could I use the service PA to fake a page for the enforcer to come sign for a delivery at the vehicle bay?",
+  );
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Shop bench");
+  await expect(
+    dialog.getByRole("button", { name: /Preview false pickup · Vehicle bay/ }),
+  ).toBeVisible();
+  const reply = dialog.getByLabel("Revise your plan");
+  await reply.fill("Reception instead.");
+  await reply.press("Enter");
+  await expect(
+    dialog.getByRole("button", { name: /Preview false pickup · Reception/ }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await reply.fill("Yes, that one.");
+  await reply.press("Enter");
+  await expect(dialog.getByRole("heading", { name: "Plant a false lead" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Vehicle bay$/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    dialog.getByRole("group", { name: "Broadcast method" }).locator('[aria-pressed="true"]'),
+  ).toContainText("Acting");
+  await expect(dialog.getByRole("button", { name: /Broadcast · 1 Action/ })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await expect(page).not.toHaveURL(/#confirmed/);
+  expect(writes).toEqual([]);
+});
+
+test("a protection correction checks the outgoing name and a new sightline question retires the contest", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "garage-near");
+  await box.fill(
+    "I mime being trapped under the bench so the enforcer notices me and leaves Kit alone.",
+  );
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const edit = async (text: string) => {
+    await dialog.getByLabel("Your protective idea").fill(text);
+    await dialog.getByRole("button", { name: "Review", exact: true }).click();
+  };
+  const selected = async (name: RegExp) =>
+    expect(dialog.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  await selected(/Kit Flores/);
+  await edit("Make that Val instead of Kit, please.");
+  await selected(/Val Reed/);
+  await selected(/^Street enforcer/);
+  await selected(/^Make a scene/);
+  await edit("Ren instead of Kit.");
+  await expect(dialog).toContainText("Change unconfirmed");
+  await selected(/Val Reed/);
+  await expect(dialog.getByRole("button", { name: /Roll ·/ })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await selected(/Val Reed/);
+  await edit("Can I check who can see Val from here instead?");
+  const lines = dialog.getByRole("region", { name: "Current sightlines" });
+  await expect(lines).toContainText("Street enforcer → Val Reed");
+  await expect(lines).toContainText("Night lookout → Val Reed");
+  await expect(dialog.getByRole("button", { name: /Roll ·/ })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("the cover alternative keeps the named lookout and worker on the actual controls", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "garage");
+  await box.fill(
+    "I want to make cover for Ren by pulling a canvas sheet across the gap so the lookout can’t see Ren.",
+  );
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Preview protective positions/ }).click();
+  for (const name of ["Night lookout", "Ren Seo"])
+    await expect(dialog.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  expect(writes).toEqual([]);
+});
+
+test("game build checks the server independently of the current client", async ({ page }) => {
+  const { writes } = await setup(page);
+  const build = page.getByText("Game build", { exact: true });
+  await build.click();
+  const client = page.getByText(/^Client · /);
+  await expect(client).toHaveText(/^Client · [a-f0-9]{16}$/);
+  await expect(page.getByRole("status").filter({ hasText: "Server ·" })).toHaveText(
+    (await client.innerText()).replace("Client", "Server"),
+  );
+  await build.click();
+  await page.route("**/api/game-revision", (route) =>
+    route.fulfill({ json: { revision: "1111222233334444" } }),
+  );
+  await build.click();
+  await expect(page.getByText("Server · 1111222233334444")).toBeVisible();
+  await expect(client).not.toContainText("1111222233334444");
   expect(writes).toEqual([]);
 });

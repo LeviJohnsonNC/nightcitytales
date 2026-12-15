@@ -1,3 +1,4 @@
+import { reviewControl } from "@/engine/creativePlan";
 import { fieldQuestion, readOpenIdea } from "./sceneIdea";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } fr
 
 type Sheet = {
   edit: number;
+  expanded?: "nerve" | "delay" | "appeal" | undefined;
   undo?: Omit<Sheet, "undo">[];
   before?: DispatchPlan | undefined;
   id: string;
@@ -174,7 +176,8 @@ export function useDispatchPlan(
           )
         : inspect({}),
     submit: async (input: string, previous?: string) => {
-      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input))) return false;
+      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input, live)))
+        return false;
       if (blocked || pending) return true;
       const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
       if (!intent) return false;
@@ -196,6 +199,10 @@ export function useDispatchPlan(
           : undefined,
       // Update the reviewed plan itself. Edits, undo and a previewed Move
       // all read this snapshot, and only explicit confirmation can spend it.
+      expand: (expanded: NonNullable<Sheet["expanded"]>) => {
+        if (pending || blocked || prior || active.version !== live?.version) return;
+        setSheet((current) => (current === active ? { ...active, expanded } : current));
+      },
       selectDelay: (
         selection: Pick<
           NonNullable<DispatchIdea["field"]>,
@@ -230,6 +237,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 intent:
                   "field" in plan || !active.intent.field?.limit
@@ -276,13 +284,14 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 intent,
                 undo: snapshot(active, choices.selected, choices.followUp),
                 before: draftFocus(draft, witness)?.plan,
                 pinned: false,
                 history: [...(active.history ?? []), active.idea],
-                contextStart: /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(answer.trim())
+                contextStart: reviewControl(answer)
                   ? (active.history?.length ?? 0) + 1
                   : (active.contextStart ?? 0),
                 idea: answer.trim(),
@@ -306,6 +315,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 undo: snapshot(active),
                 before: undefined,

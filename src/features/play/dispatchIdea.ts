@@ -7,7 +7,7 @@ import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
 import { focusOf, reviseOffice, type OfficeFocus, type Pitch } from "@/engine/officeRevision";
 import { officePurpose } from "@/engine/officePurpose";
 import { addressesGuard, needsDispatchExit, type DispatchPlan } from "@/engine/dispatch";
-import { readCreativePlan } from "@/engine/creativePlan";
+import { readCreativePlan, reviewControl } from "@/engine/creativePlan";
 import { officeReading, offerForMeaning, type OfficeContext } from "@/engine/officeMeaning";
 import {
   unclearDispatch,
@@ -38,6 +38,14 @@ export type OfficeDraft = {
   otherOptions?: boolean;
 };
 
+// Assent can reveal one preview only. It cannot approve a roll.
+export function acceptsPreview(input: string) {
+  const words = readCreativePlan(input).text.replace(/[.!]+$/, "");
+  return /^(?:yes|ok(?:ay)?|sure|fine|do that|that one|let's do that|go with that|show me|that works)(?:,? (?:please|do that|that one|let's do that))?$/.test(
+    words,
+  );
+}
+
 // Resolve assent against what the player actually saw, including any
 // destination and deferred steps. Never guess a choice by its rank.
 function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefined {
@@ -46,10 +54,7 @@ function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefi
   const p = readCreativePlan(input);
   if (p.denial || p.condition || p.multiple || p.delegated || input.includes("?")) return;
   const words = p.text.replace(/[.!]+$/, "");
-  const assent =
-    /^(?:yes|ok(?:ay)?|sure|fine|do that|that one|let's do that|go with that|show me|that works)(?:,? (?:please|do that|let's do that))?$/.test(
-      words,
-    );
+  const assent = acceptsPreview(words);
   const label = words
     .replace(/^(?:ok(?:ay)?|yes|sure|fine)[, ]+/, "")
     .replace(/^(?:let's )?(?:try|use|do|show me|go with|preview|choose|take) (?:the |that )?/, "")
@@ -193,14 +198,13 @@ export async function interpretDispatch(
   draft?: OfficeDraft,
   scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
+  const control = reviewControl(input);
+  if (control === "cancel")
+    return { clarification: "Set aside. What would you like to try instead?" };
+  if (control === "replace") draft = undefined;
   const result = await readProposal(input, witness, kit, draft, scene);
   if (!result || !scene) return result;
-  const previous =
-    /^(?:no|cancel|never ?mind|stop|forget it|start over|new plan|change of plan)\b[.!]?$/.test(
-      input.trim().toLowerCase(),
-    )
-      ? undefined
-      : draft?.intent;
+  const previous = draft?.intent;
   const limit =
     separateRestriction(input).restriction ??
     (previous?.field?.limit && separateRestriction(previous.field.limit).restriction) ??
@@ -224,7 +228,9 @@ export async function interpretDispatch(
       grounded.chooseHandoffExit;
     if (
       changesCustody &&
-      /\b(?:original|paper|file|order|document|nobody takes|no one takes)\b/i.test(limit)
+      /\b(?:original|papers?|paperwork|file|order|document|(?:nobody|no one) (?:takes?|taking))\b/i.test(
+        limit,
+      )
     )
       return {
         limit,

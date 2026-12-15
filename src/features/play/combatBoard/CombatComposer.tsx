@@ -1,3 +1,4 @@
+import { GameBuild } from "@/components/GameBuild";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,6 +110,7 @@ export function CombatComposer({
           </small>
         </>
       )}
+      <GameBuild />
       {problem && <p role="alert">{problem}</p>}
     </section>
   );

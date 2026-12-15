@@ -2,6 +2,9 @@ import { battlefieldFor, playerCombatant } from "@/engine";
 import { rangeMetres } from "@/engine/battlefield";
 import { shotObstacles } from "@/engine/cover";
 import { officeSecurityDoor } from "@/engine/officeExtraction";
+import { reviewRelay } from "@/engine/evacuationIntent";
+import type { DecoyPlan } from "@/engine/evacuationDecoy";
+import { evacuationActions } from "./evacuationCombat";
 import { appealPreview } from "@/engine/appeal";
 import { protectedPeople, type Voice } from "@/engine/intervention";
 import type { DispatchPlan } from "@/engine/dispatch";
@@ -64,6 +67,7 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
   compare(audience(previous), audience(current));
   compare(previous.participant?.name, current.participant?.name);
   compare(method(previous), method(current));
+  compare(previous.destination, current.destination);
   if (previous.limit && !current.limit) changes.push("Previous condition dropped");
   return changes;
 }
@@ -145,6 +149,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       : undefined;
   const options: DispatchPlan[] = [];
   const alternatives: { label: string; field: ScenePlan }[] = [];
+  let relay: DecoyPlan | undefined;
   let protection: ProtectionIdea | undefined;
   let explanation: string;
   switch (plan.aim) {
@@ -281,6 +286,11 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         };
       } else if (!listener)
         explanation += " If you’d settle for a delay, who should hear the pitch?";
+      else if (delay)
+        explanation +=
+          " You can ask " +
+          listener.name +
+          " for one activation of delay. They may refuse and will still remember what they saw.";
       break;
     case "escapeRoute":
       explanation = exits?.length
@@ -361,12 +371,43 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         options.push({ move: "read" });
       }
       break;
-    case "redirect":
+    case "redirect": {
+      const rescue = evacuationActions(live, false, false);
+      const request = rescue && reviewRelay(rescue.layout, plan.purpose);
+      const index = rescue?.layout.exits.findIndex((exit) => exit.label === plan.destination);
+      if (!plan.blocked && rescue && request && index !== undefined && index >= 0) {
+        const { layout, enforcer, allSafe } = rescue;
+        explanation =
+          "You want attention at " +
+          plan.destination +
+          ". The public channel at the " +
+          layout.station +
+          " can only sell a false pickup to the enforcer. It can’t summon the group or change the crew’s private orders.";
+        if (allSafe || !enforcer || data.evacuationDecoy)
+          explanation += allSafe
+            ? " Everyone is safe."
+            : !enforcer
+              ? " The enforcer is gone."
+              : " That broadcast has already been used.";
+        else if (
+          plan.actor !== "player" ||
+          (plan.listener && listener?.id !== enforcer.id) ||
+          /\b(?:privately|in private|private channel|whisper|secretly)\b/i.test(plan.purpose)
+        )
+          explanation += " That would change who speaks or who hears you, so I’ve left it out.";
+        else {
+          relay = { target: index === 0 ? "primary" : "secondary", skillId: request.skillId };
+          explanation +=
+            " You can review the check here. Broadcasting requires reaching the station and spending an Action.";
+        }
+        break;
+      }
       explanation =
         "You want them to investigate " +
         (plan.destination ?? "somewhere else") +
         ". I can’t send them to a chosen spot here. A personal diversion would draw one opponent toward you instead, so I’ve left that out.";
       break;
+    }
     case "disguise":
       explanation =
         "You want them to mistake what they’re looking at. I can’t change how they recognize that object or promise they’ll pass it by.";
@@ -395,7 +436,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           text: plan.purpose,
           goal: shelter ? "position" : "attention",
           ...(person && { personId: person.id }),
-          ...(!shelter && listener && { targetId: listener.id }),
+          ...(listener && { targetId: listener.id }),
           ...(!shelter && plan.approach && { method: plan.approach }),
         };
       } else if (shelter) explanation += " There’s nobody available for a protective play here.";
@@ -435,6 +476,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   }
   return {
     title: title[plan.aim],
+    relay,
     alternatives,
     knowledge,
     intel,

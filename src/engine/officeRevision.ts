@@ -93,6 +93,27 @@ export function reviseOffice(
   const { plan: before, offered } = focus;
   const { plan: p, reading, request, trade, clears, effect } = officeReading(input, witness);
   const s = p.positive.replace(/[.!]+$/, "");
+  const listener = participantReply(
+    p.text,
+    (listeners ?? p.mentioned).map((name) => ({
+      id: name,
+      name,
+      role: "listener",
+      aliases: [name.replace(/^Ganger /i, "Guard ")],
+    })),
+    { listener: before.guard },
+  );
+  if (
+    addressesGuard(before.move) &&
+    !suggested &&
+    /\b(?:instead of|rather than)\b/.test(p.text) &&
+    /^(?:make (?:that|it) |(?:the )?(?:guard|ganger) \d+)/.test(p.text)
+  ) {
+    if (!listener)
+      return { clarification: "Check the current listener. Which one guard should hear this?" };
+    const swapped = { ...before, guard: listener.name };
+    return offered ? offer(swapped, "Keep this approach with the new listener?") : swapped;
+  }
   // A player may repeat a description of the same speech while changing
   // just its addressee. Keep the selected tactic and any later decisions.
   if (
@@ -163,15 +184,6 @@ export function reviseOffice(
     /\b(?:page|broadcast|announce|intercom|speakers|publicly)\b/.test(s)
   )
     return;
-  const listener = participantReply(
-    s,
-    (listeners ?? p.mentioned).map((name) => ({
-      id: name,
-      name,
-      role: "listener",
-      aliases: [name.replace(/^Ganger /i, "Guard ")],
-    })),
-  );
   if (!suggested && listener && addressesGuard(before.move)) {
     // Answering "which listener?" completes the question itself.
     if (!before.guard && offered) return { ...before, guard: listener.name };

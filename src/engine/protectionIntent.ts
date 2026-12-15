@@ -1,4 +1,4 @@
-import { sceneNames } from "./scenePlan";
+import { sceneAim, sceneNames } from "./scenePlan";
 import { officePurpose } from "./officePurpose";
 import { officeReading } from "./officeMeaning";
 import { participantReply, readCreativePlan, limitReason } from "./creativePlan";
@@ -269,18 +269,23 @@ export function reviseProtection(
   previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
   suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
-  const edit = participantReply(text, [
-    ...roster.people.map((p) => ({
-      ...p,
-      role: "beneficiary" as const,
-      aliases: [p.name.split(" ")[0]!],
-    })),
-    ...roster.opponents.map((p) => ({
-      ...p,
-      role: "listener" as const,
-      aliases: p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
-    })),
-  ]);
+  if (sceneAim(text) === "observe") return;
+  const edit = participantReply(
+    text,
+    [
+      ...roster.people.map((p) => ({
+        ...p,
+        role: "beneficiary" as const,
+        aliases: [p.name.split(" ")[0]!],
+      })),
+      ...roster.opponents.map((p) => ({
+        ...p,
+        role: "listener" as const,
+        aliases: p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
+      })),
+    ],
+    { beneficiary: previous.personId, listener: previous.targetId },
+  );
   if (!edit) {
     const plan = readCreativePlan(text);
     const s = plan.text;

@@ -129,7 +129,7 @@
     padding: 8px 0;
     border-top: 1px solid #345360;
   }
-  .field-dialog .field-intent {
+  .field-dialog .field-intent p {
     max-height: 24dvh;
     overflow-y: auto;
   }
