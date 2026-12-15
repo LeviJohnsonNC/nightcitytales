@@ -1,9 +1,11 @@
+import { inquiries, inquiryAim, statedLimit } from "./sceneInquiry";
 import { readCreativePlan } from "./creativePlan";
 import type { Approach } from "./intervention";
 
 // What would be different if this worked? These are intentions, never
 // commands. A room can understand a purpose even when it has no such effect.
 export const intentions = [
+  ...inquiries,
   "solidarity",
   "withdraw",
   "payment",
@@ -39,6 +41,8 @@ export type ScenePlan = {
   scope: SceneReading["scope"];
   actor: SceneReading["actor"];
   approach?: Approach;
+  // Explicitly chosen in the preview. This is a player choice, never model output.
+  holdPosition?: boolean;
   purpose: string;
   method?: string;
   limit?: string;
@@ -51,25 +55,28 @@ export type ScenePlan = {
   blocked?: string;
 };
 export function sceneContextForReview(plan: ScenePlan) {
-  const { blocked: _blocked, ...context } = plan;
+  const { blocked: _blocked, holdPosition: _selection, ...context } = plan;
   return context;
 }
 export type SceneCast = { people: string[]; opponents: string[] };
 
 const collective =
-  /\b(both|all of (?:you|them)|whole (?:crew|group)|together|everyone|everybody|each other|same side|all the \w+|these two|as a group|the pair)\b/;
+  /\b(both|all of (?:you|them)|whole (?:crew|group)|together|everyone|everybody|each other|same side|all the \w+|these two|as a group|the pair|the two of (?:you|them)|the lot of (?:you|them))\b/;
 const commonCause =
   /\b(same side|common (?:enemy|ground|cause)|work together|join (?:me|us|forces)|team up|unite|solidarity|help (?:me|us) (?:expose|stop|bring down|take down)|against (?:their|your|the) (?:boss|employer|client)|turn on (?:their|your|the) (?:boss|employer|client)|allies|ally with|we're all in this)\b/;
 const payment =
   /\b(bribe|payoff|pay (?:him|her|you|them|off)|(?:offer|split|give|gets?|pay|promise|cut .{1,14} in).{0,48}(?:\d{2,}|eddies|eurobucks|my fee|eb\b|my cut))\b/;
 const leave =
-  /\b(back off|bow out|withdraw|walk away|go home|stand down|stand aside|sit (?:this|it) out|leave in peace|call (?:it|this) off|stop fighting|truce|lay down (?:your|their)|let's all leave)\b/;
+  /\b(back off|bow out|withdraw|walk away|get them to walk out|go home|stand down|stand aside|sit (?:this|it) out|leave in peace|call (?:it|this) off|stop fighting|truce|lay down (?:your|their)|let's all leave)\b/;
 
 // Only take priority over established orders when the direction of the
 // request is clear. Keeping access open and blocking access are opposites.
 export function sceneAim(input: string): Intention | undefined {
   const s = readCreativePlan(input).text;
   if (commonCause.test(s)) return "solidarity";
+  const inquiry = inquiryAim(s);
+  if (inquiry && !/\b(?:ceasefire|truce|hold fire|walk away|stop fighting|lay down)\b/.test(s))
+    return inquiry;
   if (
     payment.test(s) &&
     (leave.test(s) ||
@@ -217,6 +224,7 @@ export function sceneNames(text: string, names: readonly string[], side: "people
     if (has(full)) return true;
     const tokens = full.split(" ");
     if (side === "people") return rest.includes(" " + tokens[0] + " ");
+    if (/^ganger \d+$/.test(full) && rest.includes(" guard " + tokens[1] + " ")) return true;
     const last = tokens.at(-1)!;
     return tokens.length > 1 && !/\d/.test(last) && rest.includes(" " + last + " ");
   });
@@ -253,10 +261,12 @@ export function reviewScenePlan(
   input: string,
   cast: SceneCast,
   suggested?: SceneReading,
-  prior?: ScenePlan,
+  previous?: ScenePlan,
 ): ScenePlan | undefined {
   const p = readCreativePlan(input);
   const s = p.text;
+  const reset = /\b(new plan|start over|forget|cancel|change of plan|never mind)\b/.test(s);
+  const prior = reset ? undefined : previous;
   const local = sceneAim(s);
   const hint =
     suggested && groundedReading(input, suggested) && (!local || suggested.aim === local)
@@ -269,6 +279,27 @@ export function reviewScenePlan(
   const selected = narrowed && sceneNames(narrowed[1]!, cast.opponents, "opponents");
   const listeners = selected?.length === 1 ? selected : sceneNames(s, cast.opponents, "opponents");
   const people = sceneNames(s, cast.people, "people");
+  const samePitch =
+    /\b(?:same|keep|still|as before|instead|actually|rather|nothing else|change only|switch to)\b/.test(
+      s,
+    );
+  const adjust =
+    samePitch &&
+    people.length + listeners.length > 0 &&
+    !/\b(?:attack|move|give|transfer|signal|broadcast|everyone|cancel|then|take|demand|claim|offer|hire)\b/.test(
+      s,
+    );
+  const priorTerms =
+    prior?.aim === "terms" &&
+    /\b(?:condition|agreement|bargain|terms|before|after|until|in return)\b/.test(s);
+  const priorInquiry =
+    prior &&
+    inquiries.some((a) => a === prior.aim) &&
+    (adjust ||
+      priorTerms ||
+      /^(?:no[, ]+)?(?:just |only )?(?:privately|keep it private|from memory|no paperwork|no documents?|same condition|keep the condition|without .+|only after .+)[.!]?$/.test(
+        s,
+      ));
   const continuing =
     prior &&
     !local &&
@@ -279,16 +310,24 @@ export function reviewScenePlan(
     !/\b(?:new plan|forget|change of plan|drop|abandon|cancel|stop|instead of|else|other person|start over|actually i want|tell|shout|announce|ask|move|hand|call|hide|take|attack|shoot|watch|distract)\b/.test(
       s,
     );
-  const aim = local ?? (continuing && (!hint || hint.aim === "unknown") ? prior.aim : hint?.aim);
+  const amend = prior && (continuing || (priorInquiry && !local));
+  const aim = local ?? (amend && (!hint || hint.aim === "unknown") ? prior.aim : hint?.aim);
   if (!aim) return;
   const old =
-    prior?.aim === aim && !/\b(new plan|start over|forget|cancel|change of plan)\b/.test(s)
+    prior &&
+    (prior.aim === aim ||
+      (["pause", "stall", "diversion"].includes(prior.aim) &&
+        ["pause", "stall", "diversion"].includes(aim)))
       ? prior
       : undefined;
   const individual = /\b(private|privately|just one|alone|only|nobody else|one of)\b/.test(s);
-  const group = collective.test(s) && !individual;
+  const group =
+    collective.test(s) && !individual && !["terms", "welfare", "routine", "access"].includes(aim);
   const ambiguous =
-    (aim !== "observe" && listeners.length > 1 && !group) || (individual && collective.test(s));
+    (!["observe", "leadership", "witnesses", "compare"].includes(aim) &&
+      listeners.length > 1 &&
+      !group) ||
+    (individual && collective.test(s));
   const scope = individual
     ? "individual"
     : group
@@ -300,6 +339,7 @@ export function reviewScenePlan(
     value && live.includes(value) ? value : undefined;
   const listener =
     scope !== "group" &&
+    listeners.length <= 1 &&
     (listeners.length === 1 ? listeners[0] : keep(old?.listener, cast.opponents));
   const participant =
     people.length === 1
@@ -323,52 +363,71 @@ export function reviewScenePlan(
     aim === "reference" ||
     (["identify", "hideInPlace"].includes(aim) && people.length)
       ? "other"
-      : continuing
+      : amend
         ? prior.actor
         : (hint?.actor ?? (local ? "player" : "unknown"));
   // The same name can refer to a listener, the person being helped, or
   // someone the player asks to act. Avoid crediting them with the wrong role.
-  const role =
-    aim === "reference"
-      ? "audience"
-      : ["diversion", "screen", "payment", "reassure", "escapeRoute"].includes(aim) &&
-          actor === "player"
-        ? "beneficiary"
-        : actor === "other" && ["identify", "hideInPlace", "shelter"].includes(aim)
-          ? "performer"
-          : "unspecified";
-  const approach = aim === "diversion" && local ? "acting" : (hint?.approach ?? old?.approach);
-  const method = hint?.method ?? old?.method;
-  const limit = hint?.limit ?? old?.limit;
-  const blocked = ambiguous
-    ? "Should this reach one opponent or everyone in earshot?"
-    : selected?.length === 1 &&
-        continuing &&
-        individual &&
-        !p.multiple &&
-        !p.condition &&
-        !/\b(attack|shoot|then|roll|cancel|stop|move)\b/.test(s)
-      ? undefined
-      : /\b(?:cancel|forget it|never mind|don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying)|never (?:ask|make|offer|talk|call|address))\b/.test(
-            s,
-          ) ||
-          ((p.condition || p.denial || /\b(?:except|exclude|without|no one else)\b/.test(s)) &&
-            (aim === "withdraw" || aim === "solidarity")) ||
-          p.multiple ||
-          /\b(?:then|roll|attack|shoot|end turn|automatically)\b/.test(s)
-        ? "I’ve held off. Which single part do you want to keep?"
-        : people.length > 1 && aim === "diversion"
-          ? "Who needs the opening? Choose one person first."
-          : undefined;
+  const role = ["reference", "routine", "access", "welfare", "records", "compare"].includes(aim)
+    ? "audience"
+    : [
+          "diversion",
+          "stall",
+          "terms",
+          "pause",
+          "screen",
+          "payment",
+          "reassure",
+          "escapeRoute",
+        ].includes(aim) && actor === "player"
+      ? "beneficiary"
+      : actor === "other" && ["identify", "hideInPlace", "shelter"].includes(aim)
+        ? "performer"
+        : "unspecified";
+  const performance =
+    /\b(?:act(?:ing)?|impersonat\w*|voice|sound like|pretend\w*|fake|bluff\w*|mime|feign|performance|play the part|posing as|pose as)\b/.test(
+      s,
+    );
+  const approach =
+    (aim === "diversion" && local) || (["stall", "pause", "diversion"].includes(aim) && performance)
+      ? "acting"
+      : (hint?.approach ?? old?.approach);
+  const method =
+    hint?.method ?? (performance && aim === "stall" && !amend ? input.slice(0, 220) : old?.method);
+  const keepSelection = amend && !performance && old?.holdPosition !== undefined;
+  const limit = hint?.limit ?? statedLimit(input) ?? old?.limit;
+  const blocked = reset
+    ? "Set aside. Nothing spent."
+    : ambiguous
+      ? "Should this reach one opponent or everyone in earshot?"
+      : selected?.length === 1 &&
+          continuing &&
+          individual &&
+          !p.multiple &&
+          !p.condition &&
+          !/\b(attack|shoot|then|roll|cancel|stop|move)\b/.test(s)
+        ? undefined
+        : /\b(?:cancel|forget it|never mind|don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying)|never (?:ask|make|offer|talk|call|address))\b/.test(
+              s,
+            ) ||
+            ((p.condition || p.denial || /\b(?:except|exclude|without|no one else)\b/.test(s)) &&
+              (aim === "withdraw" || aim === "solidarity")) ||
+            p.multiple ||
+            /\b(?:then|roll|attack|shoot|end turn|automatically)\b/.test(s)
+          ? "I’ve held off. Which single part do you want to keep?"
+          : people.length > 1 && aim === "diversion"
+            ? "Who needs the opening? Choose one person first."
+            : undefined;
   return {
     aim,
     scope,
     actor,
-    purpose: continuing ? prior.purpose : (hint?.purpose ?? input),
+    purpose: amend ? prior.purpose : (hint?.purpose ?? input),
     ...(perspective && { perspective }),
     ...(listener && { listener }),
     ...(participant && { participant: { name: participant, role } }),
     ...(approach && { approach }),
+    ...(keepSelection && { holdPosition: old.holdPosition }),
     ...(method && { method }),
     ...(limit && { limit }),
     ...(blocked && { blocked }),

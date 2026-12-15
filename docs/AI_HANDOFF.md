@@ -1,73 +1,68 @@
-# Restore the AI Game Master · Dec 15 2026 · 08:17 CST
+# The Game Master Makes a Ruling · Dec 15 2026 · 11:04 CST
 
 LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
-[PR #495](https://github.com/LeviJohnsonNC/nightcitytales/pull/495)
-from codex/restore-ai-game-master to main. Verified base 1b7f3343 (#494).
-Implementation commits 2d1279c8 and 7ebf5e51 pushed. This handoff follows
-the checked implementation. Preserve untracked attachments/. User reviews,
-merges and publishes. No production configuration or saved game changed.
+[PR #496](https://github.com/LeviJohnsonNC/nightcitytales/pull/496)
+on codex/game-master-ruling from verified origin/main c1fea1c1 (merged #495).
+Implementation d59f9819 pushed. Last commit updates docs, README and roadmap.
+Preserve unrelated untracked attachments/. User reviews, merges and publishes.
+Publish client and server together. No SQL or new production secret.
 
 ## Next action
 
-Confirm the latest PR checks, merge and publication state. Publish both the
-client and server functions. No SQL or new secret. Keep existing migrations.
-The previous Warehouse diagnostic save already has a pending check.
+After publish, send **only [the blind brief](understand-what-i-mean-blind.md)**
+to fresh testers. Assign Quiet Inquiry and Last Call separately. Ten frozen
+proposals per setting, one natural correction per imperfect response.
+No directed examples, previous reports, handoff or PR in either conversation
+before those reports are returned. Continue in the two original campaigns
+with [the directed checks](game-master-ruling.md#directed-pass-after-the-blind-tests)
+afterward. Eight disposable starts maximum across both parts.
 
-Send **only [the blind brief](understand-what-i-mean-blind.md)** to fresh
-testers first. Assign Quiet Inquiry and Last Call separately. Use disposable
-accounts, at most eight starts total. Get ten frozen proposals per setting
-and one natural correction for each imperfect answer before sharing
-[the directed probes](restore-ai-game-master.md#directed-pass-after-the-blind-tests).
-Do not send blind testers this handoff, PR, regression corpus or examples.
+Keep the #495 baseline frozen. The published readers and Warehouse safety
+worked, four Jobs settled and both Quick medians passed. The two agent samples
+recognized 7/20 goals fully, with 0 exact outcomes, 1 useful alternative,
+0/19 misses recovered and 57/78 details retained. No reversals or unintended
+executions. Compare discovery separately from mechanical correctness.
+Use roadmap item 5 to decide whether a shared problem warrants more work.
+Avoid another round of one-off wording changes. Human feedback and physical
+phones remain separate. The later Life encounter handover is still planned.
 
-Verify a real assisted response for each of the three readers, record fallback
-categories and compare the exact Warehouse request before and after refresh.
-HTTP 200 alone tells us very little. Recheck private vs public audiences,
-scouting direction, interrupted corrections, the ordinary turn confirmation,
-appeals, independent Morale, settlement and mobile controls. Record unobserved
-dice outcomes as pending. Three human players and physical phones remain open.
+## Scope
 
-## Why this milestone
+- Engine sceneInquiry, scenePlan and officeRevision separate questions,
+  performances, conditionals and listener edits. GM scene and Dispatch
+  readers carry the new aims. Play sceneKnowledge, sceneIdea and fieldReview
+  use the live cast and site facts. Any neutral can be the subject of a
+  question. Escort-specific actions keep their original eligibility.
+- Engine readNerve, intervention, ledger, jobApproach, Last Call sites and
+  play combatFlow, encounterModel and intervention handle a once-per-fight
+  Morale read, personal delay and negotiated pause. See [rules and
+  limits](game-master-ruling.md#rulings-and-limits). These house rules use
+  the existing versioned encounter save and skill check receipt.
+- Combat composer via usePlay, FieldDialog, RulingChoices, Protection,
+  CombatReadout and useDispatchPlan keep choices and free previews separate
+  from confirmation. Close stays visible while scrolling a long review.
+  Added unit, Chromium and evaluation cases.
 
-Published #494 yielded zero exact readings and two useful alternatives across
-twenty agent proposals. No assisted response was confirmed. The directed
-test saw request rejections, office failures, a protection edit that lost
-its context and a Warehouse sentence that wrote an unexpected required
-check. Three public appeals worked, four opponents withdrew and all four
-completed Jobs paid correctly. See [diagnosis and limits](restore-ai-game-master.md).
+## Verification
 
-## What changed
-
-- Engine scenePlan, creativePlan, officeRevision and protectionIntent track
-  people, constraints, corrections and observer direction. Play fieldReview
-  reads actual sightlines and pickup exposure. CombatComposer and usePlay
-  separate preview from the confirmed ordinary turn. Dispatch, FieldDialog
-  and Protection let players restore a draft without repeating a roll.
-- GM readers, reviewRequest, reviewIssue and lib/openai.server use authenticated,
-  metered structured responses and safe failures. Ordinary narration keeps
-  its original request mode. Updated evals, browser fixtures, README, roadmap
-  and playtest briefs. No new combat rules or Life combat entry.
-- Preserve the general engine goal. Track misunderstanding separately from a
-  correctly understood idea the game cannot yet resolve. Use fresh evidence
-  in both settings and roadmap item 5 before choosing a new shared effect.
-
-## Verification on 7ebf5e51
-
-- Typecheck, production build, changed-file formatting and lint passed.
-  Ten existing Fast Refresh warnings. Full suite 5,805 tests in 430 files.
-  GitHub [CI and migration replay](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49559971299)
-  passed. Built public JS contains neither the server key variable nor the
-  review schema names.
-- Final targeted Chromium run 44/44 across desktop and emulated phone.
-  Includes the corrected landscape/desktop dialog, rejected protective
-  revisions, changing the viewer, and confirmed vs cancelled orders.
-  Inspected landscape revision capture. The Warehouse and garage fixtures
-  use a disposable query cache, real play hook and intercepted transport.
-  They demonstrate free review without campaign writes. No signed-in hosted
-  playtest. Local dev server stopped.
-- Offline routing evals 40/40. SDK tests simulate responses. All 20 stored
-  proposal/correction pairs are regressions only. Live eval stopped before
-  any provider call because OPENAI_API_KEY was absent here. In a configured
-  checkout run REPEAT=3 npm run eval -- evals/scene.eval.ts evals/dispatch.eval.ts
-  evals/protection.eval.ts as one command. Real model availability, accuracy,
-  recovery and creative quality remain unverified.
+- On d59f9819, typecheck, changed-code ESLint, formatting and production
+  build passed. Checked 103 public JS files for the server key variable and
+  review schema names. None present. [GitHub CI and migration replay](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49595180838)
+  passed. Full local suite 5,825/5,825 in 431 files with two workers and a
+  15 s timeout. Earlier contention timed out two tests and two old office
+  cases exposed overly broad question matching. Fixed and verified both.
+- Chromium desktop and emulated phone, combat-acting, combat-presentation
+  and combat-review. 70/74 in mixed run. All four affected desktop cases
+  passed serially after the office fix and with no concurrent build or
+  unit suite. Instant 108 ms in isolation. Rechecked nine earlier desktop
+  office scenarios after the fix, all passed. Inspected long review at desktop
+  and landscape phone sizes. Normal review hooks with disposable fixtures
+  and intercepted transport. Stopped the local dev server. No signed-in
+  hosted testing or production writes.
+- Offline routing checks 45/45. Live eval stopped before provider calls
+  because the running workspace lacked OPENAI_API_KEY. Use a configured
+  environment for [the live command](game-master-ruling.md#release-and-measurement).
+  Check actual assistance in all three readers and record fallback reasons.
+  Local matches and offline checks cannot establish new blind scores.
+  No Bun installed here. Used existing project binaries and npm run scripts
+  without dependency or lockfile changes.

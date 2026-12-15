@@ -191,15 +191,32 @@ export function useDispatchPlan(
               );
             }
           : undefined,
+      // Update the reviewed plan itself. Edits, undo and a previewed Move
+      // all read this snapshot, and only explicit confirmation can spend it.
+      selectDelay: (
+        selection: Pick<
+          NonNullable<DispatchIdea["field"]>,
+          "listener" | "approach" | "holdPosition"
+        >,
+      ) => {
+        const field = active.intent.field;
+        if (!field || pending || blocked || prior || active.version !== live?.version) return;
+        const next = { ...field, ...selection };
+        if (selection.listener) next.scope = "individual";
+        setSheet((current) =>
+          current === active ? { ...active, intent: { ...active.intent, field: next } } : current,
+        );
+      },
       walkUp: () => {
         if (!live || live.version !== active.version || pending || blocked || !active.intent.field)
           return;
         setWalkUp({ sheet: active, round: live.state.round });
         setSheet(null);
       },
-      showAlternative: (plan: DispatchPlan) => {
+      showAlternative: (plan: DispatchPlan | { field: NonNullable<DispatchIdea["field"]> }) => {
         if (
-          !live?.sceneContext?.evidence ||
+          !live ||
+          (!("field" in plan) && !live.sceneContext?.evidence) ||
           active.version !== live.version ||
           pending ||
           blocked ||

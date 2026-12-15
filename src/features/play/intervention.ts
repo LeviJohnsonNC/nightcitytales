@@ -1,7 +1,14 @@
 import { battlefieldFor, ONE_ACTION, seededRng } from "@/engine";
 import { contactVerdict } from "@/engine/closeContact";
 import { appealPreview } from "@/engine/appeal";
-import { appealEventData, interventionEventData, LEDGER_EVENTS } from "@/engine/ledger";
+import { effectiveStatsRecord } from "./playModel";
+import { fightingSpirit, nerveTell, nervePreview, type Perception } from "@/engine/readNerve";
+import {
+  nerveEventData,
+  appealEventData,
+  interventionEventData,
+  LEDGER_EVENTS,
+} from "@/engine/ledger";
 import { resolveOpposedCheck } from "@/engine/opposedCheck";
 import { interventionPreview, type ProtectionChoice, type Voice } from "@/engine/intervention";
 import {
@@ -64,6 +71,7 @@ export function interventionEffect(
       [target.id]: {
         ...guard,
         attention: {
+          ...(check.standstill && { standstill: true }),
           personId: person.id,
           method,
           round,
@@ -87,7 +95,8 @@ export function stageIntervention(
   commandId: string,
   submittedAt: number,
 ) {
-  if (!canProtect(live)) throw new EncounterChangedError();
+  if (!live.origin || (!canProtect(live) && !live.state.combatants[choice.personId]?.isPlayer))
+    throw new EncounterChangedError();
   const check = interventionPreview({ ...live, arena: battlefieldFor(live) }, voice, choice);
   if (!check || check.reason) throw new EncounterChangedError();
   const { actor, target, person, a, b } = check;
@@ -105,17 +114,23 @@ export function stageIntervention(
     personId: person.id,
     person: person.name,
     method: choice.method,
+    ...(check.standstill && { standstill: true }),
     success: roll.success,
     margin: roll.margin,
     watch,
     intercept,
   });
   const summary = [
-    "Buy time for " +
-      person.name +
-      " · " +
-      target.name +
-      (roll.success ? " turns to you." : " refuses the distraction. Their plan stands."),
+    check.standstill
+      ? "Negotiate a pause · " +
+        target.name +
+        (roll.success
+          ? " agrees to hold position for one activation."
+          : " rejects the pause. Their plan stands.")
+      : (person.id === actor.id ? "Draw attention" : "Buy time for " + person.name) +
+        " · " +
+        target.name +
+        (roll.success ? " turns to you." : " refuses the distraction. Their plan stands."),
     watch && "Watch broken at " + watch + ".",
     intercept && "Interception at " + intercept + " called off.",
     contactVerdict(roll),
@@ -123,6 +138,68 @@ export function stageIntervention(
     .filter(Boolean)
     .join(" ");
   return { saved, summary, data, roll, actor, target };
+}
+
+export function perceptionFor(bundle: CombatBundle): Perception {
+  const stats = effectiveStatsRecord(bundle.character, {
+    vitals: bundle.vitals,
+    inventory: bundle.inventory,
+  });
+  return {
+    emp: stats["emp"] ?? 0,
+    humanPerception:
+      bundle.character.skills.find((s) => s.skill_id === "human_perception")?.level ?? 0,
+  };
+}
+
+export function stageNerve(
+  live: LiveEncounter,
+  profile: Perception,
+  commandId: string,
+  submittedAt: number,
+) {
+  const arena = battlefieldFor(live);
+  const preview = nervePreview({ ...live, arena }, profile);
+  if (!live.origin || !preview?.strongest || preview.reason) throw new EncounterChangedError();
+  const { actor, seen, strongest, a } = preview;
+  const roll = resolveOpposedCheck(
+    a.roll,
+    strongest.defense.roll,
+    seededRng(parseInt(commandId.slice(0, 8), 16)),
+    { now: () => new Date(submittedAt) },
+  );
+  const { round } = live.state;
+  const player = live.data[actor.id]!;
+  const insights = roll.success
+    ? seen.map(({ id }) => ({
+        id,
+        mentality: fightingSpirit(
+          live.data[id]!,
+          !!live.sceneContext?.evacuation,
+          !!arena.environment?.garageHoldout?.lookout,
+        ).mentality,
+      }))
+    : [];
+  const nerve = { round, success: roll.success, insights };
+  const saved: LiveEncounter = {
+    ...live,
+    data: {
+      ...live.data,
+      [actor.id]: { ...player, turn: spendTurn(player.turn, round, ONE_ACTION), nerve },
+    },
+  };
+  const data = nerveEventData({
+    ...nerve,
+    commandId,
+    encounterId: live.id,
+    opposedBy: strongest.name,
+    margin: roll.margin,
+  });
+  const finding = roll.success
+    ? insights.map((i) => live.state.combatants[i.id]!.name + " · " + nerveTell(i)).join(". ")
+    : "They gave nothing away";
+  const summary = "Read their nerve · " + finding + ". " + contactVerdict(roll);
+  return { saved, data, summary, roll, actor, target: strongest };
 }
 
 export function stageAppeal(
@@ -183,16 +260,18 @@ export async function commitIntervention({
   submittedAt,
 }: {
   bundle: CombatBundle;
-  choice: ProtectionChoice | "appeal";
+  choice: ProtectionChoice | "appeal" | "nerve";
   commandId: string;
   submittedAt: number;
 }) {
   const live = bundle.encounter;
   if (!live || snapshotFor(bundle).incapacitated) throw new EncounterChangedError();
   const { saved, summary, data, roll, actor, target } =
-    choice === "appeal"
-      ? stageAppeal(live, voiceFor(bundle), commandId, submittedAt)
-      : stageIntervention(live, choice, voiceFor(bundle), commandId, submittedAt);
+    choice === "nerve"
+      ? stageNerve(live, perceptionFor(bundle), commandId, submittedAt)
+      : choice === "appeal"
+        ? stageAppeal(live, voiceFor(bundle), commandId, submittedAt)
+        : stageIntervention(live, choice, voiceFor(bundle), commandId, submittedAt);
   const campaignId = bundle.campaign.id,
     beatId = bundle.beat?.id ?? null;
   const event: CampaignEventInsert = {
@@ -211,21 +290,27 @@ export async function commitIntervention({
       targetId: actor.id,
       live: after,
       text: summary,
-      radio: true,
-      beat: {
-        kind: roll.success ? "listen" : "doubt",
-        label: roll.success
-          ? choice === "appeal"
-            ? "Considering your offer"
-            : "Attention drawn"
-          : "Not convinced",
-        face: saved.data[actor.id]!.position,
-        speech: roll.success
-          ? choice === "appeal"
-            ? "Hold on. Hear them out."
-            : "Hey. You."
-          : "Nice try.",
-      },
+      radio: choice !== "nerve",
+      ...(choice !== "nerve" && {
+        beat: {
+          kind: roll.success ? "listen" : "doubt",
+          label: roll.success
+            ? choice === "appeal"
+              ? "Considering your offer"
+              : choice.standstill
+                ? "Agreed to pause"
+                : "Attention drawn"
+            : "Not convinced",
+          face: saved.data[actor.id]!.position,
+          speech: roll.success
+            ? choice === "appeal"
+              ? "Hold on. Hear them out."
+              : choice.standstill
+                ? "Fine. One moment."
+                : "Hey. You."
+            : "Nice try.",
+        },
+      }),
     },
   ]);
   await finishCombatAction(bundle, after, beatId, [summary]);

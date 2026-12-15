@@ -11,9 +11,15 @@ import { LAST_CALL_CREW } from "./missions/lastCall";
 
 export const methods = { persuasion: "Challenge", acting: "Make a scene" } as const;
 export type Approach = keyof typeof methods;
-export type ProtectionChoice = { targetId: string; personId: string; method: Approach };
+export type ProtectionChoice = {
+  targetId: string;
+  personId: string;
+  method: Approach;
+  standstill?: true;
+};
 export type Voice = { cool: number; acting: number; persuasion: number };
 export type Attention = {
+  standstill?: true;
   personId: string;
   method: Approach;
   round: number;
@@ -22,8 +28,9 @@ export type Attention = {
 };
 export function readAttention(raw: unknown): Attention | undefined {
   if (!raw || typeof raw !== "object") return;
-  const { personId, method, round, at, status } = raw as Attention;
+  const { personId, method, round, at, status, standstill } = raw as Attention;
   if (
+    (standstill !== undefined && (standstill !== true || method !== "persuasion")) ||
     typeof personId !== "string" ||
     !personId ||
     (method !== "acting" && method !== "persuasion") ||
@@ -34,7 +41,14 @@ export function readAttention(raw: unknown): Attention | undefined {
     !["resisted", "drawn", "answered"].includes(status)
   )
     return;
-  return { personId, method, round, at: { x: at.x, y: at.y }, status };
+  return {
+    ...(standstill && { standstill }),
+    personId,
+    method,
+    round,
+    at: { x: at.x, y: at.y },
+    status,
+  };
 }
 
 type Field = ContactField & {
@@ -86,15 +100,21 @@ export function interventionPreview(field: Field, profile: Voice, choice: Protec
   const { state, data } = field;
   const actor = currentCombatant(state),
     target = state.combatants[choice.targetId];
-  const person = protectedPeople(field).find((p) => p.id === choice.personId);
+  // The player can buy their own opening even when there is no escort.
+  const person =
+    choice.personId === actor?.id
+      ? actor
+      : protectedPeople(field).find((p) => p.id === choice.personId);
   const method = choice.method;
   if (
+    state.status !== "active" ||
     !actor?.isPlayer ||
     !target ||
     target.side !== "hostile" ||
     target.defeated ||
     target.hp <= 0 ||
     !person ||
+    (choice.standstill !== undefined && (choice.standstill !== true || method !== "persuasion")) ||
     (method !== "acting" && method !== "persuasion")
   )
     return;
@@ -118,7 +138,17 @@ export function interventionPreview(field: Field, profile: Voice, choice: Protec
           ? "They’ve heard your play. One attempt per opponent."
           : null;
   const reason = locked ?? challengeRange(field, runner.position, guard.position);
-  return { actor, target, person, a, b, locked, reason, percent: opposedPercent(a.base, b.base) };
+  return {
+    actor,
+    target,
+    person,
+    standstill: choice.standstill,
+    a,
+    b,
+    locked,
+    reason,
+    percent: opposedPercent(a.base, b.base),
+  };
 }
 
 /** One legal approach towards the original call, regardless of a later
@@ -138,6 +168,7 @@ export function answerChallenge(field: Field, id: string) {
     field.state.round > mark.round + 1
   )
     return;
+  if (mark.standstill) return { mark, path: [row.position] };
   const { arena, cover } = field;
   const from = tileOf(arena, row.position);
   const occupied = field.state.order.flatMap((key) =>

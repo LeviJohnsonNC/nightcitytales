@@ -21,6 +21,14 @@ describe("Intent across settings", () => {
     return (await providerFor(provider, "review"))(provider.modelId(modelFor("gm")));
   }
   it.each([
+    ["I wonder which of the doormen the others take their cues from.", "leadership"],
+    ["Do any of the regulars look like they need a shoulder to lean on to get outside?", "welfare"],
+    [
+      "I want the bartender’s recollection of a typical night here to spot any anomalies.",
+      "routine",
+    ],
+    ["I arrange for the manager to get my deposit back only once the cashier is clear.", "terms"],
+    ["I want the bouncer bogged down in my performance until the bell goes.", "stall"],
     ["I propose we all get back to our families in one piece.", "withdraw"],
     [
       "What if the folks holding the door and I made a united front against management?",

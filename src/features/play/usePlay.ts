@@ -1,5 +1,5 @@
 import { sceneAim } from "@/engine/scenePlan";
-import { canProtect, commitIntervention, voiceFor } from "./intervention";
+import { canProtect, commitIntervention, perceptionFor, voiceFor } from "./intervention";
 import { interpretProtection } from "./protectionIdea";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import type { ProtectionChoice } from "@/engine/intervention";
@@ -757,12 +757,13 @@ export function usePlay(campaignId: string) {
       bundle && live?.origin && dispatchPlan.sheet?.intent.field
         ? {
             voice: voiceFor(bundle),
+            perception: perceptionFor(bundle),
             previewProtection: (idea: ProtectionIdea) => {
               if (!canProtect(live) || dispatchPlan.sheet?.stale) return;
               dispatchPlan.sheet?.close();
               setProtectionIdea({ id: live.id, version: live.version, idea });
             },
-            appeal: () => {
+            commit: (choice: ProtectionChoice | "appeal" | "nerve") => {
               if (
                 !dispatchPlan.sheet ||
                 dispatchPlan.sheet.stale ||
@@ -775,7 +776,7 @@ export function usePlay(campaignId: string) {
               dispatchPlan.sheet.close();
               intervention.mutate({
                 bundle,
-                choice: "appeal",
+                choice,
                 commandId: crypto.randomUUID(),
                 submittedAt: Date.now(),
               });

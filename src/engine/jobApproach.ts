@@ -128,8 +128,18 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
           ? "called off the interception at " + play.intercept
           : play.watch
             ? "dropped the watch at " + play.watch
-            : "turned their attention to you";
-        contact.add("You bought time for " + play.person + ". " + play.target + " " + effect + ".");
+            : play.standstill
+              ? "agreed to hold position"
+              : "turned their attention to you";
+        contact.add(
+          (play.standstill
+            ? "You negotiated a pause. "
+            : "You bought time for " + play.person + ". ") +
+            play.target +
+            " " +
+            effect +
+            ".",
+        );
       }
     }
     if (event.type === LEDGER_EVENTS.combatContact) {

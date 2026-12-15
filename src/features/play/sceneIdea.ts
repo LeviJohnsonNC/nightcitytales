@@ -10,7 +10,7 @@ import {
 } from "@/engine/scenePlan";
 import { sceneIdeaFn } from "@/features/gm/protectionIdea.server";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { protectionRoster } from "./protectionIdea";
+import { sceneRoster } from "./sceneKnowledge";
 
 // Existing scene orders, Move, attacks, inventory and named Skill Checks
 // keep their usual paths. Once a proposal enters review there is no automatic
@@ -45,7 +45,7 @@ export async function readOpenIdea(
   input: string,
   prior?: ScenePlan,
 ): Promise<DispatchIdea> {
-  const roster = protectionRoster(live);
+  const roster = sceneRoster(live);
   const cast = {
     people: roster.people.map((p) => p.name),
     opponents: roster.opponents.map((c) => c.name),

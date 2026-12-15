@@ -14,6 +14,8 @@ export const LAST_CALL_SITES = [
     name: "The Undertow",
     venue: "Nightclub",
     station: "DJ booth",
+    routine:
+      "Normally the DJ calls the crew after the last set. Tonight the music stopped mid-set. Use the club PA at the booth for a false call or the crew channel for a real one.",
     channel: "club PA",
     page: "The owner wants the floor cleared. Cars are waiting.",
     playback: "Loop the house mic’s two-note stage call.",
@@ -27,6 +29,8 @@ export const LAST_CALL_SITES = [
     name: "Pier Nine",
     venue: "Warehouse",
     station: "Dispatch desk",
+    routine:
+      "Dispatch calls the last shuttle over the yard intercom. Tonight the crew are scattered between the racks. The loading dock has a wide pickup zone.",
     channel: "yard intercom",
     page: "Last shuttle of the night. All hands aboard.",
     playback: "Patch the dispatch chime into the yard speakers.",
@@ -40,6 +44,10 @@ export const LAST_CALL_SITES = [
     name: "Redline Motors",
     venue: "Garage",
     station: "Shop bench",
+    routine:
+      "At closing, the service bell brings the shift to the bench and the driver checks in for the keys. Tonight the collectors have locked the shift inside. A familiar pickup tone could draw attention away from the real exit.",
+    access:
+      "Kit has the customer’s keys. There’s no confirmed spare. Neither pickup requires the keys, so the crew can leave with them.",
     channel: "service PA",
     page: "Driver’s here for the keys. Bring the whole shift.",
     playback: "Replay a service bell and the pickup tone.",
@@ -53,6 +61,8 @@ export const LAST_CALL_SITES = [
     name: "Midnight Market",
     venue: "Street",
     station: "Vendor relay",
+    routine:
+      "The stallholders normally wait for the loudspeaker call before packing into the vans. Tonight the block emptied early. The two vans can take separate groups.",
     channel: "market loudspeakers",
     page: "Night crew, your van is leaving. Get aboard.",
     playback: "Loop the van’s arrival signal over the stalls.",

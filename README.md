@@ -109,6 +109,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   to check who can see whom, correct a proposal or restore the previous
   review. For an ordinary typed turn, choose **Use normal turn…** and
   confirm the exact wording. This can create a required check.
+- [The Game Master Makes a Ruling](docs/game-master-ruling.md) lets you
+  ask about the people and the room, read the opposition’s nerve, or
+  buy time for yourself. A successful distraction draws one opponent
+  toward where you called. A negotiated pause leaves them where they are.
+  Review the consequences before spending an Action.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

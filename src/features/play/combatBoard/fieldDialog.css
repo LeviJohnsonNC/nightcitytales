@@ -12,8 +12,42 @@
   align-items: center;
   gap: 8px;
 }
-.field-dialog header {
-  padding-right: 24px;
+.field-facts {
+  border: 1px solid #354d60;
+  background: #081722;
+  padding: 12px 14px;
+}
+.field-facts > b {
+  color: var(--mint);
+  font: 600 12px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.field-facts dl > div {
+  padding: 7px 0;
+  border-top: 1px solid #20323e;
+  display: grid;
+  grid-template-columns: minmax(72px, 28%) 1fr;
+  gap: 10px;
+}
+.field-facts dl {
+  margin-top: 7px;
+}
+.field-facts dt {
+  color: #ffd38a;
+}
+.field-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field-buttons button {
+  flex: 1;
+}
+.field-dialog .field-buttons button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: var(--mint);
+  background: #153537;
 }
 .field-intent {
   border-left: 2px solid var(--mint);
@@ -84,11 +118,13 @@
   .protect-dialog.field-dialog {
     gap: 8px;
     padding: 10px 14px;
+  }
+  .field-dialog .protect-scroll {
     scroll-padding-bottom: 72px;
   }
   .field-dialog .field-reply {
     position: sticky;
-    bottom: -10px;
+    bottom: -4px;
     background: #0b141f;
     padding: 8px 0;
     border-top: 1px solid #345360;
