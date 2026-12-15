@@ -45,6 +45,26 @@ Record it separately from the source label on each GM response.
 The expected ID for the code at `cd3a2c65` is `ca69de6fd2d04be8`.
 A later source change will produce a new ID.
 
+### Published source check
+
+On 15 December 2026 at 22:28–22:32 UTC, remote `main` was `1174e2fd`,
+the merge of [#498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498).
+Its tree matched the PR head `9fd621fa`. Only documentation changed after
+`cd3a2c65`. Recomputing the digest over 901 files in the merge gave
+`ca69de6fd2d04be8`.
+
+The [published game](https://nightcitytales.lovable.app/) referenced
+`client-DMOWQLnz.js` and `index-BlZ0VOZH.js`. The latter loaded
+`play._id-xHFTGKNT.js` for the play route. The client and play bundles both
+contained that same revision. The public [server endpoint](https://nightcitytales.lovable.app/api/game-revision)
+independently returned HTTP 200 and the same revision. No signed-in campaign
+was opened. Each tester still needs to check their own tab before and after
+the run.
+
+Use the [reviewer worksheet](playtests/498/04-reviewer.md) to distribute the
+two standalone blind briefs. Keep this page and all directed examples out of
+both conversations until the independent reports are frozen.
+
 ## Evaluation
 
 The fixed suite exercises production interpretation and validation with
@@ -105,8 +125,9 @@ code change.
 
 GitHub Actions passed 5,852 tests, typecheck, lint with ten warnings,
 formatting and migration replay at 88600a56. The final changes passed
-60 focused tests on cd3a2c65. See [the draft](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
-for final build, browser rechecks and CI. No hosted campaign was opened.
+60 focused tests on cd3a2c65. [PR head CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49660387029)
+passed at 9fd621fa. See [the merged PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
+for build and browser rechecks. No hosted campaign was opened.
 
 ### Reproduction
 
