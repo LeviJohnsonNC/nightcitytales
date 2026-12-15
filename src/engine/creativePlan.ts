@@ -61,9 +61,10 @@ function socialRoles(text: string, witness: string) {
 // ("into my bag") is different from the person doing the passing.
 export function readCreativePlan(input: string, witness = "") {
   const text = input.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
-  const file = /\b(document|original|file|papers?|evidence|envelope|order|folder|paperwork)\b/.test(
-    text,
-  );
+  const file =
+    /\b(document|original|file|sheets?|papers?|evidence|envelope|order|folder|paperwork)\b/.test(
+      text,
+    );
   const delivery =
     /\b(feed|pass|give|slide|hand|send|slip|drop|sneak|tuck|push|palm|transfer|put|take|receive|get|hide|carry|stuff|plant|leave)\b/.test(
       text,
@@ -76,7 +77,18 @@ export function readCreativePlan(input: string, witness = "") {
     /\b(quietly|covertly|discreetly|secretly|palm|sneak|slip|unseen|unnoticed|under(?:neath)? (?:the )?(?:desk|counter|table)|without (?:looking|being|anyone)|sleight of hand|surreptitiously|subtly|on the sly|hide|hidden|my (?:open )?(?:bag|pocket))\b/.test(
       text,
     );
-  const reverse = file && delivery && recipient && covert;
+  // The direction of an exchange survives even when the player has
+  // described a cover story rather than named the exact hiding place.
+  const receive =
+    file &&
+    /\b(?:(?:pass|give|hand|slide|slip|tuck|push|palm|send|feed|transfer)(?:s|ing)? (?:me\b|[^.!?]{0,46}\bto me\b)|i (?:want to )?(?:receive|collect) (?:it|the)|let me sign for)\b/.test(
+      text,
+    );
+  const disguised =
+    /\b(under (?:the )?cover of|in (?:among|between)|hidden (?:in|among)|(?:in|inside|among|between|with) (?:the |a |some )?(?:(?:stack|pile|bundle) of )?(?:other |ordinary |routine |unrelated )?(?:paperwork|forms|sheets|papers)|nobody (?:sees|notices|spots)|out of sight|camouflage|disguise)\b/.test(
+      text,
+    );
+  const reverse = file && ((delivery && recipient && covert) || (receive && (disguised || covert)));
   const communication =
     /\b(agent|phone|call|phonecall|radio|headset|hotline|earpiece|live stream|livestream|witness statement|on the line|on speaker|calling|calling in|comms)\b/.test(
       text,
@@ -126,6 +138,7 @@ export function readCreativePlan(input: string, witness = "") {
     excluded,
     mentioned,
     file,
+    receive,
     reverse,
     staged,
     warning,

@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck } from "lucide-react";
+import { reviseProtection } from "@/engine/protectionIntent";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coverDestroyed } from "@/engine/cover";
 import { battlefieldFor, playerCombatant, type Point } from "@/engine";
@@ -121,7 +122,9 @@ export function ProtectionDialog({
         close();
         return;
       }
-      const next = await interpretProtection(live, text, true);
+      const next =
+        reviseProtection(text, roster, { personId, targetId, ...(method && { method }) }) ??
+        (await interpretProtection(live, text, true));
       if (!next) return;
       setIdea(next);
       pickPerson(next.personId ?? "");

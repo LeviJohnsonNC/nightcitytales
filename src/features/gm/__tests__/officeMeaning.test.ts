@@ -106,7 +106,15 @@ it("distinguishes provider and local fallback and keeps one bounded context on r
   const model = await interpretDispatch(input, witness, [], draft, scene);
   expect(model).toMatchObject({ via: "model", advice: expect.any(Object) });
   expect(ask).toHaveBeenCalledWith({
-    data: { ...data, previous: "My first idea.\n↳ Keep the listener." },
+    data: {
+      ...data,
+      previous: "My first idea.\n↳ Keep the listener.",
+      draft: {
+        plan: { move: "talk", guard: "Ganger 1" },
+        offered: false,
+        pitch: { speaker: "player" },
+      },
+    },
   });
   const offline = await interpretDispatch(input, witness, [], draft, scene);
   expect(offline).toMatchObject({ via: "fallback", advice: expect.any(Object) });

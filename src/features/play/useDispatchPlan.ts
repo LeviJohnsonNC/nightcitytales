@@ -5,10 +5,11 @@ import { DISPATCH_MOVES, type DispatchPlan } from "@/engine/dispatch";
 import { itemCapabilities } from "./capabilityModel";
 import type { CombatBundle } from "./combatOps";
 import { commitDispatch, rollDispatch, dispatchOfficeState } from "./dispatchCombat";
-import { interpretDispatch, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
+import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
 
 type Sheet = {
   edit: number;
+  before?: DispatchPlan | undefined;
   id: string;
   version: number;
   intent: DispatchIdea;
@@ -108,9 +109,9 @@ export function useDispatchPlan(
       contextStart: pin?.contextStart ?? 0,
     });
   }
+  const witness =
+    live?.sceneContext?.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
   async function interpret(input: string, draft?: OfficeDraft) {
-    const witness =
-      live?.sceneContext?.facts.entities.find((a) => a.id === "dispatcher")?.name ?? "Dispatcher";
     return parse.mutateAsync({ input, witness, ...(draft ? { draft } : {}) });
   }
   return {
@@ -142,7 +143,12 @@ export function useDispatchPlan(
       retry: prior?.request.payload,
       stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
       close: () => {
-        if (!pending) setSheet(null);
+        // A reply can arrive after Escape. The identity check below
+        // discards it, and resetting the observer unlocks the board.
+        if (!resolve.isPending) {
+          if (parse.isPending) parse.reset();
+          setSheet(null);
+        }
       },
       reply: async (answer: string, selected?: DispatchPlan, followUp: DispatchPlan[] = []) => {
         if (
@@ -154,13 +160,14 @@ export function useDispatchPlan(
           resolve.error instanceof EncounterChangedError
         )
           return;
-        const intent = await interpret(answer, {
+        const draft: OfficeDraft = {
           idea: active.idea,
           history: active.history?.slice(active.contextStart) ?? [],
           intent: active.intent,
           followUp,
           ...(selected ? { selected } : {}),
-        });
+        };
+        const intent = await interpret(answer, draft);
         if (!intent) return;
         setSheet((current) =>
           current === active
@@ -168,6 +175,7 @@ export function useDispatchPlan(
                 ...active,
                 edit: active.edit + 1,
                 intent,
+                before: draftFocus(draft, witness)?.plan,
                 pinned: false,
                 history: [...(active.history ?? []), active.idea],
                 contextStart: /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(answer.trim())
@@ -195,6 +203,7 @@ export function useDispatchPlan(
             ? {
                 ...active,
                 edit: active.edit + 1,
+                before: undefined,
                 history: active.idea ? [...(active.history ?? []), active.idea] : [],
                 contextStart: active.idea ? (active.history?.length ?? 0) + 1 : 0,
                 idea: input,
@@ -221,7 +230,11 @@ export function useDispatchPlan(
                     active.intent.advice?.choices.some((c) => c.move === next[0]?.move)
                       ? active.intent.evidence
                       : undefined,
-                  pitch: next[0]?.move === active.intent.move ? active.intent.pitch : undefined,
+                  pitch:
+                    next[0]?.move === active.intent.move ||
+                    active.intent.advice?.choices.some((c) => c.move === next[0]?.move)
+                      ? active.intent.pitch
+                      : undefined,
                 }
               : null,
           );

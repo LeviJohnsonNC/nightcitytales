@@ -296,11 +296,17 @@ export function groundRuling(
     scene.custody === "player" &&
     !idea.later
   )
-    return {
-      ...source,
-      clarification:
-        "You have the original. You can’t sell a second folder as the real one. Read who’s watching before you choose a route?",
-      advice: { subject: "purpose", choices: [{ move: "read" }] },
-    };
+    return scene.tried.includes("read")
+      ? {
+          ...source,
+          clarification:
+            "You have the original. The second-folder bluff won’t work. You’ve already read the room. Check the exits for a clear route.",
+        }
+      : {
+          ...source,
+          clarification:
+            "You have the original. You can’t sell a second folder as the real one. Read who’s watching before you choose a route?",
+          advice: { subject: "purpose", choices: [{ move: "read" }] },
+        };
   return idea;
 }

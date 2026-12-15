@@ -171,6 +171,17 @@ export function purposePreview(
     };
   if (
     purpose === "publicCustody" &&
+    p.receive &&
+    p.reverse &&
+    !/\b(?:dummy|copy|fake|forged|forgery)\b/.test(text)
+  )
+    return {
+      clarification:
+        "You want to walk away with the original without drawing attention. Signing the register would give you away. Take it discreetly instead?",
+      advice: { subject: "carrier", choices: [{ move: "pocket" }] },
+    };
+  if (
+    purpose === "publicCustody" &&
     (p.reverse ||
       /\b(hidden|secretly|quietly|discreetly|under the desk|without|unseen|copy|fake|forgery)\b/.test(
         text,

@@ -87,7 +87,10 @@ export function protectionIntent(
         ? mentions(idea.audience[0]!, roster.opponents, false)
         : mentions(s, roster.opponents, false);
   const absent = mentions(s, roster.absent ?? [], true);
-  if (absent.length && (goal.test(s) || idea.staged || attention.test(s) || position.test(s))) {
+  if (
+    absent.length &&
+    (explicit || goal.test(s) || idea.staged || attention.test(s) || position.test(s))
+  ) {
     return {
       text,
       goal: "clarify",
@@ -155,6 +158,12 @@ export function protectionIntent(
         )))
   )
     return;
+  // A trailing correction changes the named participants. Keep vetoes
+  // and compound instructions intact, including "instead of …".
+  const revision =
+    explicit && (people.length || guards.length)
+      ? idea.positive.replace(/[, ]+instead[.!]*$/, "")
+      : idea.positive;
   const base = {
     text,
     ...(people.length === 1 ? { personId: people[0]!.id } : {}),
@@ -162,9 +171,7 @@ export function protectionIntent(
   };
   if (
     !s ||
-    /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(
-      idea.positive,
-    ) ||
+    /\b(if|unless|instead(?! of)|maybe|never|not|don't|won't|wouldn't|except)\b/.test(revision) ||
     delegated ||
     idea.delegated ||
     /\b(?:whisper to|signal to|ask|tell|instruct|have) .{1,24} (?:to |that they )(?:run|go|leave|pretend|act|fake|make|feign|hide|stand|stall|move|duck|block)\b/.test(
@@ -246,5 +253,43 @@ export function protectionIntent(
       note: "Suggested interpretation. Check the people and the method before deciding.",
     };
   }
+  if (explicit && base.personId && base.targetId && goal.test(s))
+    return { ...base, goal: "attention" };
   return { ...base, goal: "options" };
+}
+
+// A name-only reply amends one selected role. Full rewrites and rejections
+// return to the normal reader with no implied target, method or order.
+export function reviseProtection(
+  text: string,
+  roster: ProtectionRoster,
+  previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
+): ProtectionIdea | undefined {
+  const s = text
+    .toLowerCase()
+    .trim()
+    .replace(/[.!]+$/, "")
+    .replace(/^(?:actually,? |no,? )/, "")
+    .replace(/^(?:make (?:it|that) |switch to |protect |distract |for |just |only )/, "")
+    .replace(/ instead$/, "");
+  const match = (list: Person[]) =>
+    list.filter((p) =>
+      [
+        p.name,
+        ...p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
+        ...(roster.people.includes(p) ? [p.name.split(" ")[0]!] : []),
+      ].some((t) => s === t.toLowerCase()),
+    );
+  const people = match(roster.people);
+  const targets = match(roster.opponents);
+  if (people.length + targets.length !== 1) return;
+  const personId = people[0]?.id ?? roster.people.find((p) => p.id === previous.personId)?.id;
+  const targetId = targets[0]?.id ?? roster.opponents.find((p) => p.id === previous.targetId)?.id;
+  return {
+    text,
+    goal: "attention",
+    ...(personId && { personId }),
+    ...(targetId && { targetId }),
+    ...(previous.method && { method: previous.method }),
+  };
 }
