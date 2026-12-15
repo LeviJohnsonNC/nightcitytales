@@ -132,3 +132,39 @@ Report first-pass and one-reply grades separately from directed successes.
 Include the best moment, a frustration and one proposed improvement
 that would help in another setting. An accurate refusal earns no playable
 credit unless an offered alternative meets the frozen goal.
+
+## Live interpretation on 3242db1d
+
+On December 15, 2026 all 147 OpenAI requests to `gpt-5.6-sol` returned
+structured replies in the latest published cloud environment. Bun was
+unavailable. The run used the existing dependencies and synthetic prompts.
+
+```sh
+NODE_USE_ENV_PROXY=1 REPEAT=3 npm run eval -- evals/scene.eval.ts evals/dispatch.eval.ts evals/protection.eval.ts
+```
+
+The command exited 1. **38/51 scenarios** passed all three repeats.
+Scene including the correction passed 11/13, Dispatch 23/32 and Protection
+4/6. **120/147 individual attempts** met all expectations. These fixed
+prompts test interpretation, with no hosted saves or new blind grades.
+
+- In Dispatch the model suggested the chime for the buzzer and a signal
+  for asking Luz to wait. On all six attempts the office review let the
+  broader aim override the suggestion. It offered studying attention and
+  the staff door respectively. Check the actual preview even when the
+  source says AI assisted.
+- Other office failures involved a private lead, blocking a passage,
+  an audit badge, suspicion of a boss, an impossible second step, asking
+  the clerk to stall and an impossible tunnel. Some strict expectations
+  reject an extra alternative. Keep those distinct from a wrong action.
+- All three trolley proposals were read as shelter. The reviewed actor
+  became the bartender, although the player proposed moving the trolley.
+  The deposit condition passed each time but the actor varied. The scene
+  assertions do not cover every participant role. Watch who acts and who
+  benefits in both independent settings.
+- The beneficiary correction failed three times. The model copied the earlier
+  listener into the edit and the engine rejected the unrequested field.
+  Two Protection cases failed before any API call. The local reader already
+  returned attention where the tests assumed options. This accounts for
+  six skipped requests out of 153 planned. Keep routing and model failures
+  separate.
