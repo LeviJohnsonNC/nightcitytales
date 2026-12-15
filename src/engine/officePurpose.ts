@@ -55,6 +55,15 @@ function unsafe(text: string) {
   );
 }
 
+export function mentionsPartner(text: string, mentioned = readCreativePlan(text).mentioned) {
+  return (
+    mentioned.length > 1 ||
+    /\b(partner|other guard|each other|one another|teammate|the rest of (?:the|his|her|their) crew)\b/.test(
+      text,
+    )
+  );
+}
+
 export function officePurpose(input: string, witness: string): OfficePurpose | undefined {
   const { text, audience, mentioned } = readCreativePlan(input, witness);
   const dispatcher =
@@ -85,10 +94,7 @@ export function officePurpose(input: string, witness: string): OfficePurpose | u
     return "publicCustody";
   if (
     crew &&
-    (mentioned.length > 1 ||
-      /\b(partner|other guard|each other|one another|teammate|the rest of (?:the|his|her|their) crew)\b/.test(
-        text,
-      )) &&
+    mentionsPartner(text, mentioned) &&
     /\b(skimming|cheating|sold (?:him|her|them|you) out|pocket(?:ing|ed)|shortchang(?:e|ed|ing)|double[ -]cross|distrust|mistrust|confront|cut (?:him|her|them|you) out|keeping|betray(?:al|ed|ing)?|turn .{1,20} against|payment|missing money|stole|split the money|his cut|her cut|their cut|underpaid)\b/.test(
       text,
     ) &&

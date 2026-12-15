@@ -75,6 +75,31 @@ it("never turns an unrelated or cancelled request into a specific tactic", () =>
     expect(result.advice?.subject).not.toBe("passage");
   }
 });
+it("grounds a request for a short extension in the named witness and the time requested", () => {
+  const check = (input: string) =>
+    reviewInterpretation({ input, witness, scene }, suggestion("signal", "unknown"));
+  expect(check("I whisper to Luz that I need another thirty seconds.")).toEqual({ move: "signal" });
+  for (const input of [
+    "I ask Ganger 1 for another minute while Luz works.",
+    "I promise Luz I can deliver the file in a few more minutes.",
+    "I give the clerk a countdown of thirty seconds.",
+    "I need a few more seconds.",
+  ])
+    expect(check(input).move).toBeUndefined();
+});
+it("distinguishes warning one listener about a setup from accusing their partner", async () => {
+  const check = (input: string) =>
+    reviewInterpretation({ input, witness, scene }, suggestion("doubt", "separate"));
+  expect(check("I warn Ganger 1 that the people upstairs have set them up.")).toEqual({
+    move: "doubt",
+    guard: "Ganger 1",
+  });
+  for (const subject of ["their partner", "the other guard", "Ganger 2"]) {
+    const input = "I warn Ganger 1 that " + subject + " set them up.";
+    expect(check(input).move).toBeUndefined();
+    expect((await read(input))?.move).not.toBe("doubt");
+  }
+});
 it("accepts the actual page offered with its exit and asks when choices compete", async () => {
   const draft = {
     idea: "Draw them to the staff entrance.",

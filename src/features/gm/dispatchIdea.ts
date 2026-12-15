@@ -4,13 +4,14 @@ import { z } from "zod";
 import { edits, reviseOffice, type OfficeFocus } from "@/engine/officeRevision";
 import { rulingFor, supportsAim, techniques } from "@/engine/officeRuling";
 import { askAboutGoal } from "@/engine/officeIdeas";
-import { OFFICE_PURPOSES, purposePreview } from "@/engine/officePurpose";
+import { mentionsPartner, OFFICE_PURPOSES, purposePreview } from "@/engine/officePurpose";
 import { aims, officeReading, offerForMeaning, type Reading } from "@/engine/officeMeaning";
 import { DISPATCH_GOALS } from "@/engine/dispatchAlternatives";
 import { DISPATCH_MOVES, addressesGuard, isStory } from "@/engine/dispatch";
 import {
   MAX_DISPATCH_STEPS,
   MAX_DISPATCH_TEXT,
+  describesSetup,
   proposeDispatchAlternative,
   reviewDispatch,
   unclearDispatch,
@@ -377,14 +378,21 @@ export function reviewInterpretation(
     proposal.steps.length === 1 &&
     !proposal.steps[0]?.exit;
   if (first === "signal" && proposal.steps.length === 1) {
+    const extension =
+      !plan.file &&
+      !plan.group &&
+      /\b(?:another|extra|more|additional) (?:\w+ )?(?:seconds?|minutes?|moments?|beats?)\b/.test(
+        plan.text,
+      );
     if (
       !direct ||
       scene?.dispatcherPresent === false ||
       listener ||
       !context.namesDispatcher ||
-      !/\b(wait|more time|longer|delay|hold off|hold on|stand by|stay|give me (?:a |another )?(?:minute|moment|second)|before (?:she|he|they) (?:leave|go|bolt)\w*)\b/.test(
-        plan.text,
-      )
+      (!extension &&
+        !/\b(wait|more time|longer|delay|hold off|hold on|stand by|stay|give me (?:a |another )?(?:minute|moment|second)|before (?:she|he|they) (?:leave|go|bolt)\w*)\b/.test(
+          plan.text,
+        ))
     )
       return unclear;
     return normalizeDispatchProposal(input, proposal);
@@ -414,8 +422,9 @@ export function reviewInterpretation(
       (proposal.kind === "divideCrew" &&
         meaning.fit === "direct" &&
         meaning.speaker === "player")) &&
-    /\b(boss|employer|client)\b/.test(plan.text) &&
-    !/\b(partner|each other|other guard|teammate)\b/.test(plan.text)
+    !mentionsPartner(plan.text, plan.mentioned) &&
+    (/\b(boss|employer|client)\b/.test(plan.text) ||
+      (first === "doubt" && describesSetup(plan.text)))
   )
     return reviewDispatch([{ move: "doubt" }], input);
   if (context.effect && !request && !plan.multiple && proposal.steps.length <= 1)

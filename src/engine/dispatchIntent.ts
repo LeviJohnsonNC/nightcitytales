@@ -7,7 +7,7 @@ import {
 } from "./dispatch";
 import { sceneAim } from "./scenePlan";
 import { rulingFor, type Evidence } from "./officeRuling";
-import { officePurpose, purposePreview } from "./officePurpose";
+import { mentionsPartner, officePurpose, purposePreview } from "./officePurpose";
 import { officePitch } from "./officeRevision";
 import { officeReading, socialAlternative } from "./officeMeaning";
 import { officeMethod, type OfficeAdvice } from "./officeIdeas";
@@ -141,6 +141,14 @@ function dispatchPerformance(text: string) {
   return null;
 }
 
+// A warning about being used as a scapegoat can address one guard.
+// Accusing a partner belongs to the separate crew-dispute review.
+export function describesSetup(text: string) {
+  return /\b(?:setup|set up|set (?:him|her|them|you) up(?=[.!?,]|$)|hang them out to dry|fall guys?|scapegoats?|taking the fall|double crossed|sold (?:them|you) out|framed)\b/.test(
+    text,
+  );
+}
+
 function intent(text: string, witness: string): DispatchMove | null {
   const dispatcher = mentionsCourier(text, witness);
   const file =
@@ -188,9 +196,8 @@ function intent(text: string, witness: string): DispatchMove | null {
       return "inspect";
     if (
       /\b(?:warn|say|tell|convince|persuade|make|suggest|argue)\b/.test(text) &&
-      /\b(?:setup|set up|hang them out to dry|fall guys?|scapegoats?|taking the fall|double crossed|sold (?:them|you) out|framed)\b/.test(
-        text,
-      )
+      describesSetup(text) &&
+      !mentionsPartner(text)
     )
       return "doubt";
     if (
