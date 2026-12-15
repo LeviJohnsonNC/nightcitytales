@@ -3,15 +3,14 @@ import { rangeMetres } from "@/engine/battlefield";
 import { shotObstacles } from "@/engine/cover";
 import { officeSecurityDoor } from "@/engine/officeExtraction";
 import { appealPreview } from "@/engine/appeal";
-import type { Voice } from "@/engine/intervention";
+import { protectedPeople, type Voice } from "@/engine/intervention";
 import type { DispatchPlan } from "@/engine/dispatch";
 import type { ScenePlan, Intention } from "@/engine/scenePlan";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { dispatchOfficeState } from "./dispatchCombat";
-import { sceneKnowledge } from "./sceneKnowledge";
+import { sceneKnowledge, sceneRoster } from "./sceneKnowledge";
 import { canProtect } from "./intervention";
-import { protectionRoster } from "./protectionIdea";
 
 const title: Record<Intention, string> = {
   leadership: "Size up the opposition",
@@ -69,11 +68,14 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
 
 export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) {
   const room = dispatchOfficeState(live, false, false);
-  const { people, opponents } = protectionRoster(live);
+  const roster = sceneRoster(live);
+  const { people, opponents } = roster;
   const player = playerCombatant(live.state)!;
   const data = live.data[player.id]!;
   const arena = battlefieldFor(live);
   const person = people.find((p) => p.name === plan.participant?.name);
+  const escorts = canProtect(live) ? protectedPeople({ ...live, arena }) : [];
+  const escort = person && escorts.some((p) => p.id === person.id);
   const listener = opponents.find((o) => o.name === plan.listener);
   const who = person?.name ?? "the person you want to help";
   const pitch =
@@ -83,7 +85,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     (plan.aim === "solidarity" || plan.aim === "withdraw");
   const appeal = !plan.blocked && pitch ? appealPreview({ ...live, arena }, voice) : undefined;
   const guards = listener ? [listener] : opponents;
-  const knowledge = plan.blocked ? [] : sceneKnowledge(live, plan);
+  const knowledge = plan.blocked ? [] : sceneKnowledge(live, plan, roster);
   const intel =
     !plan.blocked && !!live.origin && ["leadership", "compare", "question"].includes(plan.aim);
   const standstill =
@@ -98,7 +100,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     ) &&
     !pitch &&
     plan.actor !== "other" &&
-    (standstill || plan.holdPosition !== undefined || !plan.participant) &&
+    (standstill || plan.holdPosition !== undefined || !escort) &&
     opponents.length > 0;
   const delayMethod =
     plan.approach ??
@@ -188,7 +190,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       explanation = people.length
         ? "Check their condition and who might need room to get through. Nothing has been signalled."
         : "I don’t see anyone here waiting for an escort.";
-      if (people.length && canProtect(live))
+      if (person ? escort : escorts.length)
         protection = {
           text: plan.purpose,
           goal: "position",
@@ -205,7 +207,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     case "terms":
       explanation =
         "Your condition stays part of the proposal. I can’t bind anyone to a future exchange, transfer property or promise safe passage. You can ask one opponent to hold position for one activation while the exchange stays off the table.";
-      if (person && listener && canProtect(live))
+      if (person && listener && escort)
         protection = {
           text: plan.purpose,
           goal: "attention",
@@ -220,7 +222,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         (listener?.name ?? "one opponent") +
         " for their next activation. The pretext buys time. It won’t extract an answer or stop the others.";
       if (plan.actor === "other") explanation += " You would have to make the diversion yourself.";
-      if (person && canProtect(live))
+      if (person && escort)
         protection = {
           text: plan.purpose,
           goal: "attention",
@@ -258,7 +260,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           " You could keep just " +
           listener.name +
           " talking for a turn. That buys time without making a deal.";
-      } else if (listener && person && canProtect(live)) {
+      } else if (listener && person && escort) {
         explanation +=
           " You can try to occupy " +
           listener.name +
@@ -287,7 +289,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     case "pause":
       explanation =
         "You’re asking for time. Nobody has agreed to stop, and nobody has touched anything. You can buy one activation from a single listener. The others keep acting.";
-      if (person && canProtect(live))
+      if (person && escort)
         protection = {
           text: plan.purpose,
           goal: "attention",
@@ -370,7 +372,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
               ? "I can’t order " + who + " to crouch or wait for a signal."
               : "A personal diversion draws one opponent to your position. It doesn’t move anyone else or issue an order.";
       if (!shelter && plan.actor === "other") explanation += " You’d have to perform it yourself.";
-      if (canProtect(live) && people.length) {
+      if (person ? escort : escorts.length) {
         if (shelter) explanation += " You could move to make room or draw one opponent away.";
         if (!shelter && plan.scope === "group")
           explanation += " You’d have to choose one listener.";
@@ -381,7 +383,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           ...(!shelter && listener && { targetId: listener.id }),
           ...(!shelter && plan.approach && { method: plan.approach }),
         };
-      } else explanation += " There’s nobody available for a protective play here.";
+      } else if (shelter) explanation += " There’s nobody available for a protective play here.";
       break;
     }
     case "unknown":
@@ -400,7 +402,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
             perspective: person ? "opponentToPeople" : "opponentToPlayer",
           },
         });
-        if (plan.actor !== "other" && live.origin && (!person || canProtect(live))) {
+        if (plan.actor !== "other" && live.origin) {
           alternatives.push({
             label:
               (person ? "Buy " + person.name + " time by delaying " : "Buy time by delaying ") +
@@ -427,7 +429,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           method: delayMethod,
           listener,
           standstill,
-          personId: person?.id ?? player.id,
+          personId: escort && person ? person.id : player.id,
         }
       : undefined,
     explanation:

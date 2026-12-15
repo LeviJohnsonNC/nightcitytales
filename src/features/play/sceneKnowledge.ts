@@ -6,9 +6,22 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { crewRoute, crewOpposition } from "./crewRoute";
 import { activeWatch } from "./heldAction";
 
+// A civilian can be the subject of a question without participating
+// in the special rules for couriers or rescue missions.
+export function sceneRoster(live: LiveEncounter) {
+  const active = live.state.order
+    .map((id) => live.state.combatants[id]!)
+    .filter((c) => !c.defeated && c.hp > 0);
+  return {
+    active,
+    people: active.filter((c) => c.side === "neutral"),
+    opponents: active.filter((c) => c.side === "hostile"),
+  };
+}
+
 // These are things the player can already establish from the scene, the job
 // brief or a previous roll. Never imply that a conversation took place.
-export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan) {
+export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan, roster = sceneRoster(live)) {
   const facts = live.sceneContext?.facts;
   const layout = live.sceneContext?.evacuation;
   const player = playerCombatant(live.state)!;
@@ -17,16 +30,13 @@ export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan) {
     LAST_CALL_SITES.find((s) => s.recipe === facts?.locationType && s.station === layout.station);
   const answers: { source: string; text: string }[] = [];
   const add = (source: string, text: string) => answers.push({ source, text });
-  const active = live.state.order
-    .map((id) => live.state.combatants[id]!)
-    .filter((c) => !c.defeated && c.hp > 0);
-  const civilians = active.filter((c) => c.side === "neutral");
+  const { active, people: civilians } = roster;
   const name = plan.participant?.name;
   const person = name && civilians.find((c) => c.name === name);
-  const watch = activeWatch(live);
-  const order = crewOpposition(live);
-  const read = live.data[player.id]?.nerve;
   if (["leadership", "compare", "question", "terms", "pause", "stall"].includes(plan.aim)) {
+    const watch = activeWatch(live);
+    const order = crewOpposition(live);
+    const read = live.data[player.id]?.nerve;
     if (watch) add("Watch", watch.actor.name + " is watching " + watch.label + ".");
     if (order && order.phase !== "spent" && order.phase !== "queued")
       add(

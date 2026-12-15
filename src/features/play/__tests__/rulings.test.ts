@@ -412,6 +412,42 @@ it("keeps a clear direction separate from a suggestion and an actor's refusal", 
   expect(compare.explanation).toContain("independent testimony");
   expect(io.save).not.toHaveBeenCalled();
 });
+it("reviews people in an unrelated scene without treating them as assigned escorts", async () => {
+  const { live } = setup("manifest");
+  const player = live.state.combatants["player"]!;
+  live.state.order.push("vendor");
+  live.state.combatants["vendor"] = {
+    ...player,
+    id: "vendor",
+    name: "Miro Tan",
+    side: "neutral",
+    isPlayer: false,
+  };
+  live.data["vendor"] = { ...live.data["player"]!, key: "vendor", position: { x: 13, y: 13 } };
+  const state = structuredClone(live);
+  const welfare = await assess(live, "I ask Miro if anyone needs assistance.");
+  expect(welfare.plan.participant?.name).toBe("Miro Tan");
+  expect(welfare.knowledge).toContainEqual({ source: "Miro Tan", text: "Unwounded" });
+  expect(welfare.protection).toBeUndefined();
+  const plan = await assess(
+    live,
+    "I make a scene to buy Miro time and keep the depot guard occupied.",
+  );
+  expect(plan.delay).toMatchObject({ personId: "player", listener: { name: "Depot guard" } });
+  expect(plan.protection).toBeUndefined();
+  expect(live).toEqual(state);
+  expect(io.save).not.toHaveBeenCalled();
+});
+it("leaves the use of routine props and delegated comparisons to the scene reader", () => {
+  const cast = { people: ["Tess"], opponents: ["Desk clerk"] };
+  expect(
+    reviewScenePlan("I ask Tess to send the clerk a routine pickup notice.", cast),
+  ).toBeUndefined();
+  expect(reviewScenePlan("I ask the clerk to compare pay with her partner.", cast)).toBeUndefined();
+  expect(reviewScenePlan("I ask Tess what normally happens at the front counter.", cast)?.aim).toBe(
+    "routine",
+  );
+});
 it("transfers intent to a different cast without a scene id or prewritten line", () => {
   const cast = { people: ["Miro", "Jules"], opponents: ["Night porter", "Floor manager"] };
   const before = reviewScenePlan(

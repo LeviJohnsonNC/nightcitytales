@@ -40,9 +40,11 @@ export function inquiryAim(s: string): Inquiry | undefined {
     )
   )
     return "witnesses";
+  // "Ask her to send a routine message" requests an action. The
+  // adjective alone doesn't make it a question about normal practice.
   if (
     investigate &&
-    /\b(?:usual|normal(?:ly)?|typical|routine|procedure|protocol|out of place|what.s different|closing time|end of (?:the )?shift|supposed to happen)\b/.test(
+    /\b(?:routine(?=$|[?.!,]| (?:is|was|here|at|for|like|so|when|before|after|on)\b)|normal(?:ly)? (?:happens?|happened|here|at|for)|(?:usual|normal|typical) (?:day|night|practice|schedule|procedure|shift|process)|procedure|protocol|out of place|what.s different|closing time|end of (?:the )?shift|supposed to happen)\b/.test(
       s,
     ) &&
     !/\b(?:pretend|fake|claim|impersonate|bluff|tell them|innocent|convince|vouch)\b/.test(s)
@@ -50,7 +52,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     return "routine";
   if (
     investigate &&
-    /\b(?:spare|duplicate|another|only|copy|copies|key(?:s|card)?|code|access)\b/.test(s) &&
+    /\b(?:spare|duplicate|another|only|copy|copies|key(?:s|cards?)?|code|access)\b/.test(s) &&
     /\b(?:key(?:s|cards?)?|passes|access code|badge|only set)\b/.test(s) &&
     !/\b(?:give me|take|steal|hand me|turn over|fake|pretend|confiscate)\b/.test(s)
   )
@@ -64,7 +66,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     return "welfare";
   if (
     investigate &&
-    /\b(?:separately|stories|compare|corroborat\w*|contradict\w*|stories match|cross[- ]check|same story|accounts? (?:match|agree)|confirm (?:who|what)|verify who)\b/.test(
+    /\b(?:separately|stories|compare (?:their |the |both )?(?:stories|statements|accounts|answers|notes|versions)|corroborat\w*|contradict\w*|stories match|cross[- ]check|same story|accounts? (?:match|agree)|confirm (?:who|what)|verify who)\b/.test(
       s,
     ) &&
     !/\b(?:convince|distrust|cheating|pretend|make them)\b/.test(s)
