@@ -769,9 +769,18 @@ export async function runNpcTurns(
     const spent = (data[actor.id]?.moraleSpent ?? []) as string[];
     const lookoutMorale =
       garage?.lookout && data[actor.id]?.key === GARAGE_LOOKOUT ? GARAGE_LOOKOUT_MORALE : null;
-    const trigger = doubt
-      ? "set_up"
-      : moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
+    const speaker = playerCombatant(state);
+    const appeal = speaker && data[speaker.id]?.appeal;
+    const heard =
+      live_actor.side === "hostile" &&
+      appeal?.success &&
+      appeal.listeners.includes(actor.id) &&
+      !spent.includes("appeal");
+    const trigger = heard
+      ? "appeal"
+      : doubt
+        ? "set_up"
+        : moraleTriggerFor(state, live_actor, spent, lookoutMorale?.fromRound);
     if (trigger) {
       const mentality =
         actor.id === enforcerId
@@ -783,7 +792,7 @@ export async function runNpcTurns(
         [actor.id]: {
           ...data[actor.id]!,
           moraleSpent: [...spent, trigger],
-          ...(doubt
+          ...(trigger === "set_up"
             ? {
                 dispatchResponded: [...(data[actor.id]?.dispatchResponded ?? []), "doubt" as const],
               }
@@ -792,7 +801,18 @@ export async function runNpcTurns(
       };
       await logMorale(campaignId, actor.name, check, beatId, emit);
       lines.push(describeMorale(actor.name, check));
-      if (doubt) {
+      if (heard) {
+        const speech = check.broke ? "Fine. I’m walking." : "You can go. I’m staying.";
+        capture("status", actor.name + " — “" + speech + "”", {
+          actorId: actor.id,
+          radio: true,
+          beat: {
+            kind: "doubt",
+            label: check.broke ? "Walking away" : "Refuses the offer",
+            speech,
+          },
+        });
+      } else if (doubt) {
         const speech = check.broke
           ? "They’re hanging us out to dry. I’m gone."
           : "Nice story. I’m staying.";

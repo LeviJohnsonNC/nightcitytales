@@ -55,7 +55,7 @@ export function protectedPeople(field: ContactField) {
   });
 }
 
-function side(
+export function socialSide(
   c: Combatant,
   statLabel: string,
   statValue: number,
@@ -101,14 +101,14 @@ export function interventionPreview(field: Field, profile: Voice, choice: Protec
   const runner = data[actor.id]!,
     guard = data[target.id]!;
   const turn = runner.turn;
-  const a = side(
+  const a = socialSide(
     actor,
     "COOL",
     profile.cool,
     method === "acting" ? "Acting" : "Persuasion",
     profile[method],
   );
-  const b = side(target, "REF", target.ref, "Resolve", guard.attackSkill);
+  const b = socialSide(target, "REF", target.ref, "Resolve", guard.attackSkill);
   const locked =
     actor.hp <= 0 || actor.defeated || turnDeathSaveOwed(state)
       ? "You cannot act right now."

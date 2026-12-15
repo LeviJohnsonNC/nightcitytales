@@ -126,7 +126,7 @@ export function ProtectionDialog({
         reviseProtection(text, roster, { personId, targetId, ...(method && { method }) }) ??
         (await interpretProtection(live, text, true));
       if (!next) return;
-      setIdea(next);
+      setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
       pickPerson(next.personId ?? "");
       pickTarget(next.targetId ?? "");
       setMethod(next.method);
@@ -194,6 +194,14 @@ export function ProtectionDialog({
             {pending ? "Reading…" : "Review"}
           </button>
         </div>
+        {!!idea.history?.length && (
+          <details className="protect-history">
+            <summary>Earlier wording · {idea.history.length}</summary>
+            {idea.history.map((line, index) => (
+              <p key={index}>{line}</p>
+            ))}
+          </details>
+        )}
         {idea.note && !dirty && <p className="protect-note">{idea.note}</p>}
         {dirty && (
           <p role="status" className="protect-note">
@@ -259,8 +267,7 @@ export function ProtectionDialog({
                       disabled={locked}
                       onClick={() =>
                         preview(p.at, {
-                          text: idea.text,
-                          goal: idea.goal,
+                          ...idea,
                           personId,
                           ...(targetId ? { targetId } : {}),
                           ...(method ? { method } : {}),

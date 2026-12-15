@@ -280,3 +280,17 @@
     display: none;
   }
 }
+
+.protect-history {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.protect-history summary {
+  cursor: pointer;
+  color: var(--mint);
+}
+.protect-history p {
+  padding: 6px 10px;
+  border-left: 2px solid #34505e;
+}

@@ -1,6 +1,7 @@
 import { battlefieldFor, ONE_ACTION, seededRng } from "@/engine";
 import { contactVerdict } from "@/engine/closeContact";
-import { interventionEventData, LEDGER_EVENTS } from "@/engine/ledger";
+import { appealPreview } from "@/engine/appeal";
+import { appealEventData, interventionEventData, LEDGER_EVENTS } from "@/engine/ledger";
 import { resolveOpposedCheck } from "@/engine/opposedCheck";
 import { interventionPreview, type ProtectionChoice, type Voice } from "@/engine/intervention";
 import {
@@ -124,7 +125,52 @@ export function stageIntervention(
   return { saved, summary, data, roll, actor, target };
 }
 
-/** Both adventures are versioned origin scenes. One skill_check goes in the
+export function stageAppeal(
+  live: LiveEncounter,
+  voice: Voice,
+  commandId: string,
+  submittedAt: number,
+) {
+  const preview = appealPreview({ ...live, arena: battlefieldFor(live) }, voice);
+  if (!live.origin || !preview?.strongest || preview.reason) throw new EncounterChangedError();
+  const { actor, strongest, listeners, a } = preview;
+  const roll = resolveOpposedCheck(
+    a.roll,
+    strongest.defense.roll,
+    seededRng(parseInt(commandId.slice(0, 8), 16)),
+    { now: () => new Date(submittedAt) },
+  );
+  const { round } = live.state;
+  const player = live.data[actor.id]!;
+  const saved: LiveEncounter = {
+    ...live,
+    data: {
+      ...live.data,
+      [actor.id]: {
+        ...player,
+        turn: spendTurn(player.turn, round, ONE_ACTION),
+        appeal: { round, listeners: listeners.map((c) => c.id), success: roll.success },
+      },
+    },
+  };
+  const data = appealEventData({
+    commandId,
+    encounterId: live.id,
+    round,
+    opposedBy: strongest.name,
+    listeners: listeners.map(({ id, name }) => ({ id, name })),
+    success: roll.success,
+    margin: roll.margin,
+  });
+  const summary =
+    "Appeal to walk away · " +
+    listeners.map((c) => c.name).join(", ") +
+    (roll.success ? " · Each tests Morale on their turn. " : " · They reject the offer. ") +
+    contactVerdict(roll);
+  return { saved, summary, data, roll, actor, target: strongest };
+}
+
+/** Only versioned origin scenes. One skill_check goes in the
  * save with the Action and guard state. Reuse the original seed/time on retry. */
 export async function commitIntervention({
   bundle,
@@ -133,19 +179,16 @@ export async function commitIntervention({
   submittedAt,
 }: {
   bundle: CombatBundle;
-  choice: ProtectionChoice;
+  choice: ProtectionChoice | "appeal";
   commandId: string;
   submittedAt: number;
 }) {
   const live = bundle.encounter;
   if (!live || snapshotFor(bundle).incapacitated) throw new EncounterChangedError();
-  const { saved, summary, data, roll, actor, target } = stageIntervention(
-    live,
-    choice,
-    voiceFor(bundle),
-    commandId,
-    submittedAt,
-  );
+  const { saved, summary, data, roll, actor, target } =
+    choice === "appeal"
+      ? stageAppeal(live, voiceFor(bundle), commandId, submittedAt)
+      : stageIntervention(live, choice, voiceFor(bundle), commandId, submittedAt);
   const campaignId = bundle.campaign.id,
     beatId = bundle.beat?.id ?? null;
   const event: CampaignEventInsert = {
@@ -167,9 +210,17 @@ export async function commitIntervention({
       radio: true,
       beat: {
         kind: roll.success ? "listen" : "doubt",
-        label: roll.success ? "Attention drawn" : "Not convinced",
+        label: roll.success
+          ? choice === "appeal"
+            ? "Considering your offer"
+            : "Attention drawn"
+          : "Not convinced",
         face: saved.data[actor.id]!.position,
-        speech: roll.success ? "Hey. You." : "Nice try.",
+        speech: roll.success
+          ? choice === "appeal"
+            ? "Hold on. Hear them out."
+            : "Hey. You."
+          : "Nice try.",
       },
     },
   ]);

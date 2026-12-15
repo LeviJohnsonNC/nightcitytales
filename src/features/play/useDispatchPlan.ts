@@ -1,3 +1,4 @@
+import { fieldQuestion, readOpenIdea } from "./sceneIdea";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
@@ -70,6 +71,7 @@ export function useDispatchPlan(
       draft?: OfficeDraft;
     }) => {
       const room = live && dispatchOfficeState(live, false, false);
+      if (live && !room) return readOpenIdea(live, input, draft?.intent.field);
       return interpretDispatch(
         input,
         witness,
@@ -96,7 +98,13 @@ export function useDispatchPlan(
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
   function inspect(intent: DispatchIdea, idea = "", pin?: Proposal, previous?: string) {
-    if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
+    if (
+      !live?.origin ||
+      (!live.sceneContext?.evidence && !intent.field) ||
+      blocked ||
+      resolve.isPending
+    )
+      return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
     setSheet({
       edit: 0,
@@ -131,7 +139,7 @@ export function useDispatchPlan(
           )
         : inspect({}),
     submit: async (input: string, previous?: string) => {
-      if (!live?.sceneContext?.evidence) return false;
+      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input))) return false;
       if (blocked || pending) return true;
       const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
       if (!intent) return false;
@@ -140,6 +148,21 @@ export function useDispatchPlan(
     },
     sheet: active && {
       ...active,
+      showAlternative: (plan: DispatchPlan) => {
+        if (
+          !live?.sceneContext?.evidence ||
+          active.version !== live.version ||
+          pending ||
+          blocked ||
+          prior
+        )
+          return;
+        setSheet((current) =>
+          current === active
+            ? { ...active, edit: active.edit + 1, intent: plan, pinned: false }
+            : current,
+        );
+      },
       retry: prior?.request.payload,
       stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
       close: () => {

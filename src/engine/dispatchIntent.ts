@@ -18,6 +18,7 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
   via?: "model" | "fallback";
+  field?: import("./scenePlan").ScenePlan;
   evidence?: Evidence;
   clarification?: string;
   advice?: OfficeAdvice;

@@ -2,6 +2,7 @@
   "houseRule": true,
   "source": "Make Your Own Play. RED opposed skill checks and one Action. As in Close Contact, REF plus the guard's combat skill stands in for Resolve.",
   "adaptation": "Once per opponent in a rescue or evidence scene, challenge them with Persuasion or stage a diversion with Acting. They must see you. Winning occupies their next activation and spoils their own watch or live interception. They approach the place you called from, even if you move away. No cover, free Move, order or guaranteed rescue.",
+  "appeal": "Once per scene fight, spend one Action to ask the visible opposition in challenge range to withdraw. One opposed Persuasion check against their strongest Resolve. Ties favor the defenders. On a win each listener tests Morale once on their own turn. No change of allegiance or guaranteed ceasefire.",
   "reachMetres": 12,
   "responseSquares": 2
 }

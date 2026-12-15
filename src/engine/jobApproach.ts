@@ -5,6 +5,7 @@ import {
   readAttackEventData,
   readCoverAttacker,
   readContactEvent,
+  readAppealEventData,
   readIntervention,
   readEncounterId,
   readEncounterRecap,
@@ -113,6 +114,14 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
       moment = decision(event.data) ?? moment;
     }
     if (event.type === LEDGER_EVENTS.skillCheck) {
+      const appeal = readAppealEventData(event.data);
+      if (appeal)
+        contact.add(
+          "You asked " +
+            appeal.listeners.map((p) => p.name).join(" and ") +
+            " to walk away. " +
+            (appeal.success ? "They heard you out." : "They refused."),
+        );
       const play = readIntervention(event.data);
       if (play?.success) {
         const effect = play.intercept
