@@ -32,6 +32,7 @@ function snapshot(sheet: Sheet, selected?: DispatchPlan, later: DispatchPlan[] =
     ? {
         ...selected,
         ...(later.length && { later }),
+        ...(sheet.intent.limit && { limit: sheet.intent.limit }),
         ...(sameMethod && sheet.intent.pitch && { pitch: sheet.intent.pitch }),
         ...(sameMethod && sheet.intent.evidence && { evidence: sheet.intent.evidence }),
         ...(sameMethod && sheet.intent.via && { via: sheet.intent.via }),
@@ -43,6 +44,7 @@ function snapshot(sheet: Sheet, selected?: DispatchPlan, later: DispatchPlan[] =
 }
 type Proposal = Pick<Sheet, "id" | "idea" | "history" | "contextStart"> & {
   next: DispatchPlan[];
+  limit?: string;
   pitch?: DispatchIdea["pitch"];
   evidence?: DispatchIdea["evidence"];
 };
@@ -163,6 +165,7 @@ export function useDispatchPlan(
             {
               ...next[0],
               later: next.slice(1),
+              ...(proposal.limit && { limit: proposal.limit }),
               ...(proposal.pitch && { pitch: proposal.pitch }),
               ...(proposal.evidence && { evidence: proposal.evidence }),
             },
@@ -228,7 +231,10 @@ export function useDispatchPlan(
             ? {
                 ...active,
                 edit: active.edit + 1,
-                intent: plan,
+                intent:
+                  "field" in plan || !active.intent.field?.limit
+                    ? plan
+                    : { ...plan, limit: active.intent.field.limit },
                 pinned: false,
                 undo: snapshot(active),
               }
@@ -247,9 +253,7 @@ export function useDispatchPlan(
       },
       reply: async (
         answer: string,
-        selected?: DispatchPlan,
-        followUp: DispatchPlan[] = [],
-        offers: NonNullable<OfficeDraft["offers"]> = [],
+        choices: Pick<OfficeDraft, "selected" | "followUp" | "offers" | "otherOptions"> = {},
       ) => {
         if (
           !answer.trim() ||
@@ -264,9 +268,7 @@ export function useDispatchPlan(
           idea: active.idea,
           history: active.history?.slice(active.contextStart) ?? [],
           intent: active.intent,
-          offers,
-          followUp,
-          ...(selected ? { selected } : {}),
+          ...choices,
         };
         const intent = await interpret(answer, draft);
         if (!intent) return;
@@ -276,7 +278,7 @@ export function useDispatchPlan(
                 ...active,
                 edit: active.edit + 1,
                 intent,
-                undo: snapshot(active, selected, followUp),
+                undo: snapshot(active, choices.selected, choices.followUp),
                 before: draftFocus(draft, witness)?.plan,
                 pinned: false,
                 history: [...(active.history ?? []), active.idea],
@@ -328,6 +330,7 @@ export function useDispatchPlan(
                   idea: active.idea,
                   history: active.history ?? [],
                   contextStart: active.contextStart ?? 0,
+                  ...(active.intent.limit && { limit: active.intent.limit }),
                   evidence:
                     next[0]?.move === active.intent.move ||
                     active.intent.advice?.choices.some((c) => c.move === next[0]?.move)

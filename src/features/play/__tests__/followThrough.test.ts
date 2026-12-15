@@ -179,3 +179,85 @@ it("validates repeated names against the actual selection during a beneficiary e
   expect(change({ ...edit, method: "persuasion" })).toBeUndefined();
   expect(change({ ...edit, beneficiary: "bartender" })).toBeUndefined();
 });
+
+it("keeps the proposed words, beneficiary and listener on natural acceptance", async () => {
+  const idea =
+    "I keep the second guard busy with a terrible joke while Luz slips out through Reception.";
+  const evidence = {
+    technique: "engage" as const,
+    method: "a terrible joke",
+    purpose: "keep the second guard busy",
+  };
+  const pitch = {
+    speaker: "player" as const,
+    beneficiary: "dispatcher" as const,
+    escape: "reception" as const,
+  };
+  const first = { move: "talk" as const, guard: "Ganger 2" };
+  const intent = {
+    evidence,
+    pitch,
+    via: "model" as const,
+    advice: { subject: "purpose" as const, choices: [first] },
+  };
+  expect(await read("Yes, please.", { idea, intent, offers: [{ first }] })).toMatchObject({
+    ...first,
+    evidence,
+    pitch,
+    via: "model",
+  });
+  expect(
+    await read("Yes", { idea, intent, offers: [{ first }], otherOptions: true }),
+  ).not.toHaveProperty("move");
+});
+
+it("carries a restriction across dialog changes and refuses a contradictory transfer", async () => {
+  const idea = "I invite both guards to join me against the boss. Nobody takes the paper.";
+  const intent = await read(idea);
+  const invite = await read("Make that invitation to Ganger 2 alone.", { idea, intent: intent! });
+  const first = { move: "doubt" as const, guard: "Ganger 2" };
+  const choice = await read("Use Plant doubt.", {
+    idea,
+    intent: invite!,
+    offers: [{ first }],
+    otherOptions: true,
+  });
+  expect(choice).toMatchObject({ ...first, limit: "Nobody takes the paper" });
+  const transfer = await read("I pass the original to Luz through the Staff entrance.", {
+    idea: "Use Plant doubt.",
+    intent: choice!,
+  });
+  expect(transfer?.move).toBeUndefined();
+  expect(transfer?.limit).toBe("Nobody takes the paper");
+  expect(await read("Cancel", { idea, intent: choice! })).not.toHaveProperty("limit");
+});
+
+it("asks for a missing private listener without guessing one or turning it into a page", () => {
+  const model = {
+    kind: "unclear",
+    steps: [],
+    field: null,
+    evidence: null,
+    meaning: {
+      speaker: "player",
+      listener: null,
+      beneficiary: "unknown",
+      fit: "uncertain",
+      aim: "misdirect",
+    },
+  };
+  const input = "I quietly feed one of the uniforms bogus intel to lure him elsewhere.";
+  expect(reviewInterpretation({ input, witness, scene }, model)).toEqual({
+    clarification: expect.any(String),
+    advice: { subject: "purpose", choices: [{ move: "lead" }] },
+  });
+  for (const veto of [
+    "Don't spread that story in private.",
+    "I tell everyone a rumor.",
+    "If I share a tip privately then run.",
+  ]) {
+    const ruling = reviewInterpretation({ input: veto, witness, scene }, model);
+    expect(ruling.move).toBeUndefined();
+    expect(ruling.advice).toBeUndefined();
+  }
+});

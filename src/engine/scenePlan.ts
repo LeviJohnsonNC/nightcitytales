@@ -1,5 +1,5 @@
 import { inquiries, inquiryAim, statedLimit, separateRestriction } from "./sceneInquiry";
-import { readCreativePlan } from "./creativePlan";
+import { readCreativePlan, participantReply } from "./creativePlan";
 import type { Approach } from "./intervention";
 
 // What would be different if this worked? These are intentions, never
@@ -308,7 +308,7 @@ export function reviewScenePlan(
     selected?.length === 1 ? selected : sceneNames(address, cast.opponents, "opponents");
   const people = sceneNames(s, cast.people, "people");
   const samePitch =
-    /\b(?:same|keep|still|as before|instead|actually|rather|nothing else|change only|switch to)\b/.test(
+    /\b(?:same|as before|nothing else|change only|everything else|keep (?:that|the|my|our))\b/.test(
       s,
     );
   const adjust =
@@ -331,15 +331,31 @@ export function reviewScenePlan(
   // A name in a new sentence is insufficient evidence of a slot edit.
   // Keep simple replacements local. A new pretext or objective gets
   // a contextual reading even if it mentions the same people.
+  const slot = address
+    .replace(
+      /^(?:make|direct|address|extend) (?:that|the|my) (?:invitation|pitch|appeal|offer|question) to /,
+      "",
+    )
+    .replace(/ alone[.!]?$/, "");
   const roleEdit =
-    selected?.length === 1 ||
-    adjust ||
-    /^(?:make (?:it|that)(?: \w+)? (?:to |for )?|(?:just|only|for|to) |switch to |change (?:the )?(?:audience|listener|target) to )?[\p{L}\d'-]+(?: [\p{L}\d'-]+){0,2}(?: alone| only| instead)?[.!]?$/u.test(
-      s,
-    ) ||
-    /^(?:make|direct|address|extend) (?:that|the|my) (?:invitation|pitch|appeal|offer|question) to /.test(
-      s,
-    );
+    prior &&
+    (selected?.length === 1 ||
+      adjust ||
+      /^(?:both|everyone|everybody|the whole group)(?: instead)?[.!]?$/.test(slot) ||
+      participantReply(slot, [
+        ...cast.people.map((name) => ({
+          name,
+          id: name,
+          role: "beneficiary" as const,
+          aliases: [name.split(" ")[0]!],
+        })),
+        ...cast.opponents.map((name) => ({
+          name,
+          id: name,
+          role: "listener" as const,
+          aliases: [name.split(" ").at(-1)!, name.replace(/^Ganger /, "Guard ")],
+        })),
+      ]));
   const continuing =
     prior &&
     !local &&
@@ -347,7 +363,7 @@ export function reviewScenePlan(
     (!p.denial || selected?.length === 1) &&
     !p.multiple &&
     !p.delegated &&
-    (listeners.length || people.length || collective.test(s)) &&
+    (listeners.length || people.length || collective.test(address)) &&
     !/\b(?:new plan|forget|change of plan|drop|abandon|cancel|stop|instead of|else|other person|start over|actually i want|tell|shout|announce|ask|move|hand|call|hide|take|attack|shoot|watch|distract)\b/.test(
       s,
     );
@@ -465,11 +481,16 @@ export function reviewScenePlan(
     !performance &&
     !hint?.approach &&
     old.holdPosition !== undefined;
-  const priorLimit = old?.limit ?? (prior?.limit && separateRestriction(prior.limit).restriction);
-  const limit = restriction ?? statedLimit(input) ?? hint?.limit ?? priorLimit;
+  const standing = prior?.limit && separateRestriction(prior.limit).restriction;
+  const timing = statedLimit(input) ?? hint?.limit;
+  const limit =
+    restriction ??
+    (standing && timing && !standing.includes(timing)
+      ? [standing, timing].join(" · ").slice(0, 220)
+      : (timing ?? old?.limit ?? standing));
   // “Then let me…” and “…, then.” are conversational. Internal
   // sequencing and explicit commands still need their own decision.
-  const orders = s.replace(/^then,? (?:let me |i(?:'ll| will)? )/, "").replace(/, then[.!]?$/, "");
+  const orders = s.replace(/^then,? let me /, "").replace(/, then[.!]?$/, "");
   const blocked = reset
     ? "Set aside. Nothing spent."
     : ambiguous

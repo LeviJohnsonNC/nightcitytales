@@ -153,6 +153,7 @@ export function FieldDialog({
                   {reviewIssues[sheet.intent.fallbackReason]} · Local review
                 </small>
               )}
+              {sheet.intent.clarification && <p role="status">{sheet.intent.clarification}</p>}
               <p className="field-ruling">{explanation}</p>
               {alternatives.map(({ label, field }) => (
                 <button
@@ -336,12 +337,16 @@ export function FieldDialog({
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (editing && !locked)
-                      void sheet.reply(
-                        reply.trim(),
-                        undefined,
-                        [],
-                        options.map((first) => ({ first })),
-                      );
+                      void sheet.reply(reply.trim(), {
+                        offers: options.map((first) => ({ first })),
+                        otherOptions: !!(
+                          alternatives.length ||
+                          intel ||
+                          delay ||
+                          protection ||
+                          appeal
+                        ),
+                      });
                   }}
                 >
                   <input

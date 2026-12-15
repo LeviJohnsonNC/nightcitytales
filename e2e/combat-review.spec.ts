@@ -257,3 +257,101 @@ test("planning keeps a reachable close control, the current crew and the draft t
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([]);
 });
+
+test("accepting the offered destination in words matches clicking it, without a write", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "office");
+  const dialog = page.getByRole("dialog");
+  await box.fill("I point at the Staff entrance and mouth danger.");
+  for (const mode of ["words", "button"]) {
+    await box.press("Enter");
+    const offer = dialog.getByRole("button", { name: /False page → Staff entrance/ });
+    await expect(offer).toBeVisible();
+    if (mode === "words") {
+      await dialog
+        .getByLabel("Answer the GM")
+        .fill("Fine, use the false page to get both of them looking toward that entrance.");
+      await dialog.getByRole("button", { name: "Review reply" }).click();
+    } else await offer.click();
+    await expect(
+      dialog
+        .getByRole("group", { name: "False exit" })
+        .getByRole("button", { name: "Staff entrance" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog).not.toContainText("Which way");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  expect(writes).toEqual([]);
+});
+
+test("keeps the paper in place through a change of purpose and a private edit", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "office");
+  const dialog = page.getByRole("dialog");
+  await box.fill(
+    "I ask both guards for a temporary truce while the signed paper stays on the desk. Nobody takes it.",
+  );
+  await box.press("Enter");
+  const limit = dialog.getByText(/Keep · .*paper stays on the desk. Nobody takes it/);
+  await expect(limit).toBeVisible();
+  for (const text of [
+    "I invite both guards to join me against their employer.",
+    "Make that invitation to Ganger 2 alone.",
+  ]) {
+    await dialog.getByLabel("Revise your plan").fill(text);
+    await dialog.getByRole("button", { name: "Review change" }).click();
+    await expect(dialog.getByRole("heading", { name: "Find common ground" })).toBeVisible();
+    await expect(limit).toBeVisible();
+  }
+  await expect(dialog).toContainText("Opponent · Ganger 2");
+  await expect(dialog.getByRole("button", { name: /Preview public appeal/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog).toContainText("Intended audience · whole group");
+  await expect(limit).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});
+
+test("a delayed correction cannot replace a new review after cancellation", async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn() {
+      return new Promise(resolve => {window.completeReview = () => resolve({failure:"timeout"})});
+    }
+    export async function protectionIdeaFn() { throw Error("unexpected reader"); }`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-near");
+  const dialog = page.getByRole("dialog");
+  await box.fill("I ask the enforcer for a truce.");
+  await box.press("Enter");
+  await dialog
+    .getByLabel("Revise your plan")
+    .fill("Is there any other arrangement he would consider?");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await page.waitForFunction(() => "completeReview" in window);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await box.fill("I ask Kit privately whether the customer left a spare remote.");
+  await box.press("Enter");
+  await expect(dialog).toContainText("A private question for Kit Flores");
+  await page.evaluate(async () => {
+    (window as unknown as { completeReview: () => void }).completeReview();
+    await new Promise(requestAnimationFrame);
+  });
+  await dialog
+    .getByLabel("Revise your plan")
+    .fill(
+      "Ask Kit on a private line about the spare remote while everyone stays right where they are.",
+    );
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog).toContainText("Keep · while everyone stays right where they are");
+  await expect(dialog).not.toContainText("everyone in earshot");
+  await expect(dialog).not.toContainText("timed out");
+  await expect(dialog).toContainText("A private question for Kit Flores");
+  expect(writes).toEqual([]);
+});

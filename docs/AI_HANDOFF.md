@@ -1,4 +1,4 @@
-# The Game Master Follows Through · 2026-12-15 19:40 UTC
+# The Game Master Follows Through · 2026-12-15 19:48 UTC
 
 Milestone 1 approved. /workspace/nightcitytales · LeviJohnsonNC/nightcitytales
 · codex/gm-follows-through. GitHub confirmed #496 merged and origin/main
@@ -8,7 +8,10 @@ No production write, deployment, schema change or Life expansion.
 
 ## Current work
 
-Local implementation in progress on top of 0fc68fb8. Engine sceneInquiry,
+[Draft PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
+has b31de663. User authorized pushing and a draft. Local second batch adds
+browser checks, fixes method and purpose retention on acceptance and
+keeps custody constraints across reviews. Engine sceneInquiry,
 scenePlan, protectionIntent and officeMeaning, GM dispatchIdea and sceneIdea,
 Play dispatchIdea, sceneIdea, fieldReview, review dialogs and useDispatchPlan,
 focused tests and scene/protection live evaluations. Ground the actual
@@ -26,12 +29,15 @@ campaign under a different login. Garage directed evidence still pending.
 
 ## Validation in progress
 
-Baseline regressions reproduced, initial focused pass 342 tests. Offline
-eval preflight passed 51. Added Garage checks found that evacuation exits
-are on the saved evacuation layout. Verify that change next. Logs under
-/tmp/nct-gm. No live results on this branch yet.
-Next run live REPEAT=3 scene, Dispatch and Protection suites, browser
-fixtures, full tests, build, typecheck and lint. Keep blind play separate.
-After publication get two fresh ten-proposal sessions before directed
-checks. Prioritize any control or save defect and judge recovery and detail
-retention before moving to ordinary Life. No new tactical features.
+Baseline regressions reproduced. Initial focused pass 345 tests. Offline
+eval preflight 51 passed. First browser run on b31de663 passed 46/48,
+including all six new checks. Existing desktop and phone tests exposed
+loss of original evidence after Yes. Fixed locally. Focused 348/348.
+The first live Dispatch run passed 29/32 with both directed failures fixed.
+Scene, protection and offline comparisons pending. Logs under /tmp/nct-gm.
+
+Next finish browser, live and paired evaluation, typecheck, build, lint
+and full tests. Keep blind play separate. After publication get two fresh
+ten-proposal sessions before directed checks. Prioritize any control or
+save defect. Assess recovery and retention before moving to ordinary Life.
+No new tactical features.

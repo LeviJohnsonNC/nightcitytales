@@ -255,7 +255,7 @@ export function reviewInterpretation(
   const context = officeReading(input, witness);
   const { reading, plan, request } = context;
   if (proposal.kind !== "plan" && proposal.steps.length) return unclear;
-  if (meaning.fit === "uncertain" || proposal.kind === "unclear" || plan.denial) return unclear;
+  if (plan.denial) return unclear;
   const quoted = meaning.listener?.trim().toLowerCase();
   if (quoted != null) {
     const match = quoted.match(/^(?:guard|ganger)\s*(\d+)$/);
@@ -270,6 +270,24 @@ export function reviewInterpretation(
       clarification:
         "Which guard are you addressing? I won’t turn a private pitch into an announcement.",
     };
+  if (meaning.fit === "uncertain" || proposal.kind === "unclear") {
+    // An unspecified private audience is a question, never permission
+    // to announce a tip publicly. Leave both ungrounded slots open.
+    if (
+      meaning.aim === "misdirect" &&
+      meaning.speaker === "player" &&
+      !request &&
+      !proposal.steps.length &&
+      !evidence &&
+      !plan.group &&
+      !listener &&
+      /\b(?:one of|one guard|one person|privately|in private)\b/.test(plan.text) &&
+      /\b(?:tip|intel|information|lead|rumou?r|story|secret)\b/.test(plan.text)
+    ) {
+      return purposePreview(input, "sendLooking", true, witness);
+    }
+    return unclear;
+  }
   const edit = edits.find((k) => k === proposal.kind);
   if (edit) {
     if (
@@ -358,7 +376,7 @@ export function reviewInterpretation(
     meaning.speaker !== "unknown" &&
     proposal.steps.length === 1 &&
     !proposal.steps[0]?.exit;
-  if (first === "signal") {
+  if (first === "signal" && proposal.steps.length === 1) {
     if (
       !direct ||
       scene?.dispatcherPresent === false ||
@@ -371,7 +389,7 @@ export function reviewInterpretation(
       return unclear;
     return normalizeDispatchProposal(input, proposal);
   }
-  if (first === "chime") {
+  if (first === "chime" && proposal.steps.length === 1) {
     if (
       !direct ||
       listener ||
@@ -392,7 +410,10 @@ export function reviewInterpretation(
   // an accusation against a fellow guard when the boss is the subject.
   if (
     single &&
-    (first === "doubt" || proposal.kind === "divideCrew") &&
+    ((direct && first === "doubt") ||
+      (proposal.kind === "divideCrew" &&
+        meaning.fit === "direct" &&
+        meaning.speaker === "player")) &&
     /\b(boss|employer|client)\b/.test(plan.text) &&
     !/\b(partner|each other|other guard|teammate)\b/.test(plan.text)
   )

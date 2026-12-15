@@ -1,3 +1,4 @@
+import { separateRestriction } from "@/engine/sceneInquiry";
 import type { Alternative } from "@/engine/dispatchAlternatives";
 import { trickNames } from "./combatBoard/dispatchCopy";
 import type { ReviewIssue } from "@/features/gm/reviewIssue";
@@ -24,6 +25,7 @@ import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 // an actual listener or destination.
 export type DispatchIdea = EngineIdea & {
   pitch?: Pitch;
+  limit?: string;
   fallbackReason?: ReviewIssue;
 };
 export type OfficeDraft = {
@@ -33,6 +35,7 @@ export type OfficeDraft = {
   selected?: DispatchPlan;
   followUp?: DispatchPlan[];
   offers?: Alternative[];
+  otherOptions?: boolean;
 };
 
 // Resolve assent against what the player actually saw, including any
@@ -51,6 +54,13 @@ function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefi
     .replace(/^(?:ok(?:ay)?|yes|sure|fine)[, ]+/, "")
     .replace(/^(?:let's )?(?:try|use|do|show me|go with|preview|choose|take) (?:the |that )?/, "")
     .replace(/^the /, "");
+  // A field review can also have a delay, protection or appeal control.
+  // A bare "yes" must not silently prefer an office tactic over those.
+  if (assent && draft.otherOptions)
+    return {
+      ...draft.intent,
+      clarification: "Which preview would you like? Choose one below or name it.",
+    };
   const matches = assent
     ? offers
     : offers.filter(({ first }) => {
@@ -72,7 +82,14 @@ function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefi
       clarification: "Which of these previews do you mean? Nothing spent.",
     };
   const { first, later } = matches[0]!;
-  return { ...first, ...(later?.length && { later }) };
+  const { pitch, evidence, via } = draft.intent;
+  return {
+    ...first,
+    ...(later?.length && { later }),
+    ...(pitch && { pitch }),
+    ...(evidence && { evidence }),
+    ...(via && { via }),
+  };
 }
 
 // Keep the first proposal visible locally. The model only sees bounded
@@ -177,12 +194,45 @@ export async function interpretDispatch(
   scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
   const result = await readProposal(input, witness, kit, draft, scene);
-  if (!result || !scene || result.field) return result;
+  if (!result || !scene) return result;
+  const previous =
+    /^(?:no|cancel|never ?mind|stop|forget it|start over|new plan|change of plan)\b[.!]?$/.test(
+      input.trim().toLowerCase(),
+    )
+      ? undefined
+      : draft?.intent;
+  const limit =
+    separateRestriction(input).restriction ??
+    (previous?.field?.limit && separateRestriction(previous.field.limit).restriction) ??
+    previous?.limit;
+  if (result.field) {
+    return limit && !result.field.limit && !result.field.blocked
+      ? { ...result, field: { ...result.field, limit } }
+      : result;
+  }
   const context = officeReading(input, witness);
   const grounded: DispatchIdea = {
     ...groundRuling(result, context, scene),
     ...(result.fallbackReason && { fallbackReason: result.fallbackReason }),
   };
+  if (limit) {
+    const steps = [grounded, ...(grounded.later ?? []), ...(grounded.advice?.choices ?? [])];
+    const changesCustody =
+      steps.some((step) => step.move && ["handoff", "pocket", "sign"].includes(step.move)) ||
+      grounded.goal === "smuggle" ||
+      grounded.goal === "deliver" ||
+      grounded.chooseHandoffExit;
+    if (
+      changesCustody &&
+      /\b(?:original|paper|file|order|document|nobody takes|no one takes)\b/i.test(limit)
+    )
+      return {
+        limit,
+        clarification:
+          "That could change who holds the original. Keep it in place or refine the plan to change custody?",
+      };
+    grounded.limit = limit;
+  }
   if (!grounded.pitch && context.reading.escape && (grounded.move || grounded.advice)) {
     const { speaker, escape, beneficiary } = context.reading;
     return { ...grounded, pitch: { speaker, escape, ...(beneficiary && { beneficiary }) } };
