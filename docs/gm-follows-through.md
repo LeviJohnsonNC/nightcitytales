@@ -1,6 +1,6 @@
 # The Game Master Follows Through
 
-Milestone 1 of the GM work. [Draft #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
+Milestone 1 of the GM work. [PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
 follows the [#496 playtests](game-master-ruling.md#two-agent-samples-on-the-published-game).
 Keep this page out of independent test conversations.
 
@@ -123,3 +123,102 @@ settings, address it in the shared reader. If control holds and the
 remaining gaps are isolated, move the next approved work to ordinary Life.
 Test whether a conversation can carry the same people, place, intentions
 and terms into a confrontation. Keep unsupported effects visible as gaps.
+
+## Published playtest assessment
+
+**December 15, 2026 · Acceptance failed.** The GM kept previews free. The
+two agents could rarely repair a misunderstanding. Freeze new combat
+mechanics and address shared intent handling before expanding into Life.
+
+GitHub merged #497 as `423d16cd`. Its source tree matches `c488ad1a`.
+The reports and Garage headers support a common deployment identifier on
+the live documents and some fetches. They do not map the deployment to a
+Git revision. Lovable's editor reported a failed preview build. The
+published revision remains uncertain. The findings below describe the
+observed game, with separate local checks on the merged source.
+
+### Independent agent samples
+
+Both agents had prior context. All 20 original proposals matched the
+frozen wording. The 19 imperfect proposals were each reopened unchanged
+and received one reply. The second copies of the reports were identical.
+These are two samples. No directed result or developer example contributes
+to the grades.
+
+| Measure                    | #496 pooled | Office | Garage | Current pooled |
+| -------------------------- | ----------: | -----: | -----: | -------------: |
+| Full intent recognized     |        9/20 |   4/10 |   6/10 |          10/20 |
+| Exact                      |           0 |      0 |      1 |              1 |
+| Useful                     |           5 |      3 |      1 |              4 |
+| Clarification              |           0 |      0 |      1 |              1 |
+| Miss                       |          15 |      7 |      7 |             14 |
+| Exact or Useful            |        5/20 |   3/10 |   2/10 |           5/20 |
+| Recovered in one reply     |        1/15 |    0/7 |    0/8 |           0/15 |
+| Useful stayed playable     |         1/5 |    2/3 |    1/1 |            3/4 |
+| Unchanged details retained |       38/76 |  17/31 |  13/35 |          30/66 |
+| Unintended executions      |           0 |      0 |      0 |              0 |
+
+Both agents rated creativity 4, agency 5, fun 4, GM feel 3 and overall
+4 out of 10. Neither reported a clear reversal. The samples missed every
+roadmap quality threshold except control. Detail credit could come from a
+label even when the offered action lost the detail. The number of useful
+offers was small, and the two builds received different proposals.
+
+Eight of ten fully recognized intentions were misses. Three involved
+inaccessible evidence or a durable photo. Two payment proposals were
+dismissed. Two Garage rulings substituted a different effect for an
+audible deception or a reaction test. The last missed an existing PA
+alternative. Asking Kit privately about spare keys was the only Exact
+first answer. Kit could explain what was known and why the crew could
+leave without a spare.
+
+Of nine first answers labeled AI assisted, eight conveyed full intent
+and one was playable. Of ten labeled Local, two conveyed full intent
+and four were playable. One fallback missed. The routes saw different
+proposals. Ten replies were assisted and nine were local. Neither route
+recovered a first Miss or Clarification.
+
+### Directed evidence and local diagnosis
+
+The directed office test confirmed the wait request, chime choice,
+Staff destination, ambiguous acceptance, cabinet alternative and isolation
+of late replies. The Garage kept Kit's question private, separated bait
+from access, and restored earlier choices. Both boards and Journals
+survived cancellation and refresh. These tests made no committed moves.
+Physical devices, keyboards and human ratings remain open. Office controls
+clipped intermittently and Garage Restore was hard to reach in landscape.
+
+I checked these cases locally with the merged TypeScript readers and
+synthetic office and Garage fixtures. For assisted examples I supplied
+the observed interpretation category and quoted text. The raw provider
+replies are unavailable. No saved game or provider was used.
+
+| Divergence            | Reproduction and implication                                                                                                                                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Office 2 and Garage 8 | Both players wanted an NPC to forget what they saw. With the payment interpretation held fixed, `reviewScenePlan` treated “forget” as a reset. Replacing it with “disregard” exposed the existing explanation and delay options in `fieldReview`. Neither allows payment.                                                 |
+| Office 8              | “Leaves the papers alone” made a group truce individual and removed the pause preview even with the correct restriction. “Untouched” restored the group. In directed play, “staying … taking” lost a condition that “stays … takes” preserved.                                                                            |
+| Garage disguise       | The intended result “the enforcer won’t recognize” triggered the refusal for a negative instruction. “Fails to recognize” preserved the explanation of the limitation.                                                                                                                                                    |
+| Garage protection     | “Protect Val instead” carried Acting and the enforcer. Naming both the old and new worker produced an empty clarification. A new question about who can see Val kept the old Acting contest. The general reader missed the question and `reviseProtection` treated it as an edit.                                         |
+| Garage 10             | The dedicated `decoyIntent` reader rejects the question form but recognizes an affirmative version as Acting at Vehicle bay. In `usePlay`, the free review path does not consult that reader. The Shop bench can preview a false pickup for the enforcer. It cannot promise a delivery ruse or redirect the entire group. |
+
+Other directed misses included paraphrases of giving up, restoring an
+expanded preview, a lost first step in a two-part proposal, accepting a
+single offer conversationally and carrying the lookout into an alternative.
+
+### Proposed next decision
+
+Start with one bounded change to the existing free review. Distinguish
+commands to the GM from what a player wants an NPC to say or believe.
+Decide whether a reply changes the objective before applying a change of
+person. Check the actual selection against the unchanged roles, method,
+destination and restrictions. When uncertain, keep the last valid draft
+restorable and leave execution disabled. Use only read-only previews of
+available alternatives. Explain differences before asking for confirmation.
+
+Exercise the same intentions with different people and wording, including
+real cancellations, refusals and ambiguous replacements. Capture client
+and server revision identifiers. Score the selected controls separately
+from the interpretation. Repeat the independent acceptance gates in
+roadmap item 5. Use an ordinary Life conversation as the next transfer
+test once shared corrections hold. A new economy, more tactical actions
+and automatic combat entry are outside this proposal.

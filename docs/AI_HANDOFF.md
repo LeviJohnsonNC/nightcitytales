@@ -1,56 +1,51 @@
-# The Game Master Follows Through · 2026-12-15 20:04 UTC
+# The Game Master Follows Through · 2026-12-15 21:35 UTC
 
-Milestone 1 · /workspace/nightcitytales · LeviJohnsonNC/nightcitytales
-· codex/gm-follows-through. GitHub confirmed #496 merged and origin/main
-3242db1d. [Draft PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
-is the review branch. User authorized pushing and a draft. User reviews,
-merges and publishes. No deployment, production writes, new campaign
-starts, schema changes or Life expansion. Preserve untracked attachments/.
-Keep private reports, raw replies, account details and secrets out of Git.
+Goal · Assess the two published agent playtests and recommend the next
+milestone. No new implementation authorized. User reviews and merges.
 
-## Branch and validation
+## State
 
-The branch includes #496 evidence e47e3958 and 0fc68fb8. Checkpoints
-b31de663, 43a3998a and a6d513ed were pushed. Implementation checked
-through 76bd9eca. The documentation commit follows that revision. Verify
-the PR head and latest CI on resuming. Main still ends at #496.
+- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
+  [PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
+  merged at 423d16cd, verified on origin/main. Its tree equals the
+  reviewed branch head c488ad1a. The earlier implementation was 76bd9eca.
+- Local assessment branch codex/assess-497 based on 423d16cd. Documentation
+  only in docs/gm-follows-through.md, ROADMAP.md item 5 and this handoff.
+  The local documentation commit follows the checked revision. No push,
+  PR, deployment, provider request or campaign start for this assessment.
+  Preserve untracked attachments/. Keep personal data, raw transcripts,
+  deployment headers and campaign links out of Git.
 
-- Engine sceneInquiry, scenePlan, protectionIntent, officeMeaning,
-  dispatchIntent and officePurpose. GM dispatchIdea and sceneIdea.
-  Play dispatchIdea, sceneIdea, fieldReview, useDispatchPlan and the
-  Dispatch and Field dialogs. Regression coverage in followThrough,
-  creativeReview and e2e/combat-review. Updated scene, protection
-  and listening evaluations. See [implementation and evidence](gm-follows-through.md)
-  and roadmap item 5.
-- Preserve performer, beneficiary, listener, method, destination and
-  explicit conditions. Resolve assent against the choices on screen.
-  Keep rolls, costs, movement, custody and saves on confirmed paths.
-- 76bd9eca passed all 5,844 local tests, typecheck, build, code lint
-  (10 warnings in unchanged files), offline preflight 51/51 and six
-  browser checks for inquiries including the new nerve paraphrase.
-  a6d513ed passed all 48 desktop and emulated phone scenarios and CI.
-  Browser fixtures are separate from hosted play. Logs in /tmp/nct-gm
-  are temporary. No physical device tests.
-- First live run b31de663 passed 48/51 on all three repeats. Replaying
-  the same 153 replies on 76bd9eca passed 49/51. Clerk and tunnel still
-  fail strict clarification checks. Ten developer-written Dispatch ideas
-  improved from 4 exact and 3 offers to 6 exact and 3 offers after fixes.
-  Only one final miss to recover. These examples are now known.
+## Evidence
+
+Read [the assessment](gm-follows-through.md#published-playtest-assessment)
+and [the #496 baseline](game-master-ruling.md#two-agent-samples-on-the-published-game).
+The published client and server could not be tied to a specific SHA.
+The agents had prior context. Two files duplicated the independent reports.
+Checked the 20 originals and 19 reopenings against the frozen wording and
+recounted grades and detail retention. Keep the original scores frozen.
+
+First playable answers stayed at 5/20. Recovery fell from 1/15 to 0/15.
+Retention was 30/66. Only 2/10 fully recognized proposals were playable.
+Three of four Useful offers survived. No clear reversal or unintended
+execution observed. Both free-preview refreshes held. Human feedback,
+physical phones and save writes remain separate gates.
+
+Local Bun probes on 423d16cd reproduced cancellation on “forget” in both
+payment requests, an audience change on “papers alone”, an unintended
+veto on a disguise, a lost worker edit and a stale Acting preview for a
+sightline question. Synthetic fixtures stayed unchanged. Assisted cases
+used a supplied interpretation. No hosted rerun or new full test run.
+The Garage has a public false-pickup option for the enforcer. Free review
+bypasses that reader. Never invoke normal turn execution to preview it.
 
 ## Next action
 
-Keep the [#496 agent grades](game-master-ruling.md#two-agent-samples-on-the-published-game)
-frozen. The two samples had prior exposure and no build ID. The separate
-directed office report passed both settlements. The original save under a
-changed login remains unverified. Directed Garage evidence remains open.
-
-After review and publication of client and server together, get two
-independent ten-proposal samples, Quiet Inquiry and Last Call Garage.
-Share only the [blind brief](understand-what-i-mean-blind.md) until both
-reports are frozen. Compare first answers, recovery, retained details,
-reversals and unexpected commitments. Check acceptance, ambiguous edits,
-changes of actor and purpose, conditions, cancellation and restore in
-directed play afterwards. Separate agent, human and device results.
-Pause tactical expansion. Prioritize control defects and shared
-misunderstandings. If those hold up, seek approval to test ordinary
-Life using the same people, place and stakes through a confrontation.
+Present the proposed shared review changes for approval before coding.
+Start with contrasting cancellation, goal changes and one-detail edits.
+Trace scenePlan, sceneInquiry, protectionIntent, usePlay, fieldReview and
+the actual dialog selections. Preserve intentional refusal and ambiguity.
+Retain the last valid draft with rolling disabled on failed edits.
+Capture both release revisions and repeat independent testing with new
+wording. Keep tactical expansion paused. Test transfer in ordinary Life
+once corrections hold, before considering automatic confrontation entry.
