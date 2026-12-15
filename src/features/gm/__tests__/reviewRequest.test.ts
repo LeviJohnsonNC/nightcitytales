@@ -5,7 +5,7 @@ import { dispatchRequest } from "../dispatchIdea";
 import { protectionRequest } from "../protectionIdea";
 
 const { createOpenAIProvider } = await import("@/lib/openai.server");
-const { reviewFailure } = await import("../reviewRequest.server");
+const { reviewFailure, withReviewModel } = await import("../reviewRequest.server");
 const scene = {
   listeners: ["Orchid"],
   dispatcherPresent: true,
@@ -26,6 +26,8 @@ type Schema = {
   items?: Schema;
 };
 function assertStrict(schema: Schema) {
+  expect(schema).not.toHaveProperty("minLength");
+  expect(schema).not.toHaveProperty("maxLength");
   if (schema.type === "object") {
     expect(schema.additionalProperties).toBe(false);
     expect(schema.required).toEqual(Object.keys(schema.properties!));
@@ -86,6 +88,10 @@ it("uses strict requests with the real SDK for scene and protection readers", as
   };
   transport(reading);
   expect((await generateObject({ model, ...sceneRequest(cast) })).object).toEqual(reading);
+  transport({ ...reading, purpose: "x".repeat(221) });
+  expect(await generateObject({ model, ...sceneRequest(cast) }).catch(reviewFailure)).toBe(
+    "format",
+  );
   const protection = {
     edit: "fresh",
     method: "unknown",
@@ -117,3 +123,11 @@ it.each([
 ] as const)("returns only the safe category %#", (error, code) =>
   expect(reviewFailure(error)).toBe(code),
 );
+
+it("reports a missing server configuration without making a paid call", async () => {
+  const generate = vi.fn();
+  expect(await withReviewModel("fixture", undefined, generate)).toEqual({
+    failure: "configuration",
+  });
+  expect(generate).not.toHaveBeenCalled();
+});

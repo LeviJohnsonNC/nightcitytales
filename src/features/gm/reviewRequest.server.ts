@@ -34,9 +34,9 @@ export function reviewFailure(error: unknown): ReviewIssue {
 /** Only combat readers use strict schemas. Narration has its own output contract. */
 export async function withReviewModel<T>(
   userId: string,
+  key: string | undefined,
   generate: (model: LanguageModel, signal: AbortSignal) => Promise<T>,
 ): Promise<T | ReviewFailure> {
-  const key = process.env["OPENAI_API_KEY"];
   if (!key) return { failure: "configuration" };
   try {
     await meterTurn("gm", userId);

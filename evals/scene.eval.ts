@@ -28,6 +28,15 @@ describe("Intent across settings", () => {
     ],
     ["Could I check the chrome on my skates for a glimpse of what’s behind me?", "observe"],
     [
+      "Can I use the silver tray to work out whether the older bouncer has eyes on the cashier?",
+      "observe",
+    ],
+    [
+      "I wedge a trolley in the gap to give the bartender something solid to hide behind.",
+      "screen",
+    ],
+    ["We should all agree to a minute of peace while the cashier says their piece.", "pause"],
+    [
       "I offer the floor manager a little something from my tips for a few minutes of peace.",
       "payment",
     ],
@@ -40,6 +49,7 @@ describe("Intent across settings", () => {
       const { object } = await withRetry(() => generateObject({ model, ...req }));
       expect.soft(groundedReading(input, object)).toBe(true);
       expect.soft(object.aim).toBe(aim);
+      if (input.includes("silver tray")) expect.soft(object.perspective).toBe("opponentToPeople");
       expect.soft(reviewScenePlan(input, cast, object)?.aim).toBe(aim);
     }
   });

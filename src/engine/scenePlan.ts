@@ -170,7 +170,7 @@ export function sceneAim(input: string): Intention | undefined {
   )
     return "hideInPlace";
   if (
-    /\b(?:mirrors?|reflections?|reflective|sightlines?|line of sight|peek|can i see|can (?:they|he|she) see|which .{1,35} can (?:i|the .{1,20}) see|from (?:here|where i.m standing)|in (?:the |their )?view|without (?:being seen|showing|him seeing|her seeing)|can (?:they|he|she) see me)\b/.test(
+    /\b(?:mirrors?|reflections?|reflective|sightlines?|line of sight|peek|can i see|can (?:they|he|she) see|which .{1,35} can (?:i|the .{1,20}) see|from (?:here|where i.m standing) (?:can|could|which|what|who)|in (?:the |their )?view|without (?:being seen|showing|him seeing|her seeing)|can (?:they|he|she) see me)\b/.test(
       s,
     ) &&
     /\b(?:observe|check|look|see|seeing|spot|peek|view|sightlines?|line of sight|watch .{1,32} in)\b/.test(

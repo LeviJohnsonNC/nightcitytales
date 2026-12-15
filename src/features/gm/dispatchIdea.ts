@@ -1,4 +1,4 @@
-import { priorReview, SceneReadingSchema, sceneInstructions } from "./sceneIdea";
+import { priorReview, reviewText, SceneReadingSchema, sceneInstructions } from "./sceneIdea";
 import { type ScenePlan, groundedReading, reviewScenePlan, sceneAim } from "@/engine/scenePlan";
 import { z } from "zod";
 import { edits, reviseOffice, type OfficeFocus } from "@/engine/officeRevision";
@@ -96,7 +96,7 @@ const Interpretation = z
     meaning: z
       .object({
         speaker: z.enum(["player", "dispatcher", "other", "unknown"]),
-        listener: z.string().max(64).nullable(),
+        listener: reviewText(0, 64).nullable(),
         beneficiary: z.enum(["dispatcher", "player", "unknown"]),
         aim: z.enum(aims),
         fit: z.enum(["direct", "alternative", "uncertain"]),
@@ -105,8 +105,8 @@ const Interpretation = z
     evidence: z
       .object({
         technique: z.enum(techniques),
-        method: z.string().min(2).max(180),
-        purpose: z.string().min(2).max(180),
+        method: reviewText(2, 180),
+        purpose: reviewText(2, 180),
       })
       .strict()
       .nullable(),

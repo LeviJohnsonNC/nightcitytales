@@ -520,6 +520,38 @@ test("Moving with a grip warns before spending anything", async ({ page }) => {
   await expect(page).toHaveURL(/#grip$/);
 });
 
+test("rejected corrections keep the last reviewed pair locked until restored", async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function protectionIdeaFn(){return {failure:"timeout"}}
+      export async function sceneIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  await mountShift(page, "garage", "#protect");
+  await page.getByRole("button", { name: /Try something/i }).click();
+  await page.getByRole("button", { name: /Protect someone/ }).click();
+  const dialog = page.getByRole("dialog");
+  const box = dialog.getByLabel("Your protective idea");
+  const submit = dialog.getByRole("button", { name: "Review", exact: true });
+  const roll = dialog.getByRole("button", { name: /Roll · Challenge · Street enforcer/i });
+  const original = "I challenge the enforcer to protect Val";
+  await box.fill(original);
+  await submit.click();
+  await expect(roll).toBeEnabled();
+  for (const line of ["A little falsetto on the last note", "An operatic flourish at the end"]) {
+    await box.fill(line);
+    await submit.click();
+    await expect(dialog).toContainText("AI review timed out");
+    await expect(dialog.getByRole("button", { name: "Val Reed", pressed: true })).toBeVisible();
+    await expect(roll).toBeDisabled();
+  }
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(box).toHaveValue(original);
+  await expect(roll).toBeEnabled();
+  await expect(page).toHaveURL(/#protect$/);
+});
+
 test("a rescue revision changes only the named worker or listener", async ({ page }, info) => {
   if (info.project.name === "phone") await page.setViewportSize({ width: 390, height: 844 });
   await mountShift(page, "garage", "#protect");

@@ -104,8 +104,11 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and a public appeal to walk away in scene fights. Check sightlines,
   preview a better position and decide whether to spend an Action on
   Persuasion. Each opponent who heard a successful appeal weighs it on
-  their own turn. You can also describe an idea and correct it in your own
-  words before choosing a supported step.
+  their own turn. In **Try something**, **Review for free** or Enter
+  opens a preview. See [how combat reviews work](docs/restore-ai-game-master.md)
+  to check who can see whom, correct a proposal or restore the previous
+  review. For an ordinary typed turn, choose **Use normal turn…** and
+  confirm the exact wording. This can create a required check.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

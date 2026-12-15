@@ -1,5 +1,6 @@
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import { SKILLS } from "@/engine/rulesData";
 import {
   sceneContextForReview,
   groundedReading,
@@ -17,11 +18,22 @@ import { protectionRoster } from "./protectionIdea";
 export function fieldQuestion(input: string) {
   if (input.length > MAX_DISPATCH_TEXT || !input.trim()) return false;
   if (sceneAim(input)) return true;
+  const order = input
+    .trim()
+    .toLowerCase()
+    .replace(/^i(?:['’]ll| will| want to)?\s+/, "");
+  if (/^(?:use|try|attempt)\s/.test(order)) {
+    // "I use [a prop] to …" describes a method. Don't discard the idea
+    // on the strength of the first verb or a reference to backup.
+    const method = order.replace(/^(?:use|try|attempt)\s+(?:(?:a|an|my)\s+)?/, "");
+    if (SKILLS.some(({ name }) => (method + " ").startsWith(name.toLowerCase() + " ")))
+      return false;
+    return !order.startsWith("use ") || /\b(to|for|so|as|while|until)\b/.test(method);
+  }
   if (
-    /^(?:i(?:'ll| will| want to)? )?(?:use|try|attempt|eat|drink|equip|take|secure|leave|move|advance|go|run|dash|walk|step|end|charge|draw|attack|aim|shoot|fire|punch|hit|reload|hold|signal|send|broadcast|call for backup|grab|restrain|shove|pull|help|open|close|escape|extract)\b/i.test(
-      input.trim(),
-    ) ||
-    /\b(skill check|roll|backup|crew radio)\b/i.test(input)
+    /^(?:skill check|roll (?:a |my )?\w+ check|backup|crew radio|eat|drink|equip|take|secure|leave|move|advance|go|run|dash|walk|step|end|charge|draw|attack|aim|shoot|fire|punch|hit|reload|hold|signal|send|broadcast|call for backup|grab|restrain|shove|pull|help|open|close|escape|extract)\b/.test(
+      order,
+    )
   )
     return false;
   // Free review is the default. No list of permitted verbs for a proposal.

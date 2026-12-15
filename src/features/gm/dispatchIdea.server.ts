@@ -9,9 +9,13 @@ export const dispatchIdeaFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => DispatchInput.parse(input))
   .handler(async ({ data, context }): Promise<DispatchIdea | ReviewFailure> => {
     const { withReviewModel } = await import("./reviewRequest.server");
-    return withReviewModel(context.userId, async (model, abortSignal) => {
-      const { generateObject } = await import("ai");
-      const { object } = await generateObject({ model, ...dispatchRequest(data), abortSignal });
-      return reviewInterpretation(data, object);
-    });
+    return withReviewModel(
+      context.userId,
+      process.env["OPENAI_API_KEY"],
+      async (model, abortSignal) => {
+        const { generateObject } = await import("ai");
+        const { object } = await generateObject({ model, ...dispatchRequest(data), abortSignal });
+        return reviewInterpretation(data, object);
+      },
+    );
   });

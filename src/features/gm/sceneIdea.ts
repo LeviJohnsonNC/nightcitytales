@@ -2,7 +2,11 @@ import { z } from "zod";
 import { intentions } from "@/engine/scenePlan";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 
-const span = z.string().min(2).max(220);
+// Enforce quote lengths when validating the result. Keep the wire schema
+// portable across review models with different string keyword support.
+export const reviewText = (min: number, max: number) =>
+  z.string().refine((value) => value.length >= min && value.length <= max);
+const span = reviewText(2, 220);
 export const SceneReadingSchema = z
   .object({
     aim: z.enum(intentions),

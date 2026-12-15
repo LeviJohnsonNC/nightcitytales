@@ -61,7 +61,9 @@ export function FieldDialog({
       }}
     >
       <DialogContent
-        className="protect-dialog field-dialog"
+        className={
+          sheet.edit ? "protect-dialog field-dialog animate-none!" : "protect-dialog field-dialog"
+        }
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           heading.current?.focus({ preventScroll: true });

@@ -11,11 +11,15 @@ export const protectionIdeaFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ProtectionInput.parse(input))
   .handler(async ({ data, context }): Promise<ProtectionSuggestion | ReviewFailure> => {
     const { withReviewModel } = await import("./reviewRequest.server");
-    return withReviewModel(context.userId, async (model, abortSignal) => {
-      const { generateObject } = await import("ai");
-      const { object } = await generateObject({ model, ...protectionRequest(data), abortSignal });
-      return object;
-    });
+    return withReviewModel(
+      context.userId,
+      process.env["OPENAI_API_KEY"],
+      async (model, abortSignal) => {
+        const { generateObject } = await import("ai");
+        const { object } = await generateObject({ model, ...protectionRequest(data), abortSignal });
+        return object;
+      },
+    );
   });
 
 export const sceneIdeaFn = createServerFn({ method: "POST" })
@@ -23,9 +27,13 @@ export const sceneIdeaFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => SceneInput.parse(input))
   .handler(async ({ data, context }): Promise<SceneReading | ReviewFailure> => {
     const { withReviewModel } = await import("./reviewRequest.server");
-    return withReviewModel(context.userId, async (model, abortSignal) => {
-      const { generateObject } = await import("ai");
-      const { object } = await generateObject({ model, ...sceneRequest(data), abortSignal });
-      return object;
-    });
+    return withReviewModel(
+      context.userId,
+      process.env["OPENAI_API_KEY"],
+      async (model, abortSignal) => {
+        const { generateObject } = await import("ai");
+        const { object } = await generateObject({ model, ...sceneRequest(data), abortSignal });
+        return object;
+      },
+    );
   });

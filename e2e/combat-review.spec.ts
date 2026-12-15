@@ -8,7 +8,7 @@ async function setup(page: Page, site = "warehouse") {
       writes.push(new URL(route.request().url()).pathname);
       return route.abort();
     }
-    return route.continue();
+    return route.fallback();
   });
   await page.route("**/src/features/dev/SceneReview.tsx*", (route) =>
     route.fulfill({
@@ -64,5 +64,33 @@ test("lookout sightlines are measured to each worker, even after rotation", asyn
     await expect(page.getByLabel("Revise your plan")).toHaveValue(/marked exits/);
     await expect(page.getByRole("button", { name: "Review change" })).toBeInViewport();
   }
+  expect(writes).toEqual([]);
+});
+test("the general reader distinguishes a service failure from a grounded interpretation", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `let calls = 0;
+      export async function sceneIdeaFn() {
+        if (!calls++) return {failure:"request"};
+        return { aim:"screen", actor:"player", scope:"individual", perspective:"unknown",
+          purpose:"patch of shade for Ren", method:null, limit:null, approach:null };
+      }
+      export async function protectionIdeaFn() { throw Error("unexpected reader") }`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage");
+  await box.fill("How about a patch of shade for Ren on that final stretch?");
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Local fallback");
+  await expect(dialog).toContainText("Provider rejected the review request");
+  await dialog.getByRole("button", { name: "Back to the board" }).click();
+  await page.getByRole("button", { name: "Review for free" }).click();
+  await expect(dialog).toContainText("AI assisted");
+  await expect(dialog).toContainText("For · Ren Seo");
+  await expect(dialog).toContainText("I can’t reposition scenery");
   expect(writes).toEqual([]);
 });

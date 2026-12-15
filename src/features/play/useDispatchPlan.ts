@@ -25,8 +25,19 @@ type Sheet = {
 // An undo restores the reviewed selection, never a die or a committed turn.
 function snapshot(sheet: Sheet, selected?: DispatchPlan, later: DispatchPlan[] = []) {
   const { undo, ...previous } = sheet;
-  const intent = selected
-    ? { ...sheet.intent, ...selected, ...(later.length ? { later } : {}) }
+  // A manual selection can drop the original listener, destination, or
+  // later steps. Merging it into the original guess would restore them.
+  const sameMethod = selected?.move === sheet.intent.move;
+  const intent: DispatchIdea = selected
+    ? {
+        ...selected,
+        ...(later.length && { later }),
+        ...(sameMethod && sheet.intent.pitch && { pitch: sheet.intent.pitch }),
+        ...(sameMethod && sheet.intent.evidence && { evidence: sheet.intent.evidence }),
+        ...(sameMethod && sheet.intent.via && { via: sheet.intent.via }),
+        ...(sameMethod &&
+          sheet.intent.fallbackReason && { fallbackReason: sheet.intent.fallbackReason }),
+      }
     : sheet.intent;
   return [...(undo ?? []).slice(-5), { ...previous, intent }];
 }

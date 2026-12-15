@@ -37,6 +37,14 @@ const warehouse = sceneReviewEncounter(
 );
 garage.origin = warehouse.origin = { version: 1 };
 const voice = { cool: 7, persuasion: 4, acting: 4 };
+it.each([
+  "I try to get the cashier to stall for a minute.",
+  "I use a silver tray as a mirror to read the room.",
+  "I pretend the backup team is late.",
+  "I roll a coin across the floor to draw his attention.",
+])("keeps creative methods out of ordinary turn confirmation · %s", (input) => {
+  expect(fieldQuestion(input)).toBe(true);
+});
 beforeEach(() => {
   ask.mockReset().mockResolvedValue({ failure: "request" });
 });
@@ -188,5 +196,17 @@ it("distinguishes unsupported methods from service failure", async () => {
   expect(await interpretProtection(garage, text)).toMatchObject({
     via: "fallback",
     note: expect.stringMatching(/rejected the review request/),
+  });
+  ask.mockResolvedValueOnce({
+    method: "acting",
+    listener: "Street enforcer",
+    beneficiary: "Kit Flores",
+    edit: "fresh",
+  });
+  expect(await interpretProtection(garage, text)).toMatchObject({
+    via: "model",
+    method: "acting",
+    personId: "shift_kit",
+    targetId: "raider_one",
   });
 });

@@ -342,7 +342,7 @@ export function DispatchDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="switch-dialog">
+      <DialogContent className={sheet.edit ? "switch-dialog animate-none!" : "switch-dialog"}>
         <header>
           <div>
             <Waypoints size={18} /> Dispatch office <span>R{live.state.round}</span>
