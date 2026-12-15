@@ -41,6 +41,8 @@ export type ScenePlan = {
   scope: SceneReading["scope"];
   actor: SceneReading["actor"];
   approach?: Approach;
+  // Explicitly chosen in the preview. This is a player choice, never model output.
+  holdPosition?: boolean;
   purpose: string;
   method?: string;
   limit?: string;
@@ -53,28 +55,28 @@ export type ScenePlan = {
   blocked?: string;
 };
 export function sceneContextForReview(plan: ScenePlan) {
-  const { blocked: _blocked, ...context } = plan;
+  const { blocked: _blocked, holdPosition: _selection, ...context } = plan;
   return context;
 }
 export type SceneCast = { people: string[]; opponents: string[] };
 
 const collective =
-  /\b(both|all of (?:you|them)|whole (?:crew|group)|together|everyone|everybody|each other|same side|all the \w+|these two|as a group|the pair)\b/;
+  /\b(both|all of (?:you|them)|whole (?:crew|group)|together|everyone|everybody|each other|same side|all the \w+|these two|as a group|the pair|the two of (?:you|them)|the lot of (?:you|them))\b/;
 const commonCause =
   /\b(same side|common (?:enemy|ground|cause)|work together|join (?:me|us|forces)|team up|unite|solidarity|help (?:me|us) (?:expose|stop|bring down|take down)|against (?:their|your|the) (?:boss|employer|client)|turn on (?:their|your|the) (?:boss|employer|client)|allies|ally with|we're all in this)\b/;
 const payment =
   /\b(bribe|payoff|pay (?:him|her|you|them|off)|(?:offer|split|give|gets?|pay|promise|cut .{1,14} in).{0,48}(?:\d{2,}|eddies|eurobucks|my fee|eb\b|my cut))\b/;
 const leave =
-  /\b(back off|bow out|withdraw|walk away|go home|stand down|stand aside|sit (?:this|it) out|leave in peace|call (?:it|this) off|stop fighting|truce|lay down (?:your|their)|let's all leave)\b/;
+  /\b(back off|bow out|withdraw|walk away|get them to walk out|go home|stand down|stand aside|sit (?:this|it) out|leave in peace|call (?:it|this) off|stop fighting|truce|lay down (?:your|their)|let's all leave)\b/;
 
 // Only take priority over established orders when the direction of the
 // request is clear. Keeping access open and blocking access are opposites.
 export function sceneAim(input: string): Intention | undefined {
   const s = readCreativePlan(input).text;
+  if (commonCause.test(s)) return "solidarity";
   const inquiry = inquiryAim(s);
   if (inquiry && !/\b(?:ceasefire|truce|hold fire|walk away|stop fighting|lay down)\b/.test(s))
     return inquiry;
-  if (commonCause.test(s)) return "solidarity";
   if (
     payment.test(s) &&
     (leave.test(s) ||
@@ -391,7 +393,8 @@ export function reviewScenePlan(
       ? "acting"
       : (hint?.approach ?? old?.approach);
   const method =
-    hint?.method ?? (aim === "stall" && performance && !amend ? input.slice(0, 220) : old?.method);
+    hint?.method ?? (performance && aim === "stall" && !amend ? input.slice(0, 220) : old?.method);
+  const keepSelection = amend && !performance && old?.holdPosition !== undefined;
   const limit = hint?.limit ?? statedLimit(input) ?? old?.limit;
   const blocked = reset
     ? "Set aside. Nothing spent."
@@ -424,6 +427,7 @@ export function reviewScenePlan(
     ...(listener && { listener }),
     ...(participant && { participant: { name: participant, role } }),
     ...(approach && { approach }),
+    ...(keepSelection && { holdPosition: old.holdPosition }),
     ...(method && { method }),
     ...(limit && { limit }),
     ...(blocked && { blocked }),

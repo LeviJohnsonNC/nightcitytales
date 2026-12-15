@@ -10,7 +10,9 @@
   width: min(96vw, 790px);
   max-width: 96vw;
   max-height: 94dvh;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
   overscroll-behavior: contain;
   border-top: 3px solid var(--mint);
   padding: 14px 20px;

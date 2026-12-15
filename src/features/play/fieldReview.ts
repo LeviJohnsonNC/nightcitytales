@@ -43,6 +43,30 @@ const title: Record<Intention, string> = {
   unknown: "Talk it through",
 };
 
+export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan) {
+  if (!previous) return [];
+  const audience = (plan: ScenePlan) =>
+    plan.listener ?? (plan.scope === "group" ? "the group" : undefined);
+  const method = (plan: ScenePlan) =>
+    plan.holdPosition
+      ? "Pause"
+      : plan.approach === "acting"
+        ? "Acting"
+        : plan.approach === "persuasion"
+          ? "Persuasion"
+          : undefined;
+  const changes: string[] = [];
+  const compare = (before?: string, after?: string) => {
+    if (before && after && before !== after) changes.push(before + " → " + after);
+  };
+  compare(title[previous.aim], title[current.aim]);
+  compare(audience(previous), audience(current));
+  compare(previous.participant?.name, current.participant?.name);
+  compare(method(previous), method(current));
+  if (previous.limit && !current.limit) changes.push("Previous condition dropped");
+  return changes;
+}
+
 export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) {
   const room = dispatchOfficeState(live, false, false);
   const { people, opponents } = protectionRoster(live);
@@ -63,8 +87,9 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const intel =
     !plan.blocked && !!live.origin && ["leadership", "compare", "question"].includes(plan.aim);
   const standstill =
-    ["terms", "payment", "pause", "withdraw", "solidarity"].includes(plan.aim) &&
-    plan.approach !== "acting";
+    plan.holdPosition ??
+    (["terms", "payment", "pause", "withdraw", "solidarity"].includes(plan.aim) &&
+      plan.approach !== "acting");
   const delay =
     !plan.blocked &&
     !!live.origin &&
@@ -73,7 +98,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     ) &&
     !pitch &&
     plan.actor !== "other" &&
-    (standstill || !plan.participant) &&
+    (standstill || plan.holdPosition !== undefined || !plan.participant) &&
     opponents.length > 0;
   const delayMethod =
     plan.approach ??
@@ -115,6 +140,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         }))
       : undefined;
   const options: DispatchPlan[] = [];
+  const alternatives: { label: string; field: ScenePlan }[] = [];
   let protection: ProtectionIdea | undefined;
   let explanation: string;
   switch (plan.aim) {
@@ -359,23 +385,50 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     }
     case "unknown":
-      explanation = person
-        ? "I can’t resolve that method. Would it help to check who can see " +
-          person.name +
-          " or preview a way to buy them time?"
-        : listener
-          ? "What do you want " +
-            listener.name +
-            " to do differently? I can check sightlines or review an appeal to leave."
-          : "I couldn’t match that method to a move. Do you want to check sightlines, create a distraction or ask the opposition to leave?";
+      // An unresolved method is not consent to a tactic. Ask about the
+      // effect on this particular board. Each answer opens another review.
+      explanation =
+        "I can’t resolve that method yet. Which result would help? You can also describe a different outcome below.";
+      if (guards.length && !plan.blocked) {
+        const affected = person?.name ?? "you";
+        const observer = listener?.name ?? "the opposition";
+        alternatives.push({
+          label: "Check whether " + observer + " can see " + affected,
+          field: {
+            ...plan,
+            aim: "observe",
+            perspective: person ? "opponentToPeople" : "opponentToPlayer",
+          },
+        });
+        if (plan.actor !== "other" && live.origin && (!person || canProtect(live))) {
+          alternatives.push({
+            label:
+              (person ? "Buy " + person.name + " time by delaying " : "Buy time by delaying ") +
+              (listener?.name ?? "one opponent"),
+            field: {
+              ...plan,
+              aim: "stall",
+              actor: "player",
+              ...(person && { participant: { name: person.name, role: "beneficiary" } }),
+            },
+          });
+        }
+      }
       break;
   }
   return {
     title: title[plan.aim],
+    alternatives,
     knowledge,
     intel,
     delay: delay
-      ? { guards, method: delayMethod, listener, standstill, personId: person?.id ?? player.id }
+      ? {
+          guards: opponents,
+          method: delayMethod,
+          listener,
+          standstill,
+          personId: person?.id ?? player.id,
+        }
       : undefined,
     explanation:
       plan.blocked && !["record", "escapeRoute", "observe", "lighting"].includes(plan.aim)
@@ -385,7 +438,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     subject: !fromPlayer || protectedView ? "Opponent sightlines" : "From here · You",
     exits,
     options: plan.blocked ? [] : options,
-    protection: plan.blocked ? undefined : protection,
+    protection: plan.blocked || (delay && !standstill) ? undefined : protection,
     appeal,
   };
 }

@@ -2,7 +2,7 @@ import { reviewIssues } from "@/features/gm/reviewIssue";
 import { battlefieldFor, type Point } from "@/engine";
 import { appealPosition } from "@/engine/appeal";
 import type { ReachField } from "@/engine/grid";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Radio, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -10,7 +10,7 @@ import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import { DelayChoice, ReadNerve, type RulingControls } from "./RulingChoices";
 import type { useDispatchPlan } from "../useDispatchPlan";
-import { fieldReview } from "../fieldReview";
+import { fieldChanges, fieldReview } from "../fieldReview";
 import { trickNames } from "./dispatchCopy";
 import "./protection.css";
 import "./fieldDialog.css";
@@ -42,9 +42,13 @@ export function FieldDialog({
   const [reply, setReply] = useState("");
   const [review, setReview] = useState(false);
   const plan = sheet.intent.field!;
+  const changes = fieldChanges(sheet.undo?.at(-1)?.intent.field, plan);
+  const { cool, acting, persuasion } = controls.voice;
+  const oldWords = sheet.history ?? [];
   const {
     title,
     explanation,
+    alternatives,
     options,
     protection,
     appeal,
@@ -54,7 +58,10 @@ export function FieldDialog({
     knowledge,
     intel,
     delay,
-  } = fieldReview(live, controls.voice, plan);
+  } = useMemo(
+    () => fieldReview(live, { cool, acting, persuasion }, plan),
+    [live, cool, acting, persuasion, plan],
+  );
   const position =
     review && appeal && reach
       ? appealPosition({ ...live, arena: battlefieldFor(live) }, appeal, reach)
@@ -94,13 +101,23 @@ export function FieldDialog({
           </header>
           <section className="field-intent" aria-label="Your words">
             <p>“{sheet.idea}”</p>
-            {plan.method && <small>Method · {plan.method}</small>}
-            {!sheet.idea.endsWith(plan.purpose) && <small>Goal · {plan.purpose}</small>}
+            {plan.method && plan.method !== sheet.idea && !oldWords.includes(plan.method) && (
+              <small>Method · {plan.method}</small>
+            )}
+            {!sheet.idea.endsWith(plan.purpose) && !oldWords.includes(plan.purpose) && (
+              <small>Goal · {plan.purpose}</small>
+            )}
+            {changes.length > 0 && <small role="status">{changes.join(" · ")}</small>}
             {plan.limit && <small>Keep · {plan.limit}</small>}
             {(plan.listener || plan.participant || plan.scope === "group") && (
               <div className="field-roles">
                 {plan.scope === "group" ? (
-                  <span>Intended audience · whole group</span>
+                  <span>
+                    {intel || plan.aim === "witnesses" || plan.aim === "observe"
+                      ? "Studying"
+                      : "Intended audience"}{" "}
+                    · whole group
+                  </span>
                 ) : (
                   plan.listener && <span>Opponent · {plan.listener}</span>
                 )}
@@ -137,6 +154,16 @@ export function FieldDialog({
                 </small>
               )}
               <p className="field-ruling">{explanation}</p>
+              {alternatives.map(({ label, field }) => (
+                <button
+                  key={field.aim}
+                  className="field-option"
+                  disabled={locked || editing}
+                  onClick={() => sheet.showAlternative({ field })}
+                >
+                  {label} <ArrowRight size={16} />
+                </button>
+              ))}
               {!!knowledge.length && (
                 <section className="field-facts" aria-label="What you know">
                   <b>What you know</b>
@@ -148,11 +175,12 @@ export function FieldDialog({
                       </div>
                     ))}
                   </dl>
-                  {live.sceneContext?.evacuation && (
-                    <small>
-                      Nearest open pickups on this board, before anyone moves. No signal sent.
-                    </small>
-                  )}
+                  {live.sceneContext?.evacuation &&
+                    knowledge.some((k) => k.source === "Crew channel") && (
+                      <small>
+                        Nearest open pickups on this board, before anyone moves. No signal sent.
+                      </small>
+                    )}
                 </section>
               )}
               {intel && <ReadNerve live={live} controls={controls} disabled={locked || editing} />}
@@ -162,6 +190,7 @@ export function FieldDialog({
                   controls={controls}
                   disabled={locked || editing}
                   delay={delay}
+                  select={sheet.selectDelay}
                   reach={reach}
                   move={(at) => {
                     sheet.walkUp();

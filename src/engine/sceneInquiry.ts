@@ -20,7 +20,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     );
   if (
     investigate &&
-    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|likely to (?:bolt|run|fold|break|leave)|ready to (?:fold|bolt|break|run)|who .{0,18}defer[s]? to)\b/.test(
+    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|likely to (?:bolt|run|fold|break|leave)|ready to (?:fold|bolt|break|run)|who .{0,18}defers? to|take(?:s)? (?:their |his |her )?cues? from|most likely to (?:cave|crack|fold))\b/.test(
       s,
     ) &&
     !/\b(?:convince|pretend|persuade|claim|impersonate|make them believe)\b/.test(s)
@@ -42,7 +42,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     return "witnesses";
   if (
     investigate &&
-    /\b(?:usual|normal(?:ly)?|routine|procedure|protocol|out of place|what.s different|closing time|end of (?:the )?shift|supposed to happen)\b/.test(
+    /\b(?:usual|normal(?:ly)?|typical|routine|procedure|protocol|out of place|what.s different|closing time|end of (?:the )?shift|supposed to happen)\b/.test(
       s,
     ) &&
     !/\b(?:pretend|fake|claim|impersonate|bluff|tell them|innocent|convince|vouch)\b/.test(s)
@@ -86,7 +86,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
   )
     return "terms";
   if (
-    /\b(?:hesitat\w*|buy (?:me |us |some )?time|stall (?:him|her|them|the)|buy (?:me |us )?(?:a|one) (?:moment|round)|for (?:one|a single) round|give (?:me|us) a (?:moment|round)|waste .{1,15} time|humou?r me|delay (?:him|her|the|them)|make a scene|play for time)\b/.test(
+    /\b(?:hesitat\w*|keep .{0,30}occupied|buy (?:me |us |some )?time|stall (?:him|her|them|the)|buy (?:me |us )?(?:a|one) (?:moment|round)|for (?:one|a single) round|give (?:me|us) a (?:moment|round)|waste .{1,15} time|humou?r me|delay (?:him|her|the|them)|make a scene|play for time)\b/.test(
       s,
     ) ||
     (/\b(?:impersonate|put on .{1,40} voice|pose as|posing as|pretend (?:i am|i.m)|pass myself off|play the part)\b/.test(

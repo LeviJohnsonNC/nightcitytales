@@ -118,6 +118,8 @@
   .protect-dialog.field-dialog {
     gap: 8px;
     padding: 10px 14px;
+  }
+  .field-dialog .protect-scroll {
     scroll-padding-bottom: 72px;
   }
   .field-dialog .field-reply {

@@ -358,6 +358,60 @@ it("reuses a rejected command and keeps the Journal and spend in the same versio
   expect(accepted).toHaveLength(1);
   expect(io.finished).toHaveBeenCalledTimes(1);
 });
+it("accepts grounded evidence for a novel pretext and refuses unsupported provider details", async () => {
+  const { live } = setup();
+  const input = "My long rambling opera audition ought to eat up the lookout’s afternoon.";
+  const hint = {
+    aim: "stall",
+    approach: "acting",
+    scope: "individual",
+    actor: "player",
+    purpose: "eat up the lookout’s afternoon",
+    method: "rambling opera audition",
+    limit: null,
+  };
+  io.gm
+    .mockResolvedValueOnce(hint)
+    .mockResolvedValueOnce({ ...hint, purpose: "stop both opponents" });
+  const result = await readOpenIdea(live, input);
+  expect(result.via).toBe("model");
+  expect(fieldReview(live, voice, result.field!).delay).toMatchObject({
+    personId: "player",
+    listener: { name: "Night lookout" },
+    method: "acting",
+  });
+  const ungrounded = await readOpenIdea(live, input);
+  expect(ungrounded).toMatchObject({ via: "fallback", fallbackReason: "rejected" });
+  const review = fieldReview(live, voice, ungrounded.field!);
+  expect(review.delay).toBeUndefined();
+  expect(review.appeal).toBeUndefined();
+  expect(review.alternatives.map((a) => a.field.listener)).toEqual([
+    "Night lookout",
+    "Night lookout",
+  ]);
+  expect(io.save).not.toHaveBeenCalled();
+});
+it("keeps a clear direction separate from a suggestion and an actor's refusal", async () => {
+  const { live } = setup();
+  const veto = await assess(live, "Don't ask the lookout to buy us time.");
+  expect(veto.plan.blocked).toBeTruthy();
+  expect(veto.delay).toBeUndefined();
+  expect(veto.alternatives).toEqual([]);
+  const offer = await assess(
+    live,
+    "I offer the lookout a paid introduction to a better employer for sitting this one out.",
+  );
+  expect(offer.delay).toMatchObject({ standstill: true, listener: { name: "Night lookout" } });
+  expect(offer.appeal).toBeUndefined();
+  expect(offer.explanation).toContain("can’t bind");
+  const compare = await assess(
+    live,
+    "I ask the two outside collectors separately what car they came for and compare their stories.",
+  );
+  expect(compare.intel).toBe(true);
+  expect(compare.explanation).toContain("independent testimony");
+  expect(io.save).not.toHaveBeenCalled();
+});
 it("transfers intent to a different cast without a scene id or prewritten line", () => {
   const cast = { people: ["Miro", "Jules"], opponents: ["Night porter", "Floor manager"] };
   const before = reviewScenePlan(

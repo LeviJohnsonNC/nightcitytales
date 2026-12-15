@@ -4,11 +4,11 @@ import { battlefieldFor, type Point } from "@/engine";
 import {
   interventionPreview,
   protectionStops,
-  type Approach,
   type ProtectionChoice,
   type Voice,
 } from "@/engine/intervention";
 import { nervePreview, type Perception } from "@/engine/readNerve";
+import type { ScenePlan } from "@/engine/scenePlan";
 import type { ReachField } from "@/engine/grid";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { fieldReview } from "../fieldReview";
@@ -81,18 +81,18 @@ export function DelayChoice({
   controls,
   disabled,
   delay,
+  select,
   reach,
   move,
 }: Props & {
   delay: NonNullable<Ruling["delay"]>;
+  select: (selection: Pick<ScenePlan, "listener" | "approach" | "holdPosition">) => void;
   reach: ReachField | null;
   move: (at: Point) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [target, setTarget] = useState(delay.listener?.id ?? "");
-  const [method, setMethod] = useState<Approach | "pause">(
-    delay.standstill ? "pause" : (delay.method ?? "persuasion"),
-  );
+  const target = delay.listener?.id ?? "";
+  const method = delay.standstill ? "pause" : (delay.method ?? "persuasion");
   if (!open)
     return (
       <button className="field-option" disabled={disabled} onClick={() => setOpen(true)}>
@@ -116,14 +116,14 @@ export function DelayChoice({
   return (
     <section className="field-list" aria-label="One opponent">
       <b>Buy time · One opponent</b>
-      {!delay.listener && (
+      {(!delay.listener || delay.guards.length > 1) && (
         <div className="field-buttons">
           {delay.guards.map((g) => (
             <button
               key={g.id}
               disabled={disabled}
               aria-pressed={target === g.id}
-              onClick={() => setTarget(g.id)}
+              onClick={() => select({ listener: g.name })}
             >
               {g.name}
             </button>
@@ -134,21 +134,21 @@ export function DelayChoice({
         <button
           disabled={disabled}
           aria-pressed={method === "acting"}
-          onClick={() => setMethod("acting")}
+          onClick={() => select({ approach: "acting", holdPosition: false })}
         >
           Acting · Perform
         </button>
         <button
           disabled={disabled}
           aria-pressed={method === "persuasion"}
-          onClick={() => setMethod("persuasion")}
+          onClick={() => select({ approach: "persuasion", holdPosition: false })}
         >
           Persuasion · Challenge
         </button>
         <button
           disabled={disabled}
           aria-pressed={method === "pause"}
-          onClick={() => setMethod("pause")}
+          onClick={() => select({ approach: "persuasion", holdPosition: true })}
         >
           Persuasion · Pause
         </button>
