@@ -396,6 +396,7 @@ it("grounds a public alternative in the current relay, method, recipient and ava
   });
   for (const message of [
     input.replace("enforcer", "lookout"),
+    input.replace("Could I use", "Could I ask Ren to use"),
     input.replace("fake", "privately fake"),
     input.replace("vehicle bay", "vehicle bay or Reception"),
     input.replace("Could I", "I won't"),
@@ -420,5 +421,12 @@ it("offers the named listener a limited pause without buying silence", async () 
   const answer = fieldReview(garage, voice, field!);
   expect(answer.delay).toMatchObject({ standstill: true, listener: { id: "raider_two" } });
   expect(answer.explanation).toContain("untouched");
+  const newGoal = await readOpenIdea(
+    garage,
+    "Can I check who can see Ren before making the offer?",
+    field,
+  );
+  expect(newGoal.field?.aim).toBe("observe");
+  expect(fieldReview(garage, voice, newGoal.field!).delay).toBeUndefined();
   expect(garage).toEqual(before);
 });

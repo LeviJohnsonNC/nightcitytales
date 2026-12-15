@@ -1,4 +1,4 @@
-import { sceneAim } from "@/engine/scenePlan";
+import { hasSceneReview } from "./sceneIdea";
 import { canProtect, commitIntervention, perceptionFor, voiceFor } from "./intervention";
 import { interpretProtection } from "./protectionIdea";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
@@ -29,7 +29,7 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
-import { decoyIntent, reviewRelay, type DecoyIntent } from "@/engine/evacuationIntent";
+import { decoyIntent, type DecoyIntent } from "@/engine/evacuationIntent";
 import { commitDecoy, rollDecoy } from "./evacuationDecoy";
 import { commitEvacuation } from "./evacuationCombat";
 import { signalIntent, type EvacuationCommand } from "@/engine";
@@ -805,12 +805,7 @@ export function usePlay(campaignId: string) {
     reviewCombat: async (input: string) => {
       if (!live || pendingCheck || pendingAttack || pendingDeathSave) return "blocked" as const;
       try {
-        const layout = live.sceneContext?.evacuation;
-        if (
-          live.origin &&
-          (sceneAim(input) || (layout && reviewRelay(layout, input))) &&
-          (await dispatchPlan.submit(input))
-        )
+        if (live.origin && hasSceneReview(input, live) && (await dispatchPlan.submit(input)))
           return "reviewed" as const;
         const idea = contactIntent(input, contactTargets({ ...live, arena: battlefieldFor(live) }));
         if (idea) {

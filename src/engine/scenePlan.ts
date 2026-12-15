@@ -333,7 +333,9 @@ export function reviewScenePlan(
     s
       .replace(/^(?:make (?:it|that) |(?:send them )?to )?(?:the )?/, "")
       .replace(/(?: instead)?[.!]?$/, "") === destinations[0]!.toLowerCase();
+  const freshAim = sceneAim(s);
   const revisingDeal =
+    (!freshAim || freshAim === "stall") &&
     prior?.aim === "payment" &&
     /\b(?:the (?:money|hundred|payment|offer|deal|fee)|eddies|eurobucks|my cut|same (?:amount|price))\b/.test(
       s,
@@ -345,7 +347,7 @@ export function reviewScenePlan(
         ? "pause"
         : revisingDeal
           ? "payment"
-          : sceneAim(s);
+          : freshAim;
   const hint =
     suggested && groundedReading(input, suggested) && (!local || suggested.aim === local)
       ? suggested
@@ -519,10 +521,16 @@ export function reviewScenePlan(
     /\b(?:let me|i(?:'ll| will| can| want to)?) (?:draw|distract|lure|arrange|offer|negotiate|broker|put|push|wedge|drag|move|pull|perform|act|pretend|try|jingle)\b/.test(
       s,
     );
+  const delegate =
+    p.delegated ||
+    (aim === "redirect" &&
+      /\b(?:ask|tell|have|get|order) (?:the )?(?:[\p{L}'-]+ ){1,2}(?:to )?(?:use|operate|page|broadcast|announce|play|send)\b/u.test(
+        s,
+      ));
   const actor =
-    self && !p.delegated
+    self && !delegate
       ? "player"
-      : p.delegated ||
+      : delegate ||
           aim === "shelter" ||
           aim === "reference" ||
           (["identify", "hideInPlace"].includes(aim) && people.length)
@@ -545,7 +553,7 @@ export function reviewScenePlan(
           "escapeRoute",
         ].includes(aim) && actor === "player"
       ? "beneficiary"
-      : actor === "other" && ["identify", "hideInPlace", "shelter"].includes(aim)
+      : actor === "other" && ["identify", "hideInPlace", "shelter", "redirect"].includes(aim)
         ? "performer"
         : "unspecified";
   const performance =

@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck } from "lucide-react";
-import { sceneAim } from "@/engine/scenePlan";
+import { hasSceneReview } from "../sceneIdea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coverDestroyed } from "@/engine/cover";
 import { battlefieldFor, playerCombatant, type Point } from "@/engine";
@@ -117,7 +117,7 @@ export function ProtectionDialog({
       const courier = roster.people.find((p) => p.id === roster.courier);
       if (
         controls.reviewOffice &&
-        (sceneAim(text) || (courier && officeReading(text, courier.name).effect)) &&
+        (hasSceneReview(text, live) || (courier && officeReading(text, courier.name).effect)) &&
         (await controls.reviewOffice(text, idea.text))
       ) {
         close();
@@ -136,7 +136,8 @@ export function ProtectionDialog({
       if (!unresolved) setPrevious((list) => [...list.slice(-5), saved]);
       // A failed amendment must not erase the last selection or arm its roll.
       const hold =
-        (next.via === "fallback" || next.goal === "clarify") && !!(personId || targetId || method);
+        (next.via === "fallback" || next.goal === "clarify" || next.goal === "options") &&
+        !!(personId || targetId || method);
       setUnresolved(hold);
       setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
       if (hold) return;

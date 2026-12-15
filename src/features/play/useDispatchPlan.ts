@@ -176,7 +176,8 @@ export function useDispatchPlan(
           )
         : inspect({}),
     submit: async (input: string, previous?: string) => {
-      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input))) return false;
+      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input, live)))
+        return false;
       if (blocked || pending) return true;
       const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
       if (!intent) return false;
