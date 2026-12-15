@@ -1,5 +1,5 @@
-import { SceneReadingSchema, sceneInstructions } from "./sceneIdea";
-import { groundedReading, reviewScenePlan, sceneAim } from "@/engine/scenePlan";
+import { priorReview, SceneReadingSchema, sceneInstructions } from "./sceneIdea";
+import { type ScenePlan, groundedReading, reviewScenePlan, sceneAim } from "@/engine/scenePlan";
 import { z } from "zod";
 import { edits, reviseOffice, type OfficeFocus } from "@/engine/officeRevision";
 import { rulingFor, supportsAim, techniques } from "@/engine/officeRuling";
@@ -49,6 +49,7 @@ export const DispatchInput = z
   .object({
     input: z.string().trim().min(1).max(MAX_DISPATCH_TEXT),
     witness: z.string().trim().max(100),
+    priorReview: priorReview.optional(),
     draft: draftInput.optional(),
     previous: z.string().trim().max(MAX_DISPATCH_TEXT).optional(),
     scene: z
@@ -117,6 +118,7 @@ const Interpretation = z
  * costs, chances, effects or a command for the ordinary turn loop. */
 export function dispatchRequest(data: z.infer<typeof DispatchInput>) {
   return {
+    schemaName: "combat_dispatch",
     system:
       (data.scene
         ? sceneInstructions +
@@ -144,7 +146,7 @@ For these purposes use the following kind with EMPTY steps, including when the p
 - sendLooking: plant a false lead so one guard investigates elsewhere. Never widen the audience to a page.
 - blockPassage: use a barrier to change access. The only operable barrier is the security door.
 Use no other move for these purposes. Never infer the requested change from an object alone. A request for someone else to do the acting, unsupported guaranteed outcome, conditional order, cancellation, or ambiguity stays unsupported or unclear.
-Return JSON with meaning, evidence, kind and steps. Use "plan" only for one to ${MAX_DISPATCH_STEPS} supported intentions in order. Each step has move and exit. Recognize paraphrases by meaning. Never choose an action for the player.
+Return JSON with meaning, evidence, kind, steps${data.scene ? " and field" : ""}. Use "plan" only for one to ${MAX_DISPATCH_STEPS} supported intentions in order. Each step has move and exit. Recognize paraphrases by meaning. Never choose an action for the player.
 - handoff asks the witness to carry the original out. If the player wants to be the carrier, never use handoff.
 - pocket means the witness discreetly passes the actual original TO the player under the desk. No exit. Never a copy, a normal pickup, or delivery by the witness.
 - report means the player acts out a live call as a performance to hold attention here. No real call, no reinforcements, no forced retreat. No exit.
@@ -165,7 +167,7 @@ For these moves use "reception" or "staff" for the named destination. Use null w
 - doubt tries to make a guard question their loyalty by suggesting a setup.
 - signal asks the named witness to postpone their own departure. Asking them for more time counts even without a specific cue or duration. The handoff itself is the cue to go.
 For moves from blackout to signal exit must be null. Output only this exact JSON shape, all fields required. Example for studying the room:
-{"meaning":{"speaker":"player","listener":null,"beneficiary":"unknown","aim":"observe","fit":"direct"},"evidence":null,"kind":"plan","steps":[{"move":"read","exit":null}]}
+{"meaning":{"speaker":"player","listener":null,"beneficiary":"unknown","aim":"observe","fit":"direct"},"evidence":null,"kind":"plan","steps":[{"move":"read","exit":null}]${data.scene ? ',"field":null' : ""}}
 speaker: player | dispatcher | other | unknown. beneficiary: player | dispatcher | unknown. listener: null or a literal quote. aim: ${aims.join(" | ")}. fit: direct | alternative | uncertain.
 Count independent decisions. Treat a cover story and a request for the guards to explain something as one conversation, not a change of identity. A gesture and a warning aimed at the same exit can express one diversion goal without asking for an intercom page. Adopting an official persona to ask for credentials is one inspection. Watching expressions to work out who is paying attention is one read. A hope, a description of timing, the manner of speaking or a direction to the same courier about where to carry the same file belongs to the same decision. Keep actual separate actions separate.
 If ONE clear goal uses an unavailable method, choose its goal as kind with EMPTY steps. "decoy" creates a false impression that the player left with the document using an unavailable method such as a hologram, "divert" draws attention elsewhere, "delay" buys time with a distraction, "smuggle" hides the original among other things for the dispatcher to carry out, "deliver" gets the physical original out via an unavailable service, "challenge" questions the legitimacy of the transfer by other means. "hide" conceals the document among other papers without a courier, "bargain" seeks passage by offering copies, "authority" uses an ambiguous official pretext to occupy guards. These offer alternatives for the player to review. Never do this for a direct match, a wrong actor, a request for a guaranteed outcome, or unrelated magic.
@@ -174,7 +176,7 @@ Use "unclear" with empty steps for questions, ambiguity, hypothetical or conflic
     schema: data.scene
       ? Interpretation.extend({ field: SceneReadingSchema.nullable() })
       : Interpretation,
-    maxOutputTokens: 512,
+    maxOutputTokens: 1536,
     maxRetries: 0,
   };
 }
@@ -245,6 +247,7 @@ export function reviewInterpretation(
         input,
         { people: scene.dispatcherPresent ? [witness] : [], opponents: scene.listeners },
         field,
+        data.priorReview as ScenePlan | undefined,
       )!,
     };
   }

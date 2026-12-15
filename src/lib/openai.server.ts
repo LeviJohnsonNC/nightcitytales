@@ -16,13 +16,13 @@ export function textModelFor(
   );
 }
 
-export function createOpenAIProvider(apiKey: string) {
+export function createOpenAIProvider(apiKey: string, mode: "turn" | "review" = "turn") {
   return createOpenAICompatible({
     name: "openai",
     baseURL: OPENAI_BASE_URL,
     apiKey,
     // The turn prompts describe the wire shape. The app validates and normalizes the JSON.
-    supportsStructuredOutputs: false,
+    supportsStructuredOutputs: mode === "review",
     transformRequestBody: ({ max_tokens, ...body }) => ({
       ...body,
       max_completion_tokens: max_tokens,

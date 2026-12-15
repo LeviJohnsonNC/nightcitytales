@@ -10,6 +10,7 @@ import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } fr
 
 type Sheet = {
   edit: number;
+  undo?: Omit<Sheet, "undo">[];
   before?: DispatchPlan | undefined;
   id: string;
   version: number;
@@ -21,6 +22,14 @@ type Sheet = {
   contextStart?: number;
   pinned: boolean;
 };
+// An undo restores the reviewed selection, never a die or a committed turn.
+function snapshot(sheet: Sheet, selected?: DispatchPlan, later: DispatchPlan[] = []) {
+  const { undo, ...previous } = sheet;
+  const intent = selected
+    ? { ...sheet.intent, ...selected, ...(later.length ? { later } : {}) }
+    : sheet.intent;
+  return [...(undo ?? []).slice(-5), { ...previous, intent }];
+}
 type Proposal = Pick<Sheet, "id" | "idea" | "history" | "contextStart"> & {
   next: DispatchPlan[];
   pitch?: DispatchIdea["pitch"];
@@ -160,6 +169,17 @@ export function useDispatchPlan(
     },
     sheet: active && {
       ...active,
+      undoReview:
+        active.undo?.length && !prior && !blocked && !pending && active.version === live?.version
+          ? () => {
+              const old = active.undo!.at(-1)!;
+              setSheet((current) =>
+                current === active
+                  ? { ...old, edit: active.edit + 1, undo: active.undo!.slice(0, -1) }
+                  : current,
+              );
+            }
+          : undefined,
       walkUp: () => {
         if (!live || live.version !== active.version || pending || blocked || !active.intent.field)
           return;
@@ -177,7 +197,13 @@ export function useDispatchPlan(
           return;
         setSheet((current) =>
           current === active
-            ? { ...active, edit: active.edit + 1, intent: plan, pinned: false }
+            ? {
+                ...active,
+                edit: active.edit + 1,
+                intent: plan,
+                pinned: false,
+                undo: snapshot(active),
+              }
             : current,
         );
       },
@@ -216,6 +242,7 @@ export function useDispatchPlan(
                 ...active,
                 edit: active.edit + 1,
                 intent,
+                undo: snapshot(active, selected, followUp),
                 before: draftFocus(draft, witness)?.plan,
                 pinned: false,
                 history: [...(active.history ?? []), active.idea],
@@ -244,6 +271,7 @@ export function useDispatchPlan(
             ? {
                 ...active,
                 edit: active.edit + 1,
+                undo: snapshot(active),
                 before: undefined,
                 history: active.idea ? [...(active.history ?? []), active.idea] : [],
                 contextStart: active.idea ? (active.history?.length ?? 0) + 1 : 0,

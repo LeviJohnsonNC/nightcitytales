@@ -1,3 +1,4 @@
+import { reviewIssues, type ReviewIssue } from "@/features/gm/reviewIssue";
 import { battlefieldFor } from "@/engine";
 import { LAST_CALL_CREW } from "@/engine/missions/lastCall";
 import { protectedPeople } from "@/engine/intervention";
@@ -40,6 +41,13 @@ export async function interpretProtection(
           method: previous.method ?? null,
         }
       : undefined;
+  function fallback(reason: ReviewIssue): ProtectionIdea {
+    return {
+      ...draft!,
+      via: "fallback",
+      note: reviewIssues[reason] + ". Check the people and method. Nothing spent.",
+    };
+  }
   try {
     const suggestion = await protectionIdeaFn({
       data: {
@@ -49,23 +57,16 @@ export async function interpretProtection(
         opponents: roster.opponents.map((o) => o.name),
       },
     });
+    if ("failure" in suggestion) return fallback(suggestion.failure);
     if (previous && suggestion.edit && suggestion.edit !== "fresh") {
       const revised = reviseProtection(text, roster, previous, suggestion);
-      return revised
-        ? { ...revised, via: "model" }
-        : {
-            ...draft,
-            via: "fallback",
-            note: "I couldn’t verify that change. Check the people before continuing.",
-          };
+      return revised ? { ...revised, via: "model" } : fallback("rejected");
     }
     const result = protectionIntent(text, roster, true, suggestion);
-    return result && { ...result, via: "model" };
+    if (!result || result.goal === "options" || suggestion.method === "unknown")
+      return fallback("unmatched");
+    return { ...result, via: "model" };
   } catch {
-    return {
-      ...draft,
-      via: "fallback",
-      note: "Couldn’t check the wording. Choose a position or method yourself. Nothing spent.",
-    };
+    return fallback("unavailable");
   }
 }

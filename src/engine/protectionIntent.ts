@@ -23,7 +23,7 @@ export type ProtectionIdea = {
 };
 export type ProtectionSuggestion = {
   method: Approach | "position" | "unknown";
-  edit?: "listener" | "beneficiary" | "method" | "fresh";
+  edit?: "listener" | "beneficiary" | "method" | "detail" | "fresh";
   listener: string | null;
   beneficiary: string | null;
 };
@@ -296,7 +296,18 @@ export function reviseProtection(
       !guards.length &&
       !suggestion.listener &&
       !suggestion.beneficiary;
+    // A change in delivery can keep an existing method, never supply one.
+    const cosmetic =
+      !!previous.method &&
+      !guards.length &&
+      !people.length &&
+      !act &&
+      !talk &&
+      ((amendment === "detail" && !suggestion?.listener && !suggestion?.beneficiary) ||
+        (/\bsame (audience|people|pair|listener|method|performance|plan)\b/.test(s) &&
+          /\bsame (opening|person|target|goal|approach|method|distraction)\b/.test(s)));
     const assisted =
+      cosmetic ||
       methodEdit ||
       (amendment === "listener" &&
         !people.length &&

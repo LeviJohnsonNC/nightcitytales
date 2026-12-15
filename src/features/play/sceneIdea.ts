@@ -1,5 +1,12 @@
-import { MAX_DISPATCH_TEXT, type DispatchIdea } from "@/engine/dispatchIntent";
-import { groundedReading, reviewScenePlan, sceneAim, type ScenePlan } from "@/engine/scenePlan";
+import type { DispatchIdea } from "./dispatchIdea";
+import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import {
+  sceneContextForReview,
+  groundedReading,
+  reviewScenePlan,
+  sceneAim,
+  type ScenePlan,
+} from "@/engine/scenePlan";
 import { sceneIdeaFn } from "@/features/gm/protectionIdea.server";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { protectionRoster } from "./protectionIdea";
@@ -17,9 +24,8 @@ export function fieldQuestion(input: string) {
     /\b(skill check|roll|backup|crew radio)\b/i.test(input)
   )
     return false;
-  return /\b(?:so (?:that |the )?|in order to |buy .{1,30} time|convince|mislead|lure|persuade|persuading|bargain|pretend|bluff|mimic|impersonate|perform|negotiate|propose|plead|beguile|trick|deceive|distract|divert|bargain|bribe|offer|can i|could i|what if|is there)\b/i.test(
-    input,
-  );
+  // Free review is the default. No list of permitted verbs for a proposal.
+  return true;
 }
 
 export async function readOpenIdea(
@@ -34,23 +40,28 @@ export async function readOpenIdea(
   };
   const local = reviewScenePlan(input, cast, undefined, prior);
   if (local) return { field: local };
-  const unknown = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
+  const empty = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
+  const unknown =
+    reviewScenePlan(input, cast, { ...empty, method: null, limit: null, approach: null }) ?? empty;
   if (/^(no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(input.trim()))
     return { field: { ...unknown, blocked: "Set aside. Nothing spent." } };
+  const previous = prior && sceneContextForReview(prior);
   try {
     const hint = await sceneIdeaFn({
       data: {
         input,
         ...cast,
-        ...(prior && { previous: { aim: prior.aim, purpose: prior.purpose, scope: prior.scope } }),
+        ...(previous && { previous }),
       },
     });
+    if ("failure" in hint) return { field: unknown, via: "fallback", fallbackReason: hint.failure };
     if (groundedReading(input, hint)) {
       const field = reviewScenePlan(input, cast, hint, prior);
-      if (field) return { field, via: "model" };
+      if (field && field.aim !== "unknown") return { field, via: "model" };
+      if (field) return { field, via: "fallback", fallbackReason: "unmatched" };
     }
   } catch {
-    return { field: unknown, via: "fallback" };
+    return { field: unknown, via: "fallback", fallbackReason: "unavailable" };
   }
-  return { field: unknown, via: "fallback" };
+  return { field: unknown, via: "fallback", fallbackReason: "rejected" };
 }

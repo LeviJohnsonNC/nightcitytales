@@ -106,3 +106,20 @@ it("sends only reviewed names on an unfamiliar correction and binds the edit to 
   expect(rejected?.personId).not.toBe("shift_ren");
   expect(rejected?.method).toBeUndefined();
 });
+
+it("keeps a purely cosmetic edit and never trusts a replacement name from the model", async () => {
+  const earlier = { targetId: "raider_one", personId: "shift_kit", method: "acting" as const };
+  const detail =
+    "Give the last beep a little wobble, like the truck has a dying battery. Same audience and same opening.";
+  expect(await interpretProtection(live, detail, true, earlier)).toMatchObject(earlier);
+  expect(interpret).not.toHaveBeenCalled();
+  interpret.mockResolvedValueOnce({
+    edit: "detail",
+    listener: null,
+    beneficiary: null,
+    method: "unknown",
+  });
+  expect(
+    await interpretProtection(live, "A little falsetto on the last note", true, earlier),
+  ).toMatchObject({ ...earlier, via: "model" });
+});

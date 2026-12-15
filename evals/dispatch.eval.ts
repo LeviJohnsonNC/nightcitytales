@@ -186,7 +186,7 @@ describe.skipIf(only?.length && !only.includes("dispatch"))("Dispatch creative i
 
   async function verify(data: Parameters<typeof dispatchRequest>[0], expected: unknown) {
     const provider = evalProvider();
-    const gateway = await providerFor(provider);
+    const gateway = await providerFor(provider, "review");
     const model = gateway(provider.modelId(modelFor("gm")));
     for (let i = 0; i < repeats; i++) {
       const { object } = await withRetry(() =>

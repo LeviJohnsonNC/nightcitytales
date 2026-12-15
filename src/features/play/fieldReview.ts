@@ -23,6 +23,12 @@ const title: Record<Intention, string> = {
   keepOpen: "Keep the way open",
   hideInPlace: "Hide it without moving it",
   observe: "Scout from here",
+  screen: "Make cover",
+  escapeRoute: "Find a way out",
+  record: "Preserve evidence",
+  pause: "Buy a pause",
+  reassure: "Steady someone",
+  lighting: "Change the lighting",
   diversion: "Draw attention to yourself",
   unknown: "Talk it through",
 };
@@ -42,22 +48,43 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     live.origin &&
     (plan.aim === "solidarity" || plan.aim === "withdraw");
   const appeal = !plan.blocked && pitch ? appealPreview({ ...live, arena }, voice) : undefined;
+  const guards = listener ? [listener] : opponents;
+  const theirView = plan.perspective === "opponentToPeople";
+  const fromPlayer = plan.perspective !== "opponentToPlayer" && !theirView;
+  const protectedView = ["screen", "shelter", "reassure"].includes(plan.aim);
+  const subjects = theirView || protectedView ? (person ? [person] : people) : [player];
   const sight =
-    plan.aim === "observe" || plan.aim === "shelter"
-      ? opponents
-          .filter((o) => !listener || listener.id === o.id)
-          .map((o) => {
-            const at = live.data[o.id]!.position;
-            const from =
-              plan.aim === "shelter" && person ? live.data[person.id]!.position : data.position;
+    plan.aim === "observe" || protectedView || plan.aim === "record"
+      ? guards.flatMap((o) =>
+          subjects.map((subject) => {
+            const a = live.data[subject.id]!.position;
+            const b = live.data[o.id]!.position;
+            const obstacle = shotObstacles(arena, a, b, live.cover)[0];
+            const name = subject.id === player.id ? "You" : subject.name;
             return {
-              id: o.id,
-              name: o.name,
-              metres: rangeMetres(from, at),
-              obstructed: shotObstacles(arena, from, at, live.cover).length > 0,
+              id: subject.id === player.id ? o.id : o.id + "/" + subject.id,
+              name: fromPlayer && !protectedView ? o.name : o.name + " → " + name,
+              metres: rangeMetres(a, b),
+              obstructed: !!obstacle,
+              blocker: obstacle?.label,
             };
-          })
+          }),
+        )
       : [];
+  // Read only the current map. A screened square isn't a safe route or a
+  // promise that a future observer won't move.
+  const exits =
+    plan.aim === "escapeRoute"
+      ? live.sceneContext?.evacuation?.exits.map((exit) => ({
+          label: exit.label,
+          squares: exit.squares.length,
+          screened: exit.squares.filter((at) =>
+            opponents.every(
+              (o) => shotObstacles(arena, live.data[o.id]!.position, at, live.cover).length > 0,
+            ),
+          ).length,
+        }))
+      : undefined;
   const options: DispatchPlan[] = [];
   let protection: ProtectionIdea | undefined;
   let explanation: string;
@@ -66,7 +93,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     case "withdraw": {
       const scope = appeal
         ? "You can offer everyone in sight and earshot a chance to leave. Each decides independently."
-        : "Would you make a public appeal to the whole group?";
+        : "I can’t arrange a private withdrawal. If you’re willing to address everyone in reach, choose Preview public appeal on the board.";
       explanation =
         (plan.aim === "solidarity"
           ? "You want them on the same side. They can’t join your side or act against a third party. "
@@ -91,8 +118,41 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           " You could keep just " +
           listener.name +
           " talking for a turn. That buys time without making a deal.";
+      } else if (listener && person && canProtect(live)) {
+        explanation +=
+          " You can try to occupy " +
+          listener.name +
+          " while " +
+          person.name +
+          " gets clear. It lasts for one activation and doesn’t guarantee passage.";
+        protection = {
+          text: plan.purpose,
+          goal: "attention",
+          targetId: listener.id,
+          personId: person.id,
+          method: "persuasion",
+        };
       } else if (!listener)
         explanation += " If you’d settle for a delay, who should hear the pitch?";
+      break;
+    case "escapeRoute":
+      explanation = exits?.length
+        ? "No extra ride or hidden exit is available. These pickup squares are screened from every opponent right now. The route there can still be exposed. Preview a route on the board before you signal."
+        : "I can’t add an exit or summon a ride. Use the marked openings and check the route on the board.";
+      break;
+    case "record":
+      explanation =
+        "I can show who is visible now. There’s no way to save or pass on a recording as evidence in this fight.";
+      break;
+    case "pause":
+      explanation =
+        "You’re asking for time. Nobody has agreed to stop, and nobody has touched anything. A public appeal asks them to leave instead. You can preview that separately.";
+      if (room && !room.state.talk && listener)
+        options.push({ move: "talk", guard: listener.name });
+      break;
+    case "lighting":
+      explanation =
+        "You can’t light different parts of this room separately. I’ve left the lights as they are. Check sightlines from cover instead.";
       break;
     case "question":
       explanation =
@@ -136,17 +196,30 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     case "observe":
       explanation =
         "Here’s the current line of sight from your square. No movement or contact. Reflections can’t reveal hidden actions or guarantee you stay unseen.";
-      if (room && !room.state.read) {
+      if (!fromPlayer)
+        explanation = sight.length
+          ? "These are clear or obstructed lines from the opposition’s current squares. That tells you who is exposed, not what anyone has noticed."
+          : "There’s nobody here I can check that sightline for.";
+      if (fromPlayer && room && !room.state.read) {
         explanation += " To learn who might notice an exchange, you can study the room.";
         options.push({ move: "read" });
       }
       break;
+    case "reassure":
+    case "screen":
     case "shelter":
     case "diversion": {
-      const shelter = plan.aim === "shelter";
-      explanation = shelter
-        ? "I can’t order " + who + " to crouch or wait for a signal."
-        : "A personal diversion draws one opponent to your position. It doesn’t move anyone else or issue an order.";
+      const shelter = plan.aim !== "diversion";
+      explanation =
+        plan.aim === "screen"
+          ? "I can’t reposition scenery to make cover. Here’s who has a clear line to " +
+            who +
+            " right now."
+          : plan.aim === "reassure"
+            ? "A pep talk can’t change " + who + "’s next roll. You can check who can see them now."
+            : shelter
+              ? "I can’t order " + who + " to crouch or wait for a signal."
+              : "A personal diversion draws one opponent to your position. It doesn’t move anyone else or issue an order.";
       if (!shelter && plan.actor === "other") explanation += " You’d have to perform it yourself.";
       if (canProtect(live) && people.length) {
         if (shelter) explanation += " You could move to make room or draw one opponent away.";
@@ -163,15 +236,26 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     }
     case "unknown":
-      explanation =
-        "What needs to change first? Tell me who should do what and what you want to keep safe.";
+      explanation = person
+        ? "I can’t resolve that method. Would it help to check who can see " +
+          person.name +
+          " or preview a way to buy them time?"
+        : listener
+          ? "What do you want " +
+            listener.name +
+            " to do differently? I can check sightlines or review an appeal to leave."
+          : "I couldn’t match that method to a move. Do you want to check sightlines, create a distraction or ask the opposition to leave?";
       break;
   }
   return {
     title: title[plan.aim],
-    explanation: plan.blocked ?? explanation,
+    explanation:
+      plan.blocked && !["record", "escapeRoute", "observe", "lighting"].includes(plan.aim)
+        ? plan.blocked
+        : explanation,
     sight,
-    subject: plan.aim === "shelter" && person ? person.name : "You",
+    subject: !fromPlayer || protectedView ? "Opponent sightlines" : "From here · You",
+    exits,
     options: plan.blocked ? [] : options,
     protection: plan.blocked ? undefined : protection,
     appeal,

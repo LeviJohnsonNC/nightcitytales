@@ -117,7 +117,7 @@ export function reviseOffice(
       : next;
   const exit = reading.diversion;
   const publicRequest =
-    /\b(?:announce|page|broadcast|public announcement|over the (?:pa|intercom|speakers))\b/.test(
+    /\b(?:announce|page|broadcast|public announcement|over the (?:public )?(?:pa|intercom|speakers))\b/.test(
       s,
     ) &&
     /\b(?:publicly|public|everyone|whole (?:office|room)|everybody|all the guards|both guards)\b/.test(

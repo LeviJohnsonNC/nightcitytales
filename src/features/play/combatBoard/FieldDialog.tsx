@@ -1,3 +1,4 @@
+import { reviewIssues } from "@/features/gm/reviewIssue";
 import { battlefieldFor, type Point } from "@/engine";
 import { appealPosition } from "@/engine/appeal";
 import type { ReachField } from "@/engine/grid";
@@ -41,7 +42,7 @@ export function FieldDialog({
   const [reply, setReply] = useState("");
   const [review, setReview] = useState(false);
   const plan = sheet.intent.field!;
-  const { title, explanation, options, protection, appeal, sight, subject } = fieldReview(
+  const { title, explanation, options, protection, appeal, sight, subject, exits } = fieldReview(
     live,
     controls.voice,
     plan,
@@ -99,6 +100,11 @@ export function FieldDialog({
               )}
             </div>
           )}
+          {sheet.undoReview && !locked && (
+            <button type="button" className="field-option" onClick={sheet.undoReview}>
+              Restore previous review
+            </button>
+          )}
           {!!sheet.history?.length && (
             <details className="protect-history">
               <summary>Earlier wording · {sheet.history.length}</summary>
@@ -114,16 +120,36 @@ export function FieldDialog({
           </p>
         ) : (
           <>
+            {sheet.intent.fallbackReason && (
+              <small role="status">
+                {reviewIssues[sheet.intent.fallbackReason]} · Local review
+              </small>
+            )}
             <p className="field-ruling">{explanation}</p>
             {!!sight.length && (
               <section aria-label="Current sightlines" className="field-list">
-                <b>From here · {subject}</b>
+                <b>{subject}</b>
                 {sight.map((person) => (
                   <div key={person.id}>
                     <span>
                       {person.name} · {person.metres} m
                     </span>
-                    <span>{person.obstructed ? "Obstructed" : "Clear sightline"}</span>
+                    <span>
+                      {person.obstructed ? "Obstructed · " + person.blocker : "Clear sightline"}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            )}
+            {!!exits?.length && (
+              <section className="field-list" aria-label="Pickup visibility">
+                <b>Screened pickup squares</b>
+                {exits.map((exit) => (
+                  <div key={exit.label}>
+                    <span>{exit.label}</span>
+                    <span>
+                      {exit.screened} of {exit.squares}
+                    </span>
                   </div>
                 ))}
               </section>
@@ -232,23 +258,25 @@ export function FieldDialog({
                 )}
               </section>
             )}
-            <form
-              className="protect-edit"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (editing && !locked) void sheet.reply(reply.trim());
-              }}
-            >
-              <input
-                aria-label="Revise your plan"
-                placeholder="What did I miss?"
-                maxLength={MAX_DISPATCH_TEXT}
-                value={reply}
-                disabled={locked}
-                onChange={(e) => setReply(e.target.value)}
-              />
-              <button disabled={locked || !editing}>Review change</button>
-            </form>
+            <div className="field-reply">
+              <form
+                className="protect-edit"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (editing && !locked) void sheet.reply(reply.trim());
+                }}
+              >
+                <input
+                  aria-label="Revise your plan"
+                  placeholder="What did I miss?"
+                  maxLength={MAX_DISPATCH_TEXT}
+                  value={reply}
+                  disabled={locked}
+                  onChange={(e) => setReply(e.target.value)}
+                />
+                <button disabled={locked || !editing}>Review change</button>
+              </form>
+            </div>
             {editing && <small role="status">Review the change before choosing a step.</small>}
           </>
         )}

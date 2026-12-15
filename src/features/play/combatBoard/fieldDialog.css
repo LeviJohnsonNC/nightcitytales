@@ -79,3 +79,25 @@
     gap: 9px;
   }
 }
+
+@media (max-height: 520px) {
+  .protect-dialog.field-dialog {
+    gap: 8px;
+    padding: 10px 14px;
+    scroll-padding-bottom: 72px;
+  }
+  .field-dialog .field-reply {
+    position: sticky;
+    bottom: -10px;
+    background: #0b141f;
+    padding: 8px 0;
+    border-top: 1px solid #345360;
+  }
+  .field-dialog .field-intent {
+    max-height: 24dvh;
+    overflow-y: auto;
+  }
+  .field-dialog .field-list > div {
+    flex-wrap: wrap;
+  }
+}

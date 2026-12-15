@@ -784,27 +784,46 @@ export function usePlay(campaignId: string) {
         : undefined,
     isPending: query.isPending,
     error: query.error as Error | null,
-    /** Resolves true when the turn landed, false when it failed. */
-    submit: async (input: string, mode?: "regular") => {
+    // Free improvisation has no access to the turn mutation. An unrecognized
+    // order goes back to the composer for an explicit, version-bound choice.
+    reviewCombat: async (input: string) => {
+      if (!live || pendingCheck || pendingAttack || pendingDeathSave) return "blocked" as const;
       try {
-        if (live && !pendingCheck && !pendingAttack && !pendingDeathSave && mode !== "regular") {
-          if (live.origin && sceneAim(input) && (await dispatchPlan.submit(input))) return true;
-          const idea = contactIntent(
-            input,
-            contactTargets({ ...live, arena: battlefieldFor(live) }),
-          );
-          if (idea) {
-            setContactIdea({ id: live.id, version: live.version, idea });
-            return true;
-          }
-          if (canProtect(live)) {
-            const play = await interpretPlay.mutateAsync({ encounter: live, input });
-            if (play) {
-              setProtectionIdea({ id: live.id, version: live.version, idea: play });
-              return true;
-            }
+        if (live.origin && sceneAim(input) && (await dispatchPlan.submit(input)))
+          return "reviewed" as const;
+        const idea = contactIntent(input, contactTargets({ ...live, arena: battlefieldFor(live) }));
+        if (idea) {
+          setContactIdea({ id: live.id, version: live.version, idea });
+          return "reviewed" as const;
+        }
+        if (canProtect(live)) {
+          const play = await interpretPlay.mutateAsync({ encounter: live, input });
+          if (play) {
+            setProtectionIdea({ id: live.id, version: live.version, idea: play });
+            return "reviewed" as const;
           }
         }
+        if (await dispatchPlan.submit(input)) return "reviewed" as const;
+        return "order" as const;
+      } catch {
+        return "blocked" as const;
+      }
+    },
+    /** Outside combat the normal composer sends directly. */
+    submit: async (input: string, confirmed?: { id: string; version: number }) => {
+      if (live || confirmed) {
+        if (
+          !live ||
+          !confirmed ||
+          confirmed.id !== live.id ||
+          confirmed.version !== live.version ||
+          pendingCheck ||
+          pendingAttack ||
+          pendingDeathSave
+        )
+          return false;
+      }
+      try {
         const exit = bundle && inquiryExit(bundle, input);
         if (exit && !pendingCheck && !pendingAttack && !pendingDeathSave) {
           await choose.mutateAsync(exit);
@@ -845,15 +864,6 @@ export function usePlay(campaignId: string) {
           inspectTerrain({ kind: "security-door", command: doorCommand });
           return true;
         }
-        if (
-          mode !== "regular" &&
-          live?.origin &&
-          !pendingCheck &&
-          !pendingAttack &&
-          !pendingDeathSave &&
-          (await dispatchPlan.submit(input))
-        )
-          return true;
         const command =
           bundle?.mission?.id === WAREHOUSE_MANIFEST.id &&
           bundle.encounter?.state.requiresExtraction &&

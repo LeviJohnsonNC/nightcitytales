@@ -18,7 +18,7 @@ describe("Intent across settings", () => {
   });
   async function gm() {
     const provider = evalProvider();
-    return (await providerFor(provider))(provider.modelId(modelFor("gm")));
+    return (await providerFor(provider, "review"))(provider.modelId(modelFor("gm")));
   }
   it.each([
     ["I propose we all get back to our families in one piece.", "withdraw"],

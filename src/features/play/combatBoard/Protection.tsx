@@ -72,6 +72,8 @@ export function ProtectionDialog({
   const heading = useRef<HTMLHeadingElement>(null);
   const roster = protectionRoster(live);
   const [idea, setIdea] = useState(initial);
+  const [previous, setPrevious] = useState<ProtectionIdea[]>([]);
+  const [unresolved, setUnresolved] = useState(false);
   const [text, setText] = useState(idea.text);
   const [pending, setPending] = useState(false);
   const [personId, pickPerson] = useState(
@@ -127,7 +129,15 @@ export function ProtectionDialog({
         ...(method && { method }),
       });
       if (!next) return;
+      const saved: ProtectionIdea = { ...idea, personId, targetId };
+      if (method) saved.method = method;
+      else delete saved.method;
+      setPrevious((list) => [...list.slice(-5), saved]);
+      // A failed amendment must not erase the last selection or arm its roll.
+      const hold = next.via === "fallback" && !!(personId || targetId || method);
+      setUnresolved(hold);
       setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
+      if (hold) return;
       pickPerson(next.personId ?? "");
       pickTarget(next.targetId ?? "");
       setMethod(next.method);
@@ -135,7 +145,7 @@ export function ProtectionDialog({
       setPending(false);
     }
   };
-  const locked = !enabled || pending || dirty;
+  const locked = !enabled || pending || dirty || unresolved;
   return (
     <Dialog
       open
@@ -195,6 +205,31 @@ export function ProtectionDialog({
             {pending ? "Reading…" : "Review"}
           </button>
         </div>
+        {previous.length > 0 && (
+          <div className="flex flex-wrap gap-2 items-center">
+            {unresolved && (
+              <p role="status">
+                Change unconfirmed. Your last selections are still shown. Revise again or restore
+                them to continue.
+              </p>
+            )}
+            <button
+              disabled={pending}
+              onClick={() => {
+                const saved = previous.at(-1)!;
+                setIdea(saved);
+                setText(saved.text);
+                setPrevious((list) => list.slice(0, -1));
+                pickPerson(saved.personId ?? "");
+                pickTarget(saved.targetId ?? "");
+                setMethod(saved.method);
+                setUnresolved(false);
+              }}
+            >
+              Restore previous review
+            </button>
+          </div>
+        )}
         {!!idea.history?.length && (
           <details className="protect-history">
             <summary>Earlier wording · {idea.history.length}</summary>
@@ -216,6 +251,7 @@ export function ProtectionDialog({
               {roster.people.map((p) => (
                 <button
                   key={p.id}
+                  disabled={pending || unresolved}
                   aria-pressed={p.id === personId}
                   onClick={() => pickPerson(p.id)}
                 >
@@ -230,6 +266,7 @@ export function ProtectionDialog({
               {roster.opponents.map((p) => (
                 <button
                   key={p.id}
+                  disabled={pending || unresolved}
                   aria-pressed={p.id === targetId}
                   onClick={() => pickTarget(p.id)}
                 >
@@ -311,6 +348,7 @@ export function ProtectionDialog({
             <div className="protect-label">03 / Draw attention · 1 Action</div>
             <div className="protect-methods">
               <button
+                disabled={pending || unresolved}
                 aria-pressed={method === "persuasion"}
                 onClick={() => setMethod("persuasion")}
               >
@@ -318,7 +356,11 @@ export function ProtectionDialog({
                 <b>Challenge</b>
                 <small>Persuasion</small>
               </button>
-              <button aria-pressed={method === "acting"} onClick={() => setMethod("acting")}>
+              <button
+                disabled={pending || unresolved}
+                aria-pressed={method === "acting"}
+                onClick={() => setMethod("acting")}
+              >
                 <Drama size={18} />
                 <b>Make a scene</b>
                 <small>Acting</small>
