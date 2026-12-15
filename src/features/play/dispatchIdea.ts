@@ -134,7 +134,10 @@ export async function interpretDispatch(
   const result = await readProposal(input, witness, kit, draft, scene);
   if (!result || !scene) return result;
   const context = officeReading(input, witness);
-  const grounded: DispatchIdea = groundRuling(result, context, scene);
+  const grounded: DispatchIdea = {
+    ...groundRuling(result, context, scene),
+    ...(result.fallbackReason && { fallbackReason: result.fallbackReason }),
+  };
   if (!grounded.pitch && context.reading.escape && (grounded.move || grounded.advice)) {
     const { speaker, escape, beneficiary } = context.reading;
     return { ...grounded, pitch: { speaker, escape, ...(beneficiary && { beneficiary }) } };
@@ -188,7 +191,7 @@ async function readProposal(
           }
         : accepted;
     }
-    const edit = focus && reviseOffice(focus, text, witness);
+    const edit = focus && reviseOffice(focus, text, witness, { listeners: scene?.listeners });
     if (edit) {
       // A listener/exit edit leaves explicitly retained steps in view.
       // Never restore a step the player has removed from the draft.
@@ -323,6 +326,29 @@ async function readProposal(
   ): DispatchIdea | null {
     if (idea.clarification === unclearDispatch || idea.clarification === unsupportedDispatch)
       via = "fallback";
+    if (via === "fallback" && focus && reading.aim === "unknown") {
+      const hint =
+        reading.diversion &&
+        /\b(?:curiosity|attention|focus|eyes|look|follow|looking|chase|diversion)\b/.test(
+          p.positive,
+        )
+          ? "changeDestination"
+          : reading.listener &&
+              /\b(?:listening|audience|listener|ear|hear|hearing)\b/.test(p.positive)
+            ? "changeListener"
+            : undefined;
+      const edit =
+        hint &&
+        reviseOffice(focus, text, witness, { suggested: hint, listeners: scene?.listeners });
+      if (edit)
+        return {
+          ...edit,
+          via,
+          fallbackReason,
+          pitch: focus.pitch,
+          ...(draft?.intent.evidence && { evidence: draft.intent.evidence }),
+        };
+    }
     // An unsuccessful lookup cannot change the method. Keep the draft
     // available, but require a deliberate selection before another roll.
     if (

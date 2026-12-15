@@ -5,6 +5,7 @@ import {
   needsDispatchExit,
   type DispatchPlan,
 } from "./dispatch";
+import { diversionReply, participantReply } from "./creativePlan";
 import type { DispatchIdea } from "./dispatchIntent";
 import { officeReading, type Reading } from "./officeMeaning";
 import { amendPreview } from "./officePurpose";
@@ -23,6 +24,15 @@ export type OfficeFocus = {
 export const edits = ["changeListener", "changeDestination", "goPublic"] as const;
 export type OfficeEdit = (typeof edits)[number];
 
+// Strip review annotations before carrying any choice into a new preview.
+function previewPlan({ move, guard, exit }: DispatchPlan): DispatchPlan {
+  return {
+    move,
+    ...(guard && addressesGuard(move) && { guard }),
+    ...(exit && needsDispatchExit(move) && { exit }),
+  };
+}
+
 export function focusOf(
   plan: DispatchPlan,
   offered: boolean,
@@ -31,11 +41,7 @@ export function focusOf(
 ): OfficeFocus {
   const { speaker, beneficiary, escape } = pitch;
   return {
-    plan: {
-      move: plan.move,
-      ...(plan.guard && addressesGuard(plan.move) && { guard: plan.guard }),
-      ...(plan.exit && needsDispatchExit(plan.move) && { exit: plan.exit }),
-    },
+    plan: previewPlan(plan),
     offered,
     pitch: { speaker, ...(beneficiary && { beneficiary }), ...(escape && { escape }) },
     ...(plan.move === "handoff"
@@ -52,13 +58,37 @@ const offer = (plan: DispatchPlan, clarification: string): DispatchIdea => ({
   advice: { subject: "purpose", choices: [plan] },
 });
 
+// The scene supplies the vocabulary for its actual destinations.
+const lureDestinations = [
+  {
+    id: "staff",
+    name: "Staff entrance",
+    aliases: [
+      "staff",
+      "back door",
+      "back exit",
+      "service door",
+      "service exit",
+      "service entrance",
+    ],
+  },
+  {
+    id: "reception",
+    name: "Reception",
+    aliases: ["lobby", "front door", "front entrance", "front exit"],
+  },
+] as const;
+
 // A model can identify the kind of edit, never supply the new value. Apply
 // exactly one change to the actual selection. Unaccepted offers stay offers.
 export function reviseOffice(
   focus: OfficeFocus,
   input: string,
   witness: string,
-  suggested?: OfficeEdit,
+  {
+    suggested,
+    listeners,
+  }: { suggested?: OfficeEdit; listeners?: readonly string[] | undefined } = {},
 ): DispatchIdea | undefined {
   const { plan: before, offered } = focus;
   const { plan: p, reading, request, trade, clears, effect } = officeReading(input, witness);
@@ -73,8 +103,10 @@ export function reviseOffice(
     clears ||
     effect ||
     p.reverse ||
+    p.receive ||
+    p.warning ||
     p.staged ||
-    /\?|\b(?:then|unless|stop|cancel|forget|abandon|drop|roll|attack|shoot|shove|reload|grab|end turn|take|move|run|open|close|pass|hand|give|secure|escape|leave|pick up|pretend|forge|signal|guarantee)\b/.test(
+    /\?|\b(?:then|unless|stop|cancel|forget|abandon|drop|roll|attack|shoot|shove|reload|grab|end turn|take|move|run|carry|open|close|pass|hand|give|secure|escape|leave|pick up|pretend|forge|signal|guarantee)\b/.test(
       s,
     )
   )
@@ -96,6 +128,7 @@ export function reviseOffice(
     (!suggested || suggested === "goPublic") &&
     before.move === "lead" &&
     !p.mentioned.length &&
+    (!suggested || !exit || exit === before.exit) &&
     !/\b(?:private|privately|only|except|whisper)\b/.test(s)
   ) {
     const where = exit ?? before.exit;
@@ -112,45 +145,63 @@ export function reviseOffice(
     /\b(?:page|broadcast|announce|intercom|speakers|publicly)\b/.test(s)
   )
     return;
+  const listener = participantReply(
+    s,
+    (listeners ?? p.mentioned).map((name) => ({
+      id: name,
+      name,
+      role: "listener",
+      aliases: [name.replace(/^Ganger /i, "Guard ")],
+    })),
+  );
+  if (!suggested && listener && addressesGuard(before.move)) {
+    // Answering "which listener?" completes the question itself.
+    if (!before.guard && offered) return { ...before, guard: listener.name };
+    return swap({ ...before, guard: listener.name });
+  }
   if (
     addressesGuard(before.move) &&
     reading.listener &&
     !exit &&
-    (!suggested || suggested === "changeListener") &&
+    suggested === "changeListener" &&
     p.mentioned.length === 1 &&
-    (suggested ||
-      /^(?:make that|change (?:it|that|the listener|the target) to|switch to|same (?:story|idea|plan) (?:but )?(?:for|with)|aim (?:it|that) at|i (?:meant|mean)) (?:the )?(?:guard|ganger)\s*\d+(?: instead| only)?$/.test(
-        s,
-      ))
+    !/\b(?:read|watch|study|investigate|forgive|convince|decoy|story about|look|avoid|ignore|distract|support|instead of)\b/.test(
+      s,
+    )
   ) {
     return swap({ ...before, guard: reading.listener });
   }
   if (
     exit &&
+    isDiversion(before.move) &&
     needsDispatchExit(before.move) &&
     !p.mentioned.length &&
     !reading.escape &&
     (!suggested || suggested === "changeDestination") &&
     !/\b(?:my|our|their|her|his) (?:route|exit|way out)\b/.test(s)
   ) {
-    const lure =
-      /^(?:(?:i want |i'd like |i mean |let's |i )?(?:(?:them|him|her|the guards) (?:to )?follow(?:ing)? (?:me|that|the|this|my)(?: [\p{L}'-]+){0,3}|(?:lead|lure|draw|send|direct|divert|steer|bring) (?:him|her|them|the guards)|(?:tell|let) (?:him|her|them) (?:it's|it is|the file is|the order is|to look)) (?:to|at|towards?|through|by)|(?:the )?(?:destination|lure|diversion|decoy) (?:is|to|goes to)|change (?:the )?(?:destination|exit) to) (?:the )?(?:reception|staff(?: entrance)?|lobby|(?:front|back|service) (?:exit|door|entrance))(?: instead)?$/u.test(
-        s,
-      );
+    if (diversionReply(s, lureDestinations)?.id === exit) return swap({ ...before, exit });
     if (
-      isDiversion(before.move) &&
-      (lure ||
-        (suggested &&
-          !/\b(?:door|chime|call|alibi|lie|tip|bluff|noise|sound|story|talk|say|whisper)\b/.test(
-            s,
-          )))
+      suggested &&
+      !/\b(?:door chime|chime|call|alibi|lie|tip|bluff|noise|sound|story|talk|say|whisper|clue|learn|study|observe|check|investigate|for me|myself)\b/.test(
+        s,
+      )
     )
       return swap({ ...before, exit });
   }
   if (suggested) return;
   const edited = amendPreview(before, input);
+  // Going on the record widens the audience and can switch the carrier.
+  if (edited?.move === "sign" && before.move !== "sign")
+    return offer(
+      previewPlan({ ...edited, move: edited.move }),
+      edited.clarification ?? "Use this method instead?",
+    );
   if (edited?.move === before.move && offered && (before.guard || !edited.guard))
-    return offer(edited as DispatchPlan, "Keep this approach with that change?");
+    return offer(
+      previewPlan({ ...edited, move: edited.move }),
+      "Keep this approach with that change?",
+    );
   return edited;
 }
 

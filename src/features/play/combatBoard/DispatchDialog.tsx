@@ -456,7 +456,7 @@ export function DispatchDialog({
                 selected === intent.move ||
                 intent.advice?.choices.some((p) => p.move === selected)) && (
                 <section className="switch-pitch" aria-label="How I read your plan">
-                  <div>Your approach</div>
+                  <div>{history.length ? "Original approach" : "Your approach"}</div>
                   <p>“{intent.evidence.method}”</p>
                   {intent.evidence.purpose !== intent.evidence.method && (
                     <small>Your aim · “{intent.evidence.purpose}”</small>
@@ -506,7 +506,12 @@ export function DispatchDialog({
                 {reading.escape && (
                   <small>
                     {dispatchExitLabel(reading.escape)} is the intended escape route
-                    {reading.beneficiary === "player" ? " for you" : ""}. No route change.
+                    {reading.beneficiary === "player"
+                      ? " for you"
+                      : reading.beneficiary === "dispatcher"
+                        ? " for " + name
+                        : ""}
+                    . No route change.
                   </small>
                 )}
               </section>

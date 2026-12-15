@@ -165,3 +165,73 @@ export function limitReason(plan: ReturnType<typeof readCreativePlan>) {
     return "A personal diversion occupies one opponent. Which one is getting there first? Choose who to draw away.";
   return "Which person needs time, and who should you distract? Review one step at a time. No orders will be sent.";
 }
+
+// A short correction can change one participant. Require the whole remaining
+// phrase to name a unique person in the current scene, never just a mention.
+// Callers supply the live cast and their aliases, and own all action legality.
+type NamedOption = {
+  id: string;
+  name: string;
+  aliases?: readonly string[];
+};
+type Participant = NamedOption & { role: "beneficiary" | "listener" };
+const normalizeName = (s: string) =>
+  s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^the /, "");
+export function participantReply(input: string, cast: readonly Participant[]) {
+  const phrase = normalizeName(input)
+    .replace(/[.!]+$/, "")
+    .replace(/^(?:actually,? |no,? )/, "")
+    .replace(/(?: instead| only)$/, "");
+  const beneficiary = /^(?:protect|help|buy time for|keep safe) /;
+  const listener =
+    /^(?:distract|address|aim (?:it|that) at|change (?:the )?(?:listener|target) to) /;
+  const role = beneficiary.test(phrase)
+    ? "beneficiary"
+    : listener.test(phrase)
+      ? "listener"
+      : undefined;
+  const prefix =
+    role === "beneficiary"
+      ? beneficiary
+      : role === "listener"
+        ? listener
+        : /^(?:make (?:it|that)|change (?:it|that) to|switch to|same (?:story|idea|plan) (?:but )?(?:for|with)|i (?:meant|mean)|for|just|only) /;
+  const name = normalizeName(phrase.replace(prefix, ""));
+  if (!name) return;
+  const matches = cast.filter(
+    (p) =>
+      (!role || role === p.role) &&
+      [p.name, ...(p.aliases ?? [])].some((alias) => normalizeName(alias) === name),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+// A listener's diversion is different from a route the player wants to take.
+// Only recognize a complete instruction with one destination supplied by the
+// scene. The caller still checks whether the selected tactic can use it.
+export function diversionReply<T extends NamedOption>(
+  input: string,
+  destinations: readonly T[],
+): T | undefined {
+  const text = normalizeName(input)
+    .replace(/’/g, "'")
+    .replace(/[.!]+$/, "")
+    .replace(/ instead$/, "")
+    .replace(/^(?:actually,? |no,? )/, "")
+    .replace(/^(?:i want |i'd like |i mean |let's |i )/, "");
+  const matches = destinations.filter((place) =>
+    [place.name, ...(place.aliases ?? [])].some((alias) => {
+      const suffix = " " + normalizeName(alias);
+      if (!text.endsWith(suffix)) return false;
+      const stem = text.slice(0, -suffix.length).replace(/ the$/, "");
+      return [
+        /^(?:them|him|her|the guards) (?:to )?follow(?:ing)? (?:me|that|the|this|my)(?: [\p{L}'-]+){0,3} (?:to|at|towards?|through|by)$/u,
+        /^(?:lead|lure|draw|send|direct|divert|steer|bring) (?:him|her|them|the guards) (?:to|towards?|through|by)$/,
+        /^(?:tell|let) (?:him|her|them) (?:it's|it is|the [\p{L}'-]+ is|to look) (?:to|towards?|at|by)$/u,
+        /^(?:the )?(?:destination|lure|diversion|decoy) (?:is|to|goes to)$/,
+        /^change (?:the )?(?:destination|exit) to$/,
+      ].some((pattern) => pattern.test(stem));
+    }),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}

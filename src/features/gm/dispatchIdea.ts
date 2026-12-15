@@ -260,8 +260,12 @@ export function reviewInterpretation(
         ...(pitch.beneficiary && { beneficiary: pitch.beneficiary }),
       },
     };
-    if (focus.plan.guard && scene && !scene.listeners.includes(focus.plan.guard)) return unclear;
-    return reviseOffice(focus, input, witness, edit) ?? unclear;
+    if (!scene || (focus.plan.guard && !scene.listeners.includes(focus.plan.guard))) return unclear;
+    if (edit === "changeListener" && !quoted) return unclear;
+    return (
+      reviseOffice(focus, input, witness, { suggested: edit, listeners: scene.listeners }) ??
+      unclear
+    );
   }
   const intended: Reading = {
     ...reading,

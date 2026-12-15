@@ -30,3 +30,12 @@ test caught an explicit-protection fallback preempting a provider suggestion.
 Moved it after validation and all 495 focused tests pass. First checkpoint
 for draft PR. Remaining work includes provider boundaries, normal Play
 persistence, broader gates, docs and evidence. No hosted verification.
+
+19:39 CST. 0c695a54 pushed and draft #493 opened against main. Local follow-up
+includes shared scene-supplied participant and diversion reply readers, performance
+and custody safeguards, live and offline edit validation. 509 focused tests passed,
+including unrelated club and stage rosters. User wants a reusable engine. See
+ROADMAP item 5. On the preceding working tree a loopback Play smoke passed
+16 cancelled pitches and a corrected read, unchanged after refresh (one 200,
+one receipt). Corrected a test locator to Under the desk before that run.
+Unrelated local music asset 404. Next validate final tree and close out docs.

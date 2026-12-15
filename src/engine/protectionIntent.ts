@@ -1,6 +1,6 @@
 import { officePurpose } from "./officePurpose";
 import { officeReading } from "./officeMeaning";
-import { readCreativePlan, limitReason } from "./creativePlan";
+import { participantReply, readCreativePlan, limitReason } from "./creativePlan";
 import type { Approach } from "./intervention";
 
 type Person = { id: string; name: string };
@@ -49,8 +49,9 @@ const position =
   /\b(interpose|shield|screen|escort|put myself between|plant myself between|get out of .{1,30} way|get between|step between|stand between|in between|in the way|out of the way|clear (?:a |the |her |his |their )?(?:way|path|route|lane|exit|doorway)|block (?:the |his |her |their )?(?:way|path|route|approach)|make (?:some )?room|step aside|give .{1,35} room)\b/;
 const challenge =
   /\b(argu(?:e|ing)|ask .{1,25} for directions|challenge|confront|pick a fight|question|call out|heckle|taunt|yell|demand|shout)\b/;
+const breathingRoom = /\bgive .{1,24} (?:a moment|room|time|a second) to breathe\b/;
 const performance =
-  /\b(wave (?:my |both )?arms|pretend|feign|fake|act out|put on|make a scene|make a show|stage|play dead|stumble|collapse|perform)\b/;
+  /\b(wave (?:my |both )?arms|pretend|feign|fake|act out|put(?:ting)? on (?:a |an |my )?(?:act|performance|show|display)|put on|(?:slow )?clap|applaud|make a scene|make a show|stage|play dead|stumble|collapse|perform)\b/;
 const attention =
   /\b(eyes on me|look(?:ing)? at me|focus on me|attention|occup(?:y|ied)|tie .{1,35} up|draw .{1,40} (?:off|away)|distract|delay|stall|divert|keep .{1,38} busy|distracted)\b/;
 const goal =
@@ -100,9 +101,10 @@ export function protectionIntent(
     };
   }
   const positioning = position.test(s);
+  const protecting = goal.test(s) || (people.length === 1 && breathingRoom.test(s));
   // An office distraction without a beneficiary is a pitch to the room.
   // Don't intercept it just because it mentions attention or a whole group.
-  if (!explicit && office && !people.length && !positioning && !goal.test(s)) return;
+  if (!explicit && office && !people.length && !positioning && !protecting) return;
   const improvising =
     !roster.courier &&
     people.length > 0 &&
@@ -121,9 +123,9 @@ export function protectionIntent(
     !explicit &&
     office &&
     !positioning &&
-    !goal.test(s) &&
+    !protecting &&
     !office.reading.escape &&
-    !/\b(?:draw|distract|divert|occupy|buy|delay|stall|away from|busy|look at me|eyes on me|focus on me|attention (?:off|away|on|to)|instead of|rather than)\b/.test(
+    !/\b(?:draw|distract|divert|occupy|buy|delay|stall|away from|busy|looks? at me|eyes on me|focus on me|attention (?:off|away|on|to)|instead of|rather than)\b/.test(
       s,
     )
   )
@@ -143,7 +145,7 @@ export function protectionIntent(
     );
   if (
     !explicit &&
-    !goal.test(s) &&
+    !protecting &&
     !improvising &&
     !(delegated && people.length && guards.length) &&
     (existing ||
@@ -179,7 +181,7 @@ export function protectionIntent(
     ) ||
     /\b((?:i |and |then )attack|fire at|shoot|shove|grab|drag|restrain)\b/.test(s) ||
     /\b(?:then|and) (?:i )?(?:shove|move|run|grab|fire|shoot|take|pull|send|give|hand|attack)\b/.test(
-      s,
+      s.replace(breathingRoom, ""),
     ) ||
     people.length > 1 ||
     guards.length > 1 ||
@@ -253,7 +255,7 @@ export function protectionIntent(
       note: "Suggested interpretation. Check the people and the method before deciding.",
     };
   }
-  if (explicit && base.personId && base.targetId && goal.test(s))
+  if (explicit && base.personId && base.targetId && protecting)
     return { ...base, goal: "attention" };
   return { ...base, goal: "options" };
 }
@@ -265,26 +267,27 @@ export function reviseProtection(
   roster: ProtectionRoster,
   previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
 ): ProtectionIdea | undefined {
-  const s = text
-    .toLowerCase()
-    .trim()
-    .replace(/[.!]+$/, "")
-    .replace(/^(?:actually,? |no,? )/, "")
-    .replace(/^(?:make (?:it|that) |switch to |protect |distract |for |just |only )/, "")
-    .replace(/ instead$/, "");
-  const match = (list: Person[]) =>
-    list.filter((p) =>
-      [
-        p.name,
-        ...p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
-        ...(roster.people.includes(p) ? [p.name.split(" ")[0]!] : []),
-      ].some((t) => s === t.toLowerCase()),
-    );
-  const people = match(roster.people);
-  const targets = match(roster.opponents);
-  if (people.length + targets.length !== 1) return;
-  const personId = people[0]?.id ?? roster.people.find((p) => p.id === previous.personId)?.id;
-  const targetId = targets[0]?.id ?? roster.opponents.find((p) => p.id === previous.targetId)?.id;
+  const edit = participantReply(text, [
+    ...roster.people.map((p) => ({
+      ...p,
+      role: "beneficiary" as const,
+      aliases: [p.name.split(" ")[0]!],
+    })),
+    ...roster.opponents.map((p) => ({
+      ...p,
+      role: "listener" as const,
+      aliases: p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
+    })),
+  ]);
+  if (!edit) return;
+  const personId =
+    edit.role === "beneficiary"
+      ? edit.id
+      : roster.people.find((p) => p.id === previous.personId)?.id;
+  const targetId =
+    edit.role === "listener"
+      ? edit.id
+      : roster.opponents.find((p) => p.id === previous.targetId)?.id;
   return {
     text,
     goal: "attention",
