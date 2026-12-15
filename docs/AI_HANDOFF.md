@@ -1,68 +1,56 @@
-# The Game Master Makes a Ruling · Dec 15 2026 · 11:04 CST
+# The Game Master Follows Through · 2026-12-15 20:04 UTC
 
-LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
-[PR #496](https://github.com/LeviJohnsonNC/nightcitytales/pull/496)
-on codex/game-master-ruling from verified origin/main c1fea1c1 (merged #495).
-Implementation d59f9819 pushed. Last commit updates docs, README and roadmap.
-Preserve unrelated untracked attachments/. User reviews, merges and publishes.
-Publish client and server together. No SQL or new production secret.
+Milestone 1 · /workspace/nightcitytales · LeviJohnsonNC/nightcitytales
+· codex/gm-follows-through. GitHub confirmed #496 merged and origin/main
+3242db1d. [Draft PR #497](https://github.com/LeviJohnsonNC/nightcitytales/pull/497)
+is the review branch. User authorized pushing and a draft. User reviews,
+merges and publishes. No deployment, production writes, new campaign
+starts, schema changes or Life expansion. Preserve untracked attachments/.
+Keep private reports, raw replies, account details and secrets out of Git.
+
+## Branch and validation
+
+The branch includes #496 evidence e47e3958 and 0fc68fb8. Checkpoints
+b31de663, 43a3998a and a6d513ed were pushed. Implementation checked
+through 76bd9eca. The documentation commit follows that revision. Verify
+the PR head and latest CI on resuming. Main still ends at #496.
+
+- Engine sceneInquiry, scenePlan, protectionIntent, officeMeaning,
+  dispatchIntent and officePurpose. GM dispatchIdea and sceneIdea.
+  Play dispatchIdea, sceneIdea, fieldReview, useDispatchPlan and the
+  Dispatch and Field dialogs. Regression coverage in followThrough,
+  creativeReview and e2e/combat-review. Updated scene, protection
+  and listening evaluations. See [implementation and evidence](gm-follows-through.md)
+  and roadmap item 5.
+- Preserve performer, beneficiary, listener, method, destination and
+  explicit conditions. Resolve assent against the choices on screen.
+  Keep rolls, costs, movement, custody and saves on confirmed paths.
+- 76bd9eca passed all 5,844 local tests, typecheck, build, code lint
+  (10 warnings in unchanged files), offline preflight 51/51 and six
+  browser checks for inquiries including the new nerve paraphrase.
+  a6d513ed passed all 48 desktop and emulated phone scenarios and CI.
+  Browser fixtures are separate from hosted play. Logs in /tmp/nct-gm
+  are temporary. No physical device tests.
+- First live run b31de663 passed 48/51 on all three repeats. Replaying
+  the same 153 replies on 76bd9eca passed 49/51. Clerk and tunnel still
+  fail strict clarification checks. Ten developer-written Dispatch ideas
+  improved from 4 exact and 3 offers to 6 exact and 3 offers after fixes.
+  Only one final miss to recover. These examples are now known.
 
 ## Next action
 
-After publish, send **only [the blind brief](understand-what-i-mean-blind.md)**
-to fresh testers. Assign Quiet Inquiry and Last Call separately. Ten frozen
-proposals per setting, one natural correction per imperfect response.
-No directed examples, previous reports, handoff or PR in either conversation
-before those reports are returned. Continue in the two original campaigns
-with [the directed checks](game-master-ruling.md#directed-pass-after-the-blind-tests)
-afterward. Eight disposable starts maximum across both parts.
+Keep the [#496 agent grades](game-master-ruling.md#two-agent-samples-on-the-published-game)
+frozen. The two samples had prior exposure and no build ID. The separate
+directed office report passed both settlements. The original save under a
+changed login remains unverified. Directed Garage evidence remains open.
 
-Keep the #495 baseline frozen. The published readers and Warehouse safety
-worked, four Jobs settled and both Quick medians passed. The two agent samples
-recognized 7/20 goals fully, with 0 exact outcomes, 1 useful alternative,
-0/19 misses recovered and 57/78 details retained. No reversals or unintended
-executions. Compare discovery separately from mechanical correctness.
-Use roadmap item 5 to decide whether a shared problem warrants more work.
-Avoid another round of one-off wording changes. Human feedback and physical
-phones remain separate. The later Life encounter handover is still planned.
-
-## Scope
-
-- Engine sceneInquiry, scenePlan and officeRevision separate questions,
-  performances, conditionals and listener edits. GM scene and Dispatch
-  readers carry the new aims. Play sceneKnowledge, sceneIdea and fieldReview
-  use the live cast and site facts. Any neutral can be the subject of a
-  question. Escort-specific actions keep their original eligibility.
-- Engine readNerve, intervention, ledger, jobApproach, Last Call sites and
-  play combatFlow, encounterModel and intervention handle a once-per-fight
-  Morale read, personal delay and negotiated pause. See [rules and
-  limits](game-master-ruling.md#rulings-and-limits). These house rules use
-  the existing versioned encounter save and skill check receipt.
-- Combat composer via usePlay, FieldDialog, RulingChoices, Protection,
-  CombatReadout and useDispatchPlan keep choices and free previews separate
-  from confirmation. Close stays visible while scrolling a long review.
-  Added unit, Chromium and evaluation cases.
-
-## Verification
-
-- On d59f9819, typecheck, changed-code ESLint, formatting and production
-  build passed. Checked 103 public JS files for the server key variable and
-  review schema names. None present. [GitHub CI and migration replay](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49595180838)
-  passed. Full local suite 5,825/5,825 in 431 files with two workers and a
-  15 s timeout. Earlier contention timed out two tests and two old office
-  cases exposed overly broad question matching. Fixed and verified both.
-- Chromium desktop and emulated phone, combat-acting, combat-presentation
-  and combat-review. 70/74 in mixed run. All four affected desktop cases
-  passed serially after the office fix and with no concurrent build or
-  unit suite. Instant 108 ms in isolation. Rechecked nine earlier desktop
-  office scenarios after the fix, all passed. Inspected long review at desktop
-  and landscape phone sizes. Normal review hooks with disposable fixtures
-  and intercepted transport. Stopped the local dev server. No signed-in
-  hosted testing or production writes.
-- Offline routing checks 45/45. Live eval stopped before provider calls
-  because the running workspace lacked OPENAI_API_KEY. Use a configured
-  environment for [the live command](game-master-ruling.md#release-and-measurement).
-  Check actual assistance in all three readers and record fallback reasons.
-  Local matches and offline checks cannot establish new blind scores.
-  No Bun installed here. Used existing project binaries and npm run scripts
-  without dependency or lockfile changes.
+After review and publication of client and server together, get two
+independent ten-proposal samples, Quiet Inquiry and Last Call Garage.
+Share only the [blind brief](understand-what-i-mean-blind.md) until both
+reports are frozen. Compare first answers, recovery, retained details,
+reversals and unexpected commitments. Check acceptance, ambiguous edits,
+changes of actor and purpose, conditions, cancellation and restore in
+directed play afterwards. Separate agent, human and device results.
+Pause tactical expansion. Prioritize control defects and shared
+misunderstandings. If those hold up, seek approval to test ordinary
+Life using the same people, place and stakes through a confrontation.

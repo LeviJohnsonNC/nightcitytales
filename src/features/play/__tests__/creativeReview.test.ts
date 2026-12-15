@@ -210,3 +210,100 @@ it("distinguishes unsupported methods from service failure", async () => {
     targetId: "raider_one",
   });
 });
+
+it("keeps a private question private while everyone else stays in place", async () => {
+  const first = await readOpenIdea(
+    garage,
+    "Could I quietly ask Kit on our private channel whether the customer left a spare remote here, without giving the others the go-ahead?",
+  );
+  const change = await readOpenIdea(
+    garage,
+    "Could I hear from Kit herself on the private line about a spare remote, while everyone stays right where they are?",
+    first.field,
+  );
+  expect(change.field).toMatchObject({
+    aim: "access",
+    scope: "individual",
+    participant: { name: "Kit Flores", role: "audience" },
+    limit: "while everyone stays right where they are",
+  });
+  expect(change.field?.blocked).toBeUndefined();
+  const result = fieldReview(garage, voice, change.field!);
+  expect(result.explanation).toContain("private question for Kit Flores");
+  expect(result.appeal).toBeUndefined();
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it("recognizes the intended change before interpreting the object", async () => {
+  const before = structuredClone(garage);
+  const rattle = await readOpenIdea(
+    garage,
+    "I want to jingle my own keys at the street enforcer and see if I can get him to follow me away from Kit.",
+  );
+  expect(rattle.field).toMatchObject({
+    aim: "diversion",
+    actor: "player",
+    listener: "Street enforcer",
+    participant: { name: "Kit Flores", role: "beneficiary" },
+  });
+  expect(fieldReview(garage, voice, rattle.field!).protection).toMatchObject({
+    goal: "attention",
+    targetId: "raider_one",
+    personId: "shift_kit",
+  });
+  const conceal = await readOpenIdea(
+    garage,
+    "Could I pull a dusty cover over the customer's ride so it looks like a long-term repair and they pass it by?",
+  );
+  expect(conceal.field?.aim).toBe("disguise");
+  expect(fieldReview(garage, voice, conceal.field!).protection).toBeUndefined();
+  const lure = await readOpenIdea(
+    garage,
+    "I want to get on the shop PA and announce a free tow at the vehicle bay so both of these guys go there to check it out.",
+  );
+  const edit = await readOpenIdea(
+    garage,
+    "I'm trying to draw the lookout and the enforcer to the vehicle bay with a bogus free tow announcement over the shop PA. Can I sell that?",
+    lure.field,
+  );
+  for (const idea of [lure, edit]) {
+    expect(idea.field).toMatchObject({ aim: "redirect", destination: "Vehicle bay" });
+    const result = fieldReview(garage, voice, idea.field!);
+    expect(result.explanation).toContain("Vehicle bay");
+    expect(result.protection).toBeUndefined();
+    expect(result.delay).toBeUndefined();
+  }
+  expect(garage).toEqual(before);
+});
+
+it("asks about a new goal even with an old name, and keeps an unverifiable edit unarmed", async () => {
+  const first = await readOpenIdea(garage, "I ask Kit about the normal procedure.");
+  const input = "I need Kit's recollection of the duplicate pass that disappeared yesterday.";
+  const method = "Kit's recollection";
+  ask.mockResolvedValueOnce({
+    aim: "access",
+    purpose: "duplicate pass",
+    method,
+    limit: null,
+    scope: "individual",
+    actor: "player",
+    approach: null,
+  });
+  const second = await readOpenIdea(garage, input, first.field);
+  expect(second).toMatchObject({
+    via: "model",
+    field: { aim: "access", method, participant: { name: "Kit Flores", role: "audience" } },
+  });
+  expect(ask.mock.calls[0]![0].data.previous.aim).toBe("routine");
+  const pause = await readOpenIdea(garage, "I ask the enforcer for a truce while Kit stays here.");
+  const failed = await readOpenIdea(
+    garage,
+    "I have an entirely different arrangement in mind for Kit.",
+    pause.field,
+  );
+  expect(failed).toMatchObject({
+    via: "fallback",
+    field: { listener: "Street enforcer", blocked: expect.any(String), limit: pause.field?.limit },
+  });
+  expect(fieldReview(garage, voice, failed.field!).delay).toBeUndefined();
+});

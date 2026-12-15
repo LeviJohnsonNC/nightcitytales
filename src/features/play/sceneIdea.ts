@@ -50,7 +50,15 @@ export async function readOpenIdea(
     people: roster.people.map((p) => p.name),
     opponents: roster.opponents.map((c) => c.name),
   };
-  const local = reviewScenePlan(input, cast, undefined, prior);
+  const room = {
+    ...cast,
+    destinations: (
+      live.sceneContext?.evacuation?.exits ??
+      live.sceneContext?.facts.entrances ??
+      []
+    ).map((e) => e.label),
+  };
+  const local = reviewScenePlan(input, room, undefined, prior);
   if (local) return { field: local };
   const empty = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
   const unknown =
@@ -58,6 +66,19 @@ export async function readOpenIdea(
   if (/^(no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(input.trim()))
     return { field: { ...unknown, blocked: "Set aside. Nothing spent." } };
   const previous = prior && sceneContextForReview(prior);
+  // A failed correction keeps the last draft visible but can't arm its
+  // roll. Restoring it or reviewing a new edit is a separate choice.
+  const fallback = (fallbackReason: NonNullable<DispatchIdea["fallbackReason"]>): DispatchIdea => ({
+    field: prior
+      ? {
+          ...prior,
+          blocked:
+            "I couldn’t verify that change. Restore the previous review or try another wording. Nothing spent.",
+        }
+      : unknown,
+    via: "fallback",
+    fallbackReason,
+  });
   try {
     const hint = await sceneIdeaFn({
       data: {
@@ -66,14 +87,14 @@ export async function readOpenIdea(
         ...(previous && { previous }),
       },
     });
-    if ("failure" in hint) return { field: unknown, via: "fallback", fallbackReason: hint.failure };
+    if ("failure" in hint) return fallback(hint.failure);
     if (groundedReading(input, hint)) {
-      const field = reviewScenePlan(input, cast, hint, prior);
+      const field = reviewScenePlan(input, room, hint, prior);
       if (field && field.aim !== "unknown") return { field, via: "model" };
-      if (field) return { field, via: "fallback", fallbackReason: "unmatched" };
+      if (field) return fallback("unmatched");
     }
   } catch {
-    return { field: unknown, via: "fallback", fallbackReason: "unavailable" };
+    return fallback("unavailable");
   }
-  return { field: unknown, via: "fallback", fallbackReason: "rejected" };
+  return fallback("rejected");
 }

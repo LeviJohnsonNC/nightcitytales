@@ -132,3 +132,95 @@ Report first-pass and one-reply grades separately from directed successes.
 Include the best moment, a frustration and one proposed improvement
 that would help in another setting. An accurate refusal earns no playable
 credit unless an offered alternative meets the frozen goal.
+
+## Live interpretation on 3242db1d
+
+On December 15, 2026 all 147 OpenAI requests to `gpt-5.6-sol` returned
+structured replies in the latest published cloud environment. Bun was
+unavailable. The run used the existing dependencies and synthetic prompts.
+
+```sh
+NODE_USE_ENV_PROXY=1 REPEAT=3 npm run eval -- evals/scene.eval.ts evals/dispatch.eval.ts evals/protection.eval.ts
+```
+
+The command exited 1. **38/51 scenarios** passed all three repeats.
+Scene including the correction passed 11/13, Dispatch 23/32 and Protection
+4/6. **120/147 individual attempts** met all expectations. These fixed
+prompts test interpretation, with no hosted saves or new blind grades.
+
+- In Dispatch the model suggested the chime for the buzzer and a signal
+  for asking Luz to wait. On all six attempts the office review let the
+  broader aim override the suggestion. It offered studying attention and
+  the staff door respectively. Check the actual preview even when the
+  source says AI assisted.
+- Other office failures involved a private lead, blocking a passage,
+  an audit badge, suspicion of a boss, an impossible second step, asking
+  the clerk to stall and an impossible tunnel. Some strict expectations
+  reject an extra alternative. Keep those distinct from a wrong action.
+- All three trolley proposals were read as shelter. The reviewed actor
+  became the bartender, although the player proposed moving the trolley.
+  The deposit condition passed each time but the actor varied. The scene
+  assertions do not cover every participant role. Watch who acts and who
+  benefits in both independent settings.
+- The beneficiary correction failed three times. The model copied the earlier
+  listener into the edit and the engine rejected the unrequested field.
+  Two Protection cases failed before any API call. The local reader already
+  returned attention where the tests assumed options. This accounts for
+  six skipped requests out of 153 planned. Keep routing and model failures
+  separate.
+
+## Two agent samples on the published game
+
+Both testers received summaries of prior playtests. Treat these as agent
+samples with limited blindness. The deployed build ID was unavailable.
+Each spent one start and stopped on the first player turn. The testers
+reported unchanged state on cancellation and refresh. Neither committed
+a ruling. The office tester later ran a separate directed pass.
+
+| Setting       | Recognized | Exact | Useful | Recovered | Details kept |
+| ------------- | ---------: | ----: | -----: | --------: | -----------: |
+| Quiet Inquiry |       4/10 |     0 |      3 |       1/7 |        13/31 |
+| Last Call     |       5/10 |     0 |      2 |       0/8 |        25/45 |
+
+Four of five Useful first answers became Misses on revision. All four
+replies were labeled Local. The exception was a negotiated pause with
+the lookout, which preserved the offer and timing through the reply.
+The one recovery offered a sleeve after a request to hide the order in
+a cabinet had proposed taking it outside. No unintended execution was
+reported. The garage tester also flagged a private audience becoming a
+public-or-opponent choice and a proposed lure changing destination on
+reopening. Count each incident once.
+
+Across both settings, 16 of 20 replies were Local. None was Useful.
+Two of the four AI-assisted replies were Useful. The routes saw different
+requests. Check the plan the game actually presents. Accepting a proposed
+page lost its destination. Asking Kit privately while everyone stayed put
+treated the movement restriction as an audience change. These are useful
+regressions for accepting an offer and revising a single detail.
+
+## Directed Quiet Inquiry sample on the published game
+
+The December 15 agent report and its 32 state observations are separate
+from the first two samples. The tester used three office starts in total.
+Changing browser sessions left the first campaign inaccessible. Its later
+save status is unknown. The replacement combat run and the peaceful control
+both returned to Life and survived reload. No build identifier was exposed.
+
+- All 12 free checkpoints matched the starting state. In 11 matched
+  before/after reload pairs, round, Action, Move, HP, Journal, identities
+  and relative screen positions agreed. Four pairs shifted every actor
+  130 pixels to the right together. These are screen measurements.
+- The silent read won 18–15. An appeal won 19–13. On his next activation
+  one opponent withdrew and the other remained hostile. The checks stayed
+  locked. Delivering the original through Reception and the peaceful
+  evidence decision each paid 1,250 eb once. Combat earned 60 IP and the
+  peaceful run 30 IP. Both finished with 1,750 eb, full HP and full Luck.
+- An assisted request for more time offered door controls. A threshold
+  buzzer became a study of the guards. An invitation lost the condition
+  that nobody takes the paper. Asking who might give up became a read of
+  the exchange. The general reader showed only Local results in this sample.
+  GM feel was 5/10 and overall 7/10.
+- The emulated rotation and pending-edit lock passed. Quick had only
+  one routine and two busy measurements. Physical phones, opposed losses
+  and ties, multi-listener Morale, a witnessed pickup and a directed Garage
+  run remain open. The original frozen grades are unchanged.

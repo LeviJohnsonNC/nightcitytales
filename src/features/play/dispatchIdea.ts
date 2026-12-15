@@ -1,3 +1,6 @@
+import { separateRestriction } from "@/engine/sceneInquiry";
+import type { Alternative } from "@/engine/dispatchAlternatives";
+import { trickNames } from "./combatBoard/dispatchCopy";
 import type { ReviewIssue } from "@/features/gm/reviewIssue";
 import { sceneContextForReview, reviewScenePlan } from "@/engine/scenePlan";
 import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
@@ -22,6 +25,7 @@ import { dispatchIdeaFn } from "@/features/gm/dispatchIdea.server";
 // an actual listener or destination.
 export type DispatchIdea = EngineIdea & {
   pitch?: Pitch;
+  limit?: string;
   fallbackReason?: ReviewIssue;
 };
 export type OfficeDraft = {
@@ -30,7 +34,63 @@ export type OfficeDraft = {
   intent: DispatchIdea;
   selected?: DispatchPlan;
   followUp?: DispatchPlan[];
+  offers?: Alternative[];
+  otherOptions?: boolean;
 };
+
+// Resolve assent against what the player actually saw, including any
+// destination and deferred steps. Never guess a choice by its rank.
+function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefined {
+  const { offers, selected } = draft;
+  if (selected || !offers?.length) return;
+  const p = readCreativePlan(input);
+  if (p.denial || p.condition || p.multiple || p.delegated || input.includes("?")) return;
+  const words = p.text.replace(/[.!]+$/, "");
+  const assent =
+    /^(?:yes|ok(?:ay)?|sure|fine|do that|that one|let's do that|go with that|show me|that works)(?:,? (?:please|do that|let's do that))?$/.test(
+      words,
+    );
+  const label = words
+    .replace(/^(?:ok(?:ay)?|yes|sure|fine)[, ]+/, "")
+    .replace(/^(?:let's )?(?:try|use|do|show me|go with|preview|choose|take) (?:the |that )?/, "")
+    .replace(/^the /, "");
+  // A field review can also have a delay, protection or appeal control.
+  // A bare "yes" must not silently prefer an office tactic over those.
+  if (assent && draft.otherOptions)
+    return {
+      ...draft.intent,
+      clarification: "Which preview would you like? Choose one below or name it.",
+    };
+  const matches = assent
+    ? offers
+    : offers.filter(({ first }) => {
+        const name = trickNames[first.move].toLowerCase();
+        if (name === label) return true;
+        // A reference to that same destination doesn't supply a new exit.
+        if (!first.exit || !label.startsWith(name + " ")) return false;
+        const tail = label.slice(name.length + 1);
+        return (
+          /^(?:to (?:get|send|draw|lure) (?:both of them|them|both guards|everyone) (?:looking )?)?(?:at|to|towards?|through) (?:that (?:entrance|door|exit)|there)$/.test(
+            tail,
+          ) && !first.guard
+        );
+      });
+  if (!matches.length) return;
+  if (matches.length !== 1)
+    return {
+      ...draft.intent,
+      clarification: "Which of these previews do you mean? Nothing spent.",
+    };
+  const { first, later } = matches[0]!;
+  const { pitch, evidence, via } = draft.intent;
+  return {
+    ...first,
+    ...(later?.length && { later }),
+    ...(pitch && { pitch }),
+    ...(evidence && { evidence }),
+    ...(via && { via }),
+  };
+}
 
 // Keep the first proposal visible locally. The model only sees bounded
 // context for a reply. An explicit rewrite starts a fresh interpretation.
@@ -134,12 +194,45 @@ export async function interpretDispatch(
   scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
   const result = await readProposal(input, witness, kit, draft, scene);
-  if (!result || !scene || result.field) return result;
+  if (!result || !scene) return result;
+  const previous =
+    /^(?:no|cancel|never ?mind|stop|forget it|start over|new plan|change of plan)\b[.!]?$/.test(
+      input.trim().toLowerCase(),
+    )
+      ? undefined
+      : draft?.intent;
+  const limit =
+    separateRestriction(input).restriction ??
+    (previous?.field?.limit && separateRestriction(previous.field.limit).restriction) ??
+    previous?.limit;
+  if (result.field) {
+    return limit && !result.field.limit && !result.field.blocked
+      ? { ...result, field: { ...result.field, limit } }
+      : result;
+  }
   const context = officeReading(input, witness);
   const grounded: DispatchIdea = {
     ...groundRuling(result, context, scene),
     ...(result.fallbackReason && { fallbackReason: result.fallbackReason }),
   };
+  if (limit) {
+    const steps = [grounded, ...(grounded.later ?? []), ...(grounded.advice?.choices ?? [])];
+    const changesCustody =
+      steps.some((step) => step.move && ["handoff", "pocket", "sign"].includes(step.move)) ||
+      grounded.goal === "smuggle" ||
+      grounded.goal === "deliver" ||
+      grounded.chooseHandoffExit;
+    if (
+      changesCustody &&
+      /\b(?:original|paper|file|order|document|nobody takes|no one takes)\b/i.test(limit)
+    )
+      return {
+        limit,
+        clarification:
+          "That could change who holds the original. Keep it in place or refine the plan to change custody?",
+      };
+    grounded.limit = limit;
+  }
   if (!grounded.pitch && context.reading.escape && (grounded.move || grounded.advice)) {
     const { speaker, escape, beneficiary } = context.reading;
     return { ...grounded, pitch: { speaker, escape, ...(beneficiary && { beneficiary }) } };
@@ -156,6 +249,8 @@ async function readProposal(
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
+  const accepted = draft && acceptedOffer(draft, raw);
+  if (accepted) return accepted;
   if (scene && text.length <= MAX_DISPATCH_TEXT) {
     const field = reviewScenePlan(
       text,

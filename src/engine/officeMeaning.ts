@@ -130,7 +130,7 @@ export function officeReading(input: string, witness: string) {
     ...(diversion && { diversion }),
     aim: effect ? aimFor[effect] : aim,
   };
-  return { reading, plan, trade, request, clears, pretext, effect };
+  return { reading, plan, trade, request, clears, pretext, effect, namesDispatcher: named };
 }
 
 export function offerForMeaning(reading: Reading, name: string): DispatchIdea | undefined {

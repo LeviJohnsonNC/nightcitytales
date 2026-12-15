@@ -74,7 +74,7 @@ it.skipIf(!file)(
     if (local) request.mockRejectedValue(new Error("Offline"));
     else {
       const provider = evalProvider();
-      const gateway = await providerFor(provider);
+      const gateway = await providerFor(provider, "review");
       const model = gateway(provider.modelId(modelFor("gm")));
       request.mockImplementation(async ({ data }: { data: unknown }) => {
         try {
@@ -82,7 +82,7 @@ it.skipIf(!file)(
           const { object } = await generateObject({
             model,
             ...dispatchRequest(input),
-            abortSignal: AbortSignal.timeout(10000),
+            abortSignal: AbortSignal.timeout(15000),
           });
           return reviewInterpretation(input, object);
         } catch (error) {

@@ -58,7 +58,15 @@ describe("Intent across settings", () => {
       expect.soft(groundedReading(input, object)).toBe(true);
       expect.soft(object.aim).toBe(aim);
       if (input.includes("silver tray")) expect.soft(object.perspective).toBe("opponentToPeople");
-      expect.soft(reviewScenePlan(input, cast, object)?.aim).toBe(aim);
+      const reviewed = reviewScenePlan(input, cast, object);
+      expect.soft(reviewed?.aim).toBe(aim);
+      if (aim === "screen" || aim === "terms") {
+        expect.soft(reviewed?.actor).toBe("player");
+        expect
+          .soft(reviewed?.participant)
+          .toEqual({ name: aim === "terms" ? "cashier" : "bartender", role: "beneficiary" });
+        if (aim === "terms") expect.soft(reviewed?.limit).toContain("cashier is clear");
+      }
     }
   });
   it("keeps the listener and method when the player changes who needs time", async () => {

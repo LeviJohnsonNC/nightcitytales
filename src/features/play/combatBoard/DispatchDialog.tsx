@@ -321,7 +321,13 @@ export function DispatchDialog({
       className="switch-reply"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!lock && correcting) void sheet.reply(answer, selected ? plan : undefined, followUp);
+        if (!lock && correcting)
+          void sheet.reply(answer, {
+            ...(selected && { selected: plan }),
+            followUp,
+            offers: choices,
+            otherOptions: intent.advice?.subject === "passage" && !!onDoor,
+          });
       }}
     >
       <input
@@ -447,6 +453,9 @@ export function DispatchDialog({
                   proposed={!selected}
                 />
               )}
+            {intent.limit && !retry && !editing && !stale && (
+              <p className="switch-notice">Keep · {intent.limit}</p>
+            )}
             {intent.fallbackReason && !retry && !stale && !editing && (
               <small className="switch-reason" role="status">
                 {reviewIssues[intent.fallbackReason]} · Local review
