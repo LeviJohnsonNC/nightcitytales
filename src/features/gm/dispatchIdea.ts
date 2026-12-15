@@ -234,6 +234,27 @@ export function reviewInterpretation(
   const { input, witness, scene } = data;
   const aim = sceneAim(input);
   if (aim && (aim === "solidarity" || aim === "keepOpen") && !field) return unclear;
+  // A delegate occupying the opposition cannot be substituted with a
+  // player performance. Likewise, creating a passage is not scouting one.
+  const context = officeReading(input, witness);
+  if (
+    (context.request || meaning.speaker === "dispatcher" || meaning.speaker === "other") &&
+    (field?.aim === "stall" || meaning.aim === "occupy") &&
+    proposal.kind === "unsupported"
+  )
+    return {
+      clarification:
+        "That asks someone else to hold their attention. Would you like to make the distraction yourself?",
+    };
+  if (
+    field?.aim === "escapeRoute" &&
+    /\b(?:make|turn|open|create|break|cut|dig)\b.{0,45}\b(?:wall|tunnel|passage|hole)\b/i.test(
+      input,
+    )
+  )
+    return {
+      clarification: "I can’t create a passage here. Would you like to check an existing exit?",
+    };
   if (field) {
     if (
       !scene ||
@@ -253,7 +274,6 @@ export function reviewInterpretation(
       )!,
     };
   }
-  const context = officeReading(input, witness);
   const { reading, plan, request } = context;
   if (proposal.kind !== "plan" && proposal.steps.length) return unclear;
   if (plan.denial) return unclear;

@@ -1,3 +1,4 @@
+import { reviewControl } from "@/engine/creativePlan";
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import { SKILLS } from "@/engine/rulesData";
@@ -45,6 +46,7 @@ export async function readOpenIdea(
   input: string,
   prior?: ScenePlan,
 ): Promise<DispatchIdea> {
+  if (reviewControl(input)) prior = undefined;
   const roster = sceneRoster(live);
   const cast = {
     people: roster.people.map((p) => p.name),
@@ -63,7 +65,7 @@ export async function readOpenIdea(
   const empty = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
   const unknown =
     reviewScenePlan(input, cast, { ...empty, method: null, limit: null, approach: null }) ?? empty;
-  if (/^(no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(input.trim()))
+  if (reviewControl(input) === "cancel")
     return { field: { ...unknown, blocked: "Set aside. Nothing spent." } };
   const previous = prior && sceneContextForReview(prior);
   // A failed correction keeps the last draft visible but can't arm its

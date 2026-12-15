@@ -135,7 +135,8 @@ export function ProtectionDialog({
       // A second failed reply is still a correction of the last good plan.
       if (!unresolved) setPrevious((list) => [...list.slice(-5), saved]);
       // A failed amendment must not erase the last selection or arm its roll.
-      const hold = next.via === "fallback" && !!(personId || targetId || method);
+      const hold =
+        (next.via === "fallback" || next.goal === "clarify") && !!(personId || targetId || method);
       setUnresolved(hold);
       setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
       if (hold) return;

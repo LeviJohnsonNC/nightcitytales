@@ -281,6 +281,11 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         };
       } else if (!listener)
         explanation += " If you’d settle for a delay, who should hear the pitch?";
+      else if (delay)
+        explanation +=
+          " You can ask " +
+          listener.name +
+          " for one activation of delay. They may refuse and will still remember what they saw.";
       break;
     case "escapeRoute":
       explanation = exits?.length
@@ -395,7 +400,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
           text: plan.purpose,
           goal: shelter ? "position" : "attention",
           ...(person && { personId: person.id }),
-          ...(!shelter && listener && { targetId: listener.id }),
+          ...(listener && { targetId: listener.id }),
           ...(!shelter && plan.approach && { method: plan.approach }),
         };
       } else if (shelter) explanation += " There’s nobody available for a protective play here.";

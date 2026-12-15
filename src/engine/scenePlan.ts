@@ -1,5 +1,5 @@
 import { inquiries, inquiryAim, statedLimit, separateRestriction } from "./sceneInquiry";
-import { readCreativePlan, participantReply } from "./creativePlan";
+import { readCreativePlan, participantReply, reviewControl } from "./creativePlan";
 import type { Approach } from "./intervention";
 
 // What would be different if this worked? These are intentions, never
@@ -68,7 +68,7 @@ const collective =
 const commonCause =
   /\b(same side|common (?:enemy|ground|cause)|work together|join (?:me|us|forces)|team up|unite|solidarity|help (?:me|us) (?:expose|stop|bring down|take down)|against (?:their|your|the) (?:boss|employer|client)|turn on (?:their|your|the) (?:boss|employer|client)|allies|ally with|we're all in this)\b/;
 const payment =
-  /\b(bribe|payoff|pay (?:him|her|you|them|off)|(?:offer|split|give|gets?|pay|promise|cut .{1,14} in).{0,48}(?:\d{2,}|eddies|eurobucks|my fee|eb\b|my cut))\b/;
+  /\b(bribe|payoff|pay (?:him|her|you|them|off)|(?:offer|float|split|give|gets?|pay|promise|cut .{1,14} in).{0,48}(?:\d{2,}|eddies|eurobucks|my fee|eb\b|my cut))\b/;
 const leave =
   /\b(back off|bow out|withdraw|walk away|get them to walk out|go home|stand down|stand aside|sit (?:this|it) out|leave in peace|call (?:it|this) off|stop fighting|truce|lay down (?:your|their)|let's all leave)\b/;
 
@@ -77,6 +77,17 @@ const leave =
 export function sceneAim(input: string): Intention | undefined {
   const s = readCreativePlan(input).text;
   if (commonCause.test(s)) return "solidarity";
+  if (
+    payment.test(s) &&
+    /\b(?:forget|ignore|silence|walk out|leave|stay quiet|keep quiet|look away)\b/.test(s)
+  )
+    return "payment";
+  if (
+    /\b(?:jingle|jingling|rattle|rattling)\b/.test(s) &&
+    /\b(?:at the|like i|as if|follow|bait|attention|toward me)\b/.test(s) &&
+    !/\b(?:pa|page|intercom|alarm|door|entrance)\b/.test(s)
+  )
+    return "diversion";
   // The intended endpoint matters more than the prop. A personal
   // diversion, a remote lure and a disguise have different consequences.
   if (
@@ -194,7 +205,7 @@ export function sceneAim(input: string): Intention | undefined {
   )
     return "hideInPlace";
   if (
-    /\b(?:mirrors?|reflections?|reflective|sightlines?|line of sight|peek|can i see|can (?:they|he|she) see|which .{1,35} can (?:i|the .{1,20}) see|from (?:here|where i.m standing) (?:can|could|which|what|who)|in (?:the |their )?view|without (?:being seen|showing|him seeing|her seeing)|can (?:they|he|she) see me)\b/.test(
+    /\b(?:mirrors?|reflections?|reflective|sightlines?|line of sight|peek|can i see|who (?:can see|sees|is watching)|can (?:they|he|she) see|which .{1,35} can (?:i|the .{1,20}) see|from (?:here|where i.m standing) (?:can|could|which|what|who)|in (?:the |their )?view|without (?:being seen|showing|him seeing|her seeing)|can (?:they|he|she) see me)\b/.test(
       s,
     ) &&
     /\b(?:observe|check|look|see|seeing|spot|peek|view|sightlines?|line of sight|watch .{1,32} in)\b/.test(
@@ -282,9 +293,23 @@ export function reviewScenePlan(
 ): ScenePlan | undefined {
   const p = readCreativePlan(input);
   const s = p.text;
-  const reset = /\b(new plan|start over|forget|cancel|change of plan|never mind)\b/.test(s);
-  const prior = reset ? undefined : previous;
+  const control = reviewControl(s);
+  const prior = control ? undefined : previous;
+  if (control === "cancel")
+    return {
+      aim: "unknown",
+      actor: "unknown",
+      scope: "unknown",
+      purpose: input,
+      blocked: "Set aside. Nothing spent.",
+    };
   const { speech, restriction } = separateRestriction(input);
+  // Remove only an intended consequence with a third-party subject.
+  // A first-person refusal or a second order still blocks a preview.
+  const instruction = s.replace(
+    /\bso (?:that )?(?:he|she|they|the [\p{L} -]{1,32}) (?:won't|can't|cannot|don't|doesn't) (?:see|spot|notice|recognize|follow|hear|find|know|suspect)\b/gu,
+    "",
+  );
   const address = readCreativePlan(speech).text;
   const requestedPause =
     prior?.aim === "pause" &&
@@ -292,9 +317,29 @@ export function reviewScenePlan(
   const destinations = cast.destinations?.filter((label) => s.includes(label.toLowerCase()));
   const remote =
     destinations?.length &&
-    /\b(?:draw|lure|send|go there|investigate|lead them|divert)\b/.test(s) &&
+    /\b(?:draw|lure|send|go there|investigate|lead them|divert|fake|false|bogus|pretend|decoy|mislead|trick)\b/.test(
+      s,
+    ) &&
     /\b(?:pa|broadcast|speaker\w*|intercom|announcement|announce|page)\b/.test(s);
-  const local = remote ? "redirect" : requestedPause ? "pause" : sceneAim(s);
+  const destinationEdit =
+    prior?.aim === "redirect" &&
+    destinations?.length === 1 &&
+    s
+      .replace(/^(?:make (?:it|that) |(?:send them )?to )?(?:the )?/, "")
+      .replace(/(?: instead)?[.!]?$/, "") === destinations[0]!.toLowerCase();
+  const revisingDeal =
+    prior?.aim === "payment" &&
+    /\b(?:the (?:money|hundred|payment|offer|deal|fee)|eddies|eurobucks|my cut|same (?:amount|price))\b/.test(
+      s,
+    );
+  const local =
+    remote || destinationEdit
+      ? "redirect"
+      : requestedPause
+        ? "pause"
+        : revisingDeal
+          ? "payment"
+          : sceneAim(s);
   const hint =
     suggested && groundedReading(input, suggested) && (!local || suggested.aim === local)
       ? suggested
@@ -304,9 +349,51 @@ export function reviewScenePlan(
     s,
   );
   const selected = narrowed && sceneNames(narrowed[1]!, cast.opponents, "opponents");
-  const listeners =
-    selected?.length === 1 ? selected : sceneNames(address, cast.opponents, "opponents");
-  const people = sceneNames(s, cast.people, "people");
+  const slot = address
+    .replace(
+      /^(?:make|direct|address|extend) (?:that|the|my) (?:invitation|pitch|appeal|offer|question) to /,
+      "",
+    )
+    .replace(/ alone[.!]?$/, "");
+  const replacement =
+    prior &&
+    !local &&
+    participantReply(
+      slot,
+      [
+        ...cast.people.map((name) => ({
+          name,
+          id: name,
+          role: "beneficiary" as const,
+          aliases: [name.split(" ")[0]!],
+        })),
+        ...cast.opponents.map((name) => ({
+          name,
+          id: name,
+          role: "listener" as const,
+          aliases: [name.split(" ").at(-1)!, name.replace(/^Ganger /, "Guard ")],
+        })),
+      ],
+      { beneficiary: prior.participant?.name, listener: prior.listener },
+    );
+  if (prior && !local && !replacement && /\b(?:instead of|rather than)\b/.test(address))
+    return {
+      ...prior,
+      blocked:
+        "Which one person should change? Check the current selection or restore the previous review.",
+    };
+  const listeners = replacement
+    ? replacement.role === "listener"
+      ? [replacement.name]
+      : []
+    : selected?.length === 1
+      ? selected
+      : sceneNames(address, cast.opponents, "opponents");
+  const people = replacement
+    ? replacement.role === "beneficiary"
+      ? [replacement.name]
+      : []
+    : sceneNames(s, cast.people, "people");
   const samePitch =
     /\b(?:same|as before|nothing else|change only|everything else|keep (?:that|the|my|our))\b/.test(
       s,
@@ -331,43 +418,24 @@ export function reviewScenePlan(
   // A name in a new sentence is insufficient evidence of a slot edit.
   // Keep simple replacements local. A new pretext or objective gets
   // a contextual reading even if it mentions the same people.
-  const slot = address
-    .replace(
-      /^(?:make|direct|address|extend) (?:that|the|my) (?:invitation|pitch|appeal|offer|question) to /,
-      "",
-    )
-    .replace(/ alone[.!]?$/, "");
   const roleEdit =
     prior &&
-    (selected?.length === 1 ||
+    (replacement ||
+      selected?.length === 1 ||
       adjust ||
-      /^(?:both|everyone|everybody|the whole group)(?: instead)?[.!]?$/.test(slot) ||
-      participantReply(slot, [
-        ...cast.people.map((name) => ({
-          name,
-          id: name,
-          role: "beneficiary" as const,
-          aliases: [name.split(" ")[0]!],
-        })),
-        ...cast.opponents.map((name) => ({
-          name,
-          id: name,
-          role: "listener" as const,
-          aliases: [name.split(" ").at(-1)!, name.replace(/^Ganger /, "Guard ")],
-        })),
-      ]));
+      /^(?:both|everyone|everybody|the whole group)(?: instead)?[.!]?$/.test(slot));
   const continuing =
     prior &&
     !local &&
     roleEdit &&
-    (!p.denial || selected?.length === 1) &&
+    (!p.denial || selected?.length === 1 || replacement) &&
     !p.multiple &&
     !p.delegated &&
     (listeners.length || people.length || collective.test(address)) &&
-    !/\b(?:new plan|forget|change of plan|drop|abandon|cancel|stop|instead of|else|other person|start over|actually i want|tell|shout|announce|ask|move|hand|call|hide|take|attack|shoot|watch|distract)\b/.test(
+    !/\b(?:new plan|forget|change of plan|drop|abandon|cancel|stop|else|other person|start over|actually i want|tell|shout|announce|ask|move|hand|call|hide|take|attack|shoot|watch|distract)\b/.test(
       s,
     );
-  const amend = prior && (continuing || (priorInquiry && !local));
+  const amend = prior && (destinationEdit || continuing || (priorInquiry && !local));
   const aim = local ?? (amend && (!hint || hint.aim === "unknown") ? prior.aim : hint?.aim);
   const destination =
     aim === "redirect"
@@ -391,8 +459,17 @@ export function reviewScenePlan(
   // evidence. It doesn't narrow a comparison to a private listener.
   const comparing = ["observe", "leadership", "witnesses", "compare"].includes(aim);
   const individual =
-    /\b(private|privately|just one|only|nobody else|one of)\b/.test(address) ||
-    (/\balone\b/.test(address) && (!comparing || listeners.length === 1));
+    /\b(private|privately|just one|nobody else|one of (?:them|you|the guards))\b/.test(address) ||
+    !!selected?.length ||
+    (listeners.length === 1 &&
+      /\b(?:only (?!if|once|after|when|until|for)|alone\b)/.test(
+        address.replace(/\bleaves? [^.,!?]{1,42} alone\b/g, ""),
+      ));
+  const addressedAgain =
+    prior &&
+    ["pause", "solidarity", "withdraw"].includes(aim) &&
+    ["pause", "solidarity", "withdraw"].includes(prior.aim) &&
+    /\b(?:invite|ask|tell|persuade|urge) them\b/.test(address);
   const group =
     collective.test(address) &&
     !individual &&
@@ -406,13 +483,15 @@ export function reviewScenePlan(
       ? "group"
       : listeners.length || /\bthe guy\b/.test(address)
         ? "individual"
-        : (old?.scope ?? hint?.scope ?? "unknown");
+        : (old?.scope ?? (addressedAgain ? prior.scope : undefined) ?? hint?.scope ?? "unknown");
   const keep = (value: string | undefined, live: string[]) =>
     value && live.includes(value) ? value : undefined;
   const listener =
     scope !== "group" &&
     listeners.length <= 1 &&
-    (listeners.length === 1 ? listeners[0] : keep(old?.listener, cast.opponents));
+    (listeners.length === 1
+      ? listeners[0]
+      : keep(old?.listener ?? (addressedAgain ? prior.listener : undefined), cast.opponents));
   const participant =
     people.length === 1
       ? people[0]
@@ -463,7 +542,7 @@ export function reviewScenePlan(
         ? "performer"
         : "unspecified";
   const performance =
-    /\b(?:act(?:ing)?|impersonat\w*|voice|sound like|pretend\w*|fake|bluff\w*|mime|feign|performance|play the part|posing as|pose as)\b/.test(
+    /\b(?:act(?:ing)?|jingle|jingling|rattle|rattling|impersonat\w*|voice|sound like|pretend\w*|fake|bluff\w*|mime|feign|performance|play the part|posing as|pose as)\b/.test(
       s,
     );
   const changedActor = old && actor !== old.actor;
@@ -494,8 +573,12 @@ export function reviewScenePlan(
   // “Then let me…” and “…, then.” are conversational. Internal
   // sequencing and explicit commands still need their own decision.
   const orders = s.replace(/^then,? let me /, "").replace(/, then[.!]?$/, "");
-  const blocked = reset
-    ? "Set aside. Nothing spent."
+  const stale =
+    old &&
+    ((!listeners.length && old.listener && !cast.opponents.includes(old.listener)) ||
+      (!people.length && old.participant && !cast.people.includes(old.participant.name)));
+  const blocked = stale
+    ? "Someone from that plan is no longer here. Who should take their place?"
     : ambiguous
       ? "Should this reach one opponent or everyone in earshot?"
       : selected?.length === 1 &&
@@ -505,17 +588,22 @@ export function reviewScenePlan(
           !p.condition &&
           !/\b(attack|shoot|then|roll|cancel|stop|move)\b/.test(s)
         ? undefined
-        : /\b(?:cancel|forget it|never mind|don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying)|never (?:ask|make|offer|talk|call|address))\b/.test(
-              s,
+        : /\b(?:don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying)|never (?:ask|make|offer|talk|call|address))\b/.test(
+              instruction,
             ) ||
-            ((p.condition || p.denial || /\b(?:except|exclude|without|no one else)\b/.test(s)) &&
+            ((p.condition ||
+              (!replacement && readCreativePlan(instruction).denial) ||
+              /\b(?:except|exclude|without|no one else)\b/.test(s)) &&
               (aim === "withdraw" || aim === "solidarity")) ||
             p.multiple ||
             /\b(?:then|roll|attack|shoot|end turn|automatically)\b/.test(orders)
           ? "I’ve held off. Which single part do you want to keep?"
-          : people.length > 1 && aim === "diversion"
-            ? "Who needs the opening? Choose one person first."
-            : undefined;
+          : aim === "redirect" &&
+              (p.denial || p.condition || (destinations && destinations.length > 1))
+            ? "Which single pickup and method should I preview?"
+            : people.length > 1 && aim === "diversion"
+              ? "Who needs the opening? Choose one person first."
+              : undefined;
   return {
     aim,
     scope,

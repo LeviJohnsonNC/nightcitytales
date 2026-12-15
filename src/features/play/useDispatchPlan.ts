@@ -1,3 +1,4 @@
+import { reviewControl } from "@/engine/creativePlan";
 import { fieldQuestion, readOpenIdea } from "./sceneIdea";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -282,7 +283,7 @@ export function useDispatchPlan(
                 before: draftFocus(draft, witness)?.plan,
                 pinned: false,
                 history: [...(active.history ?? []), active.idea],
-                contextStart: /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(answer.trim())
+                contextStart: reviewControl(answer)
                   ? (active.history?.length ?? 0) + 1
                   : (active.contextStart ?? 0),
                 idea: answer.trim(),

@@ -20,7 +20,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
     );
   if (
     investigate &&
-    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|(?:likely|ready|first|about) to (?:bolt|run|fold|break|leave|cave|crack|give up|quit|call it quits|stand down|withdraw|back down)|who .{0,18}defers? to|take(?:s)? (?:their |his |her )?cues? from)\b/.test(
+    /\b(in charge|leads? (the|this|their|these)|leading|leader|boss here|calling the shots|calls the shots|takes? orders|giving orders|chain of command|resolve|morale|nerve|(?:likely|ready|first|about) to (?:bolt|run|fold|break|leave|cave|crack|give up|quit|call it quits|stand down|withdraw|back down)|(?:closest|close|nearest) to (?:giving up|quitting|breaking|folding|leaving|backing down|withdrawing)|who .{0,18}defers? to|take(?:s)? (?:their |his |her )?cues? from)\b/.test(
       s,
     ) &&
     !/\b(?:convince|pretend|persuade|claim|impersonate|make them believe)\b/.test(s)
@@ -108,7 +108,7 @@ export function inquiryAim(s: string): Inquiry | undefined {
 // A restriction on movement or possession describes what should stay
 // true. Its subjects aren't additional listeners. Keep the original words.
 const restriction =
-  /\b(?:(?:while |and )?(?:(?:the |my |their |our )?(?:signed |original )?[\p{L}'-]+ (?:still )?(?:stays?|remains?) (?:put|right |where |on |at |in |with |here|there)|(?:nobody|no one) (?:takes?|moves?|carries|touches|leaves|picks up|is taking)\b))[^.!?,]*/iu;
+  /\b(?:(?:while |and |with )?(?:(?:the |my |their |our )?(?:signed |original )?[\p{L}'-]+ (?:still )?(?:stays?|staying|remains?|remaining) (?:put|right |where |on |at |in |with |here|there)|(?:nobody|no one) (?:takes?|taking|moves?|moving|carries|carrying|touches|touching|leaves|picks up|picking up|is taking)\b))[^.!?,]*/iu;
 
 export function separateRestriction(input: string) {
   const match = input.match(restriction);
@@ -116,7 +116,7 @@ export function separateRestriction(input: string) {
   const start = match.index!;
   const rest = input.slice(start + match[0].length);
   const next = rest.match(
-    /^[.,]\s*(?:nobody|no one) (?:takes?|moves?|carries|touches|leaves|picks up)\b[^.!?,]*/i,
+    /^[.,]\s*(?:nobody|no one) (?:takes?|taking|moves?|moving|carries|carrying|touches|touching|leaves|picks up|picking up)\b[^.!?,]*/i,
   );
   const end = start + match[0].length + (next?.[0].length ?? 0);
   return {
