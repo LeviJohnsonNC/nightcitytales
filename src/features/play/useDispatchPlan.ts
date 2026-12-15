@@ -11,6 +11,7 @@ import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } fr
 
 type Sheet = {
   edit: number;
+  expanded?: "nerve" | "delay" | "appeal" | undefined;
   undo?: Omit<Sheet, "undo">[];
   before?: DispatchPlan | undefined;
   id: string;
@@ -197,6 +198,10 @@ export function useDispatchPlan(
           : undefined,
       // Update the reviewed plan itself. Edits, undo and a previewed Move
       // all read this snapshot, and only explicit confirmation can spend it.
+      expand: (expanded: NonNullable<Sheet["expanded"]>) => {
+        if (pending || blocked || prior || active.version !== live?.version) return;
+        setSheet((current) => (current === active ? { ...active, expanded } : current));
+      },
       selectDelay: (
         selection: Pick<
           NonNullable<DispatchIdea["field"]>,
@@ -231,6 +236,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 intent:
                   "field" in plan || !active.intent.field?.limit
@@ -277,6 +283,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 intent,
                 undo: snapshot(active, choices.selected, choices.followUp),
@@ -307,6 +314,7 @@ export function useDispatchPlan(
           current === active
             ? {
                 ...active,
+                expanded: undefined,
                 edit: active.edit + 1,
                 undo: snapshot(active),
                 before: undefined,

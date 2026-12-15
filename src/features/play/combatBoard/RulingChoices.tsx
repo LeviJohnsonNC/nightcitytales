@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ArrowRight, Eye } from "lucide-react";
 import { battlefieldFor, type Point } from "@/engine";
 import {
@@ -22,16 +21,21 @@ export type RulingControls = {
 };
 
 type Ruling = ReturnType<typeof fieldReview>;
-type Props = { live: LiveEncounter; controls: RulingControls; disabled: boolean };
+type Props = {
+  live: LiveEncounter;
+  controls: RulingControls;
+  disabled: boolean;
+  open: boolean;
+  expand: () => void;
+};
 
-export function ReadNerve({ live, controls, disabled }: Props) {
-  const [open, setOpen] = useState(false);
+export function ReadNerve({ live, controls, disabled, open, expand }: Props) {
   const preview = nervePreview({ ...live, arena: battlefieldFor(live) }, controls.perception);
   if (!preview) return null;
   if (preview.locked) return <p className="protect-note">{preview.locked}</p>;
   if (!open)
     return (
-      <button className="field-option" disabled={disabled} onClick={() => setOpen(true)}>
+      <button className="field-option" disabled={disabled} onClick={expand}>
         Preview Read their nerve · 1 Action <Eye size={16} />
       </button>
     );
@@ -80,6 +84,8 @@ export function DelayChoice({
   live,
   controls,
   disabled,
+  open,
+  expand,
   delay,
   select,
   reach,
@@ -90,12 +96,11 @@ export function DelayChoice({
   reach: ReachField | null;
   move: (at: Point) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const target = delay.listener?.id ?? "";
   const method = delay.standstill ? "pause" : (delay.method ?? "persuasion");
   if (!open)
     return (
-      <button className="field-option" disabled={disabled} onClick={() => setOpen(true)}>
+      <button className="field-option" disabled={disabled} onClick={expand}>
         {delay.standstill ? "Preview a negotiated pause" : "Preview a diversion"}
         {delay.listener ? " · " + delay.listener.name : " for one listener"}{" "}
         <ArrowRight size={16} />

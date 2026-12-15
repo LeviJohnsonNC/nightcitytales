@@ -307,3 +307,118 @@ it("asks about a new goal even with an old name, and keeps an unverifiable edit 
   });
   expect(fieldReview(garage, voice, failed.field!).delay).toBeUndefined();
 });
+
+it("keeps custody restrictions across a change of pitch, a private correction and a conflicting offer", async () => {
+  const idea =
+    "I ask both guards for a truce, with the signed paper staying on the desk and nobody taking it.";
+  const first = (await interpretDispatch(idea, "Luz Varela", [], undefined, office))!;
+  const invitation = "I invite them to work with me against their employer.";
+  const second = (await interpretDispatch(
+    invitation,
+    "Luz Varela",
+    [],
+    { idea, intent: first },
+    office,
+  ))!;
+  expect(second.field).toMatchObject({ aim: "solidarity", scope: "group" });
+  const privatePitch = (await interpretDispatch(
+    "The second guard.",
+    "Luz Varela",
+    [],
+    { idea: invitation, intent: second },
+    office,
+  ))!;
+  expect(privatePitch.field).toMatchObject({
+    listener: "Ganger 2",
+    scope: "individual",
+    limit: expect.stringContaining("nobody taking it"),
+  });
+  const conflict = await interpretDispatch(
+    "Yes, that one.",
+    "Luz Varela",
+    [],
+    { idea: invitation, intent: privatePitch, offers: [{ first: { move: "sign" } }] },
+    office,
+  );
+  expect(conflict?.clarification).toContain("custody");
+  expect(conflict?.move).toBeUndefined();
+});
+
+it("checks a named replacement against the selected private listener and keeps the destination", async () => {
+  const draft = {
+    idea: "Tip off Ganger 1",
+    intent: {},
+    selected: { move: "lead" as const, guard: "Ganger 1", exit: "staff" as const },
+  };
+  const changed = await interpretDispatch(
+    "Make that Ganger 2 instead of Ganger 1, please.",
+    "Luz Varela",
+    [],
+    draft,
+    office,
+  );
+  expect(changed).toMatchObject({ move: "lead", guard: "Ganger 2", exit: "staff" });
+  const stale = await interpretDispatch(
+    "Make that Ganger 1 instead of Ganger 2.",
+    "Luz Varela",
+    [],
+    draft,
+    office,
+  );
+  expect(stale?.move).toBeUndefined();
+  expect(stale?.clarification).toBeTruthy();
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it("grounds a public alternative in the current relay, method, recipient and available pickup", async () => {
+  const before = structuredClone(garage);
+  const input =
+    "Could I use the service PA to fake a page for the enforcer to sign for a parcel at the vehicle bay?";
+  const first = (await readOpenIdea(garage, input)).field!;
+  expect(fieldReview(garage, voice, first).relay).toEqual({
+    target: "secondary",
+    skillId: "acting",
+  });
+  const changed = (await readOpenIdea(garage, "Reception instead.", first)).field!;
+  expect(fieldReview(garage, voice, changed).relay).toEqual({
+    target: "primary",
+    skillId: "acting",
+  });
+  const tech = (
+    await readOpenIdea(
+      garage,
+      "I splice a fake pickup recording into the PA for the enforcer at Reception.",
+    )
+  ).field!;
+  expect(fieldReview(garage, voice, tech).relay).toEqual({
+    target: "primary",
+    skillId: "basic_tech",
+  });
+  for (const message of [
+    input.replace("enforcer", "lookout"),
+    input.replace("fake", "privately fake"),
+    input.replace("vehicle bay", "vehicle bay or Reception"),
+    input.replace("Could I", "I won't"),
+  ]) {
+    const field = (await readOpenIdea(garage, message)).field!;
+    expect(fieldReview(garage, voice, field).relay).toBeUndefined();
+  }
+  const absent = structuredClone(garage);
+  absent.state.combatants["raider_one"]!.defeated = true;
+  expect(fieldReview(absent, voice, first).relay).toBeUndefined();
+  expect(fieldReview(warehouse, voice, first).relay).toBeUndefined();
+  expect(garage).toEqual(before);
+});
+
+it("offers the named listener a limited pause without buying silence", async () => {
+  const before = structuredClone(garage);
+  const { field } = await readOpenIdea(
+    garage,
+    "I offer the lookout a hundred eddies from my cut to forget she saw anyone leave.",
+  );
+  expect(field).toMatchObject({ aim: "payment", listener: "Night lookout" });
+  const answer = fieldReview(garage, voice, field!);
+  expect(answer.delay).toMatchObject({ standstill: true, listener: { id: "raider_two" } });
+  expect(answer.explanation).toContain("untouched");
+  expect(garage).toEqual(before);
+});

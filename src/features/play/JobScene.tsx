@@ -1,3 +1,4 @@
+import { GameBuild } from "@/components/GameBuild";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, FileText, NotebookPen, SlidersHorizontal } from "lucide-react";
 import {
@@ -282,6 +283,7 @@ export function JobScene({
               <SheetTitle>Journal</SheetTitle>
             </SheetHeader>
             <div className="opera-reference">
+              <GameBuild />
               {history}
               {operaJob && (
                 <details>

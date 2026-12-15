@@ -29,7 +29,7 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
-import { decoyIntent, type DecoyIntent } from "@/engine/evacuationIntent";
+import { decoyIntent, reviewRelay, type DecoyIntent } from "@/engine/evacuationIntent";
 import { commitDecoy, rollDecoy } from "./evacuationDecoy";
 import { commitEvacuation } from "./evacuationCombat";
 import { signalIntent, type EvacuationCommand } from "@/engine";
@@ -758,6 +758,21 @@ export function usePlay(campaignId: string) {
         ? {
             voice: voiceFor(bundle),
             perception: perceptionFor(bundle),
+            previewRelay: (intent: DecoyIntent) => {
+              const sheet = dispatchPlan.sheet;
+              if (
+                !sheet ||
+                sheet.stale ||
+                dispatchPlan.pending ||
+                pendingCheck ||
+                pendingDeathSave ||
+                pendingAttack ||
+                decoy.isPending
+              )
+                return;
+              sheet.close();
+              inspectDecoy(intent, sheet.idea);
+            },
             previewProtection: (idea: ProtectionIdea) => {
               if (!canProtect(live) || dispatchPlan.sheet?.stale) return;
               dispatchPlan.sheet?.close();
@@ -790,7 +805,12 @@ export function usePlay(campaignId: string) {
     reviewCombat: async (input: string) => {
       if (!live || pendingCheck || pendingAttack || pendingDeathSave) return "blocked" as const;
       try {
-        if (live.origin && sceneAim(input) && (await dispatchPlan.submit(input)))
+        const layout = live.sceneContext?.evacuation;
+        if (
+          live.origin &&
+          (sceneAim(input) || (layout && reviewRelay(layout, input))) &&
+          (await dispatchPlan.submit(input))
+        )
           return "reviewed" as const;
         const idea = contactIntent(input, contactTargets({ ...live, arena: battlefieldFor(live) }));
         if (idea) {

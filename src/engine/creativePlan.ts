@@ -176,7 +176,15 @@ type NamedOption = {
 };
 type Participant = NamedOption & { role: "beneficiary" | "listener" };
 const normalizeName = (s: string) =>
-  s.toLowerCase().trim().replace(/\s+/g, " ").replace(/^the /, "");
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^the /, "")
+    .replace(
+      /^(first|second) (guard|ganger)$/,
+      (_, order, role) => role + (order === "first" ? " 1" : " 2"),
+    );
 // A command resets the conversation only when addressed to the GM.
 // “Ask him to forget” and “forget the secrecy” still describe the proposal.
 export function reviewControl(input: string) {

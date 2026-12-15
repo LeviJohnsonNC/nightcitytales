@@ -7,9 +7,11 @@ import { Radio, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
 import { DelayChoice, ReadNerve, type RulingControls } from "./RulingChoices";
 import type { useDispatchPlan } from "../useDispatchPlan";
+import { acceptsPreview } from "../dispatchIdea";
 import { fieldChanges, fieldReview } from "../fieldReview";
 import { trickNames } from "./dispatchCopy";
 import "./protection.css";
@@ -35,12 +37,16 @@ export function FieldDialog({
   reach: ReachField | null;
   previewStop: (at: Point) => void;
   sheet: Sheet;
-  controls: RulingControls & { previewProtection: (idea: ProtectionIdea) => void };
+  controls: RulingControls & {
+    previewRelay: (intent: DecoyPlan) => void;
+    previewProtection: (idea: ProtectionIdea) => void;
+  };
   busy: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [reply, setReply] = useState("");
-  const [review, setReview] = useState(false);
+  const review = sheet.expanded === "appeal";
+  const [choose, setChoose] = useState(false);
   const plan = sheet.intent.field!;
   const changes = fieldChanges(sheet.undo?.at(-1)?.intent.field, plan);
   const { cool, acting, persuasion } = controls.voice;
@@ -50,6 +56,7 @@ export function FieldDialog({
     explanation,
     alternatives,
     options,
+    relay,
     protection,
     appeal,
     sight,
@@ -68,6 +75,33 @@ export function FieldDialog({
       : undefined;
   const locked = busy || sheet.stale;
   const editing = !!reply.trim();
+  const protect = () =>
+    protection &&
+    controls.previewProtection({
+      ...protection,
+      text: sheet.idea,
+      history: sheet.history ?? [],
+    });
+  // Count the controls actually offered on this board. An ambiguous
+  // "yes" never picks one by rank, including across different readers.
+  function accept() {
+    const previews = [
+      ...alternatives.map(
+        ({ field }) =>
+          () =>
+            sheet.showAlternative({ field }),
+      ),
+      ...options.map((option) => () => sheet.showAlternative(option)),
+      ...(relay ? [() => controls.previewRelay(relay)] : []),
+      ...(protection ? [protect] : []),
+      ...(intel ? [() => sheet.expand("nerve")] : []),
+      ...(delay ? [() => sheet.expand("delay")] : []),
+      ...(appeal ? [() => sheet.expand("appeal")] : []),
+    ];
+    setReply("");
+    if (previews.length === 1) previews[0]!();
+    else setChoose(true);
+  }
   return (
     <Dialog
       open
@@ -153,6 +187,13 @@ export function FieldDialog({
                   {reviewIssues[sheet.intent.fallbackReason]} · Local review
                 </small>
               )}
+              {choose && (
+                <p role="status">
+                  {plan.blocked
+                    ? "Restore a review or describe what to change."
+                    : "Which preview would you like? Choose one below or name it."}
+                </p>
+              )}
               {sheet.intent.clarification && <p role="status">{sheet.intent.clarification}</p>}
               <p className="field-ruling">{explanation}</p>
               {alternatives.map(({ label, field }) => (
@@ -184,13 +225,23 @@ export function FieldDialog({
                     )}
                 </section>
               )}
-              {intel && <ReadNerve live={live} controls={controls} disabled={locked || editing} />}
+              {intel && (
+                <ReadNerve
+                  open={sheet.expanded === "nerve"}
+                  expand={() => sheet.expand("nerve")}
+                  live={live}
+                  controls={controls}
+                  disabled={locked || editing}
+                />
+              )}
               {delay && (
                 <DelayChoice
                   live={live}
                   controls={controls}
                   disabled={locked || editing}
                   delay={delay}
+                  open={sheet.expanded === "delay"}
+                  expand={() => sheet.expand("delay")}
                   select={sheet.selectDelay}
                   reach={reach}
                   move={(at) => {
@@ -227,18 +278,18 @@ export function FieldDialog({
                   ))}
                 </section>
               )}
-              {protection && (
+              {relay && (
                 <button
+                  type="button"
                   className="field-option"
                   disabled={locked || editing}
-                  onClick={() => {
-                    controls.previewProtection({
-                      ...protection,
-                      text: sheet.idea,
-                      history: sheet.history ?? [],
-                    });
-                  }}
+                  onClick={() => controls.previewRelay(relay)}
                 >
+                  Preview false pickup · {plan.destination} <ArrowRight size={16} />
+                </button>
+              )}
+              {protection && (
+                <button className="field-option" disabled={locked || editing} onClick={protect}>
                   {protection.goal === "position"
                     ? "Preview protective positions"
                     : "Preview a diversion for one listener"}
@@ -261,7 +312,7 @@ export function FieldDialog({
                 <button
                   className="field-option"
                   disabled={locked || editing}
-                  onClick={() => setReview(true)}
+                  onClick={() => sheet.expand("appeal")}
                 >
                   Preview a public appeal · 1 Action
                   <ArrowRight size={16} />
@@ -336,17 +387,18 @@ export function FieldDialog({
                   className="protect-edit"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (editing && !locked)
-                      void sheet.reply(reply.trim(), {
-                        offers: options.map((first) => ({ first })),
-                        otherOptions: !!(
-                          alternatives.length ||
-                          intel ||
-                          delay ||
-                          protection ||
-                          appeal
-                        ),
-                      });
+                    if (!editing || locked) return;
+                    if (acceptsPreview(reply)) return accept();
+                    void sheet.reply(reply.trim(), {
+                      offers: options.map((first) => ({ first })),
+                      otherOptions: !!(
+                        alternatives.length ||
+                        intel ||
+                        delay ||
+                        protection ||
+                        appeal
+                      ),
+                    });
                   }}
                 >
                   <input
@@ -355,7 +407,10 @@ export function FieldDialog({
                     maxLength={MAX_DISPATCH_TEXT}
                     value={reply}
                     disabled={locked}
-                    onChange={(e) => setReply(e.target.value)}
+                    onChange={(e) => {
+                      setChoose(false);
+                      setReply(e.target.value);
+                    }}
                   />
                   <button disabled={locked || !editing}>Review change</button>
                 </form>

@@ -61,7 +61,12 @@ export function sceneContextForReview(plan: ScenePlan) {
   const { blocked: _blocked, holdPosition: _selection, ...context } = plan;
   return context;
 }
-export type SceneCast = { people: string[]; opponents: string[]; destinations?: string[] };
+export type SceneCast = {
+  people: string[];
+  opponents: string[];
+  destinations?: string[];
+  relayTarget?: string | undefined;
+};
 
 const collective =
   /\b(both|all of (?:you|them)|whole (?:crew|group)|together|everyone|everybody|each other|same side|all the \w+|these two|as a group|the pair|the two of (?:you|them)|the lot of (?:you|them))\b/;
@@ -316,11 +321,12 @@ export function reviewScenePlan(
     /\bgive .{1,32} (?:a |one )?(?:moment|minute|second|beat) to (?:talk|speak|explain)\b/.test(s);
   const destinations = cast.destinations?.filter((label) => s.includes(label.toLowerCase()));
   const remote =
-    destinations?.length &&
-    /\b(?:draw|lure|send|go there|investigate|lead them|divert|fake|false|bogus|pretend|decoy|mislead|trick)\b/.test(
-      s,
-    ) &&
-    /\b(?:pa|broadcast|speaker\w*|intercom|announcement|announce|page)\b/.test(s);
+    cast.relayTarget ||
+    (destinations?.length &&
+      /\b(?:draw|lure|send|go there|investigate|lead them|divert|fake|false|bogus|pretend|decoy|mislead|trick)\b/.test(
+        s,
+      ) &&
+      /\b(?:pa|broadcast|speaker\w*|intercom|announcement|announce|page)\b/.test(s));
   const destinationEdit =
     prior?.aim === "redirect" &&
     destinations?.length === 1 &&
@@ -439,13 +445,14 @@ export function reviewScenePlan(
   const aim = local ?? (amend && (!hint || hint.aim === "unknown") ? prior.aim : hint?.aim);
   const destination =
     aim === "redirect"
-      ? destinations?.length === 1
-        ? destinations[0]
-        : !destinations?.length &&
-            prior?.destination &&
-            cast.destinations?.includes(prior.destination)
-          ? prior.destination
-          : undefined
+      ? (cast.relayTarget ??
+        (destinations?.length === 1
+          ? destinations[0]
+          : !destinations?.length &&
+              prior?.destination &&
+              cast.destinations?.includes(prior.destination)
+            ? prior.destination
+            : undefined))
       : undefined;
   if (!aim) return;
   const old =

@@ -1,3 +1,4 @@
+import { reviewRelay } from "@/engine/evacuationIntent";
 import { reviewControl } from "@/engine/creativePlan";
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
@@ -52,8 +53,11 @@ export async function readOpenIdea(
     people: roster.people.map((p) => p.name),
     opponents: roster.opponents.map((c) => c.name),
   };
+  const layout = live.sceneContext?.evacuation;
+  const relay = layout && reviewRelay(layout, input);
   const room = {
     ...cast,
+    relayTarget: relay && layout?.exits[relay.target === "primary" ? 0 : 1]?.label,
     destinations: (
       live.sceneContext?.evacuation?.exits ??
       live.sceneContext?.facts.entrances ??

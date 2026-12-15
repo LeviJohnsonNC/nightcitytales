@@ -98,3 +98,21 @@ export function decoyIntent(layout: EvacuationLayout, input: string): DecoyInten
     result.clarification = "How will you sell the false lead at the " + layout.station + "?";
   return result;
 }
+
+// Free reviews can ask about the relay. Only remove a direct request frame.
+// The ordinary command reader still refuses questions and mixed orders.
+export function reviewRelay(layout: EvacuationLayout, input: string) {
+  const request = input
+    .trim()
+    .replace(/^(?:could|can|may|would) i (?:use |try )?/i, "I ")
+    .replace(/\?$/, "");
+  if (
+    !/\b(?:pa|public address|intercom|announcement|page|broadcast|relay|speakers?|loudspeakers?|pickup|decoy|mic|microphone)\b/i.test(
+      request,
+    )
+  )
+    return;
+  const intent = decoyIntent(layout, request);
+  if (!intent?.target || intent.clarification || !intent.skillId) return;
+  return { target: intent.target, skillId: intent.skillId };
+}

@@ -18,6 +18,7 @@ import { Route as StyleRouteImport } from './routes/style'
 import { Route as AuthenticatedCombatRouteImport } from './routes/_authenticated/combat'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedRosterRouteImport } from './routes/_authenticated/roster'
+import { Route as ApiGameRevisionRouteImport } from './routes/api/game-revision'
 import { Route as ApiGeneratePortraitRouteImport } from './routes/api/generate-portrait'
 import { Route as AuthenticatedCharacterIdRouteImport } from './routes/_authenticated/character.$id'
 import { Route as AuthenticatedPlayIdRouteImport } from './routes/_authenticated/play.$id'
@@ -66,6 +67,11 @@ const AuthenticatedRosterRoute = AuthenticatedRosterRouteImport.update({
   path: '/roster',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiGameRevisionRoute = ApiGameRevisionRouteImport.update({
+  id: '/api/game-revision',
+  path: '/api/game-revision',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGeneratePortraitRoute = ApiGeneratePortraitRouteImport.update({
   id: '/api/generate-portrait',
   path: '/api/generate-portrait',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
+  '/api/game-revision': typeof ApiGameRevisionRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
   '/character/$id': typeof AuthenticatedCharacterIdRoute
   '/play/$id': typeof AuthenticatedPlayIdRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
+  '/api/game-revision': typeof ApiGameRevisionRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
   '/character/$id': typeof AuthenticatedCharacterIdRoute
   '/play/$id': typeof AuthenticatedPlayIdRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/_authenticated/combat': typeof AuthenticatedCombatRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/roster': typeof AuthenticatedRosterRoute
+  '/api/game-revision': typeof ApiGameRevisionRoute
   '/api/generate-portrait': typeof ApiGeneratePortraitRoute
   '/_authenticated/character/$id': typeof AuthenticatedCharacterIdRoute
   '/_authenticated/play/$id': typeof AuthenticatedPlayIdRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/combat'
     | '/create'
     | '/roster'
+    | '/api/game-revision'
     | '/api/generate-portrait'
     | '/character/$id'
     | '/play/$id'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/combat'
     | '/create'
     | '/roster'
+    | '/api/game-revision'
     | '/api/generate-portrait'
     | '/character/$id'
     | '/play/$id'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/_authenticated/combat'
     | '/_authenticated/create'
     | '/_authenticated/roster'
+    | '/api/game-revision'
     | '/api/generate-portrait'
     | '/_authenticated/character/$id'
     | '/_authenticated/play/$id'
@@ -174,6 +186,7 @@ export interface RootRouteChildren {
   SceneReviewRoute: typeof SceneReviewRoute
   ShopReviewRoute: typeof ShopReviewRoute
   StyleRoute: typeof StyleRoute
+  ApiGameRevisionRoute: typeof ApiGameRevisionRoute
   ApiGeneratePortraitRoute: typeof ApiGeneratePortraitRoute
 }
 
@@ -242,6 +255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRosterRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/game-revision': {
+      id: '/api/game-revision'
+      path: '/api/game-revision'
+      fullPath: '/api/game-revision'
+      preLoaderRoute: typeof ApiGameRevisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/generate-portrait': {
       id: '/api/generate-portrait'
       path: '/api/generate-portrait'
@@ -292,6 +312,7 @@ const rootRouteChildren: RootRouteChildren = {
   SceneReviewRoute: SceneReviewRoute,
   ShopReviewRoute: ShopReviewRoute,
   StyleRoute: StyleRoute,
+  ApiGameRevisionRoute: ApiGameRevisionRoute,
   ApiGeneratePortraitRoute: ApiGeneratePortraitRoute,
 }
 export const routeTree = rootRouteImport
