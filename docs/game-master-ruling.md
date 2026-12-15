@@ -168,3 +168,32 @@ prompts test interpretation, with no hosted saves or new blind grades.
   returned attention where the tests assumed options. This accounts for
   six skipped requests out of 153 planned. Keep routing and model failures
   separate.
+
+## Two agent samples on the published game
+
+Both testers received summaries of prior playtests. Treat these as agent
+samples with limited blindness. The deployed build ID was unavailable.
+Each spent one start and stopped on the first player turn. The testers
+reported unchanged state on cancellation and refresh. Neither committed
+a ruling. Directed checks and independent human feedback remain open.
+
+| Setting       | Recognized | Exact | Useful | Recovered | Details kept |
+| ------------- | ---------: | ----: | -----: | --------: | -----------: |
+| Quiet Inquiry |       4/10 |     0 |      3 |       1/7 |        13/31 |
+| Last Call     |       5/10 |     0 |      2 |       0/8 |        25/45 |
+
+Four of five Useful first answers became Misses on revision. All four
+replies were labeled Local. The exception was a negotiated pause with
+the lookout, which preserved the offer and timing through the reply.
+The one recovery offered a sleeve after a request to hide the order in
+a cabinet had proposed taking it outside. No unintended execution was
+reported. The garage tester also flagged a private audience becoming a
+public-or-opponent choice and a proposed lure changing destination on
+reopening. Count each incident once.
+
+Across both settings, 16 of 20 replies were Local. None was Useful.
+Two of the four AI-assisted replies were Useful. The routes saw different
+requests. Check the plan the game actually presents. Accepting a proposed
+page lost its destination. Asking Kit privately while everyone stayed put
+treated the movement restriction as an audience change. These are useful
+regressions for accepting an offer and revising a single detail.

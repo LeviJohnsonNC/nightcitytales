@@ -1,4 +1,4 @@
-# The Game Master Makes a Ruling · validation · 2026-12-15 18:14 UTC
+# The Game Master Makes a Ruling · validation · 2026-12-15 18:55 UTC
 
 LeviJohnsonNC/nightcitytales · [PR #496](https://github.com/LeviJohnsonNC/nightcitytales/pull/496)
 merged into main at 3242db1d. Tree matches PR head f2c2647e, docs only after
@@ -7,7 +7,7 @@ and [main CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49597
 passed, including migration replay. Original checkout /workspace/nightcitytales
 on work at c1fea1c1 left intact. Local validation checkout on codex/validate-496
 at /workspace/scratch/nightcitytales-496 from verified origin/main 3242db1d.
-Local documentation commit in docs/AI_HANDOFF.md, docs/game-master-ruling.md
+Local documentation commits in docs/AI_HANDOFF.md, docs/game-master-ruling.md
 and ROADMAP.md. No push, deployment or campaign writes.
 
 ## Current validation
@@ -24,25 +24,26 @@ No SQL or new production secret required.
 
 ## Next action
 
-Send **only [the blind brief](understand-what-i-mean-blind.md)**
-to fresh testers. Assign Quiet Inquiry and Last Call separately. Ten frozen
-proposals per setting, one natural correction per imperfect response.
-No directed examples, previous reports, handoff or PR in either conversation
-before those reports are returned. Continue in the two original campaigns
-with [the directed checks](game-master-ruling.md#directed-pass-after-the-blind-tests)
-afterward. Eight disposable starts maximum across both parts. The local
-tester briefs, coordinator scorecard and case results for this session are
-in /workspace/shared/Night-City-Tales-496. Keep the coordinator and live
-reports private. The linked repo briefs stand alone if those files expire.
+[Both first reports are frozen](game-master-ruling.md#two-agent-samples-on-the-published-game).
+Continue in the original two disposable campaigns with the
+[directed checks](game-master-ruling.md#directed-pass-after-the-blind-tests).
+Two starts used, six left across both testers. Use the two 2- briefs in
+/workspace/shared/Night-City-Tales-496 if available. Keep 6-Combined-assessment.md
+out of tester conversations. Do not commit attachments or campaign links.
 
-Keep the #495 baseline frozen. The published readers and Warehouse safety
-worked, four Jobs settled and both Quick medians passed. The two agent samples
-recognized 7/20 goals fully, with 0 exact outcomes, 1 useful alternative,
-0/19 misses recovered and 57/78 details retained. No reversals or unintended
-executions. Compare discovery separately from mechanical correctness.
-Use roadmap item 5 to decide whether a shared problem warrants more work.
-Avoid another round of one-off wording changes. Human feedback and physical
-phones remain separate. The later Life encounter handover is still planned.
+Both sessions had prior summaries. Build IDs unavailable. Cross-checked
+60 transcript observations and timing metadata. Reported cancellation
+and refresh safety, 0 unintended executions, 9/20 recognized, 0 exact, 5 Useful,
+1/15 recovered and 38/76 details kept. Four Useful answers became Misses
+on local revisions. Offline checks on 3242db1d with reconstructed plans
+reproduced the office destination loss and the garage private-channel
+conflict. No signed-in replay. Keep #495 grades and these grades frozen.
+
+Prioritize any confirmed save or control failure in directed play. The
+shared issue to address next is accepting or revising a proposal without
+silently changing the people, method, scope or destination. Retest with
+fresh wording in both settings before moving to the Life continuity proof.
+Keep human play and physical phones separate.
 
 ## Scope
 
