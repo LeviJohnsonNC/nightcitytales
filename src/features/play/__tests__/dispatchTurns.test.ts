@@ -41,7 +41,8 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { CombatFrame } from "../combatPlayback";
 import { combatantDataOf, hostileCombatant } from "../encounterModel";
 import { runNpcTurns } from "../combatFlow";
-import { stageIntervention } from "../intervention";
+import { readAppealEventData } from "@/engine/ledger";
+import { stageAppeal, stageIntervention } from "../intervention";
 import { forecastWin, outlook, protectivePositions } from "../protectionRoutes";
 import { interventionPreview } from "@/engine/intervention";
 import { stageContact } from "../closeContact";
@@ -1016,5 +1017,42 @@ it.each(["rift", "lead", "alibi", "sign"] as const)(
     if (move === "sign") expect(saved.data[courierId]!.exitReason).toBeUndefined();
     const next = refresh((await advance(saved)).live);
     for (const id of audience) expect(next.data[id]!.dispatchResponded).toEqual([move]);
+  },
+);
+
+it.each([true, false])(
+  "locks a public appeal to the listeners, then tests each once on their own turn · breaks %s",
+  async (breaks) => {
+    vi.spyOn(Math, "random").mockReturnValue(breaks ? 0.02 : 0.95);
+    const live = office();
+    const [a, b] = situation(live).guards.map((g) => g.id) as [string, string];
+    live.state.order = ["p", a, b, courierId];
+    live.state.activeIndex = 0;
+    live.data["p"]!.position = { x: 7, y: 13 };
+    live.data[a]!.position = { x: 7, y: 11 };
+    live.data[b]!.position = { x: 9, y: 13 };
+    const { saved, data } = stageAppeal(
+      live,
+      { cool: 8, persuasion: 30, acting: 0 },
+      "65aa3897-f504-45aa-b021-ab24c9827729",
+      123,
+    );
+    expect(readAppealEventData(data)).toMatchObject({
+      success: true,
+      listeners: [{ id: a }, { id: b }],
+    });
+    expect(saved.data["p"]?.turn?.actionUsed).toBe(true);
+    expect(saved.state.combatants[a]!.defeated).toBe(false);
+    const after = refresh((await advance(saved)).live);
+    for (const id of [a, b]) {
+      expect(after.data[id]?.moraleSpent).toContain("appeal");
+      expect(after.state.combatants[id]?.defeated).toBe(breaks);
+      expect(after.data[id]?.dispatchResponded).toBeUndefined();
+    }
+    if (!breaks) {
+      const next = refresh((await advance(after)).live);
+      for (const id of [a, b])
+        expect(next.data[id]?.moraleSpent?.filter((t) => t === "appeal")).toHaveLength(1);
+    }
   },
 );

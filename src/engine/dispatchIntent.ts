@@ -5,6 +5,7 @@ import {
   type DispatchMove,
   type DispatchPlan,
 } from "./dispatch";
+import { sceneAim } from "./scenePlan";
 import { rulingFor, type Evidence } from "./officeRuling";
 import { officePurpose, purposePreview } from "./officePurpose";
 import { officePitch } from "./officeRevision";
@@ -18,6 +19,7 @@ import { officeSecurityDoorIntent } from "./officeExtraction";
 /** A suggestion for the preview. Even a complete plan cannot spend a turn. */
 export type DispatchIdea = Partial<DispatchPlan> & {
   via?: "model" | "fallback";
+  field?: import("./scenePlan").ScenePlan;
   evidence?: Evidence;
   clarification?: string;
   advice?: OfficeAdvice;
@@ -620,6 +622,14 @@ export function dispatchIntent(
 ): DispatchIdea | "interpret" | null {
   if (input.length > MAX_DISPATCH_TEXT) return { clarification: tooManySteps };
   if (evidenceIntent(input) || officeSecurityDoorIntent(input)) return null;
+  const direction = sceneAim(input);
+  if (direction === "solidarity" || direction === "keepOpen")
+    return {
+      clarification:
+        direction === "solidarity"
+          ? "You want them to work together. Would you ask them to walk away together?"
+          : "You want to keep the way open. Closing or blocking it would defeat the purpose.",
+    };
   const context = officeReading(input, witness);
   const change = socialAlternative(context, witness);
   if (change) return change;

@@ -100,6 +100,12 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   a listener or destination while reviewing a plan. See what would change
   before committing. Protection uses the same participant corrections in
   Quiet Inquiry and Last Call.
+- [Open-ended combat](docs/open-ended-combat.md) adds **Scout from here**
+  and a public appeal to walk away in scene fights. Check sightlines,
+  preview a better position and decide whether to spend an Action on
+  Persuasion. Each opponent who heard a successful appeal weighs it on
+  their own turn. You can also describe an idea and correct it in your own
+  words before choosing a supported step.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

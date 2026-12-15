@@ -1,3 +1,4 @@
+import { sceneAim } from "@/engine/scenePlan";
 import { canProtect, commitIntervention, voiceFor } from "./intervention";
 import { interpretProtection } from "./protectionIdea";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
@@ -752,12 +753,42 @@ export function usePlay(campaignId: string) {
   return {
     bundle,
     dispatchPlan,
+    fieldControls:
+      bundle && live?.origin && dispatchPlan.sheet?.intent.field
+        ? {
+            voice: voiceFor(bundle),
+            previewProtection: (idea: ProtectionIdea) => {
+              if (!canProtect(live) || dispatchPlan.sheet?.stale) return;
+              dispatchPlan.sheet?.close();
+              setProtectionIdea({ id: live.id, version: live.version, idea });
+            },
+            appeal: () => {
+              if (
+                !dispatchPlan.sheet ||
+                dispatchPlan.sheet.stale ||
+                intervention.isPending ||
+                pendingCheck ||
+                pendingAttack ||
+                pendingDeathSave
+              )
+                return;
+              dispatchPlan.sheet.close();
+              intervention.mutate({
+                bundle,
+                choice: "appeal",
+                commandId: crypto.randomUUID(),
+                submittedAt: Date.now(),
+              });
+            },
+          }
+        : undefined,
     isPending: query.isPending,
     error: query.error as Error | null,
     /** Resolves true when the turn landed, false when it failed. */
     submit: async (input: string, mode?: "regular") => {
       try {
         if (live && !pendingCheck && !pendingAttack && !pendingDeathSave && mode !== "regular") {
+          if (live.origin && sceneAim(input) && (await dispatchPlan.submit(input))) return true;
           const idea = contactIntent(
             input,
             contactTargets({ ...live, arena: battlefieldFor(live) }),
@@ -816,7 +847,10 @@ export function usePlay(campaignId: string) {
         }
         if (
           mode !== "regular" &&
-          live?.sceneContext?.evidence &&
+          live?.origin &&
+          !pendingCheck &&
+          !pendingAttack &&
+          !pendingDeathSave &&
           (await dispatchPlan.submit(input))
         )
           return true;
@@ -1156,7 +1190,7 @@ export function usePlay(campaignId: string) {
                 ? protectionIdea.idea
                 : undefined,
             close: () => setProtectionIdea(null),
-            reviewOffice: live.sceneContext?.evidence ? dispatchPlan.submit : undefined,
+            reviewOffice: dispatchPlan.submit,
             commit: (choice: ProtectionChoice) =>
               intervention.mutate({
                 bundle,

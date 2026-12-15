@@ -1,3 +1,4 @@
+import { reviewScenePlan } from "@/engine/scenePlan";
 import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
 import { focusOf, reviseOffice, type OfficeFocus, type Pitch } from "@/engine/officeRevision";
 import { officePurpose } from "@/engine/officePurpose";
@@ -132,7 +133,7 @@ export async function interpretDispatch(
   scene?: OfficeContext,
 ): Promise<DispatchIdea | null> {
   const result = await readProposal(input, witness, kit, draft, scene);
-  if (!result || !scene) return result;
+  if (!result || !scene || result.field) return result;
   const context = officeReading(input, witness);
   const grounded: DispatchIdea = {
     ...groundRuling(result, context, scene),
@@ -154,6 +155,15 @@ async function readProposal(
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
+  if (scene && text.length <= MAX_DISPATCH_TEXT) {
+    const field = reviewScenePlan(
+      text,
+      { people: scene.dispatcherPresent ? [witness] : [], opponents: scene.listeners },
+      undefined,
+      draft?.intent.field,
+    );
+    if (field) return { field };
+  }
   const focus = draft && draftFocus(draft, witness);
   if (draft) {
     if (!text || /^(?:no|stop|cancel|forget it|never ?mind)[.!]?$/i.test(text))
@@ -248,6 +258,20 @@ async function readProposal(
     return { clarification: "Nothing spent. What would you like to do instead?" };
   }
   const local = dispatchIntent(text, witness, kit);
+  // A request to preview a single supported action can be phrased as
+  // a question. Never strip conditions, alternatives or a negative.
+  if (
+    scene &&
+    /^(?:could|can|may) i /i.test(text) &&
+    !/\b(if|unless|or|then|without|not|don't)\b/i.test(text)
+  ) {
+    const request = dispatchIntent(
+      text.replace(/^(?:could|can|may) i /i, "").replace(/\?$/, ""),
+      witness,
+      kit,
+    );
+    if (request && request !== "interpret" && request.move && !request.later) return request;
+  }
   const { reading, plan: p } = officeReading(text, witness);
   function fallbackAdvice() {
     if (
@@ -317,7 +341,8 @@ async function readProposal(
     !p.condition &&
     !p.multiple &&
     !p.delegated &&
-    !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b|\?/i.test(text);
+    !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b/i.test(text) &&
+    (!text.includes("?") || (!!scene && /\b(?:could|can|might|would|what if)\b/i.test(text)));
   if (local !== "interpret" && !reconsider) return help(local);
   function reviewed(
     idea: DispatchIdea,
@@ -405,6 +430,7 @@ async function readProposal(
         ...(scene && focus && { draft: focus }),
       },
     });
+    if (idea.field) return { field: idea.field, via: "model" };
     if (!idea.move && !idea.advice && !idea.goal) {
       const recovered = recoverDispatch(text, witness);
       if (recovered) return reviewed(recovered, "fallback");

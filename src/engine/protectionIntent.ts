@@ -1,3 +1,4 @@
+import { sceneNames } from "./scenePlan";
 import { officePurpose } from "./officePurpose";
 import { officeReading } from "./officeMeaning";
 import { participantReply, readCreativePlan, limitReason } from "./creativePlan";
@@ -18,40 +19,38 @@ export type ProtectionIdea = {
   targetId?: string;
   method?: Approach;
   note?: string;
+  history?: string[];
 };
 export type ProtectionSuggestion = {
   method: Approach | "position" | "unknown";
+  edit?: "listener" | "beneficiary" | "method" | "fresh";
   listener: string | null;
   beneficiary: string | null;
 };
 
 function mentions(s: string, people: Person[], friendly: boolean, personId?: string) {
-  const words = " " + s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ") + " ";
-  return people.filter(({ name }) => {
-    const tokens = name
-      .toLowerCase()
-      .split(/[^\p{L}\d]+/u)
-      .filter(Boolean);
-    return (
-      words.includes(" " + tokens.join(" ") + " ") ||
+  const named = sceneNames(
+    s,
+    people.map((p) => p.name),
+    friendly ? "people" : "opponents",
+  );
+  return people.filter(
+    (p) =>
+      named.includes(p.name) ||
       (friendly &&
-        (words.includes(" " + tokens[0] + " ") ||
-          (people.length === 1 &&
-            people[0]?.id === personId &&
-            /\b(courier|dispatcher|clerk)\b/.test(words)))) ||
-      (!friendly &&
-        tokens.some((t) => ["lookout", "enforcer"].includes(t) && words.includes(" " + t + " ")))
-    );
-  });
+        people.length === 1 &&
+        p.id === personId &&
+        /\b(courier|dispatcher|clerk)\b/.test(s)),
+  );
 }
 
 const position =
   /\b(interpose|shield|screen|escort|put myself between|plant myself between|get out of .{1,30} way|get between|step between|stand between|in between|in the way|out of the way|clear (?:a |the |her |his |their )?(?:way|path|route|lane|exit|doorway)|block (?:the |his |her |their )?(?:way|path|route|approach)|make (?:some )?room|step aside|give .{1,35} room)\b/;
 const challenge =
-  /\b(argu(?:e|ing)|ask .{1,25} for directions|challenge|confront|pick a fight|question|call out|heckle|taunt|yell|demand|shout)\b/;
+  /\b(argu(?:e|ing)|ask .{1,25} for directions|challeng(?:e|ing)|confront|pick a fight|question|call out|heckle|taunt|yell|demand|shout)\b/;
 const breathingRoom = /\bgive .{1,24} (?:a moment|room|time|a second) to breathe\b/;
 const performance =
-  /\b(wave (?:my |both )?arms|pretend|feign|fake|act out|put(?:ting)? on (?:a |an |my )?(?:act|performance|show|display)|put on|(?:slow )?clap|applaud|make a scene|make a show|stage|play dead|stumble|collapse|perform)\b/;
+  /\b(wave (?:my |both )?arms|imitat(?:e|ing)|mim(?:e|ing)|impersonat(?:e|ing)|acting (?:hurt|sick|injured)|playing (?:sick|hurt)|pretend|feign|fake|act out|put(?:ting)? on (?:a |an |my )?(?:act|performance|show|display)|put on|(?:slow )?clap|applaud|make a scene|make a show|stage|play dead|stumble|collapse|perform)\b/;
 const attention =
   /\b(eyes on me|look(?:ing)? at me|focus on me|attention|occup(?:y|ied)|tie .{1,35} up|draw .{1,40} (?:off|away)|distract|delay|stall|divert|keep .{1,38} busy|distracted)\b/;
 const goal =
@@ -113,7 +112,7 @@ export function protectionIntent(
     ) &&
     (idea.staged ||
       idea.delay ||
-      /\b(breathe|bottleneck|cover|room|time|draw|stall|run interference|interfere|path|clear|clearance|attention|distract|busy|diversion|distracted|cross|block|undetected|escape|get past|slip past)\b/.test(
+      /\b(breathe|bottleneck|cover|room|time|draw|stall|run interference|interfere|path|clear|clearance|attention|distract|busy|diversion|distracted|cross|block|undetected|escape|get past|slip past|leaves? .{1,24} alone|notices? me|turns? to me)\b/.test(
         s,
       ));
   // A civilian mentioned in a story is not automatically someone we
@@ -140,7 +139,7 @@ export function protectionIntent(
       s,
     );
   const existing =
-    /\b(hand (?:off|over)|handoff|pass|slip|give .{1,25} (?:the |a )?(?:file|folder|order|document)|empty folder|decoy|intercom|loudspeaker|page|signal|scatter|blackout|fake backup|parking|forged)\b/.test(
+    /\b(hand (?:off|over)|handoff|pass|slip(?! past| away| through)|give .{1,25} (?:the |a )?(?:file|folder|order|document)|empty folder|decoy|intercom|loudspeaker|page|signal|scatter|blackout|fake backup|parking|forged)\b/.test(
       s,
     );
   if (
@@ -260,12 +259,13 @@ export function protectionIntent(
   return { ...base, goal: "options" };
 }
 
-// A name-only reply amends one selected role. Full rewrites and rejections
-// return to the normal reader with no implied target, method or order.
+// Edit the actual selections. A story can decorate a correction, but cannot
+// change a second role by implication. Fall through on a new objective.
 export function reviseProtection(
   text: string,
   roster: ProtectionRoster,
   previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
+  suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
   const edit = participantReply(text, [
     ...roster.people.map((p) => ({
@@ -279,7 +279,81 @@ export function reviseProtection(
       aliases: p.name.split(" ").filter((t) => /^(?:lookout|enforcer)$/i.test(t)),
     })),
   ]);
-  if (!edit) return;
+  if (!edit) {
+    const plan = readCreativePlan(text);
+    const s = plan.text;
+    const people = mentions(s, roster.people, true, roster.courier);
+    const guards = mentions(s, roster.opponents, false);
+    const act = performance.test(s);
+    const talk = challenge.test(s);
+    // A model may explain which slot the reply changes, never fill an
+    // unmentioned role. Every replacement still comes from this sentence.
+    const amendment = suggestion?.edit;
+    const methodEdit =
+      amendment === "method" &&
+      (suggestion?.method === "acting" || suggestion?.method === "persuasion") &&
+      !people.length &&
+      !guards.length &&
+      !suggestion.listener &&
+      !suggestion.beneficiary;
+    const assisted =
+      methodEdit ||
+      (amendment === "listener" &&
+        !people.length &&
+        guards.length === 1 &&
+        guards[0]!.name === suggestion?.listener &&
+        !suggestion.beneficiary) ||
+      (amendment === "beneficiary" &&
+        !guards.length &&
+        people.length === 1 &&
+        people[0]!.name === suggestion?.beneficiary &&
+        !suggestion.listener);
+    if (
+      (!previous.personId && !previous.targetId) ||
+      plan.condition ||
+      plan.denial ||
+      plan.multiple ||
+      plan.group ||
+      plan.delegated ||
+      people.length > 1 ||
+      guards.length > 1 ||
+      mentions(s, roster.absent ?? [], true).length ||
+      position.test(s) ||
+      (act && talk) ||
+      /\b(another|different|someone else|anyone else|both|everyone|instead of|actually stop|forget|start over|cancel|stop|ignore|drop|new plan|without|move|send|tell|order|attack|shoot|signal|hand|take|leave|grab|shove|protect the|distract the|route|radio|broadcast|intercom|give up|then|ask|read|watch|surrender|door|hide|pocket)\b/.test(
+        s,
+      ) ||
+      (!assisted &&
+        (!/\b(same|still|keep|keeping|instead|as before|stick with|this time|only change|swap|switch)\b/.test(
+          s,
+        ) ||
+          !(people.length || guards.length || act || talk)))
+    )
+      return;
+    // If a role name is ambiguous (including across sides), leave it open.
+    if (
+      people.length &&
+      guards.length &&
+      people[0]!.name.split(" ")[0] === guards[0]!.name.split(" ")[0]
+    )
+      return;
+    const person = people[0] ?? roster.people.find((p) => p.id === previous.personId);
+    const target = guards[0] ?? roster.opponents.find((p) => p.id === previous.targetId);
+    const method = act
+      ? "acting"
+      : talk
+        ? "persuasion"
+        : methodEdit && (suggestion.method === "acting" || suggestion.method === "persuasion")
+          ? suggestion.method
+          : previous.method;
+    return {
+      text,
+      goal: "attention",
+      ...(person && { personId: person.id }),
+      ...(target && { targetId: target.id }),
+      ...(method && { method }),
+    };
+  }
   const personId =
     edit.role === "beneficiary"
       ? edit.id

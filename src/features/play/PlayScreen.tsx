@@ -1,3 +1,4 @@
+import { FieldDialog } from "./combatBoard/FieldDialog";
 import { LastCallBrief } from "./LastCallBrief";
 import { battlefieldDebrief } from "./playBundleOps";
 import {
@@ -1051,7 +1052,19 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onSecurityDoor={play.requestSecurityDoor}
         shutterResult={play.shutterResult}
         terrainDialog={
-          play.dispatchPlan.sheet ? (
+          play.dispatchPlan.sheet && play.fieldControls ? (
+            (reach, previewStop) => (
+              <FieldDialog
+                key={play.dispatchPlan.sheet!.edit}
+                reach={reach}
+                previewStop={previewStop}
+                live={play.encounter!}
+                busy={locked}
+                sheet={play.dispatchPlan.sheet!}
+                controls={play.fieldControls!}
+              />
+            )
+          ) : play.dispatchPlan.sheet ? (
             <DispatchDialog
               key={play.dispatchPlan.sheet.edit}
               bundle={bundle}
@@ -1181,6 +1194,31 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                 showOptions={false}
                 busy={locked || Boolean(play.pendingAttack)}
               />
+              {bundle.encounter?.origin && (
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <button
+                    className="rounded border border-border px-3 py-2 text-primary"
+                    disabled={locked || !!play.pendingAttack}
+                    onClick={() =>
+                      void play.dispatchPlan.submit("Check my line of sight from here.")
+                    }
+                  >
+                    Scout from here
+                  </button>
+                  <button
+                    className="rounded border border-border px-3 py-2 text-primary"
+                    disabled={locked || !!play.pendingAttack}
+                    onClick={
+                      play.dispatchPlan.resumeAppeal ??
+                      (() => void play.dispatchPlan.submit("I ask everyone to walk away."))
+                    }
+                  >
+                    {play.dispatchPlan.resumeAppeal
+                      ? "Resume public appeal"
+                      : "Preview public appeal"}
+                  </button>
+                </div>
+              )}
               {bundle.encounter?.sceneContext?.evacuation &&
                 (play.evidenceError ? (
                   <p role="alert" className="text-sm text-destructive">

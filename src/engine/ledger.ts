@@ -1854,3 +1854,45 @@ export function readContactEvent(data: unknown): ContactEventData | null {
     ? d
     : null;
 }
+
+type AppealReceipt = {
+  commandId: string;
+  encounterId: string;
+  round: number;
+  listeners: { id: string; name: string }[];
+  opposedBy: string;
+  success: boolean;
+  margin: number;
+};
+
+export function appealEventData(row: AppealReceipt) {
+  return {
+    appeal: row,
+    skill_id: "persuasion",
+    skill_name: "Persuasion",
+    success: row.success,
+    margin: row.margin,
+    luck_spent: 0,
+    opposed: { npc_name: row.opposedBy },
+  };
+}
+export function readAppealEventData(raw: unknown): AppealReceipt | null {
+  const d = payloadOf({ data: raw })["appeal"] as AppealReceipt | undefined;
+  if (
+    !d ||
+    ![d.commandId, d.encounterId, d.opposedBy].every((x) => typeof x === "string" && x) ||
+    !Array.isArray(d.listeners) ||
+    !d.listeners.length ||
+    !d.listeners.every(
+      (p) => p && typeof p.id === "string" && p.id && typeof p.name === "string" && p.name,
+    ) ||
+    !d.listeners.some((p) => p.name === d.opposedBy) ||
+    !Number.isSafeInteger(d.round) ||
+    d.round < 1 ||
+    typeof d.success !== "boolean" ||
+    !Number.isInteger(d.margin) ||
+    d.margin > 0 !== d.success
+  )
+    return null;
+  return d;
+}

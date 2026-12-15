@@ -185,3 +185,18 @@ REPEAT=3 bun run eval evals/dispatch.eval.ts
 Outstanding checks include provider-backed interpretation, a fresh hosted
 blind test, the directed campaign run, three unfamiliar human players and
 physical phones in both orientations.
+
+## Published results
+
+The #493 agent sample scored zero exact or useful first responses in ten,
+with zero recoveries after one reply each. The tester disclosed previous
+project context and glimpsed update titles. No unexpected execution was
+observed. The directed test confirmed custody, separate destinations,
+pinning, review history, persistence and action costs. The three original
+Last Call follow-ups lost important details despite direct name edits working.
+
+Three Jobs settled correctly. All three workers escaped. Routine and busy
+Quick medians were 2.286 s and 3.807 s. Ratings were 7.5 overall, 5 for
+creativity and 4.5 for GM feel. Mobile was emulated. These are agent
+observations. The [next milestone](open-ended-combat.md) treats the known
+words as regression data and requires new proposals to measure transfer.

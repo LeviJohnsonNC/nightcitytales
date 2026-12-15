@@ -1,3 +1,4 @@
+import { fieldQuestion, readOpenIdea } from "./sceneIdea";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
@@ -34,6 +35,7 @@ export function useDispatchPlan(
   invalidate: () => Promise<unknown>,
   begin: () => void,
 ) {
+  const [walkUp, setWalkUp] = useState<{ round: number; sheet: Sheet } | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const live = bundle?.encounter;
@@ -70,6 +72,7 @@ export function useDispatchPlan(
       draft?: OfficeDraft;
     }) => {
       const room = live && dispatchOfficeState(live, false, false);
+      if (live && !room) return readOpenIdea(live, input, draft?.intent.field);
       return interpretDispatch(
         input,
         witness,
@@ -96,8 +99,15 @@ export function useDispatchPlan(
       : null;
   const active = sheet && live && sheet.id === live.id ? sheet : null;
   function inspect(intent: DispatchIdea, idea = "", pin?: Proposal, previous?: string) {
-    if (!live?.sceneContext?.evidence || blocked || resolve.isPending) return;
+    if (
+      !live?.origin ||
+      (!live.sceneContext?.evidence && !intent.field) ||
+      blocked ||
+      resolve.isPending
+    )
+      return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
+    if (intent.field) setWalkUp(null);
     setSheet({
       edit: 0,
       id: live.id,
@@ -116,6 +126,16 @@ export function useDispatchPlan(
   }
   return {
     pending,
+    resumeAppeal:
+      live && walkUp?.sheet.id === live.id && walkUp.round === live.state.round
+        ? () => {
+            if (blocked || pending) return;
+            // Restore wording only. The entire reach and opposed check are
+            // computed from the new field, never from the planned destination.
+            setSheet({ ...walkUp.sheet, version: live.version });
+            setWalkUp(null);
+          }
+        : undefined,
     next: next[0],
     open: () =>
       next[0] && proposal
@@ -131,7 +151,7 @@ export function useDispatchPlan(
           )
         : inspect({}),
     submit: async (input: string, previous?: string) => {
-      if (!live?.sceneContext?.evidence) return false;
+      if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input))) return false;
       if (blocked || pending) return true;
       const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
       if (!intent) return false;
@@ -140,6 +160,27 @@ export function useDispatchPlan(
     },
     sheet: active && {
       ...active,
+      walkUp: () => {
+        if (!live || live.version !== active.version || pending || blocked || !active.intent.field)
+          return;
+        setWalkUp({ sheet: active, round: live.state.round });
+        setSheet(null);
+      },
+      showAlternative: (plan: DispatchPlan) => {
+        if (
+          !live?.sceneContext?.evidence ||
+          active.version !== live.version ||
+          pending ||
+          blocked ||
+          prior
+        )
+          return;
+        setSheet((current) =>
+          current === active
+            ? { ...active, edit: active.edit + 1, intent: plan, pinned: false }
+            : current,
+        );
+      },
       retry: prior?.request.payload,
       stale: active.version !== live?.version || resolve.error instanceof EncounterChangedError,
       close: () => {

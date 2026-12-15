@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck } from "lucide-react";
-import { reviseProtection } from "@/engine/protectionIntent";
+import { sceneAim } from "@/engine/scenePlan";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coverDestroyed } from "@/engine/cover";
 import { battlefieldFor, playerCombatant, type Point } from "@/engine";
@@ -115,18 +115,19 @@ export function ProtectionDialog({
       const courier = roster.people.find((p) => p.id === roster.courier);
       if (
         controls.reviewOffice &&
-        courier &&
-        officeReading(text, courier.name).effect &&
+        (sceneAim(text) || (courier && officeReading(text, courier.name).effect)) &&
         (await controls.reviewOffice(text, idea.text))
       ) {
         close();
         return;
       }
-      const next =
-        reviseProtection(text, roster, { personId, targetId, ...(method && { method }) }) ??
-        (await interpretProtection(live, text, true));
+      const next = await interpretProtection(live, text, true, {
+        personId,
+        targetId,
+        ...(method && { method }),
+      });
       if (!next) return;
-      setIdea(next);
+      setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
       pickPerson(next.personId ?? "");
       pickTarget(next.targetId ?? "");
       setMethod(next.method);
@@ -194,6 +195,14 @@ export function ProtectionDialog({
             {pending ? "Reading…" : "Review"}
           </button>
         </div>
+        {!!idea.history?.length && (
+          <details className="protect-history">
+            <summary>Earlier wording · {idea.history.length}</summary>
+            {idea.history.map((line, index) => (
+              <p key={index}>{line}</p>
+            ))}
+          </details>
+        )}
         {idea.note && !dirty && <p className="protect-note">{idea.note}</p>}
         {dirty && (
           <p role="status" className="protect-note">
@@ -259,8 +268,7 @@ export function ProtectionDialog({
                       disabled={locked}
                       onClick={() =>
                         preview(p.at, {
-                          text: idea.text,
-                          goal: idea.goal,
+                          ...idea,
                           personId,
                           ...(targetId ? { targetId } : {}),
                           ...(method ? { method } : {}),

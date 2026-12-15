@@ -1,0 +1,261 @@
+import { battlefieldFor, type Point } from "@/engine";
+import { appealPosition } from "@/engine/appeal";
+import type { ReachField } from "@/engine/grid";
+import { useRef, useState } from "react";
+import { Radio, ArrowRight } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
+import type { ProtectionIdea } from "@/engine/protectionIntent";
+import type { Voice } from "@/engine/intervention";
+import type { useDispatchPlan } from "../useDispatchPlan";
+import { fieldReview } from "../fieldReview";
+import { trickNames } from "./dispatchCopy";
+import "./protection.css";
+import "./fieldDialog.css";
+
+const participantRole = {
+  audience: "Listening",
+  performer: "Asked to act",
+  beneficiary: "For",
+  unspecified: "Involved",
+};
+
+type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
+export function FieldDialog({
+  live,
+  reach,
+  previewStop,
+  controls,
+  sheet,
+  busy,
+}: {
+  live: LiveEncounter;
+  reach: ReachField | null;
+  previewStop: (at: Point) => void;
+  sheet: Sheet;
+  controls: { voice: Voice; appeal: () => void; previewProtection: (idea: ProtectionIdea) => void };
+  busy: boolean;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [reply, setReply] = useState("");
+  const [review, setReview] = useState(false);
+  const plan = sheet.intent.field!;
+  const { title, explanation, options, protection, appeal, sight, subject } = fieldReview(
+    live,
+    controls.voice,
+    plan,
+  );
+  const position =
+    review && appeal && reach
+      ? appealPosition({ ...live, arena: battlefieldFor(live) }, appeal, reach)
+      : undefined;
+  const locked = busy || sheet.stale;
+  const editing = !!reply.trim();
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) sheet.close();
+      }}
+    >
+      <DialogContent
+        className="protect-dialog field-dialog"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          heading.current?.focus({ preventScroll: true });
+        }}
+      >
+        <header>
+          <div className="protect-label">
+            <Radio size={15} /> ROUND {live.state.round} / YOUR PLAN ·{" "}
+            {sheet.intent.via === "model"
+              ? "AI assisted"
+              : sheet.intent.via === "fallback"
+                ? "Local fallback"
+                : "Local"}
+          </div>
+          <DialogTitle ref={heading} tabIndex={-1}>
+            {title}
+          </DialogTitle>
+          <DialogDescription>Free review · Nothing spent</DialogDescription>
+        </header>
+        <section className="field-intent" aria-label="Your words">
+          <p>“{sheet.idea}”</p>
+          {plan.method && <small>Method · {plan.method}</small>}
+          {!sheet.idea.endsWith(plan.purpose) && <small>Goal · {plan.purpose}</small>}
+          {plan.limit && <small>Keep · {plan.limit}</small>}
+          {(plan.listener || plan.participant || plan.scope === "group") && (
+            <div className="field-roles">
+              {plan.scope === "group" ? (
+                <span>Intended audience · whole group</span>
+              ) : (
+                plan.listener && <span>Opponent · {plan.listener}</span>
+              )}
+              {plan.participant && (
+                <span>
+                  {participantRole[plan.participant.role]} · {plan.participant.name}
+                </span>
+              )}
+            </div>
+          )}
+          {!!sheet.history?.length && (
+            <details className="protect-history">
+              <summary>Earlier wording · {sheet.history.length}</summary>
+              {sheet.history.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </details>
+          )}
+        </section>
+        {sheet.stale ? (
+          <p role="alert" className="protect-note">
+            The battlefield changed. Close this plan and check the new situation.
+          </p>
+        ) : (
+          <>
+            <p className="field-ruling">{explanation}</p>
+            {!!sight.length && (
+              <section aria-label="Current sightlines" className="field-list">
+                <b>From here · {subject}</b>
+                {sight.map((person) => (
+                  <div key={person.id}>
+                    <span>
+                      {person.name} · {person.metres} m
+                    </span>
+                    <span>{person.obstructed ? "Obstructed" : "Clear sightline"}</span>
+                  </div>
+                ))}
+              </section>
+            )}
+            {protection && (
+              <button
+                className="field-option"
+                disabled={locked || editing}
+                onClick={() => {
+                  controls.previewProtection({
+                    ...protection,
+                    text: sheet.idea,
+                    history: sheet.history ?? [],
+                  });
+                }}
+              >
+                {protection.goal === "position"
+                  ? "Preview protective positions"
+                  : "Preview a diversion for one listener"}
+                <ArrowRight size={16} />
+              </button>
+            )}
+            {options.map((option) => (
+              <button
+                key={option.move}
+                className="field-option"
+                disabled={locked || editing}
+                onClick={() => sheet.showAlternative(option)}
+              >
+                Preview {trickNames[option.move]}
+                {option.guard && " · " + option.guard}
+                <ArrowRight size={16} />
+              </button>
+            ))}
+            {appeal && !review && (
+              <button
+                className="field-option"
+                disabled={locked || editing}
+                onClick={() => setReview(true)}
+              >
+                Preview a public appeal · 1 Action
+                <ArrowRight size={16} />
+              </button>
+            )}
+            {appeal && review && (
+              <section className="field-list" aria-label="Public appeal">
+                <b>
+                  Public appeal · {appeal.listeners.length} of {appeal.crowd.length} in reach
+                </b>
+                {appeal.crowd.map((c) => (
+                  <div key={c.id}>
+                    <span>{c.name}</span>
+                    <span>{c.reason ?? "Can hear you"}</span>
+                  </div>
+                ))}
+                {position && (
+                  <button
+                    disabled={locked || editing}
+                    className="field-option"
+                    onClick={() => {
+                      sheet.walkUp();
+                      previewStop(position.at);
+                    }}
+                  >
+                    Preview Move · {position.cost} {position.cost === 1 ? "square" : "squares"} ·{" "}
+                    {position.listeners.length
+                      ? "In reach of " + position.listeners.map((c) => c.name).join(", ")
+                      : "Closer, still out of reach"}
+                  </button>
+                )}
+                {position && (
+                  <small>
+                    Confirm movement separately. Return to Try something this round to check who can
+                    hear you.
+                  </small>
+                )}
+                {appeal.strongest && (
+                  <div className="protect-score">
+                    <strong>{appeal.percent}%</strong>
+                    <span>
+                      Chance to prompt Morale
+                      <br />
+                      COOL + Persuasion ({appeal.a.base})<br />
+                      vs {appeal.strongest.name} · Resolve ({appeal.strongest.defense.base})
+                    </span>
+                  </div>
+                )}
+                <p>
+                  <b>Win</b> · Each listener still fighting tests Morale on their turn. They may
+                  leave or fight on. Until then, their plans still stand.
+                </p>
+                <p>
+                  <b>Lose or tie</b> · They refuse. Either way you spend your Action and your one
+                  appeal this fight. No Luck.
+                </p>
+                {appeal.reason ? (
+                  <p className="protect-note">{appeal.reason}</p>
+                ) : (
+                  <button
+                    disabled={locked || editing}
+                    className="field-confirm"
+                    onClick={controls.appeal}
+                  >
+                    Make the appeal · 1 Action
+                  </button>
+                )}
+              </section>
+            )}
+            <form
+              className="protect-edit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (editing && !locked) void sheet.reply(reply.trim());
+              }}
+            >
+              <input
+                aria-label="Revise your plan"
+                placeholder="What did I miss?"
+                maxLength={MAX_DISPATCH_TEXT}
+                value={reply}
+                disabled={locked}
+                onChange={(e) => setReply(e.target.value)}
+              />
+              <button disabled={locked || !editing}>Review change</button>
+            </form>
+            {editing && <small role="status">Review the change before choosing a step.</small>}
+          </>
+        )}
+        <button className="field-back" onClick={sheet.close}>
+          Back to the board
+        </button>
+      </DialogContent>
+    </Dialog>
+  );
+}
