@@ -14,6 +14,13 @@ import { trickNames } from "./dispatchCopy";
 import "./protection.css";
 import "./fieldDialog.css";
 
+const participantRole = {
+  audience: "Listening",
+  performer: "Asked to act",
+  beneficiary: "For",
+  unspecified: "Involved",
+};
+
 type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
 export function FieldDialog({
   live,
@@ -76,16 +83,20 @@ export function FieldDialog({
         <section className="field-intent" aria-label="Your words">
           <p>“{sheet.idea}”</p>
           {plan.method && <small>Method · {plan.method}</small>}
-          {plan.purpose !== sheet.idea && <small>Goal · {plan.purpose}</small>}
+          {!sheet.idea.endsWith(plan.purpose) && <small>Goal · {plan.purpose}</small>}
           {plan.limit && <small>Keep · {plan.limit}</small>}
-          {(plan.listener || plan.beneficiary || plan.scope === "group") && (
+          {(plan.listener || plan.participant || plan.scope === "group") && (
             <div className="field-roles">
               {plan.scope === "group" ? (
                 <span>Intended audience · whole group</span>
               ) : (
                 plan.listener && <span>Opponent · {plan.listener}</span>
               )}
-              {plan.beneficiary && <span>For · {plan.beneficiary}</span>}
+              {plan.participant && (
+                <span>
+                  {participantRole[plan.participant.role]} · {plan.participant.name}
+                </span>
+              )}
             </div>
           )}
           {!!sheet.history?.length && (

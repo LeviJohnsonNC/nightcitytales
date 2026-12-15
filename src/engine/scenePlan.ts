@@ -36,7 +36,10 @@ export type ScenePlan = {
   method?: string;
   limit?: string;
   listener?: string;
-  beneficiary?: string;
+  participant?: {
+    name: string;
+    role: "performer" | "beneficiary" | "audience" | "unspecified";
+  };
   blocked?: string;
 };
 export type SceneCast = { people: string[]; opponents: string[] };
@@ -200,11 +203,11 @@ export function reviewScenePlan(
   const listener =
     scope !== "group" &&
     (listeners.length === 1 ? listeners[0] : keep(old?.listener, cast.opponents));
-  const beneficiary =
+  const participant =
     people.length === 1
       ? people[0]
       : !people.length
-        ? keep(old?.beneficiary, cast.people)
+        ? keep(old?.participant?.name, cast.people)
         : undefined;
   const actor =
     p.delegated ||
@@ -215,6 +218,16 @@ export function reviewScenePlan(
       : continuing
         ? prior.actor
         : (hint?.actor ?? (local ? "player" : "unknown"));
+  // The same name can refer to a listener, the person being helped, or
+  // someone the player asks to act. Avoid crediting them with the wrong role.
+  const role =
+    aim === "reference"
+      ? "audience"
+      : aim === "diversion" && actor === "player"
+        ? "beneficiary"
+        : actor === "other" && ["identify", "hideInPlace", "shelter"].includes(aim)
+          ? "performer"
+          : "unspecified";
   const approach = aim === "diversion" && local ? "acting" : (hint?.approach ?? old?.approach);
   const method = hint?.method ?? (continuing && old?.method);
   const limit = hint?.limit ?? old?.limit;
@@ -237,7 +250,7 @@ export function reviewScenePlan(
     actor,
     purpose: continuing ? prior.purpose : (hint?.purpose ?? input),
     ...(listener && { listener }),
-    ...(beneficiary && { beneficiary }),
+    ...(participant && { participant: { name: participant, role } }),
     ...(approach && { approach }),
     ...(method && { method }),
     ...(limit && { limit }),

@@ -24,6 +24,11 @@ it.each(officePairs.map(([first, reply], i) => ({ first, reply, aim: aims[i] }))
     for (const plan of [before, after]) {
       expect(plan?.aim).toBe(aim);
       expect(plan?.blocked).toBeUndefined();
+      if (aim && ["identify", "hideInPlace", "shelter", "reference"].includes(aim))
+        expect(plan?.participant).toEqual({
+          name: cast.people[0],
+          role: aim === "reference" ? "audience" : "performer",
+        });
     }
     if (aim === "payment")
       expect(after).toMatchObject({ scope: "individual", listener: "Ganger 2" });
@@ -31,7 +36,7 @@ it.each(officePairs.map(([first, reply], i) => ({ first, reply, aim: aims[i] }))
       expect(after).toMatchObject({
         scope: "group",
         approach: "acting",
-        beneficiary: cast.people[0],
+        participant: { name: cast.people[0], role: "beneficiary" },
       });
     if (aim === "solidarity") expect(after?.scope).toBe("group");
     if (aim === "observe") expect(after?.listener).toBe("Ganger 1");

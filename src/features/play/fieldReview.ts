@@ -33,7 +33,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const player = playerCombatant(live.state)!;
   const data = live.data[player.id]!;
   const arena = battlefieldFor(live);
-  const person = people.find((p) => p.name === plan.beneficiary);
+  const person = people.find((p) => p.name === plan.participant?.name);
   const listener = opponents.find((o) => o.name === plan.listener);
   const who = person?.name ?? "the person you want to help";
   const pitch =
