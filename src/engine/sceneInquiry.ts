@@ -15,7 +15,7 @@ export type Inquiry = (typeof inquiries)[number];
 
 export function inquiryAim(s: string): Inquiry | undefined {
   const investigate =
-    /\b(who|which|whose|what|whether|where|anyone|how|ask|check|read|figure out|find out|learn|study|observe|notice|spot|determine|tell me|gauge|size up|work out|show me|look for|compare|see if|test|suspect|watch|talk me through|question)\b/.test(
+    /\b(who|which|whose|what|whether|where|anyone|how|ask|hear from|check|read|figure out|find out|learn|study|observe|notice|spot|determine|tell me|gauge|size up|work out|show me|look for|compare|see if|test|suspect|watch|talk me through|question)\b/.test(
       s,
     );
   if (
@@ -53,8 +53,12 @@ export function inquiryAim(s: string): Inquiry | undefined {
   if (
     investigate &&
     /\b(?:spare|duplicate|another|only|copy|copies|key(?:s|cards?)?|code|access)\b/.test(s) &&
-    /\b(?:key(?:s|cards?)?|passes|access code|badge|only set)\b/.test(s) &&
-    !/\b(?:give me|take|steal|hand me|turn over|fake|pretend|confiscate)\b/.test(s)
+    /\b(?:key(?:s|cards?)?|passes|access code|badge|only set|spare remote|duplicate remote)\b/.test(
+      s,
+    ) &&
+    !/\b(?:give me|take|steal|hand me|turn over|fake|pretend|confiscate|bait|jingle|rattl\w*|lure|distract|decoy)\b/.test(
+      s,
+    )
   )
     return "access";
   if (
@@ -99,6 +103,26 @@ export function inquiryAim(s: string): Inquiry | undefined {
   )
     return "stall";
   return;
+}
+
+// A restriction on movement or possession describes what should stay
+// true. Its subjects aren't additional listeners. Keep the original words.
+const restriction =
+  /\b(?:(?:while |and )?(?:(?:the |my |their |our )?(?:signed |original )?[\p{L}'-]+ (?:still )?(?:stays?|remains?) (?:put|right |where |on |at |in |with |here|there)|(?:nobody|no one) (?:takes?|moves?|carries|touches|leaves|picks up|is taking)\b))[^.!?,]*/iu;
+
+export function separateRestriction(input: string) {
+  const match = input.match(restriction);
+  if (!match) return { speech: input };
+  const start = match.index!;
+  const rest = input.slice(start + match[0].length);
+  const next = rest.match(
+    /^[.,]\s*(?:nobody|no one) (?:takes?|moves?|carries|touches|leaves|picks up)\b[^.!?,]*/i,
+  );
+  const end = start + match[0].length + (next?.[0].length ?? 0);
+  return {
+    speech: input.slice(0, start) + " " + input.slice(end),
+    restriction: input.slice(start, end).trim().slice(0, 220),
+  };
 }
 
 // Keep a player's condition verbatim. It constrains the ruling and is never

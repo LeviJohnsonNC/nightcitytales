@@ -321,7 +321,8 @@ export function DispatchDialog({
       className="switch-reply"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!lock && correcting) void sheet.reply(answer, selected ? plan : undefined, followUp);
+        if (!lock && correcting)
+          void sheet.reply(answer, selected ? plan : undefined, followUp, choices);
       }}
     >
       <input

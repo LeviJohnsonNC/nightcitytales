@@ -245,7 +245,12 @@ export function useDispatchPlan(
           setSheet(null);
         }
       },
-      reply: async (answer: string, selected?: DispatchPlan, followUp: DispatchPlan[] = []) => {
+      reply: async (
+        answer: string,
+        selected?: DispatchPlan,
+        followUp: DispatchPlan[] = [],
+        offers: NonNullable<OfficeDraft["offers"]> = [],
+      ) => {
         if (
           !answer.trim() ||
           pending ||
@@ -259,6 +264,7 @@ export function useDispatchPlan(
           idea: active.idea,
           history: active.history?.slice(active.contextStart) ?? [],
           intent: active.intent,
+          offers,
           followUp,
           ...(selected ? { selected } : {}),
         };

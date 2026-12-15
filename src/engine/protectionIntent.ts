@@ -218,6 +218,10 @@ export function protectionIntent(
       goal: "options",
       note: "That method isn’t available here. You can plan a position or try to draw one person’s attention instead.",
     };
+  // A civilian mentioned in a question ("which car belongs to ...?")
+  // isn't enough to turn it into a rescue. Let the general reader ask.
+  if (!explicit && !protecting && !positioning && !draw && !act && !vocal && s.endsWith("?"))
+    return;
   if (s.endsWith("?") || /^(?:could|can|what|would|how|is there)\b/.test(s))
     return {
       ...base,
@@ -254,8 +258,6 @@ export function protectionIntent(
       note: "Suggested interpretation. Check the people and the method before deciding.",
     };
   }
-  if (explicit && base.personId && base.targetId && protecting)
-    return { ...base, goal: "attention" };
   return { ...base, goal: "options" };
 }
 
@@ -289,13 +291,27 @@ export function reviseProtection(
     // A model may explain which slot the reply changes, never fill an
     // unmentioned role. Every replacement still comes from this sentence.
     const amendment = suggestion?.edit;
+    // Some readers echo unchanged values. Treat an exact match to a
+    // live selection as redundant. A second change is never implicit.
+    if (suggestion && amendment && amendment !== "fresh") {
+      const unchanged = (value: string | null, id: string | undefined, roster: Person[]) =>
+        value === null || roster.some((p) => p.id === id && p.name === value);
+      if (
+        (amendment !== "listener" &&
+          !unchanged(suggestion.listener, previous.targetId, roster.opponents)) ||
+        (amendment !== "beneficiary" &&
+          !unchanged(suggestion.beneficiary, previous.personId, roster.people)) ||
+        (amendment !== "method" &&
+          suggestion.method !== "unknown" &&
+          suggestion.method !== previous.method)
+      )
+        return;
+    }
     const methodEdit =
       amendment === "method" &&
       (suggestion?.method === "acting" || suggestion?.method === "persuasion") &&
       !people.length &&
-      !guards.length &&
-      !suggestion.listener &&
-      !suggestion.beneficiary;
+      !guards.length;
     // A change in delivery can keep an existing method, never supply one.
     const cosmetic =
       !!previous.method &&
@@ -303,7 +319,7 @@ export function reviseProtection(
       !people.length &&
       !act &&
       !talk &&
-      ((amendment === "detail" && !suggestion?.listener && !suggestion?.beneficiary) ||
+      (amendment === "detail" ||
         (/\bsame (audience|people|pair|listener|method|performance|plan)\b/.test(s) &&
           /\bsame (opening|person|target|goal|approach|method|distraction)\b/.test(s)));
     const assisted =
@@ -312,13 +328,11 @@ export function reviseProtection(
       (amendment === "listener" &&
         !people.length &&
         guards.length === 1 &&
-        guards[0]!.name === suggestion?.listener &&
-        !suggestion.beneficiary) ||
+        guards[0]!.name === suggestion?.listener) ||
       (amendment === "beneficiary" &&
         !guards.length &&
         people.length === 1 &&
-        people[0]!.name === suggestion?.beneficiary &&
-        !suggestion.listener);
+        people[0]!.name === suggestion?.beneficiary);
     if (
       (!previous.personId && !previous.targetId) ||
       plan.condition ||

@@ -335,7 +335,13 @@ export function FieldDialog({
                   className="protect-edit"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (editing && !locked) void sheet.reply(reply.trim());
+                    if (editing && !locked)
+                      void sheet.reply(
+                        reply.trim(),
+                        undefined,
+                        [],
+                        options.map((first) => ({ first })),
+                      );
                   }}
                 >
                   <input

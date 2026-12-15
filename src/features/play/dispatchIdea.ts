@@ -1,3 +1,5 @@
+import type { Alternative } from "@/engine/dispatchAlternatives";
+import { trickNames } from "./combatBoard/dispatchCopy";
 import type { ReviewIssue } from "@/features/gm/reviewIssue";
 import { sceneContextForReview, reviewScenePlan } from "@/engine/scenePlan";
 import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
@@ -30,7 +32,48 @@ export type OfficeDraft = {
   intent: DispatchIdea;
   selected?: DispatchPlan;
   followUp?: DispatchPlan[];
+  offers?: Alternative[];
 };
+
+// Resolve assent against what the player actually saw, including any
+// destination and deferred steps. Never guess a choice by its rank.
+function acceptedOffer(draft: OfficeDraft, input: string): DispatchIdea | undefined {
+  const { offers, selected } = draft;
+  if (selected || !offers?.length) return;
+  const p = readCreativePlan(input);
+  if (p.denial || p.condition || p.multiple || p.delegated || input.includes("?")) return;
+  const words = p.text.replace(/[.!]+$/, "");
+  const assent =
+    /^(?:yes|ok(?:ay)?|sure|fine|do that|that one|let's do that|go with that|show me|that works)(?:,? (?:please|do that|let's do that))?$/.test(
+      words,
+    );
+  const label = words
+    .replace(/^(?:ok(?:ay)?|yes|sure|fine)[, ]+/, "")
+    .replace(/^(?:let's )?(?:try|use|do|show me|go with|preview|choose|take) (?:the |that )?/, "")
+    .replace(/^the /, "");
+  const matches = assent
+    ? offers
+    : offers.filter(({ first }) => {
+        const name = trickNames[first.move].toLowerCase();
+        if (name === label) return true;
+        // A reference to that same destination doesn't supply a new exit.
+        if (!first.exit || !label.startsWith(name + " ")) return false;
+        const tail = label.slice(name.length + 1);
+        return (
+          /^(?:to (?:get|send|draw|lure) (?:both of them|them|both guards|everyone) (?:looking )?)?(?:at|to|towards?|through) (?:that (?:entrance|door|exit)|there)$/.test(
+            tail,
+          ) && !first.guard
+        );
+      });
+  if (!matches.length) return;
+  if (matches.length !== 1)
+    return {
+      ...draft.intent,
+      clarification: "Which of these previews do you mean? Nothing spent.",
+    };
+  const { first, later } = matches[0]!;
+  return { ...first, ...(later?.length && { later }) };
+}
 
 // Keep the first proposal visible locally. The model only sees bounded
 // context for a reply. An explicit rewrite starts a fresh interpretation.
@@ -156,6 +199,8 @@ async function readProposal(
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
+  const accepted = draft && acceptedOffer(draft, raw);
+  if (accepted) return accepted;
   if (scene && text.length <= MAX_DISPATCH_TEXT) {
     const field = reviewScenePlan(
       text,

@@ -39,6 +39,8 @@ const title: Record<Intention, string> = {
   reassure: "Steady someone",
   lighting: "Change the lighting",
   diversion: "Draw attention to yourself",
+  redirect: "Draw attention elsewhere",
+  disguise: "Disguise an object",
   unknown: "Talk it through",
 };
 
@@ -181,6 +183,9 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     case "access":
       explanation =
+        (person && plan.scope === "individual"
+          ? "A private question for " + person.name + ". "
+          : "") +
         "Checking access leaves everything with its current holder. " +
         (knowledge.some((k) => k.source === "Job brief")
           ? "No keys requested or handed over."
@@ -355,6 +360,16 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         explanation += " To learn who might notice an exchange, you can study the room.";
         options.push({ move: "read" });
       }
+      break;
+    case "redirect":
+      explanation =
+        "You want them to investigate " +
+        (plan.destination ?? "somewhere else") +
+        ". I can’t send them to a chosen spot here. A personal diversion would draw one opponent toward you instead, so I’ve left that out.";
+      break;
+    case "disguise":
+      explanation =
+        "You want them to mistake what they’re looking at. I can’t change how they recognize that object or promise they’ll pass it by.";
       break;
     case "reassure":
     case "screen":
