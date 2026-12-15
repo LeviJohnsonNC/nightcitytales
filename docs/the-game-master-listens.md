@@ -129,3 +129,26 @@ must all remain distinguishable. For future misses, record the first planner
 that opened, its attribution, the meaning retained or lost, and whether any
 legal tactic could have accomplished the original aim. Keep missing mechanics
 separate from misunderstandings.
+
+## Published results
+
+The #492 agent chose **Secure the evidence** at The Hard Part, went directly
+to disposition and stopped the blind pass. There was no blind sample.
+That path is a valid peaceful resolution. The next brief distinguishes it
+from entering combat, and the Job button now describes the consequence.
+
+Directed testing reached ten expected first previews. Of five further
+informed ideas, one was exact and one received a useful alternative.
+One of the remaining three recovered with a reply. The tester reported 24 unchanged cancellations, five settled Jobs,
+8/10 overall, 7/10 creative freedom, 6/10 conversational recovery and 6/10
+mobile usability. Quick medians were 2.46 s for eight Inquiry handovers and
+3.73 s for six Last Call handovers. These are agent observations.
+
+The largest misses came **during a revision**. A decoy became a page, a
+requested public page lost the selected exit, the dispatcher became the
+carrier when the player wanted to take the file, and a replacement worker
+was ignored. Pay comparisons, separate lure and escape exits, an already
+spent observation and dismissal during a slow reply also need coverage.
+See [The Game Master Remembers](the-game-master-remembers.md) for the
+regression plan. A live-provider HTTP response alone cannot tell which
+part of an interpretation failed.

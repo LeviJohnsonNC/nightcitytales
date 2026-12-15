@@ -608,6 +608,16 @@ The separation of responsibilities matters more here than anywhere:
 - **AI GM.** Narrates, interprets unusual intent, characterizes, and carries the
   fight back into the campaign.
 
+**Build for a different room.** A player who can draw a guard’s attention
+to give a courier time should be able to try the same idea with a bouncer
+and a bartender. The scene supplies the people, relationships, objects,
+exits and stakes. Shared rules decide what each participant can perceive,
+what the attempt costs and what changes. Preserve the player’s method and
+the people they chose when they revise one detail. Ask before substituting
+a different consequence. Test with unfamiliar names and a second setting.
+When Life leads into combat, the people and stakes should still be the ones
+the player was dealing with a moment ago.
+
 Enemies should not be interchangeable. A frightened ganger hides, shoots badly,
 drags a friend out, surrenders. A trained Solo picks the real threat, plays the
 range band, repositions, suppresses, and leaves while it is still winnable. A

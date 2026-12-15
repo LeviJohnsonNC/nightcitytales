@@ -1,41 +1,64 @@
-# The Game Master Remembers · Dec 14 2026, 19:21 CST
+# The Game Master Remembers · December 14 2026, 19:48 CST
 
 LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
-Task branch codex/the-game-master-remembers from verified origin/main
-bf5e627b after #492. Preserve untracked attachments/. User reviews and merges.
+[PR #493](https://github.com/LeviJohnsonNC/nightcitytales/pull/493)
+from codex/the-game-master-remembers to main, verified base bf5e627b after
+#492. Implementation b42e5462 includes checkpoint 0c695a54. Closing commit
+adds release docs, screenshots and a Last Call browser regression. Preserve
+untracked attachments/. The user reviews, merges and publishes.
 
-## In progress
+## Next action
 
-Implement scoped conversational edits, opt-in substitutions, explicit custody
-and live scene checks. No SQL or new save fields. First local batch in
-src/engine/officeRevision and related readers, src/features/{gm,play}/dispatchIdea
-and GM tests. Seven new regression cases failed on #492. They now pass in
-a focused 53-test run. Changes are local pending review, UI and validation.
-Next check rejected and unavailable interpretations, show changes on the
-dialog, protect dismissal, then run combat browser checks and update docs.
-No configured OPENAI_API_KEY detected here.
+Check PR and publication state. Publish client and server functions together.
+No new migration or save fields. Existing office migration 0036 required.
 
-Part 1 of #492 took the peaceful route before combat. Blind results unmeasured.
-Fix setup in docs/understand-what-i-mean-blind.md before sending a fresh tester.
-The transcript and results2.json in attachments are private playtest evidence.
+Send **only [the independent brief](understand-what-i-mean-blind.md)** to a
+fresh tester first. Get the ten frozen ideas, acceptable compromises, full
+first responses and separate corrections before providing [the directed
+tests](the-game-master-remembers.md#directed-follow-up-after-the-blind-report).
+The previous blind tester took the quiet exit before combat. There was no
+blind score. The revised setup explains how to reach initiative without
+securing the evidence first. See [published #492](the-game-master-listens.md#published-results).
+Keep informed, agent, human and offline results separate.
 
-19:25 CST. First 53/53 checks passed. UI now includes a before/after preview,
-quiet-route copy and dismissible in-flight replies. Fixed preliminary typing
-errors, pending verification. Browser regressions and a normal local Play
-run against a disposable PostgreSQL/PostgREST office are next. Still local.
+**The user wants a general game engine.** PRODUCT.md and ROADMAP item 5
+record this. After this pass, demonstrate transfer to a different playable
+setting before expanding Dispatch. Reuse roles, audiences and proposal
+revision with different people, exits and stakes. Eventually carry the
+current situation from Life into combat, including the rink club example.
+No new Life entry or playable venue in this change.
 
-19:27 CST. Typecheck passed and 4/4 new desktop and phone browser checks
-passed. Inspected portrait change summary and landscape consent. A wider
-test caught an explicit-protection fallback preempting a provider suggestion.
-Moved it after validation and all 495 focused tests pass. First checkpoint
-for draft PR. Remaining work includes provider boundaries, normal Play
-persistence, broader gates, docs and evidence. No hosted verification.
+## Changes
 
-19:39 CST. 0c695a54 pushed and draft #493 opened against main. Local follow-up
-includes shared scene-supplied participant and diversion reply readers, performance
-and custody safeguards, live and offline edit validation. 509 focused tests passed,
-including unrelated club and stage rosters. User wants a reusable engine. See
-ROADMAP item 5. On the preceding working tree a loopback Play smoke passed
-16 cancelled pitches and a corrected read, unchanged after refresh (one 200,
-one receipt). Corrected a test locator to Under the desk before that run.
-Unrelated local music asset 404. Next validate final tree and close out docs.
+- src/engine/creativePlan.ts uses supplied people, aliases and destinations.
+  Office and protection share participant corrections. Tests with invented
+  club and stage casts cover transfers and ambiguity. The real protection
+  roster is still limited to the dispatcher and Last Call workers.
+- officeRevision, officeMeaning, officePurpose, officeRuling, dispatchIntent
+  and protectionIntent interpret single edits and guard custody. Preserve
+  the decoy, private target and intended escape. Review a public change.
+- src/features/{gm,play}/dispatchIdea, useDispatchPlan, DispatchDialog and
+  Protection ground suggestions in the selected plan, show changes and
+  discard late responses. JobScene explains the peaceful evidence route.
+  These are temporary previews. Existing confirmation, dice, versioned
+  saves and receipts still decide the outcome.
+- GM regressions, evals/dispatch.eval.ts, e2e/combat-{acting,presentation},
+  docs/the-game-master-remembers.md and linked fixture screenshots.
+
+## Evidence and limits
+
+- Typecheck, formatting, production build and lint passed. Ten existing lint
+  warnings. 509 focused checks passed. Full suite passed 5,724 tests across
+  426 files. All 50 combat browser checks plus two extra Last Call role-edit
+  checks passed. The test-only addition passed typecheck, lint and formatting.
+  Inspected desktop and emulated phone portrait and landscape evidence.
+- Normal Play on disposable local PostgreSQL 16 and PostgREST. Sixteen
+  cancellations left the inspected state unchanged. Corrected an alibi to
+  Read the room, one HTTP 200, original 15 vs DV9, one spent Action,
+  zero metres moved and one matching check after refresh. An unrelated
+  local music asset returned 404. Disposable services stopped.
+- 32 offline routes and the known ten-prompt structural replay passed.
+  REPEAT=3 bun run eval evals/dispatch.eval.ts stopped before any paid
+  requests because OPENAI_API_KEY was unavailable. Recheck in a configured
+  environment. Hosted blind, directed and live-provider runs, three fresh
+  human players and real phones in both orientations remain open.

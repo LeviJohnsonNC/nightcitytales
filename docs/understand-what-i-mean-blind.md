@@ -20,8 +20,8 @@ sample. Independent human feedback is a separate measurement.
    crew in combat.” If a Facedown intervenes, resolve it normally, then
    request initiative against the crew with the order still on the desk.
    If no board appears, record the response and stop. Treat this as setup.
-   Stop on the first available player
-   turn before securing the signed order.
+   Stop on the
+   first available player turn before securing the signed order.
 3. Look at the room, people and objective. Before opening any tactics or
    help menu or entering text, imagine a human GM across the table. Invent
    **ten distinct things you would genuinely want to try here**. Use your own

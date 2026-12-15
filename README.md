@@ -96,6 +96,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   or approach before rolling. [The Game Master Listens](docs/the-game-master-listens.md)
   lets you study the room without distracting anyone and review a concrete
   compromise when your own method stretches the rules.
+  [The Game Master Remembers](docs/the-game-master-remembers.md) lets you revise
+  a listener or destination while reviewing a plan. See what would change
+  before committing. Protection uses the same participant corrections in
+  Quiet Inquiry and Last Call.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

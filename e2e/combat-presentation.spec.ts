@@ -519,3 +519,35 @@ test("Moving with a grip warns before spending anything", async ({ page }) => {
   await expect(page.getByText(/Moving releases Street enforcer/i).first()).toBeVisible();
   await expect(page).toHaveURL(/#grip$/);
 });
+
+test("a rescue revision changes only the named worker or listener", async ({ page }, info) => {
+  if (info.project.name === "phone") await page.setViewportSize({ width: 390, height: 844 });
+  await mountShift(page, "garage", "#protect");
+  await page.getByRole("button", { name: /Try something/i }).click();
+  await page.getByRole("button", { name: /Protect someone/ }).click();
+  const dialog = page.getByRole("dialog");
+  const review = async (text: string, person: string, listener: string) => {
+    await dialog.getByLabel("Your protective idea").fill(text);
+    await dialog.getByRole("button", { name: "Review", exact: true }).click();
+    for (const name of [person, listener])
+      await expect(dialog.getByRole("button", { name, pressed: true })).toBeVisible();
+    await expect(page).toHaveURL(/#protect$/);
+  };
+  await review(
+    "I want to protect Val Reed from the Street enforcer instead.",
+    "Val Reed",
+    "Street enforcer",
+  );
+  await review("I challenge the enforcer to protect Val", "Val Reed", "Street enforcer");
+  await review("Kit instead.", "Kit Flores", "Street enforcer");
+  await expect(
+    dialog.getByRole("button", { name: /Roll · Challenge · Street enforcer/i }),
+  ).toBeEnabled();
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await review("Aim it at the Night lookout instead.", "Kit Flores", "Night lookout");
+  await expect(
+    dialog.getByRole("button", { name: /Roll · Challenge · Night lookout/i }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#protect$/);
+});
