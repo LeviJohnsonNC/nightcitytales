@@ -1,3 +1,5 @@
+import { centreOf, type ReachField } from "./grid";
+import { metresBetween } from "./battlefield";
 import { opposedPercent } from "./checkOdds";
 import { currentCombatant, turnDeathSaveOwed } from "./encounter";
 import type { ContactField } from "./closeContact";
@@ -48,7 +50,7 @@ export function appealPreview(field: Field, voice: Voice) {
   const listeners = crowd.filter((c) => !c.reason);
   const strongest = listeners.slice().sort((a, b) => b.defense.base - a.defense.base)[0];
   const a = socialSide(actor, "COOL", voice.cool, "Persuasion", voice.persuasion);
-  const reason =
+  const locked =
     actor.hp <= 0 || actor.defeated || turnDeathSaveOwed(state)
       ? "You cannot speak for the group right now."
       : player.appeal
@@ -57,10 +59,10 @@ export function appealPreview(field: Field, voice: Voice) {
           ? "Needs an unused Action."
           : crowd.some((c) => data[c.id]?.grip)
             ? "Release your grip before asking for a truce."
-            : !strongest
-              ? "No opponent can see and hear you from here."
-              : null;
+            : null;
+  const reason = locked ?? (!strongest ? "No opponent can see and hear you from here." : null);
   return {
+    locked,
     actor,
     crowd,
     listeners,
@@ -69,4 +71,38 @@ export function appealPreview(field: Field, voice: Voice) {
     reason,
     percent: strongest && opposedPercent(a.base, strongest.defense.base),
   };
+}
+
+/** Prefer a legal square that reaches more of the intended group. With
+ * nobody in reach, show progress toward the closest opponent as a Move
+ * only. The board still owns the actual route, reaction warnings and cost. */
+export function appealPosition(
+  field: ContactField,
+  preview: NonNullable<ReturnType<typeof appealPreview>>,
+  reach: ReachField,
+) {
+  if (preview.locked || preview.listeners.length === preview.crowd.length) return;
+  const nearest = (at: { x: number; y: number }) =>
+    Math.min(...preview.crowd.map((c) => metresBetween(at, field.data[c.id]!.position)));
+  const gap = nearest(field.data[preview.actor.id]!.position);
+  return [...reach.values()]
+    .filter((s) => s.cost > 0)
+    .map(({ tile, cost }) => {
+      const at = centreOf(tile);
+      const listeners = preview.crowd.filter(
+        (c) => !challengeRange(field, at, field.data[c.id]!.position),
+      );
+      return { at, cost, listeners, gap: nearest(at) };
+    })
+    .filter(
+      (s) =>
+        (s.listeners.length > preview.listeners.length &&
+          preview.listeners.every((a) => s.listeners.some((c) => a.id === c.id))) ||
+        (!preview.listeners.length && s.gap < gap),
+    )
+    .sort(
+      (a, b) =>
+        b.listeners.length - a.listeners.length ||
+        (a.listeners.length ? a.cost - b.cost : a.gap - b.gap || a.cost - b.cost),
+    )[0];
 }

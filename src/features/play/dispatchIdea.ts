@@ -341,7 +341,8 @@ async function readProposal(
     !p.condition &&
     !p.multiple &&
     !p.delegated &&
-    !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b|\?/i.test(text);
+    !/\b(?:then|attack|shoot|grab|move|run|reload|end turn|roll|take|secure)\b/i.test(text) &&
+    (!text.includes("?") || (!!scene && /\b(?:could|can|might|would|what if)\b/i.test(text)));
   if (local !== "interpret" && !reconsider) return help(local);
   function reviewed(
     idea: DispatchIdea,

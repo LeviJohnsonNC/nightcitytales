@@ -165,7 +165,11 @@ export function stageAppeal(
   const summary =
     "Appeal to walk away · " +
     listeners.map((c) => c.name).join(", ") +
-    (roll.success ? " · Each tests Morale on their turn. " : " · They reject the offer. ") +
+    (roll.success
+      ? listeners.length === 1
+        ? " · Will test Morale on their turn. "
+        : " · Each tests Morale on their turn. "
+      : " · They reject the offer. ") +
     contactVerdict(roll);
   return { saved, summary, data, roll, actor, target: strongest };
 }

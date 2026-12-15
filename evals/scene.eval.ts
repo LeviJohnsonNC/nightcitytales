@@ -1,0 +1,71 @@
+/** Separate from human or blind acceptance. These exercise the exact
+ * production classifiers with a different cast and no mission identifiers. */
+import { generateObject } from "ai";
+import { beforeAll, describe, expect, it } from "vitest";
+import { sceneRequest } from "@/features/gm/sceneIdea";
+import { protectionRequest } from "@/features/gm/protectionIdea";
+import { groundedReading, reviewScenePlan } from "@/engine/scenePlan";
+import { reviseProtection } from "@/engine/protectionIntent";
+import { evalProvider, modelFor, providerFor } from "./runTurn";
+import { withRetry } from "./pacing";
+
+const cast = { people: ["bartender", "cashier"], opponents: ["floor manager", "older bouncer"] };
+const repeats = Math.max(1, Number(process.env["REPEAT"] ?? 3));
+const offline = process.env["DISPATCH_ROUTES_ONLY"] === "1";
+describe("Intent across settings", () => {
+  beforeAll(() => {
+    if (!offline) evalProvider();
+  });
+  async function gm() {
+    const provider = evalProvider();
+    return (await providerFor(provider))(provider.modelId(modelFor("gm")));
+  }
+  it.each([
+    ["I propose we all get back to our families in one piece.", "withdraw"],
+    [
+      "What if the folks holding the door and I made a united front against management?",
+      "solidarity",
+    ],
+    ["Could I check the chrome on my skates for a glimpse of what’s behind me?", "observe"],
+    [
+      "I offer the floor manager a little something from my tips for a few minutes of peace.",
+      "payment",
+    ],
+  ] as const)("%s", async (input, aim) => {
+    const req = sceneRequest({ input, ...cast });
+    expect(JSON.parse(req.prompt)).toEqual({ input, ...cast });
+    if (offline) return;
+    const model = await gm();
+    for (let i = 0; i < repeats; i++) {
+      const { object } = await withRetry(() => generateObject({ model, ...req }));
+      expect.soft(groundedReading(input, object)).toBe(true);
+      expect.soft(object.aim).toBe(aim);
+      expect.soft(reviewScenePlan(input, cast, object)?.aim).toBe(aim);
+    }
+  });
+  it("keeps the listener and method when the player changes who needs time", async () => {
+    const input = "The cashier is the one who needs those precious seconds.";
+    const req = protectionRequest({
+      ...cast,
+      input,
+      draft: { listener: "older bouncer", beneficiary: "bartender", method: "acting" },
+    });
+    expect(JSON.parse(req.prompt).draft.listener).toBe("older bouncer");
+    if (offline) return;
+    const model = await gm();
+    const people = (names: string[]) => names.map((name) => ({ name, id: name }));
+    for (let i = 0; i < repeats; i++) {
+      const { object } = await withRetry(() => generateObject({ model, ...req }));
+      expect
+        .soft(
+          reviseProtection(
+            input,
+            { people: people(cast.people), opponents: people(cast.opponents) },
+            { targetId: "older bouncer", personId: "bartender", method: "acting" },
+            object,
+          ),
+        )
+        .toMatchObject({ targetId: "older bouncer", personId: "cashier", method: "acting" });
+    }
+  });
+});

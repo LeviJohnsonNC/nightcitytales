@@ -35,6 +35,7 @@ export function useDispatchPlan(
   invalidate: () => Promise<unknown>,
   begin: () => void,
 ) {
+  const [walkUp, setWalkUp] = useState<{ round: number; sheet: Sheet } | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const live = bundle?.encounter;
@@ -106,6 +107,7 @@ export function useDispatchPlan(
     )
       return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
+    if (intent.field) setWalkUp(null);
     setSheet({
       edit: 0,
       id: live.id,
@@ -124,6 +126,16 @@ export function useDispatchPlan(
   }
   return {
     pending,
+    resumeAppeal:
+      live && walkUp?.sheet.id === live.id && walkUp.round === live.state.round
+        ? () => {
+            if (blocked || pending) return;
+            // Restore wording only. The entire reach and opposed check are
+            // computed from the new field, never from the planned destination.
+            setSheet({ ...walkUp.sheet, version: live.version });
+            setWalkUp(null);
+          }
+        : undefined,
     next: next[0],
     open: () =>
       next[0] && proposal
@@ -148,6 +160,12 @@ export function useDispatchPlan(
     },
     sheet: active && {
       ...active,
+      walkUp: () => {
+        if (!live || live.version !== active.version || pending || blocked || !active.intent.field)
+          return;
+        setWalkUp({ sheet: active, round: live.state.round });
+        setSheet(null);
+      },
       showAlternative: (plan: DispatchPlan) => {
         if (
           !live?.sceneContext?.evidence ||

@@ -96,7 +96,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     case "question":
       explanation =
-        "You want a name or a clue from the opposition. I can’t make a witness identify a client, promise protection or invent an answer. The people here can respond to an appeal to leave if that’s your aim instead.";
+        "You want a name or a clue from the opposition. I can’t make a witness identify a client, promise protection or invent an answer. No demand to leave has been made.";
       break;
     case "identify":
       explanation =
@@ -147,6 +147,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       explanation = shelter
         ? "I can’t order " + who + " to crouch or wait for a signal."
         : "A personal diversion draws one opponent to your position. It doesn’t move anyone else or issue an order.";
+      if (!shelter && plan.actor === "other") explanation += " You’d have to perform it yourself.";
       if (canProtect(live) && people.length) {
         if (shelter) explanation += " You could move to make room or draw one opponent away.";
         if (!shelter && plan.scope === "group")

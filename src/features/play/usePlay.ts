@@ -1190,7 +1190,7 @@ export function usePlay(campaignId: string) {
                 ? protectionIdea.idea
                 : undefined,
             close: () => setProtectionIdea(null),
-            reviewOffice: live.sceneContext?.evidence ? dispatchPlan.submit : undefined,
+            reviewOffice: dispatchPlan.submit,
             commit: (choice: ProtectionChoice) =>
               intervention.mutate({
                 bundle,

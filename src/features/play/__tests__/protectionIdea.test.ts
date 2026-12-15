@@ -28,10 +28,13 @@ it("keeps ordinary commands and explicit plans local", async () => {
   expect(await interpretProtection(live, "I shoot the enforcer while Kit gets out")).toMatchObject({
     goal: "clarify",
   });
+  expect(
+    await interpretProtection(live, "I mime an opera for the enforcer while Kit gets clear"),
+  ).toMatchObject({ method: "acting", personId: "shift_kit", targetId: "raider_one" });
   expect(interpret).not.toHaveBeenCalled();
 });
 it("uses just the original words and roster for an unfamiliar approach, preserving both people on failure", async () => {
-  const text = "I mime an opera for the enforcer while Kit gets clear";
+  const text = "I belt out a show tune at the enforcer while Kit gets clear";
   const before = structuredClone(live);
   interpret
     .mockResolvedValueOnce({
@@ -77,4 +80,29 @@ it("rejects a model substitution and never confuses the last worker with the dis
   expect(
     (await interpretProtection(late, "I shield the courier from the lookout"))?.personId,
   ).toBeUndefined();
+});
+
+it("sends only reviewed names on an unfamiliar correction and binds the edit to the words", async () => {
+  const previous = { personId: "shift_kit", targetId: "raider_one", method: "persuasion" as const };
+  const text = "Val Reed is the one who needs those precious seconds.";
+  const suggestion = {
+    edit: "beneficiary",
+    method: "unknown",
+    listener: null,
+    beneficiary: "Val Reed",
+  };
+  interpret
+    .mockResolvedValueOnce(suggestion)
+    .mockResolvedValueOnce({ ...suggestion, beneficiary: "Ren Seo" });
+  const accepted = await interpretProtection(live, text, true, previous);
+  expect(accepted).toMatchObject({ ...previous, personId: "shift_val", via: "model" });
+  expect(interpret.mock.calls[0]![0].data.draft).toEqual({
+    listener: "Street enforcer",
+    beneficiary: "Kit Flores",
+    method: "persuasion",
+  });
+  const rejected = await interpretProtection(live, text, true, previous);
+  expect(rejected?.via).toBe("fallback");
+  expect(rejected?.personId).not.toBe("shift_ren");
+  expect(rejected?.method).toBeUndefined();
 });

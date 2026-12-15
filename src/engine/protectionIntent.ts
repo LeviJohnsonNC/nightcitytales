@@ -1,3 +1,4 @@
+import { sceneNames } from "./scenePlan";
 import { officePurpose } from "./officePurpose";
 import { officeReading } from "./officeMeaning";
 import { participantReply, readCreativePlan, limitReason } from "./creativePlan";
@@ -22,28 +23,25 @@ export type ProtectionIdea = {
 };
 export type ProtectionSuggestion = {
   method: Approach | "position" | "unknown";
+  edit?: "listener" | "beneficiary" | "method" | "fresh";
   listener: string | null;
   beneficiary: string | null;
 };
 
-export function mentions(s: string, people: Person[], friendly: boolean, personId?: string) {
-  const words = " " + s.toLowerCase().replace(/[^\p{L}\d]+/gu, " ") + " ";
-  return people.filter(({ name }) => {
-    const tokens = name
-      .toLowerCase()
-      .split(/[^\p{L}\d]+/u)
-      .filter(Boolean);
-    return (
-      words.includes(" " + tokens.join(" ") + " ") ||
+function mentions(s: string, people: Person[], friendly: boolean, personId?: string) {
+  const named = sceneNames(
+    s,
+    people.map((p) => p.name),
+    friendly ? "people" : "opponents",
+  );
+  return people.filter(
+    (p) =>
+      named.includes(p.name) ||
       (friendly &&
-        (words.includes(" " + tokens[0] + " ") ||
-          (people.length === 1 &&
-            people[0]?.id === personId &&
-            /\b(courier|dispatcher|clerk)\b/.test(words)))) ||
-      (!friendly &&
-        tokens.some((t) => ["lookout", "enforcer"].includes(t) && words.includes(" " + t + " ")))
-    );
-  });
+        people.length === 1 &&
+        p.id === personId &&
+        /\b(courier|dispatcher|clerk)\b/.test(s)),
+  );
 }
 
 const position =
@@ -267,6 +265,7 @@ export function reviseProtection(
   text: string,
   roster: ProtectionRoster,
   previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
+  suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
   const edit = participantReply(text, [
     ...roster.people.map((p) => ({
@@ -287,6 +286,28 @@ export function reviseProtection(
     const guards = mentions(s, roster.opponents, false);
     const act = performance.test(s);
     const talk = challenge.test(s);
+    // A model may explain which slot the reply changes, never fill an
+    // unmentioned role. Every replacement still comes from this sentence.
+    const amendment = suggestion?.edit;
+    const methodEdit =
+      amendment === "method" &&
+      (suggestion?.method === "acting" || suggestion?.method === "persuasion") &&
+      !people.length &&
+      !guards.length &&
+      !suggestion.listener &&
+      !suggestion.beneficiary;
+    const assisted =
+      methodEdit ||
+      (amendment === "listener" &&
+        !people.length &&
+        guards.length === 1 &&
+        guards[0]!.name === suggestion?.listener &&
+        !suggestion.beneficiary) ||
+      (amendment === "beneficiary" &&
+        !guards.length &&
+        people.length === 1 &&
+        people[0]!.name === suggestion?.beneficiary &&
+        !suggestion.listener);
     if (
       (!previous.personId && !previous.targetId) ||
       plan.condition ||
@@ -302,10 +323,11 @@ export function reviseProtection(
       /\b(another|different|someone else|anyone else|both|everyone|instead of|actually stop|forget|start over|cancel|stop|ignore|drop|new plan|without|move|send|tell|order|attack|shoot|signal|hand|take|leave|grab|shove|protect the|distract the|route|radio|broadcast|intercom|give up|then|ask|read|watch|surrender|door|hide|pocket)\b/.test(
         s,
       ) ||
-      !/\b(same|still|keep|keeping|instead|as before|stick with|this time|only change|swap|switch)\b/.test(
-        s,
-      ) ||
-      !(people.length || guards.length || act || talk)
+      (!assisted &&
+        (!/\b(same|still|keep|keeping|instead|as before|stick with|this time|only change|swap|switch)\b/.test(
+          s,
+        ) ||
+          !(people.length || guards.length || act || talk)))
     )
       return;
     // If a role name is ambiguous (including across sides), leave it open.
@@ -317,7 +339,13 @@ export function reviseProtection(
       return;
     const person = people[0] ?? roster.people.find((p) => p.id === previous.personId);
     const target = guards[0] ?? roster.opponents.find((p) => p.id === previous.targetId);
-    const method = act ? "acting" : talk ? "persuasion" : previous.method;
+    const method = act
+      ? "acting"
+      : talk
+        ? "persuasion"
+        : methodEdit && (suggestion.method === "acting" || suggestion.method === "persuasion")
+          ? suggestion.method
+          : previous.method;
     return {
       text,
       goal: "attention",

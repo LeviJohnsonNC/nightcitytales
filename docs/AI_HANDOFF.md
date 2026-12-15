@@ -1,8 +1,8 @@
-# Open-ended combat · December 14 2026, 21:30 CST
+# Open-ended combat · December 14 2026, 21:38 CST
 
 LeviJohnsonNC/nightcitytales · /workspace/nightcitytales
 codex/open-ended-combat from verified origin/main d41e4471 (#493 merged).
-First checkpoint on the task branch. Validation still in progress. Keep
+Draft PR #494. First checkpoint 7dc817e6 pushed. Validation still in progress. Keep
 attachments/ untracked. User reviews, merges and publishes.
 
 ## Why
@@ -23,10 +23,18 @@ Build for more than one room. Keep existing Life entry out of scope.
   intervention, dispatch and usePlay. Public appeal uses versioned scene
   save and individual Morale. No migration planned.
 
-## Next
+## Validation in progress
 
-Typecheck passed. 66 office-turn / proposal tests and 13 transfer checks
-passed after correcting the warehouse fixture and compound refusal.
-Check the complete suite and campaign UI on disposable local data. Review scope, docs and provider availability before a review PR.
-OPENAI_API_KEY absent on initial check. Logs in /tmp/nct494.
-Previous milestone and testing procedure in docs/the-game-master-remembers.md.
+- Typecheck and local campaign passed on the first checkpoint. Used normal
+  controls and disposable local Postgres + PostgREST. Cancelled ten proposals
+  and ten corrections with no inspected change. A later Move preview followed
+  by confirmation and handover put only Ganger 2 in reach. HTTP 204, 28 vs
+  13, one Action and one receipt after refresh. Only Ganger 2 tested Morale
+  and withdrew. A pre-existing music asset returned local HTTP 404.
+- First CI caught a stale provider fixture for mime. Updated the fixture
+  and asserted the new local case. 602 focused checks passed before the
+  latest additions. Local changes include movement preview and draft resume,
+  metered review edits, browser regressions, field eval and guardrails.
+- Next check the complete suite and revised browser flow before marking
+  ready. OPENAI_API_KEY absent on initial check. Logs in /tmp/nct494.
+  Disposable resources nct494_api, nct494_db, nct494_test, Vite 5174.

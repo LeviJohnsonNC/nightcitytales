@@ -551,3 +551,36 @@ test("a rescue revision changes only the named worker or listener", async ({ pag
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/#protect$/);
 });
+
+test("a performed distraction stays intact through detailed corrections", async ({
+  page,
+}, info) => {
+  await mountShift(page, "garage", "#protect");
+  await page.getByRole("button", { name: /Try something/i }).click();
+  await page.getByRole("button", { name: /Protect someone/ }).click();
+  const dialog = page.getByRole("dialog");
+  async function review(text: string, person: string, opponent: string) {
+    await dialog.getByLabel("Your protective idea").fill(text);
+    await dialog.getByRole("button", { name: "Review", exact: true }).click();
+    for (const name of [person, opponent, /Make a scene/])
+      await expect(dialog.getByRole("button", { name, pressed: true })).toBeVisible();
+  }
+  const first =
+    "I imitate a reversing truck alarm so the Night lookout turns to me and Ren Seo can slip past.";
+  await review(first, "Ren Seo", "Night lookout");
+  await review(
+    "Keep the truck impression but give Kit that opening instead.",
+    "Kit Flores",
+    "Night lookout",
+  );
+  if (info.project.name === "phone") await page.setViewportSize({ width: 844, height: 390 });
+  await review(
+    "I’m acting hurt for the Street enforcer instead, same person needs cover.",
+    "Kit Flores",
+    "Street enforcer",
+  );
+  await dialog.getByText(/Earlier wording/).click();
+  await expect(dialog.getByText(first, { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#protect$/);
+});

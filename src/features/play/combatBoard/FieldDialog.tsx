@@ -1,3 +1,6 @@
+import { battlefieldFor, type Point } from "@/engine";
+import { appealPosition } from "@/engine/appeal";
+import type { ReachField } from "@/engine/grid";
 import { useRef, useState } from "react";
 import { Radio, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -14,11 +17,15 @@ import "./fieldDialog.css";
 type Sheet = NonNullable<ReturnType<typeof useDispatchPlan>["sheet"]>;
 export function FieldDialog({
   live,
+  reach,
+  previewStop,
   controls,
   sheet,
   busy,
 }: {
   live: LiveEncounter;
+  reach: ReachField | null;
+  previewStop: (at: Point) => void;
   sheet: Sheet;
   controls: { voice: Voice; appeal: () => void; previewProtection: (idea: ProtectionIdea) => void };
   busy: boolean;
@@ -32,6 +39,10 @@ export function FieldDialog({
     controls.voice,
     plan,
   );
+  const position =
+    review && appeal && reach
+      ? appealPosition({ ...live, arena: battlefieldFor(live) }, appeal, reach)
+      : undefined;
   const locked = busy || sheet.stale;
   const editing = !!reply.trim();
   return (
@@ -70,7 +81,7 @@ export function FieldDialog({
           {(plan.listener || plan.beneficiary || plan.scope === "group") && (
             <div className="field-roles">
               {plan.scope === "group" ? (
-                <span>Whole group</span>
+                <span>Intended audience · whole group</span>
               ) : (
                 plan.listener && <span>Opponent · {plan.listener}</span>
               )}
@@ -148,17 +159,42 @@ export function FieldDialog({
             )}
             {appeal && review && (
               <section className="field-list" aria-label="Public appeal">
-                <b>Walk away · Public appeal</b>
+                <b>
+                  Public appeal · {appeal.listeners.length} of {appeal.crowd.length} in reach
+                </b>
                 {appeal.crowd.map((c) => (
                   <div key={c.id}>
                     <span>{c.name}</span>
                     <span>{c.reason ?? "Can hear you"}</span>
                   </div>
                 ))}
+                {position && (
+                  <button
+                    disabled={locked || editing}
+                    className="field-option"
+                    onClick={() => {
+                      sheet.walkUp();
+                      previewStop(position.at);
+                    }}
+                  >
+                    Preview Move · {position.cost} {position.cost === 1 ? "square" : "squares"} ·{" "}
+                    {position.listeners.length
+                      ? "In reach of " + position.listeners.map((c) => c.name).join(", ")
+                      : "Closer, still out of reach"}
+                  </button>
+                )}
+                {position && (
+                  <small>
+                    Confirm movement separately. Return to Try something this round to check who can
+                    hear you.
+                  </small>
+                )}
                 {appeal.strongest && (
                   <div className="protect-score">
                     <strong>{appeal.percent}%</strong>
                     <span>
+                      Chance to prompt Morale
+                      <br />
                       COOL + Persuasion ({appeal.a.base})<br />
                       vs {appeal.strongest.name} · Resolve ({appeal.strongest.defense.base})
                     </span>

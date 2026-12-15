@@ -281,3 +281,55 @@ describe("bounded interpretation of a revision", () => {
       });
   });
 });
+
+it("classifies a cooperative correction before any accusation or betrayal heuristic", async () => {
+  const first = await turn("Tell them their partner kept their cut.");
+  const reply =
+    "I want them on the same side as each other and us, against the boss who sold them out.";
+  const revised = await read(reply, first);
+  expect(revised?.field).toMatchObject({ aim: "solidarity", scope: "group" });
+  expect(revised?.move).toBeUndefined();
+  expect(revised?.advice).toBeUndefined();
+  expect(await read("Could I black out the room lights instead?", first)).toMatchObject({
+    move: "blackout",
+  });
+});
+
+it("accepts only grounded field proposals without executable steps", () => {
+  const input = "We could all get back to our families with our dignity intact.";
+  const data = { input, witness, scene };
+  const field = {
+    actor: "player",
+    aim: "withdraw",
+    method: null,
+    scope: "group",
+    purpose: "get back to our families",
+    limit: "with our dignity intact",
+    approach: null,
+  };
+  const proposal = {
+    kind: "unsupported",
+    meaning: {
+      speaker: "player",
+      aim: "unknown",
+      fit: "alternative",
+      beneficiary: "unknown",
+      listener: null,
+    },
+    evidence: null,
+    steps: [],
+    field,
+  };
+  expect(reviewInterpretation(data, proposal)).toMatchObject({
+    field: { aim: "withdraw", purpose: field.purpose },
+  });
+  for (const candidate of [
+    { ...proposal, field: { ...field, method: "invented detail" } },
+    { ...proposal, field: { ...field, listenerId: "invented" } },
+    { ...proposal, steps: [{ move: "rift", exit: null }] },
+    { ...proposal, kind: "plan" },
+  ]) {
+    expect(reviewInterpretation(data, candidate).field).toBeUndefined();
+    expect(reviewInterpretation(data, candidate).move).toBeUndefined();
+  }
+});

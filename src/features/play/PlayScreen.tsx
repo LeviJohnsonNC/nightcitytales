@@ -1053,13 +1053,17 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         shutterResult={play.shutterResult}
         terrainDialog={
           play.dispatchPlan.sheet && play.fieldControls ? (
-            <FieldDialog
-              key={play.dispatchPlan.sheet.edit}
-              live={play.encounter}
-              busy={locked}
-              sheet={play.dispatchPlan.sheet}
-              controls={play.fieldControls}
-            />
+            (reach, previewStop) => (
+              <FieldDialog
+                key={play.dispatchPlan.sheet!.edit}
+                reach={reach}
+                previewStop={previewStop}
+                live={play.encounter!}
+                busy={locked}
+                sheet={play.dispatchPlan.sheet!}
+                controls={play.fieldControls!}
+              />
+            )
           ) : play.dispatchPlan.sheet ? (
             <DispatchDialog
               key={play.dispatchPlan.sheet.edit}
@@ -1204,9 +1208,14 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                   <button
                     className="rounded border border-border px-3 py-2 text-primary"
                     disabled={locked || !!play.pendingAttack}
-                    onClick={() => void play.dispatchPlan.submit("I ask everyone to walk away.")}
+                    onClick={
+                      play.dispatchPlan.resumeAppeal ??
+                      (() => void play.dispatchPlan.submit("I ask everyone to walk away."))
+                    }
                   >
-                    Preview public appeal
+                    {play.dispatchPlan.resumeAppeal
+                      ? "Resume public appeal"
+                      : "Preview public appeal"}
                   </button>
                 </div>
               )}

@@ -1,5 +1,5 @@
 import { SceneReadingSchema, sceneInstructions } from "./sceneIdea";
-import { groundedReading, reviewScenePlan } from "@/engine/scenePlan";
+import { groundedReading, reviewScenePlan, sceneAim } from "@/engine/scenePlan";
 import { z } from "zod";
 import { edits, reviseOffice, type OfficeFocus } from "@/engine/officeRevision";
 import { rulingFor, supportsAim, techniques } from "@/engine/officeRuling";
@@ -228,6 +228,8 @@ export function reviewInterpretation(
   if (!parsed.success) return unclear;
   const { meaning, evidence, field, ...proposal } = parsed.data;
   const { input, witness, scene } = data;
+  const aim = sceneAim(input);
+  if (aim && (aim === "solidarity" || aim === "keepOpen") && !field) return unclear;
   if (field) {
     if (
       !scene ||

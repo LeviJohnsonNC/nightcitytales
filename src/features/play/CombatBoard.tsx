@@ -158,7 +158,12 @@ type Props = {
   onShutter?: () => void;
   onSecurityDoor?: () => void;
   shutterResult?: RollRecord | undefined;
-  terrainDialog?: ReactNode;
+  terrainDialog?:
+    | ReactNode
+    | ((
+        reach: import("@/engine/grid").ReachField | null,
+        preview: (at: Point) => void,
+      ) => ReactNode);
   onDismissManifestError?: () => void;
   weaponId: string | null;
   onWeaponId: (id: string) => void;
@@ -2205,7 +2210,12 @@ export function CombatBoard({
         canResume={canResume}
         onEndTurn={onEndTurn}
       />
-      {terrainDialog}
+      {typeof terrainDialog === "function"
+        ? terrainDialog(canMove ? moveField : null, (at) => {
+            setPreviewSignal(null);
+            dispatch({ kind: "preview-stop", tile: tileOf(arena, at) });
+          })
+        : terrainDialog}
       {protection && planning && (
         <ProtectionDialog
           key={live.id + "-" + live.version}

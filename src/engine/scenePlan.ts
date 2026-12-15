@@ -146,13 +146,15 @@ export function sceneNames(text: string, names: readonly string[], side: "people
       .trim();
   const line = " " + tokenize(text) + " ";
   const has = (s: string) => !!s && line.includes(" " + s + " ");
+  const exact = names.filter((name) => has(tokenize(name)));
+  const rest = exact.reduce((line, name) => line.replaceAll(" " + tokenize(name) + " ", " "), line);
   return names.filter((name) => {
     const full = tokenize(name);
     if (has(full)) return true;
     const tokens = full.split(" ");
-    if (side === "people") return has(tokens[0]!);
+    if (side === "people") return rest.includes(" " + tokens[0] + " ");
     const last = tokens.at(-1)!;
-    return tokens.length > 1 && !/\d/.test(last) && has(last);
+    return tokens.length > 1 && !/\d/.test(last) && rest.includes(" " + last + " ");
   });
 }
 export function reviewScenePlan(
@@ -183,12 +185,16 @@ export function reviewScenePlan(
   const aim = local ?? (continuing ? prior.aim : hint?.aim);
   if (!aim) return;
   const old = prior?.aim === aim ? prior : undefined;
-  const group = collective.test(s) || listeners.length > 1;
-  const scope = group
-    ? "group"
-    : listeners.length || /\b(?:private|only|alone|just one|the guy|one of)\b/.test(s)
-      ? "individual"
-      : (old?.scope ?? hint?.scope ?? "unknown");
+  const individual = /\b(private|privately|just one|alone|only|nobody else|one of)\b/.test(s);
+  const group = collective.test(s) && !individual;
+  const ambiguous = (listeners.length > 1 && !group) || (individual && collective.test(s));
+  const scope = individual
+    ? "individual"
+    : group
+      ? "group"
+      : listeners.length || /\b(?:private|only|alone|just one|the guy|one of)\b/.test(s)
+        ? "individual"
+        : (old?.scope ?? hint?.scope ?? "unknown");
   const keep = (value: string | undefined, live: string[]) =>
     value && live.includes(value) ? value : undefined;
   const listener =
@@ -212,13 +218,15 @@ export function reviewScenePlan(
   const approach = aim === "diversion" && local ? "acting" : (hint?.approach ?? old?.approach);
   const method = hint?.method ?? (continuing && old?.method);
   const limit = hint?.limit ?? old?.limit;
-  const blocked =
-    /\b(?:cancel|forget it|never mind|don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying))\b/.test(
-      s,
-    ) ||
-    (p.condition && (aim === "withdraw" || aim === "solidarity")) ||
-    p.multiple ||
-    /\b(?:then|roll|attack|shoot|end turn|automatically)\b/.test(s)
+  const blocked = ambiguous
+    ? "Should this reach one opponent or everyone in earshot?"
+    : /\b(?:cancel|forget it|never mind|don't|do not|won't|instead of (?:asking|telling|calling|trying)|not (?:asking|offering|paying|trying)|never (?:ask|make|offer|talk|call|address))\b/.test(
+          s,
+        ) ||
+        ((p.condition || p.denial || /\b(?:except|exclude|without|no one else)\b/.test(s)) &&
+          (aim === "withdraw" || aim === "solidarity")) ||
+        p.multiple ||
+        /\b(?:then|roll|attack|shoot|end turn|automatically)\b/.test(s)
       ? "I’ve held off. Which single part do you want to keep?"
       : people.length > 1 && aim === "diversion"
         ? "Who needs the opening? Choose one person first."

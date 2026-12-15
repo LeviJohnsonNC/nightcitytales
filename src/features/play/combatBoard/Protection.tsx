@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Drama, Footprints, Megaphone, ShieldCheck } from "lucide-react";
-import { reviseProtection } from "@/engine/protectionIntent";
+import { sceneAim } from "@/engine/scenePlan";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { coverDestroyed } from "@/engine/cover";
 import { battlefieldFor, playerCombatant, type Point } from "@/engine";
@@ -115,16 +115,17 @@ export function ProtectionDialog({
       const courier = roster.people.find((p) => p.id === roster.courier);
       if (
         controls.reviewOffice &&
-        courier &&
-        officeReading(text, courier.name).effect &&
+        (sceneAim(text) || (courier && officeReading(text, courier.name).effect)) &&
         (await controls.reviewOffice(text, idea.text))
       ) {
         close();
         return;
       }
-      const next =
-        reviseProtection(text, roster, { personId, targetId, ...(method && { method }) }) ??
-        (await interpretProtection(live, text, true));
+      const next = await interpretProtection(live, text, true, {
+        personId,
+        targetId,
+        ...(method && { method }),
+      });
       if (!next) return;
       setIdea({ ...next, history: [...(idea.history ?? []), idea.text].filter(Boolean) });
       pickPerson(next.personId ?? "");
