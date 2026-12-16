@@ -8,8 +8,9 @@ import { boards, menus } from "../menu";
 import { grade } from "../phaseC/grade";
 import { modes, resolve, type Mode } from "./resolve";
 
-const [, , folder, out] = process.argv;
-assert(folder && out, "Pass the Planner-AB evidence directory and a new output path");
+const [, , source, out] = process.argv;
+assert(source && out, "Pass the Planner-AB evidence directory and a new output path");
+const folder = source;
 const before = structuredClone({ boards, menus });
 const samples = [
   ...archive("validation", join(folder, "validation.jsonl")),
@@ -117,7 +118,7 @@ function measures(rows: Observation[], mode: Mode) {
     selected: yes.filter((r) => r[mode].score.selected).length,
     withoutOffers: yes.filter((r) => r[mode].score.hit && r[mode].kind !== "offer").length,
     outcomes: Object.fromEntries(
-      ["faithful", "offer", "clarify", "refuse"].map((k) => [
+      ["direct", "offer", "clarify", "refuse"].map((k) => [
         k,
         yes.filter((r) => r[mode].kind === k).length,
       ]),

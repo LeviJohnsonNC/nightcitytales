@@ -165,3 +165,13 @@ it("keeps Life purchases separate from inquiries and protects the other wallet",
   ).toBe("balance");
   expect({ counter, menus, purchase }).toEqual(snapshot);
 });
+
+it("counts a previous question as clarification without changing its grade or offering a card", () => {
+  const previous = resolve("office", tell, "previous");
+  expect(previous.kind).toBe("clarify");
+  expect(previous.preview.id).toBeNull();
+  expect(previous.preview.kind).toBe("decline");
+  const missing = office({ ...tell, choice: "unknown" });
+  expect(missing.kind).toBe("refuse");
+  expect(missing.preview.id).toBeNull();
+});

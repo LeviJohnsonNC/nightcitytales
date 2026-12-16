@@ -1,16 +1,15 @@
-# Milestone 5 · controlled discovery · 16 December 2026 18:48 UTC
+# Milestone 5 · controlled discovery · 16 December 2026 18:49 UTC
 
-- User authorized offline discovery and creative technique investigation,
-  then review. No live calls, integration, PR, push, deployment or game
-  changes. Leave attachments/ untracked.
+- User authorized bounded offline discovery and creative technique work,
+  then review. No live evaluations, game changes, integration, push,
+  deployment, PR or browser activity. Leave attachments/ untracked.
 - /workspace/nightcitytales · LeviJohnsonNC/nightcitytales · local
   codex/gm-plan-experiment from bdea72c4. Verified merged #500 and
   remote main 6be93da0. No published task branch.
-- [Scope and audit](gm-discovery.md) fixed in dd046d10. Added isolated
-  evals/gmPlan/discovery. First test assumed Office could only reach one
-  opponent. Now test the full Office audience and a smaller Garage offer
-  separately. Prefer keeping the audience. 12 tests, lint and format pass.
-- Next verify TypeScript and run the four comparison arms on the entire
-  Planner-AB evidence directory. Check 320 Planner comparisons and 320
-  Repair controls, including the 30 missing, 14 blocked and 20 historical
-  losses. Work files under /tmp/nct-discovery. Stop for user review.
+- [Protocol](gm-discovery.md) at dd046d10. Isolated evals/gmPlan/discovery.
+  36904739 first replay 61/81 and 74/104. Typecheck failed on a CLI
+  path captured in a function. Narrowing fixed. Existing questions were
+  grouped with refusals. Corrected that classification. 13 offline tests,
+  lint and formatting passed.
+- Next verify final replay, typecheck and evidence under /tmp/nct-discovery
+  and /workspace/shared/Night-City-Tales-M5/Discovery. Stop for review.

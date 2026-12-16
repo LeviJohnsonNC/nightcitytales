@@ -16,7 +16,7 @@ export type Delivery = "unspecified" | "silent" | "spoken";
 type Context = { counter?: Counter; delivery?: Delivery };
 type Technique = { mechanical: Plan["method"]; condition: string };
 type Result = Ruling & {
-  kind: "faithful" | "offer" | "clarify" | "refuse";
+  kind: "direct" | "offer" | "clarify" | "refuse";
   technique: Technique | null;
   discovered: boolean;
 };
@@ -52,7 +52,16 @@ function result(r: Ruling, technique: Technique | null = null, discovered = fals
     ...r,
     technique,
     discovered,
-    kind: r.preview.kind === "offer" ? "offer" : r.preview.id ? "faithful" : "refuse",
+    // Classify the original GM's no-card questions for display only. No
+    // result label affects selection, eligibility, consent or frozen grades.
+    kind:
+      r.preview.kind === "offer"
+        ? "offer"
+        : r.preview.id
+          ? "direct"
+          : r.preview.text.trimEnd().endsWith("?")
+            ? "clarify"
+            : "refuse",
   };
 }
 
