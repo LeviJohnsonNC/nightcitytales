@@ -9,6 +9,7 @@ export function CombatDialogs({
   setDossier,
   panel,
   setPanel,
+  cancelReview,
   improvisation,
   journal,
 }: {
@@ -16,6 +17,7 @@ export function CombatDialogs({
   setDossier: (name: string | null) => void;
   panel: "journal" | "improvise" | null;
   setPanel: (panel: "journal" | "improvise" | null) => void;
+  cancelReview?: (() => void) | undefined;
   improvisation: ReactNode;
   journal: ReactNode;
 }) {
@@ -33,7 +35,10 @@ export function CombatDialogs({
       <Dialog
         open={panel !== null}
         onOpenChange={(open) => {
-          if (!open) setPanel(null);
+          if (!open) {
+            if (panel === "improvise") cancelReview?.();
+            setPanel(null);
+          }
         }}
       >
         <DialogContent className="combat-dialog">

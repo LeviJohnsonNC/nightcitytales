@@ -1,6 +1,6 @@
 import { reviewControl } from "@/engine/creativePlan";
 import { fieldQuestion, readOpenIdea, needsInterpretation } from "./sceneIdea";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
 import { DISPATCH_MOVES, type DispatchPlan } from "@/engine/dispatch";
@@ -63,6 +63,19 @@ export function useDispatchPlan(
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const live = bundle?.encounter;
+  // A composer can close before there is a sheet. Resetting a mutation
+  // observer unlocks the UI but cannot cancel an already awaited promise.
+  const generation = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      generation.current++;
+    },
+    [live?.id, live?.version],
+  );
+  const guardOpening = () => {
+    const token = generation.current;
+    return () => token === generation.current;
+  };
   const next = proposal && proposal.id === live?.id ? proposal.next : [];
   const resolve = useMutation({
     onMutate: begin,
@@ -183,11 +196,18 @@ export function useDispatchPlan(
             proposal,
           )
         : inspect({}),
+    guardOpening,
+    cancelOpening: () => {
+      generation.current++;
+      if (!active && parse.isPending) parse.reset();
+    },
     submit: async (input: string, previous?: string) => {
       if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input, live)))
         return false;
       if (blocked || pending) return true;
+      const current = guardOpening();
       const intent = await interpret(input, previous ? { idea: previous, intent: {} } : undefined);
+      if (!current()) return true;
       if (!intent) return false;
       inspect(intent, input, undefined, previous);
       return true;

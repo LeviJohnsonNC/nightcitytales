@@ -802,7 +802,12 @@ export function usePlay(campaignId: string) {
     error: query.error as Error | null,
     // Free improvisation has no access to the turn mutation. An unrecognized
     // order goes back to the composer for an explicit, version-bound choice.
+    cancelReview: () => {
+      dispatchPlan.cancelOpening();
+      if (interpretPlay.isPending) interpretPlay.reset();
+    },
     reviewCombat: async (input: string) => {
+      const current = dispatchPlan.guardOpening();
       if (!live || pendingCheck || pendingAttack || pendingDeathSave) return "blocked" as const;
       try {
         const scene = hasSceneReview(input, live);
@@ -820,6 +825,7 @@ export function usePlay(campaignId: string) {
           (await dispatchPlan.submit(input))
         )
           return "reviewed" as const;
+        if (!current()) return "blocked" as const;
         const idea = contactIntent(input, contactTargets({ ...live, arena: battlefieldFor(live) }));
         if (idea) {
           setContactIdea({ id: live.id, version: live.version, idea });
@@ -827,6 +833,7 @@ export function usePlay(campaignId: string) {
         }
         if (canProtect(live)) {
           const play = await interpretPlay.mutateAsync({ encounter: live, input });
+          if (!current()) return "blocked" as const;
           if (play) {
             setProtectionIdea({ id: live.id, version: live.version, idea: play });
             return "reviewed" as const;

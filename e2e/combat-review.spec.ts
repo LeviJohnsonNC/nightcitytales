@@ -562,3 +562,47 @@ test("a private correction removes the public relay and restore returns the orig
   await expect(dialog.getByRole("button", { name: /Broadcast ·/ })).toBeDisabled();
   expect(writes).toEqual([]);
 });
+for (const site of ["garage", "office"]) {
+  test(
+    site + " drops a cancelled initial answer before and after another submission",
+    async ({ page }) => {
+      await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+        route.fulfill({
+          contentType: "application/javascript",
+          body: `export async function sceneIdeaFn({data}) {
+        if(!data.input.includes("shipment")) return {failure:"unavailable"};
+        return new Promise(resolve=>{ window.release = () => resolve({failure:"timeout"}); });
+      }
+      export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+        }),
+      );
+      const { box, writes } = await setup(page, site + "-panel");
+      for (const submit of [false, true]) {
+        await box.fill("Could I ask privately who was expecting the shipment before we got here?");
+        await box.press("Enter");
+        await page.waitForFunction(() => "release" in window);
+        if (submit) await page.keyboard.press("Escape");
+        else await page.getByRole("button", { name: "Close", exact: true }).click();
+        await page.getByRole("button", { name: "Reopen composer" }).click();
+        const next = "Check my line of sight from here.";
+        await box.fill(next);
+        if (submit) {
+          await box.press("Enter");
+          await expect(page.getByRole("heading", { name: "Scout from here" })).toBeVisible();
+        }
+        await page.evaluate(async () => {
+          const w = window as unknown as { release?: () => void };
+          w.release!();
+          delete w.release;
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+        });
+        if (submit)
+          await expect(page.getByRole("heading", { name: "Scout from here" })).toBeVisible();
+        else await expect(box).toHaveValue(next);
+        await expect(page.getByText(/expecting the shipment/)).toHaveCount(0);
+      }
+      expect(writes).toEqual([]);
+    },
+  );
+}
