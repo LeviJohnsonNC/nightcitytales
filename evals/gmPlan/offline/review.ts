@@ -43,10 +43,14 @@ function limitation(room: Room, w: Request) {
   if (w.goal === "extend")
     return "I can check the reservation's deadline. I can't extend the hold.";
 
-  if (w.goal === "ask" && w.method === "acting")
-    return "I can't establish an answer through a performance. Is the answer essential, or are you trying to buy time?";
-  if (w.goal === "ask")
-    return "I have no verified answer to that question. A distraction or observation would not produce a reply.";
+  if (w.goal === "ask") {
+    const listener = people(room)[w.target];
+    return listener && w.target !== "player"
+      ? "I can't establish what " +
+          listener +
+          " would tell you. This would require an answer I don't have."
+      : "I have no verified answer to that question. I can't assume a reply.";
+  }
   if (w.goal === "pause" && w.actor !== "player" && w.target === "none")
     return "I need to distinguish the person asking from the person who would wait. Would you make the request yourself?";
   if (w.actor !== "player")

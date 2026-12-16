@@ -261,3 +261,13 @@ it("explains the missing signal on a private nonverbal exchange", () => {
   expect(p.text).toContain("gesture");
   expect(p.text).not.toContain("call");
 });
+it("keeps a request for real information separate from a delay tactic", () => {
+  const p = decide(
+    "office",
+    { goal: "ask", target: "ganger_1", method: "acting" },
+    "Ask under cover of a story, no stalling.",
+  );
+  expect(p.id).toBeNull();
+  expect(p.text).toContain("Ganger 1");
+  expect(p.text).not.toMatch(/buy time|stall|delay/);
+});
