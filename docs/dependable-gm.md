@@ -75,6 +75,43 @@ The final case uses an ordinary question at a laundry and a change of
 listener. It examines understanding and retention only. No Life turn,
 new mechanics, NPC knowledge or transition into initiative is enabled.
 
+## Validation record · 16 December 2026
+
+The review logic at 47459166 had a redundant property check on a
+complete station request. The final edit removes it. Local production
+fingerprint `b4bdfc9ed7d6f3d9`. This is a candidate for review. The last published
+build verified in the [#498 sessions](gm-understands.md#published-playtest-assessment)
+was `ca69de6fd2d04be8`.
+
+| Check | Result | Interpretation |
+| --- | --- | --- |
+| Office live · 031ad46e | 3/3 cases | A real question stayed with the guard through a correction. A pretext bought a delay preview. The stamp question offered no reverse verification. |
+| Ordinary Life live · 031ad46e | 1/1 case | On its first run the new listener, private channel and restriction held. The test checked the information request and roles. It did not answer when the laundry opens. |
+| Garage live · 031ad46e | 7/9 cases | One false private reading suppressed a public offer. One delegated plan came back unclear. |
+| Garage live · 8f89b12d | 7/9 cases | With the station guidance, all public attempts selected the correct exit and Basic Tech. Two private readings returned an unclear goal. One delegated reading called it delay. All private and delegated broadcasts stayed unavailable. |
+| Strict offline replay · 47459166 | 13/13 cases | Same 51 model responses from the latest applicable samples and three local destination edits. The two affected cases now retain the pickup and ask about the incompatible channel or speaker. |
+
+Each live case required all three repeats to pass. The two Garage samples
+cover the same nine cases. Only the station prompt changed between them.
+Neither Office nor the laundry has a station. The final change uses the
+existing station reader when a complete method and exit are present and
+the request conflicts with the public channel or player speaker. This can
+clarify a blocked proposal. It cannot enable an uncertain broadcast.
+No new live sample is implied by replay. Earlier live variation remains
+a reason to check fresh wording.
+
+Of 48 tactical observations in the replay, 12 offered a concrete action,
+21 checked available information and 15 explained a limit or asked for
+a decision. The three repeats and corrections count separately here.
+Only the access case required an affirmative answer backed by the job
+brief. These counts cannot predict player-rated usefulness or recovery.
+
+To replay a synthetic verbose log locally, set `PROPOSAL_REPLAY` to the
+log file and use the same ordered cases and repeat count. The runner
+validates the recorded objects, checks their quoted evidence against the
+proposals and requires every record to be consumed. It never requests
+a model on this path. Keep raw logs and all user evidence outside Git.
+
 ## Next decision
 
 After user review, merge and publication, match **both** build IDs

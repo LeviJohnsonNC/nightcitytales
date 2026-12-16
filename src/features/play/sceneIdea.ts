@@ -260,7 +260,6 @@ export async function readOpenIdea(
         conflict &&
         relay?.skillId &&
         target &&
-        !relay.clarification &&
         local?.aim === "redirect" &&
         !local.blocked &&
         (hint.terms.result === "unclear" || addressOnly);
