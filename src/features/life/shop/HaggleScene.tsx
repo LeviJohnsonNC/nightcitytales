@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { HaggleScene as HaggleResult, ShopController } from "../useShop";
 import { KeeperFace } from "./KeeperFace";
+import { PitchComposer } from "./PitchComposer";
 
 function toneOf(critical: "success" | "failure" | null): DieTone {
   return critical === "success" ? "crit" : critical === "failure" ? "fumble" : null;
@@ -301,9 +302,13 @@ export function HaggleScene({
   onOpenChange: (open: boolean) => void;
 }) {
   const [pitch, setPitch] = useState<HaggleApproach | null>(null);
+  const [writing, setWriting] = useState(false);
   const name = shop.keeper?.name ?? shop.vendor.label;
   const close = (next: boolean) => {
-    if (!next) setPitch(null);
+    if (!next) {
+      setPitch(null);
+      setWriting(false);
+    }
     onOpenChange(next);
   };
 
@@ -326,8 +331,27 @@ export function HaggleScene({
         <div className="space-y-3 p-4">
           {pitch && shop.haggleSetup ? (
             <Roll shop={shop} name={name} pitch={pitch} onDone={() => close(false)} />
+          ) : writing && open ? (
+            <PitchComposer
+              key={shop.vendor.id}
+              seller={name}
+              counter={shop.vendor.label}
+              disabled={shop.busy || shop.haggleSpent || !shop.haggleSetup}
+              onCancel={() => setWriting(false)}
+              onPick={setPitch}
+            />
           ) : (
-            <Pitches shop={shop} name={name} onPick={setPitch} />
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setWriting(true)}
+              >
+                Pitch it in my own words
+              </Button>
+              <Pitches shop={shop} name={name} onPick={setPitch} />
+            </>
           )}
         </div>
       </DialogContent>

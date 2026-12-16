@@ -146,6 +146,11 @@ export function FieldDialog({
               !oldWords.includes(plan.purpose) && <small>Goal · {plan.purpose}</small>}
             {changes.length > 0 && <small role="status">{changes.join(" · ")}</small>}
             {plan.limit && <small>Keep · {plan.limit}</small>}
+            {plan.conditions
+              ?.filter((c) => !plan.limit?.includes(c.quote))
+              .map((c) => (
+                <small key={c.rule}>Keep · {c.quote}</small>
+              ))}
             {plan.terms && !plan.blocked && (
               <div className="field-roles">
                 {plan.terms.performer && <span>Asked to act · {plan.terms.performer}</span>}

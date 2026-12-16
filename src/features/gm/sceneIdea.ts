@@ -1,4 +1,5 @@
 import { results, topics } from "@/engine/proposal";
+import { activeConditions, conditionEdits, conditionInstructions } from "./conversation";
 import { z } from "zod";
 import { intentions } from "@/engine/scenePlan";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
@@ -34,6 +35,7 @@ const terms = z
   .strict();
 export const ProposalSchema = SceneReadingSchema.extend({
   terms,
+  conditions: conditionEdits,
   change: z.enum(["fresh", "amend", "replace"]),
 });
 const names = z.array(z.string().trim().min(1).max(100)).max(12);
@@ -41,6 +43,7 @@ const names = z.array(z.string().trim().min(1).max(100)).max(12);
 export const priorReview = z
   .object({
     terms: terms.optional(),
+    conditions: activeConditions.optional(),
     aim: z.enum(intentions),
     purpose: z.string().max(MAX_DISPATCH_TEXT),
     scope: SceneReadingSchema.shape.scope,
@@ -119,6 +122,9 @@ For information, observation or reaction select topic. access = key possession, 
 A false pickup or phony announcement naming an exit is redirect with result destination. A person required to be elsewhere, even briefly, is absence. A question about whether keys are needed for a pickup is access. Topic identity asks which actual item or person. A payment for delay can help someone without making them the listener.
 Use null for pronouns, retain the previous person on amend. Each role or place must be a short exact span of the current words or null. performer = non-player person asked to act or speak, null if player. recipient = intended listener, not someone mentioned in passing. beneficiary = person helped or vouched for. place = intended destination. Do not add roles for the player. A private request stays private even with public equipment. The purpose, method and limit must be verbatim spans of the latest input. Include a precondition or prohibition in limit.
 change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.` +
-      announcement,
+      announcement +
+      conditionInstructions +
+      `
+An audible cue to test composure is reaction even if no answer is needed. A silent read is observation. Do not confuse quiet observation with an exchange in private. A correction can change delivery while keeping the same person. Keep a blocked proposal's purpose and subject when only a condition changes. A request from me to another person makes me the speaker. Use performer only when that other person would perform the proposed action. If I take over the action, use actor player and performer null. For the whole opposition use group with recipient null. When I explicitly switch to one person, lift wholeGroup. Quote a limit only when it remains binding. Keep an offered sum in the purpose or method. Use condition payment only when paying is mandatory, not for a mere proposed incentive. A demand for guaranteed passage differs from an offer in hopes of gaining passage.`,
   };
 }

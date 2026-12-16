@@ -1,4 +1,5 @@
 import { socialAttempt, type ObservationChoice } from "@/engine/socialAttempt";
+import { conversationBlock } from "@/engine/conversation";
 import type { ProtectionChoice } from "@/engine/intervention";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { sceneRoster } from "./sceneKnowledge";
@@ -27,6 +28,8 @@ export function socialOffer(
     return;
   }
   const { kind, subject } = attempt;
+  const block = conversationBlock(plan.conditions ?? [], kind, !subject && plan.scope === "group");
+  if (block) return clarify(block);
   const candidates = [...roster.opponents, ...roster.people];
   const selected = subject
     ? candidates.filter((c) => c.name === subject)
@@ -68,6 +71,7 @@ export function socialOffer(
         ? "Try your cue in earshot and watch for a tell from "
         : "Watch silently for signs of pressure in ") +
       selected.map((c) => c.name).join(", ") +
+      (kind === "probe" ? ". No answer needed" : ". No contact") +
       ". You can read composure. That won’t prove rank, recognition or what anyone knows.",
   };
 }

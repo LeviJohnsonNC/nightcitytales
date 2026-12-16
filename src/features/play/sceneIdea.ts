@@ -78,6 +78,12 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
   const words = input.trim().split(/\s+/).length;
   if (prior && words <= 7 && !/[?]/.test(input)) return false;
   const intent = sceneAim(input);
+  if (
+    /\b(?:composure|demeanou?r|reaction|flinch|a tell|nerves|rattled|read their mood)\b/i.test(
+      input,
+    )
+  )
+    return true;
   // Preserve specialized Office effects (chime, wait, custody, tips)
   // when there is no competing question or condition to interpret.
   if (

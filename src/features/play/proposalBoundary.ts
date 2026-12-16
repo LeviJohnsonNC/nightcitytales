@@ -1,5 +1,6 @@
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { ScenePlan } from "@/engine/scenePlan";
+import { conversationBlock } from "@/engine/conversation";
 import { sceneKnowledge, sceneRoster } from "./sceneKnowledge";
 
 // A fact is read from public scene data. The interpreter supplies a topic,
@@ -14,6 +15,10 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
   });
   if (plan.blocked) return stop(plan.blocked);
   const { recipient, beneficiary, performer, result, channel, topic } = terms;
+  if (plan.conditions && ["delay", "attention", "agreement", "destination"].includes(result)) {
+    const conflict = conversationBlock(plan.conditions, "bargain", plan.scope === "group");
+    if (conflict) return stop(conflict);
+  }
   const roster = sceneRoster(live);
   const known = (name: string) => roster.active.some((c) => c.name === name);
   if (result === "information" || result === "reaction") {

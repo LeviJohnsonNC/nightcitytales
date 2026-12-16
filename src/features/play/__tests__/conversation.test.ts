@@ -1,0 +1,181 @@
+import { expect, it } from "vitest";
+import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { interpretTerms, type ProposalReading } from "@/engine/proposal";
+import { sceneContextForReview } from "@/engine/scenePlan";
+import { reviseSelection } from "@/engine/proposalEdit";
+import { amendConditions, type ConditionEdit } from "@/engine/conversation";
+import { reviewPitch, type PitchReading } from "@/engine/pitchReview";
+import { pitchInput, pitchRequest } from "@/features/gm/pitchIdea";
+import { SceneInput, ProposalSchema } from "@/features/gm/sceneIdea";
+import { fieldReview } from "../fieldReview";
+
+const garage = sceneReviewEncounter(
+  composeEvacuation(
+    "closing",
+    "north_heywood",
+    LAST_CALL_SITES.find((s) => s.recipe === "garage")!,
+  ),
+);
+garage.origin = { version: 1 };
+const cast = { people: ["Kit Flores", "Ren Seo"], opponents: ["Night lookout", "Street enforcer"] };
+const voice = { cool: 7, persuasion: 4, acting: 4 };
+const add = (rule: ConditionEdit["rule"], quote: string): ConditionEdit => ({
+  rule,
+  operation: "add",
+  quote,
+});
+const lift = (rule: ConditionEdit["rule"], quote: string): ConditionEdit => ({
+  rule,
+  operation: "lift",
+  quote,
+});
+const cue = "I call out to Kit to see whether she flinches. No reply needed.";
+const reaction: ProposalReading = {
+  purpose: cue,
+  perspective: "unknown",
+  limit: "No reply needed",
+  scope: "individual",
+  change: "fresh",
+  actor: "player",
+  aim: "leadership",
+  approach: null,
+  method: null,
+  terms: {
+    performer: null,
+    recipient: "Kit",
+    beneficiary: null,
+    channel: "unspecified",
+    place: null,
+    result: "reaction",
+    topic: "leadership",
+  },
+  conditions: [add("noReply", "No reply needed")],
+};
+it("preserves a cue without a reply across a listener change and a switch to silent observation", () => {
+  const before = structuredClone(garage);
+  const first = interpretTerms(cue, cast, ProposalSchema.parse(reaction))!;
+  const other = reviseSelection("Ren instead.", first, cast)!;
+  for (const [plan, person] of [
+    [first, "Kit Flores"],
+    [other, "Ren Seo"],
+  ] as const) {
+    const review = fieldReview(garage, voice, plan);
+    expect(review.social).toEqual({
+      kind: "probe",
+      ids: [Object.values(garage.state.combatants).find((c) => c.name === person)!.id],
+    });
+    expect(review.explanation).toContain("No answer needed");
+  }
+  const input = "I just watch silently. No contact.";
+  const data = SceneInput.parse({ input, ...cast, previous: sceneContextForReview(other) });
+  expect(data.previous?.conditions).toEqual(first.conditions);
+  const revised = interpretTerms(
+    input,
+    cast,
+    {
+      ...reaction,
+      change: "amend",
+      purpose: input,
+      limit: "No contact",
+      terms: { ...reaction.terms, result: "observation", recipient: null },
+      conditions: [add("noContact", "No contact")],
+    },
+    other,
+  )!;
+  expect(revised.terms?.recipient).toBe("Ren Seo");
+  expect(revised.conditions?.map((c) => c.rule)).toEqual(["noReply", "noContact"]);
+  expect(fieldReview(garage, voice, revised).social).toMatchObject({ kind: "observe" });
+  expect(garage).toEqual(before);
+});
+it.each(["noContact", "answer", "guarantee", "payment", "wholeGroup"] as const)(
+  "cannot silently drop %s from the next action",
+  (rule) => {
+    const input = "Test Kit with a joke but keep this term";
+    const first = interpretTerms(input, cast, {
+      ...reaction,
+      purpose: input,
+      limit: null,
+      conditions: [add(rule, "keep this term")],
+    })!;
+    const second = reviseSelection("Ren instead.", first, cast)!;
+    for (const plan of [first, second]) {
+      const r = fieldReview(garage, voice, plan);
+      expect(r.social ?? r.delay ?? r.appeal ?? r.protection ?? r.relay).toBeUndefined();
+      expect(r.options).toEqual([]);
+    }
+  },
+);
+it("releases only the stated restriction and preserves the previous draft", () => {
+  const input = "Test Kit with a joke without contacting her";
+  const first = interpretTerms(input, cast, {
+    ...reaction,
+    purpose: input,
+    limit: "without contacting her",
+    conditions: [add("noContact", "without contacting her")],
+  })!;
+  const words = "You can speak to her now";
+  const next = interpretTerms(
+    words,
+    cast,
+    {
+      ...reaction,
+      change: "amend",
+      purpose: words,
+      terms: { ...reaction.terms, recipient: null },
+      limit: null,
+      conditions: [lift("noContact", words)],
+    },
+    first,
+  )!;
+  expect(next.limit).toBeUndefined();
+  expect(fieldReview(garage, voice, next).social).toMatchObject({ kind: "probe" });
+  expect(fieldReview(garage, voice, first).social).toBeUndefined();
+});
+it("does not allow an ungrounded or conflicting release", () => {
+  const previous = [{ rule: "private" as const, quote: "keep it private" }];
+  expect(
+    amendConditions("Keep it private", previous, [lift("private", "Keep it private")]),
+  ).toBeUndefined();
+  expect(
+    amendConditions("Ren instead", previous, [lift("private", "public is fine")]),
+  ).toBeUndefined();
+  expect(
+    amendConditions("Fine", previous, [lift("private", "Fine"), add("private", "Fine")]),
+  ).toBeUndefined();
+});
+const pitch: PitchReading = {
+  target: "seller",
+  speaker: "player",
+  purpose: "discount",
+  approach: "flaws",
+  conditions: [],
+};
+it("keeps an exact offer across changed pitches until released and never grants a price", () => {
+  const first = reviewPitch("Scratches. Exactly 62 eb. No spending.", {
+    ...pitch,
+    conditions: [add("payment", "Exactly 62 eb"), add("noSpend", "No spending")],
+  })!;
+  const next = reviewPitch("I'll be a regular", { ...pitch, approach: "bulk" }, first.draft)!;
+  expect(next.reason).toMatch(/specific price/);
+  expect(next.draft.approach).toBe("bulk");
+  const final = reviewPitch(
+    "Drop that price",
+    { ...pitch, approach: null, conditions: [lift("payment", "Drop that price")] },
+    next.draft,
+  )!;
+  expect(final.reason).toBeNull();
+  expect(final.draft.approach).toBe("bulk");
+  expect(final.draft.conditions).toEqual([{ rule: "noSpend", quote: "No spending" }]);
+  expect(first.draft.conditions).toHaveLength(2);
+});
+it("rejects a different speaker, a different seller, a purchase and made-up pitches", () => {
+  for (const change of [{ speaker: "other" }, { target: "other" }, { purpose: "other" }] as const)
+    expect(reviewPitch("Someone else", { ...pitch, ...change })?.reason).toBeTruthy();
+  expect(reviewPitch("Free", { ...pitch, approach: "free" })).toBeUndefined();
+  const data = { counter: "Ganymede", seller: "Mama", input: "I will return" };
+  expect(() => pitchInput.parse({ ...data, ledger: [] })).toThrow();
+  const req = pitchRequest(data);
+  expect(req.prompt).not.toMatch(/warms|cools|discountPercent|attempts/);
+  expect(() => req.schema.parse({ ...pitch, price: 0 })).toThrow();
+});

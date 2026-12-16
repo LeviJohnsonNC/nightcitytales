@@ -31,7 +31,7 @@ export function reviewFailure(error: unknown): ReviewIssue {
   }
 }
 
-/** Only combat readers use strict schemas. Narration has its own output contract. */
+/** Preview readers use strict schemas. Narration has its own output contract. */
 export async function withReviewModel<T>(
   userId: string,
   key: string | undefined,
