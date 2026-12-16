@@ -350,7 +350,8 @@ test("a delayed correction cannot replace a new review after cancellation", asyn
   await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
     route.fulfill({
       contentType: "application/javascript",
-      body: `export async function sceneIdeaFn() {
+      body: `export async function sceneIdeaFn({data}) {
+      if (!data.input.includes("any other arrangement")) return {failure:"unavailable"};
       return new Promise(resolve => {window.completeReview = () => resolve({failure:"timeout"})});
     }
     export async function protectionIdeaFn() { throw Error("unexpected reader"); }`,

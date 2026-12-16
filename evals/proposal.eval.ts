@@ -1,3 +1,4 @@
+import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
 // Public fictional data only. Exercise the production proposal and preview,
 // substituting the authenticated transport, never a campaign or a turn.
 import { generateObject } from "ai";
@@ -9,7 +10,8 @@ import { needsInterpretation, readOpenIdea } from "@/features/play/sceneIdea";
 import { fieldReview } from "@/features/play/fieldReview";
 import { evalProvider, modelFor, providerFor } from "./runTurn";
 import { withRetry } from "./pacing";
-import type { ScenePlan } from "@/engine/scenePlan";
+import { interpretTerms } from "@/engine/proposal";
+import { sceneContextForReview, type ScenePlan } from "@/engine/scenePlan";
 const request = vi.hoisted(() => vi.fn());
 vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: request }));
 const repeats = Math.max(1, Number(process.env["REPEAT"] ?? 3));
@@ -23,6 +25,9 @@ const live = sceneReviewEncounter(
 live.origin = { version: 1 };
 const start = structuredClone(live);
 const voice = { cool: 7, persuasion: 4, acting: 4 };
+
+const office = sceneReviewEncounter(reviewOffice());
+office.origin = { version: 1 };
 const cases = [
   {
     id: "private question",
@@ -84,19 +89,17 @@ const cases = [
     result: "reaction",
   },
 ] as const;
-describe("Proposals through the actual field preview", () => {
-  beforeAll(async () => {
-    const provider = evalProvider();
-    const model = (await providerFor(provider, "review"))(provider.modelId(modelFor("gm")));
-    request.mockImplementation(async ({ data }: { data: unknown }) => {
-      const parsed = SceneInput.parse(data);
-      const { object } = await withRetry(() =>
-        generateObject({ model, ...proposalRequest(parsed) }),
-      );
-      console.info("Reading", JSON.stringify(object));
-      return object;
-    });
+beforeAll(async () => {
+  const provider = evalProvider();
+  const model = (await providerFor(provider, "review"))(provider.modelId(modelFor("gm")));
+  request.mockImplementation(async ({ data }: { data: unknown }) => {
+    const parsed = SceneInput.parse(data);
+    const { object } = await withRetry(() => generateObject({ model, ...proposalRequest(parsed) }));
+    console.info("Reading", JSON.stringify(object));
+    return object;
   });
+});
+describe("Proposals through the actual field preview", () => {
   it.each(cases)("$id", async (c) => {
     for (let i = 0; i < repeats; i++) {
       let prior: ScenePlan | undefined;
@@ -156,4 +159,120 @@ describe("Proposals through the actual field preview", () => {
       }
     }
   });
+});
+
+// The stamp check in dispatch.eval.ts only measures a move label. A guard
+// receiving confirmation isn't a guard being asked to provide information.
+describe("Office · effect and direction", () => {
+  it.each([
+    {
+      id: "real question",
+      input: "Posing as the relief dispatcher I ask Ganger 1 who sent the cleanup crew.",
+      reply: "As the new dispatcher I need him to tell me whose name goes on the employer line.",
+      result: "information",
+    },
+    {
+      id: "stall",
+      input:
+        "Posing as the relief dispatcher I question Ganger 1 about his paperwork just to keep him talking for a turn.",
+      result: "delay",
+    },
+    {
+      id: "stamp",
+      input:
+        "I want Luz to ask Ganger 2 whose stamp authorized that document, without taking the papers.",
+      result: "information",
+    },
+  ] as const)("$id", async (c) => {
+    const before = structuredClone(office);
+    for (let i = 0; i < repeats; i++) {
+      let prior: ScenePlan | undefined;
+      for (const input of [c.input, ...("reply" in c ? [c.reply] : [])]) {
+        expect(needsInterpretation(input, office, prior)).toBe(true);
+        const response = await readOpenIdea(office, input, prior, {
+          setting: "office",
+          ...(prior && { previousWords: c.input }),
+        });
+        const plan = response.field!;
+        const review = fieldReview(office, voice, plan);
+        console.info(
+          JSON.stringify({
+            case: c.id,
+            i,
+            reply: !!prior,
+            via: response.via,
+            terms: plan.terms,
+            limit: plan.limit,
+            title: review.title,
+            delay: review.delay?.listener?.name,
+            options: review.options,
+          }),
+        );
+        expect.soft(response.via).toBe("model");
+        expect.soft(plan.terms?.result).toBe(c.result);
+        expect.soft(plan.listener).toBe(c.id === "stamp" ? "Ganger 2" : "Ganger 1");
+        expect.soft(review.options).toEqual([]);
+        expect.soft(review.relay ?? review.appeal ?? review.protection).toBeUndefined();
+        if (c.id === "stamp") {
+          expect.soft(plan.terms?.performer).toMatch(/^Luz\b/);
+          expect.soft(plan.terms?.topic).toBe("authority");
+          expect.soft(plan.limit).toMatch(/without taking the papers/i);
+        }
+        if (c.id === "stall")
+          expect
+            .soft(review.delay)
+            .toMatchObject({ listener: { name: "Ganger 1" }, standstill: false });
+        else {
+          expect.soft(review.title).toBe("Check what’s known");
+          expect.soft(review.delay).toBeUndefined();
+          expect.soft(review.intel).toBe(false);
+        }
+        expect(office).toEqual(before);
+        prior = plan;
+      }
+    }
+  });
+});
+
+// Withhold until the shared reading and edit rules have been checked. Only
+// describe a request. There is no Life turn, NPC answer, clock or payment.
+it("ordinary Life · a change of listener at the laundry", async () => {
+  const cast = { people: ["Mara Soto", "Ivo Khan", "Dee Chan"], opponents: [], destinations: [] };
+  const words = [
+    "I quietly ask Mara when the laundry opens tomorrow without naming Dee.",
+    "Actually I ask Ivo instead. Same question.",
+  ];
+  for (let i = 0; i < repeats; i++) {
+    let prior: ScenePlan | undefined;
+    for (const input of words) {
+      const reading = await request({
+        data: {
+          input,
+          people: cast.people,
+          opponents: cast.opponents,
+          context: { setting: "life", destinations: [], ...(prior && { previousWords: words[0] }) },
+          ...(prior && { previous: sceneContextForReview(prior) }),
+        },
+      });
+      const plan = interpretTerms(input, cast, reading, prior);
+      console.info(
+        JSON.stringify({
+          case: "laundry",
+          i,
+          reply: !!prior,
+          terms: plan?.terms,
+          limit: plan?.limit,
+        }),
+      );
+      expect.soft(plan?.terms).toMatchObject({
+        result: "information",
+        channel: "private",
+        recipient: prior ? "Ivo Khan" : "Mara Soto",
+        performer: null,
+      });
+      expect.soft(plan?.limit).toMatch(/without naming Dee/i);
+      expect.soft(plan?.blocked).toBeUndefined();
+      prior = plan;
+    }
+  }
 });

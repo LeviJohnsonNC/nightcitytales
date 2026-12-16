@@ -1,3 +1,4 @@
+import { readCreativePlan } from "./creativePlan";
 import {
   groundedReading,
   sceneNames,
@@ -82,17 +83,28 @@ export function interpretTerms(
   prior?: ScenePlan,
 ): ScenePlan | undefined {
   if (!groundedReading(input, reading)) return;
-  const old = reading.change === "amend" ? prior : undefined;
+  // Only an explicit reset clears prior restrictions. A different goal
+  // can replace the proposed means without granting new permissions.
+  const old = reading.change === "replace" ? undefined : prior;
+  // The subject of a question can change while its addressee stays
+  // the same. A reference back to them still needs that addressee.
+  const continuesQuestion =
+    prior?.terms?.result === "information" &&
+    !prior.terms.performer &&
+    !prior.terms.beneficiary &&
+    reading.terms.result === "information" &&
+    /\b(?:him|her|them|they|he|she)\b/i.test(input) &&
+    reading.scope !== "group";
   const terms = { ...reading.terms };
   const roster = [...cast.people, ...cast.opponents];
   for (const key of ["performer", "recipient", "beneficiary", "place"] as const) {
     const value = terms[key];
+    const priorName = (key === "recipient" && continuesQuestion ? prior : old)?.terms?.[key];
     if (!value) {
-      terms[key] = old?.terms?.[key] ?? null;
+      terms[key] = priorName ?? null;
       continue;
     }
-    if (old?.terms?.[key] === value) continue;
-    const priorName = old?.terms?.[key];
+    if (priorName === value) continue;
     if (
       priorName &&
       /^(?:her|him|them|there|she|he|they|it)$/i.test(value) &&
@@ -116,23 +128,40 @@ export function interpretTerms(
     }
     if (!mentioned(input, value)) return;
     const alias = value.replace(/^the /i, "");
-    const same = choices.filter((n) => mentioned(n, alias));
+    // "the enforcer at Reception" is a grounded reference to one
+    // opponent and one exit. Resolve identities within the span itself.
+    const same =
+      key === "place"
+        ? choices.filter((n) => mentioned(n, alias) || mentioned(alias, n))
+        : [
+            ...sceneNames(alias, cast.people, "people"),
+            ...sceneNames(alias, cast.opponents, "opponents"),
+          ].filter((n) => choices.includes(n));
     if (same.length > 1) return;
     if (same.length === 1) terms[key] = same[0]!;
   }
+  if (
+    reading.scope === "group" &&
+    terms.recipient &&
+    /^(?:(?:the|both|all|all the) )?(?:guards|opponents|gangers|everyone|both|everybody)$/i.test(
+      terms.recipient,
+    )
+  )
+    terms.recipient = null;
+  if (terms.result === "destination" && cast.relayTarget) terms.place = cast.relayTarget;
   if (terms.result === "delay" && requiresAbsence(input)) terms.result = "absence";
   if (privateChannel(input)) terms.channel = "private";
   else if (terms.channel === "unspecified" && old?.terms) terms.channel = old.terms.channel;
   if (
-    old?.terms?.channel === "private" &&
-    terms.channel === "public" &&
+    prior?.terms?.channel === "private" &&
+    terms.channel !== "private" &&
     !/\b(?:publicly|make it public|everyone can hear)\b/i.test(input)
   )
     terms.channel = "private";
   if (terms.result === "unclear" && old?.terms) terms.result = old.terms.result;
   if (!terms.topic && old?.terms?.result === terms.result) terms.topic = old.terms.topic;
   const limits = [
-    old?.limit,
+    prior?.limit,
     separateRestriction(input).restriction ?? reading.limit ?? statedLimit(input),
   ].filter((s): s is string => !!s);
   const limit = [...new Set(limits)].join(" · ");
@@ -156,7 +185,11 @@ export function interpretTerms(
     aim: reading.aim,
     terms,
     actor,
-    scope: individual ? "individual" : reading.scope,
+    scope: individual
+      ? "individual"
+      : reading.scope === "unknown" && old
+        ? old.scope
+        : reading.scope,
     purpose: reading.purpose,
     ...(method && { method }),
     ...(limit && { limit: limit.slice(0, 220) }),
@@ -166,8 +199,25 @@ export function interpretTerms(
     ...(terms.place && { destination: terms.place }),
     ...(reading.perspective &&
       reading.perspective !== "unknown" && { perspective: reading.perspective }),
+    ...(same && old?.relayMethod && { relayMethod: old.relayMethod }),
     ...(same && old?.holdPosition !== undefined && { holdPosition: old.holdPosition }),
   };
+  const instruction = readCreativePlan(input);
+  if (
+    instruction.multiple ||
+    (instruction.denial &&
+      [
+        "redirect",
+        "withdraw",
+        "solidarity",
+        "payment",
+        "pause",
+        "stall",
+        "terms",
+        "diversion",
+      ].includes(plan.aim))
+  )
+    plan.blocked = "I’ve held off. Which single action do you want to preview?";
   if (limit.length > 220)
     plan.blocked =
       "There are more conditions than I can verify together. Which ones must this review keep?";

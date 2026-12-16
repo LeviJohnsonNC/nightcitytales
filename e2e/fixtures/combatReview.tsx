@@ -1,13 +1,6 @@
+import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  bindEvidence,
-  composeAdventureScene,
-  getBeat,
-  generateJob,
-  composeWarehouseManifest,
-  composeEvacuation,
-  LAST_CALL_SITES,
-} from "@/engine";
+import { composeWarehouseManifest, composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { usePlay } from "@/features/play/usePlay";
 import { CombatComposer } from "@/features/play/combatBoard/CombatComposer";
@@ -19,25 +12,10 @@ import { FieldDialog } from "@/features/play/combatBoard/FieldDialog";
 // Exercise the actual play hook, composer, router and draft state. No account,
 // backend or writable campaign. Playwright rejects and records network writes.
 const garage = location.search.includes("garage");
-function dispatch() {
-  const job = generateJob(37587);
-  const scene = composeAdventureScene({
-    identity: "dispatch",
-    locationKey: "reclamation_zone",
-    name: "Inquiry",
-    facts: getBeat(job, "climax").scene,
-    enemies: job.force!.members.map(({ key, name, profile }) => ({
-      key,
-      name,
-      profile: profile.key,
-    })),
-  })!;
-  scene.context!.evidence = bindEvidence(scene.layout.arena, scene.context!);
-  return scene;
-}
+
 const live = sceneReviewEncounter(
   location.search.includes("office")
-    ? dispatch()
+    ? reviewOffice()
     : garage
       ? composeEvacuation(
           "closing",

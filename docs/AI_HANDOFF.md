@@ -51,3 +51,20 @@ Added evals/proposal.eval.ts and composer checks in e2e/combat-review.spec.ts.
 First synthetic live probe 2/9. After grounding roster aliases and clarifying
 the prompt, REPEAT=3 passed 8/9. A combined recipient and destination
 failed closed. Fix this before final checks. Browser checks in progress.
+
+01:10 UTC · c8f9a2aa committed locally. Follow-up work local only in
+engine/proposal, play/sceneIdea, proposalBoundary, dependableReview tests,
+composer spec and proposal.eval.ts. Ground combined names and exits, keep
+restrictions through corrections, reject inconsistent readings and clear
+context on reset. 83/83 focused tests pass. Browser run 34/36, delayed
+mock held a second request on both layouts. Scope corrected, rerun pending.
+Next run the Office and Garage live checks, followed by the Life holdout.
+
+01:15 UTC · First combined run on the earlier local revision passed
+11/12 live cases at three repeats (9 Garage, 2 Office). Office lost the
+sole informant on a pronoun when a different detail was requested.
+Fixed and added coverage. A rejected response in a legacy reader also
+needed its unselected clarification choices restored. 33/33 focused
+checks pass. Shared test-only Office fixture for Vitest, live and
+Playwright. Next check the current tree in both environments plus the
+withheld Life conversation, browsers, full tests, types, lint and build.

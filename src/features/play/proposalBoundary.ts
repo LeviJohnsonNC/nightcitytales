@@ -58,7 +58,7 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
       result === "reaction"
         ? "You want to learn something from their reaction. I can’t establish how they would react from this preview."
         : topic === "authority"
-          ? "You’re asking who authorized it. Confirming custody to a guard would answer a different question."
+          ? "You want to know who gave the order. The available evidence doesn’t establish that."
           : topic === "identity"
             ? "I can’t establish that identity from the available evidence."
             : topic === "leadership"
@@ -103,7 +103,7 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
         "A public false pickup can only draw the enforcer. Would that narrower audience work?",
       );
   }
-  if (result === "absence" && aim !== "withdraw")
+  if (result === "absence" && (aim !== "withdraw" || plan.scope !== "group"))
     return stop(
       "You need them to leave. A pause would keep them here. Would you consider an appeal to withdraw without payment?",
     );
@@ -116,6 +116,15 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
     (beneficiary && !known(beneficiary) && !["payment", "terms", "pause"].includes(aim))
   )
     return stop("I can’t verify everyone involved here. Who on the scene should act or listen?");
+  if (plan.actor === "unknown" && !["leadership", "observe", "witnesses"].includes(aim))
+    return stop("Who should take that action?");
+  if (
+    result === "other" &&
+    ["stall", "payment", "diversion", "withdraw", "pause", "solidarity", "terms"].includes(aim)
+  )
+    return stop(
+      "That action wouldn’t establish the result you described. What would need to change first?",
+    );
   if (plan.actor === "other" && !["shelter", "hideInPlace", "identify"].includes(aim))
     return stop(
       "I can’t have " +

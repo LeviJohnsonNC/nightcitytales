@@ -1,7 +1,8 @@
+import { reviewOffice } from "./reviewOffice";
 import { expect, it, vi, beforeEach } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
-import { readOpenIdea, fieldQuestion } from "../sceneIdea";
+import { readOpenIdea, fieldQuestion, needsInterpretation } from "../sceneIdea";
 import { fieldReview } from "../fieldReview";
 import { reviewScenePlan } from "@/engine/scenePlan";
 
@@ -61,4 +62,174 @@ it("never turns an absence requirement into an invitation to stay put", async ()
   );
   expect(r.delay).toBeUndefined();
   expect(r.explanation).toMatch(/leave|outside|absence|away/i);
+});
+
+const station = { setting: "scene" as const };
+const page = "I splice a fake pickup recording into the PA for the enforcer at Reception.";
+const broadcast = {
+  aim: "redirect",
+  actor: "player",
+  scope: "individual",
+  purpose: page,
+  method: null,
+  approach: null,
+  limit: null,
+  perspective: "unknown",
+  change: "fresh",
+  terms: {
+    result: "destination",
+    topic: null,
+    channel: "public",
+    recipient: "the enforcer at Reception",
+    performer: null,
+    beneficiary: null,
+    place: null,
+  },
+} as const;
+
+it("grounds a combined person and place, edits only the exit, and never broadcasts on a private correction", async () => {
+  ask.mockResolvedValueOnce(broadcast);
+  const first = await readOpenIdea(garage, page, undefined, station);
+  expect(first.via).toBe("model");
+  expect(first.field?.terms).toMatchObject({ recipient: "Street enforcer", place: "Reception" });
+  expect(view(first).relay).toEqual({ target: "primary", skillId: "basic_tech" });
+  const edit = await readOpenIdea(garage, "Vehicle bay instead.", first.field, station);
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(view(edit).relay).toEqual({ target: "secondary", skillId: "basic_tech" });
+  const input = "Keep it private.";
+  ask.mockResolvedValueOnce({
+    ...broadcast,
+    purpose: input,
+    change: "amend",
+    terms: { ...broadcast.terms, recipient: null },
+  });
+  const revised = await readOpenIdea(garage, input, edit.field, station);
+  expect(revised.field?.terms).toMatchObject({
+    channel: "private",
+    recipient: "Street enforcer",
+    place: "Vehicle bay",
+  });
+  expect(view(revised).relay).toBeUndefined();
+  expect(view(edit).relay).toEqual({ target: "secondary", skillId: "basic_tech" });
+});
+it("blocks a mismatched outgoing participant and an offline correction, leaving the valid review unmodified", async () => {
+  ask.mockResolvedValueOnce({ ...broadcast, terms: { ...broadcast.terms, recipient: "enforcer" } });
+  const first = await readOpenIdea(garage, page, undefined, station);
+  for (const edit of [
+    "Enforcer instead of lookout.",
+    "Change the arrangement and keep this private.",
+  ]) {
+    const revised = await readOpenIdea(garage, edit, first.field, station);
+    expect(revised.field?.blocked).toBeTruthy();
+    expect(view(revised).relay).toBeUndefined();
+  }
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(view(first).relay).toEqual({ target: "primary", skillId: "basic_tech" });
+});
+it("rejects invented names and quotes without reviving a local public action", async () => {
+  for (const reading of [
+    { ...broadcast, terms: { ...broadcast.terms, recipient: "Mika" } },
+    { ...broadcast, purpose: "irrelevant invented purpose" },
+  ]) {
+    ask.mockResolvedValueOnce(reading);
+    const result = await readOpenIdea(garage, page, undefined, station);
+    expect(result.fallbackReason).toBe("rejected");
+    expect(view(result).relay).toBeUndefined();
+  }
+});
+it("keeps the paper restriction across a changed invitation until an explicit reset", async () => {
+  const input =
+    "I ask both guards for a temporary truce while the signed paper stays on the desk. Nobody takes it.";
+  const terms = { ...broadcast.terms, recipient: null, result: "agreement" };
+  const original = { ...broadcast, aim: "pause", scope: "group", purpose: input, terms };
+  ask.mockResolvedValueOnce(original);
+  const first = await readOpenIdea(garage, input, undefined, station);
+  const reply = "I invite both guards to join me against their employer.";
+  const second = { ...original, change: "replace", aim: "solidarity", purpose: reply };
+  ask.mockResolvedValueOnce(second);
+  const revised = await readOpenIdea(garage, reply, first.field, station);
+  expect(revised.field?.limit).toContain("Nobody takes it");
+  const reset = "New plan. " + reply;
+  ask.mockResolvedValueOnce({ ...second, change: "fresh" });
+  const fresh = await readOpenIdea(garage, reset, first.field, {
+    ...station,
+    previousWords: input,
+  });
+  expect(fresh.field?.limit).toBeUndefined();
+  expect(ask.mock.lastCall?.[0].data.previous).toBeUndefined();
+  expect(ask.mock.lastCall?.[0].data.context.previousWords).toBeUndefined();
+});
+
+it("uses the existing Office reader for complete tactics and the shared reader for competing goals", () => {
+  const office = sceneReviewEncounter(reviewOffice());
+  office.origin = { version: 1 };
+  for (const text of [
+    "I tell Luz to give me a little longer before she bolts.",
+    "I switch on the service threshold buzzer to get a heads-up when anyone crosses.",
+    "I tip off Ganger 1 privately about the Staff entrance.",
+    "I study both guards to work out which one could notice Luz passing me the document.",
+    "I want Luz as our courier for the signed order via the staff entrance.",
+    "Who looks closest to giving up, from body language alone?",
+  ])
+    expect(needsInterpretation(text, office), text).toBe(false);
+  for (const text of [
+    "I want the desk clerk to put that guard on the spot about whose stamp made the transfer legitimate.",
+    "I privately ask Ganger 1 who hired him, while posing as his boss.",
+    "I ask both guards for a temporary truce while the signed paper stays on the desk. Nobody takes it.",
+  ])
+    expect(needsInterpretation(text, office), text).toBe(true);
+});
+
+it("retains the sole informant when the reader treats a new question about them as a replacement", async () => {
+  const office = sceneReviewEncounter(reviewOffice());
+  office.origin = { version: 1 };
+  const input = "In character as the new clerk I ask Ganger 1 who sent them.";
+  const question = {
+    ...broadcast,
+    aim: "question",
+    purpose: input,
+    terms: {
+      ...broadcast.terms,
+      result: "information",
+      recipient: "Ganger 1",
+      channel: "private",
+      topic: "authority",
+    },
+  };
+  ask.mockResolvedValueOnce(question);
+  const initial = await readOpenIdea(office, input, undefined, { setting: "office" });
+  const reply = "What name does he put in the employer box?";
+  ask.mockResolvedValueOnce({
+    ...question,
+    change: "replace",
+    purpose: reply,
+    terms: { ...question.terms, recipient: null, topic: "identity", channel: "unspecified" },
+  });
+  const updated = await readOpenIdea(office, reply, initial.field, {
+    setting: "office",
+    previousWords: input,
+  });
+  expect(updated.field?.terms).toMatchObject({
+    channel: "private",
+    recipient: "Ganger 1",
+    topic: "identity",
+  });
+  const result = fieldReview(office, voice, updated.field!);
+  expect(result.options).toEqual([]);
+  expect(result.delay).toBeUndefined();
+});
+it("never binds a shared name, a veto, or an extra command to an enabled action", async () => {
+  const clash = structuredClone(garage);
+  const lookout = Object.values(clash.state.combatants).find((c) => c.name === "Night lookout")!;
+  lookout.name = "Other enforcer";
+  ask.mockResolvedValueOnce(broadcast);
+  const duplicate = await readOpenIdea(clash, page, undefined, station);
+  expect(duplicate.fallbackReason).toEqual("rejected");
+  expect(fieldReview(clash, voice, duplicate.field!).relay).toBeUndefined();
+  for (const input of ["Don't do this. " + page, page + " Then I move to the door."]) {
+    ask.mockResolvedValueOnce(broadcast);
+    const denied = await readOpenIdea(garage, input, undefined, station);
+    expect(denied.field?.blocked).toBeTruthy();
+    expect(view(denied).relay).toBeUndefined();
+  }
 });

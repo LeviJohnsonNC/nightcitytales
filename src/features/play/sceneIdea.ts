@@ -61,20 +61,30 @@ export function fieldQuestion(input: string, live?: LiveEncounter) {
 // terse field checks local. An open proposal with a means, condition or
 // desired consequence needs a reading even if one noun matched locally.
 export function needsInterpretation(input: string, live: LiveEncounter, prior?: ScenePlan) {
-  if (!fieldQuestion(input, live) || reviewControl(input) === "cancel") return false;
+  if (reviewControl(input) === "cancel" || input.length > MAX_DISPATCH_TEXT || !input.trim())
+    return false;
+  if (prior?.terms && !reviewControl(input)) return true;
+  if (!fieldQuestion(input, live)) return false;
   const words = input.trim().split(/\s+/).length;
-  if (prior?.terms) return true;
   if (prior && words <= 7 && !/[?]/.test(input)) return false;
+  const intent = sceneAim(input);
+  // Preserve specialized Office effects (chime, wait, custody, tips)
+  // when there is no competing question or condition to interpret.
   if (
     !prior &&
     live.sceneContext?.evidence &&
-    !sceneAim(input) &&
-    !/[?]|\b(?:whose|whether|if|without|offer|ask|privately|vouch|why|until|so|instead|before|after|while|who|which|learn|find out|want|suppose|what|try|wish)\b/i.test(
+    !intent &&
+    !/[?]|\b(?:whose|whether|if|without|offer|vouch|why|until|instead|who|which|learn|find out|what)\b/i.test(
       input,
     )
   )
     return false;
-  const intent = sceneAim(input);
+  if (
+    !prior &&
+    (intent === "witnesses" || intent === "leadership") &&
+    !/\b(?:pretend|offer|if|without|instead|then|while)\b/i.test(input)
+  )
+    return false;
   if (
     intent === "withdraw" &&
     !/\b(?:if|until|unless|while|before|after|without|so|for|by|or|instead)\b/i.test(input)
@@ -99,7 +109,7 @@ function reviseSelection(input: string, prior: ScenePlan, cast: SceneCast) {
   if (place && prior.aim === "redirect")
     return { ...prior, destination: place, terms: { ...terms, place } };
   const change = participantReply(
-    input,
+    input.replace(/ alone[.!]?$/i, ""),
     [
       ...cast.people.map((name) => ({
         name,
@@ -146,7 +156,10 @@ export async function readOpenIdea(
   prior?: ScenePlan,
   context?: { setting: "office" | "scene"; previousWords?: string },
 ): Promise<DispatchIdea> {
-  if (reviewControl(input)) prior = undefined;
+  if (reviewControl(input)) {
+    prior = undefined;
+    if (context) context = { setting: context.setting };
+  }
   const roster = sceneRoster(live);
   const cast = {
     people: roster.people.map((p) => p.name),
@@ -156,7 +169,7 @@ export async function readOpenIdea(
   const relay = layout && reviewRelay(layout, input);
   const room = {
     ...cast,
-    relayTarget: relay && layout?.exits[relay.target === "primary" ? 0 : 1]?.label,
+    relayTarget: relay?.target && layout?.exits[relay.target === "primary" ? 0 : 1]?.label,
     destinations: (
       live.sceneContext?.evacuation?.exits ??
       live.sceneContext?.facts.entrances ??
@@ -167,64 +180,47 @@ export async function readOpenIdea(
   if (edit) return { field: edit };
   const local = reviewScenePlan(input, room, undefined, prior);
   const creative = context && needsInterpretation(input, live, prior);
-  if (local && (!creative || local.blocked?.startsWith("Which one person")))
+  if (
+    local &&
+    (!creative || (prior && local.blocked && /\b(?:instead of|rather than)\b/i.test(input)))
+  )
     return { field: local };
   const empty = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
-  const unknown =
-    reviewScenePlan(input, cast, { ...empty, method: null, limit: null, approach: null }) ?? empty;
   const previous = prior && sceneContextForReview(prior);
-  // A failed correction keeps the last draft visible but can't arm its
-  // roll. Restoring it or reviewing a new edit is a separate choice.
+  // A rejected reading cannot grant permission by falling through to a
+  // different local action. Service failures can still use an independently
+  // valid local review. Never roll a stale draft on a failed correction.
+  function offline(rejected: boolean): ScenePlan {
+    if (!rejected && local && !prior?.terms && !local.blocked && !requiresAbsence(input))
+      return local;
+    if (prior)
+      return {
+        ...prior,
+        blocked:
+          "I couldn’t verify that change. Restore the previous review or try another wording. Nothing spent.",
+      };
+    if (requiresAbsence(input))
+      return {
+        ...empty,
+        blocked: "I can’t verify a way to make them leave. A pause would keep them here.",
+      };
+    if (!rejected && local?.blocked) return local;
+    if (rejected && (creative || local))
+      return {
+        ...empty,
+        blocked:
+          "I couldn’t verify that reading against your words. Please clarify the goal or who is involved.",
+      };
+    const unknown = reviewScenePlan(input, cast, {
+      ...empty,
+      method: null,
+      limit: null,
+      approach: null,
+    });
+    return unknown?.aim === "unknown" ? unknown : empty;
+  }
   const fallback = (fallbackReason: NonNullable<DispatchIdea["fallbackReason"]>): DispatchIdea => ({
-    field:
-      prior &&
-      !prior.terms &&
-      local &&
-      !local.blocked &&
-      [
-        "observe",
-        "leadership",
-        "terms",
-        "solidarity",
-        "access",
-        "routine",
-        "redirect",
-        "question",
-        "pause",
-        "stall",
-      ].includes(local.aim)
-        ? local
-        : prior
-          ? {
-              ...prior,
-              blocked:
-                "I couldn’t verify that change. Restore the previous review or try another wording. Nothing spent.",
-            }
-          : local &&
-              (!creative ||
-                [
-                  "leadership",
-                  "access",
-                  "routine",
-                  "witnesses",
-                  "screen",
-                  "observe",
-                  "redirect",
-                  "question",
-                  "record",
-                  "pause",
-                  "solidarity",
-                  "stall",
-                  "diversion",
-                  "withdraw",
-                ].includes(local.aim))
-            ? local
-            : requiresAbsence(input)
-              ? {
-                  ...unknown,
-                  blocked: "I can’t verify a way to make them leave. A pause would keep them here.",
-                }
-              : unknown,
+    field: offline(fallbackReason === "rejected"),
     via: "fallback",
     fallbackReason,
   });
@@ -252,7 +248,7 @@ export async function readOpenIdea(
       }
       if (field.aim === "redirect" && relay && room.relayTarget) {
         field.destination = room.relayTarget;
-        field.relayMethod = relay.skillId;
+        if (relay.skillId) field.relayMethod = relay.skillId;
       }
       return { field, via: "model" };
     }
