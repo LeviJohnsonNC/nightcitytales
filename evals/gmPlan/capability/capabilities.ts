@@ -85,7 +85,27 @@ export function capability(
   id: string | null,
   counter?: Counter,
 ): Capability | undefined {
-  if (room === "life" && counter && id === "collect") return collection(counter);
+  if (room === "life" && counter) {
+    if (id === "collect") return collection(counter);
+    // This counter's current hold is the only source for these facts.
+    const h = activeHold(counter.events, counter.day);
+    if (!h || (id !== "expiry" && id !== "deposit" && id !== "balance")) return;
+    const effect =
+      id === "expiry"
+        ? "Held through day " + h.until + "."
+        : id === "deposit"
+          ? "You paid a deposit of " + h.deposit + " eb."
+          : "You owe " + heldBalance(h) + " eb.";
+    return {
+      purpose: id,
+      subject: "none",
+      methods: ["ledger", "none"],
+      place: "none",
+      broadcast: false,
+      price: 0,
+      card: { id, effect, access: "fact" },
+    };
+  }
   const card = menus[room].find((c) => c.id === id);
   if (!card) return;
   const [family, who = "none"] = card.id.split(".");

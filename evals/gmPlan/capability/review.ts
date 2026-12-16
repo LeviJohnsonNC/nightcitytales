@@ -1,4 +1,4 @@
-import type { Room } from "../menu";
+import { menus, type Room } from "../menu";
 import { people } from "../phaseC/request";
 import { decline, type Preview } from "../phaseC/preview";
 import { capability, type Capability, type Counter } from "./capabilities";
@@ -8,7 +8,57 @@ export type Ruling = { reason: string; preview: Preview };
 const refuse = (reason: string, text: string): Ruling => ({ reason, preview: decline(text) });
 const opponent = (id: string) => /^(raider_|ganger_)/.test(id);
 
-function noCandidate(plan: Plan): Ruling {
+// A null choice cannot surface another card. Use the available effects
+// only to explain a demonstrable limitation, never to infer permission.
+function noCandidate(room: Room, plan: Plan): Ruling {
+  const has = (rule: Restriction["rule"]) => plan.restrictions.some((r) => r.rule === rule);
+  if (has("passage") || has("noObstruction"))
+    return refuse(
+      "passage",
+      "I can't guarantee a clear route. A person who waits can still obstruct it.",
+    );
+  if (has("payment") && (plan.purpose === "pause" || room === "life"))
+    return refuse(
+      "payment",
+      room === "life"
+        ? "A reservation lookup cannot complete a payment."
+        : "I can't attach a payment to a pause.",
+    );
+  if (plan.purpose === "exposure" && has("exactTime"))
+    return refuse("time", "I can compare visible squares, not seconds.");
+  if (plan.purpose === "lure") {
+    if (plan.method === "object")
+      return refuse("source", "I can't create a diversion at that location with an object.");
+    if (plan.initiator !== "player")
+      return refuse("initiator", "I can't arrange for someone else to make the announcement.");
+    if (has("private"))
+      return refuse("privacy", "The announcements available here would be public.");
+    if (plan.method === "page" && plan.subject !== "both")
+      return refuse("subject", "The page would divert both guards.");
+    if (["voice", "recording"].includes(plan.method) && plan.subject !== "raider_one")
+      return refuse("subject", "The pickup announcement would draw only the street enforcer.");
+  }
+  if (plan.purpose === "read" || plan.purpose === "delay") {
+    const compatible = menus[room]
+      .map((m) => capability(room, m.id))
+      .filter(
+        (c): c is Capability =>
+          !!c &&
+          c.purpose === plan.purpose &&
+          c.subject === plan.subject &&
+          c.methods.includes(plan.method),
+      );
+    const reachable = compatible.filter((c) => c.card.access !== "blocked");
+    if (has("everyone") && !reachable.length)
+      return refuse("audience", "I can't reach the whole group together with that technique.");
+    if (
+      plan.restrictions.some((r) => r.rule === "stationary" && r.owner === "player") &&
+      reachable.length &&
+      reachable.every((c) => (c.card.cost ?? 0) > 0)
+    )
+      return refuse("movement", "That would require moving first. You asked to stay here.");
+  }
+
   switch (plan.purpose) {
     case "ask":
       return refuse("answer", "I don't have a verified answer from that person.");
@@ -185,11 +235,16 @@ function present(c: Capability, differences: Map<string, string>): Preview {
 }
 
 export function review(room: Room, plan: Plan, counter?: Counter): Ruling {
-  if (plan.choice === null) return noCandidate(plan);
+  if (plan.choice === null) return noCandidate(room, plan);
   const c = capability(room, plan.choice, counter);
   if (!c) return refuse("missing", "That option isn't available in this scene.");
   if (c.card.access === "blocked")
-    return refuse("blocked", c.card.reason ?? "No legal approach on this board.");
+    return refuse(
+      "blocked",
+      c.subject === "both"
+        ? "There is no position on this board from which this works on both people."
+        : (c.card.reason ?? "No legal approach on this board."),
+    );
   if (plan.initiator !== "player")
     return refuse(
       "initiator",
@@ -242,10 +297,8 @@ export function review(room: Room, plan: Plan, counter?: Counter): Ruling {
   if (c.broadcast || c.purpose === "exposure") {
     if (c.place !== plan.place)
       return refuse("destination", "That would use the wrong destination.");
-  } else if (
-    !["none", "here"].includes(plan.place) &&
-    !(c.card.access === "fact" && room === "life" && plan.place === "other")
-  ) {
+    // A receipt is non-spatial. Location is still binding for a pickup.
+  } else if (!["none", "here"].includes(plan.place) && !c.methods.includes("ledger")) {
     if (!fallback) return refuse("source", "I can't place the effect at that location.");
     differences.set("place", "Attention would be drawn to you, away from the proposed source.");
   }

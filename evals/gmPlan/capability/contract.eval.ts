@@ -199,3 +199,51 @@ it("keeps previews inert and repeatable across all settings", () => {
   review("life", { ...purchase, restrictions: [] }, scene);
   expect({ scene, boards, menus }).toEqual(snapshot);
 });
+
+it("receipt facts have no travel requirement, but a pickup still has a location", () => {
+  for (const place of ["staff", "reception", "other", "none"] as const) {
+    const fact: Plan = {
+      ...purchase,
+      choice: "expiry",
+      purpose: "expiry",
+      subject: "none",
+      method: "ledger",
+      place,
+    };
+    expect(review("life", fact).preview.kind).toBe("fact");
+    expect(counter(fact).preview.kind).toBe("fact");
+    expect(review("life", fact, { ...counterFixture(), day: 50 }).preview.id).toBeNull();
+  }
+  expect(counter({ ...purchase, place: "reception", restrictions: [] }).reason).toBe("source");
+  expect(garage({ ...read, place: "bay" }).reason).toBe("source");
+});
+it("a missing choice can explain the constraint without offering a substitute", () => {
+  const absent = { ...read, choice: null };
+  expect(garage(amend(absent, { add: [condition("stationary")] })).reason).toBe("movement");
+  expect(garage(absent).reason).toBe("no-choice");
+  expect(garage({ ...bargain, choice: null }).reason).toBe("payment");
+  expect(review("office", { ...page, choice: null }).reason).toBe("privacy");
+  expect(review("office", { ...unrestricted, subject: "ganger_1", choice: null }).reason).toBe(
+    "subject",
+  );
+  expect(review("office", { ...unrestricted, initiator: "dispatcher", choice: null }).reason).toBe(
+    "initiator",
+  );
+});
+it("checking a different person or destination never authorizes a public broadcast", () => {
+  const privateCall: Plan = {
+    ...page,
+    method: "voice",
+    place: "bay",
+    choice: "voice.1",
+    subject: "raider_one",
+    restrictions: [condition("private")],
+  };
+  expect(garage(amend(privateCall, { place: "reception", choice: "voice.0" })).reason).toBe(
+    "privacy",
+  );
+  expect(garage(amend(privateCall, { add: [condition("public")] })).reason).toBe("privacy");
+  expect(
+    garage(amend(privateCall, { lift: [condition("private")], place: "reception" })).reason,
+  ).toBe("destination");
+});
