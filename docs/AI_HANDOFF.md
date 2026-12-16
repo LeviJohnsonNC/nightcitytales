@@ -1,4 +1,4 @@
-# Milestone 3 · A Dependable Game Master · 2026-12-16 01:37 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 02:05 UTC
 
 Goal · Carry the requested outcome, roles and conditions through a
 correction and check the actual preview before offering it.
@@ -11,12 +11,14 @@ correction and check the actual preview before offering it.
   ca69de6fd2d04be8 in the [two #498 samples](gm-understands.md#published-playtest-assessment).
   4/20 useful, 0 Exact and 0/16 recovered. Limited blindness and a
   shared Chrome profile. Both saves held.
-- Local codex/dependable-gm from 64ee652e. Includes the three earlier
+- Pushed codex/dependable-gm from 64ee652e. Includes the three earlier
   documentation commits for #498. Implementation commits c8f9a2aa,
   031ad46e, 8f89b12d, 47459166 and 0a5e53d6, followed by the validation
-  notes in this handoff and [milestone record](dependable-gm.md).
-  No push, PR, deployment or campaign starts. Keep attachments/ and
-  all private evidence outside Git. Preserve Lovable history.
+  notes in 310df861 and the [milestone record](dependable-gm.md).
+- [Draft PR #499](https://github.com/LeviJohnsonNC/nightcitytales/pull/499)
+  is open against main. This follow-up only updates docs/AI_HANDOFF.md.
+  No merge, deployment or campaign starts. Keep attachments/ and all
+  private evidence outside Git. Preserve Lovable history.
 
 ## Implementation and checks
 
@@ -45,8 +47,8 @@ correction and check the actual preview before offering it.
 
 ## Next action
 
-Confirm authorization to push codex/dependable-gm and open a draft PR.
-User review, merge and publication remain separate. After publication
+Review draft PR #499 and its checks. Merge and publication remain
+with the user. After publication
 verify both build IDs before testing. Freeze two fresh blind Office
 and Garage samples before directed checks. Track what the player can
 actually do. If corrections hold, try one everyday Life question with
