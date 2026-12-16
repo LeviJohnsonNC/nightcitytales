@@ -143,7 +143,19 @@ export function FieldDialog({
             )}
             {changes.length > 0 && <small role="status">{changes.join(" · ")}</small>}
             {plan.limit && <small>Keep · {plan.limit}</small>}
-            {(plan.listener || plan.participant || plan.scope === "group") && (
+            {plan.terms && (
+              <div className="field-roles">
+                {plan.terms.performer && <span>Asked to act · {plan.terms.performer}</span>}
+                {plan.terms.recipient && <span>Listening · {plan.terms.recipient}</span>}
+                {plan.terms.beneficiary && <span>For · {plan.terms.beneficiary}</span>}
+                {plan.terms.channel !== "unspecified" && (
+                  <span>Channel · {plan.terms.channel}</span>
+                )}
+                {plan.destination && <span>Destination · {plan.destination}</span>}
+                {plan.scope === "group" && <span>Whole group</span>}
+              </div>
+            )}
+            {!plan.terms && (plan.listener || plan.participant || plan.scope === "group") && (
               <div className="field-roles">
                 {plan.scope === "group" ? (
                   <span>

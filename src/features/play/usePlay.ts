@@ -1,7 +1,7 @@
-import { hasSceneReview } from "./sceneIdea";
+import { hasSceneReview, needsInterpretation } from "./sceneIdea";
 import { canProtect, commitIntervention, perceptionFor, voiceFor } from "./intervention";
-import { interpretProtection } from "./protectionIdea";
-import type { ProtectionIdea } from "@/engine/protectionIntent";
+import { interpretProtection, protectionRoster } from "./protectionIdea";
+import { protectionIntent, type ProtectionIdea } from "@/engine/protectionIntent";
 import type { ProtectionChoice } from "@/engine/intervention";
 import { contactIntent, contactTargets, type ContactChoice } from "@/engine/closeContact";
 import { contactProfile, commitContact } from "./closeContact";
@@ -805,7 +805,20 @@ export function usePlay(campaignId: string) {
     reviewCombat: async (input: string) => {
       if (!live || pendingCheck || pendingAttack || pendingDeathSave) return "blocked" as const;
       try {
-        if (live.origin && hasSceneReview(input, live) && (await dispatchPlan.submit(input)))
+        const scene = hasSceneReview(input, live);
+        const direct =
+          !scene && canProtect(live) && protectionIntent(input, protectionRoster(live));
+        const targeted =
+          direct &&
+          direct.goal === "attention" &&
+          direct.method &&
+          direct.personId &&
+          direct.targetId;
+        if (
+          live.origin &&
+          (scene || (!targeted && needsInterpretation(input, live))) &&
+          (await dispatchPlan.submit(input))
+        )
           return "reviewed" as const;
         const idea = contactIntent(input, contactTargets({ ...live, arena: battlefieldFor(live) }));
         if (idea) {

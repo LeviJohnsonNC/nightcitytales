@@ -39,6 +39,8 @@ export type SceneReading = {
   perspective?: "opponentToPeople" | "opponentToPlayer" | "playerToOpponents" | "unknown";
 };
 export type ScenePlan = {
+  terms?: import("./proposal").ProposalTerms;
+  relayMethod?: "acting" | "basic_tech";
   aim: Intention;
   scope: SceneReading["scope"];
   actor: SceneReading["actor"];
@@ -58,7 +60,7 @@ export type ScenePlan = {
   blocked?: string;
 };
 export function sceneContextForReview(plan: ScenePlan) {
-  const { blocked: _blocked, holdPosition: _selection, ...context } = plan;
+  const { blocked: _blocked, holdPosition: _selection, relayMethod: _relay, ...context } = plan;
   return context;
 }
 export type SceneCast = {
@@ -107,6 +109,12 @@ export function sceneAim(input: string): Intention | undefined {
     !/\b(?:file|order|document|folder|paper|original)\b/.test(s)
   )
     return "disguise";
+  // A role played to obtain a real answer is a method, not a request for delay.
+  if (
+    /\bwho(?:ever)? (?:hired|sent|employs|paid)\b/.test(s) &&
+    /\b(?:ask|learn|name|tell|find out)\b/.test(s)
+  )
+    return "question";
   const inquiry = inquiryAim(s);
   if (inquiry && !/\b(?:ceasefire|truce|hold fire|walk away|stop fighting|lay down)\b/.test(s))
     return inquiry;
@@ -523,6 +531,12 @@ export function reviewScenePlan(
     );
   const delegate =
     p.delegated ||
+    (aim === "redirect" &&
+      people.length === 1 &&
+      (s.startsWith(people[0]!.split(" ")[0]!.toLowerCase() + " ") ||
+        /\b(?:want|like|ask|have|tell|get) (?:the )?(?:[\p{L}'-]+ ){1,2}(?:to )?(?:make|splice|record|deliver|perform)\b/u.test(
+          s,
+        ))) ||
     (aim === "redirect" &&
       /\b(?:ask|tell|have|get|order) (?:the )?(?:[\p{L}'-]+ ){1,2}(?:to )?(?:use|operate|page|broadcast|announce|play|send)\b/u.test(
         s,

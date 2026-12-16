@@ -1,7 +1,6 @@
-# Milestone 2 · review of published playtests · 2026-12-16 00:18 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 01:07 UTC
 
-Goal · Assess the two #498 samples and advise on the next step. The user
-has not approved further implementation.
+Goal · Implement Milestone 3, A Dependable Game Master.
 
 ## State
 
@@ -36,12 +35,19 @@ has not approved further implementation.
   cases. The stamp expectation accepts a move whose actual information
   flow is reversed. Keep fixed checks separate from player success.
 
-## Next action
+## Milestone 3 · 2026-12-16 01:00 UTC
 
-Await the user's decision. Recommend testing the existing free review
-from composer to selected effect before changing interpretation. Separate
-unsupported outcomes from misread requests. Preserve purpose, roles,
-channel and hard conditions through one edit. Keep confirmation explicit.
-Use an unseen ordinary Life conversation to test transfer before expanding
-integration. Hold additional tactical mechanics and automatic combat entry.
-Human play, physical devices and committed outcomes remain separate.
+Approved. Local codex/dependable-gm from 64ee652e, carrying the #498 docs.
+Implementation in progress. No push or deployment. Keep attachments/ private.
+Added engine/proposal, play/proposalBoundary, dependableReview tests, edits
+to scenePlan, gm/sceneIdea and protectionIdea.server, play/sceneIdea,
+usePlay, useDispatchPlan, fieldReview and FieldDialog. First six tests
+failed on base. First implementation passed those six but an existing
+payment timing test failed and typecheck found a missing return. Both
+adjusted, pending recheck. Next verify actual selected controls through the
+composer and live synthetic readings, then the Life transfer probe.
+
+Added evals/proposal.eval.ts and composer checks in e2e/combat-review.spec.ts.
+First synthetic live probe 2/9. After grounding roster aliases and clarifying
+the prompt, REPEAT=3 passed 8/9. A combined recipient and destination
+failed closed. Fix this before final checks. Browser checks in progress.

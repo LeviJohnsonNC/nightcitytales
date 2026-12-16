@@ -1,5 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// Most cases exercise the offline path. The tests below override just this
+// reader when they need a specific response or a delayed request. Keep
+// rejecting every POST so a mutation cannot masquerade as a review.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn(){return {failure:"unavailable"}}
+ export async function protectionIdeaFn(){return {failure:"unavailable"}}`,
+    }),
+  );
+});
+
 async function setup(page: Page, site = "warehouse") {
   const writes: string[] = [];
   page.on("pageerror", (e) => console.error(e.message.slice(0, 170)));
@@ -475,5 +488,76 @@ test("game build checks the server independently of the current client", async (
   await build.click();
   await expect(page.getByText("Server · 1111222233334444")).toBeVisible();
   await expect(client).not.toContainText("1111222233334444");
+  expect(writes).toEqual([]);
+});
+
+test("a real question asked in character cannot become a stall after a correction", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+ return {aim:"stall",actor:"player",approach:"acting",scope:"individual",perspective:"unknown",
+ method:null,purpose:data.input,limit:null,change:data.previous?"amend":"fresh",
+ terms:{result:"information",topic:"identity",recipient:data.previous?null:"Ganger 1",performer:null,place:null,beneficiary:null,channel:data.previous?"unspecified":"private"}};
+ } export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "office");
+  await box.fill("As the relief clerk I privately ask Ganger 1 who sent the cleanup crew.");
+  await page.getByRole("button", { name: "Review for free" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("AI assisted");
+  await expect(dialog).toContainText("Listening · Ganger 1");
+  await dialog
+    .getByLabel("Revise your plan")
+    .fill("Posing as the clerk, I ask whose name belongs in the employer box.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog.getByRole("button", { name: "Restore previous review" })).toBeVisible();
+  await expect(dialog).toContainText("Listening · Ganger 1");
+  await expect(dialog).toContainText("Channel · private");
+  await expect(dialog).toContainText("No message sent");
+  await expect(
+    dialog.getByRole("button", { name: /diversion|Roll|appeal|pause|Confirm/i }),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Back to the board" }).click();
+  expect(writes).toEqual([]);
+});
+
+test("a private correction removes the public relay and restore returns the original selection", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+ return {aim:"redirect",actor:"player",approach:null,scope:"individual",perspective:"unknown",
+ method:null,purpose:data.input,limit:null,change:data.previous?"amend":"fresh",
+ terms:{result:"destination",topic:null,recipient:data.previous?null:"the enforcer",performer:null,place:data.previous?null:"Reception",beneficiary:null,channel:"public"}};
+ } export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage");
+  const dialog = page.getByRole("dialog");
+  await box.fill("I splice a fake pickup recording into the PA for the enforcer at Reception.");
+  await page.getByRole("button", { name: "Review for free" }).click();
+  const preview = dialog.getByRole("button", { name: /Preview false pickup · Reception/ });
+  await expect(preview).toBeVisible();
+  await dialog.getByLabel("Revise your plan").fill("Keep it private.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog).toContainText("Channel · private");
+  await expect(preview).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Broadcast|Roll/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await preview.click();
+  await expect(dialog.getByRole("button", { name: "Reception", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    dialog.getByRole("group", { name: "Broadcast method" }).locator('[aria-pressed="true"]'),
+  ).toContainText("Basic Tech");
+  await expect(dialog.getByRole("button", { name: /Broadcast ·/ })).toBeDisabled();
   expect(writes).toEqual([]);
 });
