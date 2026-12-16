@@ -23,3 +23,11 @@
   verified and baseline reproduced. Ten offline tests passed. Fixed
   missing return on conflict check and reran typecheck successfully.
   No new model calls. Compare all 400 observations using frozen labels.
+## 16:35 UTC · audit before second offline replay
+
+- First implementation 2b5aaa85 recovered 52 matches without losing
+  a hit across all 400. Audit found one edit incorrectly restored a
+  movement restriction scoped to an intercom station. Carry that
+  distinction into the next turn. Added negative permission tests
+  and clarified limitations and alternatives. 13/13 checks passed.
+  Repeat the complete offline replay with the revised code.

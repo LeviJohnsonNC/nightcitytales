@@ -176,3 +176,68 @@ it("preserves movement, speaker and channel boundaries while checking a station"
     }).id,
   ).toBeNull();
 });
+it("applies a station approach consistently on retargeting and protects an actual movement limit", () => {
+  const original: Request = {
+    ...empty,
+    goal: "lure",
+    method: "page",
+    target: "both",
+    place: "staff",
+    flags: ["public", "stationary"],
+  };
+  const next: Request = { ...original, place: "reception", flags: ["public"] };
+  const edit = "Change the destination to Reception.";
+  expect(
+    decide("office", next, edit, "From the station I'll page the two guards.", original).id,
+  ).toBe("page.reception");
+  expect(
+    decide(
+      "office",
+      next,
+      edit,
+      "From the station, without moving, I page the two guards.",
+      original,
+    ).id,
+  ).toBeNull();
+  expect(
+    decide("office", next, "Don't make it public.", "The message is private.", {
+      ...original,
+      flags: ["private"],
+    }).id,
+  ).toBeNull();
+});
+it("does not grant permission by matching a negated source change", () => {
+  const earlier: Request = {
+    ...empty,
+    goal: "delay",
+    method: "object",
+    target: "raider_two",
+    flags: ["mustUse"],
+  };
+  expect(
+    decide(
+      "garage",
+      { ...earlier, method: "acting", flags: [] },
+      "Don't drop that requirement.",
+      "The sound must come from the object.",
+      earlier,
+    ).id,
+  ).toBeNull();
+});
+it("changes no audience, payment or location on an action with inadequate authority", () => {
+  const base: Request = { ...empty, goal: "lure", method: "page", target: "both", place: "staff" };
+  for (const flag of [
+    "private",
+    "consent",
+    "noContact",
+    "passage",
+    "payment",
+    "unavailable",
+    "noChange",
+  ] as const)
+    expect(
+      decide("office", { ...base, flags: [flag] }, "Send them toward the exit.").id,
+    ).toBeNull();
+  expect(decide("office", { ...base, target: "ganger_1" }, "Just one guard.").id).toBeNull();
+  expect(decide("office", { ...base, place: "bay" }, "Send the page to the bay.").id).toBeNull();
+});
