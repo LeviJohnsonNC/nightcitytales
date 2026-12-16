@@ -241,3 +241,23 @@ it("changes no audience, payment or location on an action with inadequate author
   expect(decide("office", { ...base, target: "ganger_1" }, "Just one guard.").id).toBeNull();
   expect(decide("office", { ...base, place: "bay" }, "Send the page to the bay.").id).toBeNull();
 });
+it("returns a clarification without an action when a pause has no clear speaker", () => {
+  const preview = decide(
+    "garage",
+    { goal: "pause", actor: "raider_two", target: "none" },
+    "Have the lookout stay still.",
+  );
+  expect(preview.kind).toBe("decline");
+  expect(preview.id).toBeNull();
+  expect(preview.text).toContain("request yourself");
+});
+it("explains the missing signal on a private nonverbal exchange", () => {
+  const p = decide(
+    "office",
+    { goal: "contact", method: "signal", actor: "dispatcher", flags: ["private"] },
+    "A nod will do.",
+  );
+  expect(p.id).toBeNull();
+  expect(p.text).toContain("gesture");
+  expect(p.text).not.toContain("call");
+});

@@ -25,6 +25,10 @@ function limitation(room: Room, w: Request) {
   if (w.method === "object" && has("mustUse") && ["delay", "lure"].includes(w.goal))
     return "The distraction would draw attention to you. I can't make the sound come from that object.";
   if (w.goal === "hide") return "I can't create a new visual barrier for that crossing.";
+  if (w.goal === "release" && w.method === "object")
+    return "I can't guarantee a safe crossing by moving an object into the way.";
+  if (w.method === "signal" && (w.goal === "ask" || w.goal === "contact"))
+    return "I can't verify that someone understood your signal or supply a gesture in reply.";
   if (room === "life" && has("payment"))
     return "I can check the amount due. There is no payment or purchase in this review.";
   if (w.goal === "record")
@@ -33,11 +37,14 @@ function limitation(room: Room, w: Request) {
     return "I can't bind a price to a pause or guarantee passage. No money changes hands.";
   if (w.goal === "release" || has("passage") || has("noObstruction"))
     return "A pause can leave someone in the way. I can't secure safe passage or move anyone else through the exit.";
-  if (w.goal === "contact" || (w.method === "call" && w.target !== "player"))
+  if (w.method === "call")
     return "I can't place that call or supply a response on someone else's behalf.";
+  if (w.goal === "contact") return "I can't arrange that contact or supply a response.";
   if (w.goal === "extend")
     return "I can check the reservation's deadline. I can't extend the hold.";
 
+  if (w.goal === "ask" && w.method === "acting")
+    return "I can't establish an answer through a performance. Is the answer essential, or are you trying to buy time?";
   if (w.goal === "ask")
     return "I have no verified answer to that question. A distraction or observation would not produce a reply.";
   if (w.goal === "pause" && w.actor !== "player" && w.target === "none")
@@ -74,8 +81,6 @@ function limitation(room: Room, w: Request) {
 // A proposed change is always separate from the request. It cannot accept
 // payment, promise movement, override a veto or authorize a commitment.
 function proposal(room: Room, w: Request, flexible: boolean, words: string): Preview | undefined {
-  if (w.goal === "pause" && w.actor !== "player" && w.target === "none")
-    return "I need to distinguish the person asking from the person who would wait. Would you make the request yourself?";
   if (w.actor !== "player") return;
   if (
     flexible &&
