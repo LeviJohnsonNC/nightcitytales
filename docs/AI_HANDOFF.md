@@ -1,33 +1,23 @@
-# Milestone 5 · offline correction · 16 December 2026 16:31 UTC
+# Milestone 5 · offline correction review · 16 December 2026 16:40 UTC
 
-- User authorized local implementation and replay of all 400 saved
-  observations only. Stop for review before any live evaluation or
-  integration. No push, PR, browser, game change or campaign action.
-- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales. GitHub #500
-  merged at 6be93da0. Verified same remote main, no published task branch.
-  Continuing local codex/gm-plan-experiment at be393683. Leave private
-  attachments/ untracked.
-- [Phase C](gm-phase-c.md) live on 3d4c81bc, scoring at be393683.
-  Verified all 39 archived files and reproduced score.json byte for byte
-  from /workspace/shared/Night-City-Tales-M5/Phase-C/Phase-C-evidence.zip.
-- Working locally in evals/gmPlan/offline. Resolver sees only public room,
-  recorded terms and dialogue through current turn, with prior card choice
-  for ties. Comparisons include unchanged term scores and separate
-  interpretation adjustments. No modification to Phase C readers or grades.
-- Next test opposite constraints, run replay, audit changed choices,
-  publish the findings locally for user review. Private working files
-  under /tmp/nct-m5-offline.
-## 16:33 UTC · before the complete offline run
-
-- [Replay protocol](gm-offline-correction.md). Original artifacts
-  verified and baseline reproduced. Ten offline tests passed. Fixed
-  missing return on conflict check and reran typecheck successfully.
-  No new model calls. Compare all 400 observations using frozen labels.
-## 16:35 UTC · audit before second offline replay
-
-- First implementation 2b5aaa85 recovered 52 matches without losing
-  a hit across all 400. Audit found one edit incorrectly restored a
-  movement restriction scoped to an intercom station. Carry that
-  distinction into the next turn. Added negative permission tests
-  and clarified limitations and alternatives. 13/13 checks passed.
-  Repeat the complete offline replay with the revised code.
+- User approved offline work only. Stop for review before live evaluation
+  or integration. No new model calls, campaigns, browser, game changes,
+  deployment, push or PR. Leave attachments/ untracked.
+- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales. Confirmed
+  #500 merged and remote main 6be93da0, no published task branch.
+  Continuing local codex/gm-plan-experiment from be393683.
+- [Offline findings and replay instructions](gm-offline-correction.md)
+  and [Phase C](gm-phase-c.md). Verified 39 archived files and reproduced
+  Phase C scores exactly. No frozen fixtures or grade keys changed.
+- evals/gmPlan/offline initial 2b5aaa85. Intermediate 6005ca2a failed
+  typecheck and replay on a clarification. Fixed at 00a5a178. Final
+  replay and verification on 53f536e2. Review commit changes docs only.
+- 400 archived observations across both readers. 126 to 179 full matches
+  out of 208 supported turns. 156 using new previews with original terms.
+  All 192 unsupported turns declined. M4 first hits 18/27 and 16/27.
+  16 offline tests, typecheck, lint, format and score cross-check passed.
+  Private files under /workspace/shared/Night-City-Tales-M5/Offline.
+  Comparison.html and Offline-evidence.zip include the synthetic cases.
+- No deployment recommendation. The same cases were used for development
+  and replay. Discuss the four disputed unpaid compromises and a held-out
+  design with the user. No further phase has been authorized.
