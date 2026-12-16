@@ -1,49 +1,55 @@
-# The Game Master Understands the Situation · 2026-12-15 22:12 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 02:05 UTC
 
-Goal · Milestone 2 approved for implementation, live interpretation checks,
-push and draft PR. User reviews and merges. No deployment or new campaign.
+Goal · Carry the requested outcome, roles and conditions through a
+correction and check the actual preview before offering it.
 
-## State
+## Checkout
 
-- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales · codex/gm-understands.
-  [Draft PR #498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
-  targets verified main 423d16cd (#497 merged). The branch includes the
-  [prior assessment](gm-follows-through.md#published-playtest-assessment)
-  at 8ab8a706. Preserve untracked attachments/ and private evidence outside Git.
-- Implementation checkpoints c29051b1 and 88600a56 pushed. Implementation
-  checked at cd3a2c65. This documentation follows it on the same branch.
-  Verify the draft head and final run results in GitHub before resuming.
-- See [player checks, source attribution and evidence](gm-understands.md).
-  The expected source ID for cd3a2c65 is ca69de6fd2d04be8. Both IDs are
-  available under Game build in the composer and Journal. No SQL or new
-  combat actions. No automatic Life transitions.
-- Changed creativePlan, scenePlan, sceneInquiry, protectionIntent,
-  officeRevision, evacuationIntent, GM readers and play routing including
-  sceneIdea, fieldReview, usePlay, useDispatchPlan and combatBoard.
-  Source IDs use vite.config.ts, GameBuild and the game-revision route.
-  Regression checks live in src, e2e and evals/situation.eval.ts.
+- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
+  [PR #498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
+  merged at 1174e2fd. Remote main rechecked there. Published build
+  ca69de6fd2d04be8 in the [two #498 samples](gm-understands.md#published-playtest-assessment).
+  4/20 useful, 0 Exact and 0/16 recovered. Limited blindness and a
+  shared Chrome profile. Both saves held.
+- Pushed codex/dependable-gm from 64ee652e. Includes the three earlier
+  documentation commits for #498. Implementation commits c8f9a2aa,
+  031ad46e, 8f89b12d, 47459166 and 0a5e53d6, followed by the validation
+  notes in 310df861 and the [milestone record](dependable-gm.md).
+- [Draft PR #499](https://github.com/LeviJohnsonNC/nightcitytales/pull/499)
+  is open against main. This follow-up only updates docs/AI_HANDOFF.md.
+  No merge, deployment or campaign starts. Keep attachments/ and all
+  private evidence outside Git. Preserve Lovable history.
 
-## Evidence and limits
+## Implementation and checks
 
-- Live c29051b1 · 50/51 strict cases, 152/153 attempts. Exit 1.
-  One uncertain stamp verification reading. No expectation relaxed.
-- Live 88600a56 · 6/6 nightclub cases and edits three times. The ten
-  earlier office proposals yielded 6 exact, 3 offers and 1/1 recovered.
-  All 177 responses replayed on cd3a2c65 with the same results.
-- GitHub Actions passed 5,852 tests, typecheck, lint with ten warnings,
-  formatting and migration replay at 88600a56. All 32 desktop and emulated
-  phone review checks passed. Four acting checks failed under concurrent
-  load. At cd3a2c65 both timeouts cleared and phone Instant passed at 187 ms.
-  Desktop Instant still failed at 429 ms, including 426 ms in presentation. Compare
-  head and base on the same idle machine before changing playback.
-- Final implementation passed 60 focused checks. See the draft for the
-  final browser, production build and CI results. Private temporary logs
-  under /tmp/nct-m2 may expire. No new blind score or human verification.
+- engine/proposal and scenePlan, gm/sceneIdea and protectionIdea.server,
+  play/sceneIdea, proposalBoundary, fieldReview, useDispatchPlan, usePlay
+  and combatBoard/FieldDialog. Existing auth, confirmation and write owners.
+  No new tactical mechanics, database changes or Life transitions.
+- dependableReview and reviewOffice in play/__tests__, e2e/combat-review
+  and fixtures/combatReview, evals/proposal.eval.ts. README, ROADMAP
+  item 5 and docs/dependable-gm.md. Synthetic data only.
+- 0a5e53d6 · Local production client and server b4bdfc9ed7d6f3d9.
+  Build, types, changed file lint and formatting passed. Earlier full
+  code lint 10 unrelated warnings. Full suite overlapped the last edits,
+  5,865 passed and one new test failed. All direct reader suites
+  rechecked on 0a5e53d6, 86/86 including that case. Browser 34/36 then
+  both cold entry timeouts passed separately. The first needed a warm
+  Vite server. Original timeouts. See the milestone record for revisions.
+- Real OpenAI, three repeats per case. Office 3/3, held-out ordinary Life
+  conversation 1/1, full Garage 7/9. Two private readings unclear and
+  one delegated reading interpreted as delay. No conflicting broadcast
+  offered. Final clarification uses the requested station method and exit.
+  Strict offline replay of the same 51 model responses plus three local
+  edits passed 13/13. A separate live recheck of only the two affected
+  cases passed both at three repeats on 0a5e53d6. The Life test covers
+  interpretation only. Logs in /tmp/nct-m3 are ephemeral.
 
 ## Next action
 
-User review, then verify both published IDs before fresh independent
-office and Garage samples. Score selected controls and actual recovery
-against roadmap item 5. Keep descriptive recognition separate. Hold new
-combat mechanics. Test an ordinary Life conversation next if corrections
-hold. Human play, physical phones and hosted persistence remain separate.
+Review draft PR #499 and its checks. Merge and publication remain
+with the user. After publication
+verify both build IDs before testing. Freeze two fresh blind Office
+and Garage samples before directed checks. Track what the player can
+actually do. If corrections hold, try one everyday Life question with
+a known answer. Keep further combat expansion on hold.

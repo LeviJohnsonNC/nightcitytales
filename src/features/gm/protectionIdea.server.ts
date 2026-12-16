@@ -1,4 +1,4 @@
-import { SceneInput, sceneRequest } from "./sceneIdea";
+import { SceneInput, sceneRequest, proposalRequest } from "./sceneIdea";
 import type { SceneReading } from "@/engine/scenePlan";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -25,15 +25,22 @@ export const protectionIdeaFn = createServerFn({ method: "POST" })
 export const sceneIdeaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SceneInput.parse(input))
-  .handler(async ({ data, context }): Promise<SceneReading | ReviewFailure> => {
-    const { withReviewModel } = await import("./reviewRequest.server");
-    return withReviewModel(
-      context.userId,
-      process.env["OPENAI_API_KEY"],
-      async (model, abortSignal) => {
-        const { generateObject } = await import("ai");
-        const { object } = await generateObject({ model, ...sceneRequest(data), abortSignal });
-        return object;
-      },
-    );
-  });
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<SceneReading | import("@/engine/proposal").ProposalReading | ReviewFailure> => {
+      const { withReviewModel } = await import("./reviewRequest.server");
+      return withReviewModel(
+        context.userId,
+        process.env["OPENAI_API_KEY"],
+        async (model, abortSignal) => {
+          const { generateObject } = await import("ai");
+          if (data.context)
+            return (await generateObject({ model, ...proposalRequest(data), abortSignal })).object;
+          const { object } = await generateObject({ model, ...sceneRequest(data), abortSignal });
+          return object;
+        },
+      );
+    },
+  );

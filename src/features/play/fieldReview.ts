@@ -1,3 +1,5 @@
+import { privateChannel, requiresAbsence } from "@/engine/proposal";
+import { proposalBoundary } from "./proposalBoundary";
 import { battlefieldFor, playerCombatant } from "@/engine";
 import { rangeMetres } from "@/engine/battlefield";
 import { shotObstacles } from "@/engine/cover";
@@ -84,6 +86,21 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const escort = person && escorts.some((p) => p.id === person.id);
   const listener = opponents.find((o) => o.name === plan.listener);
   const who = person?.name ?? "the person you want to help";
+  const limit = proposalBoundary(live, plan);
+  if (limit)
+    return {
+      ...limit,
+      relay: undefined,
+      alternatives: [],
+      intel: false,
+      delay: undefined,
+      sight: [],
+      subject: "",
+      exits: undefined,
+      options: [],
+      protection: undefined,
+      appeal: undefined,
+    };
   const pitch =
     plan.scope === "group" &&
     plan.actor === "player" &&
@@ -94,11 +111,14 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const knowledge = plan.blocked ? [] : sceneKnowledge(live, plan, roster);
   const intel =
     !plan.blocked && !!live.origin && ["leadership", "compare", "question"].includes(plan.aim);
+  const absence =
+    plan.terms?.result === "absence" || (plan.aim === "payment" && requiresAbsence(plan.purpose));
   const standstill =
     plan.holdPosition ??
     (["terms", "payment", "pause", "withdraw", "solidarity"].includes(plan.aim) &&
       plan.approach !== "acting");
   const delay =
+    !absence &&
     !plan.blocked &&
     !!live.origin &&
     ["stall", "terms", "payment", "pause", "diversion", "withdraw", "solidarity"].includes(
@@ -172,7 +192,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     case "leadership":
       explanation =
-        "No chain of command is confirmed. You can read who’s least likely to back down. That tells you whose nerve might break if you appeal to the group.";
+        "No chain of command is confirmed. You can read who’s closest to backing down. That tells you whose nerve might break if you appeal to the group.";
       break;
     case "compare":
       explanation =
@@ -264,6 +284,11 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         "You’re offering a deal" +
         (listener ? " to " + listener.name : "") +
         ". I can’t transfer a bribe or bind them to sit this out. Your cash and fee stay untouched.";
+      if (absence) {
+        explanation +=
+          " You need them to leave. A pause would keep them here. Would you consider asking for withdrawal without payment?";
+        break;
+      }
       if (room && listener && !room.state.talk) {
         options.push({ move: "talk", guard: listener.name });
         explanation +=
@@ -373,7 +398,9 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       break;
     case "redirect": {
       const rescue = evacuationActions(live, false, false);
-      const request = rescue && reviewRelay(rescue.layout, plan.purpose);
+      const request = plan.relayMethod
+        ? { skillId: plan.relayMethod }
+        : rescue && reviewRelay(rescue.layout, plan.purpose);
       const index = rescue?.layout.exits.findIndex((exit) => exit.label === plan.destination);
       if (!plan.blocked && rescue && request && index !== undefined && index >= 0) {
         const { layout, enforcer, allSafe } = rescue;
@@ -392,7 +419,8 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
         else if (
           plan.actor !== "player" ||
           (plan.listener && listener?.id !== enforcer.id) ||
-          /\b(?:privately|in private|private channel|whisper|secretly)\b/i.test(plan.purpose)
+          plan.terms?.channel === "private" ||
+          privateChannel(plan.purpose)
         )
           explanation += " That would change who speaks or who hears you, so I’ve left it out.";
         else {
@@ -476,8 +504,8 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   }
   return {
     title: title[plan.aim],
-    relay,
-    alternatives,
+    relay: plan.blocked ? undefined : relay,
+    alternatives: plan.blocked ? [] : alternatives,
     knowledge,
     intel,
     delay: delay

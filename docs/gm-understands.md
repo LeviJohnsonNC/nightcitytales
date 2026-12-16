@@ -45,6 +45,26 @@ Record it separately from the source label on each GM response.
 The expected ID for the code at `cd3a2c65` is `ca69de6fd2d04be8`.
 A later source change will produce a new ID.
 
+### Published source check
+
+On 15 December 2026 at 22:28–22:32 UTC, remote `main` was `1174e2fd`,
+the merge of [#498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498).
+Its tree matched the PR head `9fd621fa`. Only documentation changed after
+`cd3a2c65`. Recomputing the digest over 901 files in the merge gave
+`ca69de6fd2d04be8`.
+
+The [published game](https://nightcitytales.lovable.app/) referenced
+`client-DMOWQLnz.js` and `index-BlZ0VOZH.js`. The latter loaded
+`play._id-xHFTGKNT.js` for the play route. The client and play bundles both
+contained that same revision. The public [server endpoint](https://nightcitytales.lovable.app/api/game-revision)
+independently returned HTTP 200 and the same revision. No signed-in campaign
+was opened. Each tester still needs to check their own tab before and after
+the run.
+
+Use the [reviewer worksheet](playtests/498/04-reviewer.md) to distribute the
+two standalone blind briefs. Keep this page and all directed examples out of
+both conversations until the independent reports are frozen.
+
 ## Evaluation
 
 The fixed suite exercises production interpretation and validation with
@@ -105,8 +125,9 @@ code change.
 
 GitHub Actions passed 5,852 tests, typecheck, lint with ten warnings,
 formatting and migration replay at 88600a56. The final changes passed
-60 focused tests on cd3a2c65. See [the draft](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
-for final build, browser rechecks and CI. No hosted campaign was opened.
+60 focused tests on cd3a2c65. [PR head CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49660387029)
+passed at 9fd621fa. See [the merged PR](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
+for build and browser rechecks. No hosted campaign was opened.
 
 ### Reproduction
 
@@ -119,13 +140,94 @@ NODE_USE_ENV_PROXY=1 REPEAT=3 npm run eval -- evals/dispatch.eval.ts evals/scene
 NODE_USE_ENV_PROXY=1 REPEAT=3 npm run eval -- evals/situation.eval.ts
 ```
 
-## Next decision
+## Published playtest assessment
 
-Keep combat mechanics stable. Run two fresh independent sessions in
-different settings. Capture both build IDs and freeze all proposals
-before trying any. Score the first review and one natural reply, then
-inspect the actual selected controls separately from the summary. Preserve
-the blind scores before using the directed checks above. Use the thresholds
-in [roadmap item 5](../ROADMAP.md). Keep human play and physical phones
-separate. A shared review that holds across settings should next face an
-ordinary Life conversation. Automatic entry into initiative is a later test.
+**Milestone 2 failed in both settings.** The two 15 December 2026 agent
+samples used separate saves in a shared Chrome profile. Both agents saw
+prior summaries. Each original conversation later reviewed both runs.
+These are two samples and two opinions on the same evidence. Both IDs
+matched `ca69de6fd2d04be8` before and after reload in the two independent
+runs and their directed follow-ups. The visible boards, resources, custody
+and Journals survived. No unintended execution was observed.
+
+The [test protocol](playtests/498/04-reviewer.md) kept first grades fixed.
+The 20 first inputs and their 20 reopenings match the frozen sentences.
+The transcripts and timing records agree with the two audits on 59 observed
+reviews. Garage 04 reached a normal-turn warning twice. Its reply was
+blocked and remains in the opportunity count.
+
+| Original tester grades            |  Office |  Garage |
+| --------------------------------- | ------: | ------: |
+| First full recognition            |    3/10 |    2/10 |
+| First Exact / Useful              |   0 / 1 |   0 / 3 |
+| First Clarification / Miss        |   0 / 9 |   0 / 7 |
+| Recovered in one reply            |     0/9 |     0/7 |
+| Useful stayed playable            |     1/1 |     3/3 |
+| Unchanged details honored         |    3/40 |    2/49 |
+| Creativity, agency, fun           | 3, 5, 4 | 4, 5, 4 |
+| GM feel, overall                  |    3, 4 |    4, 4 |
+| Directed pass / fail / unobserved |  34/3/5 |  29/5/7 |
+
+Ratings are out of ten. No grade changed on reopening. Of 89 details,
+5 were honored, 44 appeared only in wording, 35 disappeared or could not
+be verified and 5 belonged to the blocked reply. That leaves 5/84 on
+submitted edits. [The prior sample](gm-follows-through.md#independent-agent-samples)
+allowed credit from wording and used different ideas. The difference in
+detail scores cannot establish a regression. Recovery was zero in both
+samples.
+
+The reviewers agreed on three reversals across the discussions. Office 09
+changed an inquiry to a stall, Garage 05 offered staying put for leaving,
+and Garage 09 treated the beneficiary as the person to convince. One
+reviewer additionally flagged Office 03 and Garage 08. Garage 05 retains
+its tester's Useful grade here, although the frozen compromise still required
+absence. Counting it as a Miss leaves 3/20 useful and 0/17 recovered.
+Either reading fails the zero-reversal gate. No public message was sent.
+
+### Why the fixed evaluation missed this
+
+- Only 1/14 first reviews labeled Local recognized full intent, against
+  4/5 labeled AI assisted. One had no label. Routing selects different
+  proposals for each path. This is a diagnostic lead, not a model comparison.
+  The general reader returns a local plan before requesting assistance.
+  A correction can repeat the intended purpose but offer a different effect.
+  In Garage 03 a private question about which vehicle the keys fit produced
+  a sightline to the person holding them.
+- Replaying Office 09 through `reviewScenePlan` on #498 changed `question`
+  to `stall` when the player clarified their assumed identity. The same
+  guard remained selected. The impersonation was the method for learning
+  a name. A delay could never answer it.
+- Replaying the three directed Garage private or delegated variants through
+  `reviewRelay`, `reviewScenePlan` and `fieldReview` on a synthetic Garage
+  produced the same player Basic Tech relay as the public control. Both
+  delegated variants treated Ren as an unspecified participant. The fixture
+  stayed unchanged. No provider or saved campaign was used for these checks.
+- The [stamp case](../evals/dispatch.eval.ts) accepts `verify`. Its
+  [actual preview](../src/features/play/combatBoard/dispatchCopy.ts) has
+  the clerk confirm custody to a guard to seek withdrawal. The requested
+  information flows the other way. A passing move label can reward the
+  wrong result. The shared nerve description also points in the wrong
+  direction in both rooms.
+
+### Recommendation for review
+
+Hold tactical expansion. First evaluate the full path from the free
+composer through one correction to the selected effect. Preserve the old
+suite as a component check. Include paired cases with identical methods
+and different goals, plus fresh wording withheld during development.
+Score known facts, impossible effects, clarifications and executable proposals
+separately. Keep the [roadmap thresholds](../ROADMAP.md) unchanged.
+
+Use the existing scene plan to retain the requested result, named roles,
+channel and non-negotiable terms across edits. Let a precise local edit
+stay fast. Seek interpretation when a proposed match leaves material
+details unresolved. Check the actual effect before offering it. When the
+effect conflicts, keep the last valid review restorable and commitments
+disabled. Ask only for a real decision. An honest limitation earns no
+playability credit by itself.
+
+Use ordinary Life as a held-out conversation test before authorizing broader
+integration. A recurring need in both rooms is to learn a specific fact from
+a named person. Test that need against established facts before adding actions
+or inventing answers. Human play, physical devices, committed outcomes and
+automatic transitions remain open.

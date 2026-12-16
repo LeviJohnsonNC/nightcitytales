@@ -1,5 +1,5 @@
 import { reviewControl } from "@/engine/creativePlan";
-import { fieldQuestion, readOpenIdea } from "./sceneIdea";
+import { fieldQuestion, readOpenIdea, needsInterpretation } from "./sceneIdea";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
@@ -96,7 +96,15 @@ export function useDispatchPlan(
       draft?: OfficeDraft;
     }) => {
       const room = live && dispatchOfficeState(live, false, false);
-      if (live && !room) return readOpenIdea(live, input, draft?.intent.field);
+      const prior = draft?.intent.field;
+      // Selected Dispatch tactics have their own typed edits and assent.
+      // A fresh creative proposal takes the same path in every room.
+      if (live && (!room || ((!draft || prior) && needsInterpretation(input, live, prior)))) {
+        return readOpenIdea(live, input, prior, {
+          setting: room ? "office" : "scene",
+          ...(draft?.idea && { previousWords: draft.idea }),
+        });
+      }
       return interpretDispatch(
         input,
         witness,
@@ -212,7 +220,10 @@ export function useDispatchPlan(
         const field = active.intent.field;
         if (!field || pending || blocked || prior || active.version !== live?.version) return;
         const next = { ...field, ...selection };
-        if (selection.listener) next.scope = "individual";
+        if (selection.listener) {
+          next.scope = "individual";
+          if (next.terms) next.terms = { ...next.terms, recipient: selection.listener };
+        }
         setSheet((current) =>
           current === active ? { ...active, intent: { ...active.intent, field: next } } : current,
         );

@@ -1,3 +1,4 @@
+import { results, topics } from "@/engine/proposal";
 import { z } from "zod";
 import { intentions } from "@/engine/scenePlan";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
@@ -19,10 +20,27 @@ export const SceneReadingSchema = z
     limit: span.nullable(),
   })
   .strict();
+const role = reviewText(1, 100).nullable();
+const terms = z
+  .object({
+    result: z.enum(results),
+    topic: z.enum(topics).nullable(),
+    channel: z.enum(["private", "public", "unspecified"]),
+    performer: role,
+    recipient: role,
+    beneficiary: role,
+    place: role,
+  })
+  .strict();
+export const ProposalSchema = SceneReadingSchema.extend({
+  terms,
+  change: z.enum(["fresh", "amend", "replace"]),
+});
 const names = z.array(z.string().trim().min(1).max(100)).max(12);
 // Bounded context only. No hidden mechanics, encounter identifiers or log.
 export const priorReview = z
   .object({
+    terms: terms.optional(),
     aim: z.enum(intentions),
     purpose: z.string().max(MAX_DISPATCH_TEXT),
     scope: SceneReadingSchema.shape.scope,
@@ -49,6 +67,15 @@ export const SceneInput = z
     people: names,
     opponents: names,
     previous: priorReview.optional(),
+    context: z
+      .object({
+        setting: z.enum(["scene", "office", "life"]),
+        destinations: z.array(reviewText(1, 100)).max(12),
+        station: reviewText(1, 100).optional(),
+        previousWords: reviewText(1, MAX_DISPATCH_TEXT).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -66,5 +93,30 @@ export function sceneRequest(data: z.infer<typeof SceneInput>) {
     schema: SceneReadingSchema,
     maxOutputTokens: 1024,
     maxRetries: 0,
+  };
+}
+
+// The same authenticated reader can describe a whole proposed outcome.
+// Only the client with the live encounter can bind it to available effects.
+export function proposalRequest(data: z.infer<typeof SceneInput>) {
+  // Broadcast reach and the intended listener are independent. This
+  // guidance only applies to scenes with a public station.
+  const announcement = data.context?.station
+    ? "\nA station announcement is public even if addressed to one person. Channel describes who can hear the message. A single intended recipient does not imply privacy. Use private for a restricted channel or a stated privacy requirement and quote that requirement in limit when given. A false pickup announcement directing someone to a named exit remains redirect and destination regardless of who operates the station. Describe the requested speaker even when unavailable."
+    : "";
+  return {
+    ...sceneRequest(data),
+    schemaName: "player_proposal",
+    schema: ProposalSchema,
+    system:
+      sceneInstructions +
+      `
+This is a conversation about a proposed action. It can also be an ordinary Life conversation. Describe the request even if the game cannot perform it. Never choose the closest available action. Distinguish the means (aim) from what success must achieve (terms.result).
+information = learn a specific fact, even through impersonation, paperwork or a private call. reaction = test recognition or infer from behavior. resolve = assess willingness to continue. visibility = who can see whom, never identify an object. absence = someone must leave, even for money. delay = buy time here. attention = look at the player. destination = divert to another place. shelter = keep someone safe. agreement = proposal or negotiation. liveWitness differs from record (save or send proof) and newEntry (create a record). reference = a third party vouches. Use other for a different definite purpose, unclear for a genuinely missing outcome.
+For information or reaction select topic. access = key possession, spares or requirements. identity = identify a specific object, person or owner. authority = who authorized something. watch = what someone is watching. assignment = where posted. route = known exits. condition = health or ability to leave. routine = normal procedure. leadership = command. For other results use null.
+A false pickup or phony announcement naming an exit is redirect with result destination. A person required to be elsewhere, even briefly, is absence. A question about whether keys are needed for a pickup is access. Topic identity asks which actual item or person. A payment for delay can help someone without making them the listener.
+Use null for pronouns, retain the previous person on amend. Each role or place must be a short exact span of the current words or null. performer = non-player person asked to act or speak, null if player. recipient = intended listener, not someone mentioned in passing. beneficiary = person helped or vouched for. place = intended destination. Do not add roles for the player. A private request stays private even with public equipment. The purpose, method and limit must be verbatim spans of the latest input. Include a precondition or prohibition in limit.
+change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.` +
+      announcement,
   };
 }
