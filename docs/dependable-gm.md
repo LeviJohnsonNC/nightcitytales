@@ -151,10 +151,17 @@ embedded the same identifier. Both test launch pages returned HTTP 200
 and referenced that client and index. These were public reads only. No
 authenticated review, campaign start or saved state was tested.
 
-## Next decision
+## Published playtest outcome
 
-Use the [coordinator and reviewer worksheet](playtests/499/04-reviewer.md)
-to issue the two independent briefs. Match **both** build IDs in each
+Both [#499 samples](gm-lets-me-try.md#what-the-previous-playtests-showed)
+missed the playability and correction targets. Both reproduced a late
+answer reopening a cancelled review. The [Milestone 4 work](gm-lets-me-try.md)
+starts there.
+
+## Retesting
+
+Keep the [original coordinator and reviewer worksheet](playtests/499/04-reviewer.md)
+with the #499 evidence. For a new test, use the new build’s identifiers. Match **both** build IDs in each
 session before playtesting and after refresh. Withhold all examples and
 directed checks until the two sets of proposals, replies and grades are
 frozen. Reuse the scoring rules
