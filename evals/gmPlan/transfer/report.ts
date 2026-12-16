@@ -139,11 +139,14 @@ const common = cases
       (k) =>
         !key(k).props.some(
           (p) =>
-            /^(cap=|offerEb=|~)|@/.test(p) || (p === "+stationary" && / (pause|space) /.test(k)),
+            /^(cap=|offerEb=|~|[+-][^@]+@)/.test(p) ||
+            (p === "+stationary" && / (pause|space) /.test(k)),
         ),
     ),
   )
   .map((c) => c.id);
+// The @ in a seller ID is part of the name. Only flags carry an owner.
+assert(common.includes("M01") && !common.includes("G08") && !common.includes("M06"));
 const summary = arms.map((arm) => {
   const rs = rows.filter((x) => x.arm === arm);
   return {
