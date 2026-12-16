@@ -28,6 +28,7 @@ import { readOpenIdea } from "../sceneIdea";
 import { interpretDispatch } from "../dispatchIdea";
 import { combatantDataOf } from "../encounterModel";
 import {
+  type RulingChoice,
   stageObservation,
   stageNerve,
   stageIntervention,
@@ -337,35 +338,50 @@ it("ties and losses buy no time and a fabricated Acting pause is illegal", () =>
   expect(tie.roll.success).toBe(false);
   expect(answerChallenge(field(tie.saved), targetId)).toBeUndefined();
 });
-it("reuses a rejected command and keeps the Journal and spend in the same versioned request", async () => {
-  const { live } = setup();
-  const bundle = {
-    campaign: { id: "example" },
-    encounter: live,
-    vitals: { humanity_current: 70 },
-    character: { stats: { emp: 7 }, gear: [], skills: [] },
-    inventory: [],
-  } as unknown as CombatBundle;
-  const input = { choice: "nerve" as const, bundle, commandId: command, submittedAt: 200 };
-  const accepted: SaveEncounterPayload[] = [];
-  io.save
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockImplementation((p: SaveEncounterPayload) => {
-      if (accepted.length) throw Error("encounter changed");
-      accepted.push(p);
-    });
-  await expect(commitIntervention(input)).rejects.toThrow("offline");
-  expect(accepted).toHaveLength(0);
-  expect(io.finished).not.toHaveBeenCalled();
-  await commitIntervention(input);
-  expect(io.save.mock.calls[0]).toEqual(io.save.mock.calls[1]);
-  expect(accepted[0]?.version).toBe(live.version);
-  expect(accepted[0]?.events).toHaveLength(1);
-  expect(accepted[0]?.events?.[0]).toMatchObject({ type: "skill_check" });
-  await expect(commitIntervention(input)).rejects.toBeInstanceOf(EncounterChangedError);
-  expect(accepted).toHaveLength(1);
-  expect(io.finished).toHaveBeenCalledTimes(1);
-});
+it.each(["nerve", "observe", "bargain"] as const)(
+  "retries %s and keeps the Journal and spend in one versioned request",
+  async (kind) => {
+    const { live, ids } = setup();
+    const choice: RulingChoice =
+      kind === "observe"
+        ? { kind, ids }
+        : kind === "bargain"
+          ? {
+              targetId: ids[0]!,
+              personId: "player",
+              method: "persuasion",
+              standstill: true,
+              bargain: true,
+            }
+          : kind;
+    const bundle = {
+      campaign: { id: "example" },
+      encounter: live,
+      vitals: { humanity_current: 70 },
+      character: { stats: { emp: 7 }, gear: [], skills: [] },
+      inventory: [],
+    } as unknown as CombatBundle;
+    const input = { choice, bundle, commandId: command, submittedAt: 200 };
+    const accepted: SaveEncounterPayload[] = [];
+    io.save
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementation((p: SaveEncounterPayload) => {
+        if (accepted.length) throw Error("encounter changed");
+        accepted.push(p);
+      });
+    await expect(commitIntervention(input)).rejects.toThrow("offline");
+    expect(accepted).toHaveLength(0);
+    expect(io.finished).not.toHaveBeenCalled();
+    await commitIntervention(input);
+    expect(io.save.mock.calls[0]).toEqual(io.save.mock.calls[1]);
+    expect(accepted[0]?.version).toBe(live.version);
+    expect(accepted[0]?.events).toHaveLength(1);
+    expect(accepted[0]?.events?.[0]).toMatchObject({ type: "skill_check" });
+    await expect(commitIntervention(input)).rejects.toBeInstanceOf(EncounterChangedError);
+    expect(accepted).toHaveLength(1);
+    expect(io.finished).toHaveBeenCalledTimes(1);
+  },
+);
 it("accepts grounded evidence for a novel pretext and refuses unsupported provider details", async () => {
   const { live } = setup();
   const input = "My long rambling opera audition ought to eat up the lookout’s afternoon.";

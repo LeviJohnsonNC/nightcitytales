@@ -1,5 +1,6 @@
 import { playerCombatant } from "@/engine";
 import { LAST_CALL_SITES } from "@/engine/missions/lastCall";
+import { tellText } from "@/engine/socialAttempt";
 import { nerveTell } from "@/engine/readNerve";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -28,7 +29,7 @@ export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan, roster = sc
   const site =
     layout &&
     LAST_CALL_SITES.find((s) => s.recipe === facts?.locationType && s.station === layout.station);
-  const answers: { source: string; text: string }[] = [];
+  const answers: { source: string; text: string; observation?: true }[] = [];
   const add = (source: string, text: string) => answers.push({ source, text });
   const { active, people: civilians } = roster;
   const name = plan.participant?.name;
@@ -37,6 +38,20 @@ export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan, roster = sc
     const watch = activeWatch(live);
     const order = crewOpposition(live);
     const read = live.data[player.id]?.nerve;
+    const observed = live.data[player.id]?.observation;
+    if (observed?.success) {
+      for (const actor of active) {
+        if (plan.listener && plan.listener !== actor.name) continue;
+        if (person && person.id !== actor.id) continue;
+        const finding = tellText(observed, actor.id);
+        if (finding)
+          answers.push({
+            source: actor.name,
+            text: "Social read · Round " + observed.round + " · " + finding,
+            observation: true,
+          });
+      }
+    }
     if (watch) add("Watch", watch.actor.name + " is watching " + watch.label + ".");
     if (order && order.phase !== "spent" && order.phase !== "queued")
       add(

@@ -9,6 +9,7 @@ export function socialOffer(
   plan: ScenePlan,
   roster: ReturnType<typeof sceneRoster>,
   playerId: string,
+  escorts: { id: string; name: string }[],
 ) {
   const attempt = socialAttempt(plan);
   const clarify = (explanation: string) => ({
@@ -39,9 +40,10 @@ export function socialOffer(
     if (target.side !== "hostile" || selected.length !== 1)
       return clarify("Which single opponent should hear your offer?");
     const beneficiary = plan.terms?.beneficiary;
+    const helped = escorts.find((c) => c.name === beneficiary);
     const choice: SocialChoice = {
       targetId: target.id,
-      personId: playerId,
+      personId: helped?.id ?? playerId,
       method: "persuasion",
       standstill: true,
       bargain: true,
@@ -50,11 +52,11 @@ export function socialOffer(
       title: "Negotiate space",
       social: choice,
       explanation:
-        "One deal " +
+        "Ask " +
         target.name +
-        " can consider" +
-        (beneficiary ? " to make room for " + beneficiary : "") +
-        " is a step back if you keep your distance. No money or property changes hands. This cannot guarantee passage, privacy or time alone. Only this listener is involved.",
+        " to step back" +
+        (helped ? " to make room for " + helped.name : "") +
+        " if you keep your distance. Only you and this listener make a deal. No money or property changes hands. This cannot guarantee passage, privacy or time alone.",
     };
   }
   const choice: ObservationChoice = { kind, ids: selected.map((c) => c.id) };

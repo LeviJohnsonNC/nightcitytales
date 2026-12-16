@@ -87,7 +87,8 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const escort = person && escorts.some((p) => p.id === person.id);
   const listener = opponents.find((o) => o.name === plan.listener);
   const who = person?.name ?? "the person you want to help";
-  const offer = live.origin && !plan.blocked ? socialOffer(plan, roster, player.id) : undefined;
+  const offer =
+    live.origin && !plan.blocked ? socialOffer(plan, roster, player.id, escorts) : undefined;
   const limit = offer ? { ...offer, knowledge: [] } : proposalBoundary(live, plan);
   if (limit)
     return {

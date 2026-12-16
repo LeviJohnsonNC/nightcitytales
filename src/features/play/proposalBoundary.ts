@@ -35,7 +35,8 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
       },
       roster,
     );
-    const knowledge = facts.filter(({ source }) => {
+    const knowledge = facts.filter(({ source, observation }) => {
+      if (observation) return topic === "leadership";
       switch (topic) {
         case "assignment":
           return source === "Assignment";

@@ -4,6 +4,9 @@ import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { readOpenIdea, fieldQuestion, needsInterpretation } from "../sceneIdea";
 import { fieldReview } from "../fieldReview";
+import { readCreativePlan } from "@/engine/creativePlan";
+import { interpretTerms } from "@/engine/proposal";
+import { reviseSelection } from "@/engine/proposalEdit";
 import { reviewScenePlan } from "@/engine/scenePlan";
 
 const ask = vi.hoisted(() => vi.fn());
@@ -349,4 +352,88 @@ it("carries a cover story, audience and purpose through a short listener edit", 
   const narrowed = await readOpenIdea(live, "Ganger 2 alone.", group, { setting: "office" });
   expect(narrowed.field).toMatchObject({ method: "invite Ganger 2", scope: "individual" });
   expect(ask).toHaveBeenCalledTimes(1);
+});
+it("requires a real pair for comparisons and never makes a private cue public", () => {
+  const purpose = "I silently study both guards to find out which one is in charge.";
+  const reading = {
+    ...broadcast,
+    aim: "leadership",
+    purpose,
+    terms: { ...broadcast.terms, result: "observation", recipient: null, channel: "unspecified" },
+  } as const;
+  const cast = { people: [], opponents: ["Ganger 1", "Ganger 2"] };
+  expect(interpretTerms(purpose, cast, reading)?.scope).toBe("group");
+  expect(
+    interpretTerms(purpose, { ...cast, opponents: [...cast.opponents, "Ganger 3"] }, reading)
+      ?.blocked,
+  ).toMatch(/Which two/);
+  const cue = interpretTerms(purpose, cast, {
+    ...reading,
+    terms: { ...reading.terms, channel: "private", result: "reaction" },
+  })!;
+  expect(cue.scope).toBe("individual");
+  expect(fieldReview(garage, voice, cue).social).toBeUndefined();
+});
+
+it("ties the bargain to a changed listener but asks about independent restrictions", () => {
+  const cast = { people: ["Mara Soto", "Ivo Khan"], opponents: [] };
+  const limit = "if Mara will step back and give me room";
+  const purpose = "I will keep my distance " + limit;
+  const first = interpretTerms(purpose, cast, {
+    ...broadcast,
+    aim: "terms",
+    purpose,
+    limit,
+    terms: { ...broadcast.terms, result: "bargain", recipient: "Mara" },
+  })!;
+  expect(first.blocked).toBeUndefined();
+  const edit = reviseSelection("Ivo instead.", first, cast);
+  expect(edit?.limit).toBe("if Ivo Khan will step back and give me room");
+  expect(edit?.purpose).not.toContain("Mara");
+  expect(
+    reviseSelection("Ivo instead.", { ...first, limit: "without naming Mara" }, cast)?.blocked,
+  ).toMatch(/condition/);
+  expect(readCreativePlan("Step back and give me the keys").multiple).toBe(true);
+});
+it("keeps an uncertain recording blocked and recovers its method after a clear destination reply", async () => {
+  ask
+    .mockResolvedValueOnce({
+      ...broadcast,
+      aim: "unknown",
+      purpose: "fake pickup recording",
+      method: "splice a fake pickup recording into the PA",
+      terms: { ...broadcast.terms, result: "unclear", recipient: "the enforcer" },
+    })
+    .mockResolvedValueOnce({
+      ...broadcast,
+      change: "amend",
+      purpose: "Vehicle bay instead.",
+      terms: { ...broadcast.terms, place: "Vehicle bay", recipient: null },
+    });
+  const first = await readOpenIdea(garage, page, undefined, station);
+  expect(first.field?.blocked).toBeTruthy();
+  expect(view(first).relay).toBeUndefined();
+  const corrected = await readOpenIdea(garage, "Vehicle bay instead.", first.field, station);
+  expect(corrected.field?.listener).toBe("Street enforcer");
+  expect(view(corrected).relay).toEqual({ target: "secondary", skillId: "basic_tech" });
+});
+it("respects an explicit departure or private offer even if the model suggests a bargain", () => {
+  const cast = { people: [], opponents: ["Night lookout"] };
+  const purpose = "I offer the lookout some space for a step back";
+  for (const extra of [" if they go outside.", " in confidence."]) {
+    const proposal = interpretTerms(purpose + extra, cast, {
+      ...broadcast,
+      aim: "terms",
+      purpose,
+      terms: {
+        ...broadcast.terms,
+        recipient: "the lookout",
+        result: "bargain",
+        channel: "unspecified",
+      },
+    })!;
+    const offer = fieldReview(garage, voice, proposal);
+    expect(offer.social ?? offer.delay).toBeUndefined();
+    expect(offer.explanation).toMatch(extra.includes("outside") ? /leave/ : /openly/);
+  }
 });

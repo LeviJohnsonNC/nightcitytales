@@ -11,6 +11,7 @@ import { needsInterpretation, readOpenIdea } from "@/features/play/sceneIdea";
 import { fieldReview } from "@/features/play/fieldReview";
 import { evalProvider, modelFor, providerFor } from "./runTurn";
 import { withRetry } from "./pacing";
+import { reviseSelection } from "@/engine/proposalEdit";
 import { socialAttempt, observationPreview } from "@/engine/socialAttempt";
 import { keptDistance, interventionPreview } from "@/engine/intervention";
 import { battlefieldFor } from "@/engine";
@@ -406,26 +407,35 @@ describe("Cross-setting social actions", () => {
       input: "I offer to keep my distance if Mara will step back and give me room at the counter.",
     },
   ] as const)("Life · $kind at a counter", async ({ kind, input }) => {
-    const cast = { people: ["Mara Soto", "Ivo Khan"], opponents: [], destinations: [] };
+    const cast = { people: ["Mara Soto", "Ivo Khan"], opponents: [] };
     for (let i = 0; i < repeats; i++) {
       let prior: ScenePlan | undefined;
       for (const words of [input, "I mean Ivo instead. Keep everything else the same."]) {
-        const reading = await request({
-          data: {
-            ...cast,
-            input: words,
-            context: { setting: "life", destinations: [], ...(prior && { previousWords: input }) },
-            ...(prior && { previous: sceneContextForReview(prior) }),
-          },
-        });
-        const plan = interpretTerms(words, cast, reading, prior);
+        // Use the same narrow edit as the composer. An explicit person
+        // swap needs no second model answer to repeat the previous quotes.
+        const plan: ScenePlan | undefined = prior
+          ? reviseSelection(words, prior, cast)
+          : interpretTerms(
+              words,
+              cast,
+              await request({
+                data: {
+                  ...cast,
+                  input: words,
+                  context: { setting: "life", destinations: [] },
+                },
+              }),
+            );
         const action = plan && socialAttempt(plan);
         console.info(
           JSON.stringify({ case: "Life " + kind, i, edit: !!prior, terms: plan?.terms, action }),
         );
         expect.soft(action).toEqual({ kind, subject: prior ? "Ivo Khan" : "Mara Soto" });
         if (kind === "observe") expect.soft(plan?.limit).toMatch(/without interrupting/i);
-        if (prior) expect.soft(plan?.limit).toBe(prior.limit);
+        if (prior) {
+          expect.soft(plan?.limit).toBe(prior.limit?.replace(/Mara(?: Soto)?/, "Ivo Khan"));
+          expect.soft(plan?.method ?? "").not.toContain("Mara");
+        }
         if (action?.kind === "bargain")
           expect(keptDistance({ x: 2, y: 2 }, { x: 4, y: 2 }, { x: 6, y: 2 })).toBe(false);
         prior = plan;

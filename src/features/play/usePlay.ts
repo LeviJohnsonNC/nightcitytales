@@ -811,7 +811,7 @@ export function usePlay(campaignId: string) {
     // order goes back to the composer for an explicit, version-bound choice.
     cancelReview: () => {
       dispatchPlan.cancelOpening();
-      if (interpretPlay.isPending) interpretPlay.reset();
+      interpretPlay.reset();
     },
     reviewCombat: async (input: string) => {
       const current = dispatchPlan.guardOpening();

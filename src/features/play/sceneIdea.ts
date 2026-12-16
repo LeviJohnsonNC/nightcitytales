@@ -71,6 +71,10 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     )
   )
     return true;
+  if (
+    /\b(?:tie .{1,40} up|keep .{1,40} (?:busy|talking)|drag out|occupy .{1,40} for)\b/i.test(input)
+  )
+    return true;
   const words = input.trim().split(/\s+/).length;
   if (prior && words <= 7 && !/[?]/.test(input)) return false;
   const intent = sceneAim(input);
@@ -234,12 +238,24 @@ export async function readOpenIdea(
       if (field.aim === "redirect" && local?.actor === "other") {
         field.actor = "other";
       }
+      // A verified recording or voice can survive a question about its goal.
+      // No relay can be offered until the player clarifies the destination.
+      if (
+        field.terms?.result === "unclear" &&
+        field.blocked &&
+        relay &&
+        !conflict &&
+        local?.aim === "redirect" &&
+        !local.blocked
+      ) {
+        field.relayMethod = relay.skillId;
+      }
       if (field.aim === "redirect" && relay && room.relayTarget) {
         field.destination = room.relayTarget;
         if (relay.skillId) field.relayMethod = relay.skillId;
       }
       return {
-        field: prior && hint.change !== "replace" ? alignSelection(prior, field) : field,
+        field: prior && hint.change !== "replace" ? alignSelection(prior, field, room) : field,
         via: "model",
       };
     }

@@ -38,7 +38,8 @@ export function socialAttempt(plan: ScenePlan): SocialAttempt | undefined {
     return { kind: "probe", subject };
   if (
     (result === "bargain" ||
-      (["payment", "terms"].includes(aim) &&
+      (!terms &&
+        ["payment", "terms"].includes(aim) &&
         /\b(?:passage|pass|through|unharmed|alone with|room|space|let .+ (?:go|out|walk|leave))\b/i.test(
           purpose,
         ))) &&

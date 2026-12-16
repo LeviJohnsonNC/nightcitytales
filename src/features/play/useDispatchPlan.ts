@@ -200,7 +200,8 @@ export function useDispatchPlan(
     guardOpening,
     cancelOpening: () => {
       generation.current++;
-      if (!active && parse.isPending) parse.reset();
+      // Close can run before React has painted the pending state.
+      if (!active) parse.reset();
     },
     submit: async (input: string, previous?: string) => {
       if (!live?.origin || (!live.sceneContext?.evidence && !fieldQuestion(input, live)))

@@ -4,23 +4,53 @@ import { privateChannel } from "./proposal";
 
 // Only update the active reading. Quoted history, conditions and the
 // previous preview are immutable. Never retarget a prohibition by inference.
-export function alignSelection(previous: ScenePlan, next: ScenePlan): ScenePlan {
+export function alignSelection(previous: ScenePlan, next: ScenePlan, cast?: SceneCast): ScenePlan {
   const plan = { ...next };
-  function replace(old: string | undefined, value: string | undefined) {
+  function replace(old: string | undefined, value: string | undefined, alias?: string) {
     if (!old || !value || old === value) return;
+    const spans = [old];
+    if (alias && alias !== old && !/^\d+$/.test(alias)) spans.push(alias);
     const pattern = new RegExp(
-      "(?<![\\p{L}\\d])" + old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\d])",
+      "(?<![\\p{L}\\d])" +
+        "(?:" +
+        spans.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") +
+        ")" +
+        "(?![\\p{L}\\d])",
       "giu",
     );
-    if (previous.limit?.match(pattern))
-      plan.blocked = "Does the condition about " + old + " still apply, or should it change too?";
+    if (previous.limit?.match(pattern)) {
+      // "If X will step back" belongs to the proposed listener. A separate
+      // restriction naming X is ambiguous and must not move with the offer.
+      if (
+        previous.terms?.result === "bargain" &&
+        previous.terms.recipient === old &&
+        plan.limit === previous.limit &&
+        /^if /i.test(plan.limit) &&
+        !/\b(?:not|never|without|no|unless|except)\b/i.test(plan.limit) &&
+        plan.limit.match(pattern)?.length === 1 &&
+        plan.limit.slice(3).search(pattern) === 0
+      )
+        plan.limit = plan.limit.replace(pattern, () => value);
+      else
+        plan.blocked = "Does the condition about " + old + " still apply, or should it change too?";
+    }
     plan.purpose = plan.purpose.replace(pattern, () => value);
     if (plan.method) plan.method = plan.method.replace(pattern, () => value);
   }
-  replace(previous.listener, plan.listener);
+  function aliasFor(name: string | undefined, names: string[] | undefined, index: number) {
+    const alias = name?.split(" ").at(index);
+    return alias && names?.filter((n) => n.split(" ").at(index) === alias).length === 1
+      ? alias
+      : undefined;
+  }
+  replace(previous.listener, plan.listener, aliasFor(previous.listener, cast?.opponents, -1));
   replace(previous.destination, plan.destination);
   if (previous.participant?.role === plan.participant?.role)
-    replace(previous.participant?.name, plan.participant?.name);
+    replace(
+      previous.participant?.name,
+      plan.participant?.name,
+      aliasFor(previous.participant?.name, cast?.people, 0),
+    );
   if (previous.scope === "group" && plan.scope === "individual" && plan.listener) {
     const narrow = (s: string) =>
       s.replace(
@@ -96,12 +126,16 @@ export function reviseSelection(
   if (!change) return;
   if (change.role === "listener") {
     if (terms.recipient && terms.recipient !== prior.listener) return;
-    return alignSelection(prior, {
-      ...prior,
-      listener: change.name,
-      scope: "individual",
-      terms: { ...terms, recipient: change.name },
-    });
+    return alignSelection(
+      prior,
+      {
+        ...prior,
+        listener: change.name,
+        scope: "individual",
+        terms: { ...terms, recipient: change.name },
+      },
+      cast,
+    );
   }
   if (!prior.participant) return;
   const key =
@@ -119,9 +153,13 @@ export function reviseSelection(
       ...prior,
       blocked: "Which role should change, the speaker, listener or person helped?",
     };
-  return alignSelection(prior, {
-    ...prior,
-    participant: { ...prior.participant, name: change.name },
-    terms: { ...terms, [key]: change.name },
-  });
+  return alignSelection(
+    prior,
+    {
+      ...prior,
+      participant: { ...prior.participant, name: change.name },
+      terms: { ...terms, [key]: change.name },
+    },
+    cast,
+  );
 }

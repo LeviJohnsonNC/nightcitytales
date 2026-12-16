@@ -241,7 +241,9 @@ export function SocialPreview({
         <span>
           {check.a.roll.statLabel} + {check.a.roll.skillLabel} ({check.a.base})<br />
           {"strongest" in check
-            ? "vs strongest Resolve in the selected group"
+            ? check.subjects.length === 1
+              ? "vs " + check.strongest.c.name + " · Resolve"
+              : "vs strongest Resolve in the selected group"
             : "vs " + check.target.name + " · Resolve (" + check.b.base + ")"}
         </span>
       </div>

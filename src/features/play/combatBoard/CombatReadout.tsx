@@ -100,6 +100,8 @@ export function CombatReadout({
   resolving: boolean;
   clickUnit: (id: string) => void;
 }) {
+  const playerRow = live.data[playerCombatant(live.state)?.id ?? ""];
+  const tell = target && playerRow?.observation && tellText(playerRow.observation, target.actor.id);
   return (
     <aside
       id={readoutId}
@@ -234,21 +236,14 @@ export function CombatReadout({
               ? "unwounded"
               : target.actor.woundState.replaceAll("_", " ")}
           </span>
-          {live.data[playerCombatant(live.state)?.id ?? ""]?.nerve?.insights
+          {playerRow?.nerve?.insights
             .filter((i) => i.id === target.actor.id)
             .map((i) => (
               <p className="protect-memory" key={i.id}>
                 Read their nerve · {nerveTell(i)}
               </p>
             ))}
-          {live.data[playerCombatant(live.state)?.id ?? ""]?.observation?.tells
-            .filter((i) => i.id === target.actor.id)
-            .map((i) => (
-              <p key={i.id} className="protect-memory">
-                Social read ·{" "}
-                {tellText(live.data[playerCombatant(live.state)!.id]!.observation!, i.id)}
-              </p>
-            ))}
+          {tell && <p className="protect-memory">Social read · {tell}</p>}
           {target.data.attention && (
             <p className="protect-memory">
               {target.data.attention.bargain

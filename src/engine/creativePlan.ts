@@ -119,7 +119,7 @@ export function readCreativePlan(input: string, witness = "") {
     );
   const condition = /\b(unless|maybe|if|or)\b/.test(text.replace(/\bas if\b/g, ""));
   const multiple =
-    /\b(and then|(?:then|and|while|before|after) (?:i |also )?(?:shove|grab|shoot|move|run|give|take|hand|pass|steal|open|close|roll|send|attack|leave|flee|snatch|page|escape))\b/.test(
+    /\b(and then|(?:then|and|while|before|after) (?:i |also )?(?:shove|grab|shoot|move|run|give(?! (?:me|us|them|her|him) (?:room|space)\b)|take|hand|pass|steal|open|close|roll|send|attack|leave|flee|snatch|page|escape))\b/.test(
       text,
     );
   const group =
