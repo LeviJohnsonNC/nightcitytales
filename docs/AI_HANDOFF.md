@@ -46,3 +46,16 @@
   before any more requests. No more than 360 total permitted. Freeze the
   separate validation set before running it. Next run full offline checks
   and browser regression, finalize evidence, push and open PR.
+
+## 20:33 UTC · validation results
+
+- Local ff624b55. Live checks passed 19 older tests twice, 48/48
+  development turns. Held-out validation matched 52/54 with G12 and G14
+  corrections missed. 291/360 slots reserved through validation including
+  28 in the failed first run. 5,892 unit tests and 44 desktop/phone-sized
+  browser checks passed. Typecheck and lint exited 0.
+- Local follow-up covers permission expressed as a negative, old and new
+  subject validation, clearer wrong-speaker explanations and offline
+  response replay. 37 targeted tests passed. Repeat validation (54 maximum)
+  once after committing. Label it as a retest, retain the first score.
+  Recheck build and impacted suites before PR.

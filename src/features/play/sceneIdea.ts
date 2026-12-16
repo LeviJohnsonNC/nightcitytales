@@ -1,6 +1,6 @@
 import { reviewRelay } from "@/engine/evacuationIntent";
 import { interpretTerms, requiresAbsence, privateChannel } from "@/engine/proposal";
-import { alignSelection, reviseSelection } from "@/engine/proposalEdit";
+import { alignSelection, reviseSelection, socialRetarget } from "@/engine/proposalEdit";
 import { reviewControl } from "@/engine/creativePlan";
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
@@ -143,9 +143,11 @@ export async function readOpenIdea(
   if (edit) return { field: edit };
   const local = reviewScenePlan(input, room, undefined, prior);
   const creative = context && needsInterpretation(input, live, prior);
+  const retarget = prior && socialRetarget(input, prior, room);
   if (
     local &&
-    (!creative || (prior && local.blocked && /\b(?:instead of|rather than)\b/i.test(input)))
+    (!creative ||
+      (prior && local.blocked && !retarget && /\b(?:instead of|rather than)\b/i.test(input)))
   )
     return { field: local };
   const empty = { aim: "unknown", actor: "unknown", scope: "unknown", purpose: input } as const;
@@ -240,7 +242,7 @@ export async function readOpenIdea(
           : hint,
         prior,
       );
-      if (!field) return fallback("rejected");
+      if (!field || (retarget && field.terms?.recipient !== retarget)) return fallback("rejected");
       if (field.aim === "redirect" && local?.actor === "other") {
         field.actor = "other";
       }

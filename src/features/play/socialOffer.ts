@@ -17,6 +17,17 @@ export function socialOffer(
     social: undefined,
   });
   if (!attempt) {
+    const terms = plan.terms;
+    if (!plan.blocked && terms && ["observation", "reaction", "bargain"].includes(terms.result)) {
+      if (terms.performer || plan.actor === "other")
+        return clarify(
+          "I can’t have " +
+            (terms.performer ?? "someone else") +
+            " do that for you. Would you make the attempt yourself?",
+        );
+      if (terms.result === "reaction" && terms.channel === "private")
+        return clarify("Others could hear the cue. Would you prefer to watch silently?");
+    }
     if (!plan.blocked && ["observation", "bargain"].includes(plan.terms?.result ?? ""))
       return clarify(
         plan.terms?.channel === "private"

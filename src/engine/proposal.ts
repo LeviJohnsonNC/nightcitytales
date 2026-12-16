@@ -211,7 +211,12 @@ export function interpretTerms(
   if (!terms.topic && old?.terms?.result === terms.result) terms.topic = old.terms.topic;
   // Preserve unrelated clauses (including custody). Never carry the words
   // releasing a restriction forward as a fresh prohibition.
-  const incoming = separateRestriction(input).restriction ?? reading.limit ?? statedLimit(input);
+  const releases = edits.filter(
+    (e) => e.operation === "lift" && conditions.lifted.some((c) => c.rule === e.rule),
+  );
+  const remainder = releases.reduce((text, e) => text.replace(e.quote, " "), input);
+  const incoming =
+    separateRestriction(input).restriction ?? reading.limit ?? statedLimit(remainder);
   const sameQuote = (a: string, b: string) =>
     a
       .replace(/[.!?,]+$/, "")
@@ -285,10 +290,18 @@ export function interpretTerms(
   };
   if (comparePair && cast.opponents.length !== 2)
     plan.blocked = "Which two people do you want to compare?";
+  // "I don't mind ..." expresses permission only inside a grounded
+  // release. Keep every other denial, and check the entire original for
+  // a second action even if a release quote overlaps it.
   const instruction = readCreativePlan(input);
+  const consent = releases.reduce(
+    (text, e) => text.replace(e.quote, e.quote.replace(/\b(?:don['’]?t|do not) mind\b/gi, "allow")),
+    input,
+  );
   if (
     instruction.multiple ||
     (instruction.denial &&
+      (consent === input || readCreativePlan(consent).denial) &&
       [
         "redirect",
         "withdraw",

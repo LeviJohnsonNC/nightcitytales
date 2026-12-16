@@ -1,6 +1,6 @@
 // Opt in with a fresh private log. The same authenticated reader requests are
 // used without a campaign session. Never pass expected labels to the provider.
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { generateObject } from "ai";
 import { beforeAll, describe, it, vi } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES, getVendor, battlefieldFor } from "@/engine";
@@ -21,6 +21,7 @@ import { conversations, validation } from "./conversationCases";
 const read = vi.hoisted(() => vi.fn());
 vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: read }));
 const dest = process.env["CONVERSATION_LOG"];
+const recording = process.env["CONVERSATION_REPLAY"];
 const voice = { cool: 7, persuasion: 4, acting: 4 };
 const office = sceneReviewEncounter(reviewOffice());
 const garage = sceneReviewEncounter(
@@ -35,13 +36,31 @@ office.origin = garage.origin = { version: 1 };
 describe.skipIf(!dest)("review through real controls", () => {
   let model: ReturnType<ReturnType<typeof createOpenAIProvider>>;
   const log = (data: object) => appendFileSync(dest!, JSON.stringify(data) + "\n");
+  // Replay responds only with the model's edit, never with a stored score.
+  const savedReadings = new Map<string, unknown>();
+  function savedReading(input: string) {
+    if (!savedReadings.has(input)) throw Error("Missing recorded input");
+    return savedReadings.get(input);
+  }
   beforeAll(() => {
     const key = process.env["OPENAI_API_KEY"];
-    if (!key || !dest) throw Error("Missing live configuration");
-    model = createOpenAIProvider(key, "review")(textModelFor("gm"));
+    if (!dest) throw Error("Missing destination");
+    if (recording !== undefined) {
+      for (const line of readFileSync(recording, "utf8").trim().split("\n")) {
+        const { input, reading, object } = JSON.parse(line);
+        if (!reading && !object) continue;
+        if (savedReadings.has(input)) throw Error("Duplicate recorded input");
+        savedReadings.set(input, reading ?? object);
+      }
+    } else {
+      if (!key) throw Error("Missing live configuration");
+      model = createOpenAIProvider(key, "review")(textModelFor("gm"));
+    }
     writeFileSync(dest, "", { mode: 0o600, flag: "wx" });
     read.mockImplementation(async ({ data }) => {
       const parsed = SceneInput.parse(data);
+      if (recording !== undefined)
+        return proposalRequest(parsed).schema.parse(savedReading(parsed.input));
       await paced();
       const { object } = await generateObject({
         model,
@@ -71,12 +90,18 @@ describe.skipIf(!dest)("review through real controls", () => {
             counter: vendor.label,
             previous: pitch?.draft,
           });
-          await paced();
-          const { object } = await generateObject({
-            model,
-            ...pitchRequest(data),
-            abortSignal: AbortSignal.timeout(15000),
-          });
+          if (recording === undefined) await paced();
+          const request = pitchRequest(data);
+          const object =
+            recording !== undefined
+              ? request.schema.parse(savedReading(input))
+              : (
+                  await generateObject({
+                    model,
+                    ...request,
+                    abortSignal: AbortSignal.timeout(15000),
+                  })
+                ).object;
           pitch = reviewPitch(input, object, pitch?.draft);
           actual = pitch?.reason ? "-" : (pitch?.draft.approach ?? undefined);
           log({ id, index, input, expected, actual, object, pitch });

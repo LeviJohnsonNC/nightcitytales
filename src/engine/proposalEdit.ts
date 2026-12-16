@@ -1,6 +1,37 @@
 import type { SceneCast, ScenePlan } from "./scenePlan";
+import { sceneNames } from "./scenePlan";
 import { participantReply } from "./creativePlan";
 import { privateChannel } from "./proposal";
+
+// A full sentence can name both people and also change the tactic. Only
+// lift the ambiguity guard if the outgoing person is the active subject.
+// The rest of the sentence still goes through the ordinary review.
+export function socialRetarget(input: string, prior: ScenePlan, cast: SceneCast) {
+  const terms = prior.terms;
+  if (
+    !terms?.recipient ||
+    terms.performer ||
+    terms.beneficiary ||
+    !["observation", "reaction", "bargain"].includes(terms.result)
+  )
+    return;
+  const parts = input.split(/\b(?:instead of|rather than)\b/i);
+  if (parts.length !== 2) return;
+  const names = (text: string) => [
+    ...sceneNames(text, cast.people, "people"),
+    ...sceneNames(text, cast.opponents, "opponents"),
+  ];
+  const first = names(parts[0]!),
+    last = names(parts[1]!);
+  if (
+    first.length === 1 &&
+    last.length === 1 &&
+    first[0] !== last[0] &&
+    last[0] === terms.recipient
+  )
+    return first[0];
+  return;
+}
 
 // Only update the active reading. Quoted history, conditions and the
 // previous preview are immutable. Never retarget a prohibition by inference.

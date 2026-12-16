@@ -7,7 +7,7 @@ import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { interpretTerms, type ProposalReading } from "@/engine/proposal";
 import { sceneContextForReview } from "@/engine/scenePlan";
-import { reviseSelection } from "@/engine/proposalEdit";
+import { reviseSelection, socialRetarget } from "@/engine/proposalEdit";
 import { amendConditions, type ConditionEdit } from "@/engine/conversation";
 import { reviewPitch, type PitchReading } from "@/engine/pitchReview";
 import { pitchInput, pitchRequest } from "@/features/gm/pitchIdea";
@@ -253,4 +253,69 @@ it("keeps a player's promise separate from the listener leaving", () => {
   expect(interpretTerms(purpose + " He must go outside.", cast, offer)?.terms?.result).toBe(
     "absence",
   );
+});
+
+it("distinguishes a grounded release from a cancellation in the same message", () => {
+  const offer = "I'll offer the lookout some room if she steps back. Keep it private.";
+  const bargain: ProposalReading = {
+    ...reaction,
+    purpose: offer,
+    aim: "terms",
+    limit: "Keep it private",
+    terms: { ...reaction.terms, channel: "private", result: "bargain", recipient: "lookout" },
+    conditions: [add("private", "Keep it private")],
+  };
+  const prior = interpretTerms(offer, cast, bargain)!;
+  const words = "I don't mind others listening after all";
+  const edit: ProposalReading = {
+    ...bargain,
+    purpose: words,
+    limit: null,
+    change: "amend",
+    terms: { ...bargain.terms, recipient: null, channel: "unspecified" },
+    conditions: [lift("private", words)],
+  };
+  const next = interpretTerms(words, cast, edit, prior)!;
+  expect(next.limit).toBeUndefined();
+  expect(fieldReview(garage, voice, next).social).toMatchObject({ bargain: true });
+  for (const suffix of [". But do not proceed.", " and then I move closer."]) {
+    const stopped = interpretTerms(words + suffix, cast, edit, prior)!;
+    expect(stopped.blocked).toBeTruthy();
+    expect(fieldReview(garage, voice, stopped).social).toBeUndefined();
+  }
+});
+it("only opens a longer retarget for the exact prior subject and an unambiguous replacement", () => {
+  const prior = interpretTerms(cue, cast, reaction)!;
+  expect(socialRetarget("Call to Ren rather than Kit to check her mood", prior, cast)).toBe(
+    "Ren Seo",
+  );
+  expect(socialRetarget("Call to Kit instead of Ren", prior, cast)).toBeUndefined();
+  expect(socialRetarget("Call to Ren and the lookout instead of Kit", prior, cast)).toBeUndefined();
+  expect(
+    socialRetarget("Call Ren instead of Kit", prior, {
+      ...cast,
+      people: [...cast.people, "Ren Kim"],
+    }),
+  ).toBeUndefined();
+});
+it("an incentive can be disclosed as an unpaid alternative, a mandatory payment cannot", () => {
+  const purpose = "I offer the lookout part of my fee for a step back";
+  const bargain: ProposalReading = {
+    ...reaction,
+    purpose,
+    aim: "payment",
+    limit: null,
+    terms: { ...reaction.terms, recipient: "lookout", result: "bargain" },
+  };
+  for (const rule of ["incentive", "payment"] as const) {
+    const plan = interpretTerms(purpose, cast, {
+      ...bargain,
+      conditions: [add(rule, "part of my fee")],
+    })!;
+    const preview = fieldReview(garage, voice, plan);
+    if (rule === "incentive") {
+      expect(preview.explanation).toContain("unpaid alternative");
+      expect(preview.social).toMatchObject({ bargain: true });
+    } else expect(preview.social).toBeUndefined();
+  }
 });
