@@ -891,7 +891,11 @@ export async function runNpcTurns(
     // Withdrawal, grip and survival still take precedence. No remote tracking:
     // approach the original call, then resume ordinary objectives next time.
     const answer = answerChallenge({ state, data, arena, cover }, actor.id);
-    if (answer) {
+    if (answer?.lapsed) {
+      stats = { ...stats, attention: { ...answer.mark, status: "answered" } };
+      data = { ...data, [actor.id]: stats };
+      lines.push(actor.name + " calls off the bargain. You came closer.");
+    } else if (answer) {
       const { mark, path } = answer;
       const responding = {
         ...stats,
@@ -900,20 +904,26 @@ export async function runNpcTurns(
       };
       delete responding.evacuationSighting;
       data = { ...data, [actor.id]: responding };
-      const speech = mark.standstill
-        ? "That’s all the time you get."
-        : mark.method === "acting"
-          ? evacuation
-            ? "Hey! What’s going on over there?"
-            : "What the hell are you doing?"
-          : evacuation
-            ? "You want my attention? You got it."
-            : "You want to see my orders?";
+      const speech = mark.bargain
+        ? "Keep your distance."
+        : mark.standstill
+          ? "That’s all the time you get."
+          : mark.method === "acting"
+            ? evacuation
+              ? "Hey! What’s going on over there?"
+              : "What the hell are you doing?"
+            : evacuation
+              ? "You want my attention? You got it."
+              : "You want to see my orders?";
       const line =
         actor.name +
-        (mark.standstill
-          ? " honors the pause and holds position. “"
-          : " spends the turn answering your diversion. “") +
+        (mark.bargain
+          ? path.length > 1
+            ? " gives ground as agreed. “"
+            : " waits with no room to step back. “"
+          : mark.standstill
+            ? " honors the pause and holds position. “"
+            : " spends the turn answering your diversion. “") +
         speech +
         "”";
       lines.push(line);
@@ -923,7 +933,11 @@ export async function runNpcTurns(
         radio: true,
         beat: {
           kind: "divert",
-          label: mark.standstill ? "Holding position" : "Eyes on you",
+          label: mark.bargain
+            ? "Bargain kept"
+            : mark.standstill
+              ? "Holding position"
+              : "Eyes on you",
           face: mark.at,
           speech,
         },

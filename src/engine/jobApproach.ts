@@ -128,13 +128,17 @@ export function jobApproach(events: SettlementEvent[], playerName: string): stri
           ? "called off the interception at " + play.intercept
           : play.watch
             ? "dropped the watch at " + play.watch
-            : play.standstill
-              ? "agreed to hold position"
-              : "turned their attention to you";
+            : play.bargain
+              ? "agreed to give ground if you kept your distance"
+              : play.standstill
+                ? "agreed to hold position"
+                : "turned their attention to you";
         contact.add(
-          (play.standstill
-            ? "You negotiated a pause. "
-            : "You bought time for " + play.person + ". ") +
+          (play.bargain
+            ? "You struck a conditional bargain. "
+            : play.standstill
+              ? "You negotiated a pause. "
+              : "You bought time for " + play.person + ". ") +
             play.target +
             " " +
             effect +

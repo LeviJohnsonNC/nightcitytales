@@ -13,6 +13,8 @@ import { separateRestriction, statedLimit } from "./sceneInquiry";
 export const results = [
   "information",
   "reaction",
+  "observation",
+  "bargain",
   "absence",
   "delay",
   "attention",
@@ -143,13 +145,14 @@ export function interpretTerms(
   if (
     reading.scope === "group" &&
     terms.recipient &&
-    /^(?:(?:the|both|all|all the) )?(?:guards|opponents|gangers|everyone|both|everybody)$/i.test(
+    /^(?:(?:the|both|all|all the) )?(?:guards|opponents|gangers|collectors|intruders|everyone|both|everybody)$/i.test(
       terms.recipient,
     )
   )
     terms.recipient = null;
   if (terms.result === "destination" && cast.relayTarget) terms.place = cast.relayTarget;
-  if (terms.result === "delay" && requiresAbsence(input)) terms.result = "absence";
+  if ((terms.result === "delay" || terms.result === "bargain") && requiresAbsence(input))
+    terms.result = "absence";
   if (privateChannel(input)) terms.channel = "private";
   else if (terms.channel === "unspecified" && old?.terms) terms.channel = old.terms.channel;
   if (
@@ -177,6 +180,15 @@ export function interpretTerms(
   const person = terms.beneficiary ?? recipient ?? terms.performer;
   const role = terms.beneficiary ? "beneficiary" : recipient ? "audience" : "performer";
   const subject = person && cast.people.includes(person) ? person : undefined;
+  // The person the player wants to identify may be singular even though
+  // the comparison explicitly covers a pair. Never widen an ambiguous pair.
+  const comparePair =
+    (terms.result === "observation" || terms.result === "reaction") &&
+    terms.channel !== "private" &&
+    !terms.recipient &&
+    /\b(?:both|the two|these two) (?:intruders|collectors|guards|opponents|gangers|rivals|people opposing me)\b/i.test(
+      input,
+    );
   const individual = terms.channel === "private" || !!listener || !!recipient;
   const approach = reading.approach ?? old?.approach;
   const method = reading.method ?? old?.method;
@@ -185,11 +197,14 @@ export function interpretTerms(
     aim: reading.aim,
     terms,
     actor,
-    scope: individual
-      ? "individual"
-      : reading.scope === "unknown" && old
-        ? old.scope
-        : reading.scope,
+    scope:
+      comparePair && cast.opponents.length === 2
+        ? "group"
+        : individual
+          ? "individual"
+          : reading.scope === "unknown" && old
+            ? old.scope
+            : reading.scope,
     purpose: reading.purpose,
     ...(method && { method }),
     ...(limit && { limit: limit.slice(0, 220) }),
@@ -199,9 +214,17 @@ export function interpretTerms(
     ...(terms.place && { destination: terms.place }),
     ...(reading.perspective &&
       reading.perspective !== "unknown" && { perspective: reading.perspective }),
-    ...(same && old?.relayMethod && { relayMethod: old.relayMethod }),
+    ...(old?.relayMethod &&
+      (same ||
+        (old.terms?.result === "unclear" &&
+          terms.result === "destination" &&
+          reading.aim === "redirect" &&
+          !reading.method &&
+          terms.place)) && { relayMethod: old.relayMethod }),
     ...(same && old?.holdPosition !== undefined && { holdPosition: old.holdPosition }),
   };
+  if (comparePair && cast.opponents.length !== 2)
+    plan.blocked = "Which two people do you want to compare?";
   const instruction = readCreativePlan(input);
   if (
     instruction.multiple ||

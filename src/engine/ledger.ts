@@ -1,3 +1,4 @@
+import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
 import type { ContactKind } from "./closeContact";
@@ -325,6 +326,43 @@ export function readDeathSaveEventData(raw: unknown): DeathSaveEventData | null 
 // skill_check
 // ---------------------------------------------------------------------------
 
+type ObservationReceipt = SocialObservation & {
+  encounterId: string;
+  commandId: string;
+  margin: number;
+  opposedBy: string;
+};
+export function observationEventData(row: ObservationReceipt) {
+  return {
+    observation: row,
+    skill_id: "human_perception",
+    skill_name: "Human Perception",
+    success: row.success,
+    margin: row.margin,
+    luck_spent: 0,
+    opposed: { npc_name: row.opposedBy },
+  };
+}
+export function readObservationEventData(raw: unknown): ObservationReceipt | null {
+  const row = payloadOf({ data: raw })["observation"] as ObservationReceipt | undefined;
+  const observation = readObservation(row);
+  if (
+    !observation ||
+    !row ||
+    ![row.commandId, row.encounterId, row.opposedBy].every((s) => typeof s === "string" && s) ||
+    !Number.isSafeInteger(row.margin) ||
+    row.margin > 0 !== observation.success
+  )
+    return null;
+  return {
+    ...observation,
+    commandId: row.commandId,
+    encounterId: row.encounterId,
+    margin: row.margin,
+    opposedBy: row.opposedBy,
+  };
+}
+
 type NerveReceipt = NerveRead & {
   encounterId: string;
   commandId: string;
@@ -363,6 +401,7 @@ export function readNerveEventData(raw: unknown): NerveReceipt | null {
 }
 
 type InterventionReceipt = {
+  bargain?: true;
   standstill?: true;
   encounterId: string;
   commandId: string;
@@ -394,6 +433,7 @@ export function readIntervention(raw: unknown): InterventionReceipt | null {
   if (
     !d ||
     (d.method !== "acting" && d.method !== "persuasion") ||
+    (d.bargain !== undefined && (d.bargain !== true || d.standstill !== true)) ||
     (d.standstill !== undefined && (d.standstill !== true || d.method !== "persuasion")) ||
     ![d.encounterId, d.commandId, d.targetId, d.target, d.personId, d.person].every(
       (x) => typeof x === "string" && x,

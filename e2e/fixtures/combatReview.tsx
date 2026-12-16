@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { CombatDialogs } from "@/features/play/combatBoard/CombatDialogs";
 import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { composeWarehouseManifest, composeEvacuation, LAST_CALL_SITES } from "@/engine";
@@ -59,16 +61,35 @@ cache.setQueryData(["play", "review"], {
 function Review() {
   const play = usePlay("review");
   const { sheet, pending } = play.dispatchPlan;
+  const [open, setOpen] = useState(true);
+  const composer = (
+    <CombatComposer
+      review={play.reviewCombat}
+      commit={async () => {
+        location.hash = "confirmed";
+        return true;
+      }}
+      busy={pending}
+    />
+  );
   return (
     <div className="max-w-xl mx-auto p-6">
-      <CombatComposer
-        review={play.reviewCombat}
-        commit={async () => {
-          location.hash = "confirmed";
-          return true;
-        }}
-        busy={pending}
-      />
+      {location.search.includes("panel") ? (
+        <>
+          <button onClick={() => setOpen(true)}>Reopen composer</button>
+          <CombatDialogs
+            dossierNpc={null}
+            setDossier={() => {}}
+            panel={open ? "improvise" : null}
+            setPanel={(panel) => setOpen(!!panel)}
+            cancelReview={play.cancelReview}
+            improvisation={composer}
+            journal={null}
+          />
+        </>
+      ) : (
+        composer
+      )}
       {sheet && !play.fieldControls && play.bundle && (
         <DispatchDialog
           key={sheet.edit}

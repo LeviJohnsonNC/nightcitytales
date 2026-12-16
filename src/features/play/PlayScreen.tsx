@@ -1166,6 +1166,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
             </>
           ) : null
         }
+        cancelReview={play.cancelReview}
         improvisation={
           bundle.mission ? (
             <>

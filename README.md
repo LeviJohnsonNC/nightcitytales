@@ -118,6 +118,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   want from how you propose to do it. Ask for information in character,
   check what the scene already establishes, or correct one detail in a
   proposal. A public announcement needs the right speaker and audience.
+- [The GM Lets Me Try](docs/gm-lets-me-try.md) lets you study someone’s
+  composure or try to draw out a reaction. You can also ask one opponent
+  to give ground if you keep your distance. Preview the actual stakes and
+  correct the person or place before committing.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

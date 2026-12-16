@@ -4,6 +4,9 @@ import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { readOpenIdea, fieldQuestion, needsInterpretation } from "../sceneIdea";
 import { fieldReview } from "../fieldReview";
+import { readCreativePlan } from "@/engine/creativePlan";
+import { interpretTerms } from "@/engine/proposal";
+import { reviseSelection } from "@/engine/proposalEdit";
 import { reviewScenePlan } from "@/engine/scenePlan";
 
 const ask = vi.hoisted(() => vi.fn());
@@ -262,5 +265,175 @@ it("clarifies the speaker or audience for an explicit pickup even when the model
     });
     expect(view(response).explanation).toMatch(edit.actor === "other" ? /speaker/ : /private/);
     expect(view(response).relay ?? view(response).delay).toBeUndefined();
+  }
+});
+it("edits the goal, method and actual pickup together, including a private channel change offline", async () => {
+  ask.mockResolvedValueOnce({ ...broadcast, method: "splice a fake pickup recording" });
+  const first = (await readOpenIdea(garage, page, undefined, station)).field!;
+  const edit = await readOpenIdea(garage, "Vehicle bay instead.", first, station);
+  expect(edit.field?.purpose).toContain("Vehicle bay");
+  expect(edit.field?.purpose).not.toContain("Reception");
+  expect(edit.field?.method).toBe(first.method);
+  expect(view(edit).relay).toEqual({ target: "secondary", skillId: "basic_tech" });
+  const privateEdit = await readOpenIdea(garage, "Keep this private.", edit.field, station);
+  expect(privateEdit.field?.terms).toMatchObject({ place: "Vehicle bay", channel: "private" });
+  expect(view(privateEdit).explanation).toContain("private");
+  expect(view(privateEdit).relay).toBeUndefined();
+  expect(first.purpose).toContain("Reception");
+  expect(ask).toHaveBeenCalledTimes(1);
+});
+it("changes the informant alone in the review and holds the custody condition", async () => {
+  const live = sceneReviewEncounter(reviewOffice());
+  live.origin = { version: 1 };
+  const input = "Have Luz ask Ganger 2 about the authorization without taking the original.";
+  ask.mockResolvedValueOnce({
+    ...broadcast,
+    aim: "question",
+    actor: "other",
+    purpose: "about the authorization",
+    method: "ask Ganger 2",
+    limit: "without taking the original",
+    terms: {
+      ...broadcast.terms,
+      result: "information",
+      topic: "authority",
+      performer: "Luz",
+      recipient: "Ganger 2",
+    },
+  });
+  const first = await readOpenIdea(live, input, undefined, { setting: "office" });
+  const next = await readOpenIdea(live, "Ganger 1 instead.", first.field, { setting: "office" });
+  expect(next.field).toMatchObject({
+    method: "ask Ganger 1",
+    listener: "Ganger 1",
+    actor: "other",
+    terms: { performer: "Luz Varela", recipient: "Ganger 1" },
+  });
+  expect(next.field?.limit).toContain("without taking");
+  expect(first.field?.method).toBe("ask Ganger 2");
+  const conflict = await readOpenIdea(
+    live,
+    "Hand me the original while those conditions still stand.",
+    next.field,
+    { setting: "office" },
+  );
+  expect(conflict.field?.blocked).toMatch(/conflicts/);
+  expect(fieldReview(live, voice, conflict.field!).options).toEqual([]);
+});
+it("carries a cover story, audience and purpose through a short listener edit", async () => {
+  const live = sceneReviewEncounter(reviewOffice());
+  live.origin = { version: 1 };
+  const input =
+    "As the relief dispatcher I ask Ganger 1 about the forms to keep him busy for a turn.";
+  ask.mockResolvedValueOnce({
+    ...broadcast,
+    aim: "stall",
+    purpose: "keep him busy for a turn",
+    method: "As the relief dispatcher I ask Ganger 1 about the forms",
+    terms: { ...broadcast.terms, result: "delay", recipient: "Ganger 1" },
+  });
+  const first = await readOpenIdea(live, input, undefined, { setting: "office" });
+  const next = await readOpenIdea(live, "Do that with Ganger 2 instead.", first.field, {
+    setting: "office",
+  });
+  expect(next.field).toMatchObject({
+    aim: "stall",
+    purpose: first.field!.purpose,
+    method: "As the relief dispatcher I ask Ganger 2 about the forms",
+  });
+  expect(fieldReview(live, voice, next.field!).delay?.listener?.name).toBe("Ganger 2");
+  const group = {
+    ...next.field!,
+    scope: "group" as const,
+    method: "invite both guards",
+    terms: { ...next.field!.terms!, recipient: null },
+  };
+  delete group.listener;
+  const narrowed = await readOpenIdea(live, "Ganger 2 alone.", group, { setting: "office" });
+  expect(narrowed.field).toMatchObject({ method: "invite Ganger 2", scope: "individual" });
+  expect(ask).toHaveBeenCalledTimes(1);
+});
+it("requires a real pair for comparisons and never makes a private cue public", () => {
+  const purpose = "I silently study both guards to find out which one is in charge.";
+  const reading = {
+    ...broadcast,
+    aim: "leadership",
+    purpose,
+    terms: { ...broadcast.terms, result: "observation", recipient: null, channel: "unspecified" },
+  } as const;
+  const cast = { people: [], opponents: ["Ganger 1", "Ganger 2"] };
+  expect(interpretTerms(purpose, cast, reading)?.scope).toBe("group");
+  expect(
+    interpretTerms(purpose, { ...cast, opponents: [...cast.opponents, "Ganger 3"] }, reading)
+      ?.blocked,
+  ).toMatch(/Which two/);
+  const cue = interpretTerms(purpose, cast, {
+    ...reading,
+    terms: { ...reading.terms, channel: "private", result: "reaction" },
+  })!;
+  expect(cue.scope).toBe("individual");
+  expect(fieldReview(garage, voice, cue).social).toBeUndefined();
+});
+
+it("ties the bargain to a changed listener but asks about independent restrictions", () => {
+  const cast = { people: ["Mara Soto", "Ivo Khan"], opponents: [] };
+  const limit = "if Mara will step back and give me room";
+  const purpose = "I will keep my distance " + limit;
+  const first = interpretTerms(purpose, cast, {
+    ...broadcast,
+    aim: "terms",
+    purpose,
+    limit,
+    terms: { ...broadcast.terms, result: "bargain", recipient: "Mara" },
+  })!;
+  expect(first.blocked).toBeUndefined();
+  const edit = reviseSelection("Ivo instead.", first, cast);
+  expect(edit?.limit).toBe("if Ivo Khan will step back and give me room");
+  expect(edit?.purpose).not.toContain("Mara");
+  expect(
+    reviseSelection("Ivo instead.", { ...first, limit: "without naming Mara" }, cast)?.blocked,
+  ).toMatch(/condition/);
+  expect(readCreativePlan("Step back and give me the keys").multiple).toBe(true);
+});
+it("keeps an uncertain recording blocked and recovers its method after a clear destination reply", async () => {
+  ask
+    .mockResolvedValueOnce({
+      ...broadcast,
+      aim: "unknown",
+      purpose: "fake pickup recording",
+      method: "splice a fake pickup recording into the PA",
+      terms: { ...broadcast.terms, result: "unclear", recipient: "the enforcer" },
+    })
+    .mockResolvedValueOnce({
+      ...broadcast,
+      change: "amend",
+      purpose: "Vehicle bay instead.",
+      terms: { ...broadcast.terms, place: "Vehicle bay", recipient: null },
+    });
+  const first = await readOpenIdea(garage, page, undefined, station);
+  expect(first.field?.blocked).toBeTruthy();
+  expect(view(first).relay).toBeUndefined();
+  const corrected = await readOpenIdea(garage, "Vehicle bay instead.", first.field, station);
+  expect(corrected.field?.listener).toBe("Street enforcer");
+  expect(view(corrected).relay).toEqual({ target: "secondary", skillId: "basic_tech" });
+});
+it("respects an explicit departure or private offer even if the model suggests a bargain", () => {
+  const cast = { people: [], opponents: ["Night lookout"] };
+  const purpose = "I offer the lookout some space for a step back";
+  for (const extra of [" if they go outside.", " in confidence."]) {
+    const proposal = interpretTerms(purpose + extra, cast, {
+      ...broadcast,
+      aim: "terms",
+      purpose,
+      terms: {
+        ...broadcast.terms,
+        recipient: "the lookout",
+        result: "bargain",
+        channel: "unspecified",
+      },
+    })!;
+    const offer = fieldReview(garage, voice, proposal);
+    expect(offer.social ?? offer.delay).toBeUndefined();
+    expect(offer.explanation).toMatch(extra.includes("outside") ? /leave/ : /openly/);
   }
 });

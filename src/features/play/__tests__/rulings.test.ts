@@ -11,6 +11,8 @@ import {
 } from "@/engine";
 import { reviewScenePlan, type ScenePlan } from "@/engine/scenePlan";
 import { answerChallenge, interventionPreview, readAttention } from "@/engine/intervention";
+import { observationPreview, readObservation, tellText } from "@/engine/socialAttempt";
+import { readObservationEventData } from "@/engine/ledger";
 import { nervePreview, readNerve } from "@/engine/readNerve";
 import { readIntervention, readNerveEventData } from "@/engine/ledger";
 import { jobApproach } from "@/engine/jobApproach";
@@ -25,7 +27,13 @@ import { fieldReview } from "../fieldReview";
 import { readOpenIdea } from "../sceneIdea";
 import { interpretDispatch } from "../dispatchIdea";
 import { combatantDataOf } from "../encounterModel";
-import { stageNerve, stageIntervention, commitIntervention } from "../intervention";
+import {
+  type RulingChoice,
+  stageObservation,
+  stageNerve,
+  stageIntervention,
+  commitIntervention,
+} from "../intervention";
 import { runNpcTurns } from "../combatFlow";
 import type { CombatBundle } from "../combatOps";
 const io = vi.hoisted(() => ({ save: vi.fn(), gm: vi.fn(), finished: vi.fn() }));
@@ -38,6 +46,7 @@ vi.mock("../combatOps", () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  io.save.mockReset();
   io.gm.mockResolvedValue({ failure: "unavailable" });
 });
 const profile = { emp: 8, humanPerception: 10 };
@@ -329,35 +338,50 @@ it("ties and losses buy no time and a fabricated Acting pause is illegal", () =>
   expect(tie.roll.success).toBe(false);
   expect(answerChallenge(field(tie.saved), targetId)).toBeUndefined();
 });
-it("reuses a rejected command and keeps the Journal and spend in the same versioned request", async () => {
-  const { live } = setup();
-  const bundle = {
-    campaign: { id: "example" },
-    encounter: live,
-    vitals: { humanity_current: 70 },
-    character: { stats: { emp: 7 }, gear: [], skills: [] },
-    inventory: [],
-  } as unknown as CombatBundle;
-  const input = { choice: "nerve" as const, bundle, commandId: command, submittedAt: 200 };
-  const accepted: SaveEncounterPayload[] = [];
-  io.save
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockImplementation((p: SaveEncounterPayload) => {
-      if (accepted.length) throw Error("encounter changed");
-      accepted.push(p);
-    });
-  await expect(commitIntervention(input)).rejects.toThrow("offline");
-  expect(accepted).toHaveLength(0);
-  expect(io.finished).not.toHaveBeenCalled();
-  await commitIntervention(input);
-  expect(io.save.mock.calls[0]).toEqual(io.save.mock.calls[1]);
-  expect(accepted[0]?.version).toBe(live.version);
-  expect(accepted[0]?.events).toHaveLength(1);
-  expect(accepted[0]?.events?.[0]).toMatchObject({ type: "skill_check" });
-  await expect(commitIntervention(input)).rejects.toBeInstanceOf(EncounterChangedError);
-  expect(accepted).toHaveLength(1);
-  expect(io.finished).toHaveBeenCalledTimes(1);
-});
+it.each(["nerve", "observe", "bargain"] as const)(
+  "retries %s and keeps the Journal and spend in one versioned request",
+  async (kind) => {
+    const { live, ids } = setup();
+    const choice: RulingChoice =
+      kind === "observe"
+        ? { kind, ids }
+        : kind === "bargain"
+          ? {
+              targetId: ids[0]!,
+              personId: "player",
+              method: "persuasion",
+              standstill: true,
+              bargain: true,
+            }
+          : kind;
+    const bundle = {
+      campaign: { id: "example" },
+      encounter: live,
+      vitals: { humanity_current: 70 },
+      character: { stats: { emp: 7 }, gear: [], skills: [] },
+      inventory: [],
+    } as unknown as CombatBundle;
+    const input = { choice, bundle, commandId: command, submittedAt: 200 };
+    const accepted: SaveEncounterPayload[] = [];
+    io.save
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementation((p: SaveEncounterPayload) => {
+        if (accepted.length) throw Error("encounter changed");
+        accepted.push(p);
+      });
+    await expect(commitIntervention(input)).rejects.toThrow("offline");
+    expect(accepted).toHaveLength(0);
+    expect(io.finished).not.toHaveBeenCalled();
+    await commitIntervention(input);
+    expect(io.save.mock.calls[0]).toEqual(io.save.mock.calls[1]);
+    expect(accepted[0]?.version).toBe(live.version);
+    expect(accepted[0]?.events).toHaveLength(1);
+    expect(accepted[0]?.events?.[0]).toMatchObject({ type: "skill_check" });
+    await expect(commitIntervention(input)).rejects.toBeInstanceOf(EncounterChangedError);
+    expect(accepted).toHaveLength(1);
+    expect(io.finished).toHaveBeenCalledTimes(1);
+  },
+);
 it("accepts grounded evidence for a novel pretext and refuses unsupported provider details", async () => {
   const { live } = setup();
   const input = "My long rambling opera audition ought to eat up the lookout’s afternoon.";
@@ -475,4 +499,96 @@ it("transfers intent to a different cast without a scene id or prewritten line",
   expect(reviewScenePlan("I ask whether there is a spare badge at the coat check", cast)?.aim).toBe(
     "access",
   );
+});
+it.each(["manifest", "garage"])(
+  "reads composure once in %s, saves the roll and keeps the cast intact",
+  (recipe) => {
+    const { live, ids } = setup(recipe);
+    const before = structuredClone(live);
+    const choice = { kind: "observe" as const, ids };
+    const preview = observationPreview(field(live), profile, choice)!;
+    expect(preview.reason).toBeNull();
+    expect(preview.strongest.c.id).toBe(ids.at(-1));
+    const result = stageObservation(live, choice, profile, command, 100);
+    const again = stageObservation(live, choice, profile, command, 100);
+    expect(result.roll).toEqual(again.roll);
+    expect(result.roll.success).toBe(true);
+    const loaded = refresh(result.saved);
+    const finding = loaded.data["player"]!.observation!;
+    expect(readObservationEventData(result.data)).toMatchObject(finding);
+    expect(finding.tells.map((t) => t.id)).toEqual(ids);
+    expect(tellText(finding, ids[0]!)).toContain("Resolve");
+    expect(loaded.data["player"]!.turn).toMatchObject({ actionUsed: true, metresMoved: 4 });
+    expect(result.saved.state).toEqual(live.state);
+    expect(result.saved.data[ids[0]!]).toEqual(live.data[ids[0]!]);
+    expect(live).toEqual(before);
+    loaded.state = { ...loaded.state, round: loaded.state.round + 1 };
+    expect(() => stageObservation(loaded, { kind: "probe", ids }, profile, command, 100)).toThrow();
+    for (const id of ids) live.data[id]!.attackSkill = 50;
+    const loss = stageObservation(live, choice, { emp: 0, humanPerception: 0 }, command, 100);
+    expect(refresh(loss.saved).data["player"]!.observation).toMatchObject({
+      success: false,
+      tells: [],
+    });
+    expect(readObservation({ ...finding, success: false })).toBeUndefined();
+    expect(
+      readObservationEventData({
+        ...result.data,
+        observation: { ...result.data.observation, margin: 0 },
+      }),
+    ).toBeNull();
+  },
+);
+it("keeps the named bystander, checks range for a cue and never substitutes a visible rival", () => {
+  const { live } = setup();
+  const id = live.state.order.find((i) => live.state.combatants[i]!.side === "neutral")!;
+  const choice = { kind: "probe" as const, ids: [id] };
+  live.data[id]!.position = { x: 13, y: 13 };
+  expect(stageObservation(live, choice, profile, command, 100).target.id).toBe(id);
+  live.data[id]!.position = { x: 31, y: 13 };
+  expect(observationPreview(field(live), profile, choice)?.reason).toContain("heard");
+  expect(() => stageObservation(live, choice, profile, command, 100)).toThrow();
+  for (const ids of [[], [id, id], ["player"], ["absent"]])
+    expect(() => stageObservation(live, { ...choice, ids }, profile, command, 100)).toThrow();
+});
+
+it("a conditional bargain survives reload, gives ground once and lapses if approached", async () => {
+  const { live, ids } = setup("manifest");
+  const targetId = ids[0]!;
+  const choice = {
+    targetId,
+    personId: "player",
+    standstill: true,
+    bargain: true,
+    method: "persuasion",
+  } as const;
+  const before = structuredClone(live);
+  const result = stageIntervention(live, choice, voice, command, 100);
+  expect(result.roll.success).toBe(true);
+  expect(live).toEqual(before);
+  expect(readIntervention(result.data)?.bargain).toBe(true);
+  const loaded = refresh(result.saved);
+  expect(loaded.data[targetId]!.attention?.bargain).toBe(true);
+  const answer = answerChallenge(field(loaded), targetId)!;
+  expect(answer.mark.bargain).toBe(true);
+  expect(answer.path).toHaveLength(2);
+  expect(answer.path.at(-1)).not.toEqual(loaded.data[targetId]!.position);
+  const closer = structuredClone(loaded);
+  closer.data["player"]!.position = { x: 11, y: 14 };
+  expect(answerChallenge(field(closer), targetId)?.lapsed).toBe(true);
+  const broken = await runNpcTurns("disposable", null, closer, "spent");
+  expect(broken.lines.join(" ")).toContain("calls off the bargain");
+  expect(answerChallenge(field(broken.live), targetId)).toBeUndefined();
+  const after = await runNpcTurns("disposable", null, loaded, "spent");
+  expect(after.lines.join(" ")).toContain("gives ground as agreed");
+  expect(after.live.data[targetId]!.position).toEqual(answer.path.at(-1));
+  expect(answerChallenge(field(after.live), targetId)).toBeUndefined();
+  live.data[targetId]!.attackSkill = 50;
+  const loss = stageIntervention(live, choice, { cool: 0, persuasion: 0, acting: 0 }, command, 100);
+  expect(loss.roll.success).toBe(false);
+  expect(answerChallenge(field(loss.saved), targetId)).toBeUndefined();
+  expect(readAttention({ ...answer.mark, standstill: undefined })).toBeUndefined();
+  expect(() =>
+    stageIntervention(live, { ...choice, method: "acting" }, voice, command, 100),
+  ).toThrow();
 });

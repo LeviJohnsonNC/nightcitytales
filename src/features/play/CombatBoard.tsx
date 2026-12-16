@@ -176,6 +176,7 @@ type Props = {
   tools?: ReactNode;
   journal?: ReactNode;
   improvisation?: ReactNode;
+  cancelReview?: () => void;
   openingRequest?: ReactNode;
   openingRecap?: ReactNode;
   playback?: PlaybackFrame | null;
@@ -236,6 +237,7 @@ export function CombatBoard({
   tools,
   journal,
   improvisation,
+  cancelReview,
   openingRequest,
   openingRecap,
   playback,
@@ -2240,6 +2242,7 @@ export function CombatBoard({
         />
       )}
       <CombatDialogs
+        cancelReview={cancelReview}
         dossierNpc={dossierNpc}
         setDossier={setDossier}
         panel={terrainDialog ? null : panel}

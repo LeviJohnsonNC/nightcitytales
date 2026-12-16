@@ -1,9 +1,11 @@
 import { battlefieldFor, ONE_ACTION, seededRng } from "@/engine";
+import { observationPreview, tellText, type ObservationChoice } from "@/engine/socialAttempt";
 import { contactVerdict } from "@/engine/closeContact";
 import { appealPreview } from "@/engine/appeal";
 import { effectiveStatsRecord } from "./playModel";
 import { fightingSpirit, nerveTell, nervePreview, type Perception } from "@/engine/readNerve";
 import {
+  observationEventData,
   nerveEventData,
   appealEventData,
   interventionEventData,
@@ -71,6 +73,7 @@ export function interventionEffect(
       [target.id]: {
         ...guard,
         attention: {
+          ...(check.bargain && { bargain: true }),
           ...(check.standstill && { standstill: true }),
           personId: person.id,
           method,
@@ -114,6 +117,7 @@ export function stageIntervention(
     personId: person.id,
     person: person.name,
     method: choice.method,
+    ...(check.bargain && { bargain: true }),
     ...(check.standstill && { standstill: true }),
     success: roll.success,
     margin: roll.margin,
@@ -121,16 +125,21 @@ export function stageIntervention(
     intercept,
   });
   const summary = [
-    check.standstill
-      ? "Negotiate a pause · " +
-        target.name +
+    check.bargain
+      ? target.name +
         (roll.success
-          ? " agrees to hold position for one activation."
-          : " rejects the pause. Their plan stands.")
-      : (person.id === actor.id ? "Draw attention" : "Buy time for " + person.name) +
-        " · " +
-        target.name +
-        (roll.success ? " turns to you." : " refuses the distraction. Their plan stands."),
+          ? " agrees to give ground next activation if you keep your distance."
+          : " refuses the bargain. Their plan stands.")
+      : check.standstill
+        ? "Negotiate a pause · " +
+          target.name +
+          (roll.success
+            ? " agrees to hold position for one activation."
+            : " rejects the pause. Their plan stands.")
+        : (person.id === actor.id ? "Draw attention" : "Buy time for " + person.name) +
+          " · " +
+          target.name +
+          (roll.success ? " turns to you." : " refuses the distraction. Their plan stands."),
     watch && "Watch broken at " + watch + ".",
     intercept && "Interception at " + intercept + " called off.",
     contactVerdict(roll),
@@ -150,6 +159,62 @@ export function perceptionFor(bundle: CombatBundle): Perception {
     humanPerception:
       bundle.character.skills.find((s) => s.skill_id === "human_perception")?.level ?? 0,
   };
+}
+
+export type RulingChoice = ProtectionChoice | ObservationChoice | "appeal" | "nerve";
+
+export function stageObservation(
+  live: LiveEncounter,
+  choice: ObservationChoice,
+  profile: Perception,
+  commandId: string,
+  submittedAt: number,
+) {
+  const check = observationPreview({ ...live, arena: battlefieldFor(live) }, profile, choice);
+  if (!live.origin || !check || check.reason) throw new EncounterChangedError();
+  const { actor, a, strongest, subjects } = check;
+  const roll = resolveOpposedCheck(
+    a.roll,
+    strongest.defense.roll,
+    seededRng(parseInt(commandId.slice(0, 8), 16)),
+    { now: () => new Date(submittedAt) },
+  );
+  const round = live.state.round;
+  const observation = {
+    kind: choice.kind,
+    ids: [...choice.ids],
+    round,
+    success: roll.success,
+    tells: roll.success
+      ? subjects.map(({ c, defense }) => ({ id: c.id, resolve: defense.base }))
+      : [],
+  };
+  const player = live.data[actor.id]!;
+  const saved = {
+    ...live,
+    data: {
+      ...live.data,
+      [actor.id]: { ...player, turn: spendTurn(player.turn, round, ONE_ACTION), observation },
+    },
+  };
+  const data = observationEventData({
+    ...observation,
+    encounterId: live.id,
+    commandId,
+    margin: roll.margin,
+    opposedBy: strongest.c.name,
+  });
+  const result = subjects
+    .map(({ c }) => c.name + (roll.success ? " · " + tellText(observation, c.id) : ""))
+    .join(". ");
+  const summary =
+    (choice.kind === "probe" ? "Draw out a reaction" : "Study their composure") +
+    " · " +
+    result +
+    (roll.success ? ". A read on pressure alone." : ". Nothing gave them away.") +
+    " " +
+    contactVerdict(roll);
+  return { saved, data, summary, roll, actor, target: strongest.c };
 }
 
 export function stageNerve(
@@ -260,14 +325,16 @@ export async function commitIntervention({
   submittedAt,
 }: {
   bundle: CombatBundle;
-  choice: ProtectionChoice | "appeal" | "nerve";
+  choice: RulingChoice;
   commandId: string;
   submittedAt: number;
 }) {
   const live = bundle.encounter;
   if (!live || snapshotFor(bundle).incapacitated) throw new EncounterChangedError();
-  const { saved, summary, data, roll, actor, target } =
-    choice === "nerve"
+  const observation = typeof choice === "object" && "kind" in choice;
+  const { saved, summary, data, roll, actor, target } = observation
+    ? stageObservation(live, choice, perceptionFor(bundle), commandId, submittedAt)
+    : choice === "nerve"
       ? stageNerve(live, perceptionFor(bundle), commandId, submittedAt)
       : choice === "appeal"
         ? stageAppeal(live, voiceFor(bundle), commandId, submittedAt)
@@ -290,27 +357,32 @@ export async function commitIntervention({
       targetId: actor.id,
       live: after,
       text: summary,
-      radio: choice !== "nerve",
-      ...(choice !== "nerve" && {
-        beat: {
-          kind: roll.success ? "listen" : "doubt",
-          label: roll.success
-            ? choice === "appeal"
-              ? "Considering your offer"
-              : choice.standstill
-                ? "Agreed to pause"
-                : "Attention drawn"
-            : "Not convinced",
-          face: saved.data[actor.id]!.position,
-          speech: roll.success
-            ? choice === "appeal"
-              ? "Hold on. Hear them out."
-              : choice.standstill
-                ? "Fine. One moment."
-                : "Hey. You."
-            : "Nice try.",
-        },
-      }),
+      radio: !observation && choice !== "nerve",
+      ...(!observation &&
+        choice !== "nerve" && {
+          beat: {
+            kind: roll.success ? "listen" : "doubt",
+            label: roll.success
+              ? choice === "appeal"
+                ? "Considering your offer"
+                : choice.bargain
+                  ? "Bargain struck"
+                  : choice.standstill
+                    ? "Agreed to pause"
+                    : "Attention drawn"
+              : "Not convinced",
+            face: saved.data[actor.id]!.position,
+            speech: roll.success
+              ? choice === "appeal"
+                ? "Hold on. Hear them out."
+                : choice.bargain
+                  ? "Give me space and I’ll step back."
+                  : choice.standstill
+                    ? "Fine. One moment."
+                    : "Hey. You."
+              : "Nice try.",
+          },
+        }),
     },
   ]);
   await finishCombatAction(bundle, after, beatId, [summary]);
