@@ -18,3 +18,10 @@
   No scored sampling yet.
 - Next freeze labels, probes and scoring then run and audit. Local private
   traces in /tmp/nct-m5c. Stop for review before integration.
+
+## 15:54 UTC · before sampling
+
+- Implementations checkpointed at 2c6ea4c6. New probes written afterward.
+  [Protocol](gm-phase-c.md), phaseC/suite.ts and grade.ts freeze labels
+  and grading for 60 different pairs, 400 readings including repeats.
+  Typecheck and ESLint passed. Run one full schedule. Keep all failures.
