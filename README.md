@@ -114,6 +114,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   buy time for yourself. A successful distraction draws one opponent
   toward where you called. A negotiated pause leaves them where they are.
   Review the consequences before spending an Action.
+- [A Dependable Game Master](docs/dependable-gm.md) separates what you
+  want from how you propose to do it. Ask for information in character,
+  check what the scene already establishes, or correct one detail in a
+  proposal. A public announcement needs the right speaker and audience.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

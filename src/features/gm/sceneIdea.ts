@@ -99,6 +99,11 @@ export function sceneRequest(data: z.infer<typeof SceneInput>) {
 // The same authenticated reader can describe a whole proposed outcome.
 // Only the client with the live encounter can bind it to available effects.
 export function proposalRequest(data: z.infer<typeof SceneInput>) {
+  // Broadcast reach and the intended listener are independent. This
+  // guidance only applies to scenes with a public station.
+  const announcement = data.context?.station
+    ? "\nA station announcement is public even if addressed to one person. Channel describes who can hear the message. A single intended recipient does not imply privacy. Use private for a restricted channel or a stated privacy requirement and quote that requirement in limit when given. A false pickup announcement directing someone to a named exit remains redirect and destination regardless of who operates the station. Describe the requested speaker even when unavailable."
+    : "";
   return {
     ...sceneRequest(data),
     schemaName: "player_proposal",
@@ -111,6 +116,7 @@ information = learn a specific fact, even through impersonation, paperwork or a 
 For information or reaction select topic. access = key possession, spares or requirements. identity = identify a specific object, person or owner. authority = who authorized something. watch = what someone is watching. assignment = where posted. route = known exits. condition = health or ability to leave. routine = normal procedure. leadership = command. For other results use null.
 A false pickup or phony announcement naming an exit is redirect with result destination. A person required to be elsewhere, even briefly, is absence. A question about whether keys are needed for a pickup is access. Topic identity asks which actual item or person. A payment for delay can help someone without making them the listener.
 Use null for pronouns, retain the previous person on amend. Each role or place must be a short exact span of the current words or null. performer = non-player person asked to act or speak, null if player. recipient = intended listener, not someone mentioned in passing. beneficiary = person helped or vouched for. place = intended destination. Do not add roles for the player. A private request stays private even with public equipment. The purpose, method and limit must be verbatim spans of the latest input. Include a precondition or prohibition in limit.
-change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.`,
+change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.` +
+      announcement,
   };
 }

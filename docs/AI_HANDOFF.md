@@ -1,70 +1,46 @@
-# Milestone 3 · A Dependable Game Master · 2026-12-16 01:07 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 01:20 UTC
 
-Goal · Implement Milestone 3, A Dependable Game Master.
+Goal · Preserve the player's purpose, roles and conditions from the first
+proposal through a correction and the actual preview. No tactical expansion.
 
-## State
+## Checkout
 
 - /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
   [PR #498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
-  merged at 1174e2fd. Remote main verified there. PR head 9fd621fa has
-  the same tree. Last implementation cd3a2c65.
-- Local docs branch codex/prepare-498-playtests based on 1174e2fd.
-  Test packet dfa73fbf, preparation handoff 81f3b81b. This checkpoint
-  updates docs/gm-understands.md, ROADMAP.md item 5 and this handoff.
-  Documentation only, local commit, no push or deployment. Preserve
-  untracked attachments/ and all private evidence outside Git.
-- [Published assessment](gm-understands.md#published-playtest-assessment)
-  and [source check](gm-understands.md#published-source-check).
-  Both client and server ca69de6fd2d04be8 before and after reload in
-  all four reported sessions. Two saves in one Chrome profile. Limited
-  blindness. Both reviewers assessed the same two samples.
+  merged at 1174e2fd. Verified remote main there before implementation.
+- Local codex/dependable-gm from 64ee652e. Includes the three earlier
+  documentation commits for #498. [Published assessment](gm-understands.md#published-playtest-assessment)
+  records the limited blindness and common Chrome profile. 4/20 useful,
+  no Exact results, 0/16 recovered. Build ca69de6fd2d04be8.
+- c8f9a2aa and 031ad46e committed locally. A station-specific prompt edit,
+  README, ROADMAP item 5, this handoff and [evidence](dependable-gm.md)
+  still local. No push, PR, publication or campaign starts. Keep attachments/
+  and all private evidence out of Git. Do not rewrite Lovable history.
 
-## Findings
+## Implementation
 
-- Matched 20 frozen proposals, their reopenings and 19 submitted replies
-  to the transcripts and grades. One blocked reply. 5/20 first recognition,
-  0 Exact, 4 Useful, 0/16 recovered. 5/89 details honored and another 44
-  in wording only. Both saves survived, no observed unintended commitments.
-  Neither the previous grading of details nor the changing proposals allow
-  a clean estimate of regression.
-- Local in-memory checks of the unchanged #498 TypeScript reproduced
-  Office 09 question becoming a stall and the public player relay for
-  all three Garage private or delegated phrasings. No campaigns opened,
-  model calls, new browser testing or changes to gameplay during review.
-- The [fixed evaluation](gm-understands.md#evaluation) had passed 50/51
-  cases. The stamp expectation accepts a move whose actual information
-  flow is reversed. Keep fixed checks separate from player success.
+- engine/proposal and scenePlan, gm/sceneIdea and protectionIdea.server,
+  play/sceneIdea, proposalBoundary, fieldReview, useDispatchPlan, usePlay,
+  combatBoard/FieldDialog. Existing auth, confirmation and write owners.
+- dependableReview and reviewOffice in play/__tests__, e2e/combat-review
+  and fixtures/combatReview, evals/proposal.eval.ts. Tests use synthetic
+  data. Life is an interpretation probe only.
+- First six regressions failed on #498. Two focused suites passed 33/33
+  after hardening name resolution, stale changes and refusal handling.
+  The three-repeat run before 031ad46e lost a listener in Office. At
+  031ad46e all Office cases and the first Life probe passed at three repeats.
+  Garage failed two cases, withholding a public preview once and describing
+  a delegated announcement as unclear once. No private broadcast offered.
+- Added guidance only when the request includes an announcement station.
+  Source fingerprint 534e281a1d1ba910. The earlier 031ad46e fingerprint
+  33c9b3c6615abaf5 predates this prompt change. Neither is published.
+  Earlier full lint:code passed with ten unrelated warnings and typecheck
+  passed before the prompt edit. Final checks underway. Private local logs
+  in /tmp/nct-m3. Two cold desktop entries timed out in the concurrent run.
 
-## Milestone 3 · 2026-12-16 01:00 UTC
+## Next action
 
-Approved. Local codex/dependable-gm from 64ee652e, carrying the #498 docs.
-Implementation in progress. No push or deployment. Keep attachments/ private.
-Added engine/proposal, play/proposalBoundary, dependableReview tests, edits
-to scenePlan, gm/sceneIdea and protectionIdea.server, play/sceneIdea,
-usePlay, useDispatchPlan, fieldReview and FieldDialog. First six tests
-failed on base. First implementation passed those six but an existing
-payment timing test failed and typecheck found a missing return. Both
-adjusted, pending recheck. Next verify actual selected controls through the
-composer and live synthetic readings, then the Life transfer probe.
-
-Added evals/proposal.eval.ts and composer checks in e2e/combat-review.spec.ts.
-First synthetic live probe 2/9. After grounding roster aliases and clarifying
-the prompt, REPEAT=3 passed 8/9. A combined recipient and destination
-failed closed. Fix this before final checks. Browser checks in progress.
-
-01:10 UTC · c8f9a2aa committed locally. Follow-up work local only in
-engine/proposal, play/sceneIdea, proposalBoundary, dependableReview tests,
-composer spec and proposal.eval.ts. Ground combined names and exits, keep
-restrictions through corrections, reject inconsistent readings and clear
-context on reset. 83/83 focused tests pass. Browser run 34/36, delayed
-mock held a second request on both layouts. Scope corrected, rerun pending.
-Next run the Office and Garage live checks, followed by the Life holdout.
-
-01:15 UTC · First combined run on the earlier local revision passed
-11/12 live cases at three repeats (9 Garage, 2 Office). Office lost the
-sole informant on a pronoun when a different detail was requested.
-Fixed and added coverage. A rejected response in a legacy reader also
-needed its unselected clarification choices restored. 33/33 focused
-checks pass. Shared test-only Office fixture for Vitest, live and
-Playwright. Next check the current tree in both environments plus the
-withheld Life conversation, browsers, full tests, types, lint and build.
+Finish the station live check, browser rechecks, full suite, lint, types
+and production build. Record limits, commit, confirm push authorization.
+Independent blind play requires a matching client and server after user
+review, merge and publication. No transitions into Life have been added.
