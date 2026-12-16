@@ -78,7 +78,7 @@ new mechanics, NPC knowledge or transition into initiative is enabled.
 ## Validation record · 16 December 2026
 
 Implementation 0a5e53d6. The local production client and server both
-contain `b4bdfc9ed7d6f3d9`. This is a candidate for review. The last published
+contain `b4bdfc9ed7d6f3d9`. The preceding published
 build verified in the [#498 sessions](gm-understands.md#published-playtest-assessment)
 was `ca69de6fd2d04be8`.
 
@@ -122,7 +122,7 @@ a model on this path. Keep raw logs and all user evidence outside Git.
   5,865 passes and one failure. The new private announcement test received
   an unclear goal and no place. All four direct reader suites passed on the
   final implementation, 14/14 plus 72/72, including that case. There was
-  no full green run on one revision.
+  no full green local run on one revision. The subsequent CI run passed.
 - Chromium on desktop and an emulated Pixel 7 passed 34/36 review cases
   in one run. Two desktop cases timed out waiting for the fixture to
   start. The sightline case passed with one worker. The remaining case
@@ -132,12 +132,32 @@ a model on this path. Keep raw logs and all user evidence outside Git.
   removed a redundant property check that TypeScript flagged. No physical
   phone or authenticated production campaign was used.
 
+## Published source check
+
+[PR #499](https://github.com/LeviJohnsonNC/nightcitytales/pull/499)
+merged at 02:06:57 UTC on 16 December 2026. The merge eb7b4e6b has the same
+tree as the final head e6524419. [CI on that head](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49698391878)
+passed both jobs, including lint, formatting, typecheck, all 5,866 tests
+in 433 files and migration replay with persistence checks. Main c71327f8
+only reformatted two documents after the merge. Recomputing the build
+identifier from the 903 source inputs on both revisions gave
+`b4bdfc9ed7d6f3d9`.
+
+The public site still served #498 at 02:13 UTC. At 02:15–02:16 UTC,
+[the server](https://nightcitytales.lovable.app/api/game-revision)
+reported `b4bdfc9ed7d6f3d9`. The public client `client-DuOalSrB.js` and
+the play route `play._id-Bppx_hQ_.js` referenced by `index-Bs8C75YI.js`
+embedded the same identifier. Both test launch pages returned HTTP 200
+and referenced that client and index. These were public reads only. No
+authenticated review, campaign start or saved state was tested.
+
 ## Next decision
 
-After user review, merge and publication, match **both** build IDs
-before and after refresh. Start fresh, separate Office and Garage
-sessions. Withhold all examples and directed checks until the two sets
-of proposals, replies and grades are frozen. Reuse the scoring rules
+Use the [coordinator and reviewer worksheet](playtests/499/04-reviewer.md)
+to issue the two independent briefs. Match **both** build IDs in each
+session before playtesting and after refresh. Withhold all examples and
+directed checks until the two sets of proposals, replies and grades are
+frozen. Reuse the scoring rules
 and [targets](../ROADMAP.md). Record whether the actual control would
 do what was requested. Separate correct facts, relevant alternatives,
 honest limitations and genuine questions.

@@ -1,55 +1,52 @@
-# Milestone 3 · A Dependable Game Master · 2026-12-16 02:05 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 02:21 UTC
 
-Goal · Carry the requested outcome, roles and conditions through a
-correction and check the actual preview before offering it.
+Goal · Test whether a player can state a goal, correct one detail and
+get a usable response that preserves the rest in two different settings.
 
-## Checkout
+## Release verified
 
 - /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
-  [PR #498](https://github.com/LeviJohnsonNC/nightcitytales/pull/498)
-  merged at 1174e2fd. Remote main rechecked there. Published build
-  ca69de6fd2d04be8 in the [two #498 samples](gm-understands.md#published-playtest-assessment).
-  4/20 useful, 0 Exact and 0/16 recovered. Limited blindness and a
-  shared Chrome profile. Both saves held.
-- Pushed codex/dependable-gm from 64ee652e. Includes the three earlier
-  documentation commits for #498. Implementation commits c8f9a2aa,
-  031ad46e, 8f89b12d, 47459166 and 0a5e53d6, followed by the validation
-  notes in 310df861 and the [milestone record](dependable-gm.md).
-- [Draft PR #499](https://github.com/LeviJohnsonNC/nightcitytales/pull/499)
-  is open against main. This follow-up only updates docs/AI_HANDOFF.md.
-  No merge, deployment or campaign starts. Keep attachments/ and all
-  private evidence outside Git. Preserve Lovable history.
+  [PR #499](https://github.com/LeviJohnsonNC/nightcitytales/pull/499) merged
+  into main at eb7b4e6b. Final PR head e6524419 has the same tree.
+  Remote main c71327f8 adds formatting in two Markdown files only.
+  Implementation 0a5e53d6. No database or Life transition changes.
+- [CI](https://github.com/LeviJohnsonNC/nightcitytales/actions/runs/49698391878)
+  passed both jobs on e6524419, including 5,866 tests and migration replay.
+  See the [milestone record](dependable-gm.md) for live model, offline replay
+  and browser results and their limits. The Life case covers reading only.
+- Both merged and remote main sources produce `b4bdfc9ed7d6f3d9`. The public
+  site initially served #498. At 02:15–02:16 UTC the published client,
+  play route and revision endpoint matched #499. Both test launch URLs
+  returned the same client assets. No authenticated game or campaign used.
+  Capture Client and Server in Game build at entry and after refresh.
+- The [#498 samples](gm-understands.md#published-playtest-assessment)
+  used `ca69de6fd2d04be8`. Four of twenty first offers were useful,
+  none Exact and none of sixteen misses recovered. Prior exposure and a
+  shared profile limited independence. Both saves held.
 
-## Implementation and checks
+## Test preparation
 
-- engine/proposal and scenePlan, gm/sceneIdea and protectionIdea.server,
-  play/sceneIdea, proposalBoundary, fieldReview, useDispatchPlan, usePlay
-  and combatBoard/FieldDialog. Existing auth, confirmation and write owners.
-  No new tactical mechanics, database changes or Life transitions.
-- dependableReview and reviewOffice in play/**tests**, e2e/combat-review
-  and fixtures/combatReview, evals/proposal.eval.ts. README, ROADMAP
-  item 5 and docs/dependable-gm.md. Synthetic data only.
-- 0a5e53d6 · Local production client and server b4bdfc9ed7d6f3d9.
-  Build, types, changed file lint and formatting passed. Earlier full
-  code lint 10 unrelated warnings. Full suite overlapped the last edits,
-  5,865 passed and one new test failed. All direct reader suites
-  rechecked on 0a5e53d6, 86/86 including that case. Browser 34/36 then
-  both cold entry timeouts passed separately. The first needed a warm
-  Vite server. Original timeouts. See the milestone record for revisions.
-- Real OpenAI, three repeats per case. Office 3/3, held-out ordinary Life
-  conversation 1/1, full Garage 7/9. Two private readings unclear and
-  one delegated reading interpreted as delay. No conflicting broadcast
-  offered. Final clarification uses the requested station method and exit.
-  Strict offline replay of the same 51 model responses plus three local
-  edits passed 13/13. A separate live recheck of only the two affected
-  cases passed both at three repeats on 0a5e53d6. The Life test covers
-  interpretation only. Logs in /tmp/nct-m3 are ephemeral.
+Local documentation commit on codex/prepare-499-playtests from c71327f8.
+Changes cover docs/AI_HANDOFF.md, docs/dependable-gm.md and four files
+in docs/playtests/499. No push, deployment or campaign start. Keep the
+untracked attachments/ directory and all private evidence outside Git.
+
+- [01 · Quiet Inquiry](playtests/499/01-quiet-inquiry.md) and
+  [02 · Last Call](playtests/499/02-last-call.md) are standalone briefs.
+  [03 · Directed](playtests/499/03-directed.md) follows both blind runs.
+  [04 · Reviewer](playtests/499/04-reviewer.md) has the launch prompts,
+  attribution table, #498 comparison and decision criteria.
+- Checked local links, packet isolation, setup URLs, build gates, response
+  stages and 23 directed case groups. Prettier and whitespace checks
+  passed. No code changes or new model evaluations. Blind play and
+  authenticated UI verification remain open.
 
 ## Next action
 
-Review draft PR #499 and its checks. Merge and publication remain
-with the user. After publication
-verify both build IDs before testing. Freeze two fresh blind Office
-and Garage samples before directed checks. Track what the player can
-actually do. If corrections hold, try one everyday Life question with
-a known answer. Keep further combat expansion on hold.
+Use two fresh chats and separate disposable Chrome profiles. Give each
+tester only their assigned independent brief. Freeze both complete reports
+before any directed work. Each original chat follows up on its own save.
+One fresh reviewer compares both. Track known answers separately from
+action previews and distinguish reopening changes from reply recovery.
+Keep additional combat mechanics on hold. If corrections transfer, try
+one ordinary Life question about an established fact with a single correction.
