@@ -1,14 +1,16 @@
-# Milestone 5 · Planner revision · 16 December 2026 18:26 UTC
+# Milestone 5 · Planner revision · 16 December 2026 18:30 UTC
 
 - User authorized offline phases A and B, then review. No live evaluations,
   integration, push, browser, campaigns or publication. Leave attachments/ alone.
 - /workspace/nightcitytales · LeviJohnsonNC/nightcitytales · local
-  codex/gm-plan-experiment at 55a4fb05 before this work. Confirmed merged
-  #500 and remote main 6be93da0. No published experiment branch.
+  codex/gm-plan-experiment from 55a4fb05. Confirmed merged #500 and
+  remote main 6be93da0. No published experiment branch.
 - [Phase A and protocol](gm-planner-revision.md) and [prior results](gm-validation.md).
-  Added evals/gmPlan/capability/{archive,audit}.ts. Verified the prior
-  validation trace. Reproduced all 23 losses among 79 accepted candidate IDs.
-  Full checks and earlier 400-observation regression archive still pending.
-- Next implement the isolated capability contract, test stronger inputs
-  separately, and replay the frozen records with no score or key changes.
-  Local evidence under /tmp/nct-m5-ab. Stop after Phase B for user review.
+  Audit checkpoint 33d672dd reproduced the 23 rejected candidate decisions.
+  Added isolated capability descriptions, owner-specific edits, restrictions,
+  examples and replay to evals/gmPlan/capability. Initial 14 contract tests
+  and focused lint and format passed. No changes to existing code or records.
+- Next run the two frozen archives, with 320 Planner and 320 control rows.
+  Check against historical results and report all losses separately.
+  Inputs under /workspace/shared/Night-City-Tales-M5 and /tmp/nct-m5-ab.
+  Stop after Phase B for review.
