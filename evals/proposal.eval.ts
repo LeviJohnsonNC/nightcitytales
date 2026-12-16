@@ -1,11 +1,12 @@
 import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
 // Public fictional data only. Exercise the production proposal and preview,
 // substituting the authenticated transport, never a campaign or a turn.
+import { readFileSync } from "node:fs";
 import { generateObject } from "ai";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
-import { SceneInput, proposalRequest } from "@/features/gm/sceneIdea";
+import { SceneInput, proposalRequest, ProposalSchema } from "@/features/gm/sceneIdea";
 import { needsInterpretation, readOpenIdea } from "@/features/play/sceneIdea";
 import { fieldReview } from "@/features/play/fieldReview";
 import { evalProvider, modelFor, providerFor } from "./runTurn";
@@ -89,7 +90,27 @@ const cases = [
     result: "reaction",
   },
 ] as const;
+// To separate deterministic corrections from model variability, feed the
+// same ordered synthetic readings back through the same validators. Never
+// silently fall back to a paid request when replay input is incomplete.
+const recording = process.env["PROPOSAL_REPLAY"];
+let remaining: unknown[] = [];
+afterAll(() => {
+  if (recording) expect(remaining).toHaveLength(0);
+});
 beforeAll(async () => {
+  if (recording) {
+    remaining = readFileSync(recording, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("Reading "))
+      .map((line) => JSON.parse(line.slice("Reading ".length)));
+    console.info("Offline replay of recorded synthetic readings", remaining.length);
+    request.mockImplementation(async ({ data }: { data: unknown }) => {
+      SceneInput.parse(data);
+      return ProposalSchema.parse(remaining.shift());
+    });
+    return;
+  }
   const provider = evalProvider();
   const model = (await providerFor(provider, "review"))(provider.modelId(modelFor("gm")));
   request.mockImplementation(async ({ data }: { data: unknown }) => {

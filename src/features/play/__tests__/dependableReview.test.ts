@@ -233,3 +233,34 @@ it("never binds a shared name, a veto, or an extra command to an enabled action"
     expect(view(denied).relay).toBeUndefined();
   }
 });
+
+it("clarifies the speaker or audience for an explicit pickup even when the model is uncertain", async () => {
+  const delegated = page.replace("I splice", "Ren splices");
+  const privatePage = page.slice(0, -1) + ", keeping it private.";
+  for (const edit of [
+    { actor: "player", aim: "redirect", result: "unclear", channel: "private", input: privatePage },
+    { actor: "other", aim: "unknown", result: "unclear", channel: "public", input: delegated },
+    { actor: "other", aim: "stall", result: "delay", channel: "public", input: delegated },
+  ]) {
+    ask.mockResolvedValueOnce({
+      ...broadcast,
+      actor: edit.actor,
+      aim: edit.aim,
+      purpose: "for the enforcer at Reception",
+      terms: {
+        ...broadcast.terms,
+        result: edit.result,
+        channel: edit.channel,
+        performer: edit.actor === "other" ? "Ren" : null,
+      },
+    });
+    const response = await readOpenIdea(garage, edit.input, undefined, station);
+    expect(response.field?.terms).toMatchObject({
+      result: "destination",
+      place: "Reception",
+      channel: edit.channel,
+    });
+    expect(view(response).explanation).toMatch(edit.actor === "other" ? /speaker/ : /private/);
+    expect(view(response).relay ?? view(response).delay).toBeUndefined();
+  }
+});

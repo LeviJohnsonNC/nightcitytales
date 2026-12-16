@@ -1,4 +1,4 @@
-# Milestone 3 · A Dependable Game Master · 2026-12-16 01:20 UTC
+# Milestone 3 · A Dependable Game Master · 2026-12-16 01:26 UTC
 
 Goal · Preserve the player's purpose, roles and conditions from the first
 proposal through a correction and the actual preview. No tactical expansion.
@@ -14,7 +14,7 @@ proposal through a correction and the actual preview. No tactical expansion.
   no Exact results, 0/16 recovered. Build ca69de6fd2d04be8.
 - c8f9a2aa and 031ad46e committed locally. A station-specific prompt edit,
   README, ROADMAP item 5, this handoff and [evidence](dependable-gm.md)
-  still local. No push, PR, publication or campaign starts. Keep attachments/
+  committed as 8f89b12d. No push, PR, publication or campaign starts. Keep attachments/
   and all private evidence out of Git. Do not rewrite Lovable history.
 
 ## Implementation
@@ -38,9 +38,23 @@ proposal through a correction and the actual preview. No tactical expansion.
   passed before the prompt edit. Final checks underway. Private local logs
   in /tmp/nct-m3. Two cold desktop entries timed out in the concurrent run.
 
+- 8f89b12d station retest passed 7/9. One public test recovered, but two
+  private readings called the goal unclear and one delegated reading
+  treated the pickup as delay. None offered an invalid broadcast. Stop
+  tuning the prompt. Derive the named exit for the clarification when
+  the station, method and speaker or privacy conflict are established.
+- Local follow-up in play/sceneIdea, dependableReview and proposal.eval.
+  Fresh Vitest 73/73 and strict offline replay 13/13 across all 51 synthetic
+  readings. No additional paid sample. Client/server source c9f2a97f2c953a7a.
+  Browser 34/36 plus two of three on one worker. The first desktop test
+  timed out again during cold fixture loading under concurrent validation.
+  Next isolate that test on a warm Vite server. No timeout changes.
+  Full tests overlapped the last code change, including one failure
+  in the new case before the fresh run above. Build and types underway.
+
 ## Next action
 
-Finish the station live check, browser rechecks, full suite, lint, types
-and production build. Record limits, commit, confirm push authorization.
-Independent blind play requires a matching client and server after user
-review, merge and publication. No transitions into Life have been added.
+Finish validation, record limits and commit. Keep the branch local
+unless authorized to push. After user review, merge and publication,
+check matching client/server IDs and independent blind play in each
+room. No automatic Life transitions or new tactical mechanics.

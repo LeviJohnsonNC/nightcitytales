@@ -1,5 +1,5 @@
 import { reviewRelay } from "@/engine/evacuationIntent";
-import { interpretTerms, requiresAbsence } from "@/engine/proposal";
+import { interpretTerms, requiresAbsence, privateChannel } from "@/engine/proposal";
 import { participantReply, reviewControl } from "@/engine/creativePlan";
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
@@ -241,7 +241,41 @@ export async function readOpenIdea(
     });
     if ("failure" in hint) return fallback(hint.failure);
     if ("terms" in hint) {
-      const field = interpretTerms(input, room, hint, prior);
+      // A fully specified station request still names a pickup when the
+      // requested speaker or channel makes the broadcast impossible.
+      // Keep that conflict visible instead of asking for the goal again.
+      // Never turn an uncertain reading into a runnable broadcast.
+      const conflict =
+        hint.actor === "other" ||
+        hint.terms.performer ||
+        hint.terms.channel === "private" ||
+        privateChannel(input);
+      const target = room.relayTarget;
+      const addressOnly =
+        target &&
+        hint.terms.result === "delay" &&
+        hint.purpose.toLowerCase().includes(target.toLowerCase()) &&
+        !sceneAim(input);
+      const clarified =
+        conflict &&
+        relay?.skillId &&
+        target &&
+        !relay.clarification &&
+        local?.aim === "redirect" &&
+        !local.blocked &&
+        (hint.terms.result === "unclear" || addressOnly);
+      const field = interpretTerms(
+        input,
+        room,
+        clarified
+          ? {
+              ...hint,
+              aim: "redirect",
+              terms: { ...hint.terms, result: "destination" },
+            }
+          : hint,
+        prior,
+      );
       if (!field) return fallback("rejected");
       if (field.aim === "redirect" && local?.actor === "other") {
         field.actor = "other";
