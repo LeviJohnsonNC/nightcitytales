@@ -77,7 +77,6 @@ export function change(room: Room, previous: Meaning, raw: unknown): Meaning {
     (delivery !== undefined && delivery !== prior.delivery) ||
     payerRemoved;
   const { choice: _choice, ...merged } = amend(asPlan(prior, null), {
-    ...updates,
     add: add ?? [],
     lift: lift ?? [],
     alternatives: alternatives ?? (rescope ? [] : prior.alternatives),
@@ -85,6 +84,7 @@ export function change(room: Room, previous: Meaning, raw: unknown): Meaning {
   const payment = merged.restrictions.some((r) => r.rule === "payment");
   return start(room, {
     ...merged,
+    ...updates,
     delivery: delivery ?? prior.delivery,
     offerEb: offerEb !== undefined ? offerEb : payment && !payerRemoved ? prior.offerEb : null,
   });
