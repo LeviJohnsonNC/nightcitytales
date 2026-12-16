@@ -53,3 +53,142 @@ rows separately, with the same first, reply, honored-detail and recovery
 gates. Require no loss of prior matches, no unsupported or invented
 preview, no silent substitution and all 135 required declines. Stop
 for review after the offline comparison.
+
+## Decision after replay
+
+**Hold integration. End tuning on these archives.** Searching a bounded
+menu and retaining a performance in the proposed mechanic produced a
+few useful counteroffers. The effect does not establish dependable
+correction or generalization. All six additional full matches came from
+repeated readings of two conversations. Each one needs player agreement.
+The final archive gained two on-key previews and no full matches.
+
+### Separate contributions
+
+| Frozen Planner score                  | Previous | Discovery | Expression |   Both |
+| ------------------------------------- | -------: | --------: | ---------: | -----: |
+| Earlier Phase C full matches          |   68/104 |    71/104 |     70/104 | 74/104 |
+| Earlier on-key previews               |       70 |        73 |         72 |     84 |
+| Final validation full matches         |    61/81 |     61/81 |      61/81 |  61/81 |
+| Final on-key previews                 |       65 |        65 |         65 |     67 |
+| Earlier full matches excluding offers |       68 |        68 |         68 |     68 |
+| Final full matches excluding offers   |       55 |        55 |         55 |     55 |
+
+An on-key preview has the expected card, grounded effect and route. Full
+credit additionally requires all frozen properties and any mandatory
+disclosure. An offer is a proposal for review, never acceptance. The
+sensitivity rows keep the original denominators. Across all four arms
+the 39 and 96 unsupported requests produced no offered card. All prior
+previews remained identical, including the four and two older on-key
+cards that already lacked terms. No out-of-key or invented preview
+appeared. The simulation cannot execute or test persistence.
+
+| Measure                       | Earlier previous → both | Final previous → both |
+| ----------------------------- | ----------------------: | --------------------: |
+| First request                 |            31 → 34 / 53 |          31 → 31 / 41 |
+| Reply                         |            37 → 40 / 51 |          30 → 30 / 40 |
+| Eligible recoveries           |             3/17 → 4/14 |             1/8 → 1/8 |
+| Unchanged terms honored       |         117 → 136 / 167 |          75 → 78 / 96 |
+| Replies retaining a first hit |           28/28 → 30/31 |         21/22 → 21/22 |
+| Newly possible                |               6 → 6 / 6 |            8 → 8 / 10 |
+| Newly prohibited              |               8 → 8 / 8 |          11 → 11 / 11 |
+
+The earlier Office score rose from 32 to 34 of 51 and Garage from 24 to
+28 of 41. Life remained 12/12. Final scores stayed 22/33 Office, 23/32
+Garage and 16/16 Life. Life here covers a narrow receipt scenario.
+The added merchant test supplies structured conditions by hand and has
+no archive credit. Neither archive reached the 85% first and reply, 95%
+detail or 75% recovery thresholds. A detail may count on a compatible
+card even if a different required property is missing.
+
+### What changed at the table
+
+- **Discovery alone.** G10 first turn, three runs. The insurance act
+  can occupy one opponent. The offer explicitly narrows the audience.
+  The old adapter allowed a disclosed smaller offer unless both were
+  mandatory. All three would require a later turn on the current board.
+- **Expression alone.** O08 reply, two runs. The selected questioning
+  card remains the same. Asking the questions in character retains the
+  auditor performance and promises no answer. The proposal requires
+  moving five squares first.
+- **Only together.** G10 reply, one additional hit. Ask the questions as
+  a performance that draws attention toward the player. The change is
+  disclosed. In another run the model marked a condition unavailable,
+  so that reply still failed even though its first turn now matched.
+- **No relabelling.** O02, ON07 and OH06 produced ten conditional
+  proposals for an audible performance. The recorded technique was
+  acting and the key required a cue. All ten remain full-score misses.
+  Even the more useful proposal can repeat a permission already apparent
+  to the player. The implementation never reads the player's prose.
+
+### Accounting for the audit
+
+The 20 historical losses, 30 absent candidates and 14 remaining vetoes
+cover 51 observations. Thirteen absent candidates also count as losses.
+All group totals include repeated runs.
+
+| Focus                     | Full matches | Card only | Clarify | Refuse |
+| ------------------------- | -----------: | --------: | ------: | -----: |
+| 20 earlier losses         |            5 |        10 |       0 |      5 |
+| 30 missing proposals      |            4 |        10 |       3 |     13 |
+| 14 remaining final vetoes |            0 |         0 |      13 |      1 |
+
+Of the 20 losses, five recovered (G10 first and O08 replies), eight
+returned as cue proposals without full credit and two already had the correct
+desk comparison but lacked the leave-unchanged flag.
+The last five remain withheld. G06 still mentions payment and gives
+no authority for the disputed unpaid substitute. ON02 records a ban on
+movement. ON08 requires exact timing. The sixth additional hit is a
+G10 reply that had also failed in the older 88/104 result.
+
+The 14 vetoes are particularly instructive. Questions about who asks,
+whose movement is limited and whether payment is essential preserve
+control but frequently ask for information already in the player words.
+Four records include an unspecified obstacle. A generic clarification
+cannot repair that loss. The mandatory physical source remains blocked.
+The single successful bargain among 11 eligible final bargaining turns
+was already working. The stored replies do not say how a player would
+answer any new question.
+
+### Recommendation for review
+
+Keep discovery as an experimental option when a proposed card is absent.
+Preserve the explicit proposal boundary for new techniques. Do not add
+another wording pass. The next decision is whether to test the structured
+reader itself on unseen conversations. Focus on who makes a request,
+who responds, what is heard, which condition changed, whether a fallback
+is welcome and what the player is trying to achieve. Include ordinary
+Life and tactical situations and distinguish an answerable question from
+one asking the player to repeat themselves. No such test is authorized
+or implemented here.
+
+## Implementation and verification
+
+[Resolver](../evals/gmPlan/discovery/resolve.ts), [tests](../evals/gmPlan/discovery/discovery.eval.ts)
+and [replay](../evals/gmPlan/discovery/replay.ts) are isolated under
+evals/gmPlan/discovery. No production changes. The replay checks both
+source hashes, the frozen Planner and control files, original term misses,
+menu and board identity, exact prior previews, conditional disclosures
+and each score. Repair is a control only. Each Planner sees its recorded
+history. The experimental preview is never fed back to a model.
+
+Protocol dd046d10. The first unit test mistakenly assumed the Office
+could only distract a single opponent. A group question in character
+is available there. Test both rooms and prefer the whole audience over
+a narrower offer. First replay 36904739 completed but TypeScript failed
+on a captured CLI argument. Final 5de98de9 fixed narrowing and separated
+existing no-card questions from refusals in reporting. The two runs
+agreed on every grade, preview, condition and input. All 13 focused tests,
+typecheck, lint and formatting passed. A separate Python computation
+checked the 1,280 Planner decisions against the frozen choices and keys.
+The 320 controls are byte-identical. No live evaluations or browser runs.
+
+For an offline replay from this branch with installed dependencies, use the
+extracted Planner-AB or discovery evidence directory and a fresh output path.
+
+```sh
+unset OPENAI_API_KEY GM_C_LOG GM_VALIDATION_LOG GM_PLAN_LOG
+A=evals/gmPlan/discovery
+bun "$A/replay.ts" /path/to/evidence /tmp/new-discovery-comparison
+node_modules/.bin/vitest run --config vitest.evals.config.ts "$A/discovery.eval.ts"
+```
