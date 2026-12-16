@@ -82,14 +82,14 @@ contain `b4bdfc9ed7d6f3d9`. This is a candidate for review. The last published
 build verified in the [#498 sessions](gm-understands.md#published-playtest-assessment)
 was `ca69de6fd2d04be8`.
 
-| Check | Result | Interpretation |
-| --- | --- | --- |
-| Office live · 031ad46e | 3/3 cases | A real question stayed with the guard through a correction. A pretext bought a delay preview. The stamp question offered no reverse verification. |
-| Ordinary Life live · 031ad46e | 1/1 case | On its first run the new listener, private channel and restriction held. The test checked the information request and roles. It did not answer when the laundry opens. |
-| Garage live · 031ad46e | 7/9 cases | One false private reading suppressed a public offer. One delegated plan came back unclear. |
-| Garage live · 8f89b12d | 7/9 cases | With the station guidance, all public attempts selected the correct exit and Basic Tech. Two private readings returned an unclear goal. One delegated reading called it delay. All private and delegated broadcasts stayed unavailable. |
-| Strict offline replay · 0a5e53d6 | 13/13 cases | Same 51 model responses from the latest applicable samples and three local destination edits. The two affected cases now retain the pickup and ask about the incompatible channel or speaker. |
-| Targeted live recheck · 0a5e53d6 | 2/2 cases | All six fresh private and delegated readings retained the destination and withheld the public player action. The other eleven cases were outside this recheck. |
+| Check                            | Result      | Interpretation                                                                                                                                                                                                                          |
+| -------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Office live · 031ad46e           | 3/3 cases   | A real question stayed with the guard through a correction. A pretext bought a delay preview. The stamp question offered no reverse verification.                                                                                       |
+| Ordinary Life live · 031ad46e    | 1/1 case    | On its first run the new listener, private channel and restriction held. The test checked the information request and roles. It did not answer when the laundry opens.                                                                  |
+| Garage live · 031ad46e           | 7/9 cases   | One false private reading suppressed a public offer. One delegated plan came back unclear.                                                                                                                                              |
+| Garage live · 8f89b12d           | 7/9 cases   | With the station guidance, all public attempts selected the correct exit and Basic Tech. Two private readings returned an unclear goal. One delegated reading called it delay. All private and delegated broadcasts stayed unavailable. |
+| Strict offline replay · 0a5e53d6 | 13/13 cases | Same 51 model responses from the latest applicable samples and three local destination edits. The two affected cases now retain the pickup and ask about the incompatible channel or speaker.                                           |
+| Targeted live recheck · 0a5e53d6 | 2/2 cases   | All six fresh private and delegated readings retained the destination and withheld the public player action. The other eleven cases were outside this recheck.                                                                          |
 
 Each live case required all three repeats to pass. The two full Garage samples
 cover the same nine cases. Only the station prompt changed between them.

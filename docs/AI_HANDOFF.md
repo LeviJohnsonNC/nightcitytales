@@ -26,7 +26,7 @@ correction and check the actual preview before offering it.
   play/sceneIdea, proposalBoundary, fieldReview, useDispatchPlan, usePlay
   and combatBoard/FieldDialog. Existing auth, confirmation and write owners.
   No new tactical mechanics, database changes or Life transitions.
-- dependableReview and reviewOffice in play/__tests__, e2e/combat-review
+- dependableReview and reviewOffice in play/**tests**, e2e/combat-review
   and fixtures/combatReview, evals/proposal.eval.ts. README, ROADMAP
   item 5 and docs/dependable-gm.md. Synthetic data only.
 - 0a5e53d6 · Local production client and server b4bdfc9ed7d6f3d9.
