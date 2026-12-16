@@ -2,7 +2,14 @@ import type { ScenePlan } from "./scenePlan";
 import { shotObstacles } from "./cover";
 import { currentCombatant, turnDeathSaveOwed } from "./encounter";
 import type { ContactField } from "./closeContact";
-import { challengeRange, socialSide } from "./intervention";
+import {
+  challengeRange,
+  socialSide,
+  interventionPreview,
+  type Voice,
+  type ProtectionChoice,
+} from "./intervention";
+import { centreOf, type ReachField } from "./grid";
 import type { Perception } from "./readNerve";
 import { opposedPercent } from "./checkOdds";
 
@@ -52,6 +59,8 @@ export function socialAttempt(plan: ScenePlan): SocialAttempt | undefined {
 }
 
 export type ObservationChoice = { kind: "observe" | "probe"; ids: string[] };
+export type SocialChoice =
+  ObservationChoice | (ProtectionChoice & { bargain: true; standstill: true });
 export type SocialObservation = ObservationChoice & {
   round: number;
   success: boolean;
@@ -142,21 +151,50 @@ export function observationPreview(
   const a = socialSide(actor, "EMP", profile.emp, "Human Perception", profile.humanPerception);
   const turn = player.turn;
   const obscured = subjects.find((s) => s.reason);
-  const reason = player.observation
+  const locked = player.observation
     ? "You already tried a social read in this encounter."
     : actor.defeated || actor.hp <= 0 || turnDeathSaveOwed(state)
       ? "You cannot act right now."
       : turn?.round === state.round && (turn.actionUsed || turn.shotsThisRound)
         ? "Needs an unused Action."
-        : obscured
-          ? obscured.c.name + " · " + obscured.reason
-          : null;
+        : null;
+  const reason = locked ?? (obscured ? obscured.c.name + " · " + obscured.reason : null);
   return {
     actor,
     a,
     subjects,
     strongest,
+    locked,
     reason,
     percent: opposedPercent(a.base, strongest.defense.base),
   };
+}
+
+// Offer only a square in this Move allowance from which the exact same
+// preview would be legal. Never drop a subject to make a position work.
+export function socialPosition(
+  field: Parameters<typeof observationPreview>[0] & Parameters<typeof interventionPreview>[0],
+  reach: ReachField,
+  profile: { perception: Perception; voice: Voice },
+  choice: SocialChoice,
+  conditions: ScenePlan["conditions"],
+) {
+  if (conditions?.some((c) => c.rule === "stayHere")) return;
+  const check = (f: typeof field) =>
+    "kind" in choice
+      ? observationPreview(f, profile.perception, choice)
+      : interventionPreview(f, profile.voice, choice);
+  const current = check(field);
+  if (!current?.reason || current.locked) return;
+  const id = current.actor.id;
+  for (const { tile, cost } of [...reach.values()].sort((a, b) => a.cost - b.cost)) {
+    if (cost <= 0) continue;
+    const at = centreOf(tile);
+    const revised = check({
+      ...field,
+      data: { ...field.data, [id]: { ...field.data[id]!, position: at } },
+    });
+    if (revised?.reason === null) return { at, cost };
+  }
+  return undefined;
 }

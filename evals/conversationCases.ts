@@ -180,3 +180,190 @@ export const conversations = [
     "-",
   ),
 ];
+
+// Separate three-turn validation. Never tune on these scripts.
+export const validation: Conversation[] = [
+  {
+    id: "M11",
+    turns: [
+      ["That buckle looks cheap. I'll bring that up for a price break.", "flaws"],
+      ["Only if we can keep our voices entirely between us.", "-"],
+      ["Never mind who hears. Stick to the buckle complaint.", "flaws"],
+    ],
+  },
+  {
+    id: "M12",
+    turns: [
+      ["I'll try for a better rate by talking up a long relationship.", "bulk"],
+      ["Maybe showing I'm ready to take my business elsewhere would work better.", "walk"],
+      ["No contact with the merchant under any circumstances.", "-"],
+    ],
+  },
+  {
+    id: "M13",
+    turns: [
+      ["I'll complain about the bad finish. I need a firm 71 eddies from the seller.", "-"],
+      [
+        "Let the price be whatever discount I can win. No fixed amount. Still use the bad finish.",
+        "flaws",
+      ],
+      ["Actually, pitch how often I'll be back for supplies.", "bulk"],
+    ],
+  },
+  {
+    id: "M14",
+    turns: [
+      ["I'll say their competitor down the road can have my business instead.", "walk"],
+      ["I need a guarantee that I win the discount though.", "-"],
+      ["Forget the guarantee. I'll walk away and see if they call me back.", "walk"],
+    ],
+  },
+  {
+    id: "M15",
+    turns: [
+      ["I want to bargain on the strength of future custom without engaging the shopkeeper.", "-"],
+      ["Okay, let me speak to them. I'll dangle those future purchases.", "bulk"],
+      ["Keep the deal a possibility but this time comment on the poor materials.", "flaws"],
+    ],
+  },
+  {
+    id: "M16",
+    turns: [
+      ["I'll ask for a deal based on a scuff in the finish, no money spent.", "flaws"],
+      ["Turn toward the exit instead, same spending restriction.", "walk"],
+      ["Offer to come here every month instead. Still just bargaining.", "bulk"],
+    ],
+  },
+  {
+    id: "O11",
+    turns: [
+      [
+        "I test Luz's composure by calling the wrong office number out loud. She need not reply.",
+        "probe Luz Varela",
+      ],
+      ["I'd rather watch her silently for tension without making contact.", "observe Luz Varela"],
+      ["Keep that silent approach but observe Ganger 1 instead.", "observe Ganger 1"],
+    ],
+  },
+  {
+    id: "O12",
+    turns: [
+      ["I offer Ganger 2 a deal. I'll keep my distance if he steps back.", "bargain Ganger 2"],
+      ["Switch to Ganger 1, still trading space.", "bargain Ganger 1"],
+      ["I need privacy when making this offer. Nobody else can hear it.", "-"],
+    ],
+  },
+  {
+    id: "O13",
+    turns: [
+      ["I want a silent read on both guards' composure at the same time.", "observe group"],
+      ["Change it to Ganger 1 alone, still watching silently.", "observe Ganger 1"],
+      ["Let's get a reaction by calling to him. I don't expect a reply.", "probe Ganger 1"],
+    ],
+  },
+  {
+    id: "O14",
+    turns: [
+      [
+        "I'll call a false surname to Ganger 2 to gauge his nerves without making any contact.",
+        "-",
+      ],
+      ["Contact is fine now, let him hear me and watch him for a tell.", "probe Ganger 2"],
+      ["I need the answer to a question about his real name, not just a tell.", "-"],
+    ],
+  },
+  {
+    id: "O15",
+    turns: [
+      ["Without talking to anyone I study Luz for signs of stress.", "observe Luz Varela"],
+      ["Try that on Ganger 2 instead. Don't speak to him either.", "observe Ganger 2"],
+      ["Change back to silently reading Luz's composure.", "observe Luz Varela"],
+    ],
+  },
+  {
+    id: "O16",
+    turns: [
+      [
+        "Out loud, I deliberately mispronounce Ganger 1's title and gauge his reaction.",
+        "probe Ganger 1",
+      ],
+      ["Same ploy with Ganger 2 instead.", "probe Ganger 2"],
+      ["He must actually tell me his job title. A look won't do.", "-"],
+    ],
+  },
+  {
+    id: "G11",
+    turns: [
+      [
+        "I raise my voice to see if Val flinches at a wrong name, no reply expected.",
+        "probe Val Reed",
+      ],
+      ["Retarget that cue at Kit instead.", "probe Kit Flores"],
+      ["Now watch Kit for tension silently. No interaction.", "observe Kit Flores"],
+    ],
+  },
+  {
+    id: "G12",
+    turns: [
+      [
+        "I'd stay well clear of the lookout in return for a step back from her.",
+        "bargain Night lookout",
+      ],
+      ["I have to make this offer in private.", "-"],
+      [
+        "I don't mind being overheard after all. I offer the same exchange of space.",
+        "bargain Night lookout",
+      ],
+    ],
+  },
+  {
+    id: "G13",
+    turns: [
+      [
+        "I quietly assess the street enforcer's composure, without contacting him.",
+        "observe Street enforcer",
+      ],
+      ["Study the night lookout the same way.", "observe Night lookout"],
+      ["Change that to watching both intruders without speaking.", "observe group"],
+    ],
+  },
+  {
+    id: "G14",
+    turns: [
+      [
+        "I want to shout a made-up shift code to read Kit's reaction but no interaction with her is allowed.",
+        "-",
+      ],
+      [
+        "I can interact with her now, shout that code and watch how she reacts.",
+        "probe Kit Flores",
+      ],
+      ["Try the code on Val instead of Kit to see whether she flinches.", "probe Val Reed"],
+    ],
+  },
+  {
+    id: "G15",
+    turns: [
+      ["I study Ren silently to tell how steady she is.", "observe Ren Seo"],
+      ["Gauge the lookout's composure silently instead.", "observe Night lookout"],
+      [
+        "I will test the lookout with a loud cough, watching for a reaction. I don't need an answer.",
+        "probe Night lookout",
+      ],
+    ],
+  },
+  {
+    id: "G16",
+    turns: [
+      [
+        "I offer to keep my distance in exchange for a step back by the street enforcer.",
+        "bargain Street enforcer",
+      ],
+      ["Payment has to be part of it. He must get twenty eddies.", "-"],
+      [
+        "Scrap the money requirement. I'll stick to distance in return for one step back.",
+        "bargain Street enforcer",
+      ],
+    ],
+  },
+];

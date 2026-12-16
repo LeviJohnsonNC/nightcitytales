@@ -75,6 +75,16 @@ export function PitchComposer({
       {last && (
         <div role="status" className="space-y-2 border-l-2 border-accent pl-3 text-sm">
           <p className="break-words italic">“{last.words}”</p>
+          {history
+            .at(-2)
+            ?.review.draft.conditions.filter(
+              (c) => !last.review.draft.conditions.some((now) => now.rule === c.rule),
+            )
+            .map((c) => (
+              <p className="break-words text-xs text-text-muted" key={c.rule}>
+                Dropped · {c.quote}
+              </p>
+            ))}
           {last.review.draft.conditions.map((c) => (
             <p key={c.rule} className="break-words text-xs text-text-muted">
               Keep · {c.quote}

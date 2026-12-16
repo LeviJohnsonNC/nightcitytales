@@ -2,7 +2,7 @@
 // used without a campaign session. Never pass expected labels to the provider.
 import { appendFileSync, writeFileSync } from "node:fs";
 import { generateObject } from "ai";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, it, vi } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES, getVendor, battlefieldFor } from "@/engine";
 import { observationPreview } from "@/engine/socialAttempt";
 import { interventionPreview } from "@/engine/intervention";
@@ -16,7 +16,7 @@ import { reviewPitch, type PitchReview } from "@/engine/pitchReview";
 import type { ScenePlan } from "@/engine/scenePlan";
 import { createOpenAIProvider, textModelFor } from "@/lib/openai.server";
 import { paced } from "./pacing";
-import { conversations } from "./conversationCases";
+import { conversations, validation } from "./conversationCases";
 
 const read = vi.hoisted(() => vi.fn());
 vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: read }));
@@ -52,87 +52,90 @@ describe.skipIf(!dest)("review through real controls", () => {
       return object;
     });
   });
-  it.concurrent.each(conversations)("$id", async ({ id, turns }) => {
-    const setting = id.startsWith("O") ? "office" : "scene";
-    const live = setting === "office" ? office : garage;
-    const saved = structuredClone(live);
-    let prior: ScenePlan | undefined,
-      pitch: PitchReview | undefined,
-      previousWords: string | undefined;
-    for (const [index, [input, expected]] of turns.entries()) {
-      let actual: string | undefined;
-      if (id.startsWith("M")) {
-        const vendor = getVendor("street@o3");
-        const data = pitchInput.parse({
-          input,
-          seller: vendor.keeper!.name,
-          counter: vendor.label,
-          previous: pitch?.draft,
-        });
-        await paced();
-        const { object } = await generateObject({
-          model,
-          ...pitchRequest(data),
-          abortSignal: AbortSignal.timeout(15000),
-        });
-        pitch = reviewPitch(input, object, pitch?.draft);
-        actual = pitch?.reason ? "-" : (pitch?.draft.approach ?? undefined);
-        log({ id, index, input, expected, actual, object, pitch });
-      } else {
-        if (setting === "office" && !needsInterpretation(input, live, prior)) {
-          log({ id, index, input, expected, actual: "other reader" });
-        } else {
-          const reply = await readOpenIdea(live, input, prior, {
-            setting,
-            ...(previousWords && { previousWords }),
-          });
-          prior = reply.field!;
-          const result = fieldReview(live, voice, prior);
-          const choice = result.social;
-          const field = { ...live, arena: battlefieldFor(live) };
-          const check =
-            choice &&
-            ("kind" in choice
-              ? observationPreview(field, { emp: 6, humanPerception: 4 }, choice)
-              : interventionPreview(field, voice, choice));
-          if (
-            reply.via !== "fallback" &&
-            !(
-              result.delay ||
-              result.appeal ||
-              result.protection ||
-              result.relay ||
-              result.options.length ||
-              result.intel
-            )
-          ) {
-            if (!choice) actual = "-";
-            else if (check) {
-              const ids = "kind" in choice ? choice.ids : [choice.targetId];
-              const targets = ids.map((i) => live.state.combatants[i]!.name);
-              actual =
-                ("kind" in choice ? choice.kind : "bargain") +
-                " " +
-                (ids.length === 2 ? "group" : targets.join(","));
-            }
-          }
-          log({
-            id,
-            index,
+  it.concurrent.for(process.env["CONVERSATION_SET"] === "validation" ? validation : conversations)(
+    "$id",
+    async ({ id, turns }, { expect }) => {
+      const setting = id.startsWith("O") ? "office" : "scene";
+      const live = setting === "office" ? office : garage;
+      const saved = structuredClone(live);
+      let prior: ScenePlan | undefined,
+        pitch: PitchReview | undefined,
+        previousWords: string | undefined;
+      for (const [index, [input, expected]] of turns.entries()) {
+        let actual: string | undefined;
+        if (id.startsWith("M")) {
+          const vendor = getVendor("street@o3");
+          const data = pitchInput.parse({
             input,
-            expected,
-            actual,
-            via: reply.via,
-            prior,
-            choice,
-            access: check?.reason,
-            explanation: result.explanation,
+            seller: vendor.keeper!.name,
+            counter: vendor.label,
+            previous: pitch?.draft,
           });
+          await paced();
+          const { object } = await generateObject({
+            model,
+            ...pitchRequest(data),
+            abortSignal: AbortSignal.timeout(15000),
+          });
+          pitch = reviewPitch(input, object, pitch?.draft);
+          actual = pitch?.reason ? "-" : (pitch?.draft.approach ?? undefined);
+          log({ id, index, input, expected, actual, object, pitch });
+        } else {
+          if (setting === "office" && !needsInterpretation(input, live, prior)) {
+            log({ id, index, input, expected, actual: "other reader" });
+          } else {
+            const reply = await readOpenIdea(live, input, prior, {
+              setting,
+              ...(previousWords && { previousWords }),
+            });
+            prior = reply.field!;
+            const result = fieldReview(live, voice, prior);
+            const choice = result.social;
+            const field = { ...live, arena: battlefieldFor(live) };
+            const check =
+              choice &&
+              ("kind" in choice
+                ? observationPreview(field, { emp: 6, humanPerception: 4 }, choice)
+                : interventionPreview(field, voice, choice));
+            if (
+              reply.via !== "fallback" &&
+              !(
+                result.delay ||
+                result.appeal ||
+                result.protection ||
+                result.relay ||
+                result.options.length ||
+                result.intel
+              )
+            ) {
+              if (!choice) actual = "-";
+              else if (check) {
+                const ids = "kind" in choice ? choice.ids : [choice.targetId];
+                const targets = ids.map((i) => live.state.combatants[i]!.name);
+                actual =
+                  ("kind" in choice ? choice.kind : "bargain") +
+                  " " +
+                  (ids.length === 2 ? "group" : targets.join(","));
+              }
+            }
+            log({
+              id,
+              index,
+              input,
+              expected,
+              actual,
+              via: reply.via,
+              prior,
+              choice,
+              access: check?.reason,
+              explanation: result.explanation,
+            });
+          }
+          previousWords = input;
         }
-        previousWords = input;
+        expect.soft(actual, id + " turn " + index).toBe(expected);
+        expect(live).toEqual(saved);
       }
-      expect.soft(actual, id + " turn " + index).toBe(expected);
-      expect(live).toEqual(saved);
-    }
-  });
+    },
+  );
 });

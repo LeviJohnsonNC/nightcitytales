@@ -29,3 +29,20 @@
   Delivery/budget.mjs reserves a slot before every OpenAI fetch. Start at 0.
   Do not run other providers. Keep development observations separate from
   fresh validation and the earlier study.
+
+## 20:28 UTC · validation checkpoint
+
+- Initial commit 4dcb392c. Additional local changes cover amendments that
+  echo prior quotes, social movement previews, condition changes and
+  the Counter browser test. 13 focused conversation tests passed. Both
+  Chromium projects passed the initial pitch review test.
+- The first Node run had DNS errors and was stopped. Use NODE_USE_ENV_PROXY=1
+  and reserve requests with NODE_OPTIONS=--import=<Delivery>/budget.mjs.
+  There were 28 reservations including late attempts. A subsequent 47-call
+  development run exposed quote reuse and a test concurrency issue.
+  Both fixed. Then 46/48 development matches and 17/19 legacy tests.
+  The new reader distinguishes a proposed incentive from required payment.
+- The 2-repeat regression is in progress. Count every file in Delivery/calls
+  before any more requests. No more than 360 total permitted. Freeze the
+  separate validation set before running it. Next run full offline checks
+  and browser regression, finalize evidence, push and open PR.

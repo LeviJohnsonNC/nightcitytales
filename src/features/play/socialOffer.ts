@@ -1,11 +1,9 @@
-import { socialAttempt, type ObservationChoice } from "@/engine/socialAttempt";
+import { socialAttempt, type SocialChoice } from "@/engine/socialAttempt";
 import { conversationBlock } from "@/engine/conversation";
-import type { ProtectionChoice } from "@/engine/intervention";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { sceneRoster } from "./sceneKnowledge";
 
-export type SocialChoice =
-  ObservationChoice | (ProtectionChoice & { bargain: true; standstill: true });
+export type { SocialChoice };
 export function socialOffer(
   plan: ScenePlan,
   roster: ReturnType<typeof sceneRoster>,
@@ -55,6 +53,9 @@ export function socialOffer(
       title: "Negotiate space",
       social: choice,
       explanation:
+        (plan.conditions?.some((c) => c.rule === "incentive")
+          ? "I can’t transfer the payment. Here’s an unpaid alternative. "
+          : "") +
         "Ask " +
         target.name +
         " to step back" +
@@ -62,7 +63,7 @@ export function socialOffer(
         " if you keep your distance. Only you and this listener make a deal. No money or property changes hands. This cannot guarantee passage, privacy or time alone.",
     };
   }
-  const choice: ObservationChoice = { kind, ids: selected.map((c) => c.id) };
+  const choice: SocialChoice = { kind, ids: selected.map((c) => c.id) };
   return {
     title: kind === "probe" ? "Draw out a reaction" : "Study their composure",
     social: choice,

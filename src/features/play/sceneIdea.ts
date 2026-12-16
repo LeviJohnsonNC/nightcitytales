@@ -79,7 +79,7 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
   if (prior && words <= 7 && !/[?]/.test(input)) return false;
   const intent = sceneAim(input);
   if (
-    /\b(?:composure|demeanou?r|reaction|flinch|a tell|nerves|rattled|read their mood)\b/i.test(
+    /\b(?:composure|demeanou?r|reaction|flinch|a tell|nerv(?:es|ous)|rattled|stress|panic|read their mood|silently|(?:offer|trade|exchange|promise)\b.*\b(?:distance|space|step|stay back))\b/i.test(
       input,
     )
   )

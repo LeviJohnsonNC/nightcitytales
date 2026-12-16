@@ -8,8 +8,10 @@ export const conversationRules = [
   "answer",
   "noSpend",
   "payment",
+  "incentive",
   "guarantee",
   "wholeGroup",
+  "stayHere",
 ] as const;
 type Rule = (typeof conversationRules)[number];
 export type Condition = { rule: Rule; quote: string };
@@ -64,7 +66,7 @@ export function conversationBlock(
     return shop
       ? "A pitch can win a discount. It can’t secure an answer to a question."
       : "You asked for an answer. This attempt can’t get one.";
-  if (has("payment"))
+  if (has("payment") || (shop && has("incentive")))
     return shop
       ? "You can try for a discount here. The seller can’t agree to a specific price or payment through this pitch."
       : "This attempt can’t bind anyone to a payment. Would you consider it without money changing hands?";

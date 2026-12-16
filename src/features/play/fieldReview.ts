@@ -71,7 +71,11 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
   compare(previous.participant?.name, current.participant?.name);
   compare(method(previous), method(current));
   compare(previous.destination, current.destination);
-  if (previous.limit && !current.limit) changes.push("Previous condition dropped");
+  const released = previous.conditions?.filter(
+    (c) => !current.conditions?.some((now) => now.rule === c.rule),
+  );
+  if (released?.length) changes.push(...released.map((c) => "Dropped · " + c.quote));
+  else if (previous.limit && !current.limit) changes.push("Previous condition dropped");
   return changes;
 }
 

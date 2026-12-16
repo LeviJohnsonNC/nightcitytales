@@ -86,7 +86,26 @@ export function interpretTerms(
   reading: ProposalReading,
   prior?: ScenePlan,
 ): ScenePlan | undefined {
-  if (!groundedReading(input, reading)) return;
+  if (!groundedReading(input, reading)) {
+    // An amendment may repeat the exact same slot from the active draft.
+    // It cannot borrow evidence from a different role, goal or past turn.
+    if (
+      !prior?.terms ||
+      reading.change !== "amend" ||
+      prior.terms.result !== reading.terms.result ||
+      reading.actor !== prior.actor ||
+      !["reaction", "observation", "bargain"].includes(prior.terms.result)
+    )
+      return;
+    const quoted = (s: string | null, original: string | undefined) =>
+      s === null || s === original || (s.trim().length >= 2 && input.includes(s));
+    if (
+      !quoted(reading.purpose, prior.purpose) ||
+      !quoted(reading.limit, prior.limit) ||
+      !quoted(reading.method, prior.method)
+    )
+      return;
+  }
   const edits = reading.conditions ?? [];
   const conditions = amendConditions(input, prior?.conditions ?? [], edits);
   if (!conditions) return;
@@ -165,11 +184,20 @@ export function interpretTerms(
   )
     terms.recipient = null;
   if (terms.result === "destination" && cast.relayTarget) terms.place = cast.relayTarget;
-  if ((terms.result === "delay" || terms.result === "bargain") && requiresAbsence(input))
+  // Keeping my distance is my side of a bargain. It doesn't require the
+  // listener to leave. Still check the rest of the proposal for that demand.
+  const request =
+    terms.result === "bargain"
+      ? input.replace(/\bI(?:['’]ll| will| can| promise to)? stay away\b/gi, "")
+      : input;
+  if ((terms.result === "delay" || terms.result === "bargain") && requiresAbsence(request))
     terms.result = "absence";
   const opened = conditions.lifted.some((c) => c.rule === "private");
   if (opened) terms.channel = "unspecified";
-  else if (privateChannel(input) || conditions.active.some((c) => c.rule === "private"))
+  else if (
+    privateChannel(terms.result === "observation" ? input.replace(/\bquietly\b/gi, "") : input) ||
+    conditions.active.some((c) => c.rule === "private")
+  )
     terms.channel = "private";
   else if (terms.channel === "unspecified" && old?.terms) terms.channel = old.terms.channel;
   if (

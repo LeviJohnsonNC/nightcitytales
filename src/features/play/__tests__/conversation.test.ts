@@ -1,3 +1,7 @@
+import { battlefieldFor, playerCombatant } from "@/engine";
+import { reachableTiles, tileOf } from "@/engine/grid";
+import { observationPreview, socialPosition } from "@/engine/socialAttempt";
+import { reviewOffice } from "./reviewOffice";
 import { expect, it } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
@@ -178,4 +182,75 @@ it("rejects a different speaker, a different seller, a purchase and made-up pitc
   const req = pitchRequest(data);
   expect(req.prompt).not.toMatch(/warms|cools|discountPercent|attempts/);
   expect(() => req.schema.parse({ ...pitch, price: 0 })).toThrow();
+});
+
+it("prices a reachable preview for the same person and respects a stationary player and a spent action", () => {
+  const live = sceneReviewEncounter(reviewOffice());
+  const field = { ...live, arena: battlefieldFor(live) };
+  const saved = structuredClone(field);
+  const player = playerCombatant(live.state)!;
+  const me = live.data[player.id]!;
+  const target = Object.values(live.state.combatants).find((c) => c.name === "Ganger 2")!;
+  const choice = { kind: "observe" as const, ids: [target.id] };
+  const perception = { emp: 6, humanPerception: 4 };
+  const reach = reachableTiles({
+    arena: field.arena,
+    cover: field.cover,
+    from: tileOf(field.arena, me.position),
+    allowance: 6,
+    occupied: live.state.order
+      .filter((id) => id !== player.id)
+      .map((id) => live.data[id]!.position),
+  });
+  const stop = socialPosition(field, reach, { perception, voice }, choice, undefined);
+  expect(stop?.cost).toBeGreaterThan(0);
+  const moved = { ...field, data: { ...field.data, [player.id]: { ...me, position: stop!.at } } };
+  expect(observationPreview(moved, perception, choice)?.reason).toBeNull();
+  expect(
+    socialPosition(field, reach, { perception, voice }, choice, [
+      { rule: "stayHere", quote: "I stay right here" },
+    ]),
+  ).toBeUndefined();
+  expect(field).toEqual(saved);
+  me.turn = { ...me.turn!, round: field.state.round, actionUsed: true };
+  expect(socialPosition(field, reach, { perception, voice }, choice, undefined)).toBeUndefined();
+});
+it("accepts exact slot echoes on a listener amendment but never invented evidence", () => {
+  const initial = interpretTerms(cue, cast, reaction)!;
+  const change = {
+    ...reaction,
+    change: "amend" as const,
+    conditions: [],
+    terms: { ...reaction.terms, recipient: "Ren" },
+  };
+  const input = "Same idea with Ren now.";
+  const revised = interpretTerms(input, cast, change, initial);
+  expect(revised?.terms?.recipient).toBe("Ren Seo");
+  expect(
+    interpretTerms(input, cast, { ...change, limit: "someone made this up" }, initial),
+  ).toBeUndefined();
+  expect(interpretTerms(input, cast, { ...change, change: "replace" }, initial)).toBeUndefined();
+  expect(
+    interpretTerms(
+      input,
+      cast,
+      { ...change, terms: { ...change.terms, result: "bargain" } },
+      initial,
+    ),
+  ).toBeUndefined();
+});
+it("keeps a player's promise separate from the listener leaving", () => {
+  const purpose = "I'll stay away if the lookout takes one step back.";
+  const offer = {
+    ...reaction,
+    aim: "terms" as const,
+    purpose,
+    limit: null,
+    terms: { ...reaction.terms, result: "bargain" as const, recipient: "lookout" },
+    conditions: [],
+  };
+  expect(interpretTerms(purpose, cast, offer)?.terms?.result).toBe("bargain");
+  expect(interpretTerms(purpose + " He must go outside.", cast, offer)?.terms?.result).toBe(
+    "absence",
+  );
 });

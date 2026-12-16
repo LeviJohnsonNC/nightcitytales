@@ -6,7 +6,7 @@ import { pitchInput, pitchRequest } from "./pitchIdea";
 
 export const pitchIdeaFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => pitchInput.parse(input))
+  .validator((input: unknown) => pitchInput.parse(input))
   .handler(async ({ data, context }): Promise<PitchReading | ReviewFailure> => {
     const { withReviewModel } = await import("./reviewRequest.server");
     return withReviewModel(

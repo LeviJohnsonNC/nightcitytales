@@ -149,7 +149,9 @@ export function FieldDialog({
             {plan.conditions
               ?.filter((c) => !plan.limit?.includes(c.quote))
               .map((c) => (
-                <small key={c.rule}>Keep · {c.quote}</small>
+                <small key={c.rule}>
+                  {c.rule === "incentive" ? "Offered" : "Keep"} · {c.quote}
+                </small>
               ))}
             {plan.terms && !plan.blocked && (
               <div className="field-roles">
@@ -254,6 +256,12 @@ export function FieldDialog({
                   live={live}
                   controls={controls}
                   choice={social}
+                  conditions={plan.conditions}
+                  reach={reach}
+                  move={(at) => {
+                    sheet.walkUp();
+                    previewStop(at);
+                  }}
                   open={sheet.expanded === "social"}
                   expand={() => sheet.expand("social")}
                   disabled={locked || editing}
@@ -277,7 +285,7 @@ export function FieldDialog({
                   open={sheet.expanded === "delay"}
                   expand={() => sheet.expand("delay")}
                   select={sheet.selectDelay}
-                  reach={reach}
+                  reach={plan.conditions?.some((c) => c.rule === "stayHere") ? null : reach}
                   move={(at) => {
                     sheet.walkUp();
                     previewStop(at);
