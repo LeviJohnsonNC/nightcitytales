@@ -111,7 +111,9 @@ beforeAll(async () => {
     console.info("Offline replay of recorded synthetic readings", remaining.length);
     request.mockImplementation(async ({ data }: { data: unknown }) => {
       SceneInput.parse(data);
-      return ProposalSchema.parse(remaining.shift());
+      const saved = remaining.shift();
+      // Earlier archived readings predate per-condition edits.
+      return ProposalSchema.parse({ conditions: [], ...(saved as object) });
     });
     return;
   }

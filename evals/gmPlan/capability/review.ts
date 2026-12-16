@@ -12,6 +12,12 @@ const opponent = (id: string) => /^(raider_|ganger_)/.test(id);
 // only to explain a demonstrable limitation, never to infer permission.
 function noCandidate(room: Room, plan: Plan): Ruling {
   const has = (rule: Restriction["rule"]) => plan.restrictions.some((r) => r.rule === rule);
+  if (
+    plan.purpose === "lure" &&
+    ["page", "recording", "voice"].includes(plan.method) &&
+    !menus[room].some((m) => capability(room, m.id)?.methods.includes(plan.method))
+  )
+    return refuse("channel", "There is no matching announcement channel here.");
   if (has("passage") || has("noObstruction"))
     return refuse(
       "passage",
@@ -264,6 +270,30 @@ export function review(room: Room, plan: Plan, counter?: Counter): Ruling {
   for (const restriction of plan.restrictions) {
     const failed = checkLimit(room, plan, c, restriction);
     if (failed) return failed;
+  }
+
+  // Spending less also changes an exact deal. Only the explicitly allowed,
+  // separately disclosed unpaid pause can omit the proposed payment.
+  const quoted = plan.offerEb;
+  if (quoted != null) {
+    if (
+      !Number.isSafeInteger(quoted) ||
+      quoted <= 0 ||
+      !plan.restrictions.some((r) => r.rule === "payment" && r.owner === "player")
+    )
+      return refuse("payer", "I need a valid offer and a confirmed payer.");
+    if (
+      c.price !== quoted &&
+      !(c.purpose === "pause" && c.price === 0 && plan.alternatives.includes("unpaid"))
+    )
+      return refuse(
+        "quote",
+        "You offered exactly " +
+          quoted +
+          " eb. This option requires " +
+          c.price +
+          " eb. Nothing committed.",
+      );
   }
 
   const differences = new Map<string, string>();

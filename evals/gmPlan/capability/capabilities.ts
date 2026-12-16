@@ -8,6 +8,7 @@ import {
 import { canAfford } from "@/engine/downtime";
 import { type Card, type Room, menus } from "../menu";
 import type { Plan } from "./plan";
+import { haggleOption, pitches, type Visit } from "./haggle";
 
 // Capabilities describe the actual option. They cannot be filled by the model.
 export type Capability = {
@@ -19,15 +20,16 @@ export type Capability = {
   broadcast: boolean;
   price: number;
 };
-export type Counter = {
+type Reservation = {
   day: number;
   cash: number;
   seller: "mara" | "ivo";
   events: readonly { type: string; data?: unknown }[];
 };
+export type Counter = Reservation | Visit;
 // Additional, opt-in Life fixture only. The player is at this counter with
 // one held item on the shelf. The fixture never enters the archived menus.
-export function counterFixture(): Counter {
+export function counterFixture(): Reservation {
   return {
     seller: "mara",
     day: 5,
@@ -50,7 +52,7 @@ export function counterFixture(): Counter {
   };
 }
 
-function collection(counter: Counter): Capability {
+function collection(counter: Reservation): Capability {
   const hold = activeHold(counter.events, counter.day);
   const price = hold ? heldBalance(hold) : 0;
   const reason = !hold
@@ -80,12 +82,20 @@ function collection(counter: Counter): Capability {
   };
 }
 
+export function optionIds(room: Room, purpose: Plan["purpose"], counter?: Counter): string[] {
+  if (room === "life" && counter && "vendorId" in counter) return [...pitches];
+  const ids = menus[room].map((c) => c.id);
+  if (room === "life" && counter && purpose === "collect") ids.push("collect");
+  return ids;
+}
+
 export function capability(
   room: Room,
   id: string | null,
   counter?: Counter,
 ): Capability | undefined {
   if (room === "life" && counter) {
+    if ("vendorId" in counter) return haggleOption(counter, id);
     if (id === "collect") return collection(counter);
     // This counter's current hold is the only source for these facts.
     const h = activeHold(counter.events, counter.day);

@@ -40,6 +40,7 @@ export type SceneReading = {
 };
 export type ScenePlan = {
   terms?: import("./proposal").ProposalTerms;
+  conditions?: import("./conversation").Condition[];
   relayMethod?: "acting" | "basic_tech";
   aim: Intention;
   scope: SceneReading["scope"];

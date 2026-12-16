@@ -1164,7 +1164,12 @@ export function CounterView({
             </>
           )}
 
-          <HaggleScene shop={shop} open={haggling} onOpenChange={setHaggling} />
+          <HaggleScene
+            key={shop.vendor.id}
+            shop={shop}
+            open={haggling}
+            onOpenChange={setHaggling}
+          />
 
           <Dialog open={!!opened} onOpenChange={(o) => !o && setOpen(null)}>
             <DialogContent className="max-h-[92vh] max-w-3xl gap-0 overflow-y-auto border-accent/40 bg-surface p-0 sm:rounded-none">

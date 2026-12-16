@@ -2,7 +2,13 @@ import { useState } from "react";
 import { CombatDialogs } from "@/features/play/combatBoard/CombatDialogs";
 import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { composeWarehouseManifest, composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import {
+  battlefieldFor,
+  composeWarehouseManifest,
+  composeEvacuation,
+  LAST_CALL_SITES,
+} from "@/engine";
+import { reachableTiles, tileOf } from "@/engine/grid";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { usePlay } from "@/features/play/usePlay";
 import { CombatComposer } from "@/features/play/combatBoard/CombatComposer";
@@ -58,6 +64,18 @@ cache.setQueryData(["play", "review"], {
   runtime: null,
   beat: null,
 });
+const arena = battlefieldFor(live);
+const reach = location.search.includes("routes")
+  ? reachableTiles({
+      arena,
+      cover: live.cover,
+      from: tileOf(arena, live.data["player"]!.position),
+      allowance: live.data["player"]!.move,
+      occupied: live.state.order
+        .filter((id) => id !== "player")
+        .map((id) => live.data[id]!.position),
+    })
+  : null;
 function Review() {
   const play = usePlay("review");
   const { sheet, pending } = play.dispatchPlan;
@@ -128,7 +146,7 @@ function Review() {
           live={live}
           busy={pending}
           controls={play.fieldControls}
-          reach={null}
+          reach={reach}
           previewStop={() => {
             throw Error("Unexpected move");
           }}

@@ -1,4 +1,5 @@
 import { readCreativePlan } from "./creativePlan";
+import { amendConditions, type ConditionEdit } from "./conversation";
 import {
   groundedReading,
   sceneNames,
@@ -53,6 +54,7 @@ export type ProposalTerms = {
 };
 export type ProposalReading = SceneReading & {
   terms: ProposalTerms;
+  conditions?: ConditionEdit[];
   change: "fresh" | "amend" | "replace";
 };
 
@@ -84,7 +86,29 @@ export function interpretTerms(
   reading: ProposalReading,
   prior?: ScenePlan,
 ): ScenePlan | undefined {
-  if (!groundedReading(input, reading)) return;
+  if (!groundedReading(input, reading)) {
+    // An amendment may repeat the exact same slot from the active draft.
+    // It cannot borrow evidence from a different role, goal or past turn.
+    if (
+      !prior?.terms ||
+      reading.change !== "amend" ||
+      prior.terms.result !== reading.terms.result ||
+      reading.actor !== prior.actor ||
+      !["reaction", "observation", "bargain"].includes(prior.terms.result)
+    )
+      return;
+    const quoted = (s: string | null, original: string | undefined) =>
+      s === null || s === original || (s.trim().length >= 2 && input.includes(s));
+    if (
+      !quoted(reading.purpose, prior.purpose) ||
+      !quoted(reading.limit, prior.limit) ||
+      !quoted(reading.method, prior.method)
+    )
+      return;
+  }
+  const edits = reading.conditions ?? [];
+  const conditions = amendConditions(input, prior?.conditions ?? [], edits);
+  if (!conditions) return;
   // Only an explicit reset clears prior restrictions. A different goal
   // can replace the proposed means without granting new permissions.
   const old = reading.change === "replace" ? undefined : prior;
@@ -98,12 +122,21 @@ export function interpretTerms(
     /\b(?:him|her|them|they|he|she)\b/i.test(input) &&
     reading.scope !== "group";
   const terms = { ...reading.terms };
+  const takesOver =
+    reading.actor === "player" &&
+    !terms.performer &&
+    /\b(?:i(?:'ll|’ll| will| can| do| am)|let me|myself|i instead)\b/i.test(input);
+  const wantsGroup =
+    reading.scope === "group" &&
+    !terms.recipient &&
+    /\b(?:both|the pair|the two|all of them|everyone)\b/i.test(input);
   const roster = [...cast.people, ...cast.opponents];
   for (const key of ["performer", "recipient", "beneficiary", "place"] as const) {
     const value = terms[key];
     const priorName = (key === "recipient" && continuesQuestion ? prior : old)?.terms?.[key];
     if (!value) {
-      terms[key] = priorName ?? null;
+      if (!(key === "performer" && takesOver) && !(key === "recipient" && wantsGroup))
+        terms[key] = priorName ?? null;
       continue;
     }
     if (priorName === value) continue;
@@ -151,22 +184,53 @@ export function interpretTerms(
   )
     terms.recipient = null;
   if (terms.result === "destination" && cast.relayTarget) terms.place = cast.relayTarget;
-  if ((terms.result === "delay" || terms.result === "bargain") && requiresAbsence(input))
+  // Keeping my distance is my side of a bargain. It doesn't require the
+  // listener to leave. Still check the rest of the proposal for that demand.
+  const request =
+    terms.result === "bargain"
+      ? input.replace(/\bI(?:['’]ll| will| can| promise to)? stay away\b/gi, "")
+      : input;
+  if ((terms.result === "delay" || terms.result === "bargain") && requiresAbsence(request))
     terms.result = "absence";
-  if (privateChannel(input)) terms.channel = "private";
+  const opened = conditions.lifted.some((c) => c.rule === "private");
+  if (opened) terms.channel = "unspecified";
+  else if (
+    privateChannel(terms.result === "observation" ? input.replace(/\bquietly\b/gi, "") : input) ||
+    conditions.active.some((c) => c.rule === "private")
+  )
+    terms.channel = "private";
   else if (terms.channel === "unspecified" && old?.terms) terms.channel = old.terms.channel;
   if (
     prior?.terms?.channel === "private" &&
+    !opened &&
     terms.channel !== "private" &&
     !/\b(?:publicly|make it public|everyone can hear)\b/i.test(input)
   )
     terms.channel = "private";
   if (terms.result === "unclear" && old?.terms) terms.result = old.terms.result;
   if (!terms.topic && old?.terms?.result === terms.result) terms.topic = old.terms.topic;
-  const limits = [
-    prior?.limit,
-    separateRestriction(input).restriction ?? reading.limit ?? statedLimit(input),
-  ].filter((s): s is string => !!s);
+  // Preserve unrelated clauses (including custody). Never carry the words
+  // releasing a restriction forward as a fresh prohibition.
+  const releases = edits.filter(
+    (e) => e.operation === "lift" && conditions.lifted.some((c) => c.rule === e.rule),
+  );
+  const remainder = releases.reduce((text, e) => text.replace(e.quote, " "), input);
+  const incoming =
+    separateRestriction(input).restriction ?? reading.limit ?? statedLimit(remainder);
+  const sameQuote = (a: string, b: string) =>
+    a
+      .replace(/[.!?,]+$/, "")
+      .trim()
+      .toLowerCase() ===
+    b
+      .replace(/[.!?,]+$/, "")
+      .trim()
+      .toLowerCase();
+  const limits = (prior?.limit?.split(" · ") ?? []).filter(
+    (s) => !conditions.lifted.some((c) => sameQuote(s, c.quote)),
+  );
+  if (incoming && !edits.some((e) => e.operation === "lift" && sameQuote(incoming, e.quote)))
+    limits.push(incoming);
   const limit = [...new Set(limits)].join(" · ");
   const actor = terms.performer
     ? "other"
@@ -196,6 +260,7 @@ export function interpretTerms(
   const plan: ScenePlan = {
     aim: reading.aim,
     terms,
+    ...(conditions.active.length && { conditions: conditions.active }),
     actor,
     scope:
       comparePair && cast.opponents.length === 2
@@ -225,10 +290,18 @@ export function interpretTerms(
   };
   if (comparePair && cast.opponents.length !== 2)
     plan.blocked = "Which two people do you want to compare?";
+  // "I don't mind ..." expresses permission only inside a grounded
+  // release. Keep every other denial, and check the entire original for
+  // a second action even if a release quote overlaps it.
   const instruction = readCreativePlan(input);
+  const consent = releases.reduce(
+    (text, e) => text.replace(e.quote, e.quote.replace(/\b(?:don['’]?t|do not) mind\b/gi, "allow")),
+    input,
+  );
   if (
     instruction.multiple ||
     (instruction.denial &&
+      (consent === input || readCreativePlan(consent).denial) &&
       [
         "redirect",
         "withdraw",

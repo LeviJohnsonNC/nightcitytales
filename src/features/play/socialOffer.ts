@@ -1,10 +1,9 @@
-import { socialAttempt, type ObservationChoice } from "@/engine/socialAttempt";
-import type { ProtectionChoice } from "@/engine/intervention";
+import { socialAttempt, type SocialChoice } from "@/engine/socialAttempt";
+import { conversationBlock } from "@/engine/conversation";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { sceneRoster } from "./sceneKnowledge";
 
-export type SocialChoice =
-  ObservationChoice | (ProtectionChoice & { bargain: true; standstill: true });
+export type { SocialChoice };
 export function socialOffer(
   plan: ScenePlan,
   roster: ReturnType<typeof sceneRoster>,
@@ -18,6 +17,17 @@ export function socialOffer(
     social: undefined,
   });
   if (!attempt) {
+    const terms = plan.terms;
+    if (!plan.blocked && terms && ["observation", "reaction", "bargain"].includes(terms.result)) {
+      if (terms.performer || plan.actor === "other")
+        return clarify(
+          "I can’t have " +
+            (terms.performer ?? "someone else") +
+            " do that for you. Would you make the attempt yourself?",
+        );
+      if (terms.result === "reaction" && terms.channel === "private")
+        return clarify("Others could hear the cue. Would you prefer to watch silently?");
+    }
     if (!plan.blocked && ["observation", "bargain"].includes(plan.terms?.result ?? ""))
       return clarify(
         plan.terms?.channel === "private"
@@ -27,6 +37,8 @@ export function socialOffer(
     return;
   }
   const { kind, subject } = attempt;
+  const block = conversationBlock(plan.conditions ?? [], kind, !subject && plan.scope === "group");
+  if (block) return clarify(block);
   const candidates = [...roster.opponents, ...roster.people];
   const selected = subject
     ? candidates.filter((c) => c.name === subject)
@@ -52,6 +64,9 @@ export function socialOffer(
       title: "Negotiate space",
       social: choice,
       explanation:
+        (plan.conditions?.some((c) => c.rule === "incentive")
+          ? "I can’t transfer the payment. Here’s an unpaid alternative. "
+          : "") +
         "Ask " +
         target.name +
         " to step back" +
@@ -59,7 +74,7 @@ export function socialOffer(
         " if you keep your distance. Only you and this listener make a deal. No money or property changes hands. This cannot guarantee passage, privacy or time alone.",
     };
   }
-  const choice: ObservationChoice = { kind, ids: selected.map((c) => c.id) };
+  const choice: SocialChoice = { kind, ids: selected.map((c) => c.id) };
   return {
     title: kind === "probe" ? "Draw out a reaction" : "Study their composure",
     social: choice,
@@ -68,6 +83,7 @@ export function socialOffer(
         ? "Try your cue in earshot and watch for a tell from "
         : "Watch silently for signs of pressure in ") +
       selected.map((c) => c.name).join(", ") +
+      (kind === "probe" ? ". No answer needed" : ". No contact") +
       ". You can read composure. That won’t prove rank, recognition or what anyone knows.",
   };
 }

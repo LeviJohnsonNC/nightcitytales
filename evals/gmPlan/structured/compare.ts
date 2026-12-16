@@ -6,6 +6,7 @@ import { decline, type Preview } from "../phaseC/preview";
 import { asPlan, change, conflicts, start, type Meaning } from "./intent";
 import { expected } from "./expectations";
 import { pairs, type Pair } from "./pairs";
+import { explain } from "./explain";
 
 const modes = ["supplied", "search"] as const;
 type Mode = (typeof modes)[number];
@@ -20,11 +21,12 @@ export function rule(
 ): Ruling {
   const issues = conflicts(meaning);
   if (issues.length) return { reason: "conflict", preview: decline(issues.join(" ")) };
-  const { reason, preview } = resolve(room, asPlan(meaning, choice), "combined", {
+  const plan = asPlan(meaning, choice);
+  const { reason, preview } = resolve(room, plan, "combined", {
     delivery: meaning.delivery,
     ...(counter ? { counter } : {}),
   });
-  return { reason, preview };
+  return explain(room, plan, { reason, preview }, counter);
 }
 
 function assess(pair: Pair, turn: 0 | 1, mode: Mode, meaning: Meaning, counter?: Counter) {

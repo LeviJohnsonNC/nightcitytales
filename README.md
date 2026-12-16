@@ -122,6 +122,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   composure or try to draw out a reaction. You can also ask one opponent
   to give ground if you keep your distance. Preview the actual stakes and
   correct the person or place before committing.
+- [Revising a proposal](docs/gm-in-play.md) keeps conditions visible
+  when you change who to study or what to offer. At the Counter, open
+  **Talk the price down** and try a pitch in your own words. Review or
+  revise it for free before you choose whether to roll.
 - **Aftermath** is the receipt: what the job paid, what it cost, who noticed,
   and what is still bleeding — and it opens on one frame: the moment of the job
   that mattered most (the closest the character came to the end, or the loudest

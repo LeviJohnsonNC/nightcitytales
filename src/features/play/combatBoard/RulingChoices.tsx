@@ -6,7 +6,7 @@ import {
   type ProtectionChoice,
   type Voice,
 } from "@/engine/intervention";
-import { observationPreview } from "@/engine/socialAttempt";
+import { observationPreview, socialPosition } from "@/engine/socialAttempt";
 import type { SocialChoice } from "../socialOffer";
 import { nervePreview, type Perception } from "@/engine/readNerve";
 import type { ScenePlan } from "@/engine/scenePlan";
@@ -210,11 +210,19 @@ export function DelayChoice({
 export function SocialPreview({
   live,
   choice,
+  reach,
+  move,
+  conditions,
   disabled,
   open,
   expand,
   controls,
-}: Props & { choice: SocialChoice }) {
+}: Props & {
+  choice: SocialChoice;
+  reach: ReachField | null;
+  move: (at: Point) => void;
+  conditions: ScenePlan["conditions"];
+}) {
   const field = { ...live, arena: battlefieldFor(live) };
   const observation = "kind" in choice;
   const label = observation
@@ -233,6 +241,8 @@ export function SocialPreview({
     : interventionPreview(field, controls.voice, choice);
   if (!check) return <p role="alert">The participants have changed. Review your idea again.</p>;
   const stakes = !observation && interventionStakes(live, choice.targetId);
+  const stop =
+    check.reason && reach ? socialPosition(field, reach, controls, choice, conditions) : undefined;
   return (
     <section className="field-list" aria-label={label}>
       <b>{label} · 1 Action</b>
@@ -278,6 +288,24 @@ export function SocialPreview({
         </>
       )}
       <small>No Luck.{gripWarning(live) && " Spending your Action releases your grip."}</small>
+      {stop && (
+        <button className="field-option" disabled={disabled} onClick={() => move(stop.at)}>
+          Preview Move · {stop.cost} sq ·{" "}
+          {stop.cost === stop.total ? "In reach" : "Still out of reach"}
+        </button>
+      )}
+      {stop && stop.cost < stop.total && (
+        <p className="protect-note">
+          The full route takes {stop.total} squares on this board. Check again next turn. People may
+          move.
+        </p>
+      )}
+      {observation && choice.ids.length > 1 && check.reason && !check.locked && reach && !stop && (
+        <p className="protect-note">
+          I can’t suggest a Move for the whole group from here. You can name one person or check
+          again when the room changes.
+        </p>
+      )}
       {check.reason ? (
         <p className="protect-note">{check.reason}</p>
       ) : (

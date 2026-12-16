@@ -2,7 +2,15 @@ import type { ScenePlan } from "./scenePlan";
 import { shotObstacles } from "./cover";
 import { currentCombatant, turnDeathSaveOwed } from "./encounter";
 import type { ContactField } from "./closeContact";
-import { challengeRange, socialSide } from "./intervention";
+import {
+  approachStep,
+  challengeRange,
+  socialSide,
+  interventionPreview,
+  type Voice,
+  type ProtectionChoice,
+} from "./intervention";
+import { centreOf, type ReachField } from "./grid";
 import type { Perception } from "./readNerve";
 import { opposedPercent } from "./checkOdds";
 
@@ -52,6 +60,8 @@ export function socialAttempt(plan: ScenePlan): SocialAttempt | undefined {
 }
 
 export type ObservationChoice = { kind: "observe" | "probe"; ids: string[] };
+export type SocialChoice =
+  ObservationChoice | (ProtectionChoice & { bargain: true; standstill: true });
 export type SocialObservation = ObservationChoice & {
   round: number;
   success: boolean;
@@ -142,21 +152,51 @@ export function observationPreview(
   const a = socialSide(actor, "EMP", profile.emp, "Human Perception", profile.humanPerception);
   const turn = player.turn;
   const obscured = subjects.find((s) => s.reason);
-  const reason = player.observation
+  const locked = player.observation
     ? "You already tried a social read in this encounter."
     : actor.defeated || actor.hp <= 0 || turnDeathSaveOwed(state)
       ? "You cannot act right now."
       : turn?.round === state.round && (turn.actionUsed || turn.shotsThisRound)
         ? "Needs an unused Action."
-        : obscured
-          ? obscured.c.name + " · " + obscured.reason
-          : null;
+        : null;
+  const reason = locked ?? (obscured ? obscured.c.name + " · " + obscured.reason : null);
   return {
     actor,
     a,
     subjects,
     strongest,
+    locked,
     reason,
     percent: opposedPercent(a.base, strongest.defense.base),
   };
+}
+
+// The destination must allow the same preview for every subject.
+// Distinguish a complete move from the first leg of a longer route.
+export function socialPosition(
+  field: Parameters<typeof observationPreview>[0] & Parameters<typeof interventionPreview>[0],
+  reach: ReachField,
+  profile: { perception: Perception; voice: Voice },
+  choice: SocialChoice,
+  conditions: ScenePlan["conditions"],
+) {
+  if (conditions?.some((c) => c.rule === "stayHere")) return;
+  const check = (f: typeof field) =>
+    "kind" in choice
+      ? observationPreview(f, profile.perception, choice)
+      : interventionPreview(f, profile.voice, choice);
+  const current = check(field);
+  if (!current?.reason || current.locked) return;
+  const id = current.actor.id;
+  const accepts = (at: ReturnType<typeof centreOf>) =>
+    check({
+      ...field,
+      data: { ...field.data, [id]: { ...field.data[id]!, position: at } },
+    })?.reason === null;
+  for (const { tile, cost } of [...reach.values()].sort((a, b) => a.cost - b.cost)) {
+    if (cost <= 0) continue;
+    const at = centreOf(tile);
+    if (accepts(at)) return { at, cost, total: cost };
+  }
+  return approachStep(field, reach, accepts);
 }

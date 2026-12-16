@@ -648,3 +648,52 @@ test("a silent read and a conditional offer each require an explicit action", as
   await page.keyboard.press("Escape");
   expect(writes).toEqual([]);
 });
+
+test("lifting privacy reopens the same bargain and Restore reinstates the restriction", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}) {
+        const add=data.input.includes("in private");
+        const lift=data.input.includes("overheard");
+        return {aim:"terms",actor:"player",scope:"individual",approach:"persuasion",
+          perspective:"unknown",purpose:data.input,method:null,limit:add?"in private":null,
+          terms:{result:"bargain",topic:null,channel:add?"private":"unspecified",
+            performer:null,recipient:"Night lookout",beneficiary:null,place:null},
+          conditions:add||lift?[{rule:"private",operation:add?"add":"lift",
+            quote:add?"in private":"don't mind being overheard after all"}]:[],
+          change:add||lift?"amend":"fresh"};
+      }
+      export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-routes");
+  const dialog = page.getByRole("dialog");
+  const preview = dialog.getByRole("button", { name: /Preview Offer a step back/ });
+  const revise = async (words: string) => {
+    await dialog.getByLabel("Revise your plan").fill(words);
+    await dialog.getByRole("button", { name: "Review change" }).click();
+  };
+  await box.fill("I'd stay well clear of the lookout in return for a step back from her.");
+  await box.press("Enter");
+  await expect(preview).toBeEnabled();
+  await revise("I have to make this offer in private.");
+  await expect(dialog).toContainText("Keep · in private");
+  await expect(preview).toHaveCount(0);
+  await revise("I don't mind being overheard after all. I offer the same exchange of space.");
+  await expect(preview).toBeEnabled();
+  await expect(dialog.locator(".field-ruling")).toContainText("Night lookout");
+  await preview.click();
+  const step = dialog.getByRole("button", { name: /Preview Move .*Still out of reach/ });
+  await expect(step).toBeEnabled();
+  await expect(dialog).toContainText("Check again next turn");
+  await expect(dialog.getByRole("button", { name: "Offer a step back · 1 Action" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog).toContainText("Keep · in private");
+  await expect(preview).toHaveCount(0);
+  await expect(step).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});
