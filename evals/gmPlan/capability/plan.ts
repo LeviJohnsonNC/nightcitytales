@@ -1,4 +1,5 @@
 import { type Flag, type Patch, type Request, empty, revise } from "../phaseC/request";
+import type { Pitch, Seller } from "./haggle";
 
 type Person = Request["actor"];
 // The respondent follows a change of listener. A named person's limits stay
@@ -13,9 +14,11 @@ export type Alternative = "unpaid" | "oneListener" | "uncertainBenefit" | "perso
 export type Plan = {
   choice: string | null;
   initiator: Person;
-  subject: Request["target"];
-  purpose: Request["goal"] | "collect";
-  method: Request["method"];
+  subject: Request["target"] | Seller;
+  purpose: Request["goal"] | "collect" | "haggle";
+  method: Request["method"] | Pitch;
+  // Player-specified exact payment. Archived readings did not record it.
+  offerEb?: number | null;
   place: Request["place"];
   beneficiary: Person;
   restrictions: readonly Restriction[];

@@ -1,7 +1,7 @@
-import { menus, type Room } from "../menu";
+import type { Room } from "../menu";
 import { decline } from "../phaseC/preview";
 import { people } from "../phaseC/request";
-import { capability, type Capability, type Counter } from "../capability/capabilities";
+import { capability, optionIds, type Capability, type Counter } from "../capability/capabilities";
 import type { Plan } from "../capability/plan";
 import { review, type Ruling } from "../capability/review";
 
@@ -24,12 +24,15 @@ type Result = Ruling & {
 // An expression can realize a mechanic while adding a condition. Never
 // claim that the extra condition came from the player. These are the only
 // compositions supported here. No player text or answer key is consulted.
-function compose(p: Plan, c: Capability): Technique | undefined {
+function compose(p: Plan, c: Capability, delivery: Delivery | undefined): Technique | undefined {
   if (p.purpose !== c.purpose) return;
   if (p.purpose === "read" && p.method === "acting" && c.methods.includes("cue"))
     return {
       mechanical: "cue",
-      condition: "Would you perform it aloud and watch for a reaction? You won't need an answer.",
+      condition:
+        delivery === "spoken"
+          ? "You'd perform it aloud and watch for a reaction. You won't need an answer."
+          : "Would you perform it aloud and watch for a reaction? You won't need an answer.",
     };
   if (p.purpose !== "delay") return;
   if (p.method === "acting" && c.methods.includes("questions"))
@@ -119,7 +122,8 @@ function consider(
     (c.broadcast ||
       c.methods.includes("cue") ||
       plan.method === "questions" ||
-      c.methods.includes("questions"))
+      c.methods.includes("questions") ||
+      c.purpose === "haggle")
   )
     return;
   if (context.delivery === "spoken" && c.methods.includes("silent")) return;
@@ -127,7 +131,7 @@ function consider(
   // A composition may only address a method mismatch. Re-run every
   // existing check, including any remaining source and recipient checks.
   if (!express || silent || direct.reason !== "method") return;
-  const technique = compose(plan, c);
+  const technique = compose(plan, c, context.delivery);
   if (!technique) return;
   const matched = review(room, { ...candidate, method: technique.mechanical }, context.counter);
   const p = matched.preview;
@@ -154,6 +158,11 @@ export function resolve(room: Room, plan: Plan, mode: Mode, context: Context = {
     const c = capability(room, plan.choice, context.counter);
     const proposed = c && consider(room, plan, c, expression, context);
     if (proposed) return proposed;
+    if (context.delivery === "silent" && initial.reason === "method" && c?.methods.includes("cue"))
+      return result({
+        reason: "channel",
+        preview: decline("A silent performance cannot supply the audible cue."),
+      });
     if (initial.preview.id)
       return result({
         reason: "channel",
@@ -164,8 +173,7 @@ export function resolve(room: Room, plan: Plan, mode: Mode, context: Context = {
   if (!search) return clarify(plan, initial, room);
   // Never invent a way to spend money. The extra Life counter can only
   // be considered on an explicit collection request in that fixture.
-  const ids = menus[room].map((c) => c.id);
-  if (room === "life" && context.counter && plan.purpose === "collect") ids.push("collect");
+  const ids = optionIds(room, plan.purpose, context.counter);
   const legal = ids.flatMap((id) => {
     const c = capability(room, id, context.counter);
     if (!c || c.card.access === "blocked") return [];

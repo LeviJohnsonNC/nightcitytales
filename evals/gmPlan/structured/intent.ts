@@ -2,6 +2,7 @@ import { z } from "zod";
 import { amend, type Plan } from "../capability/plan";
 import { people, patch } from "../phaseC/request";
 import { type Room } from "../menu";
+import { isPitch, isSeller, type Pitch, type Seller } from "../capability/haggle";
 
 // The same identities and closed vocabulary as the archived reader. Only
 // requests and edits cross this boundary. Card selection is independent.
@@ -16,10 +17,10 @@ const restriction = z.union([
 const fields = z
   .object({
     initiator: person,
-    subject: patch.shape.target.unwrap(),
+    subject: patch.shape.target.unwrap().or(z.custom<Seller>(isSeller)),
     beneficiary: person,
-    purpose: patch.shape.goal.unwrap().or(z.literal("collect")),
-    method: patch.shape.method.unwrap(),
+    purpose: patch.shape.goal.unwrap().or(z.enum(["collect", "haggle"])),
+    method: patch.shape.method.unwrap().or(z.custom<Pitch>(isPitch)),
     place: patch.shape.place.unwrap(),
     delivery: z.enum(["silent", "spoken", "unspecified"]),
     offerEb: z.number().int().safe().positive().nullable(),
@@ -43,7 +44,11 @@ function check(room: Room, intent: Meaning) {
     intent.beneficiary,
     ...intent.restrictions.map((r) => r.owner),
   ];
-  if (!["both", "crew", "any"].includes(intent.subject)) named.push(intent.subject);
+  if (
+    !["both", "crew", "any"].includes(intent.subject) &&
+    !(room === "life" && isSeller(intent.subject))
+  )
+    named.push(intent.subject);
   if (
     named.some((p) => !["none", "unknown", "respondent"].includes(p) && !Object.hasOwn(roster, p))
   )
@@ -91,9 +96,7 @@ export function change(room: Room, previous: Meaning, raw: unknown): Meaning {
 }
 
 export function asPlan(meaning: Meaning, choice: string | null): Plan {
-  const { delivery: _delivery, offerEb: _amount, ...plan } = meaning;
-  // Legacy review can test whether payment is required, never set the
-  // amount of a trade. The quoted offer stays in the original request.
+  const { delivery: _delivery, ...plan } = meaning;
   return { ...plan, choice };
 }
 
