@@ -59,3 +59,15 @@
   response replay. 37 targeted tests passed. Repeat validation (54 maximum)
   once after committing. Label it as a retest, retain the first score.
   Recheck build and impacted suites before PR.
+
+## 20:40 UTC · access and route checks
+
+- At 3cc555a3 live retest matched 54/54. Total reservations 345/360
+  including failed attempts. End live work here. No calls needed for replay.
+- The 29 tactical choices included 4 valid now and 4 reachable this Move.
+  Local changes in intervention, socialAttempt, RulingChoices and the browser
+  fixture now show a first step for 20 longer routes, explicitly out of
+  reach. One group has no joint view. Offline routes-retest and routes-dev
+  passed 54 and 48 turns. Desktop and phone-sized Garage privacy and Restore
+  passed. 17 focused tests passed. Recheck full suites, record results and
+  push for a review PR. No merge or publication.

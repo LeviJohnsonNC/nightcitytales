@@ -3,6 +3,7 @@ import { shotObstacles } from "./cover";
 import { currentCombatant, turnDeathSaveOwed } from "./encounter";
 import type { ContactField } from "./closeContact";
 import {
+  approachStep,
   challengeRange,
   socialSide,
   interventionPreview,
@@ -170,8 +171,8 @@ export function observationPreview(
   };
 }
 
-// Offer only a square in this Move allowance from which the exact same
-// preview would be legal. Never drop a subject to make a position work.
+// The destination must allow the same preview for every subject.
+// Distinguish a complete move from the first leg of a longer route.
 export function socialPosition(
   field: Parameters<typeof observationPreview>[0] & Parameters<typeof interventionPreview>[0],
   reach: ReachField,
@@ -187,14 +188,15 @@ export function socialPosition(
   const current = check(field);
   if (!current?.reason || current.locked) return;
   const id = current.actor.id;
+  const accepts = (at: ReturnType<typeof centreOf>) =>
+    check({
+      ...field,
+      data: { ...field.data, [id]: { ...field.data[id]!, position: at } },
+    })?.reason === null;
   for (const { tile, cost } of [...reach.values()].sort((a, b) => a.cost - b.cost)) {
     if (cost <= 0) continue;
     const at = centreOf(tile);
-    const revised = check({
-      ...field,
-      data: { ...field.data, [id]: { ...field.data[id]!, position: at } },
-    });
-    if (revised?.reason === null) return { at, cost };
+    if (accepts(at)) return { at, cost, total: cost };
   }
-  return undefined;
+  return approachStep(field, reach, accepts);
 }

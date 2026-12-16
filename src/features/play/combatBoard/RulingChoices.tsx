@@ -290,8 +290,21 @@ export function SocialPreview({
       <small>No Luck.{gripWarning(live) && " Spending your Action releases your grip."}</small>
       {stop && (
         <button className="field-option" disabled={disabled} onClick={() => move(stop.at)}>
-          Preview Move · {stop.cost} sq · In reach
+          Preview Move · {stop.cost} sq ·{" "}
+          {stop.cost === stop.total ? "In reach" : "Still out of reach"}
         </button>
+      )}
+      {stop && stop.cost < stop.total && (
+        <p className="protect-note">
+          The full route takes {stop.total} squares on this board. Check again next turn. People may
+          move.
+        </p>
+      )}
+      {observation && choice.ids.length > 1 && check.reason && !check.locked && reach && !stop && (
+        <p className="protect-note">
+          I can’t suggest a Move for the whole group from here. You can name one person or check
+          again when the room changes.
+        </p>
       )}
       {check.reason ? (
         <p className="protect-note">{check.reason}</p>

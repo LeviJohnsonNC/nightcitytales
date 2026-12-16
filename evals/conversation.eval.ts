@@ -4,7 +4,8 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { generateObject } from "ai";
 import { beforeAll, describe, it, vi } from "vitest";
 import { composeEvacuation, LAST_CALL_SITES, getVendor, battlefieldFor } from "@/engine";
-import { observationPreview } from "@/engine/socialAttempt";
+import { observationPreview, socialPosition } from "@/engine/socialAttempt";
+import { reachableTiles, tileOf } from "@/engine/grid";
 import { interventionPreview } from "@/engine/intervention";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { reviewOffice } from "@/features/play/__tests__/reviewOffice";
@@ -23,6 +24,7 @@ vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: read }));
 const dest = process.env["CONVERSATION_LOG"];
 const recording = process.env["CONVERSATION_REPLAY"];
 const voice = { cool: 7, persuasion: 4, acting: 4 };
+const perception = { emp: 6, humanPerception: 4 };
 const office = sceneReviewEncounter(reviewOffice());
 const garage = sceneReviewEncounter(
   composeEvacuation(
@@ -120,8 +122,24 @@ describe.skipIf(!dest)("review through real controls", () => {
             const check =
               choice &&
               ("kind" in choice
-                ? observationPreview(field, { emp: 6, humanPerception: 4 }, choice)
+                ? observationPreview(field, perception, choice)
                 : interventionPreview(field, voice, choice));
+            // Access is a separate measurement. These starting boards have
+            // the player's full Move and no spent actions or injuries.
+            let move;
+            if (choice && check?.reason) {
+              const actor = live.data[check.actor.id]!;
+              const reach = reachableTiles({
+                arena: field.arena,
+                cover: field.cover,
+                from: tileOf(field.arena, actor.position),
+                allowance: actor.move,
+                occupied: live.state.order
+                  .filter((id) => id !== check.actor.id)
+                  .map((id) => live.data[id]!.position),
+              });
+              move = socialPosition(field, reach, { perception, voice }, choice, prior.conditions);
+            }
             if (
               reply.via !== "fallback" &&
               !(
@@ -153,6 +171,7 @@ describe.skipIf(!dest)("review through real controls", () => {
               prior,
               choice,
               access: check?.reason,
+              move,
               explanation: result.explanation,
             });
           }

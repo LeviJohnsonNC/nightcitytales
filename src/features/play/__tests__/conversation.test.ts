@@ -319,3 +319,56 @@ it("an incentive can be disclosed as an unpaid alternative, a mandatory payment 
     } else expect(preview.social).toBeUndefined();
   }
 });
+
+it("shows only a first leg toward both people, or no route where only one can be seen", () => {
+  const perception = { emp: 6, humanPerception: 4 };
+  for (const live of [garage, sceneReviewEncounter(reviewOffice())]) {
+    const field = { ...live, arena: battlefieldFor(live) };
+    const saved = structuredClone(field);
+    const id = playerCombatant(live.state)!.id;
+    const me = live.data[id]!;
+    const ids = live.state.order.filter((key) => live.state.combatants[key]!.side === "hostile");
+    expect(ids).toHaveLength(2);
+    const choice = { kind: "observe" as const, ids };
+    const reach = (allowance: number) =>
+      reachableTiles({
+        arena: field.arena,
+        cover: field.cover,
+        from: tileOf(field.arena, me.position),
+        allowance,
+        occupied: live.state.order
+          .filter((key) => key !== id)
+          .map((key) => live.data[key]!.position),
+      });
+    const profile = { perception, voice };
+    const stop = socialPosition(field, reach(me.move), profile, choice, undefined);
+    expect(socialPosition(field, reach(0), profile, choice, undefined)).toBeUndefined();
+    expect(
+      socialPosition(field, reach(me.move), profile, choice, [
+        { rule: "stayHere", quote: "stay here" },
+      ]),
+    ).toBeUndefined();
+    const goal = socialPosition(field, reach(Infinity), profile, choice, undefined);
+    if (live === garage) {
+      expect(stop!.cost).toBeGreaterThan(0);
+      expect(stop!.cost).toBeLessThanOrEqual(me.move);
+      expect(stop!.total).toBeGreaterThan(me.move);
+      expect(stop!.total).toBe(goal!.cost);
+      const previewAt = (position: typeof me.position) =>
+        observationPreview(
+          { ...field, data: { ...field.data, [id]: { ...me, position } } },
+          perception,
+          choice,
+        );
+      expect(previewAt(stop!.at)?.reason).toBeTruthy();
+      expect(previewAt(goal!.at)?.reason).toBeNull();
+    } else {
+      expect(stop).toBeUndefined();
+      expect(goal).toBeUndefined();
+      expect(
+        socialPosition(field, reach(me.move), profile, { ...choice, ids: [ids[1]!] }, undefined),
+      ).toBeDefined();
+    }
+    expect(field).toEqual(saved);
+  }
+});
