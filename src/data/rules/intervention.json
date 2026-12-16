@@ -5,6 +5,9 @@
   "nerve": "Once per scene fight spend one Action on EMP + Human Perception opposed by the strongest Resolve in clear sight. Ties go to the defense. Learn the visible opponents’ Morale thresholds on success. Silent, no Luck, no Morale trigger or extra modifiers.",
   "standstill": "A negotiated pause uses the same attempt and range as a diversion. Persuasion only. On success the opponent holds their square instead of approaching. No payment, exchange, group truce or binding future promise.",
   "appeal": "Once per scene fight, spend one Action to ask the visible opposition in challenge range to withdraw. One opposed Persuasion check against their strongest Resolve. Ties favor the defenders. On a win each listener tests Morale once on their own turn. No change of allegiance or guaranteed ceasefire.",
+  "socialObservation": "Once per scene encounter spend one Action on EMP + Human Perception against the strongest Resolve of the selected subjects. A silent read needs clear sight. An attempt to draw a reaction also needs speaking range. Winning reveals relative composure and current Resolve, never hidden history or rank. Ties favor the defense. No Luck.",
+  "bargain": "One listener may agree to give ground on their next activation if the player is then no closer than at the offer. Shares the Persuasion attempt, range and Action cost of a negotiated pause. A win breaks the listener's watch or interception immediately. If the condition holds but the way is blocked, they wait. No cash, secrecy, testimony, extra Move or guaranteed passage.",
+  "yieldSquares": 1,
   "reachMetres": 12,
   "responseSquares": 2
 }

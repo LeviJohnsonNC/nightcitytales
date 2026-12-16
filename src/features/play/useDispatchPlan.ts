@@ -1,3 +1,4 @@
+import { alignSelection } from "@/engine/proposalEdit";
 import { reviewControl } from "@/engine/creativePlan";
 import { fieldQuestion, readOpenIdea, needsInterpretation } from "./sceneIdea";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -11,7 +12,7 @@ import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } fr
 
 type Sheet = {
   edit: number;
-  expanded?: "nerve" | "delay" | "appeal" | undefined;
+  expanded?: "social" | "nerve" | "delay" | "appeal" | undefined;
   undo?: Omit<Sheet, "undo">[];
   before?: DispatchPlan | undefined;
   id: string;
@@ -245,7 +246,9 @@ export function useDispatchPlan(
           if (next.terms) next.terms = { ...next.terms, recipient: selection.listener };
         }
         setSheet((current) =>
-          current === active ? { ...active, intent: { ...active.intent, field: next } } : current,
+          current === active
+            ? { ...active, intent: { ...active.intent, field: alignSelection(field, next) } }
+            : current,
         );
       },
       walkUp: () => {

@@ -1,5 +1,11 @@
 import { hasSceneReview, needsInterpretation } from "./sceneIdea";
-import { canProtect, commitIntervention, perceptionFor, voiceFor } from "./intervention";
+import {
+  type RulingChoice,
+  canProtect,
+  commitIntervention,
+  perceptionFor,
+  voiceFor,
+} from "./intervention";
 import { interpretProtection, protectionRoster } from "./protectionIdea";
 import { protectionIntent, type ProtectionIdea } from "@/engine/protectionIntent";
 import type { ProtectionChoice } from "@/engine/intervention";
@@ -778,10 +784,11 @@ export function usePlay(campaignId: string) {
               dispatchPlan.sheet?.close();
               setProtectionIdea({ id: live.id, version: live.version, idea });
             },
-            commit: (choice: ProtectionChoice | "appeal" | "nerve") => {
+            commit: (choice: RulingChoice) => {
               if (
                 !dispatchPlan.sheet ||
                 dispatchPlan.sheet.stale ||
+                dispatchPlan.pending ||
                 intervention.isPending ||
                 pendingCheck ||
                 pendingAttack ||

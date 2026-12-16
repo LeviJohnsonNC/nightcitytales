@@ -606,3 +606,45 @@ for (const site of ["garage", "office"]) {
     },
   );
 }
+test("a silent read and a conditional offer each require an explicit action", async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}) {
+    const read=data.input.includes("study");
+    return {aim:read?"leadership":"payment",purpose:data.input,method:null,actor:"player",approach:null,limit:read?"without a word":null,
+    scope:read?"group":"individual",perspective:"unknown",change:"fresh",
+    terms:{result:read?"observation":"bargain",topic:read?"leadership":null,
+    recipient:read?null:"enforcer",performer:null,channel:"unspecified",place:null,beneficiary:null}};
+   }
+   export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-near");
+  const dialog = page.getByRole("dialog");
+  await box.fill("I study both intruders to work out who is in charge without a word.");
+  await box.press("Enter");
+  await expect(dialog).toContainText("AI assisted");
+  await expect(dialog).toContainText("without a word");
+  await dialog.getByRole("button", { name: /Preview Study their composure/ }).click();
+  await expect(dialog).toContainText("No one is contacted");
+  const roll = dialog.getByRole("button", { name: "Study their composure · 1 Action" });
+  await expect(roll).toBeEnabled();
+  await dialog.getByLabel("Revise your plan").fill("Wait");
+  await expect(roll).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await box.fill("I offer the enforcer a cut to let the mechanics through unharmed.");
+  await box.press("Enter");
+  await expect(dialog).toContainText("No money or property");
+  await dialog.getByLabel("Revise your plan").fill("Yes, that one.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog).toContainText("no closer");
+  await expect(dialog.getByRole("button", { name: "Offer a step back · 1 Action" })).toBeEnabled();
+  await dialog.getByLabel("Revise your plan").fill("Night lookout instead.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog.locator(".field-ruling")).toContainText("Night lookout");
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog.locator(".field-ruling")).toContainText("Street enforcer");
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});

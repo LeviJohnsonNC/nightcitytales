@@ -13,6 +13,8 @@ import { separateRestriction, statedLimit } from "./sceneInquiry";
 export const results = [
   "information",
   "reaction",
+  "observation",
+  "bargain",
   "absence",
   "delay",
   "attention",
@@ -143,7 +145,7 @@ export function interpretTerms(
   if (
     reading.scope === "group" &&
     terms.recipient &&
-    /^(?:(?:the|both|all|all the) )?(?:guards|opponents|gangers|everyone|both|everybody)$/i.test(
+    /^(?:(?:the|both|all|all the) )?(?:guards|opponents|gangers|collectors|intruders|everyone|both|everybody)$/i.test(
       terms.recipient,
     )
   )

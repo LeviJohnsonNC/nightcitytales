@@ -1,4 +1,5 @@
 import { privateChannel, requiresAbsence } from "@/engine/proposal";
+import { socialOffer } from "./socialOffer";
 import { proposalBoundary } from "./proposalBoundary";
 import { battlefieldFor, playerCombatant } from "@/engine";
 import { rangeMetres } from "@/engine/battlefield";
@@ -86,10 +87,12 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   const escort = person && escorts.some((p) => p.id === person.id);
   const listener = opponents.find((o) => o.name === plan.listener);
   const who = person?.name ?? "the person you want to help";
-  const limit = proposalBoundary(live, plan);
+  const offer = live.origin && !plan.blocked ? socialOffer(plan, roster, player.id) : undefined;
+  const limit = offer ? { ...offer, knowledge: [] } : proposalBoundary(live, plan);
   if (limit)
     return {
       ...limit,
+      social: offer?.social,
       relay: undefined,
       alternatives: [],
       intel: false,
@@ -504,6 +507,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
   }
   return {
     title: title[plan.aim],
+    social: undefined,
     relay: plan.blocked ? undefined : relay,
     alternatives: plan.blocked ? [] : alternatives,
     knowledge,

@@ -9,7 +9,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
-import { DelayChoice, ReadNerve, type RulingControls } from "./RulingChoices";
+import { SocialPreview, DelayChoice, ReadNerve, type RulingControls } from "./RulingChoices";
 import type { useDispatchPlan } from "../useDispatchPlan";
 import { acceptsPreview } from "../dispatchIdea";
 import { fieldChanges, fieldReview } from "../fieldReview";
@@ -64,6 +64,7 @@ export function FieldDialog({
     exits,
     knowledge,
     intel,
+    social,
     delay,
   } = useMemo(
     () => fieldReview(live, { cool, acting, persuasion }, plan),
@@ -94,6 +95,7 @@ export function FieldDialog({
       ...options.map((option) => () => sheet.showAlternative(option)),
       ...(relay ? [() => controls.previewRelay(relay)] : []),
       ...(protection ? [protect] : []),
+      ...(social ? [() => sheet.expand("social")] : []),
       ...(intel ? [() => sheet.expand("nerve")] : []),
       ...(delay ? [() => sheet.expand("delay")] : []),
       ...(appeal ? [() => sheet.expand("appeal")] : []),
@@ -135,18 +137,23 @@ export function FieldDialog({
           </header>
           <section className="field-intent" aria-label="Your words">
             <p>“{sheet.idea}”</p>
-            {plan.method && plan.method !== sheet.idea && !oldWords.includes(plan.method) && (
-              <small>Method · {plan.method}</small>
-            )}
-            {!sheet.idea.endsWith(plan.purpose) && !oldWords.includes(plan.purpose) && (
-              <small>Goal · {plan.purpose}</small>
-            )}
+            {!plan.blocked &&
+              plan.method &&
+              plan.method !== sheet.idea &&
+              !oldWords.includes(plan.method) && <small>Method · {plan.method}</small>}
+            {!plan.blocked &&
+              !sheet.idea.endsWith(plan.purpose) &&
+              !oldWords.includes(plan.purpose) && <small>Goal · {plan.purpose}</small>}
             {changes.length > 0 && <small role="status">{changes.join(" · ")}</small>}
             {plan.limit && <small>Keep · {plan.limit}</small>}
-            {plan.terms && (
+            {plan.terms && !plan.blocked && (
               <div className="field-roles">
                 {plan.terms.performer && <span>Asked to act · {plan.terms.performer}</span>}
-                {plan.terms.recipient && <span>Listening · {plan.terms.recipient}</span>}
+                {plan.terms.recipient && (
+                  <span>
+                    {social && "kind" in social ? "Studying" : "Listening"} · {plan.terms.recipient}
+                  </span>
+                )}
                 {plan.terms.beneficiary && <span>For · {plan.terms.beneficiary}</span>}
                 {plan.terms.channel !== "unspecified" && (
                   <span>Channel · {plan.terms.channel}</span>
@@ -236,6 +243,16 @@ export function FieldDialog({
                       </small>
                     )}
                 </section>
+              )}
+              {social && (
+                <SocialPreview
+                  live={live}
+                  controls={controls}
+                  choice={social}
+                  open={sheet.expanded === "social"}
+                  expand={() => sheet.expand("social")}
+                  disabled={locked || editing}
+                />
               )}
               {intel && (
                 <ReadNerve
@@ -405,6 +422,7 @@ export function FieldDialog({
                       offers: options.map((first) => ({ first })),
                       otherOptions: !!(
                         alternatives.length ||
+                        social ||
                         intel ||
                         delay ||
                         protection ||

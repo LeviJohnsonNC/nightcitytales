@@ -1,6 +1,7 @@
 import { reviewRelay } from "@/engine/evacuationIntent";
 import { interpretTerms, requiresAbsence, privateChannel } from "@/engine/proposal";
-import { participantReply, reviewControl } from "@/engine/creativePlan";
+import { alignSelection, reviseSelection } from "@/engine/proposalEdit";
+import { reviewControl } from "@/engine/creativePlan";
 import type { DispatchIdea } from "./dispatchIdea";
 import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import { SKILLS } from "@/engine/rulesData";
@@ -10,7 +11,6 @@ import {
   reviewScenePlan,
   sceneAim,
   type ScenePlan,
-  type SceneCast,
 } from "@/engine/scenePlan";
 import { sceneIdeaFn } from "@/features/gm/protectionIdea.server";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -65,6 +65,12 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return false;
   if (prior?.terms && !reviewControl(input)) return true;
   if (!fieldQuestion(input, live)) return false;
+  if (
+    /\b(?:study|watch|observe|scrutinize|read)\b.*\b(?:in charge|leader|calling the shots|influence|orders|reaction|demeanou?r|composure)\b/i.test(
+      input,
+    )
+  )
+    return true;
   const words = input.trim().split(/\s+/).length;
   if (prior && words <= 7 && !/[?]/.test(input)) return false;
   const intent = sceneAim(input);
@@ -97,59 +103,6 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     )
   );
 }
-function reviseSelection(input: string, prior: ScenePlan, cast: SceneCast) {
-  const terms = prior.terms;
-  if (!terms) return;
-  const value = input
-    .trim()
-    .replace(/[.!?]+$/, "")
-    .replace(/ instead$/i, "")
-    .toLowerCase();
-  const place = cast.destinations?.find((d) => d.toLowerCase() === value);
-  if (place && prior.aim === "redirect")
-    return { ...prior, destination: place, terms: { ...terms, place } };
-  const change = participantReply(
-    input.replace(/ alone[.!]?$/i, ""),
-    [
-      ...cast.people.map((name) => ({
-        name,
-        id: name,
-        role: "beneficiary" as const,
-        aliases: [name.split(" ")[0]!],
-      })),
-      ...cast.opponents.map((name) => ({
-        name,
-        id: name,
-        role: "listener" as const,
-        aliases: [name.split(" ").at(-1)!, name.replace(/^Ganger /, "Guard ")],
-      })),
-    ],
-    { beneficiary: prior.participant?.name, listener: prior.listener },
-  );
-  if (!change) return;
-  if (change.role === "listener") {
-    if (terms.recipient && terms.recipient !== prior.listener) return;
-    return {
-      ...prior,
-      listener: change.name,
-      scope: "individual" as const,
-      terms: { ...terms, recipient: change.name },
-    };
-  }
-  if (!prior.participant) return;
-  const key =
-    prior.participant.role === "audience"
-      ? "recipient"
-      : prior.participant.role === "performer"
-        ? "performer"
-        : "beneficiary";
-  return {
-    ...prior,
-    participant: { ...prior.participant, name: change.name },
-    terms: { ...terms, [key]: change.name },
-  };
-}
-
 export async function readOpenIdea(
   live: LiveEncounter,
   input: string,
@@ -196,6 +149,8 @@ export async function readOpenIdea(
     if (prior)
       return {
         ...prior,
+        ...(prior.terms &&
+          privateChannel(input) && { terms: { ...prior.terms, channel: "private" as const } }),
         blocked:
           "I couldn’t verify that change. Restore the previous review or try another wording. Nothing spent.",
       };
@@ -283,7 +238,10 @@ export async function readOpenIdea(
         field.destination = room.relayTarget;
         if (relay.skillId) field.relayMethod = relay.skillId;
       }
-      return { field, via: "model" };
+      return {
+        field: prior && hint.change !== "replace" ? alignSelection(prior, field) : field,
+        via: "model",
+      };
     }
     if (groundedReading(input, hint)) {
       const field = reviewScenePlan(input, room, hint, prior);

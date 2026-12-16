@@ -1,4 +1,5 @@
 import { playerCombatant } from "@/engine";
+import { tellText } from "@/engine/socialAttempt";
 import { nerveTell } from "@/engine/readNerve";
 import type { ReactNode } from "react";
 import { ChevronRight, Crosshair, Footprints, Shield } from "lucide-react";
@@ -240,19 +241,33 @@ export function CombatReadout({
                 Read their nerve · {nerveTell(i)}
               </p>
             ))}
+          {live.data[playerCombatant(live.state)?.id ?? ""]?.observation?.tells
+            .filter((i) => i.id === target.actor.id)
+            .map((i) => (
+              <p key={i.id} className="protect-memory">
+                Social read ·{" "}
+                {tellText(live.data[playerCombatant(live.state)!.id]!.observation!, i.id)}
+              </p>
+            ))}
           {target.data.attention && (
             <p className="protect-memory">
-              {target.data.attention.standstill
+              {target.data.attention.bargain
                 ? {
-                    drawn: "Agreed to pause",
-                    resisted: "Refused the pause",
-                    answered: "Honored the pause",
+                    drawn: "Will give ground if you keep your distance",
+                    resisted: "Refused your bargain",
+                    answered: "Bargain ended",
                   }[target.data.attention.status]
-                : target.data.attention.status === "drawn"
-                  ? "Drawn to your last call"
-                  : target.data.attention.status === "resisted"
-                    ? "Resisted your diversion"
-                    : "Answered your diversion"}
+                : target.data.attention.standstill
+                  ? {
+                      drawn: "Agreed to pause",
+                      resisted: "Refused the pause",
+                      answered: "Honored the pause",
+                    }[target.data.attention.status]
+                  : target.data.attention.status === "drawn"
+                    ? "Drawn to your last call"
+                    : target.data.attention.status === "resisted"
+                      ? "Resisted your diversion"
+                      : "Answered your diversion"}
               {" · "}
               {live.state.combatants[target.data.attention.personId]?.name ?? "Escort"}
               {" · Round "}

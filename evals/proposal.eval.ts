@@ -11,6 +11,9 @@ import { needsInterpretation, readOpenIdea } from "@/features/play/sceneIdea";
 import { fieldReview } from "@/features/play/fieldReview";
 import { evalProvider, modelFor, providerFor } from "./runTurn";
 import { withRetry } from "./pacing";
+import { socialAttempt, observationPreview } from "@/engine/socialAttempt";
+import { keptDistance, interventionPreview } from "@/engine/intervention";
+import { battlefieldFor } from "@/engine";
 import { interpretTerms } from "@/engine/proposal";
 import { sceneContextForReview, type ScenePlan } from "@/engine/scenePlan";
 const request = vi.hoisted(() => vi.fn());
@@ -147,6 +150,11 @@ describe("Proposals through the actual field preview", () => {
             delay: review.delay?.listener?.name,
           }),
         );
+        if (prior && c.id === "absence" && plan.blocked?.includes("duration")) {
+          expect.soft(review.delay ?? review.social ?? review.appeal).toBeUndefined();
+          expect.soft(plan.terms?.recipient).toBe(c.recipient);
+          continue;
+        }
         if (!prior || c.id !== "public recording") expect.soft(response.via).toBe("model");
         expect.soft(plan.terms?.result).toBe(c.result);
         if ("recipient" in c) expect.soft(plan.terms?.recipient).toBe(c.recipient);
@@ -296,4 +304,132 @@ it("ordinary Life · a change of listener at the laundry", async () => {
       prior = plan;
     }
   }
+});
+// Keep recognition, actual offer, and edits separate. Only the synthetic
+// board can price the check. A location restriction is a valid preview.
+describe("Cross-setting social actions", () => {
+  it.each([
+    {
+      label: "Office reaction",
+      setting: "office",
+      input:
+        "I deliberately use a wrong surname in front of Luz and watch her face for a reaction.",
+      kind: "probe",
+      subject: "Luz Varela",
+    },
+    {
+      label: "Office bargain",
+      setting: "office",
+      input: "I offer Ganger 1 a slice of my fee for a few minutes alone with Luz.",
+      kind: "bargain",
+      subject: "Ganger 1",
+      edit: "Do that with Ganger 2 instead.",
+      revised: "Ganger 2",
+    },
+    {
+      label: "Garage read",
+      setting: "scene",
+      input: "I silently study both intruders to see which one is in charge, without speaking.",
+      kind: "observe",
+    },
+    {
+      label: "Garage passage",
+      setting: "scene",
+      input: "I offer the enforcer a hundred eddies if he lets the mechanics pass unharmed.",
+      kind: "bargain",
+      subject: "Street enforcer",
+      edit: "Night lookout instead.",
+      revised: "Night lookout",
+    },
+  ] as const)("$label", async (c) => {
+    const board = c.setting === "office" ? office : live;
+    const before = structuredClone(board);
+    for (let i = 0; i < repeats; i++) {
+      let prior: ScenePlan | undefined;
+      for (const input of [c.input, ...("edit" in c ? [c.edit] : [])]) {
+        const response = await readOpenIdea(board, input, prior, {
+          setting: c.setting,
+          ...(prior && { previousWords: c.input }),
+        });
+        const plan = response.field!;
+        const offer = fieldReview(board, voice, plan);
+        const choice = offer.social;
+        const field = { ...board, arena: battlefieldFor(board) };
+        const preview =
+          choice &&
+          ("kind" in choice
+            ? observationPreview(field, { emp: 6, humanPerception: 4 }, choice)
+            : interventionPreview(field, voice, choice));
+        const names =
+          choice &&
+          ("kind" in choice ? choice.ids : [choice.targetId]).map(
+            (id) => board.state.combatants[id]?.name,
+          );
+        console.info(
+          JSON.stringify({
+            case: c.label,
+            i,
+            edit: !!prior,
+            via: response.via,
+            terms: plan.terms,
+            kind: choice && ("kind" in choice ? choice.kind : "bargain"),
+            names,
+            limitation: preview?.reason,
+          }),
+        );
+        if (!prior) expect.soft(response.via).toBe("model");
+        expect.soft(choice && ("kind" in choice ? choice.kind : "bargain")).toBe(c.kind);
+        expect.soft(preview).toBeDefined();
+        expect
+          .soft(names)
+          .toEqual(
+            "subject" in c
+              ? [prior && "revised" in c ? c.revised : c.subject]
+              : expect.arrayContaining(["Street enforcer", "Night lookout"]),
+          );
+        if (c.kind === "observe") expect.soft(plan.limit).toMatch(/without speaking/i);
+        if (prior) expect.soft(plan.limit).toBe(prior.limit);
+        expect.soft(offer.appeal ?? offer.protection ?? offer.delay ?? offer.relay).toBeUndefined();
+        expect(board).toEqual(before);
+        prior = plan;
+      }
+    }
+  });
+  it.each([
+    {
+      kind: "observe",
+      input:
+        "I silently study Mara at the laundry counter to judge her composure without interrupting her.",
+    },
+    {
+      kind: "bargain",
+      input: "I offer to keep my distance if Mara will step back and give me room at the counter.",
+    },
+  ] as const)("Life · $kind at a counter", async ({ kind, input }) => {
+    const cast = { people: ["Mara Soto", "Ivo Khan"], opponents: [], destinations: [] };
+    for (let i = 0; i < repeats; i++) {
+      let prior: ScenePlan | undefined;
+      for (const words of [input, "I mean Ivo instead. Keep everything else the same."]) {
+        const reading = await request({
+          data: {
+            ...cast,
+            input: words,
+            context: { setting: "life", destinations: [], ...(prior && { previousWords: input }) },
+            ...(prior && { previous: sceneContextForReview(prior) }),
+          },
+        });
+        const plan = interpretTerms(words, cast, reading, prior);
+        const action = plan && socialAttempt(plan);
+        console.info(
+          JSON.stringify({ case: "Life " + kind, i, edit: !!prior, terms: plan?.terms, action }),
+        );
+        expect.soft(action).toEqual({ kind, subject: prior ? "Ivo Khan" : "Mara Soto" });
+        if (kind === "observe") expect.soft(plan?.limit).toMatch(/without interrupting/i);
+        if (prior) expect.soft(plan?.limit).toBe(prior.limit);
+        if (action?.kind === "bargain")
+          expect(keptDistance({ x: 2, y: 2 }, { x: 4, y: 2 }, { x: 6, y: 2 })).toBe(false);
+        prior = plan;
+      }
+    }
+  });
 });

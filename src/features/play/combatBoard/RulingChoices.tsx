@@ -6,18 +6,20 @@ import {
   type ProtectionChoice,
   type Voice,
 } from "@/engine/intervention";
+import { observationPreview } from "@/engine/socialAttempt";
+import type { SocialChoice } from "../socialOffer";
 import { nervePreview, type Perception } from "@/engine/readNerve";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { ReachField } from "@/engine/grid";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import type { fieldReview } from "../fieldReview";
-import { interventionStakes } from "../intervention";
+import { type RulingChoice, interventionStakes } from "../intervention";
 import { gripWarning } from "../protectionRoutes";
 
 export type RulingControls = {
   voice: Voice;
   perception: Perception;
-  commit: (choice: ProtectionChoice | "appeal" | "nerve") => void;
+  commit: (choice: RulingChoice) => void;
 };
 
 type Ruling = ReturnType<typeof fieldReview>;
@@ -120,7 +122,7 @@ export function DelayChoice({
   const stakes = interventionStakes(live, target);
   return (
     <section className="field-list" aria-label="One opponent">
-      <b>Buy time · One opponent</b>
+      <b>Buy time · One opponent · 1 Action</b>
       {(!delay.listener || delay.guards.length > 1) && (
         <div className="field-buttons">
           {delay.guards.map((g) => (
@@ -201,6 +203,89 @@ export function DelayChoice({
         </>
       ) : (
         <p>Choose the person you want to delay.</p>
+      )}
+    </section>
+  );
+}
+export function SocialPreview({
+  live,
+  choice,
+  disabled,
+  open,
+  expand,
+  controls,
+}: Props & { choice: SocialChoice }) {
+  const field = { ...live, arena: battlefieldFor(live) };
+  const observation = "kind" in choice;
+  const label = observation
+    ? choice.kind === "probe"
+      ? "Draw out a reaction"
+      : "Study their composure"
+    : "Offer a step back";
+  if (!open)
+    return (
+      <button className="field-option" disabled={disabled} onClick={expand}>
+        Preview {label} <ArrowRight size={16} />
+      </button>
+    );
+  const check = observation
+    ? observationPreview(field, controls.perception, choice)
+    : interventionPreview(field, controls.voice, choice);
+  if (!check) return <p role="alert">The participants have changed. Review your idea again.</p>;
+  const stakes = !observation && interventionStakes(live, choice.targetId);
+  return (
+    <section className="field-list" aria-label={label}>
+      <b>{label} · 1 Action</b>
+      <div className="protect-score">
+        <strong>{check.percent}%</strong>
+        <span>
+          {check.a.roll.statLabel} + {check.a.roll.skillLabel} ({check.a.base})<br />
+          {"strongest" in check
+            ? "vs strongest Resolve in the selected group"
+            : "vs " + check.target.name + " · Resolve (" + check.b.base + ")"}
+        </span>
+      </div>
+      {observation ? (
+        <>
+          <p>
+            <b>Win</b> · Learn how steady each subject is under pressure and their current Resolve.{" "}
+            {choice.kind === "observe"
+              ? "No one is contacted."
+              : "People in earshot may hear the cue. No reply is guaranteed."}
+          </p>
+          <p>
+            <b>Lose or tie</b> · No tell. One social read per encounter, including attempts to
+            provoke a reaction.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            <b>Win</b> · If you’re no closer when they next act, they spend that activation stepping
+            back one square or waiting if blocked. Come closer and they act normally. Other people
+            can still intervene.
+          </p>
+          {stakes && stakes.watch && <p>A win immediately breaks the watch at {stakes.watch}.</p>}
+          {stakes && stakes.intercept && (
+            <p>A win immediately stops the interception at {stakes.intercept}.</p>
+          )}
+          <p>
+            <b>Lose or tie</b> · No agreement. One attempt per listener, shared with pauses and
+            diversions.
+          </p>
+        </>
+      )}
+      <small>No Luck.{gripWarning(live) && " Spending your Action releases your grip."}</small>
+      {check.reason ? (
+        <p className="protect-note">{check.reason}</p>
+      ) : (
+        <button
+          className="field-confirm"
+          disabled={disabled}
+          onClick={() => controls.commit(choice)}
+        >
+          {label} · 1 Action
+        </button>
       )}
     </section>
   );
