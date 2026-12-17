@@ -2,7 +2,8 @@ import { limitReason, readCreativePlan } from "./creativePlan";
 import type { DispatchIdea } from "./dispatchIntent";
 import type { DispatchPlan } from "./dispatch";
 
-type Question = "carrier" | "audience" | "warning" | "goal" | "delay" | "passage" | "purpose";
+type Question =
+  "carrier" | "audience" | "warning" | "goal" | "delay" | "passage" | "purpose" | "distraction";
 export type OfficeAdvice = {
   subject: Question;
   choices: DispatchPlan[];
@@ -132,6 +133,31 @@ export function officeMethod(input: string, witness: string): DispatchIdea | und
   };
 }
 
+// The Office reader defaults to a player speaker and can treat any mention
+// of the witness as a beneficiary. Require the entire request to express
+// just those roles. Leave extra methods, restrictions and orders untouched.
+export function plainDistraction(text: string, witness: string) {
+  const match = text.match(
+    /^(?:i(?:'ll| will| want to| try to)? )?(?:distract|stall|delay|occupy) (?:the )?(?:guard|ganger) ?\d+ for (.+?)[.!]*$/,
+  );
+  if (!match) return false;
+  const name = witness.toLowerCase();
+  return (
+    match[1] === name ||
+    match[1] === name.split(" ")[0] ||
+    /^(?:the )?(?:dispatcher|courier|clerk)$/.test(match[1]!)
+  );
+}
+
+export function askDistraction(guard: string, witness: string): DispatchIdea {
+  return advice(
+    "distraction",
+    `How do you want to keep ${guard} busy for ${witness}? You could talk or stage a witness report.`,
+    { ...conversation, guard },
+    { ...call, guard },
+  );
+}
+
 // Last resort when a model or the local parser can't offer a specific step.
 // These are choices. Nothing here selects a roll, invents a route or spends.
 export function askAboutGoal(input: string, suggestion?: DispatchPlan["move"]): DispatchIdea {
@@ -254,6 +280,8 @@ export function answerOfficeQuestion(question: OfficeAdvice, reply: string): Dis
           /\b(luz|her|courier|dispatcher|she)\b/.test(text)
         );
       case "report":
+        if (question.subject === "distraction")
+          return /\b(report|call|acting|perform)\b/.test(text);
         return (
           !/\b(talk|questions|conversation|argue)\b/.test(text) &&
           (/\b(eyes|looking|look|listening|both|everyone|me|report|call|attention|distract|acting|perform|both guards)\b/.test(
