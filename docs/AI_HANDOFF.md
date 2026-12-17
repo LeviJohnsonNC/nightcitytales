@@ -1,53 +1,41 @@
-# Milestone 6 · Phase J · 17 December 2026 14:56 UTC
+# Milestone 6 · Phase J review · 17 December 2026 15:46 UTC
 
 - /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
-  codex/phase-j-gm from GitHub main 7ec8d6d5 (#502). The local
-  codex/gm-continuity-offline research branch remains at b82918c6.
-  Keep attachments/ and private evidence outside Git.
-- J1 b706d424 covers the Life arrival and seller attempts. J2–J3 ad89d909
-  and 41025c85 cover the scoped game integration, restriction edits,
-  consequence previews, factual answers and browser tests. Implementation
-  frozen at 41025c85. Subsequent changes are documentation only.
-- See [Phase J](gm-phase-j.md) for J4–J5. Final held-out 20/30 pairs,
-  4/10 Office, 7/10 Garage, 9/10 Counter. No same-objective recovery.
-  **Hold expansion and merge.** Prioritize Office routing and retaining
-  conditions when a tactic changes. Avoid training on the final scripts.
-- 233/240 attempts including 17 network failures. No further paid runs
-  planned. Verified typecheck, code lint (ten warnings), 5,960 unit tests,
-  production build, 58 focused browser checks, local SQL replay and three
-  authenticated disposable campaigns. All local services removed. No
-  hosted or human verification. Historical 268/288. Old output-equality
-  assertions and three earlier M22 grades remain red.
-- Private files on this machine under
-  /workspace/shared/Night-City-Tales-M6/phase-j/. Original and final
-  readings, frozen expectations, ratings.csv, repeated.csv, traces,
-  replay logs and disposable fingerprints are local only.
-- Authorized push and draft PR for review. Verify remote branch and
-  PR state when resuming. User handles merge and Lovable publication.
-
-## J6–J10 · 17 December 2026 15:23 UTC
-
-- Approved correction pass on #503, open for review at ee87c99b. Base
-  7ec8d6d5 unchanged. This pass has its own cap of 120 requests.
-- J6 replay reproduced all 60 reviews. Office O13 and O17 had valid
-  talk effects, the first O17 needs a three-square approach. O12 could
-  enter protection from the composer. Preserve grades and audit separately.
-- J7–8 local engine and play changes cover Office routing, scoped movement,
-  listeners, forecasts and Counter conditions. Initial 20 contrasts passed.
-  Private work in /workspace/shared/Night-City-Tales-M6/j6-10.
-- Next run offline regression, live holdouts, browser and disposable tests
-  before updating PR. No additional requests yet. Keep merge on hold.
-- 15:28 UTC · Candidate validation before freeze. Typecheck and lint
-  exit 0 (10 warnings), 5,980 unit tests and 60 Chromium checks passed.
-  Historical 268/288 unchanged with the existing equality failures. 32+59
-  isolated checks passed. Private plans and criteria frozen in frozen.sha256.
-  Disposable local database ready. Next J9 live and J10 signed-in tests.
-- 15:35 UTC · d14f2778 pushed on #503. Production build passed.
-  J9 raw captures saved (94 live requests against frozen criteria).
-  28/30 fresh, 18/18 seeded, 5/6 triples on preliminary control grading.
-  Three missed edits of just the listener. No natural first miss observed.
-  J10 local authenticated campaigns cost 11 more requests. Confirmed
-  Garage pause after a move, actual NPC activation and reload. Stable
-  saves, one locked Trading attempt after a prior pending narration.
-- Finish scoped listener-only edits within J10. Freeze and report six
-  supplemental diagnostics separately from initial grades. 15 calls left.
+  GitHub main 7ec8d6d5 (#502). codex/phase-j-gm on
+  [PR #503](https://github.com/LeviJohnsonNC/nightcitytales/pull/503)
+  is open for review, no longer draft. User owns merge and publication.
+  Keep attachments/ and private testing data out of Git.
+- **Hold merge for a fresh independent check on the final code.** See
+  [J6–J10 evidence](gm-phase-j-corrections.md) and the
+  [J1–J5 criteria](gm-phase-j.md#predeclared-evaluation). Stop expanding
+  combat or ordinary Life during validation. No deployment or schema change.
+- J1–5 implementation 41025c85, records through ee87c99b. Free review,
+  tactical consequence choices and seller pitches. 20/30 pairs, 4/10
+  Office. 233/240 prior attempts. J6 reproduced all 60 original reviews.
+- J7–8 d14f2778 changed src/engine/ proposal, edit, scene plan and price
+  handling, src/features/play/ review entry, Dispatch handoff, group
+  forecasts and tests, and e2e/combat-review.spec.ts. J9 frozen 28/30
+  complete pairs (9 Office, 9 Garage, 10 Counter), 18/18 seeded recoveries,
+  5/6 triples. 40/44 effective repeated attributes under the 95% target.
+  All openings succeeded, so natural recovery is unknown.
+- J10 0fbc3237 resolved single-listener edits. Six additional pairs
+  passed 5/6. Final code e395950f separates a leading silent method
+  from its subject. All three implementation commits pushed to #503.
+  Report, roadmap and handoff follow in a documentation-only commit.
+- 112/120 new requests, including 12 in authenticated local campaigns.
+  No new calls planned. Final offline 108/108 on the same captures.
+  Historical 268/288 unchanged, including existing M22 misses. Legacy
+  exact-output assertions still fail. Two offline contrast suites passed.
+- e395950f passed GitHub lint, typecheck, unit and migration jobs and
+  local production build, 5,984 unit tests including 24 focused cases and 60
+  desktop and emulated phone checks. Three disposable campaigns tested
+  cancellation and save stability, a real Garage activation and one
+  Counter Trading receipt. Final Office listener change, Restore and
+  reload left all 28 comparisons identical. Local services removed.
+  No hosted build, independent free play or physical device verification.
+- Private files on this machine under /workspace/shared/Night-City-Tales-M6/
+  in phase-j/ and j6-10/. Original grades and replay stay separate.
+- Next verify current PR head and checks. Test the same identified build
+  in Office, Garage and Counter blind first, then test Dispatch handoff
+  and recovery. Do not use frozen scripts as independent prompts. Keep
+  prior grants for paid evaluations scoped to their completed runs.

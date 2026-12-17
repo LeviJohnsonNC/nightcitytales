@@ -1,5 +1,8 @@
 # Phase J · Continuing a free review
 
+See the [J6–J10 correction pass](gm-phase-j-corrections.md) for the current
+merge recommendation. This page preserves the original J1–J5 results.
+
 ## Predeclared evaluation
 
 Base 7ec8d6d5. Two separate sets of 30 two-turn conversations. Each
