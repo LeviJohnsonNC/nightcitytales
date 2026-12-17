@@ -16,8 +16,9 @@ to stay put suppresses the suggestion. Only the player can confirm a Move.
 
 At a seller, open **Talk the price down** and choose **Pitch it in my
 own words**. Review a pitch, revise it, or restore the preceding draft.
-**Use this pitch** selects one of the existing approaches and shows the
-ordinary Trading roll. Only rolling uses the attempt. You can always
+A quantity or repeat-business choice opens its Trading preview directly.
+**Check stock** looks at the current shelf without using the daily attempt.
+See [Phase J](gm-phase-j.md) for limits and validation. Only rolling uses the attempt. You can always
 back out and choose a pitch directly. The ordinary Life input still
 sends a Life turn.
 
