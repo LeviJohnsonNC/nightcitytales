@@ -11,16 +11,56 @@ import {
 } from "./sceneIdea";
 import { reviewControl } from "@/engine/creativePlan";
 import type { ScenePlan } from "@/engine/scenePlan";
+import { askDistraction, plainDistraction } from "@/engine/officeIdeas";
+import { MAX_DISPATCH_TEXT } from "@/engine/dispatchIntent";
 import { officeReading } from "@/engine/officeMeaning";
 import { privateChannel } from "@/engine/proposal";
 import { protectionIntent } from "@/engine/protectionIntent";
 import { canProtect } from "./intervention";
 import { protectionRoster } from "./protectionIdea";
 
+// Only bridge a plain, unresolved protection request. A method, movement
+// prerequisite or escape warning belongs to the original protection preview.
+function officeDiscussion(
+  live: NonNullable<CombatBundle["encounter"]>,
+  input: string,
+): OfficeDraft["intent"] | undefined {
+  if (
+    !live.origin ||
+    !live.sceneContext?.evidence ||
+    input.length > MAX_DISPATCH_TEXT ||
+    !canProtect(live)
+  )
+    return;
+  const roster = protectionRoster(live);
+  const witness = roster.people.find((p) => p.id === roster.courier);
+  if (!witness) return;
+  const direct = protectionIntent(input, roster);
+  if (
+    direct?.goal !== "attention" ||
+    direct.method ||
+    direct.note ||
+    direct.personId !== witness.id ||
+    !direct.targetId
+  )
+    return;
+  const { reading, plan } = officeReading(input, witness.name);
+  if (
+    reading.aim !== "occupy" ||
+    reading.speaker !== "player" ||
+    reading.beneficiary !== "dispatcher" ||
+    !reading.listener ||
+    reading.listener !== roster.opponents.find((o) => o.id === direct.targetId)?.name ||
+    !plainDistraction(plan.text, witness.name)
+  )
+    return;
+  return askDistraction(reading.listener, witness.name);
+}
+
 export function opensSceneReview(live: NonNullable<CombatBundle["encounter"]>, input: string) {
   if (!live.origin) return false;
   if (hasSceneReview(input, live)) return true;
-  if (!needsInterpretation(input, live)) return false;
+  if (!needsInterpretation(input, live)) return !!officeDiscussion(live, input);
   const direct = canProtect(live) && protectionIntent(input, protectionRoster(live));
   return (
     requestsListenerEffect(input) ||
@@ -99,6 +139,10 @@ export function reviewEncounterIdea(
       setting: room ? "office" : "scene",
       ...(draft?.idea && { previousWords: draft.idea }),
     });
+  }
+  if (room && live && !draft) {
+    const discussion = officeDiscussion(live, input);
+    if (discussion) return Promise.resolve(discussion);
   }
   return interpretDispatch(
     input,

@@ -79,6 +79,23 @@ const lureDestinations = [
   },
 ] as const;
 
+export function officeListener(
+  input: string,
+  listeners: readonly string[],
+  current: string | undefined,
+) {
+  return participantReply(
+    input,
+    listeners.map((name) => ({
+      id: name,
+      name,
+      role: "listener",
+      aliases: [name.replace(/^Ganger /i, "Guard ")],
+    })),
+    { listener: current },
+  );
+}
+
 // A model can identify the kind of edit, never supply the new value. Apply
 // exactly one change to the actual selection. Unaccepted offers stay offers.
 export function reviseOffice(
@@ -93,16 +110,7 @@ export function reviseOffice(
   const { plan: before, offered } = focus;
   const { plan: p, reading, request, trade, clears, effect } = officeReading(input, witness);
   const s = p.positive.replace(/[.!]+$/, "");
-  const listener = participantReply(
-    p.text,
-    (listeners ?? p.mentioned).map((name) => ({
-      id: name,
-      name,
-      role: "listener",
-      aliases: [name.replace(/^Ganger /i, "Guard ")],
-    })),
-    { listener: before.guard },
-  );
+  const listener = officeListener(p.text, listeners ?? p.mentioned, before.guard);
   if (
     addressesGuard(before.move) &&
     !suggested &&

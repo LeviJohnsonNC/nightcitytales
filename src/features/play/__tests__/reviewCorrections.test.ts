@@ -306,3 +306,95 @@ it("separates a quoted observation method from the subject but keeps any named p
   expect(update("Without alerting Red sentry").blocked).toBeTruthy();
   expect(update("Without speaking", " until Red sentry moves").blocked).toBeTruthy();
 });
+
+it.each(["Ganger 1", "Ganger 2"])(
+  "keeps an unchosen method open for %s and the witness",
+  async (guard) => {
+    const witness = sceneRoster(office).people[0]!.name;
+    const input = "I stall " + guard + " for " + witness + ".";
+    expect(opensSceneReview(office, input)).toBe(true);
+    const intent = await reviewEncounterIdea(office, input, witness, []);
+    expect(intent?.advice?.choices).toEqual([
+      { move: "talk", guard },
+      { move: "report", guard },
+    ]);
+    expect(intent?.move).toBeUndefined();
+    expect(opensSceneReview(office, "I challenge " + guard + " to protect " + witness + ".")).toBe(
+      false,
+    );
+  },
+);
+
+describe("Office distraction handoff", () => {
+  const witness = sceneRoster(office).people[0]!.name;
+  const first = witness.split(" ")[0]!;
+  const idea = "Distract Guard 1 for " + first + ".";
+
+  it("changes both listeners without choosing either method or mutating the original", async () => {
+    expect(opensSceneReview(office, idea)).toBe(true);
+    const intent = (await reviewEncounterIdea(office, idea, witness, []))!;
+    const edit = "Make that Ganger 2 instead of Ganger 1.";
+    const revised = (await reviewEncounterIdea(office, edit, witness, [], { idea, intent }))!;
+    expect(revised.advice?.choices).toEqual([
+      { move: "talk", guard: "Ganger 2" },
+      { move: "report", guard: "Ganger 2" },
+    ]);
+    expect(revised.move).toBeUndefined();
+    expect(revised.clarification).toContain("Ganger 2 busy for " + first);
+    expect(intent.advice?.choices.map((c) => c.guard)).toEqual(["Ganger 1", "Ganger 1"]);
+    const stale = await reviewEncounterIdea(office, edit, witness, [], {
+      idea: edit,
+      history: [idea],
+      intent: revised,
+    });
+    expect(stale?.move).toBeUndefined();
+    expect(stale?.clarification).toMatch(/current listener/i);
+  });
+
+  it("keeps a bare yes pending, then previews only the requested method for the revised listener", async () => {
+    const intent = (await reviewEncounterIdea(office, idea, witness, []))!;
+    const next = "Ganger 2";
+    const revised = (await reviewEncounterIdea(office, next, witness, [], { idea, intent }))!;
+    const draft = {
+      idea: next,
+      history: [idea],
+      intent: revised,
+      offers: revised.advice!.choices.map((first) => ({ first })),
+    };
+    const pending = await reviewEncounterIdea(office, "Yes.", witness, [], draft);
+    expect(pending?.move).toBeUndefined();
+    expect(pending?.advice).toEqual(revised.advice);
+    for (const [answer, move] of [
+      ["Keep them talking", "talk"],
+      ["Stage a call", "report"],
+    ] as const) {
+      const chosen = await reviewEncounterIdea(office, answer, witness, [], draft);
+      expect(chosen).toMatchObject({
+        move,
+        guard: "Ganger 2",
+        pitch: { speaker: "player", beneficiary: "dispatcher" },
+      });
+    }
+  });
+
+  it.each([
+    "I shield " + first + " and distract Ganger 1.",
+    "I distract Ganger 1 while " + first + " walks to the staff exit.",
+    "I stall Ganger 1 for " + first + " with a dance.",
+    "I distract Ganger 1 for " + first + " in private.",
+    first + ", distract Ganger 1 for me.",
+    first + " should distract Ganger 1.",
+    "Distract Ganger 1 and Ganger 2 for " + first + ".",
+    "I stall Ganger 1.",
+  ])("does not intercept %s", (input) => {
+    expect(opensSceneReview(office, input)).toBe(false);
+  });
+
+  it("ignores missing participants and other scenes", () => {
+    const missing = structuredClone(office);
+    const guard = Object.values(missing.state.combatants).find((c) => c.name === "Ganger 1")!;
+    guard.defeated = true;
+    expect(opensSceneReview(missing, idea)).toBe(false);
+    expect(opensSceneReview(garage, "I distract the lookout for Kit.")).toBe(false);
+  });
+});

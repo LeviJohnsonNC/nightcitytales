@@ -3,8 +3,14 @@ import type { Alternative } from "@/engine/dispatchAlternatives";
 import { trickNames } from "./combatBoard/dispatchCopy";
 import type { ReviewIssue } from "@/features/gm/reviewIssue";
 import { sceneContextForReview, reviewScenePlan } from "@/engine/scenePlan";
-import { answerOfficeQuestion, askAboutGoal } from "@/engine/officeIdeas";
-import { focusOf, reviseOffice, type OfficeFocus, type Pitch } from "@/engine/officeRevision";
+import { answerOfficeQuestion, askAboutGoal, askDistraction } from "@/engine/officeIdeas";
+import {
+  focusOf,
+  officeListener,
+  reviseOffice,
+  type OfficeFocus,
+  type Pitch,
+} from "@/engine/officeRevision";
 import { officePurpose } from "@/engine/officePurpose";
 import { addressesGuard, needsDispatchExit, type DispatchPlan } from "@/engine/dispatch";
 import { readCreativePlan, reviewControl } from "@/engine/creativePlan";
@@ -255,6 +261,28 @@ async function readProposal(
 ): Promise<DispatchIdea | null> {
   const raw = input.trim();
   const text = draft ? raw.replace(/^(?:no|actually|nope|i mean)[, —:]+/i, "").trim() : raw;
+  // A new listener changes both unselected previews. It cannot choose
+  // the staged report, even though that method normally accepts a name.
+  if (
+    draft?.intent.advice?.subject === "distraction" &&
+    !draft.selected &&
+    !draft.intent.move &&
+    scene?.dispatcherPresent &&
+    text.length <= MAX_DISPATCH_TEXT
+  ) {
+    const current = draft.intent.advice.choices[0]?.guard;
+    const listener = officeListener(text, scene.listeners, current);
+    if (listener)
+      return {
+        ...askDistraction(listener.name, witness),
+        pitch: { speaker: "player", beneficiary: "dispatcher" },
+      };
+    if (/\b(?:instead of|rather than) (?:the )?(?:ganger|guard) ?\d+[.! ]*$/i.test(text))
+      return {
+        ...draft.intent,
+        clarification: "Check the current listener. Who should you distract for " + witness + "?",
+      };
+  }
   const accepted = draft && acceptedOffer(draft, raw);
   if (accepted) return accepted;
   if (scene && text.length <= MAX_DISPATCH_TEXT) {

@@ -599,7 +599,9 @@ for (const site of ["garage", "office"]) {
           contentType: "application/javascript",
           body: `export async function sceneIdeaFn({data}) {
         if(!data.input.includes("shipment")) return {failure:"unavailable"};
-        return new Promise(resolve=>{ window.release = () => resolve({failure:"timeout"}); });
+        await new Promise(resolve=>{ window.release = resolve; });
+        window.returned=(window.returned||0)+1;
+        return {failure:"timeout"};
       }
       export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
         }),
@@ -625,6 +627,9 @@ for (const site of ["garage", "office"]) {
           await new Promise(requestAnimationFrame);
           await new Promise(requestAnimationFrame);
         });
+        expect(
+          await page.evaluate(() => (window as unknown as { returned: number }).returned),
+        ).toBe(submit ? 2 : 1);
         if (submit)
           await expect(page.getByRole("heading", { name: "Scout from here" })).toBeVisible();
         else await expect(box).toHaveValue(next);
@@ -957,5 +962,130 @@ test("a single unnamed guard stays open, then a movement limit binds only the ch
   await dialog.getByRole("button", { name: /Restore previous/ }).click();
   await expect(dialog).toContainText("Who should hear you?");
   await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});
+
+for (const [guard, site, idea] of [
+  ["Ganger 1", "office-routes", "I distract Ganger 1 for Luz."],
+  ["Ganger 1", "office-near", "I distract Ganger 1 for Luz."],
+  ["Ganger 2", "office-near", "I stall Ganger 2 for Luz."],
+] as const)
+  test(
+    site +
+      " " +
+      guard +
+      " a named distraction opens a discussion and carries both people into a correction",
+    async ({ page }) => {
+      await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+        route.fulfill({
+          contentType: "application/javascript",
+          body: `export async function sceneIdeaFn({data}){
+      if(!data.previous)throw Error("missing prior");
+      return {aim:"stall",actor:"player",scope:"individual",approach:"persuasion",
+        perspective:"unknown",purpose:data.input,method:null,limit:null,change:"amend",
+        motion:{effect:"hold",quote:"stay on his square"},conditions:[],
+        terms:{result:"delay",topic:null,channel:"unspecified",performer:null,
+        recipient:null,beneficiary:null,place:null}};
+    }
+    export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+        }),
+      );
+      const { box, writes } = await setup(page, site);
+      const dialog = page.getByRole("dialog");
+      await box.fill(idea);
+      await box.press("Enter");
+      await expect(dialog).toContainText(guard + " busy for Luz");
+      await dialog
+        .getByLabel("Answer the GM")
+        .fill("I need him to stay on his square for one turn.");
+      await dialog.getByRole("button", { name: "Review reply" }).click();
+      await expect(dialog).toContainText("Luz");
+      await dialog
+        .getByRole("button", { name: new RegExp("Preview a negotiated pause · " + guard) })
+        .click();
+      const result = dialog.getByRole("region", { name: "One opponent" });
+      await expect(result).toContainText(
+        guard + " holds position for their next activation. They can still block the way.",
+      );
+      await expect(result).toContainText("1 Action");
+      await expect(dialog).toContainText("Luz");
+      if (site === "office-routes") {
+        await expect(result.getByRole("button", { name: /Preview Move/ })).toBeEnabled();
+        await expect(result.getByRole("button", { name: /Negotiate with/ })).toHaveCount(0);
+      } else if (guard === "Ganger 2") {
+        await expect(result).toContainText("They need a clear view of you.");
+        await expect(result.getByRole("button", { name: /Negotiate with/ })).toHaveCount(0);
+      } else {
+        await expect(
+          result.getByRole("button", { name: "Negotiate with " + guard + " · 1 Action" }),
+        ).toBeEnabled();
+      }
+      await dialog.getByRole("button", { name: /Restore previous/ }).click();
+      await dialog.getByRole("button", { name: /Restore previous/ }).click();
+      await expect(dialog.getByLabel("Answer the GM")).toBeVisible();
+      await expect(dialog).toContainText(guard + " busy for Luz");
+      expect(writes).toEqual([]);
+    },
+  );
+
+test("Office listener edits and Restore leave both distraction methods unselected", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "office-near");
+  const dialog = page.getByRole("dialog");
+  const previews = dialog.getByRole("group", { name: "Alternative previews" });
+  const check = async (guard: string) => {
+    await expect(dialog).toContainText(guard + " busy for Luz");
+    await expect(previews.getByRole("button")).toHaveCount(2);
+    for (const label of ["Keep them talking", "Stage a call"])
+      await expect(
+        previews.getByRole("button", { name: new RegExp(label + " · " + guard) }),
+      ).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Roll · 1 Action" })).toBeDisabled();
+  };
+  await box.fill("I distract Ganger 1 for Luz.");
+  await box.press("Enter");
+  await check("Ganger 1");
+  await dialog.getByLabel("Answer the GM").fill("Ganger 2");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  await check("Ganger 2");
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await check("Ganger 1");
+  await dialog.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("Office protection keeps positioning, escape warnings and an explicit challenge", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "office-near");
+  const dialog = page.getByRole("dialog");
+  for (const [input, warning] of [
+    ["I shield Luz and distract Ganger 1.", "Preview a position first."],
+    [
+      "I distract Ganger 1 while Luz walks to the staff exit.",
+      "without issuing a route order or promising a clear exit",
+    ],
+    ["I challenge Ganger 1 to protect Luz.", null],
+  ] as const) {
+    await box.fill(input);
+    await box.press("Enter");
+    await expect(dialog.getByLabel("Your protective idea")).toHaveValue(input);
+    for (const name of [/^Luz/, /^Ganger 1/])
+      await expect(dialog.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+    if (warning) {
+      await expect(dialog).toContainText(warning);
+      await expect(dialog.getByRole("button", { name: "Choose your play" })).toBeDisabled();
+    } else {
+      await expect(dialog.getByRole("button", { name: /^Challenge/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(dialog.getByRole("button", { name: /Roll · .*Ganger 1/ })).toBeEnabled();
+    }
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
   expect(writes).toEqual([]);
 });
