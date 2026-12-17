@@ -1,3 +1,5 @@
+import { derivePlaceBeats } from "@/engine/placeBeats";
+import { mergeSituations } from "@/engine/life";
 import { describe, expect, it } from "vitest";
 import type { Campaign, CampaignVitals, FullCharacter } from "@/lib/backend";
 import type { LifeClock, LifeSituation, MissionObjective } from "@/engine";
@@ -264,6 +266,41 @@ describe("commitments hold what the player caused, and nothing else", () => {
     expect(status.commitments.map((c) => c.key)).toEqual(["situation:rent"]);
     expect(status.leads.map((l) => l.key)).toEqual(["gig", "call"]);
     expect(status.open).toBe(1);
+  });
+
+  it("keeps local pressure visible as a lead until travel resolves it", () => {
+    const day = 28;
+    const fixed: LifeSituation[] = (["need", "people"] as const).map((category) => ({
+      key: category,
+      category,
+      title: category,
+      summary: category,
+      severity: 2,
+      status: "live",
+    }));
+    const here = (districtKey: string, minute: number, placeKey?: string) =>
+      derivePlaceBeats({
+        seed: "synthetic-7",
+        day,
+        districtKey,
+        minute,
+        ...(placeKey ? { placeKey } : {}),
+      });
+    const before = mergeSituations([], fixed.concat(here("little_europe", 1080)));
+    const after = mergeSituations(before, fixed.concat(here("downtown", 1089, "c2")));
+    const key = "place_a2_norman_is_asking";
+    expect(before.find((s) => s.key === key)).toMatchObject({
+      category: "pressure",
+      status: "live",
+    });
+    expect(after.find((s) => s.key === key)?.status).toBe("resolved");
+    const read = (situations: LifeSituation[]) =>
+      commitmentsStatus({ day, clocks: [], situations });
+    expect(read(before).leads.map((l) => l.key)).toContain(key);
+    expect(read(after).leads.map((l) => l.key)).not.toContain(key);
+    expect(read(before).open).toBe(2);
+    expect(read(after).commitments).toEqual(read(before).commitments);
+    expect(read([...after, { ...fixed[0]!, key: "promise", category: "pressure" }]).open).toBe(3);
   });
 
   it("counts a job's objectives as commitments, because taking the job was the choice", () => {

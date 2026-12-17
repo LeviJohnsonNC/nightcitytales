@@ -19,6 +19,7 @@
  * derived: nothing here is stored, so nothing here can drift out of step with
  * the rows it came from.
  */
+import { isPlaceBeatKey } from "@/engine/placeBeats";
 import {
   DOWNTIME_MONTH_DAYS,
   availableSkillRaises,
@@ -270,7 +271,10 @@ export type CommitmentsStatus = {
   line: string;
 };
 
-function isCommitted(category: string): boolean {
+function isCommitted({ key, category }: LifeSituation): boolean {
+  // A local event expires when you leave. Even a pressure beat is only
+  // a lead. Real obligations, including their clocks, have their own rows.
+  if (isPlaceBeatKey(key)) return false;
   return (COMMITTED_CATEGORIES as readonly string[]).includes(category);
 }
 
@@ -317,7 +321,7 @@ export function commitmentsStatus(input: {
   }));
 
   const fromSituations: Commitment[] = input.situations
-    .filter((s) => s.status === "live" && isCommitted(s.category) && !isPremise(s))
+    .filter((s) => s.status === "live" && isCommitted(s) && !isPremise(s))
     .map((s) => ({
       key: `situation:${s.key}`,
       kind: s.category as CommitmentKind,
@@ -345,7 +349,7 @@ export function commitmentsStatus(input: {
   );
 
   const leads: Lead[] = input.situations
-    .filter((s) => s.status === "live" && !isCommitted(s.category) && !isPremise(s))
+    .filter((s) => s.status === "live" && !isCommitted(s) && !isPremise(s))
     .sort((a, b) => b.severity - a.severity)
     .map((s) => ({ key: s.key, title: s.title, detail: s.summary, severity: s.severity }));
 

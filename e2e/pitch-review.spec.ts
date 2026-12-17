@@ -17,7 +17,11 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
     route.fulfill({
       contentType: "application/javascript",
       body: `export async function pitchIdeaFn({data}){
-      if(data.input==="Delayed") await new Promise(resolve=>window.finishPitch=resolve);
+      if(data.input==="Delayed"){
+        await new Promise(resolve=>window.finishPitch=resolve);
+        delete window.finishPitch;
+        window.lateCount=(window.lateCount||0)+1;
+      }
       if(data.input==="Unavailable")return {failure:"unavailable"};
       if(data.input.includes("photographs"))return {target:"seller",speaker:"player",purpose:"exchange",approach:"own",conditions:[]};
       if(data.input.startsWith("Withdraw"))return {target:"seller",speaker:"player",purpose:"discount",approach:null,conditions:[]};
@@ -42,7 +46,13 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await button(/Back to pitches/).click();
   await start.click();
   await box.fill("Scratches");
-  await page.evaluate(() => (window as unknown as { finishPitch: () => void }).finishPitch());
+  await page.waitForFunction(() => "finishPitch" in window);
+  await page.evaluate(async () => {
+    (window as unknown as { finishPitch: () => void }).finishPitch();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  expect(await page.evaluate(() => (window as unknown as { lateCount: number }).lateCount)).toBe(1);
   await expect(box).toHaveValue("Scratches");
   await expect(choose).toHaveCount(0);
   await review.click();
@@ -56,6 +66,8 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await button(/Restore/).click();
   await expect(page.getByText("Pick it apart", { exact: true })).toBeVisible();
   await choose.click();
+  await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
+  await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText("Scratches");
   await expect(page.getByRole("dialog")).not.toContainText("last season");
@@ -69,7 +81,13 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await box.fill("Scratches");
   await review.click();
   await expect(choose).toBeEnabled();
-  await page.evaluate(() => (window as unknown as { finishPitch: () => void }).finishPitch());
+  await page.waitForFunction(() => "finishPitch" in window);
+  await page.evaluate(async () => {
+    (window as unknown as { finishPitch: () => void }).finishPitch();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  expect(await page.evaluate(() => (window as unknown as { lateCount: number }).lateCount)).toBe(2);
   await expect(page.getByText("Pick it apart", { exact: true })).toBeVisible();
   await expect(button(/Restore/)).toHaveCount(0);
   await box.fill("Unavailable");
@@ -84,9 +102,32 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
   await button(/Suggest my own future business/).click();
   await expect(page.getByRole("dialog")).toContainText("No purchase is promised");
+  await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
+  await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(/Talk the price down/)).toBeEnabled();
+  await button(/Talk the price down/).click();
+  await start.click();
+  // Simulate a confident discount reading that drops the proposed exchange.
+  const spend = button(/Roll your 1d10 for Trading/);
+  await box.fill("Staff price if I send my neighbors in to shop.");
+  await review.click();
+  await button(/Preview Trading with my pitch/).click();
+  await expect(spend).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toContainText("will be dropped");
+  await button(/Drop other terms · preview discount/).click();
+  await expect(spend).toBeEnabled();
+  await button(/Edit pitch/).click();
+  await box.fill("Only if the neighbors count.");
+  await review.click();
+  await button(/Preview Trading with my pitch/).click();
+  await expect(spend).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button(/Talk the price down/).click();
+  await button(/Pick it apart/).click();
+  await expect(spend).toBeEnabled();
+  await page.keyboard.press("Escape");
   await button(/Talk the price down/).click();
   await start.click();
   const referral = "My neighbors shop nearby. A fair deal would be worth a recommendation.";
@@ -104,6 +145,8 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await expect(page.getByRole("dialog")).toContainText(referral);
   await expect(page.getByRole("dialog")).toContainText("No pitch modifier");
   await expect(page.getByRole("dialog")).not.toContainText("future business");
+  await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
+  await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await page.keyboard.press("Escape");
   await button(/Talk the price down/).click();
@@ -118,6 +161,8 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await preview.click();
   await expect(page.getByRole("dialog")).toContainText(replace);
   await expect(page.getByText(/Pitch · .*photographs/)).toHaveCount(0);
+  await expect(button(/Roll your 1d10 for Trading/)).toHaveCount(0);
+  await button(/Drop other terms · preview discount/).click();
   await expect(button(/Roll your 1d10 for Trading/)).toBeVisible();
   await page.keyboard.press("Escape");
   expect(writes).toEqual([]);

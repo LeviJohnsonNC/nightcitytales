@@ -1,41 +1,27 @@
-# Milestone 6 · Phase J review · 17 December 2026 15:46 UTC
+# Life and Counter review · 17 December 2026 22:48 UTC
 
-- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
-  GitHub main 7ec8d6d5 (#502). codex/phase-j-gm on
-  [PR #503](https://github.com/LeviJohnsonNC/nightcitytales/pull/503)
-  is open for review, no longer draft. User owns merge and publication.
-  Keep attachments/ and private testing data out of Git.
-- **Hold merge for a fresh independent check on the final code.** See
-  [J6–J10 evidence](gm-phase-j-corrections.md) and the
-  [J1–J5 criteria](gm-phase-j.md#predeclared-evaluation). Stop expanding
-  combat or ordinary Life during validation. No deployment or schema change.
-- J1–5 implementation 41025c85, records through ee87c99b. Free review,
-  tactical consequence choices and seller pitches. 20/30 pairs, 4/10
-  Office. 233/240 prior attempts. J6 reproduced all 60 original reviews.
-- J7–8 d14f2778 changed src/engine/ proposal, edit, scene plan and price
-  handling, src/features/play/ review entry, Dispatch handoff, group
-  forecasts and tests, and e2e/combat-review.spec.ts. J9 frozen 28/30
-  complete pairs (9 Office, 9 Garage, 10 Counter), 18/18 seeded recoveries,
-  5/6 triples. 40/44 effective repeated attributes under the 95% target.
-  All openings succeeded, so natural recovery is unknown.
-- J10 0fbc3237 resolved single-listener edits. Six additional pairs
-  passed 5/6. Final code e395950f separates a leading silent method
-  from its subject. All three implementation commits pushed to #503.
-  Report, roadmap and handoff follow in a documentation-only commit.
-- 112/120 new requests, including 12 in authenticated local campaigns.
-  No new calls planned. Final offline 108/108 on the same captures.
-  Historical 268/288 unchanged, including existing M22 misses. Legacy
-  exact-output assertions still fail. Two offline contrast suites passed.
-- e395950f passed GitHub lint, typecheck, unit and migration jobs and
-  local production build, 5,984 unit tests including 24 focused cases and 60
-  desktop and emulated phone checks. Three disposable campaigns tested
-  cancellation and save stability, a real Garage activation and one
-  Counter Trading receipt. Final Office listener change, Restore and
-  reload left all 28 comparisons identical. Local services removed.
-  No hosted build, independent free play or physical device verification.
-- Private files on this machine under /workspace/shared/Night-City-Tales-M6/
-  in phase-j/ and j6-10/. Original grades and replay stay separate.
-- Next verify current PR head and checks. Test the same identified build
-  in Office, Garage and Counter blind first, then test Dispatch handoff
-  and recovery. Do not use frozen scripts as independent prompts. Keep
-  prior grants for paid evaluations scoped to their completed runs.
+- LeviJohnsonNC/nightcitytales · codex/life-counter-consent in
+  /workspace/nightcity-life-counter, from verified GitHub main 97eda9c1
+  after [#503](https://github.com/LeviJohnsonNC/nightcitytales/pull/503) merged.
+  Implementation c04baed2 pushed. This handoff is the documentation follow-up.
+  Target a draft PR to main for user review. User owns merge and publication.
+- In src/features/status/statusModel.ts, temporary local events are leads
+  under Going around. In src/features/life/shop/HaggleScene.tsx, freeform
+  Trading pitches need explicit agreement to discount-only terms before the
+  die appears. Editing clears agreement. Prepared pitches keep direct previews.
+- Checked c04baed2 locally. Typecheck, production build and all 5,985 unit
+  tests passed, including the travel regression in statusModel.test.ts.
+  Lint passed with 10 warnings in unchanged files. All 44 Chromium tests in
+  e2e/pitch-review.spec.ts and e2e/public-routes.spec.ts passed on desktop
+  and emulated Pixel 7, with pitch interpretation stubbed. The tests cover
+  a missed exchange, revision, delayed replies after cancellation and no writes.
+- Additional local checks on this branch rendered the Life resource strip
+  before and after simulated travel in both viewports. Both obligations stayed
+  visible in 200/200 synthetic trips. The old category rule showed a count
+  drop in 41/200. The original save's third entry remains unidentified.
+  No paid calls, authenticated gameplay, physical devices or deployment.
+- Next check the draft PR and CI. Keep GM research separate and expansion
+  paused. Office needs separate approval. Preserve positioning and escape
+  warnings before routing a diversion to unselected method choices. Check
+  guard edits, Restore, sight, range and cancellation. Background in
+  [Phase J corrections](gm-phase-j-corrections.md).

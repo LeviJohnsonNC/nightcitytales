@@ -118,20 +118,49 @@ function Roll({
   shop,
   name,
   pitch,
+  freeform,
   onDone,
   onEdit,
 }: {
   shop: ShopController;
   name: string;
   pitch: HaggleApproach;
+  freeform: boolean;
   onDone: () => void;
   onEdit: () => void;
 }) {
   const setup = shop.haggleSetup!;
+  // A reader can omit a condition. Opting into the narrower terms must
+  // precede the spending control even for a confident discount reading.
+  // Editing unmounts this component. No assent carries to another draft.
+  const [ordinary, setOrdinary] = useState(false);
   const [rolled, setRolled] = useState<HaggleResult | null>(null);
   const [theirsShown, setTheirsShown] = useState(false);
   const [clash, setClash] = useState(false);
   const [decided, setDecided] = useState(false);
+  if (freeform && !ordinary)
+    return (
+      <div className="space-y-3">
+        <p className="text-sm italic text-text-muted">{pitch.line}</p>
+        <p className="text-sm">
+          Trading can only win {shop.hagglePercent}% off eligible purchases from {name} today. Any
+          other terms, including promises or a special price, will be dropped. Rolling uses today’s
+          attempt.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" disabled={shop.busy} onClick={onEdit}>
+            Edit pitch
+          </Button>
+          <Button
+            type="button"
+            disabled={shop.busy || shop.haggleSpent}
+            onClick={() => setOrdinary(true)}
+          >
+            Drop other terms · preview discount
+          </Button>
+        </div>
+      </div>
+    );
   // What the pitch did is only known once it is put: it is on the roll's own
   // modifiers, the one place it is ever decided.
   const pitchMod = rolled?.yours.modifiers.find((m) => m.label === pitch.label)?.value ?? 0;
@@ -141,6 +170,7 @@ function Roll({
   return (
     <div className="space-y-4">
       <p className="text-sm italic text-text-muted">{pitch.line}</p>
+      {freeform && !rolled && <p className="text-sm">Discount only. No other terms apply.</p>}
       {!rolled && !shop.haggleSpent && (
         <Button type="button" variant="outline" disabled={shop.busy} onClick={onEdit}>
           Edit pitch
@@ -353,6 +383,7 @@ export function HaggleScene({
               shop={shop}
               name={name}
               pitch={pitch}
+              freeform={writing}
               onDone={() => close(false)}
               onEdit={() => setPitch(null)}
             />
