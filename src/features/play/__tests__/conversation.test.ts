@@ -58,7 +58,7 @@ const reaction: ProposalReading = {
 };
 it("preserves a cue without a reply across a listener change and a switch to silent observation", () => {
   const before = structuredClone(garage);
-  const first = interpretTerms(cue, cast, ProposalSchema.parse(reaction))!;
+  const first = interpretTerms(cue, cast, ProposalSchema.parse({ ...reaction, motion: null }))!;
   const other = reviseSelection("Ren instead.", first, cast)!;
   for (const [plan, person] of [
     [first, "Kit Flores"],

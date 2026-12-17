@@ -37,6 +37,8 @@ export function socialOffer(
     return;
   }
   const { kind, subject } = attempt;
+  if (subject && plan.scope === "group")
+    return clarify("You named one person and a group. Which should this reach?");
   const block = conversationBlock(plan.conditions ?? [], kind, !subject && plan.scope === "group");
   if (block) return clarify(block);
   const candidates = [...roster.opponents, ...roster.people];
@@ -53,6 +55,10 @@ export function socialOffer(
       return clarify("Which single opponent should hear your offer?");
     const beneficiary = plan.terms?.beneficiary;
     const helped = escorts.find((c) => c.name === beneficiary);
+    if (beneficiary && !helped && !roster.people.some((c) => c.name === beneficiary))
+      return clarify(
+        "This agreement only binds you and the listener. Who should benefit from the space?",
+      );
     const choice: SocialChoice = {
       targetId: target.id,
       personId: helped?.id ?? playerId,

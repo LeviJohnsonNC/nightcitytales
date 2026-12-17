@@ -23,6 +23,18 @@ export function hasSceneReview(input: string, live?: LiveEncounter) {
   return !!(sceneAim(input) || (layout && reviewRelay(layout, input)));
 }
 
+// A complete protection order can normally bypass interpretation. A direction
+// of travel or a restriction needs the same review in every room, including
+// when the short order parser already found both people and a skill.
+export function requestsListenerEffect(input: string) {
+  return (
+    /\b(?:ganger|guard|opponent|lookout|enforcer|enemy|listener)s?\b/i.test(input) &&
+    /\b(?:budge|closer|nearer|toward[s]? me|rooted|planted|in place|stay put|remain|motionless|stationary|hold (?:his|her|their|your) ground|(?:my|this) (?:spot|square)|approach|conversation|debate|argument|dispute|monopoli[sz]e)\b/i.test(
+      input,
+    )
+  );
+}
+
 // Existing scene orders, Move, attacks, inventory and named Skill Checks
 // keep their usual paths. Once a proposal enters review there is no automatic
 // fallback to submitting it as a turn, even when the provider is offline.
@@ -65,6 +77,17 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return false;
   if (prior?.terms && !reviewControl(input)) return true;
   if (!fieldQuestion(input, live)) return false;
+  if (requestsListenerEffect(input)) return true;
+  // Brief questions about the board still need a topic. Keep direct
+  // evidence commands and crew orders on their existing paths.
+  if (
+    /[?]|\b(?:is|are|can|which|where|would|what)\b/i.test(input) &&
+    ((live.sceneContext?.evidence &&
+      /\b(?:paper|paperwork|digital|display|legible|readable|sheet|hard copy)\b/i.test(input)) ||
+      (live.sceneContext?.evacuation &&
+        /\b(?:first stops?|first move|exposed|exposure)\b/i.test(input)))
+  )
+    return true;
   if (
     /\b(?:study|watch|observe|scrutinize|read)\b.*\b(?:in charge|leader|calling the shots|influence|orders|reaction|demeanou?r|composure)\b/i.test(
       input,
@@ -73,6 +96,17 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return true;
   if (
     /\b(?:tie .{1,40} up|keep .{1,40} (?:busy|talking)|drag out|occupy .{1,40} for)\b/i.test(input)
+  )
+    return true;
+  if (
+    /\b(?:resolve|nerve|lure|closer|nearer|motionless|stationary|stand still|freeze|where .{1,15} stands?)\b/i.test(
+      input,
+    )
+  )
+    return true;
+  if (
+    /\b(?:wait|stand|move|stay|hold|freeze|remain|approach|challenge|persuade)\b/i.test(input) &&
+    /\b(?:ganger|guard|opponent|lookout|enforcer)\b/i.test(input)
   )
     return true;
   const words = input.trim().split(/\s+/).length;
@@ -203,7 +237,12 @@ export async function readOpenIdea(
             ...(layout && { station: layout.station }),
           },
         }),
-        ...(previous && { previous }),
+        ...(previous && {
+          previous: {
+            ...previous,
+            ...(prior?.listenerMotion && { listenerMotion: prior.listenerMotion }),
+          },
+        }),
       },
     });
     if ("failure" in hint) return fallback(hint.failure);

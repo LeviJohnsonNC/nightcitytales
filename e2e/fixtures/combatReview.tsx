@@ -139,6 +139,9 @@ function Review() {
           busy={pending}
         />
       )}
+      {play.dispatchPlan.resumeReview && (
+        <button onClick={play.dispatchPlan.resumeReview}>{play.dispatchPlan.resumeLabel}</button>
+      )}
       {sheet && play.fieldControls && (
         <FieldDialog
           key={sheet.edit}
@@ -148,7 +151,7 @@ function Review() {
           controls={play.fieldControls}
           reach={reach}
           previewStop={() => {
-            throw Error("Unexpected move");
+            if (!reach) throw Error("Unexpected move");
           }}
         />
       )}

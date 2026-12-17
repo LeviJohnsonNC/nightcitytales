@@ -1,4 +1,5 @@
 import { privateChannel, requiresAbsence } from "@/engine/proposal";
+import { conditionChanges } from "@/engine/conversation";
 import { socialOffer } from "./socialOffer";
 import { proposalBoundary } from "./proposalBoundary";
 import { battlefieldFor, playerCombatant } from "@/engine";
@@ -9,7 +10,7 @@ import { reviewRelay } from "@/engine/evacuationIntent";
 import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import { evacuationActions } from "./evacuationCombat";
 import { appealPreview } from "@/engine/appeal";
-import { protectedPeople, type Voice } from "@/engine/intervention";
+import { protectedPeople, type ProtectionChoice, type Voice } from "@/engine/intervention";
 import type { DispatchPlan } from "@/engine/dispatch";
 import type { ScenePlan, Intention } from "@/engine/scenePlan";
 import type { ProtectionIdea } from "@/engine/protectionIntent";
@@ -55,7 +56,7 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
   const audience = (plan: ScenePlan) =>
     plan.listener ?? (plan.scope === "group" ? "the group" : undefined);
   const method = (plan: ScenePlan) =>
-    plan.holdPosition
+    plan.holdPosition || plan.listenerMotion === "hold"
       ? "Pause"
       : plan.approach === "acting"
         ? "Acting"
@@ -71,12 +72,24 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
   compare(previous.participant?.name, current.participant?.name);
   compare(method(previous), method(current));
   compare(previous.destination, current.destination);
-  const released = previous.conditions?.filter(
-    (c) => !current.conditions?.some((now) => now.rule === c.rule),
-  );
-  if (released?.length) changes.push(...released.map((c) => "Dropped · " + c.quote));
+  const changesToTerms = conditionChanges(previous.conditions, current.conditions);
+  if (changesToTerms.length) changes.push(...changesToTerms);
   else if (previous.limit && !current.limit) changes.push("Previous condition dropped");
   return changes;
+}
+
+// The preview, approach search and confirmed attempt must all use the
+// same effect, including the difference between a pause and a challenge.
+export function delayChoice(
+  delay: NonNullable<ReturnType<typeof fieldReview>["delay"]>,
+): ProtectionChoice {
+  return {
+    targetId: delay.listener?.id ?? "",
+    personId: delay.personId,
+    method: delay.standstill ? "persuasion" : (delay.method ?? "persuasion"),
+    ...(delay.standstill && { standstill: true }),
+    ...(delay.motion && { requiredMotion: delay.motion }),
+  };
 }
 
 export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) {
@@ -121,9 +134,16 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     !plan.blocked && !!live.origin && ["leadership", "compare", "question"].includes(plan.aim);
   const absence =
     plan.terms?.result === "absence" || (plan.aim === "payment" && requiresAbsence(plan.purpose));
+  const direct =
+    plan.terms &&
+    ["delay", "attention"].includes(plan.terms.result) &&
+    ["pause", "stall", "diversion"].includes(plan.aim) &&
+    plan.actor === "player";
+  const stationary = plan.listenerMotion === "hold";
   const standstill =
     plan.holdPosition ??
-    (["terms", "payment", "pause", "withdraw", "solidarity"].includes(plan.aim) &&
+    (plan.listenerMotion !== "approach" &&
+      (stationary || ["terms", "payment", "pause", "withdraw", "solidarity"].includes(plan.aim)) &&
       plan.approach !== "acting");
   const delay =
     !absence &&
@@ -134,7 +154,7 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     ) &&
     !pitch &&
     plan.actor !== "other" &&
-    (standstill || plan.holdPosition !== undefined || !escort) &&
+    (direct || standstill || plan.listenerMotion || plan.holdPosition !== undefined || !escort) &&
     opponents.length > 0;
   const delayMethod =
     plan.approach ??
@@ -510,8 +530,24 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
       }
       break;
   }
+  if (delay && direct) {
+    explanation =
+      "A pause keeps one listener in place. A diversion uses their next activation to respond to your current square and may bring them closer.";
+  }
+  if (delay && stationary) {
+    explanation =
+      "You can ask one listener to hold position for their next activation. They can still block the way.";
+  }
+  if (delay && listener && plan.terms?.beneficiary && !person) {
+    explanation +=
+      " Only " +
+      listener.name +
+      " is affected for one activation. This won’t guarantee passage for " +
+      plan.terms.beneficiary +
+      ".";
+  }
   return {
-    title: title[plan.aim],
+    title: title[stationary ? "pause" : plan.aim],
     social: undefined,
     relay: plan.blocked ? undefined : relay,
     alternatives: plan.blocked ? [] : alternatives,
@@ -520,9 +556,13 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     delay: delay
       ? {
           guards: opponents,
+          conditions: plan.conditions,
           method: delayMethod,
           listener,
           standstill,
+          motion: plan.listenerMotion,
+          direct: !!direct,
+          chosen: plan.holdPosition !== undefined,
           personId: escort && person ? person.id : player.id,
         }
       : undefined,
@@ -533,8 +573,11 @@ export function fieldReview(live: LiveEncounter, voice: Voice, plan: ScenePlan) 
     sight,
     subject: !fromPlayer || protectedView ? "Opponent sightlines" : "From here · You",
     exits,
-    options: plan.blocked ? [] : options,
-    protection: plan.blocked || (delay && !standstill) ? undefined : protection,
+    options: plan.blocked || stationary ? [] : options,
+    protection:
+      plan.blocked || (delay && direct) || stationary || (delay && !standstill)
+        ? undefined
+        : protection,
     appeal,
   };
 }

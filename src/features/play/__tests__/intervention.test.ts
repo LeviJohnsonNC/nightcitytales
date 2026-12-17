@@ -217,3 +217,36 @@ it("does not vacate a held exit before the enforcer's own activation", () => {
   live.state.activeIndex = 1;
   expect(preview().after.blocked).toBe(true);
 });
+
+it("checks requested movement on the current board before a roll or a move", () => {
+  const live = setup();
+  const before = structuredClone(live);
+  const inspect = (requiredMotion: "hold" | "approach", hold: boolean) =>
+    interventionPreview(field(live), voice, {
+      ...choice,
+      requiredMotion,
+      ...(hold && { standstill: true as const }),
+    })!;
+  expect(inspect("hold", false).reason).toMatch(/conflicts/);
+  expect(inspect("approach", true).reason).toMatch(/conflicts/);
+  expect(inspect("hold", true).reason).toBeNull();
+  // Adjacent squares. An ordinary challenge is legal, but the target
+  // cannot occupy the player's square and so cannot get any closer.
+  expect(inspect("approach", false).reason).toMatch(/closer/);
+  expect(interventionPreview(field(live), voice, choice)?.reason).toBeNull();
+  expect(() =>
+    stageIntervention(live, { ...choice, requiredMotion: "approach" }, voice, command, 123),
+  ).toThrow();
+  expect(live).toEqual(before);
+  live.data[us]!.position = { x: 7, y: 13 };
+  expect(inspect("approach", false).reason).toBeNull();
+  const { saved } = stageIntervention(
+    live,
+    { ...choice, requiredMotion: "approach" },
+    voice,
+    command,
+    123,
+  );
+  expect(saved.data[targetId]!.attention).not.toHaveProperty("requiredMotion");
+  expect(answerChallenge(field(saved), targetId)!.path.length).toBeGreaterThan(1);
+});

@@ -1,18 +1,13 @@
 import { ArrowRight, Eye } from "lucide-react";
 import { battlefieldFor, type Point } from "@/engine";
-import {
-  interventionPreview,
-  protectionStops,
-  type ProtectionChoice,
-  type Voice,
-} from "@/engine/intervention";
+import { interventionPreview, type Voice } from "@/engine/intervention";
 import { observationPreview, socialPosition } from "@/engine/socialAttempt";
 import type { SocialChoice } from "../socialOffer";
 import { nervePreview, type Perception } from "@/engine/readNerve";
 import type { ScenePlan } from "@/engine/scenePlan";
 import type { ReachField } from "@/engine/grid";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import type { fieldReview } from "../fieldReview";
+import { delayChoice, type fieldReview } from "../fieldReview";
 import { type RulingChoice, interventionStakes } from "../intervention";
 import { gripWarning } from "../protectionRoutes";
 
@@ -98,8 +93,53 @@ export function DelayChoice({
   reach: ReachField | null;
   move: (at: Point) => void;
 }) {
-  const target = delay.listener?.id ?? "";
-  const method = delay.standstill ? "pause" : (delay.method ?? "persuasion");
+  const choice = delayChoice(delay);
+  const target = choice.targetId;
+  const method = choice.standstill ? "pause" : choice.method;
+  if (delay.direct && (!open || !delay.chosen || !target)) {
+    return (
+      <section className="field-list" aria-label="Choose a consequence">
+        {!delay.listener ? (
+          <>
+            <b>Who should hear you?</b>
+            <div className="field-buttons">
+              {delay.guards.map((g) => (
+                <button key={g.id} disabled={disabled} onClick={() => select({ listener: g.name })}>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <b>{delay.listener.name} · Preview a result on a win</b>
+            {delay.motion !== "approach" && (
+              <button
+                className="field-option"
+                disabled={disabled}
+                onClick={() => select({ approach: "persuasion", holdPosition: true })}
+              >
+                Preview a negotiated pause · {delay.listener.name} · Hold position with Persuasion
+              </button>
+            )}
+            {delay.motion !== "hold" && (
+              <button
+                className="field-option"
+                disabled={disabled}
+                onClick={() =>
+                  select({ approach: delay.method ?? "persuasion", holdPosition: false })
+                }
+              >
+                Preview a diversion · {delay.listener.name} ·{" "}
+                {delay.motion === "approach" ? "Draw closer" : "May approach"} with{" "}
+                {delay.method === "acting" ? "Acting" : "Persuasion"}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+    );
+  }
   if (!open)
     return (
       <button className="field-option" disabled={disabled} onClick={expand}>
@@ -108,16 +148,11 @@ export function DelayChoice({
         <ArrowRight size={16} />
       </button>
     );
-  const choice: ProtectionChoice = {
-    personId: delay.personId,
-    targetId: target,
-    ...(method === "pause" ? { method: "persuasion", standstill: true } : { method }),
-  };
   const field = { ...live, arena: battlefieldFor(live) };
   const check = target ? interventionPreview(field, controls.voice, choice) : undefined;
   const stop =
-    check?.reason && !check.locked && reach
-      ? protectionStops(field, reach, delay.personId, target).find((s) => s.clear || s.approach)
+    check?.reason && reach
+      ? socialPosition(field, reach, controls, choice, delay.conditions)
       : undefined;
   const stakes = interventionStakes(live, target);
   return (
@@ -137,29 +172,40 @@ export function DelayChoice({
           ))}
         </div>
       )}
-      <div className="field-buttons">
-        <button
-          disabled={disabled}
-          aria-pressed={method === "acting"}
-          onClick={() => select({ approach: "acting", holdPosition: false })}
-        >
-          Acting · Perform
-        </button>
-        <button
-          disabled={disabled}
-          aria-pressed={method === "persuasion"}
-          onClick={() => select({ approach: "persuasion", holdPosition: false })}
-        >
-          Persuasion · Challenge
-        </button>
-        <button
-          disabled={disabled}
-          aria-pressed={method === "pause"}
-          onClick={() => select({ approach: "persuasion", holdPosition: true })}
-        >
-          Persuasion · Pause
-        </button>
-      </div>
+      {delay.motion ? (
+        <p>
+          Selected ·{" "}
+          {method === "pause"
+            ? "Persuasion · Pause"
+            : method === "acting"
+              ? "Acting · Perform"
+              : "Persuasion · Challenge"}
+        </p>
+      ) : (
+        <div className="field-buttons">
+          <button
+            disabled={disabled}
+            aria-pressed={method === "acting"}
+            onClick={() => select({ approach: "acting", holdPosition: false })}
+          >
+            Acting · Perform
+          </button>
+          <button
+            disabled={disabled}
+            aria-pressed={method === "persuasion"}
+            onClick={() => select({ approach: "persuasion", holdPosition: false })}
+          >
+            Persuasion · Challenge
+          </button>
+          <button
+            disabled={disabled}
+            aria-pressed={method === "pause"}
+            onClick={() => select({ approach: "persuasion", holdPosition: true })}
+          >
+            Persuasion · Pause
+          </button>
+        </div>
+      )}
       {check ? (
         <>
           <div className="protect-score">
@@ -173,7 +219,7 @@ export function DelayChoice({
             <b>Win</b> · {check.target.name}{" "}
             {choice.standstill
               ? "holds position for their next activation. They can still block the way. No one else agrees to stop. No payment or exchange."
-              : "spends their next activation responding where you called. You can move away."}
+              : "spends their next activation responding to your current square. They can approach. This doesn’t guarantee anyone safe passage."}
           </p>
           {stakes.watch && <p>Breaks the watch at {stakes.watch}.</p>}
           {stakes.intercept && <p>Stops the interception at {stakes.intercept}.</p>}
@@ -195,16 +241,47 @@ export function DelayChoice({
               {choice.standstill ? "Negotiate with" : "Distract"} {check.target.name} · 1 Action
             </button>
           )}
-          {stop && (
-            <button className="field-option" disabled={disabled} onClick={() => move(stop.at)}>
-              Preview Move · {stop.cost} sq · {stop.clear ? "In reach" : "Closer, still short"}
-            </button>
+          {stop && <ApproachPreview stop={stop} disabled={disabled} move={move} />}
+          {check.reason && !check.locked && !stop && (
+            <p className="protect-note">
+              {delay.conditions?.some((c) => c.rule === "stayHere")
+                ? "You asked to stay here. This attempt is out of reach."
+                : "No legal approach available on this Move."}
+            </p>
           )}
         </>
       ) : (
         <p>Choose the person you want to delay.</p>
       )}
     </section>
+  );
+}
+function ApproachPreview({
+  stop,
+  disabled,
+  move,
+}: {
+  stop: NonNullable<ReturnType<typeof socialPosition>>;
+  disabled: boolean;
+  move: (at: Point) => void;
+}) {
+  return (
+    <>
+      <button className="field-option" disabled={disabled} onClick={() => move(stop.at)}>
+        Preview Move · {stop.cost} sq ·{" "}
+        {stop.cost === stop.total ? "In reach" : "Still out of reach"}
+      </button>
+      <small>
+        Positioning only. Check the route on the board before moving. Cover and safe passage aren’t
+        guaranteed.
+      </small>
+      {stop.cost < stop.total && (
+        <p className="protect-note">
+          The full route takes {stop.total} squares on this board. Check again next turn. People may
+          move.
+        </p>
+      )}
+    </>
   );
 }
 export function SocialPreview({
@@ -220,7 +297,7 @@ export function SocialPreview({
 }: Props & {
   choice: SocialChoice;
   reach: ReachField | null;
-  move: (at: Point) => void;
+  move: (at: Point, label: string) => void;
   conditions: ScenePlan["conditions"];
 }) {
   const field = { ...live, arena: battlefieldFor(live) };
@@ -288,18 +365,7 @@ export function SocialPreview({
         </>
       )}
       <small>No Luck.{gripWarning(live) && " Spending your Action releases your grip."}</small>
-      {stop && (
-        <button className="field-option" disabled={disabled} onClick={() => move(stop.at)}>
-          Preview Move · {stop.cost} sq ·{" "}
-          {stop.cost === stop.total ? "In reach" : "Still out of reach"}
-        </button>
-      )}
-      {stop && stop.cost < stop.total && (
-        <p className="protect-note">
-          The full route takes {stop.total} squares on this board. Check again next turn. People may
-          move.
-        </p>
-      )}
+      {stop && <ApproachPreview stop={stop} disabled={disabled} move={(at) => move(at, label)} />}
       {observation && choice.ids.length > 1 && check.reason && !check.locked && reach && !stop && (
         <p className="protect-note">
           I can’t suggest a Move for the whole group from here. You can name one person or check

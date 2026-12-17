@@ -1198,12 +1198,12 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
                     className="rounded border border-border px-3 py-2 text-primary"
                     disabled={locked || !!play.pendingAttack}
                     onClick={
-                      play.dispatchPlan.resumeAppeal ??
+                      play.dispatchPlan.resumeReview ??
                       (() => void play.dispatchPlan.submit("I ask everyone to walk away."))
                     }
                   >
-                    {play.dispatchPlan.resumeAppeal
-                      ? "Resume public appeal"
+                    {play.dispatchPlan.resumeReview
+                      ? play.dispatchPlan.resumeLabel
                       : "Preview public appeal"}
                   </button>
                 </div>

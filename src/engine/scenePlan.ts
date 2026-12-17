@@ -46,6 +46,10 @@ export type ScenePlan = {
   scope: SceneReading["scope"];
   actor: SceneReading["actor"];
   approach?: Approach;
+  // A requirement from the player's wording, distinct from their selected
+  // tactic and from stayHere (a restriction on the player's own movement).
+  listenerMotion?: "hold" | "approach";
+  motionQuote?: string;
   // Explicitly chosen in the preview. This is a player choice, never model output.
   holdPosition?: boolean;
   purpose: string;
@@ -60,8 +64,90 @@ export type ScenePlan = {
   };
   blocked?: string;
 };
+// Read motion once, from the player's complete instruction. A method
+// supplied in a later edit may say only "the other guard". Neither a delay
+// nor attention by itself requires a change in position.
+export function withListenerMotion(
+  input: string,
+  previous: ScenePlan | undefined,
+  plan: ScenePlan,
+  reported?: "hold" | "approach" | "free",
+): ScenePlan {
+  const result = plan.terms?.result;
+  if (
+    plan.blocked ||
+    (result
+      ? result !== "delay" && result !== "attention"
+      : !["stall", "pause", "diversion"].includes(plan.aim))
+  )
+    return plan;
+  // Ignore player movement clauses. A demand that both people stay put
+  // still applies to the listener. Never treat drawing attention as travel.
+  const clauses = input
+    .split(/[.!?,]|\b(?:while|but|and|as long as)\b/i)
+    .map((s) => s.trim())
+    .filter(
+      (s) =>
+        !/\b(?:I|we)(?:['’]ll| will| must| need to| have to| can)? (?:hold|keep|maintain|pause|stay|wait|remain|stop|stand|step|walk|move|run|come)\b(?! (?:the|him|her|them)\b)/i.test(
+          s,
+        ),
+    );
+  const hold = clauses.some((clause) =>
+    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?position|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
+      clause,
+    ),
+  );
+  // A restriction on closing the gap is never a request to close it.
+  const approach = clauses.some(
+    (clause) =>
+      !/\b(?:not to|(?:don['’]t|do not) let (?:him|her|them)) (?:come|move|step|get) (?:any )?closer\b/i.test(
+        clause,
+      ) &&
+      /\b(?:comes?|walks?|moves?|steps?|heads?|runs?|approach(?:es)?|draw|lure|bring|call)\b.{0,60}\b(?:(?:to|towards?) (?:me|us)|closer)\b/i.test(
+        clause,
+      ) &&
+      !/\b(?:attention|eyes|focus|gaze)\b/i.test(clause),
+  );
+  const unresolved =
+    !hold &&
+    clauses.some((clause) =>
+      /\b(?:stationary|motionless|rooted|without moving|on (?:his|her|their|your) (?:square|tile)|stay (?:there|here))\b/i.test(
+        clause,
+      ),
+    );
+  // A quote can narrow the preview. Never let the reader displace
+  // a contrary instruction detected in the player's own words.
+  if (
+    (hold && approach) ||
+    (unresolved && !reported) ||
+    (hold && reported && reported !== "hold") ||
+    (approach && reported === "hold")
+  )
+    return { ...plan, blocked: "Should the listener stay in place or come toward you?" };
+  if (reported === "free") {
+    const { holdPosition: _selection, listenerMotion: _motion, ...rest } = plan;
+    return rest;
+  }
+  const requested = reported ?? (hold ? "hold" : approach ? "approach" : undefined);
+  if (requested && previous?.listenerMotion !== requested) {
+    // A new explicit request supersedes an earlier button selection.
+    const { holdPosition: _selection, ...rest } = plan;
+    return { ...rest, listenerMotion: requested };
+  }
+  const sameAttempt = previous?.terms?.result === result || previous?.listener !== plan.listener;
+  const motion = requested ?? (sameAttempt ? previous?.listenerMotion : undefined);
+  return motion ? { ...plan, listenerMotion: motion } : plan;
+}
+
 export function sceneContextForReview(plan: ScenePlan) {
-  const { blocked: _blocked, holdPosition: _selection, relayMethod: _relay, ...context } = plan;
+  const {
+    blocked: _blocked,
+    holdPosition: _selection,
+    listenerMotion: _motion,
+    motionQuote: _motionQuote,
+    relayMethod: _relay,
+    ...context
+  } = plan;
   return context;
 }
 export type SceneCast = {
@@ -634,7 +720,7 @@ export function reviewScenePlan(
             : people.length > 1 && aim === "diversion"
               ? "Who needs the opening? Choose one person first."
               : undefined;
-  return {
+  return withListenerMotion(input, old, {
     aim,
     scope,
     actor,
@@ -648,5 +734,5 @@ export function reviewScenePlan(
     ...(method && { method }),
     ...(limit && { limit }),
     ...(blocked && { blocked }),
-  };
+  });
 }

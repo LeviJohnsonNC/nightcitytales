@@ -1,14 +1,17 @@
+import type { DecoyPlan } from "@/engine/evacuationDecoy";
+import { pickupAt } from "@/engine/evacuationOpposition";
 import { alignSelection } from "@/engine/proposalEdit";
+import { sceneRoster } from "./sceneKnowledge";
 import { reviewControl } from "@/engine/creativePlan";
-import { fieldQuestion, readOpenIdea, needsInterpretation } from "./sceneIdea";
+import { fieldQuestion } from "./sceneIdea";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { EncounterChangedError } from "@/features/campaign/encounterState";
-import { DISPATCH_MOVES, type DispatchPlan } from "@/engine/dispatch";
-import { itemCapabilities } from "./capabilityModel";
+import type { DispatchPlan } from "@/engine/dispatch";
+import { reviewEncounterIdea } from "./encounterIdea";
 import type { CombatBundle } from "./combatOps";
-import { commitDispatch, rollDispatch, dispatchOfficeState } from "./dispatchCombat";
-import { draftFocus, interpretDispatch, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
+import { commitDispatch, rollDispatch } from "./dispatchCombat";
+import { draftFocus, type DispatchIdea, type OfficeDraft } from "./dispatchIdea";
 
 type Sheet = {
   edit: number;
@@ -60,7 +63,7 @@ export function useDispatchPlan(
   invalidate: () => Promise<unknown>,
   begin: () => void,
 ) {
-  const [walkUp, setWalkUp] = useState<{ round: number; sheet: Sheet } | null>(null);
+  const [walkUp, setWalkUp] = useState<{ round: number; sheet: Sheet; label: string } | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const live = bundle?.encounter;
@@ -109,30 +112,7 @@ export function useDispatchPlan(
       witness: string;
       draft?: OfficeDraft;
     }) => {
-      const room = live && dispatchOfficeState(live, false, false);
-      const prior = draft?.intent.field;
-      // Selected Dispatch tactics have their own typed edits and assent.
-      // A fresh creative proposal takes the same path in every room.
-      if (live && (!room || ((!draft || prior) && needsInterpretation(input, live, prior)))) {
-        return readOpenIdea(live, input, prior, {
-          setting: room ? "office" : "scene",
-          ...(draft?.idea && { previousWords: draft.idea }),
-        });
-      }
-      return interpretDispatch(
-        input,
-        witness,
-        itemCapabilities(bundle?.inventory ?? []).map((item) => item.name),
-        draft,
-        room
-          ? {
-              listeners: room.guards.map((g) => g.name).slice(0, 6),
-              dispatcherPresent: !!room.witness,
-              custody: room.taken ? "player" : room.state.handoff?.success ? "dispatcher" : "desk",
-              tried: DISPATCH_MOVES.filter((move) => !!room.state[move]),
-            }
-          : undefined,
-      );
+      return reviewEncounterIdea(live, input, witness, bundle?.inventory ?? [], draft);
     },
   });
   const pending = resolve.isPending || parse.isPending;
@@ -153,6 +133,7 @@ export function useDispatchPlan(
     )
       return;
     if (resolve.error instanceof EncounterChangedError) resolve.reset();
+    generation.current++;
     if (intent.field) setWalkUp(null);
     setSheet({
       edit: 0,
@@ -172,7 +153,8 @@ export function useDispatchPlan(
   }
   return {
     pending,
-    resumeAppeal:
+    resumeLabel: walkUp?.label,
+    resumeReview:
       live && walkUp?.sheet.id === live.id && walkUp.round === live.state.round
         ? () => {
             if (blocked || pending) return;
@@ -246,16 +228,61 @@ export function useDispatchPlan(
           next.scope = "individual";
           if (next.terms) next.terms = { ...next.terms, recipient: selection.listener };
         }
+        const roster = sceneRoster(live);
+        const aligned = alignSelection(field, next, {
+          people: roster.people.map((p) => p.name),
+          opponents: roster.opponents.map((p) => p.name),
+        });
         setSheet((current) =>
           current === active
-            ? { ...active, intent: { ...active.intent, field: alignSelection(field, next) } }
+            ? {
+                ...active,
+                ...(selection.holdPosition !== undefined && { expanded: "delay" as const }),
+                intent: { ...active.intent, field: aligned },
+                undo: snapshot(active),
+              }
             : current,
         );
       },
-      walkUp: () => {
+      // Only Back from this preview may reinstate the discussion. Escape,
+      // a new submission, and encounter changes retire the return path.
+      suspendRelay: (opened: DecoyPlan) => {
+        const current = guardOpening();
+        const layout = live?.sceneContext?.evacuation;
+        const original = active.intent.field;
+        setSheet(null);
+        return (selection: DecoyPlan | null) => {
+          if (!current() || !original || !layout) return;
+          let restored = active;
+          if (
+            selection &&
+            (selection.target !== opened.target || selection.skillId !== opened.skillId)
+          ) {
+            const destination = pickupAt(layout, selection.target).label;
+            const field = alignSelection(original, {
+              ...original,
+              destination,
+              relayMethod: selection.skillId,
+              ...(original.terms && { terms: { ...original.terms, place: destination } }),
+            });
+            if (selection.skillId !== opened.skillId) {
+              delete field.method;
+              delete field.approach;
+            }
+            restored = {
+              ...active,
+              undo: snapshot(active),
+              edit: active.edit + 1,
+              intent: { ...active.intent, field },
+            };
+          }
+          setSheet((other) => other ?? restored);
+        };
+      },
+      walkUp: (label: string) => {
         if (!live || live.version !== active.version || pending || blocked || !active.intent.field)
           return;
-        setWalkUp({ sheet: active, round: live.state.round });
+        setWalkUp({ sheet: active, label, round: live.state.round });
         setSheet(null);
       },
       showAlternative: (plan: DispatchPlan | { field: NonNullable<DispatchIdea["field"]> }) => {

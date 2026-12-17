@@ -34,6 +34,10 @@ const terms = z
   })
   .strict();
 export const ProposalSchema = SceneReadingSchema.extend({
+  motion: z
+    .object({ effect: z.enum(["hold", "approach", "free"]), quote: span })
+    .strict()
+    .nullable(),
   terms,
   conditions: conditionEdits,
   change: z.enum(["fresh", "amend", "replace"]),
@@ -52,6 +56,7 @@ export const priorReview = z
     limit: span.optional(),
     approach: z.enum(["acting", "persuasion"]).optional(),
     perspective: SceneReadingSchema.shape.perspective.optional(),
+    listenerMotion: z.enum(["hold", "approach"]).optional(),
     listener: z.string().max(100).optional(),
     destination: z.string().max(100).optional(),
     participant: z
@@ -118,10 +123,12 @@ This is a conversation about a proposed action. It can also be an ordinary Life 
 information = learn a specific fact, even through impersonation, paperwork or a private call. reaction = test recognition or infer from behavior. resolve = assess willingness to continue. visibility = who can see whom, never identify an object. absence = someone must leave, even for money. delay = buy time here. attention = look at the player. destination = divert to another place. shelter = keep someone safe. agreement = proposal or negotiation. liveWitness differs from record (save or send proof) and newEntry (create a record). reference = a third party vouches. Use other for a different definite purpose, unclear for a genuinely missing outcome.
 Use observation for a deliberate silent attempt to read someone’s demeanor, influence or leadership from behavior. Use reaction for actively eliciting a tell. For both, recipient identifies the person studied, null for the opposition as a group. A simple factual question stays information. An existing read of willingness to quit stays resolve.
 Use bargain for offering a trade to gain room, time alone with someone or passage, including letting others pass, or exchanging distance for a step back. Recipient is the person whose cooperation is sought. Distinguish the channel of the offer from what it would buy. Seeking time alone is a bargain. It implies neither a private channel for making the offer nor a requirement to leave the scene. Use channel unspecified unless the player specifies how the offer is heard. A payment for a pause is still delay. Requiring the listener to leave the scene is still absence. Preserve the party who would leave.
-For information, observation or reaction select topic. access = key possession, spares or requirements. identity = identify a specific object, person or owner. authority = who authorized something. watch = what someone is watching. assignment = where posted. route = known exits. condition = health or ability to leave. routine = normal procedure. leadership = command. For other results use null.
+For information, observation or reaction select topic. access = key possession, spares or requirements. identity = identify a specific object, person or owner. authority = who authorized something. watch = what someone is watching. assignment = where posted. route = known exits. firstStop = where crew would stop or who would be exposed on a proposed evacuation route. This is information, never a signal. Preserve the named exit in place, null if unspecified. For a comparison of the whole crew leave individual roles null. A specific worker being helped can be beneficiary. document = physical form, location, visibility or legibility of the original paperwork, never its contents, authenticity, author or testimony. condition = health or ability to leave. routine = normal procedure. leadership = command. For other results use null.
 A false pickup or phony announcement naming an exit is redirect with result destination. A person required to be elsewhere, even briefly, is absence. A question about whether keys are needed for a pickup is access. Topic identity asks which actual item or person. A payment for delay can help someone without making them the listener.
 Use null for pronouns, retain the previous person on amend. Each role or place must be a short exact span of the current words or null. performer = non-player person asked to act or speak, null if player. recipient = intended listener, not someone mentioned in passing. beneficiary = person helped or vouched for. place = intended destination. Do not add roles for the player. A private request stays private even with public equipment. The purpose, method and limit must be verbatim spans of the latest input. Include a precondition or prohibition in limit.
-change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.` +
+change = fresh with no previous idea, amend for clarification or a detail edit (carry the full result, aim, actor, scope and channel forward, leave unchanged quotes null), replace only for a different objective. Treat a denial of a previous misreading as a correction. Never authorize a second action.
+For delay or attention, motion describes only the OPPONENT. Quote the exact current clause. hold = must stay on their square, approach = try to draw them closer, free = moving is explicitly allowed but optional. Permission alone, even permission to move toward me, is free. Otherwise null (also on a simple retarget). stayHere is only the player's own movement restriction. Use delay for asking one opponent to wait and attention for drawing them toward me. A person buying time speaks or performs themselves. The listener asked to wait is recipient, never performer. Always preserve who benefits. The crew benefiting does not turn one opponent into a group. For a simple listener change amend, keep the objective, and quote only the new words.
+For a factual board check give no performer. Never add a name from the cast unless it appears in the request. For a current sightline use visibility, observe, opponentToPeople with observer as recipient and visible civilian as beneficiary (null recipient for all opponents). A projected stop is information firstStop. For a read of nerve or resolve in silence use observation with the subject as recipient. A new board question replaces any prior delay. A different tactic against the same person amends it.` +
       announcement +
       conditionInstructions +
       `

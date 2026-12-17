@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { atArrival } from "../../life/lifeArrival";
 import type { CampaignEvent, CampaignFlag, CampaignInventoryItem, Json } from "@/lib/backend";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
@@ -823,7 +824,7 @@ describe("a seller who knows you", () => {
 describe("arguing over the price", () => {
   // A haggle rolled with a die that always lands high, then a die that always
   // lands low for the seller: a win, written the way the Counter writes it.
-  const won = () => {
+  const won = (approachId?: string) => {
     let n = 0;
     // Actor rolls first; the seller's die follows.
     const rng = () => (n++ === 0 ? 0.85 : 0.05);
@@ -834,10 +835,35 @@ describe("arguing over the price", () => {
         actorName: "V",
         isFixer: false,
         operatorRank: 0,
+        ...(approachId && { approachId }),
       },
       rng,
     );
   };
+
+  it("uses ordinary Trading for a freeform pitch and consumes the same daily attempt", async () => {
+    const outcome = won("own");
+    const plain = won();
+    expect(outcome).toEqual({
+      ...plain,
+      result: {
+        ...plain.result,
+        actor: { ...plain.result.actor, timestamp: expect.any(String) },
+        opponent: { ...plain.result.opponent, timestamp: expect.any(String) },
+      },
+    });
+    await recordHaggle({
+      campaignId: "c",
+      vendorId: "gun_shop",
+      day: 1,
+      outcome,
+      approachId: "own",
+    });
+    await expect(
+      recordHaggle({ campaignId: "c", vendorId: "gun_shop", day: 1, outcome, approachId: "walk" }),
+    ).rejects.toThrow(/already argued/);
+    expect(() => won("invented")).toThrow();
+  });
 
   it("is argued once a day at each seller, read off the ledger", async () => {
     const outcome = won();
@@ -869,4 +895,12 @@ describe("arguing over the price", () => {
     const after = await full();
     expect(after.ok && after.saved).toBeGreaterThan(0);
   });
+});
+
+it("ignores only shelf bookmarks when deciding whether to open Life", () => {
+  const seen = { type: "shop_seen" };
+  expect(atArrival([])).toBe(false);
+  expect(atArrival([seen])).toBe(false);
+  expect(atArrival([{ type: "neighborhood_action" }, seen, seen])).toBe(true);
+  expect(atArrival([{ type: "travelled" }, { type: "job_settled" }, seen])).toBe(false);
 });

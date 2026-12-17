@@ -12,7 +12,12 @@ import {
   LEDGER_EVENTS,
 } from "@/engine/ledger";
 import { resolveOpposedCheck } from "@/engine/opposedCheck";
-import { interventionPreview, type ProtectionChoice, type Voice } from "@/engine/intervention";
+import {
+  attentionFor,
+  interventionPreview,
+  type ProtectionChoice,
+  type Voice,
+} from "@/engine/intervention";
 import {
   EncounterChangedError,
   saveLiveEncounter,
@@ -72,15 +77,17 @@ export function interventionEffect(
       [actor.id]: { ...runner, turn: spendTurn(runner.turn, round, ONE_ACTION) },
       [target.id]: {
         ...guard,
-        attention: {
-          ...(check.bargain && { bargain: true }),
-          ...(check.standstill && { standstill: true }),
-          personId: person.id,
-          method,
+        attention: attentionFor(
+          {
+            ...(check.bargain && { bargain: true }),
+            ...(check.standstill && { standstill: true }),
+            personId: person.id,
+            method,
+          },
+          runner.position,
           round,
-          at: runner.position,
-          status: success ? "drawn" : "resisted",
-        },
+          success,
+        ),
         ...(watch && guard.watch ? { watch: { ...guard.watch, spent: true } } : {}),
         ...(intercept && guard.intercept
           ? { intercept: { ...guard.intercept, phase: "spent" } }

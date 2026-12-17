@@ -17,6 +17,16 @@ type Rule = (typeof conversationRules)[number];
 export type Condition = { rule: Rule; quote: string };
 export type ConditionEdit = Condition & { operation: "add" | "lift" };
 
+export function sameClause(a: string, b: string) {
+  const normalize = (s: string) =>
+    s
+      .trim()
+      .replace(/[.!?,]+$/, "")
+      .trim()
+      .toLowerCase();
+  return normalize(a) === normalize(b);
+}
+
 export function amendConditions(
   input: string,
   previous: readonly Condition[],
@@ -25,20 +35,90 @@ export function amendConditions(
   const active = new Map(previous.map((c) => [c.rule, c]));
   const changed = new Set<Rule>();
   const lifted: Condition[] = [];
+  const replaced: Condition[] = [];
   for (const { rule, operation, quote } of edits) {
     if (changed.has(rule) || quote.trim().length < 2 || !input.includes(quote)) return;
     changed.add(rule);
-    if (operation === "add") active.set(rule, { rule, quote });
-    else {
+    if (operation === "add") {
+      // A required answer and "no answer needed" are two values of the
+      // same term. Neither one gives permission to make contact.
+      const other = rule === "answer" ? "noReply" : rule === "noReply" ? "answer" : undefined;
+      if (other && edits.some((edit) => edit.rule === other && edit.operation === "add")) return;
+      if (other && !edits.some((edit) => edit.rule === other)) {
+        const former = active.get(other);
+        if (former) replaced.push(former);
+        active.delete(other);
+      }
+      const before = active.get(rule);
+      if (before && before.quote !== quote) replaced.push(before);
+      active.set(rule, { rule, quote });
+    } else {
       const condition = active.get(rule);
       if (!condition) continue;
       // Refuse an echoed constraint masquerading as permission.
-      if (condition.quote.toLowerCase() === quote.toLowerCase()) return;
+      if (sameClause(condition.quote, quote)) return;
       lifted.push(condition);
       active.delete(rule);
     }
   }
-  return { active: [...active.values()], lifted };
+  // Making an existing offer mandatory changes its force. Preserve the
+  // amount if the new obligation refers back to it without quoting a sum.
+  const proposal = lifted.find((c) => c.rule === "incentive");
+  const payment = active.get("payment");
+  if (
+    proposal &&
+    payment &&
+    changed.has("payment") &&
+    !/\d/.test(payment.quote) &&
+    /\d/.test(proposal.quote)
+  ) {
+    // The old quote supplies the amount. The current edit supplies the
+    // requirement. A later release must not resurrect an optional offer.
+    active.set("payment", { rule: "payment", quote: proposal.quote });
+  }
+  // Quotes can overlap. Remove the longest first, and only treat a short
+  // lead-in as part of a constraint when it precedes an actual addition.
+  const remainder = [...edits]
+    .sort((a, b) => b.quote.length - a.quote.length)
+    .reduce((s, e) => s.replace(e.quote, " "), input)
+    .replace(/[\s,.!?]/g, "");
+  const onlyConditions =
+    edits.length > 0 &&
+    (!remainder ||
+      (edits.every((e) => e.operation === "add") &&
+        edits.some(({ quote, rule }) => {
+          const at = input.indexOf(quote);
+          const tail = input.slice(at + quote.length).trim();
+          if (
+            tail.replace(/[\s,.!?]/g, "") &&
+            !(
+              rule === "stayHere" &&
+              /^(?:during|for|throughout) (?:the|this|my) (?:act|performance|diversion|attempt|distraction)[.!?]?$/i.test(
+                tail,
+              )
+            )
+          )
+            return false;
+          const prefix = input.slice(0, at).trim();
+          return (
+            /^(?:i (?:need|have|want) to|only if)$/i.test(prefix) ||
+            (rule === "payment" && /^(?:they|the seller|you)$/i.test(prefix))
+          );
+        })));
+  return { active: [...active.values()], lifted, replaced, onlyConditions };
+}
+
+// Summarize the transition separately from the list of active conditions.
+// A new quote can make a proposed payment mandatory, even at a new amount.
+export function conditionChanges(previous: Condition[] = [], current: Condition[] = []) {
+  const required = current.find((c) => c.rule === "payment");
+  return previous
+    .filter((c) => !current.some((now) => now.rule === c.rule))
+    .map((c) =>
+      c.rule === "incentive" && required && !previous.some((old) => old.rule === "payment")
+        ? "Payment required · " + required.quote
+        : "Dropped · " + c.quote,
+    );
 }
 
 export type Exchange = "observe" | "probe" | "bargain" | "haggle";

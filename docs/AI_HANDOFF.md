@@ -1,63 +1,41 @@
-# Milestone 5 · Revising a proposal in play · 16 December 2026 20:43 UTC
+# Milestone 6 · Phase J review · 17 December 2026 15:46 UTC
 
-## Current delivery
-
-- Repo /workspace/nightcitytales · LeviJohnsonNC/nightcitytales. Remote
-  main at da2d447c, merged #501. Task branch codex/gm-reliable-review.
-  [Find its PR](https://github.com/LeviJohnsonNC/nightcitytales/pulls?q=is%3Apr+head%3Acodex%2Fgm-reliable-review)
-  and verify the current GitHub checks and main before further work.
-- The user authorized integration, up to 360 paid requests, branch push
-  and a review PR. User handles review, merge and Lovable publication.
-  No merge or deployment by the assistant.
-- Pushed game and test revision 9ef88c7c. This documentation checkpoint
-  updates ROADMAP, this file and [what to try and how it was measured](gm-in-play.md).
-  Local attachments/ predates the work. Leave it untracked.
-- Includes the previously local [offline agreement study](gm-terms.md)
-  and [Phase C transfer comparison](gm-transfer.md) through db16108b.
-  The game uses its own readers and controls. No dependency on the
-  experiments, their case labels or the synthetic reservation.
-
-## Game changes
-
-- From 4dcb392c onward, src/engine/conversation, proposal, proposalEdit,
-  scenePlan and pitchReview hold quoted conditions and edits. The
-  metered readers live in src/features/gm. src/features/play reviews
-  participants, scope, expected outcome and restrictions. No model can
-  commit a Move, resolve an action or set a price.
-- In src/features/life/shop the optional Counter composer reviews, edits,
-  restores and selects a pitch for the existing Trading roll. No changes
-  to ordinary Life input, campaign persistence or phase transitions.
-- intervention, socialAttempt and RulingChoices preview a legal approach
-  to the same people. A first leg never implies the check is in reach.
-  A stationary condition suppresses movement. No blind playtest yet.
-
-## Verification
-
-- 9ef88c7c passed typecheck, production build, 5,896 tests in 434 files
-  and 46 Chromium checks (e2e/combat-review and pitch-review, desktop and
-  phone emulation). Code lint had 10 prior warnings and no errors.
-  Focused lint passed on subsequent changes. Browser fixtures replace
-  the authenticated reader and intercept writes. No visual inspection of
-  the published build, signed-in campaign, save or physical phone test.
-- 345/360 request slots reserved across all runs, including 28 attempts
-  in the initial DNS failure. Live work stopped. No more calls needed.
-  19 proposal tests passed with two repeats configured. Development
-  reached 48/48. First validation ff624b55 matched 52/54. G12 and G14
-  missed the final corrections. The same 54 turns matched on 3cc555a3.
-- 9ef88c7c offline replay reproduced 48 development and 54 retest
-  decisions with movement access measured separately. See the table in
-  [gm-in-play.md](gm-in-play.md). The first live grade is still 52/54.
-  Counts include expected stops. These scripts do not measure blind fun
-  or recovery. No edits to original playtest grades.
-- Local private evidence at /workspace/shared/Night-City-Tales-M5/Delivery/
-  includes Review.html, GM-review.zip, logs and the request ledger.
-  Keep them out of Git. A different workspace may lack these files.
-
-## Next action
-
-User review and merge, then user publication. Check matching client and
-server identifiers. Prepare independent unseen playtests in Quiet Inquiry,
-Last Call and at one Life seller. Freeze blind results before directed
-corrections and a separate evidence audit. Check save integrity and
-resolution with consent. Defer wider changes to Life and automatic entry
-into tactical encounters pending the results.
+- /workspace/nightcitytales · LeviJohnsonNC/nightcitytales.
+  GitHub main 7ec8d6d5 (#502). codex/phase-j-gm on
+  [PR #503](https://github.com/LeviJohnsonNC/nightcitytales/pull/503)
+  is open for review, no longer draft. User owns merge and publication.
+  Keep attachments/ and private testing data out of Git.
+- **Hold merge for a fresh independent check on the final code.** See
+  [J6–J10 evidence](gm-phase-j-corrections.md) and the
+  [J1–J5 criteria](gm-phase-j.md#predeclared-evaluation). Stop expanding
+  combat or ordinary Life during validation. No deployment or schema change.
+- J1–5 implementation 41025c85, records through ee87c99b. Free review,
+  tactical consequence choices and seller pitches. 20/30 pairs, 4/10
+  Office. 233/240 prior attempts. J6 reproduced all 60 original reviews.
+- J7–8 d14f2778 changed src/engine/ proposal, edit, scene plan and price
+  handling, src/features/play/ review entry, Dispatch handoff, group
+  forecasts and tests, and e2e/combat-review.spec.ts. J9 frozen 28/30
+  complete pairs (9 Office, 9 Garage, 10 Counter), 18/18 seeded recoveries,
+  5/6 triples. 40/44 effective repeated attributes under the 95% target.
+  All openings succeeded, so natural recovery is unknown.
+- J10 0fbc3237 resolved single-listener edits. Six additional pairs
+  passed 5/6. Final code e395950f separates a leading silent method
+  from its subject. All three implementation commits pushed to #503.
+  Report, roadmap and handoff follow in a documentation-only commit.
+- 112/120 new requests, including 12 in authenticated local campaigns.
+  No new calls planned. Final offline 108/108 on the same captures.
+  Historical 268/288 unchanged, including existing M22 misses. Legacy
+  exact-output assertions still fail. Two offline contrast suites passed.
+- e395950f passed GitHub lint, typecheck, unit and migration jobs and
+  local production build, 5,984 unit tests including 24 focused cases and 60
+  desktop and emulated phone checks. Three disposable campaigns tested
+  cancellation and save stability, a real Garage activation and one
+  Counter Trading receipt. Final Office listener change, Restore and
+  reload left all 28 comparisons identical. Local services removed.
+  No hosted build, independent free play or physical device verification.
+- Private files on this machine under /workspace/shared/Night-City-Tales-M6/
+  in phase-j/ and j6-10/. Original grades and replay stay separate.
+- Next verify current PR head and checks. Test the same identified build
+  in Office, Garage and Counter blind first, then test Dispatch handoff
+  and recovery. Do not use frozen scripts as independent prompts. Keep
+  prior grants for paid evaluations scoped to their completed runs.
