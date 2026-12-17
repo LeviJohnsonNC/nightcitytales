@@ -7,7 +7,7 @@ import { reviewOffice } from "./reviewOffice";
 import { opensSceneReview, reviewEncounterIdea } from "../encounterIdea";
 import { fieldReview } from "../fieldReview";
 import { sceneRoster } from "../sceneKnowledge";
-import { socialRetarget } from "@/engine/proposalEdit";
+import { reviseSelection, socialRetarget } from "@/engine/proposalEdit";
 
 const { scene, dispatch } = vi.hoisted(() => ({ scene: vi.fn(), dispatch: vi.fn() }));
 vi.mock("@/features/gm/protectionIdea.server", () => ({ sceneIdeaFn: scene }));
@@ -212,4 +212,72 @@ it("an ultimatum alone cannot silently choose a new approach", () => {
   )!;
   expect(switched.draft.approach).toBe("walk");
   expect(pitchOptions(switched)).toEqual([]);
+});
+
+describe("repeating the active request with another listener", () => {
+  const cast = { people: ["Jun"], opponents: ["East sentry", "West sentry"] };
+  const listener = "East sentry";
+  const hold = "Keep East sentry still";
+  const prior = interpretTerms(hold, cast, {
+    ...request(hold, listener),
+    limit: hold,
+    motion: { effect: "hold", quote: hold },
+  })!;
+  it("moves the listener's response with the listener, preserving the original", () => {
+    const next = reviseSelection("Direct that same appeal to West sentry alone.", prior, cast);
+    expect(next).toMatchObject({
+      listener: "West sentry",
+      motionQuote: "Keep West sentry still",
+      limit: "Keep West sentry still",
+      listenerMotion: "hold",
+    });
+    expect(next?.blocked).toBeUndefined();
+    expect(prior.motionQuote).toBe(hold);
+    expect(reviseSelection("Try West sentry instead. No other changes!", prior, cast)).toEqual(
+      next,
+    );
+  });
+  it("does not move a separate restriction or choose between ambiguous names", () => {
+    for (const limit of [
+      "If East sentry waits",
+      "Never stop East sentry",
+      "Keep East sentry still until Jun leaves",
+    ]) {
+      const next = reviseSelection(
+        "Try West sentry instead",
+        { ...prior, limit, motionQuote: limit },
+        cast,
+      );
+      expect(next?.blocked).toBeTruthy();
+      expect(next?.limit).toBe(limit);
+    }
+    for (const text of [
+      "Try the sentry instead",
+      "Direct the same request to Jun",
+      "Try West sentry instead and offer 70 eb",
+      "Try West sentry instead, but not in public",
+      "Don't try West sentry instead",
+    ]) {
+      expect(reviseSelection(text, prior, cast)).toBeUndefined();
+    }
+  });
+  it("accepts a repeated silent study only if the previous action was a silent study", () => {
+    const input = "Assess the West sentry instead, still in silence.";
+    const study = {
+      ...prior,
+      aim: "observe" as const,
+      method: "study East sentry",
+      terms: { ...prior.terms!, result: "observation" as const },
+      limit: "without speaking",
+    };
+    expect(reviseSelection(input, prior, cast)).toBeUndefined();
+    expect(reviseSelection(input, study, cast)).toMatchObject({
+      listener: "West sentry",
+      limit: "without speaking",
+      method: "study West sentry",
+    });
+    expect(
+      reviseSelection("Assess West sentry instead, this time aloud", study, cast),
+    ).toBeUndefined();
+  });
 });

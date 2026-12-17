@@ -42,3 +42,12 @@
   Historical 268/288 unchanged with the existing equality failures. 32+59
   isolated checks passed. Private plans and criteria frozen in frozen.sha256.
   Disposable local database ready. Next J9 live and J10 signed-in tests.
+- 15:35 UTC · d14f2778 pushed on #503. Production build passed.
+  J9 raw captures saved (94 live requests against frozen criteria).
+  28/30 fresh, 18/18 seeded, 5/6 triples on preliminary control grading.
+  Three missed edits of just the listener. No natural first miss observed.
+  J10 local authenticated campaigns cost 11 more requests. Confirmed
+  Garage pause after a move, actual NPC activation and reload. Stable
+  saves, one locked Trading attempt after a prior pending narration.
+- Finish scoped listener-only edits within J10. Freeze and report six
+  supplemental diagnostics separately from initial grades. 15 calls left.

@@ -68,6 +68,25 @@ export function alignSelection(previous: ScenePlan, next: ScenePlan, cast?: Scen
         .map((clause) => {
           if (!clause.match(pattern) || !previous.limit?.split(" · ").includes(clause))
             return clause;
+          // A listener's requested response can also appear in the limit
+          // line. Only a complete, affirmative restatement of the selected
+          // pause follows that listener. Never rewrite a separate condition.
+          if (
+            previous.terms?.result === "delay" &&
+            plan.terms?.result === "delay" &&
+            previous.terms.recipient === old &&
+            plan.terms.recipient === value &&
+            previous.listenerMotion === "hold" &&
+            plan.listenerMotion === "hold" &&
+            previous.motionQuote === clause &&
+            plan.motionQuote === clause &&
+            /^(?:keep|get|ask|persuade|tell) @ (?:to )?(?:(?:wait|stay|stand|hold) )?(?:still|in place|put|planted|planted there|position|there)[.!]?$/i.test(
+              clause.replace(pattern, "@"),
+            )
+          ) {
+            plan.motionQuote = clause.replace(pattern, () => value);
+            return plan.motionQuote;
+          }
           // A forecast can be phrased as a hypothetical route. Only
           // that entire route clause follows the exit. A deadline, a
           // prohibition or a separate named condition still needs review.
@@ -148,6 +167,31 @@ export function conflictingEdit(input: string, prior: ScenePlan) {
   return;
 }
 
+// Resolve an explicit request to repeat the same action on another
+// listener just like a button selection. The entire remaining phrase
+// must identify one roster entry. A new method or limit goes for review.
+function repeatOn(input: string, prior: ScenePlan) {
+  if (!prior.listener || prior.listener !== prior.terms?.recipient) return input;
+  const observation = prior.terms.result === "observation";
+  if (!observation && !["delay", "attention"].includes(prior.terms.result)) return input;
+  let words = input.trim().replace(/[.!]+$/, "");
+  const unchanged =
+    /[,.; —]+(?:no other changes?|nothing else changes|same (?:conditions|terms|request|plan))$/i;
+  const repeat = unchanged.test(words) || /\binstead\b/i.test(words);
+  words = words.replace(unchanged, "");
+  if (observation) {
+    words = words.replace(/[,.; —]+still (?:in silence|silently|without speaking)$/i, "");
+    if (repeat) words = words.replace(/^(?:read|study|assess|observe) (?:the )?/i, "address ");
+  } else {
+    words = words.replace(
+      /^(?:direct|aim|make|take) (?:the |that )?same (?:request|appeal|pitch|challenge) (?:at|to) (?:the )?/i,
+      "address ",
+    );
+  }
+  if (repeat) words = words.replace(/^try (?:the )?/i, "address ");
+  return words;
+}
+
 export function reviseSelection(
   input: string,
   prior: ScenePlan,
@@ -172,7 +216,7 @@ export function reviseSelection(
   )
     return alignSelection(prior, { ...prior, destination: place, terms: { ...terms, place } });
   const change = participantReply(
-    input
+    repeatOn(input, prior)
       .replace(/^(?:do (?:that|it)|same (?:thing|plan)) (?:with|to|for) /i, "")
       // A complete target edit can explicitly reaffirm the rest. A
       // further clause (including a restriction) must still be reviewed.
