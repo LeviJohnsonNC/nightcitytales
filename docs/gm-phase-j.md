@@ -76,11 +76,11 @@ Trading modifiers and simulated reachable tactical responses on copies
 of the field. Browser and authenticated campaign tests are separate.
 
 | Final setting | Recognized turns | Matching supported responses | All requirements on both turns |
-| --- | ---: | ---: | ---: |
-| Office | 13/20 | 9/20 | 4/10 |
-| Garage | 19/20 | 16/20 | 7/10 |
-| Counter | 19/20 | 16/16 | 9/10 |
-| Combined | 51/60 | 41/56 | 20/30 |
+| ------------- | ---------------: | ---------------------------: | -----------------------------: |
+| Office        |            13/20 |                         9/20 |                           4/10 |
+| Garage        |            19/20 |                        16/20 |                           7/10 |
+| Counter       |            19/20 |                        16/16 |                           9/10 |
+| Combined      |            51/60 |                        41/56 |                          20/30 |
 
 Recognition is a manual read of the accepted roles, objective and limits.
 A correctly understood request can still fail at the controls. Four
@@ -111,12 +111,12 @@ preflight and 30 scripts. They do not grade the answers.
 
 ### Comparisons and costs
 
-| Run | Turns | Requests | Accepted model | Local | Rejected or unavailable |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Main development | 60 | 58 | 55 | 2 | 3 |
-| Initial candidate development | 60 | 60 | 52 | 0 | 8 |
-| Selected development reruns | 28 | 28 | 27 | 0 | 1 |
-| Frozen final | 60 | 57 | 56 | 3 | 1 |
+| Run                           | Turns | Requests | Accepted model | Local | Rejected or unavailable |
+| ----------------------------- | ----: | -------: | -------------: | ----: | ----------------------: |
+| Main development              |    60 |       58 |             55 |     2 |                       3 |
+| Initial candidate development |    60 |       60 |             52 |     0 |                       8 |
+| Selected development reruns   |    28 |       28 |             27 |     0 |                       1 |
+| Frozen final                  |    60 |       57 |             56 |     3 |                       1 |
 
 On the identical development scripts, main provided no stock answers
 or first-stop forecasts. The initial candidate provided all five stock

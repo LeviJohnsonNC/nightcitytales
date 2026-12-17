@@ -47,11 +47,11 @@ an exchange, guaranteed success or an exact price. All four correctly
 withheld the roll and kept any applicable tactic.
 
 | Setting | Recognized turns | Supported responses | Complete pairs |
-| --- | ---: | ---: | ---: |
-| Office | 19/20 | 19/20 | 9/10 |
-| Garage | 19/20 | 19/20 | 9/10 |
-| Counter | 20/20 | 16/16 | 10/10 |
-| Total | 58/60 | 54/56 | 28/30 |
+| ------- | ---------------: | ------------------: | -------------: |
+| Office  |            19/20 |               19/20 |           9/10 |
+| Garage  |            19/20 |               19/20 |           9/10 |
+| Counter |            20/20 |               16/16 |          10/10 |
+| Total   |            58/60 |               54/56 |          28/30 |
 
 - The opening passed 30/30 times. Continuation passed 28/30. **Natural
   recovery has no denominator.** In a separate test, 18/18 deliberately
@@ -95,14 +95,14 @@ unchanged. Replay reuses readings, including the third turn after a
 changed second turn. It cannot predict a fresh model response or replace
 the live grades.
 
-| Call group | Requests |
-| --- | ---: |
-| Two-turn conversations | 59 |
-| Seeded corrections | 18 |
-| Three-turn conversations | 17 |
-| Additional pairs | 6 |
-| Authenticated campaigns including narration | 12 |
-| Total | 112/120 |
+| Call group                                  | Requests |
+| ------------------------------------------- | -------: |
+| Two-turn conversations                      |       59 |
+| Seeded corrections                          |       18 |
+| Three-turn conversations                    |       17 |
+| Additional pairs                            |        6 |
+| Authenticated campaigns including narration |       12 |
+| Total                                       |  112/120 |
 
 All 112 requests returned HTTP 200. No retries. The earlier J1–J5 budget
 is separate. Private plans were frozen before their respective runs.
