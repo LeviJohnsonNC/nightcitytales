@@ -281,3 +281,28 @@ describe("repeating the active request with another listener", () => {
     ).toBeUndefined();
   });
 });
+
+it("separates a quoted observation method from the subject but keeps any named prohibition", () => {
+  const cast = { people: [], opponents: ["Red sentry", "Blue sentry"] };
+  const purpose = "watch Red sentry for nerves";
+  const update = (method: string, tail = "") => {
+    const base = request(purpose, "Red sentry");
+    const prior = interpretTerms(method + ", I " + purpose + tail + ".", cast, {
+      ...base,
+      aim: "observe",
+      approach: null,
+      method,
+      terms: { ...base.terms, result: "observation", topic: "leadership" },
+    })!;
+    return reviseSelection("Study Blue sentry instead", prior, cast)!;
+  };
+  const shifted = update("Without speaking");
+  expect(shifted).toMatchObject({
+    purpose: "watch Blue sentry for nerves",
+    limit: "Without speaking",
+    listener: "Blue sentry",
+  });
+  expect(shifted.blocked).toBeUndefined();
+  expect(update("Without alerting Red sentry").blocked).toBeTruthy();
+  expect(update("Without speaking", " until Red sentry moves").blocked).toBeTruthy();
+});

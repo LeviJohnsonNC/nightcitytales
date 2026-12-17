@@ -349,8 +349,26 @@ export function interpretTerms(
     conditionOnly && edits.length === 1 && edits[0]?.rule === "stayHere"
       ? edits[0].quote
       : undefined;
+  // A leading restriction can be the entire method of a silent study.
+  // Don't absorb the subject into it when the rest is exactly the stated
+  // purpose. Keep any further clauses or independently named limits intact.
+  const preface =
+    terms.result === "observation" &&
+    !reading.limit &&
+    remainder.match(/^(without [^,;.!?]+),\s*(?:I\s+)?([^,;.!?]+)[.!?]?$/i);
+  const leadingLimit =
+    preface &&
+    preface[1] === reading.method &&
+    preface[2] === reading.purpose &&
+    !statedLimit(reading.purpose)
+      ? preface[1]
+      : undefined;
   const incoming =
-    movement ?? reading.limit ?? separateRestriction(input).restriction ?? statedLimit(remainder);
+    movement ??
+    reading.limit ??
+    separateRestriction(input).restriction ??
+    leadingLimit ??
+    statedLimit(remainder);
   const retired = [...conditions.lifted, ...conditions.replaced];
   const withdrewFee =
     conditions.lifted.some((c) => c.rule === "incentive" || c.rule === "payment") &&
