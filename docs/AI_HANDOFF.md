@@ -1,27 +1,29 @@
-# Life and Counter review · 17 December 2026 22:48 UTC
+# Office diversion review · 17 December 2026 23:09 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/life-counter-consent in
-  /workspace/nightcity-life-counter, from verified GitHub main 97eda9c1
-  after [#503](https://github.com/LeviJohnsonNC/nightcitytales/pull/503) merged.
-  Implementation c04baed2 pushed. This handoff is the documentation follow-up.
-  Target a draft PR to main for user review. User owns merge and publication.
-- In src/features/status/statusModel.ts, temporary local events are leads
-  under Going around. In src/features/life/shop/HaggleScene.tsx, freeform
-  Trading pitches need explicit agreement to discount-only terms before the
-  die appears. Editing clears agreement. Prepared pitches keep direct previews.
-- Checked c04baed2 locally. Typecheck, production build and all 5,985 unit
-  tests passed, including the travel regression in statusModel.test.ts.
-  Lint passed with 10 warnings in unchanged files. All 44 Chromium tests in
-  e2e/pitch-review.spec.ts and e2e/public-routes.spec.ts passed on desktop
-  and emulated Pixel 7, with pitch interpretation stubbed. The tests cover
-  a missed exchange, revision, delayed replies after cancellation and no writes.
-- Additional local checks on this branch rendered the Life resource strip
-  before and after simulated travel in both viewports. Both obligations stayed
-  visible in 200/200 synthetic trips. The old category rule showed a count
-  drop in 41/200. The original save's third entry remains unidentified.
-  No paid calls, authenticated gameplay, physical devices or deployment.
-- Next check the draft PR and CI. Keep GM research separate and expansion
-  paused. Office needs separate approval. Preserve positioning and escape
-  warnings before routing a diversion to unselected method choices. Check
-  guard edits, Restore, sight, range and cancellation. Background in
-  [Phase J corrections](gm-phase-j-corrections.md).
+- LeviJohnsonNC/nightcitytales · codex/office-diversion-review in
+  /workspace/nightcity-office, based on verified GitHub main d438252f
+  after [#504](https://github.com/LeviJohnsonNC/nightcitytales/pull/504) merged.
+  Implementation c44f06b7 and 2f3c4be9 pushed. This is the documentation
+  follow-up for the draft PR to main.
+- src/features/play/encounterIdea.ts checks the Office and protection
+  readings before a plain player distraction can open a discussion.
+  src/engine/officeIdeas.ts offers conversation and a staged call.
+  src/engine/officeRevision.ts and src/features/play/dispatchIdea.ts keep
+  both options unselected across a listener correction. Protection keeps
+  direct methods, positioning and escape warnings. Tactics, dice and saves
+  are unchanged. The experimental GM architecture remains separate.
+- New tests in reviewCorrections.test.ts and e2e/combat-review.spec.ts.
+  Three checks failed on main. Initial c44f06b7 passed its suite, then two
+  additional checks caught the missing beneficiary on verbal choice before
+  a guard edit. 2f3c4be9 stores the roles on the first offer.
+- 2f3c4be9 passed 5,998 unit tests in 438 files, typecheck, formatting and
+  lint with 10 warnings in unchanged files. Production build passed. All
+  66 combat-review checks passed on desktop Chromium and emulated Pixel 7,
+  including the verbal preview after Restore, sight and range restrictions,
+  protection warnings and delayed cancellations. The final run did not
+  reproduce an unhandled Event logged once on the earlier build.
+- Local fixtures only. No live model, signed-in campaign, physical device
+  or deployment. Check the draft PR and CI before user review and merge.
+  User owns publication. Next validate the handoff on an identified build
+  with fresh wording before broadening the scope. Prior evidence is in
+  [Phase J findings](gm-phase-j-corrections.md).
