@@ -23,6 +23,15 @@ export function socialRetarget(input: string, prior: ScenePlan, cast: SceneCast)
   ];
   const first = names(parts[0]!),
     last = names(parts[1]!);
+  // A numbered label can be restated as an ordinal. Never infer an
+  // ordinal from initiative order, or use it to resolve a mixed cast.
+  const ordinal = parts[1]!
+    .trim()
+    .match(/^(?:the )?(first|second) (?:guy|guard|ganger|one)[.!?]?$/i);
+  if (!last.length && ordinal) {
+    const label = "Ganger " + (ordinal[1]!.toLowerCase() === "first" ? 1 : 2);
+    if (cast.opponents.includes(label)) last.push(label);
+  }
   if (
     first.length === 1 &&
     last.length === 1 &&

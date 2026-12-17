@@ -51,7 +51,17 @@ export function reviewPitch(
   const conditions = amendConditions(input, prior?.conditions ?? [], edits);
   if (!conditions) return;
   // Changing only a constraint cannot also authorize another participant.
-  const onlyTerms = conditions.onlyConditions && reading.purpose !== "stock";
+  // A mandatory price with a walk-away ultimatum describes the player's
+  // threshold. It doesn't replace an existing sales pitch with a bluff.
+  const price = edits.find((e) => e.rule === "payment" && e.operation === "add");
+  const threshold =
+    prior &&
+    price &&
+    edits.length === 1 &&
+    /^(?:i (?:need|want|require) (?:the )?|only (?:if |at )?|)(?:total |price )?#(?: or (?:the deal is off|no deal|i(?:['’]m| am) out|i walk))?[.!]?$/i.test(
+      input.replace(price.quote, "#").trim(),
+    );
+  const onlyTerms = (conditions.onlyConditions || threshold) && reading.purpose !== "stock";
   if (reading.purpose === "stock") {
     // The model can quote an item. It cannot say what the seller has.
     const item = reading.item?.trim() || (prior?.purpose === "stock" ? prior.item : undefined);

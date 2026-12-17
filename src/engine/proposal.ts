@@ -237,7 +237,7 @@ export function interpretTerms(
   if (
     terms.recipient &&
     ["delay", "attention"].includes(terms.result) &&
-    /^(?:one|a|an|any|one of the) (?:guard|ganger|opponent|enemy|listener)s?$/i.test(
+    /^(?:(?:one|a|an|any) (?:single )?(?:guard|ganger|opponent|enemy|listener)|one of (?:the|our|those|these) (?:guards|gangers|opponents|enemies|listeners))$/i.test(
       terms.recipient,
     )
   ) {
@@ -477,12 +477,41 @@ export function interpretTerms(
   // a second action even if a release quote overlaps it.
   // A grounded restriction on the player's own movement doesn't
   // negate their speech. Never erase a denial of another action.
-  const stationary = conditions.active.some((c) => c.rule === "stayHere")
-    ? input.replace(
-        /\bi (?:still )?(?:won['’]t|will not|do not|don['’]t) (?:move|budge|change (?:my )?position)(?=[.!?,]|$)/gi,
-        "I stay here",
+  let stationary = input;
+  if (conditions.active.some((c) => c.rule === "stayHere"))
+    stationary = stationary.replace(
+      /\bi (?:still )?(?:won['’]t|will not|do not|don['’]t|can['’]t|cannot) (?:(?:move|budge|walk|step)(?: anywhere| at all| an inch)?|leave (?:my|this) (?:spot|square|position)|change (?:my )?position)(?=[.!?,]|$)/gi,
+      "I stay here",
+    );
+  // A prohibition on the addressed listener's travel is a positive
+  // requirement for a pause. Preserve denials of the request itself and
+  // never let the supplied quote suppress a second instruction.
+  if (
+    reading.motion?.effect === "hold" &&
+    terms.result === "delay" &&
+    actor === "player" &&
+    !terms.performer &&
+    terms.recipient !== "player" &&
+    input.includes(reading.motion.quote)
+  ) {
+    stationary = stationary
+      .replace(
+        /\b(?:ask|tell|persuade|convince|want|need) ([^,;.!?]{1,50}?) not to (?:budge|move|take a step|come (?:any )?closer)\b/gi,
+        (clause, who: string) =>
+          /^(?:him|her|them|(?:a |one |the )?(?:single )?(?:guard|ganger|opponent|enemy|listener))$/i.test(
+            who,
+          ) ||
+          (listener &&
+            sceneNames(who, cast.opponents, "opponents").includes(listener) &&
+            !readCreativePlan(who).denial)
+            ? clause.replace(/not to .+$/i, "to stay put")
+            : clause,
       )
-    : input;
+      .replace(
+        /\b(?:don['’]t|do not) let (?:him|her|them) (?:come|move|step|get) (?:any )?closer\b/gi,
+        "keep the listener still",
+      );
+  }
   const consent = releases.reduce(
     (text, e) => text.replace(e.quote, e.quote.replace(/\b(?:don['’]?t|do not) mind\b/gi, "allow")),
     promise ? input.replace(promise, "I keep my distance ") : stationary,

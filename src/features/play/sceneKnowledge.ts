@@ -13,7 +13,7 @@ import { activeWatch } from "./heldAction";
 // A group can benefit from a delay or be the subject of a projection.
 // A subset, an unknown name or a qualification must never select everyone.
 export function crewGroup(name: string) {
-  return /^(?:(?:all|the|my|our|three|whole|entire) )*(?:crew|workers|mechanics|employees|shift)$/i.test(
+  return /^(?:(?:all|the|my|our|three|whole|entire) )*(?:crew|workers|mechanics|employees|shift|team)$/i.test(
     name,
   );
 }
@@ -201,7 +201,11 @@ export function boardQuestion(live: LiveEncounter, plan: ScenePlan) {
     );
   const crew = crewStatus(layout, Object.values(live.state.combatants), live.data);
   const whole = plan.conditions?.some((c) => c.rule === "wholeGroup");
-  const group = t.beneficiary && crewGroup(t.beneficiary) && (plan.scope === "group" || whole);
+  const group =
+    t.beneficiary &&
+    (crewGroup(t.beneficiary) ||
+      (whole && /^(?:everyone|everybody|all of them)$/i.test(t.beneficiary))) &&
+    (plan.scope === "group" || whole);
   const subject =
     (group ? null : t.beneficiary) ??
     (crew.some((p) => p.name === t.recipient) ? t.recipient : null);

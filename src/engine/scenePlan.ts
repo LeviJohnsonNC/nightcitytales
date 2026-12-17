@@ -97,11 +97,16 @@ export function withListenerMotion(
       clause,
     ),
   );
+  // A restriction on closing the gap is never a request to close it.
   const approach = clauses.some(
     (clause) =>
+      !/\b(?:not to|(?:don['’]t|do not) let (?:him|her|them)) (?:come|move|step|get) (?:any )?closer\b/i.test(
+        clause,
+      ) &&
       /\b(?:comes?|walks?|moves?|steps?|heads?|runs?|approach(?:es)?|draw|lure|bring|call)\b.{0,60}\b(?:(?:to|towards?) (?:me|us)|closer)\b/i.test(
         clause,
-      ) && !/\b(?:attention|eyes|focus|gaze)\b/i.test(clause),
+      ) &&
+      !/\b(?:attention|eyes|focus|gaze)\b/i.test(clause),
   );
   const unresolved =
     !hold &&

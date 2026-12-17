@@ -923,3 +923,39 @@ test("a typed retarget keeps the requested pause and refuses an incompatible cha
   ).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+test("a single unnamed guard stays open, then a movement limit binds only the chosen listener", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+      const amend=!!data.previous;
+      return {aim:"stall",actor:"player",scope:"individual",approach:"persuasion",
+       perspective:"unknown",purpose:data.input,method:null,limit:null,change:amend?"amend":"fresh",
+       motion:{effect:"hold",quote:amend?"do not let him get closer":"stay put"},
+       conditions:[],terms:{result:"delay",topic:null,channel:"unspecified",performer:null,
+       recipient:amend?"Ganger 2":"a single guard",beneficiary:amend?null:"Luz",place:null}};
+    }
+    export async function protectionIdeaFn(){ throw Error("unexpected protection call") }`,
+    }),
+  );
+  const { box, writes } = await setup(page, "office");
+  const dialog = page.getByRole("dialog");
+  await box.fill("Ask a single guard to stay put for Luz.");
+  await box.press("Enter");
+  await expect(dialog).toContainText("Who should hear you?");
+  for (const name of ["Ganger 1", "Ganger 2"])
+    await expect(dialog.getByRole("button", { name, exact: true })).toBeVisible();
+  await dialog.getByLabel("Revise your plan").fill("Ganger 2, do not let him get closer.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await dialog.getByRole("button", { name: /Preview a negotiated pause · Ganger 2/ }).click();
+  await expect(dialog).toContainText("Ganger 2 holds position");
+  await dialog.getByRole("button", { name: /Restore previous/ }).click();
+  await expect(dialog).toContainText("Preview a result on a win");
+  await dialog.getByRole("button", { name: /Restore previous/ }).click();
+  await expect(dialog).toContainText("Who should hear you?");
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});

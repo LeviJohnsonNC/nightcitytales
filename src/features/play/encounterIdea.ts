@@ -2,8 +2,69 @@ import { DISPATCH_MOVES } from "@/engine/dispatch";
 import type { CombatBundle } from "./combatOps";
 import { itemCapabilities } from "./capabilityModel";
 import { dispatchOfficeState } from "./dispatchCombat";
-import { interpretDispatch, type OfficeDraft } from "./dispatchIdea";
-import { readOpenIdea, needsInterpretation } from "./sceneIdea";
+import { acceptsPreview, interpretDispatch, type OfficeDraft } from "./dispatchIdea";
+import {
+  hasSceneReview,
+  readOpenIdea,
+  needsInterpretation,
+  requestsListenerEffect,
+} from "./sceneIdea";
+import { reviewControl } from "@/engine/creativePlan";
+import type { ScenePlan } from "@/engine/scenePlan";
+import { officeReading } from "@/engine/officeMeaning";
+import { privateChannel } from "@/engine/proposal";
+import { protectionIntent } from "@/engine/protectionIntent";
+import { canProtect } from "./intervention";
+import { protectionRoster } from "./protectionIdea";
+
+export function opensSceneReview(live: NonNullable<CombatBundle["encounter"]>, input: string) {
+  if (!live.origin) return false;
+  if (hasSceneReview(input, live)) return true;
+  if (!needsInterpretation(input, live)) return false;
+  const direct = canProtect(live) && protectionIntent(input, protectionRoster(live));
+  return (
+    requestsListenerEffect(input) ||
+    !(direct && direct.goal === "attention" && direct.method && direct.personId && direct.targetId)
+  );
+}
+
+// Dispatch may have offered more than one way to occupy a guard. Common
+// roles are context for a correction. Never choose an unselected tactic,
+// infer assent, or borrow the guard of an unrelated offer.
+function attentionContext(draft: OfficeDraft, witness: string): ScenePlan | undefined {
+  const { intent, selected } = draft;
+  const plans = selected ? [selected] : intent.move ? [intent] : (intent.advice?.choices ?? []);
+  if (!plans.length || !plans.every((p) => p.move === "talk" || p.move === "report")) return;
+  const listener = plans[0]?.guard;
+  if (!listener || !plans.every((p) => p.guard === listener)) return;
+  const words = draft.history?.[0] ?? draft.idea;
+  const pitch = intent.pitch ?? officeReading(words, witness).reading;
+  if (pitch.speaker !== "player") return;
+  const beneficiary =
+    pitch.beneficiary === "dispatcher" ||
+    words.toLowerCase().includes("for " + witness.split(" ")[0]!.toLowerCase())
+      ? witness
+      : null;
+  const channel = privateChannel(words) ? "private" : "unspecified";
+  return {
+    aim: "stall",
+    actor: "player",
+    scope: "individual",
+    listener,
+    purpose: words,
+    terms: {
+      result: "delay",
+      topic: null,
+      performer: null,
+      recipient: listener,
+      beneficiary,
+      channel,
+      place: null,
+    },
+    ...(beneficiary && { participant: { name: beneficiary, role: "beneficiary" } }),
+    ...(intent.limit && { limit: intent.limit }),
+  };
+}
 
 // Share the actual routing decision with offline replay. An Office reply
 // may switch readers while keeping the review from the previous turn.
@@ -15,10 +76,25 @@ export function reviewEncounterIdea(
   draft?: OfficeDraft,
 ) {
   const room = live && dispatchOfficeState(live, false, false);
-  const prior = draft?.intent.field;
+  const reset = reviewControl(input);
+  const changingEffect =
+    draft &&
+    !reset &&
+    !acceptsPreview(input) &&
+    (requestsListenerEffect(input) ||
+      /\b(?:pause|waiting|stay|hold|stop|approach|budge|stand still|closer|toward[s]? me|without (?:him|her|them) (?:moving|taking))\b/i.test(
+        input,
+      ));
+  const prior =
+    draft?.intent.field ?? (changingEffect ? attentionContext(draft, witness) : undefined);
   // Selected Dispatch tactics have their own typed edits and assent.
   // A fresh creative proposal takes the same path in every room.
-  if (live && (!room || ((!draft || prior) && needsInterpretation(input, live, prior)))) {
+  const open =
+    !draft ||
+    prior ||
+    reset === "replace" ||
+    (changingEffect && !draft.selected && !draft.intent.move);
+  if (live && (!room || (open && needsInterpretation(input, live, prior)))) {
     return readOpenIdea(live, input, prior, {
       setting: room ? "office" : "scene",
       ...(draft?.idea && { previousWords: draft.idea }),

@@ -23,6 +23,18 @@ export function hasSceneReview(input: string, live?: LiveEncounter) {
   return !!(sceneAim(input) || (layout && reviewRelay(layout, input)));
 }
 
+// A complete protection order can normally bypass interpretation. A direction
+// of travel or a restriction needs the same review in every room, including
+// when the short order parser already found both people and a skill.
+export function requestsListenerEffect(input: string) {
+  return (
+    /\b(?:ganger|guard|opponent|lookout|enforcer|enemy|listener)s?\b/i.test(input) &&
+    /\b(?:budge|closer|nearer|toward[s]? me|rooted|planted|in place|stay put|remain|motionless|stationary|hold (?:his|her|their|your) ground|(?:my|this) (?:spot|square)|approach|conversation|debate|argument|dispute|monopoli[sz]e)\b/i.test(
+      input,
+    )
+  );
+}
+
 // Existing scene orders, Move, attacks, inventory and named Skill Checks
 // keep their usual paths. Once a proposal enters review there is no automatic
 // fallback to submitting it as a turn, even when the provider is offline.
@@ -65,6 +77,7 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return false;
   if (prior?.terms && !reviewControl(input)) return true;
   if (!fieldQuestion(input, live)) return false;
+  if (requestsListenerEffect(input)) return true;
   // Brief questions about the board still need a topic. Keep direct
   // evidence commands and crew orders on their existing paths.
   if (

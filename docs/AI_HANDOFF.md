@@ -24,3 +24,21 @@
   replay logs and disposable fingerprints are local only.
 - Authorized push and draft PR for review. Verify remote branch and
   PR state when resuming. User handles merge and Lovable publication.
+
+## J6–J10 · 17 December 2026 15:23 UTC
+
+- Approved correction pass on #503, open for review at ee87c99b. Base
+  7ec8d6d5 unchanged. This pass has its own cap of 120 requests.
+- J6 replay reproduced all 60 reviews. Office O13 and O17 had valid
+  talk effects, the first O17 needs a three-square approach. O12 could
+  enter protection from the composer. Preserve grades and audit separately.
+- J7–8 local engine and play changes cover Office routing, scoped movement,
+  listeners, forecasts and Counter conditions. Initial 20 contrasts passed.
+  Private work in /workspace/shared/Night-City-Tales-M6/j6-10.
+- Next run offline regression, live holdouts, browser and disposable tests
+  before updating PR. No additional requests yet. Keep merge on hold.
+- 15:28 UTC · Candidate validation before freeze. Typecheck and lint
+  exit 0 (10 warnings), 5,980 unit tests and 60 Chromium checks passed.
+  Historical 268/288 unchanged with the existing equality failures. 32+59
+  isolated checks passed. Private plans and criteria frozen in frozen.sha256.
+  Disposable local database ready. Next J9 live and J10 signed-in tests.
