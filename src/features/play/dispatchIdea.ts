@@ -272,11 +272,7 @@ async function readProposal(
   ) {
     const current = draft.intent.advice.choices[0]?.guard;
     const listener = officeListener(text, scene.listeners, current);
-    if (listener)
-      return {
-        ...askDistraction(listener.name, witness),
-        pitch: { speaker: "player", beneficiary: "dispatcher" },
-      };
+    if (listener) return { ...draft.intent, ...askDistraction(listener.name, witness) };
     if (/\b(?:instead of|rather than) (?:the )?(?:ganger|guard) ?\d+[.! ]*$/i.test(text))
       return {
         ...draft.intent,

@@ -1051,6 +1051,11 @@ test("Office listener edits and Restore leave both distraction methods unselecte
   await check("Ganger 2");
   await dialog.getByRole("button", { name: "Restore previous review" }).click();
   await check("Ganger 1");
+  await dialog.getByLabel("Answer the GM").fill("Keep them talking.");
+  await dialog.getByRole("button", { name: "Review reply" }).click();
+  const pitch = dialog.getByRole("region", { name: "Pitch preview" });
+  await expect(pitch).toContainText("Ganger 1");
+  await expect(pitch).toContainText("to give Luz Varela time");
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([]);

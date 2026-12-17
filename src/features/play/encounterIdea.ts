@@ -54,7 +54,12 @@ function officeDiscussion(
     !plainDistraction(plan.text, witness.name)
   )
     return;
-  return askDistraction(reading.listener, witness.name);
+  // Verbal acceptance replaces the current wording with the reply. Carry
+  // the roles on the offer so that the preview still names the beneficiary.
+  return {
+    ...askDistraction(reading.listener, witness.name),
+    pitch: { speaker: reading.speaker, beneficiary: reading.beneficiary },
+  };
 }
 
 export function opensSceneReview(live: NonNullable<CombatBundle["encounter"]>, input: string) {

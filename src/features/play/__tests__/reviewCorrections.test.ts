@@ -319,6 +319,16 @@ it.each(["Ganger 1", "Ganger 2"])(
       { move: "report", guard },
     ]);
     expect(intent?.move).toBeUndefined();
+    const preview = await reviewEncounterIdea(office, "Keep them talking.", witness, [], {
+      idea: input,
+      intent: intent!,
+      offers: intent!.advice!.choices.map((first) => ({ first })),
+    });
+    expect(preview).toMatchObject({
+      move: "talk",
+      guard,
+      pitch: { speaker: "player", beneficiary: "dispatcher" },
+    });
     expect(opensSceneReview(office, "I challenge " + guard + " to protect " + witness + ".")).toBe(
       false,
     );
