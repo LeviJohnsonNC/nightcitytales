@@ -165,6 +165,9 @@ export function reviseSelection(
   const change = participantReply(
     input
       .replace(/^(?:do (?:that|it)|same (?:thing|plan)) (?:with|to|for) /i, "")
+      // A complete target edit can explicitly reaffirm the rest. A
+      // further clause (including a restriction) must still be reviewed.
+      .replace(/[.,; —]+(?:same (?:request|plan|conditions|terms)|nothing else changes)[.!]?$/i, "")
       .replace(/ alone[.!]?$/i, ""),
     [
       ...cast.people.map((name) => ({

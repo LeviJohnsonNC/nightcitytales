@@ -194,7 +194,9 @@ export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
       ?.map((w) =>
         w === "ammo" ? "ammunition" : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w,
       );
-  const words = tokens(item);
+  const words = tokens(
+    item.replace(/^(?:(?:a|some|any|the) )?(?:bottles?|boxes?|packs?|cans?) of /i, ""),
+  );
   const matches = words?.length
     ? shelf.filter((row) => {
         const label = tokens(row.kind + " " + row.name) ?? [];

@@ -3,6 +3,7 @@ import { pitchOptions, reviewPitch, type PitchReading } from "@/engine/pitchRevi
 import { shelfAnswer } from "@/features/life/shop/shopViewModel";
 import { getVendor, hagglePitchModifier } from "@/engine/vendors";
 import { shopStock } from "@/engine/shopStock";
+import { reviseSelection } from "@/engine/proposalEdit";
 import { interpretTerms, type ProposalReading } from "@/engine/proposal";
 
 const discount: PitchReading = {
@@ -105,4 +106,16 @@ it("distinguishes a stationary performer from a moving listener", () => {
   expect(first.listenerMotion).toBe("approach");
   expect(first.conditions?.[0]?.rule).toBe("stayHere");
   expect(first.blocked).toBeUndefined();
+});
+
+it("applies a single named correction with explicit carry-over, never eating another edit", () => {
+  const prior = interpretTerms("Ask First to stay planted to give Helper time", people, proposal)!;
+  expect(reviseSelection("I meant the Second. Same request.", prior, people)).toMatchObject({
+    listener: "Second",
+    listenerMotion: "hold",
+    terms: { beneficiary: "Helper" },
+  });
+  expect(
+    reviseSelection("I meant the Second. Same request, but don't speak.", prior, people),
+  ).toBeUndefined();
 });

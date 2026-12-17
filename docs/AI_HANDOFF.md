@@ -26,3 +26,11 @@
   Garage and a Life seller on a disposable GoTrue/PostgREST/Postgres stack.
   The historical lab reran all 288 rows, including differing historical
   outputs. Keep original comparisons. J4 and J5 in progress, no push yet.
+- 14:48 UTC · ad89d909 plus local follow-up. 5,959 tests passed before
+  the final carry-over edit. The extra test and typecheck passed. Fixed
+  duplicate seller key and rechecked both phone and desktop paths (8/8).
+  After the initial Garage correction failed, explicit carry-over now
+  uses the roster. Authenticated Garage retarget/Restore and Counter
+  rejection/stock reply + reload preserved all settled row hashes.
+  Explicit Trading added exactly one haggle and locked on reload.
+  Paid budget at 176 attempts incl. failed requests, 60 held out next.
