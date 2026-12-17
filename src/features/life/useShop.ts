@@ -504,6 +504,7 @@ export function useShop(
   }, [bundle, vendor, haggleActor]);
 
   return {
+    day,
     vendor,
     vendors,
     keeper,

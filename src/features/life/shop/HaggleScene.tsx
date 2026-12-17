@@ -2,7 +2,7 @@
  * Talking the price down, as a short scene: how you put it, the dice in your
  * hand, and what the person behind the counter says back.
  *
- * The roll is the printed Haggle — your Trading against theirs, once a visit —
+ * The roll is the printed Haggle — your Trading against theirs, once per seller per day —
  * with one thing on top: each keeper warms to one pitch (+), is put off by
  * another (−), and shrugs at the third (`hagglePitchModifier`, house rule).
  * A good enough read of people (`haggleRead`) tells you which before you
@@ -119,11 +119,13 @@ function Roll({
   name,
   pitch,
   onDone,
+  onEdit,
 }: {
   shop: ShopController;
   name: string;
   pitch: HaggleApproach;
   onDone: () => void;
+  onEdit: () => void;
 }) {
   const setup = shop.haggleSetup!;
   const [rolled, setRolled] = useState<HaggleResult | null>(null);
@@ -139,6 +141,11 @@ function Roll({
   return (
     <div className="space-y-4">
       <p className="text-sm italic text-text-muted">{pitch.line}</p>
+      {!rolled && !shop.haggleSpent && (
+        <Button type="button" variant="outline" disabled={shop.busy} onClick={onEdit}>
+          Edit pitch
+        </Button>
+      )}
       {!rolled && (
         <p className="text-xs text-text-muted">
           You roll 1d10 at +{setup.base}; {name} rolls at +{setup.against}. Beat their total — a tie
@@ -171,7 +178,7 @@ function Roll({
               value={rolled?.yours.rolls[0] ?? null}
               label="Roll your 1d10 for Trading"
               size={56}
-              disabled={rolled !== null}
+              disabled={rolled !== null || shop.haggleSpent || shop.busy}
               tone={decided ? (rolled?.won ? "win" : "lose") : null}
               roll={() => {
                 const next = shop.rollHaggle(pitch.id);
@@ -237,7 +244,7 @@ function Roll({
 
       {!rolled && (
         <p className="text-center text-xs text-text-muted">
-          Roll your die, then turn theirs over. Rolling spends tonight&apos;s one try.
+          Roll your die, then turn theirs over. Rolling spends your one try here today.
         </p>
       )}
       {rolled && !theirsShown && (
@@ -273,10 +280,10 @@ function Roll({
             )}
           >
             {rolled.won
-              ? `${rolled.percent}% off everything here this visit`
+              ? `${rolled.percent}% off eligible purchases here today`
               : rolled.tie
-                ? "A tie, and a tie goes to the counter. That was your one try tonight."
-                : "That was your one try tonight."}
+                ? "A tie, and a tie goes to the counter. That was your one try here today."
+                : "That was your one try here today."}
           </p>
           <details className="font-mono text-[10px] text-text-muted">
             <summary className="cursor-pointer">The rolls</summary>
@@ -322,17 +329,17 @@ export function HaggleScene({
               Talk {name} down
             </DialogTitle>
             <DialogDescription className="text-xs text-text-muted">
-              Your Trading against theirs, once a visit. Win and everything here is{" "}
-              {shop.hagglePercent}% cheaper until you leave.
+              Your Trading against theirs, once per seller per day. Win and eligible purchases here
+              are {shop.hagglePercent}% cheaper for the rest of today.
             </DialogDescription>
           </div>
         </div>
 
         <div className="space-y-3 p-4">
-          {pitch && shop.haggleSetup ? (
-            <Roll shop={shop} name={name} pitch={pitch} onDone={() => close(false)} />
-          ) : writing && open ? (
+          {writing && open && (
             <PitchComposer
+              shelf={shop.shelf}
+              selected={!!pitch}
               key={shop.vendor.id}
               seller={name}
               counter={shop.vendor.label}
@@ -340,18 +347,29 @@ export function HaggleScene({
               onCancel={() => setWriting(false)}
               onPick={setPitch}
             />
+          )}
+          {pitch && shop.haggleSetup ? (
+            <Roll
+              shop={shop}
+              name={name}
+              pitch={pitch}
+              onDone={() => close(false)}
+              onEdit={() => setPitch(null)}
+            />
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => setWriting(true)}
-              >
-                Pitch it in my own words
-              </Button>
-              <Pitches shop={shop} name={name} onPick={setPitch} />
-            </>
+            !writing && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setWriting(true)}
+                >
+                  Pitch it in my own words
+                </Button>
+                <Pitches shop={shop} name={name} onPick={setPitch} />
+              </>
+            )
           )}
         </div>
       </DialogContent>

@@ -184,3 +184,28 @@ export function restockLine(days: number | null): string | null {
   if (days === null) return null;
   return days === 1 ? "restocks tomorrow" : `restocks in ${days} days`;
 }
+
+/** Answer only from the same visible rows the player can inspect. */
+export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
+  const tokens = (value: string) =>
+    value
+      .toLowerCase()
+      .match(/[a-z0-9]+/g)
+      ?.map((w) =>
+        w === "ammo" ? "ammunition" : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w,
+      );
+  const words = tokens(item);
+  const matches = words?.length
+    ? shelf.filter((row) => {
+        const label = tokens(row.kind + " " + row.name) ?? [];
+        return words.every((word) => label.includes(word));
+      })
+    : [];
+  const here = matches.filter((row) => row.available);
+  if (!here.length)
+    return matches.length
+      ? "Listed here but unavailable · " + item
+      : "No visible shelf match for “" + item + "”.";
+  const names = here.slice(0, 4).map((row) => row.name + " · " + row.price + " eb");
+  return "On this shelf · " + names.join(", ") + (here.length > names.length ? " and more" : "");
+}

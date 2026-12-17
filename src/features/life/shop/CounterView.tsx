@@ -52,6 +52,7 @@ import {
   findCard,
   restockLine,
   stockMark,
+  shelfAnswer,
   type StockMark,
 } from "./shopViewModel";
 
@@ -254,6 +255,30 @@ export type CounterTalk = {
   waitingOnRoll: boolean;
   onScene: () => void;
 };
+
+function CheckStock({ shelf }: { shelf: StockedItem[] }) {
+  const [item, setItem] = useState("");
+  return (
+    <details className="text-sm border-b border-hairline pb-2">
+      <summary className="cursor-pointer py-2">Check stock · Free</summary>
+      <label>
+        Item or category
+        <input
+          type="search"
+          className="w-full p-2 text-base bg-background border border-hairline"
+          value={item}
+          maxLength={100}
+          onChange={(event) => setItem(event.target.value)}
+        />
+      </label>
+      <p role="status" className="mt-2 break-words">
+        {item.trim()
+          ? shelfAnswer(shelf, item.trim())
+          : "Look at this shelf without speaking, spending time or buying."}
+      </p>
+    </details>
+  );
+}
 
 function TalkAcross({ talk, seller }: { talk: CounterTalk; seller: string }) {
   const [text, setText] = useState("");
@@ -1058,6 +1083,7 @@ export function CounterView({
             />
           )}
           <Storefront shop={shop} image={image} onClose={onClose} />
+          <CheckStock key={"stock/" + shop.vendor.id + "/" + shop.day} shelf={shop.shelf} />
           {talk && <TalkAcross talk={talk} seller={shop.vendor.place ? "them" : "your fixer"} />}
 
           {shop.vendors.length > 1 && (
@@ -1165,7 +1191,7 @@ export function CounterView({
           )}
 
           <HaggleScene
-            key={shop.vendor.id}
+            key={shop.vendor.id + "/" + shop.day}
             shop={shop}
             open={haggling}
             onOpenChange={setHaggling}

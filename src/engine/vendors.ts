@@ -311,6 +311,14 @@ export type HaggleApproach = { id: string; label: string; line: string };
 
 export const HAGGLE_APPROACHES: HaggleApproach[] = placeShops.haggle.approaches;
 
+// Freeform Trading uses the ordinary opposed check. Only the authored
+// approaches interact with a keeper's preferences.
+export const OWN_PITCH: HaggleApproach = {
+  id: "own",
+  label: "Your own pitch",
+  line: "Trading for the usual discount. No pitch modifier or other agreement.",
+};
+
 /** How much a pitch a keeper warms to is worth on the roll, and costs when it puts them off. */
 export const HAGGLE_PITCH_MODIFIER: number = placeShops.haggle.modifier;
 
@@ -328,6 +336,7 @@ export function haggleLean(vendor: Vendor): { warms: string; cools: string } {
  * roll can only ever be one the data allows.
  */
 export function hagglePitchModifier(vendor: Vendor, approachId: string): number {
+  if (approachId === OWN_PITCH.id) return 0;
   if (!HAGGLE_APPROACHES.some((a) => a.id === approachId)) {
     throw new Error(`No haggle pitch "${approachId}".`);
   }

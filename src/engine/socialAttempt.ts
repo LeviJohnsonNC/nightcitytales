@@ -28,14 +28,23 @@ export function socialAttempt(plan: ScenePlan): SocialAttempt | undefined {
     terms?.recipient ??
     plan.listener ??
     (plan.participant?.role === "audience" ? plan.participant.name : null);
+  // Dispatch can split the evidence across fields: the method names
+  // the deliberate silent read, the purpose describes the tell. Keep
+  // factual questions and explicit resolve checks on their own paths.
+  const silentStudy = [purpose, plan.method, plan.limit].join(" ");
   if (
     result === "observation" ||
     (aim === "leadership" &&
-      /\b(silent\w*|without speaking|without saying)\b/i.test(purpose + " " + (plan.limit ?? "")) &&
-      /\b(study|observe|watch|read|compare|scrutinize)\b/i.test(purpose) &&
-      /\b(leader|in charge|orders|calling the shots|calls the shots|authority|defers?|directing)\b/i.test(
+      /\b(?:silently|silent|in silence|without speaking|without saying)\b/i.test(silentStudy) &&
+      /\b(?:study|observe|watch|read|compare|scrutinize)\b/i.test(silentStudy) &&
+      (/\b(?:leader|in charge|orders|calling the shots|calls the shots|authority|defers?|directing)\b/i.test(
         purpose,
-      ))
+      ) ||
+        (!terms &&
+          subject &&
+          /\b(?:tense|tensed up|tension|composure|nervous|anxious|rattled|relaxed)\b/i.test(
+            purpose,
+          ))))
   )
     return { kind: "observe", subject };
   if (
@@ -177,7 +186,7 @@ export function socialPosition(
   field: Parameters<typeof observationPreview>[0] & Parameters<typeof interventionPreview>[0],
   reach: ReachField,
   profile: { perception: Perception; voice: Voice },
-  choice: SocialChoice,
+  choice: ObservationChoice | ProtectionChoice,
   conditions: ScenePlan["conditions"],
 ) {
   if (conditions?.some((c) => c.rule === "stayHere")) return;

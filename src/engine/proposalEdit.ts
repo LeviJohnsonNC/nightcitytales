@@ -49,24 +49,51 @@ export function alignSelection(previous: ScenePlan, next: ScenePlan, cast?: Scen
         "(?![\\p{L}\\d])",
       "giu",
     );
-    if (previous.limit?.match(pattern)) {
-      // "If X will step back" belongs to the proposed listener. A separate
-      // restriction naming X is ambiguous and must not move with the offer.
-      if (
-        previous.terms?.result === "bargain" &&
-        previous.terms.recipient === old &&
-        plan.limit === previous.limit &&
-        /^if /i.test(plan.limit) &&
-        !/\b(?:not|never|without|no|unless|except)\b/i.test(plan.limit) &&
-        plan.limit.match(pattern)?.length === 1 &&
-        plan.limit.slice(3).search(pattern) === 0
-      )
-        plan.limit = plan.limit.replace(pattern, () => value);
-      else
-        plan.blocked = "Does the condition about " + old + " still apply, or should it change too?";
-    }
-    plan.purpose = plan.purpose.replace(pattern, () => value);
-    if (plan.method) plan.method = plan.method.replace(pattern, () => value);
+    // Only the counterparty's part of this specific exchange follows
+    // the listener. Quoted restrictions and unrelated roles never do.
+    const question = "Does the condition about " + old + " still apply, or should it change too?";
+    if (plan.conditions?.some((c) => c.quote.match(pattern))) plan.blocked ??= question;
+    if (plan.limit)
+      plan.limit = plan.limit
+        .split(" · ")
+        .map((clause) => {
+          if (!clause.match(pattern) || !previous.limit?.split(" · ").includes(clause))
+            return clause;
+          // A forecast can be phrased as a hypothetical route. Only
+          // that entire route clause follows the exit. A deadline, a
+          // prohibition or a separate named condition still needs review.
+          if (
+            previous.terms?.result === "information" &&
+            ["firstStop", "route"].includes(previous.terms.topic ?? "") &&
+            previous.terms.place === old &&
+            plan.terms?.place === value &&
+            /^if (?:they|the (?:(?:whole|entire) )?(?:workers|crew|mechanics|team)) (?:heads?|go(?:es)?|moves?|runs?|leaves?|exits?|evacuates?|makes?) (?:for|via|to|through|towards?) (?:the )?@[.?!]?$/i.test(
+              clause.replace(pattern, "@"),
+            )
+          )
+            return clause.replace(pattern, () => value);
+          const subject = clause.replace(/^if (?:the )?/i, "");
+          if (
+            previous.terms?.result === "bargain" &&
+            previous.terms.recipient === old &&
+            subject !== clause &&
+            subject.search(pattern) === 0 &&
+            subject.match(pattern)?.length === 1 &&
+            /^@ (?:will |can |would )?(?:steps? back|takes? (?:one |a )?step back|backs? (?:up|off)|gives? me (?:space|room))\b/i.test(
+              subject.replace(pattern, "@"),
+            ) &&
+            !/\b(?:not|never|without|no|unless|except)\b/i.test(clause)
+          )
+            return clause.replace(pattern, () => value);
+          plan.blocked ??= question;
+          return clause;
+        })
+        .join(" · ");
+    if (plan.blocked) return;
+    if (next.purpose === previous.purpose)
+      plan.purpose = plan.purpose.replace(pattern, () => value);
+    if (plan.method && next.method === previous.method)
+      plan.method = plan.method.replace(pattern, () => value);
   }
   function aliasFor(name: string | undefined, names: string[] | undefined, index: number) {
     const alias = name?.split(" ").at(index);
@@ -85,11 +112,12 @@ export function alignSelection(previous: ScenePlan, next: ScenePlan, cast?: Scen
   if (previous.scope === "group" && plan.scope === "individual" && plan.listener) {
     const narrow = (s: string) =>
       s.replace(
-        /\b(?:(?:all|both)(?: of)?(?: the)? (?:guards|gangers|opponents|collectors|them)|everyone|everybody)\b/gi,
-        () => plan.listener!,
+        /\b(?:(?:all|both|the two)(?: of)?(?: the)? (?:guards|gangers|opponents|collectors|intruders|them)|both(?=\s*(?:$|[,.!?]))|everyone|everybody|the pair)\b(['’](?=\s))?/gi,
+        (_, possessive: string | undefined) =>
+          plan.listener! + (possessive ? possessive + "s" : ""),
       );
-    plan.purpose = narrow(plan.purpose);
-    if (plan.method) plan.method = narrow(plan.method);
+    if (next.purpose === previous.purpose) plan.purpose = narrow(plan.purpose);
+    if (plan.method && next.method === previous.method) plan.method = narrow(plan.method);
   }
   return plan;
 }
@@ -128,7 +156,11 @@ export function reviseSelection(
   if (/^(?:(?:make|keep) (?:this|that|it) )?private(?:ly)?$/.test(value) && privateChannel(input))
     return { ...prior, terms: { ...terms, channel: "private" } };
   const place = cast.destinations?.find((d) => d.toLowerCase() === value);
-  if (place && prior.aim === "redirect")
+  if (
+    place &&
+    (prior.aim === "redirect" ||
+      (terms.result === "information" && ["firstStop", "route"].includes(terms.topic ?? "")))
+  )
     return alignSelection(prior, { ...prior, destination: place, terms: { ...terms, place } });
   const change = participantReply(
     input

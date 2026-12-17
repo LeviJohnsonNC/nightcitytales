@@ -12,6 +12,8 @@ import { LAST_CALL_CREW } from "./missions/lastCall";
 export const methods = { persuasion: "Challenge", acting: "Make a scene" } as const;
 export type Approach = keyof typeof methods;
 export type ProtectionChoice = {
+  // Review only. Never persist a request as if the listener had agreed.
+  requiredMotion?: "hold" | "approach";
   bargain?: true;
   targetId: string;
   personId: string;
@@ -100,6 +102,46 @@ export function challengeRange(field: ContactField, from: Point, at: Point) {
   return null;
 }
 
+// Both a projected win and the actual roll create the same response.
+// A step backward remains conditional on the player keeping their distance.
+export function attentionFor(
+  choice: Omit<ProtectionChoice, "targetId">,
+  at: Point,
+  round: number,
+  success: boolean,
+): Attention {
+  return {
+    ...(choice.bargain && { bargain: true }),
+    ...(choice.standstill && { standstill: true }),
+    personId: choice.personId,
+    method: choice.method,
+    at,
+    round,
+    status: success ? "drawn" : "resisted",
+  };
+}
+
+function motionConflict(field: Field, choice: ProtectionChoice, at: Point) {
+  const motion = choice.requiredMotion;
+  if (!motion && !choice.bargain) return null;
+  if (motion && ((motion === "hold") !== !!choice.standstill || choice.bargain))
+    return "That tactic conflicts with the movement you requested.";
+  const id = choice.targetId;
+  const guard = field.data[id]!;
+  const attention = attentionFor(choice, at, field.state.round, true);
+  const answer = answerChallenge(
+    { ...field, data: { ...field.data, [id]: { ...guard, attention } } },
+    id,
+  );
+  const end = answer?.path.at(-1);
+  if (!answer || !end) return "I can’t verify the listener’s response from here.";
+  if (motion === "hold") return answer.path.length === 1 ? null : "That would move the listener.";
+  const before = metresBetween(at, guard.position);
+  const after = metresBetween(at, end);
+  if (choice.bargain) return after > before ? null : "There’s no room to step back from you here.";
+  return after < before ? null : "They can’t get any closer to you from here.";
+}
+
 export function interventionPreview(field: Field, profile: Voice, choice: ProtectionChoice) {
   const { state, data } = field;
   const actor = currentCombatant(state),
@@ -142,7 +184,10 @@ export function interventionPreview(field: Field, profile: Voice, choice: Protec
         : guard.attention
           ? "They’ve heard your play. One attempt per opponent."
           : null;
-  const reason = locked ?? challengeRange(field, runner.position, guard.position);
+  const reason =
+    locked ??
+    challengeRange(field, runner.position, guard.position) ??
+    motionConflict(field, choice, runner.position);
   return {
     actor,
     target,

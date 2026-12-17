@@ -15,3 +15,14 @@
 - Local disposable PostgreSQL and baseline live evaluation in progress.
   Use the proxy and count every attempt including 17 initial network
   failures. Next integrate direct previews, corrections and factual answers.
+- J2–J3 working tree includes scoped production changes from b82918c6,
+  direct consequence previews and shelf review. Baseline 58 provider
+  responses + 2 local. All 42 migrations replayed on disposable Postgres.
+  Validation pending. No remote changes.
+- 14:44 UTC · First controlled J candidate on the development set captured
+  60 attempts. Offline changes accept verified same-slot echoes, distinguish
+  a stationary speaker and retire an old motion quote. Updated browser
+  checks for new consequences. Signed-in local campaigns at the Office,
+  Garage and a Life seller on a disposable GoTrue/PostgREST/Postgres stack.
+  The historical lab reran all 288 rows, including differing historical
+  outputs. Keep original comparisons. J4 and J5 in progress, no push yet.

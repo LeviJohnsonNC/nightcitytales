@@ -158,7 +158,7 @@ export function DecoyDialog({
           </p>
         )}
         <footer>
-          <button type="button" disabled={busy} onClick={close}>
+          <button type="button" disabled={busy} onClick={() => channel.back(plan)}>
             Back
           </button>
           <button

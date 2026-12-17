@@ -35,6 +35,7 @@ import {
   warehouseShutterPreview,
   warehouseShutterResult,
 } from "./warehouseShutter";
+import type { DecoyPlan } from "@/engine/evacuationDecoy";
 import { decoyIntent, type DecoyIntent } from "@/engine/evacuationIntent";
 import { commitDecoy, rollDecoy } from "./evacuationDecoy";
 import { commitEvacuation } from "./evacuationCombat";
@@ -269,6 +270,7 @@ export function usePlay(campaignId: string) {
     version: number;
     intent: DecoyIntent;
     idea: string;
+    resume?: (plan: DecoyPlan | null) => void;
   } | null>(null);
   const decoy = useMutation({
     onMutate: playback.begin,
@@ -716,7 +718,11 @@ export function usePlay(campaignId: string) {
       return prior;
     return { bundle, command, commandId: crypto.randomUUID() };
   };
-  const inspectDecoy = (intent: DecoyIntent = {}, idea = "") => {
+  const inspectDecoy = (
+    intent: DecoyIntent = {},
+    idea = "",
+    resume?: (plan: DecoyPlan | null) => void,
+  ) => {
     if (
       !live?.sceneContext?.evacuation ||
       pendingCheck ||
@@ -726,7 +732,7 @@ export function usePlay(campaignId: string) {
     )
       return;
     if (decoy.error instanceof EncounterChangedError) decoy.reset();
-    setBroadcast({ id: live.id, version: live.version, intent, idea });
+    setBroadcast({ id: live.id, version: live.version, intent, idea, ...(resume && { resume }) });
   };
   const priorBroadcast =
     decoy.isError &&
@@ -764,7 +770,7 @@ export function usePlay(campaignId: string) {
         ? {
             voice: voiceFor(bundle),
             perception: perceptionFor(bundle),
-            previewRelay: (intent: DecoyIntent) => {
+            previewRelay: (intent: DecoyPlan) => {
               const sheet = dispatchPlan.sheet;
               if (
                 !sheet ||
@@ -776,8 +782,8 @@ export function usePlay(campaignId: string) {
                 decoy.isPending
               )
                 return;
-              sheet.close();
-              inspectDecoy(intent, sheet.idea);
+              if (live.sceneContext?.evacuation)
+                inspectDecoy(intent, sheet.idea, sheet.suspendRelay(intent));
             },
             previewProtection: (idea: ProtectionIdea) => {
               if (!canProtect(live) || dispatchPlan.sheet?.stale) return;
@@ -952,6 +958,12 @@ export function usePlay(campaignId: string) {
         activeBroadcast.version !== live?.version || decoy.error instanceof EncounterChangedError,
       error: priorBroadcast ? decoy.error : null,
       retry: priorBroadcast?.payload,
+      back: (plan: DecoyPlan | null) => {
+        if (decoy.isPending) return;
+        if (activeBroadcast.version === live?.version && !decoy.isError)
+          activeBroadcast.resume?.(plan);
+        setBroadcast(null);
+      },
       close: () => {
         if (!decoy.isPending) setBroadcast(null);
       },

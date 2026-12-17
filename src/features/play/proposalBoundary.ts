@@ -1,28 +1,51 @@
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import type { ScenePlan } from "@/engine/scenePlan";
+import { sceneNames, type ScenePlan } from "@/engine/scenePlan";
 import { conversationBlock } from "@/engine/conversation";
-import { sceneKnowledge, sceneRoster } from "./sceneKnowledge";
+import { boardQuestion, crewGroup, sceneKnowledge, sceneRoster } from "./sceneKnowledge";
 
 // A fact is read from public scene data. The interpreter supplies a topic,
 // never testimony, a fact, or a claim that a conversation occurred.
 export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
   const { terms, aim } = plan;
-  if (!terms) return;
+  if (!terms && !plan.listenerMotion) return;
   const stop = (explanation: string, title = "Check the proposal") => ({
     title,
     explanation,
     knowledge: [] as { source: string; text: string }[],
   });
   if (plan.blocked) return stop(plan.blocked);
+  if (plan.listenerMotion === "hold" && (plan.approach === "acting" || plan.holdPosition === false))
+    return stop("A diversion could move the listener. Do you still need them to hold position?");
+  if (plan.listenerMotion === "approach" && plan.holdPosition === true)
+    return stop("A pause would keep them in place. Do you still need them to come toward you?");
+  if (!terms) return;
   const { recipient, beneficiary, performer, result, channel, topic } = terms;
-  if (plan.conditions && ["delay", "attention", "agreement", "destination"].includes(result)) {
-    const conflict = conversationBlock(plan.conditions, "bargain", plan.scope === "group");
+  if (
+    plan.conditions &&
+    ["delay", "attention", "agreement", "destination", "absence"].includes(result)
+  ) {
+    // A group proposal can still lead to a one-listener preview. Test the
+    // offered mechanism's audience, not the audience requested by the reader.
+    const groupAppeal = plan.scope === "group" && (aim === "withdraw" || aim === "solidarity");
+    const conflict = conversationBlock(plan.conditions, "bargain", groupAppeal);
     if (conflict) return stop(conflict);
   }
   const roster = sceneRoster(live);
   const known = (name: string) => roster.active.some((c) => c.name === name);
   if (result === "information" || result === "reaction") {
     const from = recipient ? " from " + recipient : "";
+    if (
+      recipient &&
+      plan.conditions?.some((c) => c.rule === "answer") &&
+      plan.conditions.some((c) => c.rule === "noContact")
+    )
+      return stop(
+        "Getting an answer" +
+          from +
+          " would require contact. May you ask, or should you keep watching silently?",
+      );
+    const projection = boardQuestion(live, plan);
+    if (projection) return projection;
     const facts = sceneKnowledge(
       live,
       {
@@ -117,11 +140,17 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
     return stop("That would bring attention to you. Where should they go instead?");
   if (result === "visibility" && !["observe", "witnesses"].includes(aim))
     return stop("Whose view should I check, and of whom?");
-  if (
-    [performer, recipient].some((n) => n && !known(n)) ||
-    (beneficiary && !known(beneficiary) && !["payment", "terms", "pause"].includes(aim))
-  )
+  if ([performer, recipient].some((n) => n && !known(n)))
     return stop("I can’t verify everyone involved here. Who on the scene should act or listen?");
+  if (beneficiary && !known(beneficiary) && !["payment", "terms", "pause"].includes(aim)) {
+    const crew = roster.people.map((p) => p.name);
+    const group =
+      live.sceneContext?.evacuation &&
+      crew.length > 1 &&
+      ["attention", "delay"].includes(result) &&
+      (crewGroup(beneficiary) || sceneNames(beneficiary, crew, "people").length === crew.length);
+    if (!group) return stop("Who are you trying to help? I can’t verify " + beneficiary + " here.");
+  }
   if (plan.actor === "unknown" && !["leadership", "observe", "witnesses"].includes(aim))
     return stop("Who should take that action?");
   if (

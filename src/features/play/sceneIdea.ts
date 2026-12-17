@@ -65,6 +65,16 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return false;
   if (prior?.terms && !reviewControl(input)) return true;
   if (!fieldQuestion(input, live)) return false;
+  // Brief questions about the board still need a topic. Keep direct
+  // evidence commands and crew orders on their existing paths.
+  if (
+    /[?]|\b(?:is|are|can|which|where|would|what)\b/i.test(input) &&
+    ((live.sceneContext?.evidence &&
+      /\b(?:paper|paperwork|digital|display|legible|readable|sheet|hard copy)\b/i.test(input)) ||
+      (live.sceneContext?.evacuation &&
+        /\b(?:first stops?|first move|exposed|exposure)\b/i.test(input)))
+  )
+    return true;
   if (
     /\b(?:study|watch|observe|scrutinize|read)\b.*\b(?:in charge|leader|calling the shots|influence|orders|reaction|demeanou?r|composure)\b/i.test(
       input,
@@ -73,6 +83,17 @@ export function needsInterpretation(input: string, live: LiveEncounter, prior?: 
     return true;
   if (
     /\b(?:tie .{1,40} up|keep .{1,40} (?:busy|talking)|drag out|occupy .{1,40} for)\b/i.test(input)
+  )
+    return true;
+  if (
+    /\b(?:resolve|nerve|lure|closer|nearer|motionless|stationary|stand still|freeze|where .{1,15} stands?)\b/i.test(
+      input,
+    )
+  )
+    return true;
+  if (
+    /\b(?:wait|stand|move|stay|hold|freeze|remain|approach|challenge|persuade)\b/i.test(input) &&
+    /\b(?:ganger|guard|opponent|lookout|enforcer)\b/i.test(input)
   )
     return true;
   const words = input.trim().split(/\s+/).length;
@@ -203,7 +224,12 @@ export async function readOpenIdea(
             ...(layout && { station: layout.station }),
           },
         }),
-        ...(previous && { previous }),
+        ...(previous && {
+          previous: {
+            ...previous,
+            ...(prior?.listenerMotion && { listenerMotion: prior.listenerMotion }),
+          },
+        }),
       },
     });
     if ("failure" in hint) return fallback(hint.failure);

@@ -45,12 +45,16 @@ export function FieldDialog({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [reply, setReply] = useState("");
+  const [dismissed, setDismissed] = useState<typeof sheet.intent.field>();
+  const revision = useRef<HTMLInputElement>(null);
   const review = sheet.expanded === "appeal";
   const [choose, setChoose] = useState(false);
   const plan = sheet.intent.field!;
+  // Approval belongs to this preview only. Revising, restoring, or
+  // changing the selected listener requires a fresh choice.
+  const [unpaid, setUnpaid] = useState<typeof plan>();
   const changes = fieldChanges(sheet.undo?.at(-1)?.intent.field, plan);
   const { cool, acting, persuasion } = controls.voice;
-  const oldWords = sheet.history ?? [];
   const {
     title,
     explanation,
@@ -71,11 +75,16 @@ export function FieldDialog({
     [live, cool, acting, persuasion, plan],
   );
   const position =
-    review && appeal && reach
+    review && appeal && reach && !plan.conditions?.some((c) => c.rule === "stayHere")
       ? appealPosition({ ...live, arena: battlefieldFor(live) }, appeal, reach)
       : undefined;
   const locked = busy || sheet.stale;
+  const rejected = dismissed === plan;
   const editing = !!reply.trim();
+  const needsConsent =
+    plan !== unpaid &&
+    plan.conditions?.some((c) => c.rule === "incentive") &&
+    !!(social || delay || protection || appeal);
   const protect = () =>
     protection &&
     controls.previewProtection({
@@ -101,7 +110,7 @@ export function FieldDialog({
       ...(appeal ? [() => sheet.expand("appeal")] : []),
     ];
     setReply("");
-    if (previews.length === 1) previews[0]!();
+    if (!rejected && !delay?.direct && !needsConsent && previews.length === 1) previews[0]!();
     else setChoose(true);
   }
   return (
@@ -137,20 +146,29 @@ export function FieldDialog({
           </header>
           <section className="field-intent" aria-label="Your words">
             <p>“{sheet.idea}”</p>
-            {!plan.blocked &&
-              plan.method &&
-              plan.method !== sheet.idea &&
-              !oldWords.includes(plan.method) && <small>Method · {plan.method}</small>}
-            {!plan.blocked &&
-              !sheet.idea.endsWith(plan.purpose) &&
-              !oldWords.includes(plan.purpose) && <small>Goal · {plan.purpose}</small>}
+            {!plan.blocked && plan.method && plan.method !== sheet.idea && (
+              <small>Method · {plan.method}</small>
+            )}
+            {!plan.blocked && !sheet.idea.endsWith(plan.purpose) && (
+              <small>Goal · {plan.purpose}</small>
+            )}
+            {relay && (
+              <small>
+                Broadcast method · {relay.skillId === "acting" ? "Acting" : "Basic Tech"}
+              </small>
+            )}
             {changes.length > 0 && <small role="status">{changes.join(" · ")}</small>}
             {plan.limit && <small>Keep · {plan.limit}</small>}
             {plan.conditions
-              ?.filter((c) => !plan.limit?.includes(c.quote))
+              ?.filter((c) => c.rule === "payment" || !plan.limit?.includes(c.quote))
               .map((c) => (
                 <small key={c.rule}>
-                  {c.rule === "incentive" ? "Offered" : "Keep"} · {c.quote}
+                  {c.rule === "incentive"
+                    ? "Offered"
+                    : c.rule === "payment"
+                      ? "Required payment"
+                      : "Keep"}{" "}
+                  · {c.quote}
                 </small>
               ))}
             {plan.terms && !plan.blocked && (
@@ -222,208 +240,260 @@ export function FieldDialog({
               )}
               {sheet.intent.clarification && <p role="status">{sheet.intent.clarification}</p>}
               <p className="field-ruling">{explanation}</p>
-              {alternatives.map(({ label, field }) => (
+              {rejected ? (
+                <p role="status">
+                  Options dismissed. Keep the same plan and tell me what to change.
+                </p>
+              ) : needsConsent ? (
                 <button
-                  key={field.aim}
                   className="field-option"
-                  disabled={locked || editing}
-                  onClick={() => sheet.showAlternative({ field })}
-                >
-                  {label} <ArrowRight size={16} />
-                </button>
-              ))}
-              {!!knowledge.length && (
-                <section className="field-facts" aria-label="What you know">
-                  <b>What you know</b>
-                  <dl>
-                    {knowledge.map(({ source, text }, i) => (
-                      <div key={i}>
-                        <dt>{source}</dt>
-                        <dd>{text}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {live.sceneContext?.evacuation &&
-                    knowledge.some((k) => k.source === "Crew channel") && (
-                      <small>
-                        Nearest open pickups on this board, before anyone moves. No signal sent.
-                      </small>
-                    )}
-                </section>
-              )}
-              {social && (
-                <SocialPreview
-                  live={live}
-                  controls={controls}
-                  choice={social}
-                  conditions={plan.conditions}
-                  reach={reach}
-                  move={(at) => {
-                    sheet.walkUp();
-                    previewStop(at);
-                  }}
-                  open={sheet.expanded === "social"}
-                  expand={() => sheet.expand("social")}
-                  disabled={locked || editing}
-                />
-              )}
-              {intel && (
-                <ReadNerve
-                  open={sheet.expanded === "nerve"}
-                  expand={() => sheet.expand("nerve")}
-                  live={live}
-                  controls={controls}
-                  disabled={locked || editing}
-                />
-              )}
-              {delay && (
-                <DelayChoice
-                  live={live}
-                  controls={controls}
-                  disabled={locked || editing}
-                  delay={delay}
-                  open={sheet.expanded === "delay"}
-                  expand={() => sheet.expand("delay")}
-                  select={sheet.selectDelay}
-                  reach={plan.conditions?.some((c) => c.rule === "stayHere") ? null : reach}
-                  move={(at) => {
-                    sheet.walkUp();
-                    previewStop(at);
-                  }}
-                />
-              )}
-              {!!sight.length && (
-                <section aria-label="Current sightlines" className="field-list">
-                  <b>{subject}</b>
-                  {sight.map((person) => (
-                    <div key={person.id}>
-                      <span>
-                        {person.name} · {person.metres} m
-                      </span>
-                      <span>
-                        {person.obstructed ? "Obstructed · " + person.blocker : "Clear sightline"}
-                      </span>
-                    </div>
-                  ))}
-                </section>
-              )}
-              {!!exits?.length && (
-                <section className="field-list" aria-label="Pickup visibility">
-                  <b>Screened pickup squares</b>
-                  {exits.map((exit) => (
-                    <div key={exit.label}>
-                      <span>{exit.label}</span>
-                      <span>
-                        {exit.screened} of {exit.squares}
-                      </span>
-                    </div>
-                  ))}
-                </section>
-              )}
-              {relay && (
-                <button
                   type="button"
-                  className="field-option"
                   disabled={locked || editing}
-                  onClick={() => controls.previewRelay(relay)}
+                  onClick={() => {
+                    setUnpaid(plan);
+                    setChoose(false);
+                  }}
                 >
-                  Preview false pickup · {plan.destination} <ArrowRight size={16} />
+                  Preview without payment
                 </button>
-              )}
-              {protection && (
-                <button className="field-option" disabled={locked || editing} onClick={protect}>
-                  {protection.goal === "position"
-                    ? "Preview protective positions"
-                    : "Preview a diversion for one listener"}
-                  <ArrowRight size={16} />
-                </button>
-              )}
-              {options.map((option) => (
-                <button
-                  key={option.move}
-                  className="field-option"
-                  disabled={locked || editing}
-                  onClick={() => sheet.showAlternative(option)}
-                >
-                  Preview {trickNames[option.move]}
-                  {option.guard && " · " + option.guard}
-                  <ArrowRight size={16} />
-                </button>
-              ))}
-              {appeal && !review && (
-                <button
-                  className="field-option"
-                  disabled={locked || editing}
-                  onClick={() => sheet.expand("appeal")}
-                >
-                  Preview a public appeal · 1 Action
-                  <ArrowRight size={16} />
-                </button>
-              )}
-              {appeal && review && (
-                <section className="field-list" aria-label="Public appeal">
-                  <b>
-                    Public appeal · {appeal.listeners.length} of {appeal.crowd.length} in reach
-                  </b>
-                  {appeal.crowd.map((c) => (
-                    <div key={c.id}>
-                      <span>{c.name}</span>
-                      <span>{c.reason ?? "Can hear you"}</span>
-                    </div>
-                  ))}
-                  {position && (
+              ) : (
+                <>
+                  {plan === unpaid && <p>Preview only · No payment will be made.</p>}
+                  {alternatives.map(({ label, field }) => (
                     <button
-                      disabled={locked || editing}
+                      key={field.aim}
                       className="field-option"
-                      onClick={() => {
-                        sheet.walkUp();
-                        previewStop(position.at);
-                      }}
-                    >
-                      Preview Move · {position.cost} {position.cost === 1 ? "square" : "squares"} ·{" "}
-                      {position.listeners.length
-                        ? "In reach of " + position.listeners.map((c) => c.name).join(", ")
-                        : "Closer, still out of reach"}
-                    </button>
-                  )}
-                  {position && (
-                    <small>
-                      Confirm movement separately. Return to Try something this round to check who
-                      can hear you.
-                    </small>
-                  )}
-                  {appeal.strongest && (
-                    <div className="protect-score">
-                      <strong>{appeal.percent}%</strong>
-                      <span>
-                        Chance to prompt Morale
-                        <br />
-                        COOL + Persuasion ({appeal.a.base})<br />
-                        vs {appeal.strongest.name} · Resolve ({appeal.strongest.defense.base})
-                      </span>
-                    </div>
-                  )}
-                  <p>
-                    <b>Win</b> · Each listener still fighting tests Morale on their turn. They may
-                    leave or fight on. Until then, their plans still stand.
-                  </p>
-                  <p>
-                    <b>Lose or tie</b> · They refuse. Either way you spend your Action and your one
-                    appeal this fight. No Luck.
-                  </p>
-                  {appeal.reason ? (
-                    <p className="protect-note">{appeal.reason}</p>
-                  ) : (
-                    <button
                       disabled={locked || editing}
-                      className="field-confirm"
-                      onClick={() => controls.commit("appeal")}
+                      onClick={() => sheet.showAlternative({ field })}
                     >
-                      Make the appeal · 1 Action
+                      {label} <ArrowRight size={16} />
+                    </button>
+                  ))}
+                  {!!knowledge.length && (
+                    <section className="field-facts" aria-label="What you know">
+                      <b>What you know</b>
+                      <dl>
+                        {knowledge.map(({ source, text }, i) => (
+                          <div key={i}>
+                            <dt>{source}</dt>
+                            <dd>{text}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {live.sceneContext?.evacuation &&
+                        knowledge.some((k) => k.source === "Crew channel") && (
+                          <small>
+                            Nearest open pickups on this board, before anyone moves. No signal sent.
+                          </small>
+                        )}
+                    </section>
+                  )}
+                  {social && (
+                    <SocialPreview
+                      live={live}
+                      controls={controls}
+                      choice={social}
+                      conditions={plan.conditions}
+                      reach={reach}
+                      move={(at, label) => {
+                        sheet.walkUp("Resume · " + label);
+                        previewStop(at);
+                      }}
+                      open={sheet.expanded === "social"}
+                      expand={() => sheet.expand("social")}
+                      disabled={locked || editing}
+                    />
+                  )}
+                  {intel && (
+                    <ReadNerve
+                      open={sheet.expanded === "nerve"}
+                      expand={() => sheet.expand("nerve")}
+                      live={live}
+                      controls={controls}
+                      disabled={locked || editing}
+                    />
+                  )}
+                  {delay && (
+                    <DelayChoice
+                      live={live}
+                      controls={controls}
+                      disabled={locked || editing}
+                      delay={delay}
+                      open={sheet.expanded === "delay"}
+                      expand={() => sheet.expand("delay")}
+                      select={sheet.selectDelay}
+                      reach={reach}
+                      move={(at) => {
+                        sheet.walkUp(
+                          delay.standstill ? "Resume negotiation" : "Resume distraction",
+                        );
+                        previewStop(at);
+                      }}
+                    />
+                  )}
+                  {!!sight.length && (
+                    <section aria-label="Current sightlines" className="field-list">
+                      <b>{subject}</b>
+                      {sight.map((person) => (
+                        <div key={person.id}>
+                          <span>
+                            {person.name} · {person.metres} m
+                          </span>
+                          <span>
+                            {person.obstructed
+                              ? "Obstructed · " + person.blocker
+                              : "Clear sightline"}
+                          </span>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+                  {!!exits?.length && (
+                    <section className="field-list" aria-label="Pickup visibility">
+                      <b>Screened pickup squares</b>
+                      {exits.map((exit) => (
+                        <div key={exit.label}>
+                          <span>{exit.label}</span>
+                          <span>
+                            {exit.screened} of {exit.squares}
+                          </span>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+                  {relay && (
+                    <button
+                      type="button"
+                      className="field-option"
+                      disabled={locked || editing}
+                      onClick={() => controls.previewRelay(relay)}
+                    >
+                      Preview false pickup · {plan.destination} <ArrowRight size={16} />
                     </button>
                   )}
-                </section>
+                  {protection && (
+                    <button className="field-option" disabled={locked || editing} onClick={protect}>
+                      {protection.goal === "position"
+                        ? "Preview protective positions"
+                        : "Preview a diversion for one listener"}
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                  {options.map((option) => (
+                    <button
+                      key={option.move}
+                      className="field-option"
+                      disabled={locked || editing}
+                      onClick={() => sheet.showAlternative(option)}
+                    >
+                      Preview {trickNames[option.move]}
+                      {option.guard && " · " + option.guard}
+                      <ArrowRight size={16} />
+                    </button>
+                  ))}
+                  {appeal && !review && (
+                    <button
+                      className="field-option"
+                      disabled={locked || editing}
+                      onClick={() => sheet.expand("appeal")}
+                    >
+                      Preview a public appeal · 1 Action
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                  {appeal && review && (
+                    <section className="field-list" aria-label="Public appeal">
+                      <b>
+                        Public appeal · {appeal.listeners.length} of {appeal.crowd.length} in reach
+                      </b>
+                      {appeal.crowd.map((c) => (
+                        <div key={c.id}>
+                          <span>{c.name}</span>
+                          <span>{c.reason ?? "Can hear you"}</span>
+                        </div>
+                      ))}
+                      {position && (
+                        <button
+                          disabled={locked || editing}
+                          className="field-option"
+                          onClick={() => {
+                            sheet.walkUp("Resume public appeal");
+                            previewStop(position.at);
+                          }}
+                        >
+                          Preview Move · {position.cost}{" "}
+                          {position.cost === 1 ? "square" : "squares"} ·{" "}
+                          {position.listeners.length
+                            ? "In reach of " + position.listeners.map((c) => c.name).join(", ")
+                            : "Closer, still out of reach"}
+                        </button>
+                      )}
+                      {position && (
+                        <small>
+                          Confirm movement separately. Return to Try something this round to check
+                          who can hear you.
+                        </small>
+                      )}
+                      {appeal.strongest && (
+                        <div className="protect-score">
+                          <strong>{appeal.percent}%</strong>
+                          <span>
+                            Chance to prompt Morale
+                            <br />
+                            COOL + Persuasion ({appeal.a.base})<br />
+                            vs {appeal.strongest.name} · Resolve ({appeal.strongest.defense.base})
+                          </span>
+                        </div>
+                      )}
+                      <p>
+                        <b>Win</b> · Each listener still fighting tests Morale on their turn. They
+                        may leave or fight on. Until then, their plans still stand.
+                      </p>
+                      <p>
+                        <b>Lose or tie</b> · They refuse. Either way you spend your Action and your
+                        one appeal this fight. No Luck.
+                      </p>
+                      {plan.conditions?.some((c) => c.rule === "wholeGroup") &&
+                      appeal.listeners.length !== appeal.crowd.length ? (
+                        <p className="protect-note">Everyone must be in reach for your appeal.</p>
+                      ) : appeal.reason ? (
+                        <p className="protect-note">{appeal.reason}</p>
+                      ) : (
+                        <button
+                          disabled={locked || editing}
+                          className="field-confirm"
+                          onClick={() => controls.commit("appeal")}
+                        >
+                          Make the appeal · 1 Action
+                        </button>
+                      )}
+                    </section>
+                  )}
+                </>
               )}
+              {!rejected &&
+                (social ||
+                  delay ||
+                  protection ||
+                  appeal ||
+                  intel ||
+                  alternatives.length > 0 ||
+                  options.length > 0 ||
+                  relay) && (
+                  <button
+                    type="button"
+                    className="field-option"
+                    disabled={locked}
+                    onClick={() => {
+                      setDismissed(plan);
+                      setUnpaid(undefined);
+                      setChoose(false);
+                      revision.current?.focus();
+                    }}
+                  >
+                    Neither fits · Revise
+                  </button>
+                )}
               <div className="field-reply">
                 <form
                   className="protect-edit"
@@ -432,19 +502,15 @@ export function FieldDialog({
                     if (!editing || locked) return;
                     if (acceptsPreview(reply)) return accept();
                     void sheet.reply(reply.trim(), {
-                      offers: options.map((first) => ({ first })),
-                      otherOptions: !!(
-                        alternatives.length ||
-                        social ||
-                        intel ||
-                        delay ||
-                        protection ||
-                        appeal
-                      ),
+                      offers: rejected ? [] : options.map((first) => ({ first })),
+                      otherOptions:
+                        rejected ||
+                        !!(alternatives.length || social || intel || delay || protection || appeal),
                     });
                   }}
                 >
                   <input
+                    ref={revision}
                     aria-label="Revise your plan"
                     placeholder="What did I miss?"
                     maxLength={MAX_DISPATCH_TEXT}

@@ -419,7 +419,35 @@ test("a false page offers the actual public pickup preview and cannot place a ca
     dialog.getByRole("group", { name: "Broadcast method" }).locator('[aria-pressed="true"]'),
   ).toContainText("Acting");
   await expect(dialog.getByRole("button", { name: /Broadcast · 1 Action/ })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Back" }).click();
+  const back = dialog.getByRole("button", { name: "Back" });
+  await dialog.getByRole("button", { name: /Basic Tech/ }).click();
+  await dialog.getByRole("button", { name: /^Reception/ }).click();
+  await back.click();
+  await expect(dialog).toContainText("Broadcast method · Basic Tech");
+  await dialog.getByRole("button", { name: /Preview false pickup · Reception/ }).click();
+  await expect(dialog.getByRole("button", { name: /Basic Tech/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(dialog.getByRole("button", { name: /^Reception/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await back.click();
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog).toContainText("Broadcast method · Acting");
+  await expect(
+    dialog.getByRole("button", { name: /Preview false pickup · Vehicle bay/ }),
+  ).toBeVisible();
+  await reply.fill("Reception instead.");
+  await reply.press("Enter");
+  await expect(
+    dialog.getByRole("button", { name: /Preview false pickup · Reception/ }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await dialog.getByRole("button", { name: /Preview false pickup · Vehicle bay/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await expect(page).not.toHaveURL(/#confirmed/);
   expect(writes).toEqual([]);
 });
@@ -695,5 +723,203 @@ test("lifting privacy reopens the same bargain and Restore reinstates the restri
   await expect(preview).toHaveCount(0);
   await expect(step).toHaveCount(0);
   await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
+});
+
+test("Office movement returns to the original study", async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){return {aim:"leadership",purpose:data.input,method:null,actor:"player",approach:null,limit:null,
+ scope:"individual",perspective:"unknown",change:"fresh",conditions:[],
+ terms:{result:"observation",topic:"leadership",recipient:"Ganger 2",performer:null,channel:"unspecified",place:null,beneficiary:null}}}
+ export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "office-routes");
+  await box.fill("I silently study Ganger 2 to read their composure.");
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Preview Study their composure/i }).click();
+  await dialog.getByRole("button", { name: /Preview Move/ }).click();
+  await page.getByRole("button", { name: /Resume · Study their composure/ }).click();
+  await expect(dialog).toContainText("Ganger 2");
+  await expect(dialog.getByRole("button", { name: /Preview Move/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Resume/ })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("verbal assent cannot silently accept loss of payment and Restore requires a new choice", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+ const must=!!data.previous;
+ return {aim:"payment",actor:"player",scope:"individual",approach:null,purpose:must?data.input:"gain space",method:null,limit:null,perspective:"unknown",
+ change:must?"amend":"fresh",terms:{result:"bargain",recipient:must?null:"enforcer",performer:null,beneficiary:null,channel:"unspecified",topic:null,place:null},
+ conditions:must?[{rule:"payment",operation:"add",quote:data.input}]:[{rule:"incentive",operation:"add",quote:"25 eb"}]}}
+ export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-near");
+  await box.fill("I offer the enforcer 25 eb to gain space.");
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const preview = dialog.getByRole("button", { name: "Preview without payment" });
+  const reply = dialog.getByLabel("Revise your plan");
+  const open = dialog.getByRole("button", { name: /Preview Offer a step back/i });
+  await expect(preview).toBeVisible();
+  await reply.fill("Yes, that one.");
+  await reply.press("Enter");
+  await expect(open).toHaveCount(0);
+  await preview.click();
+  await open.click();
+  await expect(dialog.getByRole("button", { name: /Offer a step back · 1 Action/ })).toBeEnabled();
+  await reply.fill("Payment is mandatory");
+  await reply.press("Enter");
+  await expect(dialog).toContainText("can’t bind anyone");
+  await expect(preview).toHaveCount(0);
+  await expect(open).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(preview).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Offer a step back · 1 Action/ })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("forecasting one exit and approaching a specific opponent are separate free reviews", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+     const asking=data.input.includes("exposed");
+     if(data.input.includes("hold position"))return {
+       aim:"stall",purpose:data.input,method:null,limit:"hold position",actor:"player",approach:"persuasion",
+       scope:"individual",perspective:"unknown",change:"fresh",conditions:[],
+       terms:{result:"delay",topic:null,channel:"unspecified",performer:null,recipient:"enforcer",beneficiary:"crew",place:null}
+     };
+     return {aim:asking?"question":"stall",purpose:data.input,method:null,limit:null,actor:"player",approach:asking?null:"acting",
+       scope:asking?"unknown":"individual",perspective:"unknown",change:"fresh",conditions:[],
+       terms:{result:asking?"information":"attention",topic:asking?"firstStop":null,channel:"unspecified",
+       performer:null,recipient:asking?null:"enforcer",beneficiary:asking?null:"mechanics",place:null}};
+   }
+   export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-routes");
+  const dialog = page.getByRole("dialog");
+  await box.fill("Which members of the crew would be exposed after one Move toward the exit?");
+  await box.press("Enter");
+  await expect(dialog).toContainText("Which exit should I check?");
+  await dialog.getByLabel("Revise your plan").fill("Reception");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(dialog).toContainText("Via Reception");
+  await expect(dialog).toContainText("No signal sent");
+  for (const name of ["Kit Flores", "Ren Seo", "Val Reed"])
+    await expect(dialog).toContainText(name);
+  await expect(dialog.getByRole("button", { name: /Preview Move|Signal crew/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(dialog).toContainText("Which exit should I check?");
+  await page.keyboard.press("Escape");
+  await box.fill("I play the angry customer to occupy the enforcer while the mechanics wait.");
+  await box.press("Enter");
+  await dialog.getByRole("button", { name: /Preview a diversion · Street enforcer/ }).click();
+  await expect(dialog.getByRole("button", { name: "Acting · Perform" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(dialog.getByRole("button", { name: /Distract Street enforcer/ })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Preview Move/ })).toBeVisible();
+  await expect(dialog).toContainText("The full route takes");
+  await dialog.getByRole("button", { name: /Preview Move/ }).click();
+  await page.getByRole("button", { name: "Resume distraction" }).click();
+  await expect(dialog).toContainText("Street enforcer");
+  await page.keyboard.press("Escape");
+  await box.fill("Ask the enforcer to hold position for a moment for the crew.");
+  await box.press("Enter");
+  await dialog.getByRole("button", { name: /Preview a negotiated pause/ }).click();
+  await expect(dialog).toContainText("Street enforcer holds position");
+  await dialog.getByRole("button", { name: "Night lookout", exact: true }).click();
+  await expect(dialog).toContainText("Night lookout holds position");
+  await expect(dialog).toContainText("Selected · Persuasion · Pause");
+  await expect(dialog.getByRole("button", { name: "Acting · Perform" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Preview Move/ })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test("a short Office question about paper gets a bounded answer and no action", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+      return {aim:"question",purpose:data.input,method:null,limit:null,actor:"player",approach:null,
+        scope:"unknown",perspective:"unknown",change:"fresh",conditions:[],
+        terms:{result:"information",topic:"document",channel:"unspecified",
+        performer:null,recipient:null,beneficiary:null,place:null}};
+    }
+    export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "office");
+  await box.fill("Is the order on paper?");
+  await box.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("paper original at the desk");
+  await expect(dialog).toContainText("read the text from here");
+  await expect(dialog.getByRole("button", { name: /Preview|Roll|Take the/ })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("a typed retarget keeps the requested pause and refuses an incompatible challenge", async ({
+  page,
+}) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn({data}){
+    const edit=!!data.previous;
+    return {
+      aim:"stall", actor:"player", approach:"persuasion", scope:"individual",perspective:"unknown",limit:null,
+      purpose:edit?"The crew still needs time":"so the crew has time",
+      method:edit?"Make that the night lookout":"wait right where he is",
+      change:edit?"amend":"fresh",conditions:[],
+      terms:{result:"delay",topic:null,channel:"unspecified",performer:null,
+         recipient:edit?"night lookout":"street enforcer",beneficiary:"crew",place:null}
+    }}
+    export async function protectionIdeaFn(){throw Error("unexpected reader")}`,
+    }),
+  );
+  const { box, writes } = await setup(page, "garage-routes");
+  const dialog = page.getByRole("dialog");
+  await box.fill("I ask the street enforcer to wait right where he is so the crew has time.");
+  await box.press("Enter");
+  await expect(
+    dialog.getByRole("button", { name: /Preview a negotiated pause · Street enforcer/ }),
+  ).toBeVisible();
+  await dialog
+    .getByLabel("Revise your plan")
+    .fill("Make that the night lookout. The crew still needs time.");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await dialog.getByRole("button", { name: /Preview a negotiated pause · Night lookout/ }).click();
+  await expect(dialog).toContainText("Night lookout holds position");
+  await expect(dialog.getByRole("button", { name: "Persuasion · Challenge" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Neither fits/ }).click();
+  await expect(dialog.getByLabel("Revise your plan")).toBeFocused();
+  await expect(dialog).toContainText("Night lookout");
+  await dialog.getByLabel("Revise your plan").fill("yes");
+  await dialog.getByRole("button", { name: "Review change" }).click();
+  await expect(
+    dialog.getByRole("button", { name: /Preview Move|Distract|Negotiate with/ }),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(
+    dialog.getByRole("button", { name: /Preview a negotiated pause · Night lookout/ }),
+  ).toBeVisible();
   expect(writes).toEqual([]);
 });

@@ -134,6 +134,7 @@ export function ShopReview() {
 
   const shop = {
     vendor,
+    day: DAY,
     vendors,
     atShop: vendors.length > 1,
     fixerChosen,

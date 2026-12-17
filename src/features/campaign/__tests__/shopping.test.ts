@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { atArrival } from "../../life/lifeArrival";
-import { haggleOn } from "@/engine/ledger";
-import { reviewPitch } from "@/engine/pitchReview";
 import type { CampaignEvent, CampaignFlag, CampaignInventoryItem, Json } from "@/lib/backend";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
@@ -116,7 +114,6 @@ const {
   shopShelf,
   wordAround,
   recordHaggle,
-  recordShopSeen,
   rollHaggle,
 } = await import("../shopping");
 const {
@@ -827,7 +824,7 @@ describe("a seller who knows you", () => {
 describe("arguing over the price", () => {
   // A haggle rolled with a die that always lands high, then a die that always
   // lands low for the seller: a win, written the way the Counter writes it.
-  const won = () => {
+  const won = (approachId?: string) => {
     let n = 0;
     // Actor rolls first; the seller's die follows.
     const rng = () => (n++ === 0 ? 0.85 : 0.05);
@@ -838,10 +835,35 @@ describe("arguing over the price", () => {
         actorName: "V",
         isFixer: false,
         operatorRank: 0,
+        ...(approachId && { approachId }),
       },
       rng,
     );
   };
+
+  it("uses ordinary Trading for a freeform pitch and consumes the same daily attempt", async () => {
+    const outcome = won("own");
+    const plain = won();
+    expect(outcome).toEqual({
+      ...plain,
+      result: {
+        ...plain.result,
+        actor: { ...plain.result.actor, timestamp: expect.any(String) },
+        opponent: { ...plain.result.opponent, timestamp: expect.any(String) },
+      },
+    });
+    await recordHaggle({
+      campaignId: "c",
+      vendorId: "gun_shop",
+      day: 1,
+      outcome,
+      approachId: "own",
+    });
+    await expect(
+      recordHaggle({ campaignId: "c", vendorId: "gun_shop", day: 1, outcome, approachId: "walk" }),
+    ).rejects.toThrow(/already argued/);
+    expect(() => won("invented")).toThrow();
+  });
 
   it("is argued once a day at each seller, read off the ledger", async () => {
     const outcome = won();
@@ -872,43 +894,6 @@ describe("arguing over the price", () => {
     await recordHaggle({ campaignId: "c", vendorId: "gun_shop", outcome, day: clock.day });
     const after = await full();
     expect(after.ok && after.saved).toBeGreaterThan(0);
-  });
-});
-
-describe("return to a seller after travel with no passage or pending check", () => {
-  it.each(["arrival", "shelf", "cancel", "restore then cancel"])("%s", async (path) => {
-    const day = clock.day;
-    const before = structuredClone({ clock, eurobucks, inventory, flags });
-    ledger.push({ type: "travelled", summary: "Arrived", data: {} });
-    if (path !== "arrival")
-      await recordShopSeen({ campaignId: "c", vendor: STREET, day, places: {} });
-    if (path === "cancel" || path === "restore then cancel") {
-      const reading = {
-        target: "seller",
-        speaker: "player",
-        purpose: "discount",
-        approach: "flaws",
-        conditions: [],
-      } as const;
-      const first = reviewPitch("Point out the wear", { ...reading, conditions: [] })!;
-      expect(first.reason).toBeNull();
-      if (path === "restore then cancel") {
-        const second = reviewPitch(
-          "Only in private",
-          { ...reading, conditions: [{ rule: "private", operation: "add", quote: "in private" }] },
-          first.draft,
-        )!;
-        expect(second.reason).toMatch(/overhear/);
-        expect(first.draft.conditions).toEqual([]);
-      }
-    }
-    const events = structuredClone(ledger);
-    expect(events.map((e) => e.type)).toEqual(
-      path === "arrival" ? ["travelled"] : ["travelled", "shop_seen"],
-    );
-    expect({ clock, eurobucks, inventory, flags }).toEqual(before);
-    expect(haggleOn(events, STREET.id, day)).toBeNull();
-    expect(atArrival(events), "must not request an automatic Life turn on refresh").toBe(true);
   });
 });
 

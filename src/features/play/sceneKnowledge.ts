@@ -1,4 +1,7 @@
-import { playerCombatant } from "@/engine";
+import { crewStatus, playerCombatant } from "@/engine";
+import { shotObstacles } from "@/engine/cover";
+import { paperworkHidden } from "@/engine/dispatch";
+import { dispatchOfficeState } from "./dispatchCombat";
 import { LAST_CALL_SITES } from "@/engine/missions/lastCall";
 import { tellText } from "@/engine/socialAttempt";
 import { nerveTell } from "@/engine/readNerve";
@@ -6,6 +9,14 @@ import type { ScenePlan } from "@/engine/scenePlan";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { crewRoute, crewOpposition } from "./crewRoute";
 import { activeWatch } from "./heldAction";
+
+// A group can benefit from a delay or be the subject of a projection.
+// A subset, an unknown name or a qualification must never select everyone.
+export function crewGroup(name: string) {
+  return /^(?:(?:all|the|my|our|three|whole|entire) )*(?:crew|workers|mechanics|employees|shift)$/i.test(
+    name,
+  );
+}
 
 // A civilian can be the subject of a question without participating
 // in the special rules for couriers or rescue missions.
@@ -135,4 +146,86 @@ export function sceneKnowledge(live: LiveEncounter, plan: ScenePlan, roster = sc
     }
   }
   return answers;
+}
+
+// A projected stop never sends an order. A clear approach cannot establish
+// legibility. These answers use only the current public scene and preview.
+export function boardQuestion(live: LiveEncounter, plan: ScenePlan) {
+  const t = plan.terms;
+  if (t?.result !== "information") return;
+  const reply = (explanation: string, knowledge: { source: string; text: string }[] = []) => ({
+    title: "Check the board",
+    explanation:
+      explanation +
+      (t.recipient || t.performer || plan.conditions?.some((c) => c.rule === "answer")
+        ? " This is a board check only. Nobody was contacted and no reply was obtained."
+        : ""),
+    knowledge,
+  });
+  if (t.topic === "document") {
+    const room = dispatchOfficeState(live, false, false);
+    if (!room) return reply("I can’t verify the document’s physical form or location here.");
+    const custody = room.state.handoff?.success
+      ? "The paper original has been handed off."
+      : room.taken
+        ? "You have the paper original."
+        : paperworkHidden(room.state)
+          ? "The paper original is concealed."
+          : "The signed order is a paper original at the desk.";
+    const knowledge = [{ source: "Evidence", text: custody }];
+    if (!room.taken && !room.state.handoff?.success && !paperworkHidden(room.state)) {
+      const clear = room.layout.pickup.some(
+        (p) => !shotObstacles(room.arena, room.at, p, room.cover).length,
+      );
+      knowledge.push({
+        source: "From here",
+        text: clear
+          ? "You have a clear line to at least one approach to the desk."
+          : "Your view of the approaches to the desk is blocked.",
+      });
+    }
+    return reply(
+      "The board confirms custody. It can’t establish whether you can see the sheet itself or read the text from here.",
+      knowledge,
+    );
+  }
+  const layout = live.sceneContext?.evacuation;
+  if (t.topic !== "firstStop" && !(t.topic === "route" && t.place && layout)) return;
+  if (!layout) return reply("There’s no crew route to project here.");
+  const index = layout.exits.findIndex((exit) => exit.label === t.place);
+  if (index < 0)
+    return reply(
+      "Which exit should I check? " +
+        layout.exits.map((e) => e.label).join(" or ") +
+        ". No signal sent.",
+    );
+  const crew = crewStatus(layout, Object.values(live.state.combatants), live.data);
+  const whole = plan.conditions?.some((c) => c.rule === "wholeGroup");
+  const group = t.beneficiary && crewGroup(t.beneficiary) && (plan.scope === "group" || whole);
+  const subject =
+    (group ? null : t.beneficiary) ??
+    (crew.some((p) => p.name === t.recipient) ? t.recipient : null);
+  if (subject && (whole || group))
+    return reply("Should I check that person or the entire crew? No signal sent.");
+  const selected = crew.filter((p) => !subject || p.name === subject);
+  if (!selected.length) return reply("I can’t match that person to the crew. No signal sent.");
+  const knowledge = selected.map((p) => {
+    const route =
+      p.actorId && crewRoute(live, p.actorId, layout, index === 0 ? "primary" : "secondary");
+    const text = p.safe
+      ? "Already out via " + p.safe.via
+      : !route
+        ? "No available route to this exit"
+        : (route.exposed ? "Exposed" : "Screened") +
+          " at the first stop · " +
+          (route.arrives ? "reaches the exit in one Move" : route.cost + " sq to the exit") +
+          (route.lookoutRisk ? " · lookout can report" : "");
+    return { source: p.name, text };
+  });
+  return reply(
+    "Via " +
+      t.place +
+      " · First stops on the current board. Exposure is checked only at the stop. Positions can change. No signal sent.",
+    knowledge,
+  );
 }
