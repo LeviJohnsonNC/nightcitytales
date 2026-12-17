@@ -1,4 +1,5 @@
 import { LucyOffer } from "./LucyOffer";
+import { atArrival } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
@@ -1026,8 +1027,7 @@ function CampaignLife({
   useEffect(() => {
     if (!bundle || lucyHook || life.busy || life.actionError) return;
     if (life.narration || life.pendingCheck) return;
-    const last = bundle.events.at(-1)?.type;
-    if (life.atNeighborhoodScene || last === "neighborhood_action" || last === "travelled") return;
+    if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
     const key = `${bundle.campaign.id}:${bundle.clock.day}`;
     if (opened.current === key) return;
     opened.current = key;

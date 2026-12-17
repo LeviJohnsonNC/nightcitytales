@@ -140,6 +140,7 @@ export function useShop(
    */
   const [justHaggled, setHaggled] = useState<{
     vendorId: string;
+    day: number;
     won: boolean;
     percent: number;
   } | null>(null);
@@ -162,7 +163,7 @@ export function useShop(
   /** How today's argument at this seller went, if there has been one. */
   const haggled = useMemo(
     () =>
-      justHaggled?.vendorId === vendor.id
+      justHaggled?.vendorId === vendor.id && justHaggled.day === day
         ? justHaggled
         : haggleOn(context.data?.events ?? [], vendor.id, day),
     [justHaggled, vendor.id, context.data?.events, day],
@@ -257,7 +258,7 @@ export function useShop(
   });
 
   // A haggle is rolled on screen, die in hand, like every other check, and
-  // written the moment it is rolled: the visit's one try is spent by rolling,
+  // written the moment it is rolled: the day's one try here is spent by rolling,
   // not by watching the second die land, so closing the scene cannot retry it.
   const recordArgument = useMutation({
     mutationFn: async (input: { outcome: HaggleOutcome; approachId: string }) => {
@@ -320,17 +321,17 @@ export function useShop(
         yours: side(outcome.result.actor),
         theirs: side(outcome.result.opponent),
       };
-      setHaggled({ vendorId: vendor.id, won: outcome.won, percent: outcome.percent });
+      setHaggled({ vendorId: vendor.id, day, won: outcome.won, percent: outcome.percent });
       setLastHaggle(scene);
       setMessage(
         outcome.won
           ? { tone: "bought", text: `They come down ${outcome.percent}%. Prices below are theirs.` }
-          : { tone: "refused", text: "They do not move. That was your one run at it tonight." },
+          : { tone: "refused", text: "They do not move. That was your one try here today." },
       );
       recordArgument.mutate({ outcome, approachId });
       return scene;
     },
-    [bundle, vendor.id, haggled, haggleActor, isFixer, operatorRank, recordArgument],
+    [bundle, vendor.id, day, haggled, haggleActor, isFixer, operatorRank, recordArgument],
   );
 
   // Word of mouth: what sellers who know the character have set aside elsewhere.
@@ -520,7 +521,7 @@ export function useShop(
     },
     /** What a won argument would be worth here, for the button that offers it. */
     hagglePercent: hagglePercent({ isFixer, operatorRank }),
-    /** True once the price has been argued at this vendor this visit, win or lose. */
+    /** True once the price has been argued at this vendor today, win or lose. */
     haggleSpent: haggled !== null,
     haggleDiscount: discount,
     rollHaggle: rollTheHaggle,

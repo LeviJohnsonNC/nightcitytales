@@ -41,6 +41,13 @@ import { currentLifeRoll, lifeRollOutcome } from "../lifeCheckView";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { postHookOffer } from "../postHookOffer";
 import { CAMPAIGN_ID, fakeBackend, freshDb, reply, type Db } from "./lifeTurnHarness";
+import { travelTo } from "@/features/atlas/travel";
+import { commitmentsStatus } from "@/features/status/statusModel";
+import { haggleOn } from "@/engine/ledger";
+import { reviewPitch } from "@/engine/pitchReview";
+import { atArrival } from "../lifeArrival";
+import { runWorldTick, WORLD_TICK_FLAG } from "@/features/campaign/worldTick";
+import type { CastRole } from "@/engine/cast";
 
 let db: Db = freshDb();
 let sceneItems: SceneItem[] = [];
@@ -108,6 +115,7 @@ vi.mock("@/features/campaign/worldTick", async (importOriginal) => ({
 }));
 
 const { liveTurn, loadLife } = await import("../lifeOps");
+const { recordShopSeen } = await import("@/features/campaign/shopping");
 const { CAST_SEED_FLAG, lifepathTiesFrom } = await import("@/features/campaign/castSeeding");
 
 /** The campaign's six, seeded the way `ensureCast` would, from a fixed seed. */
@@ -1108,3 +1116,139 @@ describe("typed inventory transfers", () => {
     expect(inventoryCommits).not.toHaveBeenCalled();
   });
 });
+
+// A controlled example, not the published save. The cast and an overdue
+// story make a move possible. The same roll cannot move anyone when
+// today's update already ran. The old arrival check is a positive control.
+for (const original of [true, false])
+  describe.each([true, false])(
+    (original ? "former last-row guard" : "current arrival guard") + ", day already run %s",
+    (spent) => {
+      it.each(["arrival", "shelf", "cancel", "restore then cancel"])(
+        "reload after %s",
+        async (path) => {
+          db = freshDb({ day: 58, eurobucks: 995 });
+          seedCast(db, 1);
+          for (const npc of db.npcs) {
+            const role = (npc.data as { role: CastRole }).role;
+            const arc = arcFor(role, CAMPAIGN_ID + ":" + npc.npc_id)!;
+            const lastDay = npc.npc_id === "mirela_ionescu" ? 1 : 57;
+            npc.data = {
+              ...(npc.data as object),
+              arc: { ...freshArcState(arc), lastDay },
+            } as unknown as Json;
+          }
+          const backend = fakeBackend(() => db);
+          await backend.setCampaignFlag(CAMPAIGN_ID, WORLD_TICK_FLAG, spent ? 58 : 57);
+          Object.assign(db.vitals, { hp_current: 18, wound_state: "serious" });
+          await postHookOffer(CAMPAIGN_ID, "life", generateJob(144), 59);
+          await travelTo({ campaign: db.campaign, clock: clockOf(), to: "c2", minutes: 9 });
+          const arrived = await loadLife(CAMPAIGN_ID);
+          const vendor = shopsAt("c2")[0]!;
+          const status = (b: typeof arrived) => ({
+            clock: b.clock,
+            cash: b.vitals.eurobucks,
+            hp: b.vitals.hp_current,
+            offer: b.hook?.terms.payout,
+            stock: b.inventory,
+            commitments: commitmentsStatus({
+              day: b.clock.day,
+              situations: b.situations,
+              clocks: b.pressure.map((p) => p.clock).filter((c) => !c.hidden),
+            }).commitments.map((c) => c.key),
+            bargain: haggleOn(b.events, vendor.id, b.clock.day),
+          });
+          const before = status(arrived);
+          expect(before.bargain).toBeNull();
+          expect(before.offer).toBe(600);
+          expect(before.commitments).toHaveLength(2);
+          if (path !== "arrival")
+            await recordShopSeen({
+              campaignId: CAMPAIGN_ID,
+              vendor,
+              day: before.clock.day,
+              places: arrived.places,
+            });
+          if (path === "cancel" || path === "restore then cancel") {
+            const pitch = {
+              target: "seller",
+              speaker: "player",
+              purpose: "discount",
+              approach: "flaws",
+            } as const;
+            const first = reviewPitch("Point out wear", { ...pitch, conditions: [] })!;
+            const history = [first];
+            if (path === "restore then cancel") {
+              history.push(
+                reviewPitch(
+                  "Only in private",
+                  {
+                    ...pitch,
+                    conditions: [{ operation: "add", rule: "private", quote: "in private" }],
+                  },
+                  first.draft,
+                )!,
+              );
+              expect(history.pop()?.reason).toMatch(/overhear/);
+            }
+            expect(history.pop()?.reason).toBeNull();
+          }
+          const loaded = await loadLife(CAMPAIGN_ID);
+          const looked = path !== "arrival";
+          const expected = ["hook_offered", "travelled", ...(looked ? ["shop_seen"] : [])];
+          expect(types()).toEqual(expected);
+          expect(status(loaded)).toEqual(before);
+          expect(pendingCheckFrom(loaded.events, loaded.character)).toBeNull();
+          const skip = original
+            ? loaded.events.at(-1)?.type === "travelled"
+            : atArrival(loaded.events);
+          if (!skip) {
+            const actual = await vi.importActual<typeof import("@/features/campaign/worldTick")>(
+              "@/features/campaign/worldTick",
+            );
+            vi.mocked(runWorldTick).mockImplementationOnce(async (input) => {
+              const die = vi.spyOn(Math, "random").mockReturnValue(0.85);
+              try {
+                return await actual.runWorldTick(input);
+              } finally {
+                die.mockRestore();
+              }
+            });
+            db.replies.push(reply({ timeSpent: 0 }));
+            await liveTurn(loaded, "", { minutes: 0 });
+          }
+          const after = await loadLife(CAMPAIGN_ID);
+          const requested = original && looked;
+          const moved = requested && !spent;
+          expect(db.prompts).toHaveLength(requested ? 1 : 0);
+          if (process.env["REPORT_ARRIVAL"])
+            console.log({
+              original,
+              spent,
+              path,
+              rows: types(),
+              before: before.commitments,
+              after: status(after).commitments,
+            });
+          expect(types()).toEqual([
+            ...expected,
+            ...(moved ? ["oracle_roll", "world_moved"] : []),
+            ...(requested ? ["life_narration"] : []),
+          ]);
+          const commitments = [...before.commitments];
+          if (moved) {
+            expect(ofType("world_moved")[0]?.summary).toContain("Mirela");
+            commitments.push("situation:arc_mirela_ionescu");
+          }
+          expect(status(after)).toEqual({
+            ...before,
+            commitments: expect.arrayContaining(commitments),
+          });
+          expect(status(after).commitments).toHaveLength(commitments.length);
+          expect(db.flags.find((f) => f.flag === WORLD_TICK_FLAG)?.value).toBe(
+            spent || requested ? 58 : 57,
+          );
+        },
+      );
+    },
+  );

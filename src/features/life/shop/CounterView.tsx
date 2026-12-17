@@ -1121,7 +1121,7 @@ export function CounterView({
               {shop.haggleSpent ? (
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
                   {shop.haggleDiscount > 0
-                    ? `${shop.haggleDiscount}% off this visit`
+                    ? `${shop.haggleDiscount}% off eligible purchases today`
                     : "price argued"}
                 </span>
               ) : (

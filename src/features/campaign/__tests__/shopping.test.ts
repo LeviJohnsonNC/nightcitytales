@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { atArrival } from "../../life/lifeArrival";
+import { haggleOn } from "@/engine/ledger";
+import { reviewPitch } from "@/engine/pitchReview";
 import type { CampaignEvent, CampaignFlag, CampaignInventoryItem, Json } from "@/lib/backend";
 
 /** A campaign's inventory, vitals and ledger, small enough to hold in one hand. */
@@ -113,6 +116,7 @@ const {
   shopShelf,
   wordAround,
   recordHaggle,
+  recordShopSeen,
   rollHaggle,
 } = await import("../shopping");
 const {
@@ -869,4 +873,49 @@ describe("arguing over the price", () => {
     const after = await full();
     expect(after.ok && after.saved).toBeGreaterThan(0);
   });
+});
+
+describe("return to a seller after travel with no passage or pending check", () => {
+  it.each(["arrival", "shelf", "cancel", "restore then cancel"])("%s", async (path) => {
+    const day = clock.day;
+    const before = structuredClone({ clock, eurobucks, inventory, flags });
+    ledger.push({ type: "travelled", summary: "Arrived", data: {} });
+    if (path !== "arrival")
+      await recordShopSeen({ campaignId: "c", vendor: STREET, day, places: {} });
+    if (path === "cancel" || path === "restore then cancel") {
+      const reading = {
+        target: "seller",
+        speaker: "player",
+        purpose: "discount",
+        approach: "flaws",
+        conditions: [],
+      } as const;
+      const first = reviewPitch("Point out the wear", { ...reading, conditions: [] })!;
+      expect(first.reason).toBeNull();
+      if (path === "restore then cancel") {
+        const second = reviewPitch(
+          "Only in private",
+          { ...reading, conditions: [{ rule: "private", operation: "add", quote: "in private" }] },
+          first.draft,
+        )!;
+        expect(second.reason).toMatch(/overhear/);
+        expect(first.draft.conditions).toEqual([]);
+      }
+    }
+    const events = structuredClone(ledger);
+    expect(events.map((e) => e.type)).toEqual(
+      path === "arrival" ? ["travelled"] : ["travelled", "shop_seen"],
+    );
+    expect({ clock, eurobucks, inventory, flags }).toEqual(before);
+    expect(haggleOn(events, STREET.id, day)).toBeNull();
+    expect(atArrival(events), "must not request an automatic Life turn on refresh").toBe(true);
+  });
+});
+
+it("ignores only shelf bookmarks when deciding whether to open Life", () => {
+  const seen = { type: "shop_seen" };
+  expect(atArrival([])).toBe(false);
+  expect(atArrival([seen])).toBe(false);
+  expect(atArrival([{ type: "neighborhood_action" }, seen, seen])).toBe(true);
+  expect(atArrival([{ type: "travelled" }, { type: "job_settled" }, seen])).toBe(false);
 });
