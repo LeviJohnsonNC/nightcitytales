@@ -88,15 +88,34 @@ export function withListenerMotion(
     .map((s) => s.trim())
     .filter(
       (s) =>
-        !/\b(?:I|we)(?:['’]ll| will| must| need to| have to| can)? (?:hold|keep|maintain|pause|stay|wait|remain|stop|stand|step|walk|move|run|come)\b(?! (?:the|him|her|them)\b)/i.test(
+        !/\b(?:I|we)(?:['’]ll| will| must| need to| have to| can)? (?:hold|keep|maintain|freeze|pause|stay|wait|remain|stop|stand|step|walk|move|run|come)\b(?! (?:the|him|her|them)\b)/i.test(
           s,
         ),
     );
-  const hold = clauses.some((clause) =>
-    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?position|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
-      clause,
-    ),
-  );
+  // Detect a refused request from the same words as an affirmative
+  // hold. Never offer the refused movement or revive the old approach.
+  const holds = clauses.flatMap((clause) => {
+    const match =
+      /\b(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)\b/i.exec(clause) ??
+      /\b(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))\b/i.exec(
+        clause,
+      ) ??
+      /\bkeep(?:ing)? (?:both|his|her|their|your) feet (?:exactly )?where they are\b/i.exec(
+        clause,
+      ) ??
+      /\b(?:freeze|pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly|perfectly|completely) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are))\b/i.exec(
+        clause,
+      );
+    if (!match) return [];
+    const before = clause.slice(0, match.index);
+    if (/\b(?:I(?:['’]m| am)|we(?:['’]re| are)) $/i.test(before)) return [];
+    return [
+      /\b(?:not to|don['’]t|do not|never) (?:(?:ask|tell) .{1,35}? to )?$/i.test(before)
+        ? "refused"
+        : "hold",
+    ];
+  });
+  const hold = holds.includes("hold");
   // A restriction on closing the gap is never a request to close it.
   const approach = clauses.some(
     (clause) =>
@@ -118,6 +137,7 @@ export function withListenerMotion(
   // A quote can narrow the preview. Never let the reader displace
   // a contrary instruction detected in the player's own words.
   if (
+    holds.includes("refused") ||
     (hold && approach) ||
     (unresolved && !reported) ||
     (hold && reported && reported !== "hold") ||
@@ -134,7 +154,13 @@ export function withListenerMotion(
     const { holdPosition: _selection, ...rest } = plan;
     return { ...rest, listenerMotion: requested };
   }
-  const sameAttempt = previous?.terms?.result === result || previous?.listener !== plan.listener;
+  // Attention and delay describe the same attempt when the listener's
+  // response is revised. Neither label releases a movement restriction.
+  const sameAttempt =
+    previous?.terms?.result === result ||
+    previous?.listener !== plan.listener ||
+    (previous?.actor === plan.actor &&
+      (previous.terms?.result === "attention" || previous.terms?.result === "delay"));
   const motion = requested ?? (sameAttempt ? previous?.listenerMotion : undefined);
   return motion ? { ...plan, listenerMotion: motion } : plan;
 }

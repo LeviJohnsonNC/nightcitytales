@@ -93,6 +93,7 @@ function Pitches({
                 )}
               >
                 <span className="block font-display font-bold">{a.label}</span>
+                <span className="text-xs text-text-muted">Free preview · Roll separately</span>
                 <span className="block text-sm italic text-text-muted">{a.line}</span>
                 {hint && (
                   <span

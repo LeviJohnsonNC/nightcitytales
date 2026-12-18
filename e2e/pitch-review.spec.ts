@@ -109,9 +109,22 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await expect(button(/Talk the price down/)).toBeEnabled();
   await button(/Talk the price down/).click();
   await start.click();
-  // Simulate a confident discount reading that drops the proposed exchange.
+  // The reader misses a required exchange. The offer and its condition
+  // remain blocked, even when the reader calls both personal appeals.
   const spend = button(/Roll your 1d10 for Trading/);
   await box.fill("Staff price if I send my neighbors in to shop.");
+  await review.click();
+  await expect(page.getByRole("dialog")).toContainText("another exchange");
+  await expect(button(/Preview Trading with my pitch/)).toHaveCount(0);
+  await box.fill("Only if my referrals count toward the price.");
+  await review.click();
+  await expect(page.getByRole("dialog")).toContainText("another exchange");
+  await expect(spend).toHaveCount(0);
+  await button(/Back to pitches/).click();
+  await start.click();
+  // A different exchange still gets through as an ordinary discount.
+  // Consent must hold even when both the reader and the local guards miss it.
+  await box.fill("Staff price in return for vouchers for my neighbors.");
   await review.click();
   await button(/Preview Trading with my pitch/).click();
   await expect(spend).toHaveCount(0);
@@ -125,8 +138,9 @@ test("the Counter keeps pitch revisions free, isolated from cancelled drafts and
   await expect(spend).toHaveCount(0);
   await page.keyboard.press("Escape");
   await button(/Talk the price down/).click();
-  await button(/Pick it apart/).click();
+  await button(/Pick it apart.*Free preview/).click();
   await expect(spend).toBeEnabled();
+  await expect(page.getByRole("dialog")).not.toContainText("neighbors");
   await page.keyboard.press("Escape");
   await button(/Talk the price down/).click();
   await start.click();
@@ -211,5 +225,71 @@ test("a shelf check and rejecting both pitches never spend a turn or keep an old
   await button(/Restore/).click();
   await expect(button(/Ask for a quantity/)).toBeEnabled();
   await expect(button(/Roll your/)).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("past custom needs fresh consent and leaving a firm price aside clears it only in the new review", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  await page.route("**/*", (r) => {
+    if (r.request().method() !== "POST") return r.fallback();
+    writes.push(r.request().method());
+    return r.abort();
+  });
+  await page.route("**/src/features/gm/pitchIdea.server.ts*", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `export async function pitchIdeaFn({data:{input}}) {
+        const shelf = input.includes("ammo");
+        const price = input.includes("61 eb");
+        return {speaker:"player",target:"seller",purpose:shelf?"stock":"discount",
+          approach:shelf?null:price?"walk":input.includes("scuff")?"flaws":"bulk",
+          item:shelf?"ammo":null, conditions: price?[{rule:"payment",operation:"add",quote:"61 eb"}]:[]};
+      }`,
+    }),
+  );
+  await page.goto("/shop-review?shop=o3", { waitUntil: "domcontentloaded" });
+  const dialog = page.getByRole("dialog");
+  const button = (name: RegExp) => page.getByRole("button", { name });
+  await button(/Talk the price down/).click({ timeout: 30000 });
+  const start = button(/Pitch it in my own words/);
+  await start.click();
+  const editor = dialog.getByRole("textbox");
+  const review = button(/Review (pitch|change)/);
+  const accept = button(/Drop other terms · preview discount/);
+  const spend = button(/Roll your 1d10 for Trading/);
+  await editor.fill("Knock something off for the scuffs?");
+  await review.click();
+  const initial = button(/Use this pitch/);
+  await initial.click();
+  await accept.click();
+  await expect(spend).toBeEnabled();
+  await button(/Edit pitch/).click();
+  await editor.fill("I’m asking because I shop here often instead.");
+  await expect(initial).toBeDisabled();
+  await review.click();
+  await expect(button(/Ask for a quantity|Suggest my own/)).toHaveCount(0);
+  await button(/Preview Trading with my pitch/).click();
+  await expect(spend).toHaveCount(0);
+  await expect(dialog).toContainText("shop here often");
+  await accept.click();
+  await expect(spend).toBeEnabled();
+  await button(/Edit pitch/).click();
+  await button(/Back to pitches/).click();
+  await start.click();
+  await editor.fill("I can go to 61 eb, exactly, or I walk.");
+  await review.click();
+  await expect(dialog).toContainText("Keep · 61 eb");
+  await editor.fill("Leave that aside. Is ammo on the shelf today?");
+  await review.click();
+  await expect(dialog).toContainText("Dropped · 61 eb");
+  await expect(dialog).not.toContainText("Keep · 61 eb");
+  await expect(dialog).toContainText("No time spent");
+  await button(/Restore/).click();
+  await expect(dialog).toContainText("Keep · 61 eb");
+  await expect(dialog).toContainText("specific price");
+  await expect(spend).toHaveCount(0);
+  await page.keyboard.press("Escape");
   expect(writes).toEqual([]);
 });

@@ -1,29 +1,43 @@
-# Office diversion review · 17 December 2026 23:09 UTC
+# Phase L · 18 December 2026 03:46 UTC
 
-- LeviJohnsonNC/nightcitytales · codex/office-diversion-review in
-  /workspace/nightcity-office, based on verified GitHub main d438252f
-  after [#504](https://github.com/LeviJohnsonNC/nightcitytales/pull/504) merged.
-  Implementation c44f06b7 and 2f3c4be9 pushed. This is the documentation
-  follow-up for the draft PR to main.
-- src/features/play/encounterIdea.ts checks the Office and protection
-  readings before a plain player distraction can open a discussion.
-  src/engine/officeIdeas.ts offers conversation and a staged call.
-  src/engine/officeRevision.ts and src/features/play/dispatchIdea.ts keep
-  both options unselected across a listener correction. Protection keeps
-  direct methods, positioning and escape warnings. Tactics, dice and saves
-  are unchanged. The experimental GM architecture remains separate.
-- New tests in reviewCorrections.test.ts and e2e/combat-review.spec.ts.
-  Three checks failed on main. Initial c44f06b7 passed its suite, then two
-  additional checks caught the missing beneficiary on verbal choice before
-  a guard edit. 2f3c4be9 stores the roles on the first offer.
-- 2f3c4be9 passed 5,998 unit tests in 438 files, typecheck, formatting and
-  lint with 10 warnings in unchanged files. Production build passed. All
-  66 combat-review checks passed on desktop Chromium and emulated Pixel 7,
-  including the verbal preview after Restore, sight and range restrictions,
-  protection warnings and delayed cancellations. The final run did not
-  reproduce an unhandled Event logged once on the earlier build.
-- Local fixtures only. No live model, signed-in campaign, physical device
-  or deployment. Check the draft PR and CI before user review and merge.
-  User owns publication. Next validate the handoff on an identified build
-  with fresh wording before broadening the scope. Prior evidence is in
-  [Phase J findings](gm-phase-j-corrections.md).
+## Review next
+
+Review the production draft from `codex/phase-l-reliable-reviews` to
+`main`. See [verification and limits](phase-l-review.md). Keep the
+experimental seller isolated. No merge or publication has been performed.
+The user reviews and merges. Check GitHub for the current PR and CI state.
+
+## Production
+
+- Worktree /workspace/phase-l, clean base 2b9d0c5d verified on GitHub
+  after #505. Implementation bc65f676 pushed to the review branch.
+  This documentation follows the implementation. Prior worktrees and
+  private playtest attachments were preserved.
+- Engine and play UI changes cover stale Office controls, corrected
+  routes, Garage method, listener movement and worker projections.
+  Counter changes cover pitch conditions and consent. Browser fixtures
+  and tools/playtests cover the four separate study routes.
+- 6,116 unit tests in 444 files, typecheck, build and lint passed with
+  ten existing warnings. Chromium desktop and emulated Pixel 7 passed
+  72 combat checks on bc65f676 and eight Counter checks on the unchanged
+  Counter paths. The Say fixture echoes the submitted text.
+- 72/72 targeted checks, 66 packet checks, 108 archived turns with
+  unchanged state. The 288-turn archival replay improved from 268 to
+  272 task successes. Original historical assertion suites still have
+  failures. See the verification record. No provider, paid evaluation,
+  campaign, published build, human or physical phone testing this pass.
+
+## Private study
+
+- /workspace/phase-l-lab, local codex/phase-l-counter-lab. Code sealed
+  at 3a64d3ee before unseen access. The only subsequent change was its
+  handoff. No integration or push. The candidate completed 7/48
+  conversations, with eight flagged turns. Hold progression.
+- Private findings, portable study and held packet drafts are outside
+  Git under /workspace/shared/Phase-L. Do not assume another session
+  can access them. Keep the evidence away from independent testers.
+- After user review, verify the actual published client and server
+  and rehearse the authorized setup before distributing any packet.
+  The free bargaining and ordinary Life studies use separate campaigns.
+  Ordinary turns require explicit authorization. Do not infer new
+  authorization for campaigns, model calls or further experimentation.

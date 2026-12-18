@@ -14,7 +14,11 @@ export function proposalBoundary(live: LiveEncounter, plan: ScenePlan) {
     knowledge: [] as { source: string; text: string }[],
   });
   if (plan.blocked) return stop(plan.blocked);
-  if (plan.listenerMotion === "hold" && (plan.approach === "acting" || plan.holdPosition === false))
+  if (plan.listenerMotion === "hold" && plan.approach === "acting")
+    return stop(
+      "With Acting, the listener may approach you. Holding them in place would take Persuasion instead. Would you change methods or keep the performance?",
+    );
+  if (plan.listenerMotion === "hold" && plan.holdPosition === false)
     return stop("A diversion could move the listener. Do you still need them to hold position?");
   if (plan.listenerMotion === "approach" && plan.holdPosition === true)
     return stop("A pause would keep them in place. Do you still need them to come toward you?");

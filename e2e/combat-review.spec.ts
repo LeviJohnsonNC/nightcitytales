@@ -1046,8 +1046,29 @@ test("Office listener edits and Restore leave both distraction methods unselecte
   await box.fill("I distract Ganger 1 for Luz.");
   await box.press("Enter");
   await check("Ganger 1");
-  await dialog.getByLabel("Answer the GM").fill("Ganger 2");
-  await dialog.getByRole("button", { name: "Review reply" }).click();
+  const reply = dialog.getByLabel("Answer the GM");
+  const buttons = previews.getByRole("button");
+  const locked = async () => {
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons.first()).toBeDisabled();
+    await expect(buttons.last()).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Roll · 1 Action" })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Review reply" })).toBeEnabled();
+    await expect(reply).toHaveValue("Ganger 2");
+  };
+  await reply.fill("Ganger 2");
+  await locked();
+  await buttons.first().focus();
+  await expect(buttons.first()).not.toBeFocused();
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  await locked();
+  await page.setViewportSize(viewport);
+  await reply.fill("");
+  await check("Ganger 1");
+  await reply.fill("Ganger 2");
+  await locked();
+  await reply.press("Enter");
   await check("Ganger 2");
   await dialog.getByRole("button", { name: "Restore previous review" }).click();
   await check("Ganger 1");
@@ -1092,5 +1113,73 @@ test("Office protection keeps positioning, escape warnings and an explicit chall
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toHaveCount(0);
   }
+  expect(writes).toEqual([]);
+});
+
+test("Office protection preserves the intended exit across corrections without giving orders", async ({
+  page,
+}) => {
+  const { box, writes } = await setup(page, "office-near");
+  const dialog = page.getByRole("dialog");
+  const edit = dialog.getByLabel("Your protective idea");
+  const warning = dialog.getByText(/without issuing a route order/);
+  await box.fill("I distract Ganger 1 while Luz walks to the staff exit.");
+  await box.press("Enter");
+  await expect(warning).toContainText("Staff entrance");
+  await edit.fill("Ganger 2");
+  for (const name of [/^Challenge/, /^Make a scene/, /^Ganger 1/, /^Ganger 2/, /^Luz/])
+    await expect(dialog.getByRole("button", { name })).toBeDisabled();
+  await edit.press("Enter");
+  await expect(dialog.getByRole("button", { name: /^Ganger 2/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(warning).toContainText("Staff entrance");
+  await edit.fill("Reception instead.");
+  await dialog.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(warning).toContainText("Reception");
+  await expect(warning).not.toContainText("Staff entrance");
+  await dialog.getByRole("button", { name: "Restore previous review" }).click();
+  await expect(warning).toContainText("Staff entrance");
+  await expect(dialog.getByRole("button", { name: "Choose your play" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(writes).toEqual([]);
+});
+
+test("Office cancellation isolates a delayed reply from the next discussion", async ({ page }) => {
+  await page.route("**/src/features/gm/protectionIdea.server.ts*", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `export async function sceneIdeaFn() {
+      await new Promise(resolve => { window.releaseOfficeReply = resolve });
+      window.officeReplyReturned = true;
+      return {failure:"timeout"};
+    }
+    export async function protectionIdeaFn() { throw Error("unexpected reader"); }`,
+    }),
+  );
+  const { box, writes } = await setup(page, "office-near");
+  const dialog = page.getByRole("dialog");
+  const reply = dialog.getByLabel("Answer the GM");
+  await box.fill("I distract Ganger 1 for Luz.");
+  await box.press("Enter");
+  await reply.fill("I need him to stay on his square for one turn.");
+  await reply.press("Enter");
+  await page.waitForFunction(() => "releaseOfficeReply" in window);
+  await expect(reply).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await box.fill("I stall Ganger 2 for Luz.");
+  await box.press("Enter");
+  await reply.fill("Unsubmitted wording");
+  await page.evaluate(() =>
+    (window as unknown as { releaseOfficeReply: () => void }).releaseOfficeReply(),
+  );
+  await page.waitForFunction(() => "officeReplyReturned" in window);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(reply).toHaveValue("Unsubmitted wording");
+  await expect(dialog).toContainText("Ganger 2 busy for Luz");
+  await expect(dialog).not.toContainText("timed out");
+  await page.keyboard.press("Escape");
   expect(writes).toEqual([]);
 });

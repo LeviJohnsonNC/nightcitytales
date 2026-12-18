@@ -56,10 +56,10 @@ export function fieldChanges(previous: ScenePlan | undefined, current: ScenePlan
   const audience = (plan: ScenePlan) =>
     plan.listener ?? (plan.scope === "group" ? "the group" : undefined);
   const method = (plan: ScenePlan) =>
-    plan.holdPosition || plan.listenerMotion === "hold"
-      ? "Pause"
-      : plan.approach === "acting"
-        ? "Acting"
+    plan.approach === "acting"
+      ? "Acting"
+      : plan.holdPosition || plan.listenerMotion === "hold"
+        ? "Pause"
         : plan.approach === "persuasion"
           ? "Persuasion"
           : undefined;

@@ -122,6 +122,29 @@ function listenerEdit(input: string, cast: SceneCast, reading: ProposalReading, 
   );
 }
 
+// An affirmative request can be the whole instruction even when the
+// reader supplied only the desired movement as its purpose.
+function switchesToPersuasion(input: string, method: string | null) {
+  const text = input.trim();
+  if (
+    /^(?:(?:i(?:['’]ll| will)?|please) )?(?:use |switch to |try )?persuasion(?: instead)?[.!]?$/i.test(
+      text,
+    )
+  )
+    return true;
+  if (/(?:^|[.!?]\s+)(?:instead )?(?:i )?(?:just |please )?ask (?:[\w'-]+ ){1,4}to\b/i.test(text))
+    return true;
+  if (!method || !text.includes(method)) return false;
+  const before = text.slice(0, text.indexOf(method));
+  if (/\b(?:not|don't|don’t|never|without|avoid|instead of) (?:by )?$/i.test(before)) return false;
+  return (
+    /^(?:(?:i(?:['’]ll| will)?|please|instead|just) )?(?:persuade|convince|negotiate|talk|argue|challenge|ask|tell)\b/i.test(
+      method.trim(),
+    ) ||
+    (/\bby $/i.test(before) && /^talking to\b/i.test(method.trim()))
+  );
+}
+
 export function interpretTerms(
   input: string,
   cast: SceneCast,
@@ -276,6 +299,19 @@ export function interpretTerms(
       continue;
     }
     if (!mentioned(input, value)) return;
+    // A forecast may name a subset. Keep its entire span for the crew
+    // reader so "Ren and somebody unknown" cannot silently become Ren.
+    if (
+      (key === "beneficiary" || key === "recipient") &&
+      terms.result === "information" &&
+      ["firstStop", "route"].includes(terms.topic ?? old?.terms?.topic ?? "")
+    ) {
+      const named = cast.people.filter(
+        (name) => name.split(" ")[0]!.toLowerCase() === value.toLowerCase(),
+      );
+      if (named.length === 1 && choices.includes(named[0]!)) terms[key] = named[0]!;
+      continue;
+    }
     const alias = value.replace(/^the /i, "");
     // "the enforcer at Reception" is a grounded reference to one
     // opponent and one exit. Resolve identities within the span itself.
@@ -358,16 +394,28 @@ export function interpretTerms(
     remainder.match(/^(without [^,;.!?]+),\s*(?:I\s+)?([^,;.!?]+)[.!?]?$/i);
   const leadingLimit =
     preface &&
-    preface[1] === reading.method &&
-    preface[2] === reading.purpose &&
-    !statedLimit(reading.purpose)
+    ((preface[1] === reading.method && preface[2] === reading.purpose) ||
+      edits.some(
+        (e) => e.operation === "add" && e.rule === "noContact" && e.quote === preface[1],
+      )) &&
+    !statedLimit(preface[2]!)
       ? preface[1]
       : undefined;
+  // A question following a timing condition can contain the exit.
+  // Changing the exit leaves that timing condition intact.
+  const routeQuestion =
+    terms.result === "information" &&
+    terms.topic === "firstStop" &&
+    remainder.match(
+      /^((?:before|after) [^,;.!?]+),\s*((?:where|which|who|how|would|can) [^,;.!?]+)[?]?$/i,
+    );
+  const timing = routeQuestion && !statedLimit(routeQuestion[2]!) ? routeQuestion[1] : undefined;
   const incoming =
     movement ??
     reading.limit ??
     separateRestriction(input).restriction ??
     leadingLimit ??
+    timing ??
     statedLimit(remainder);
   const retired = [...conditions.lifted, ...conditions.replaced];
   const withdrewFee =
@@ -417,9 +465,22 @@ export function interpretTerms(
     );
   const individual = terms.channel === "private" || !!listener || !!recipient;
   const same = old?.terms?.result === terms.result;
-  const keepMethod = same && !retired.some((c) => old?.method?.includes(c.quote));
-  const approach = reading.approach ?? (keepMethod ? old?.approach : undefined);
-  const method = reading.method ?? (keepMethod ? old?.method : undefined);
+  // Changing the requested response from approach to hold cannot
+  // silently turn a performance into a negotiation. A replacement
+  // tactic needs evidence of the new method in the current words.
+  const continuingAct = retactic && old?.approach === "acting";
+  const keepMethod = (same || retactic) && !retired.some((c) => old?.method?.includes(c.quote));
+  const usePersuasion =
+    continuingAct &&
+    reading.approach === "persuasion" &&
+    switchesToPersuasion(input, reading.method);
+  const keepAct = keepMethod && continuingAct && reading.approach !== "acting" && !usePersuasion;
+  const approach = keepAct
+    ? old.approach
+    : (reading.approach ?? (keepMethod ? old?.approach : undefined));
+  const method = keepAct
+    ? old.method
+    : (reading.method ?? (keepMethod && !usePersuasion ? old?.method : undefined));
   const editsTermsOnly =
     same &&
     edits.length > 0 &&
@@ -572,8 +633,10 @@ export function interpretTerms(
   )
     return;
   const revised = withListenerMotion(input, old, plan, motion?.effect);
-  if (!revised.blocked && ["delay", "attention"].includes(terms.result)) {
-    const quote = motion?.quote ?? old?.motionQuote;
+  if (!revised.blocked && revised.listenerMotion) {
+    const quote =
+      motion?.quote ??
+      (revised.listenerMotion === old?.listenerMotion ? old.motionQuote : undefined);
     if (quote) revised.motionQuote = quote;
   }
   return revised;

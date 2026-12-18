@@ -194,11 +194,16 @@ export function shelfAnswer(shelf: readonly StockedItem[], item: string) {
       ?.map((w) =>
         w === "ammo" ? "ammunition" : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w,
       );
+  // The visible stock tag can disambiguate a shelf label. It is not
+  // part of the product name, and must still match the row today.
+  const tagged = /\s+(?:marked|labelled|labeled|tagged) ["“]?last one["”]?$/i.exec(item);
+  const name = tagged ? item.slice(0, tagged.index) : item;
   const words = tokens(
-    item.replace(/^(?:(?:a|some|any|the) )?(?:bottles?|boxes?|packs?|cans?) of /i, ""),
+    name.replace(/^(?:(?:a|some|any|the) )?(?:bottles?|boxes?|packs?|cans?) of /i, ""),
   );
   const matches = words?.length
     ? shelf.filter((row) => {
+        if (tagged && row.key !== "last_one") return false;
         const label = tokens(row.kind + " " + row.name) ?? [];
         return words.every((word) => label.includes(word));
       })
