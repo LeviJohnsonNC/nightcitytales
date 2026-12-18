@@ -1,39 +1,43 @@
-# Phase L · 18 December 2026 03:14 UTC
+# Phase L · 18 December 2026 03:46 UTC
 
-- /workspace/phase-l · codex/phase-l-reliable-reviews. GitHub main
-  2b9d0c5d verified after #505 merged. Existing Phase J attachments
-  and prior worktrees untouched. New clean branch for production only.
-- Approved L1–L3. Office stale controls and destination, Garage intent
-  and forecasts, Counter revisions and consent. Freeze 12 paired contrasts
-  per surface, then run tests, packet checks and browser rehearsals.
-- Under development, uncommitted. Keep experimental work separate on
-  codex/phase-l-counter-lab in /workspace/phase-l-lab, and private evidence
-  outside Git in /workspace/shared/Phase-L. No paid calls, publication,
-  live campaigns, integration or merge. User authorized draft production PR.
-- Next check baseline failures then verify corrections. A passing offline
-  review cannot establish real model understanding or remote save integrity.
-- 03:22 UTC checkpoint. Local L1 and L2 code in src/engine, features/play,
-  features/life/shop, e2e and tools/playtests. 31/72 frozen contrasts
-  failed before, 72/72 pass in focused suites. Independent code review
-  caught hard-limit release, changed exit and crew scope edge cases.
-  Additional focused tests pass. Six pitch browser cases pass. The Say
-  rehearsal expected a shorter echo, corrected to include fixture suffix.
-  Next full unit, type, lint, build and remaining browser checks.
-- 03:29 UTC. b52cbf8c local. 6,103 unit tests in 444 files, production
-  build, lint (ten existing warnings) passed. Corrected test-only Garage
-  type error and an Escape check to verify editable retained text and clear
-  it. Typecheck passed. Browser checks passed including both Garage reruns.
-  80 overall across four specs, Chromium desktop and emulated Pixel 7.
-  66 packet checks passed. Next compare historical replays. Isolated lab
-  3a64d3ee sealed before access. Outcomes under independent review.
-- 03:36 UTC. Comparing 5bd19a6a against main caught a regression in
-  explicit switches from Acting, plus a stale approach on “freeze in
-  place”. Added seven contrasts and corrected proposal and scenePlan.
-  Focused checks pass. Replaying the historical suites with no provider
-  access. Recheck production suites before recommending a branch.
-- 03:41 UTC. 3988fe90 passed 6,110 tests plus type, lint, build and
-  72 combat browser checks. Restored all three explicit method switches.
-  Found two additional contrary movement choices inherited from main in
-  the 288 archive. Added six owner and refusal contrasts, 25/25 focused
-  checks pass. Rechecking with historical expectations unchanged. L3 held.
-  Sealed candidate completed only 7/48 across Counter and tactical.
+## Review next
+
+Review the production draft from `codex/phase-l-reliable-reviews` to
+`main`. See [verification and limits](phase-l-review.md). Keep the
+experimental seller isolated. No merge or publication has been performed.
+The user reviews and merges. Check GitHub for the current PR and CI state.
+
+## Production
+
+- Worktree /workspace/phase-l, clean base 2b9d0c5d verified on GitHub
+  after #505. Implementation bc65f676 pushed to the review branch.
+  This documentation follows the implementation. Prior worktrees and
+  private playtest attachments were preserved.
+- Engine and play UI changes cover stale Office controls, corrected
+  routes, Garage method, listener movement and worker projections.
+  Counter changes cover pitch conditions and consent. Browser fixtures
+  and tools/playtests cover the four separate study routes.
+- 6,116 unit tests in 444 files, typecheck, build and lint passed with
+  ten existing warnings. Chromium desktop and emulated Pixel 7 passed
+  72 combat checks on bc65f676 and eight Counter checks on the unchanged
+  Counter paths. The Say fixture echoes the submitted text.
+- 72/72 targeted checks, 66 packet checks, 108 archived turns with
+  unchanged state. The 288-turn archival replay improved from 268 to
+  272 task successes. Original historical assertion suites still have
+  failures. See the verification record. No provider, paid evaluation,
+  campaign, published build, human or physical phone testing this pass.
+
+## Private study
+
+- /workspace/phase-l-lab, local codex/phase-l-counter-lab. Code sealed
+  at 3a64d3ee before unseen access. The only subsequent change was its
+  handoff. No integration or push. The candidate completed 7/48
+  conversations, with eight flagged turns. Hold progression.
+- Private findings, portable study and held packet drafts are outside
+  Git under /workspace/shared/Phase-L. Do not assume another session
+  can access them. Keep the evidence away from independent testers.
+- After user review, verify the actual published client and server
+  and rehearse the authorized setup before distributing any packet.
+  The free bargaining and ordinary Life studies use separate campaigns.
+  Ordinary turns require explicit authorization. Do not infer new
+  authorization for campaigns, model calls or further experimentation.
