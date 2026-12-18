@@ -192,7 +192,7 @@ function compare(plan: ScenePlan, exit: string, names: readonly string[]) {
       live.sceneContext!.evacuation!.exits[0]!.label === exit ? "primary" : "secondary",
     );
     for (const { source, text } of result.knowledge) {
-      const route = preview.plans[crew.indexOf(source)]!;
+      const route = preview.plans[crew.findIndex((name) => name === source)]!;
       const at = tileOf(battlefieldFor(live), route.stop);
       expect(text).toContain(route.exposed ? "Exposed" : "Screened");
       expect(text).toContain("column " + (at.col + 1) + ", row " + (at.row + 1));

@@ -88,7 +88,14 @@ test("Garage forecasts and performance edits stay free through Restore", async (
   await restore.click();
   await expect(acting).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(box).toHaveValue("");
+  // Dismissing a preview leaves the original idea editable. The correction
+  // must not replace it, and clearing the original must not submit an order.
+  await expect(dialog).toHaveCount(0);
+  await expect(box).toHaveValue(
+    "I’m planted here. I fake a stumble to draw Street enforcer closer.",
+  );
+  await box.clear();
+  await expect(page.getByRole("button", { name: "Review for free" })).toBeDisabled();
   expect(writes).toEqual([]);
   expect(new URL(page.url()).hash).toBe("");
 });

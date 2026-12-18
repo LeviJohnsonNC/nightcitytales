@@ -19,3 +19,10 @@
   Additional focused tests pass. Six pitch browser cases pass. The Say
   rehearsal expected a shorter echo, corrected to include fixture suffix.
   Next full unit, type, lint, build and remaining browser checks.
+- 03:29 UTC. b52cbf8c local. 6,103 unit tests in 444 files, production
+  build, lint (ten existing warnings) passed. Corrected test-only Garage
+  type error and an Escape check to verify editable retained text and clear
+  it. Typecheck passed. Browser checks passed including both Garage reruns.
+  80 overall across four specs, Chromium desktop and emulated Pixel 7.
+  66 packet checks passed. Next compare historical replays. Isolated lab
+  3a64d3ee sealed before access. Outcomes under independent review.
