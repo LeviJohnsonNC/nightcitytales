@@ -42,8 +42,28 @@ export type Reading = {
 
 function exitIn(text: string): DispatchExit | undefined {
   const front = /\b(reception|lobby|front (?:door|exit|entrance))\b/.test(text);
-  const back = /\b(staff|service (?:door|exit|entrance)|back (?:door|exit))\b/.test(text);
+  const back = /\b(staff|service (?:door|exit|entrance)|back (?:door|exit|entrance))\b/.test(text);
   return front === back ? undefined : front ? "reception" : "staff";
+}
+
+// Accept only a destination or the current courier's stated path.
+// A command, different actor or combined change needs its own review.
+export function escapeCorrection(input: string, courier: string) {
+  const words = input.trim().toLowerCase();
+  const path = /^(.+?) (?:walks|runs|heads|goes|slips) (?:to|towards?|through|via) (.+)$/.exec(
+    words,
+  );
+  const name = courier.toLowerCase();
+  if (path && ![name, name.split(" ")[0]!, "the courier", "the dispatcher"].includes(path[1]!))
+    return;
+  const text = path ? path[2]! : words;
+  if (
+    /^(?:via |through |to )?(?:the )?(?:staff(?: (?:entrance|exit))?|reception|lobby|(?:front|service|back) (?:exit|door|entrance))(?: instead)?[.!]*$/.test(
+      text,
+    )
+  )
+    return exitIn(text);
+  return undefined;
 }
 
 export function officeReading(input: string, witness: string) {

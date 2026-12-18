@@ -1,4 +1,5 @@
-import { crewStatus, playerCombatant } from "@/engine";
+import { battlefieldFor, crewStatus, playerCombatant } from "@/engine";
+import { tileOf } from "@/engine/grid";
 import { shotObstacles } from "@/engine/cover";
 import { paperworkHidden } from "@/engine/dispatch";
 import { dispatchOfficeState } from "./dispatchCombat";
@@ -13,9 +14,24 @@ import { activeWatch } from "./heldAction";
 // A group can benefit from a delay or be the subject of a projection.
 // A subset, an unknown name or a qualification must never select everyone.
 export function crewGroup(name: string) {
-  return /^(?:(?:all|the|my|our|three|whole|entire) )*(?:crew|workers|mechanics|employees|shift|team)$/i.test(
+  return /^(?:(?:all|the|my|our|three|whole|entire) )*(?:crew|workers|mechanics|employees|shift|team)$|^(?:my|our|(?:the )?(?:same |all )?three) people$|^(?:each|every) (?:worker|mechanic|employee|crew member)$/i.test(
     name,
   );
+}
+
+// Only recognize complete, affirmative lists of unique crew names.
+// A disjunction, a qualification or a mixed list requires clarification.
+function namedCrew(subject: string, crew: ReturnType<typeof crewStatus>) {
+  const parts = subject.toLowerCase().split(/\s*(?:,\s*(?:and\s+)?|&|\band\b)\s*/);
+  const selected = new Set<string>();
+  for (const part of parts) {
+    const matches = crew.filter(
+      ({ name }) => name.toLowerCase() === part || name.split(" ")[0]!.toLowerCase() === part,
+    );
+    if (matches.length !== 1) return [];
+    selected.add(matches[0]!.id);
+  }
+  return crew.filter((p) => selected.has(p.id));
 }
 
 // A civilian can be the subject of a question without participating
@@ -204,24 +220,27 @@ export function boardQuestion(live: LiveEncounter, plan: ScenePlan) {
   const group =
     t.beneficiary &&
     (crewGroup(t.beneficiary) ||
-      (whole && /^(?:everyone|everybody|all of them)$/i.test(t.beneficiary))) &&
-    (plan.scope === "group" || whole);
-  const subject =
-    (group ? null : t.beneficiary) ??
-    (crew.some((p) => p.name === t.recipient) ? t.recipient : null);
+      (whole && /^(?:everyone|everybody|all of them)$/i.test(t.beneficiary)));
+  const subject = (group ? null : t.beneficiary) ?? t.recipient;
   if (subject && (whole || group))
     return reply("Should I check that person or the entire crew? No signal sent.");
-  const selected = crew.filter((p) => !subject || p.name === subject);
-  if (!selected.length) return reply("I can’t match that person to the crew. No signal sent.");
+  const selected = subject ? namedCrew(subject, crew) : crew;
+  if (!selected.length) return reply("Which crew members should I check? No signal sent.");
+  const arena = battlefieldFor(live);
   const knowledge = selected.map((p) => {
     const route =
       p.actorId && crewRoute(live, p.actorId, layout, index === 0 ? "primary" : "secondary");
+    const square = route && tileOf(arena, route.stop);
     const text = p.safe
       ? "Already out via " + p.safe.via
-      : !route
+      : !route || !square
         ? "No available route to this exit"
         : (route.exposed ? "Exposed" : "Screened") +
-          " at the first stop · " +
+          " at the first stop · column " +
+          (square.col + 1) +
+          ", row " +
+          (square.row + 1) +
+          " · " +
           (route.arrives ? "reaches the exit in one Move" : route.cost + " sq to the exit") +
           (route.lookoutRisk ? " · lookout can report" : "");
     return { source: p.name, text };

@@ -2,7 +2,12 @@ import { reviewIssues, type ReviewIssue } from "@/features/gm/reviewIssue";
 import { battlefieldFor } from "@/engine";
 import { LAST_CALL_CREW } from "@/engine/missions/lastCall";
 import { protectedPeople } from "@/engine/intervention";
-import { reviseProtection, protectionIntent, type ProtectionIdea } from "@/engine/protectionIntent";
+import {
+  reviseProtection,
+  protectionIntent,
+  type ProtectionIdea,
+  type ProtectionFocus,
+} from "@/engine/protectionIntent";
 import { protectionIdeaFn } from "@/features/gm/protectionIdea.server";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
@@ -26,7 +31,7 @@ export async function interpretProtection(
   live: LiveEncounter,
   text: string,
   explicit = false,
-  previous?: Pick<ProtectionIdea, "personId" | "targetId" | "method">,
+  previous?: ProtectionFocus,
 ): Promise<ProtectionIdea | undefined> {
   const roster = protectionRoster(live);
   const edited = previous && reviseProtection(text, roster, previous);

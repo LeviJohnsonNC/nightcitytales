@@ -93,7 +93,7 @@ export function withListenerMotion(
         ),
     );
   const hold = clauses.some((clause) =>
-    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?position|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
+    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
       clause,
     ),
   );
@@ -134,7 +134,13 @@ export function withListenerMotion(
     const { holdPosition: _selection, ...rest } = plan;
     return { ...rest, listenerMotion: requested };
   }
-  const sameAttempt = previous?.terms?.result === result || previous?.listener !== plan.listener;
+  // Attention and delay describe the same attempt when the listener's
+  // response is revised. Neither label releases a movement restriction.
+  const sameAttempt =
+    previous?.terms?.result === result ||
+    previous?.listener !== plan.listener ||
+    (previous?.actor === plan.actor &&
+      (previous.terms?.result === "attention" || previous.terms?.result === "delay"));
   const motion = requested ?? (sameAttempt ? previous?.listenerMotion : undefined);
   return motion ? { ...plan, listenerMotion: motion } : plan;
 }

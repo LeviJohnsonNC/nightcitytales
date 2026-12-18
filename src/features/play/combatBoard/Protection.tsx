@@ -123,7 +123,10 @@ export function ProtectionDialog({
         close();
         return;
       }
+      const focus = unresolved ? previous.at(-1) : idea;
       const next = await interpretProtection(live, text, true, {
+        ...(focus?.positionFirst && { positionFirst: true }),
+        ...(focus?.escape && { escape: focus.escape }),
         personId,
         targetId,
         ...(method && { method }),
@@ -255,7 +258,7 @@ export function ProtectionDialog({
                 {roster.people.map((p) => (
                   <button
                     key={p.id}
-                    disabled={pending || unresolved}
+                    disabled={locked}
                     aria-pressed={p.id === personId}
                     onClick={() => pickPerson(p.id)}
                   >
@@ -270,7 +273,7 @@ export function ProtectionDialog({
                 {roster.opponents.map((p) => (
                   <button
                     key={p.id}
-                    disabled={pending || unresolved}
+                    disabled={locked}
                     aria-pressed={p.id === targetId}
                     onClick={() => pickTarget(p.id)}
                   >
@@ -352,7 +355,7 @@ export function ProtectionDialog({
               <div className="protect-label">03 / Draw attention · 1 Action</div>
               <div className="protect-methods">
                 <button
-                  disabled={pending || unresolved}
+                  disabled={locked}
                   aria-pressed={method === "persuasion"}
                   onClick={() => setMethod("persuasion")}
                 >
@@ -361,7 +364,7 @@ export function ProtectionDialog({
                   <small>Persuasion</small>
                 </button>
                 <button
-                  disabled={pending || unresolved}
+                  disabled={locked}
                   aria-pressed={method === "acting"}
                   onClick={() => setMethod("acting")}
                 >

@@ -27,11 +27,68 @@ export type PitchReview = {
   reason: string | null;
 };
 
+// Buying here already is a personal appeal. The keeper-specific "bulk"
+// tactic actually pitches future business. Never infer that promise from a
+// present habit, or turn a commitment to deliver customers into a pitch.
+function discountReading(input: string, reading: PitchReading): PitchReading {
+  if (reading.purpose !== "discount") return reading;
+  const bringPeople =
+    /\b(?:i['’]ll|i will|if i) (?:bring|send|refer) (?:[\w'’-]+ ){0,4}(?:customers|clients|tenants|neighbou?rs|friends|people)\b/i.test(
+      input,
+    );
+  const requiredReferral = /\bonly if (?:my |the )?referrals? (?:count|matter|qualif\w*)\b/i.test(
+    input,
+  );
+  if (
+    requiredReferral ||
+    (bringPeople && /\b(?:price|discount|deal|cheaper|off|in exchange)\b/i.test(input))
+  )
+    return { ...reading, purpose: "exchange", approach: null };
+  if (reading.approach !== "bulk" && reading.approach !== "quantity") return reading;
+  // Only correct an appeal wholly about existing custom. Any additional
+  // qualification may be a real quantity, condition or future commitment.
+  const basis = input
+    .trim()
+    .replace(/^i(?:['’]m| am) asking because /i, "")
+    .replace(
+      /[.,!] (?:can|could|would) you (?:do better|knock something off|give me a discount)\??$/i,
+      "",
+    )
+    .replace(/(?: instead)?[.!]$/i, "");
+  if (
+    /^i(?:['’]m| am) (?:already )?a regular(?: here)?$/i.test(basis) ||
+    /^i (?:shop|come|buy) here (?:often|every (?:day|week|month)|regularly|all the time)$/i.test(
+      basis,
+    )
+  )
+    return { ...reading, approach: OWN_PITCH.id };
+  return reading;
+}
+
+// Only supply a missing lift for two complete sentences. A fallible reader
+// may include an amount or condition in its quoted item, so check that too.
+function plainStockQuestion(text: string, quotedItem: PitchReading["item"]) {
+  const item = quotedItem?.trim();
+  if (
+    !item ||
+    !/^[a-z]+(?:[ -][a-z]+)*$/i.test(item) ||
+    /\b(?:if|unless|but|no|not|only|price|limit|cap|under|over|below|above|cash|eb|eddies|eurobucks?)\b/i.test(
+      item,
+    ) ||
+    !text.includes(item)
+  )
+    return false;
+  return /^(?:(?:is|are) (?:the )?# (?:in stock|available|on (?:the|your) shelf)|do you (?:have|stock|carry) (?:any )?#)(?: today| now)?\?$/i.test(
+    text.replace(item, "#"),
+  );
+}
+
 export function reviewPitch(
   input: string,
-  reading: PitchReading,
+  suggestion: PitchReading,
   prior?: PitchDraft,
 ): PitchReview | undefined {
+  const reading = discountReading(input, suggestion);
   // Paying customers describe an exchange of referrals. They set no price.
   // Never lift an existing price or drop a separately quoted amount.
   const edits = reading.conditions.filter(
@@ -48,6 +105,23 @@ export function reviewPitch(
         )
       ),
   );
+  // A stock lookup alone never withdraws a price. Resolve a pronoun only
+  // for one unambiguous demand, never for a bundle of terms or an exchange.
+  if (
+    reading.purpose === "stock" &&
+    prior?.purpose === "discount" &&
+    prior.conditions.some((c) => c.rule === "payment") &&
+    edits.length === 0
+  ) {
+    const release =
+      /^(?:drop|forget|withdraw|set aside) (?:the |my )?(?:price limit|price cap|fixed price|price requirement)[.!]/i.exec(
+        input,
+      ) ??
+      (prior.conditions.length === 1 &&
+        /^(?:leave that aside|set that aside|forget that)[.!]/i.exec(input));
+    if (release && plainStockQuestion(input.slice(release[0].length).trim(), reading.item))
+      edits.push({ rule: "payment", operation: "lift", quote: release[0] });
+  }
   const conditions = amendConditions(input, prior?.conditions ?? [], edits);
   if (!conditions) return;
   // Changing only a constraint cannot also authorize another participant.

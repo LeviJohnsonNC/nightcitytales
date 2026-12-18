@@ -1,0 +1,198 @@
+import { it, expect } from "vitest";
+import { composeEvacuation, LAST_CALL_SITES } from "@/engine";
+import { interpretTerms, type ProposalReading } from "@/engine/proposal";
+import { reviseSelection } from "@/engine/proposalEdit";
+import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
+import { fieldReview } from "../fieldReview";
+
+const live = sceneReviewEncounter(
+  composeEvacuation(
+    "closing",
+    "north_heywood",
+    LAST_CALL_SITES.find((s) => s.recipe === "garage")!,
+  ),
+);
+live.origin = { version: 1 };
+const voice = { cool: 7, persuasion: 4, acting: 4 };
+const cast = {
+  people: ["Val Reed", "Ren Seo", "Kit Flores"],
+  opponents: ["Street enforcer", "Night lookout"],
+  destinations: ["Vehicle bay", "Reception"],
+};
+const line = "I fake a stumble to draw Street enforcer closer.";
+const first: ProposalReading = {
+  aim: "diversion",
+  actor: "player",
+  approach: "acting",
+  method: "fake a stumble",
+  purpose: line,
+  scope: "individual",
+  limit: null,
+  change: "fresh",
+  motion: { effect: "approach", quote: "draw Street enforcer closer" },
+  terms: {
+    result: "attention",
+    recipient: "Street enforcer",
+    topic: null,
+    performer: null,
+    channel: "unspecified",
+    beneficiary: null,
+    place: null,
+  },
+};
+const acting = interpretTerms(line, cast, first)!;
+
+it.each([
+  ["Have him hold his ground", "hold his ground"],
+  ["hold his ground", null],
+  ["Have him hold his ground instead.", null],
+] as const)("does not take a motion quote for a change of tactic · %s", (method, quote) => {
+  const input = "Have him hold his ground instead.";
+  const changed = interpretTerms(
+    input,
+    cast,
+    {
+      ...first,
+      change: "amend",
+      aim: "stall",
+      purpose: input,
+      method,
+      approach: "persuasion",
+      motion: quote ? { effect: "hold", quote } : null,
+      terms: { ...first.terms, result: "delay" },
+    },
+    acting,
+  )!;
+  expect(changed).toMatchObject({
+    method: first.method,
+    approach: "acting",
+    listenerMotion: "hold",
+  });
+  expect(changed.motionQuote).not.toBe(first.motion?.quote);
+  const result = fieldReview(live, voice, changed);
+  expect(result.delay).toBeUndefined();
+  expect(result.explanation).toContain("Persuasion");
+  const fresh = "Use Persuasion instead";
+  const resolution = interpretTerms(
+    fresh,
+    cast,
+    {
+      ...first,
+      change: "amend",
+      aim: "stall",
+      purpose: fresh,
+      method: null,
+      approach: "persuasion",
+      motion: null,
+      terms: { ...first.terms, result: "delay" },
+    },
+    changed,
+  )!;
+  expect(resolution.method).not.toBe(first.method);
+  expect(fieldReview(live, voice, resolution).delay).toMatchObject({
+    method: "persuasion",
+    standstill: true,
+  });
+});
+
+it.each([
+  "all but Ren",
+  "every mechanic but Kit",
+  "everyone other than Val",
+  "workers excluding Ren",
+  "Ren plus Marie",
+])("does not collapse %s to one matching name", (beneficiary) => {
+  const input = "Where would " + beneficiary + " first stop en route to Reception?";
+  const plan = interpretTerms(input, cast, {
+    ...first,
+    aim: "question",
+    scope: "unknown",
+    method: null,
+    approach: null,
+    motion: null,
+    purpose: input,
+    terms: {
+      ...first.terms,
+      result: "information",
+      topic: "firstStop",
+      recipient: null,
+      beneficiary,
+      place: "Reception",
+    },
+  })!;
+  expect(plan.terms?.beneficiary).toBe(beneficiary);
+  const result = fieldReview(live, voice, plan);
+  expect(result.knowledge).toEqual([]);
+  expect(result.explanation).toContain("Which crew members");
+});
+
+it.each([true, false])(
+  "keeps an active stationary request across an attention edit unless released (%s)",
+  (released) => {
+    const purpose = "Street enforcer, hold your ground while I argue with you.";
+    const prior = interpretTerms(purpose, cast, {
+      ...first,
+      aim: "stall",
+      approach: "persuasion",
+      purpose,
+      method: "I argue with you",
+      motion: { quote: "hold your ground", effect: "hold" },
+      terms: { ...first.terms, result: "delay" },
+    })!;
+    const words = released
+      ? "Keep his focus on me. Movement is fine."
+      : "Keep his focus on me. Same approach and restrictions.";
+    const next = interpretTerms(
+      words,
+      cast,
+      {
+        ...first,
+        change: "amend",
+        aim: "stall",
+        approach: null,
+        method: null,
+        purpose: words,
+        motion: released ? { quote: "Movement is fine", effect: "free" } : null,
+      },
+      prior,
+    )!;
+    expect(next.method).toBe(prior.method);
+    expect(next.listenerMotion).toBe(released ? undefined : "hold");
+    expect(next.motionQuote).toBe(released ? undefined : "hold your ground");
+    expect(fieldReview(live, voice, next).delay).toMatchObject({
+      standstill: !released,
+      method: "persuasion",
+    });
+  },
+);
+
+it.each(["beneficiary", "recipient"] as const)(
+  "binds a unique first name for %s corrections and leaves mixed lists unresolved",
+  (role) => {
+    function read(name: string) {
+      const purpose = "Where would " + name + " first stop en route to Reception?";
+      return interpretTerms(purpose, cast, {
+        ...first,
+        purpose,
+        aim: "question",
+        scope: "unknown",
+        method: null,
+        approach: null,
+        motion: null,
+        terms: {
+          ...first.terms,
+          result: "information",
+          topic: "firstStop",
+          recipient: null,
+          place: "Reception",
+          [role]: name,
+        },
+      })!;
+    }
+    expect(fieldReview(live, voice, read("Ren and Marie")).knowledge).toEqual([]);
+    const kit = read("Kit");
+    expect(kit.participant?.name).toBe("Kit Flores");
+    const ren = reviseSelection("Ren instead", kit, cast)!;
+    expect(fieldReview(live, voice, ren).knowledge.map((k) => k.source)).toEqual(["Ren Seo"]);
+  },
+);

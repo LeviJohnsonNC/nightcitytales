@@ -1,6 +1,7 @@
 import { sceneAim, sceneNames } from "./scenePlan";
 import { officePurpose } from "./officePurpose";
-import { officeReading } from "./officeMeaning";
+import { escapeCorrection, officeReading } from "./officeMeaning";
+import { dispatchExitLabel, type DispatchExit } from "./dispatch";
 import { participantReply, readCreativePlan, limitReason } from "./creativePlan";
 import type { Approach } from "./intervention";
 
@@ -11,13 +12,18 @@ export type ProtectionRoster = {
   courier?: string | undefined;
   absent?: Person[];
 };
-export type ProtectionIdea = {
-  text: string;
-  via?: "model" | "fallback";
-  goal: "position" | "attention" | "options" | "clarify";
+export type ProtectionFocus = {
   personId?: string;
   targetId?: string;
   method?: Approach;
+  // Wishes about positioning and escape are context only, never orders.
+  positionFirst?: true;
+  escape?: DispatchExit;
+};
+export type ProtectionIdea = ProtectionFocus & {
+  text: string;
+  via?: "model" | "fallback";
+  goal: "position" | "attention" | "options" | "clarify";
   note?: string;
   history?: string[];
 };
@@ -27,6 +33,23 @@ export type ProtectionSuggestion = {
   listener: string | null;
   beneficiary: string | null;
 };
+
+function caution(positionFirst?: boolean, escape?: DispatchExit) {
+  const note = [
+    positionFirst &&
+      "Preview a position first. After moving, check the situation and choose whether to spend your Action.",
+    escape &&
+      dispatchExitLabel(escape) +
+        " is the intended way out. This draws attention to you without issuing a route order or promising a clear exit.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    ...(positionFirst && { positionFirst: true as const }),
+    ...(escape && { escape }),
+    ...(note && { note }),
+  };
+}
 
 function mentions(s: string, people: Person[], friendly: boolean, personId?: string) {
   const named = sceneNames(
@@ -233,15 +256,7 @@ export function protectionIntent(
       ...base,
       goal: "attention",
       ...(vocal ? { method: "persuasion" as const } : act ? { method: "acting" as const } : {}),
-      ...(positioning
-        ? {
-            note: "Preview a position first. After moving, check the situation and choose whether to spend your Action.",
-          }
-        : office && office.reading.escape
-          ? {
-              note: "You’re buying time for the courier. This draws attention to you without issuing a route order or promising a clear exit.",
-            }
-          : {}),
+      ...caution(positioning, office ? office.reading.escape : undefined),
     };
   if (positioning) return { ...base, goal: "position" };
   if (
@@ -266,10 +281,39 @@ export function protectionIntent(
 export function reviseProtection(
   text: string,
   roster: ProtectionRoster,
-  previous: Pick<ProtectionIdea, "targetId" | "personId" | "method">,
+  previous: ProtectionFocus,
   suggestion?: ProtectionSuggestion,
 ): ProtectionIdea | undefined {
   if (sceneAim(text) === "observe") return;
+  if (roster.courier && previous.personId === roster.courier) {
+    const courier = roster.people.find((p) => p.id === previous.personId);
+    const target = roster.opponents.find((p) => p.id === previous.targetId);
+    const exit = courier && escapeCorrection(text, courier.name);
+    if (exit && target)
+      return {
+        text,
+        goal: "attention",
+        personId: previous.personId,
+        targetId: target.id,
+        ...(previous.method && { method: previous.method }),
+        ...caution(previous.positionFirst, exit),
+      };
+    // A name and "instead" alone would otherwise count as a listener
+    // edit and silently re-arm the old diversion for the wrong route.
+    if (
+      /\b(?:staff|reception|lobby|entrance|exit|route|door|walks?|go(?:es)?|runs?|heads?|through|via)\b/i.test(
+        text,
+      )
+    )
+      return {
+        text,
+        goal: "clarify",
+        note:
+          courier && target
+            ? "No route order was given. Which exit should I keep in mind for the diversion?"
+            : "Describe a new diversion with the people still here. No route order was given.",
+      };
+  }
   const edit = participantReply(
     text,
     [
@@ -382,6 +426,10 @@ export function reviseProtection(
       ...(person && { personId: person.id }),
       ...(target && { targetId: target.id }),
       ...(method && { method }),
+      ...caution(
+        previous.positionFirst,
+        person?.id === roster.courier ? previous.escape : undefined,
+      ),
     };
   }
   const personId =
@@ -398,5 +446,6 @@ export function reviseProtection(
     ...(personId && { personId }),
     ...(targetId && { targetId }),
     ...(previous.method && { method: previous.method }),
+    ...caution(previous.positionFirst, personId === roster.courier ? previous.escape : undefined),
   };
 }

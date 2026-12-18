@@ -177,7 +177,10 @@ export function DispatchDialog({
   const history = sheet.history ?? [];
   const reading = intent.pitch ?? officeReading(idea, name).reading;
   const correcting = !!answer.trim();
-  const lock = busy || stale || !!retry || editing;
+  // Editing the reply must leave its own field and submit button usable.
+  // Every control tied to the preceding interpretation is stale meanwhile.
+  const replyLocked = busy || stale || !!retry || editing;
+  const lock = replyLocked || correcting;
   const plan: DispatchPlan = {
     move: selected ?? "handoff",
     ...(guard && selected && addressesGuard(selected) ? { guard } : {}),
@@ -321,7 +324,7 @@ export function DispatchDialog({
       className="switch-reply"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!lock && correcting)
+        if (!replyLocked && correcting)
           void sheet.reply(answer, {
             ...(selected && { selected: plan }),
             followUp,
@@ -335,10 +338,10 @@ export function DispatchDialog({
         maxLength={360}
         value={answer}
         onChange={(event) => setAnswer(event.currentTarget.value)}
-        disabled={lock}
+        disabled={replyLocked}
         placeholder={selected ? "Change who, where or why…" : "Answer in your own words…"}
       />
-      <button disabled={lock || !correcting}>{busy ? "Reading…" : "Review reply"}</button>
+      <button disabled={replyLocked || !correcting}>{busy ? "Reading…" : "Review reply"}</button>
     </form>
   );
   return (
@@ -395,6 +398,7 @@ export function DispatchDialog({
                       <button
                         type="button"
                         className="underline text-xs"
+                        disabled={lock}
                         onClick={sheet.undoReview}
                       >
                         Restore previous review
