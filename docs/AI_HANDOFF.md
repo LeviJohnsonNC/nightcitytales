@@ -31,3 +31,9 @@
   place”. Added seven contrasts and corrected proposal and scenePlan.
   Focused checks pass. Replaying the historical suites with no provider
   access. Recheck production suites before recommending a branch.
+- 03:41 UTC. 3988fe90 passed 6,110 tests plus type, lint, build and
+  72 combat browser checks. Restored all three explicit method switches.
+  Found two additional contrary movement choices inherited from main in
+  the 288 archive. Added six owner and refusal contrasts, 25/25 focused
+  checks pass. Rechecking with historical expectations unchanged. L3 held.
+  Sealed candidate completed only 7/48 across Counter and tactical.

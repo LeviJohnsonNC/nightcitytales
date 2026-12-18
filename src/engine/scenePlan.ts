@@ -92,18 +92,30 @@ export function withListenerMotion(
           s,
         ),
     );
-  // A refused request is not a new instruction to the listener. Do not
-  // revive the old approach or present the refused hold as consent.
-  const refusedHold = clauses.some((clause) =>
-    /\b(?:not to|don['’]t|do not|never) (?:(?:ask|tell) .{1,35}? to )?(?:freeze in place|stay put|stand still|hold (?:his |her |their |your )?ground)\b/i.test(
-      clause,
-    ),
-  );
-  const hold = clauses.some((clause) =>
-    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:freeze|pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
-      clause,
-    ),
-  );
+  // Detect a refused request from the same words as an affirmative
+  // hold. Never offer the refused movement or revive the old approach.
+  const holds = clauses.flatMap((clause) => {
+    const match =
+      /\b(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)\b/i.exec(clause) ??
+      /\b(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))\b/i.exec(
+        clause,
+      ) ??
+      /\bkeep(?:ing)? (?:both|his|her|their|your) feet (?:exactly )?where they are\b/i.exec(
+        clause,
+      ) ??
+      /\b(?:freeze|pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly|perfectly|completely) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are))\b/i.exec(
+        clause,
+      );
+    if (!match) return [];
+    const before = clause.slice(0, match.index);
+    if (/\b(?:I(?:['’]m| am)|we(?:['’]re| are)) $/i.test(before)) return [];
+    return [
+      /\b(?:not to|don['’]t|do not|never) (?:(?:ask|tell) .{1,35}? to )?$/i.test(before)
+        ? "refused"
+        : "hold",
+    ];
+  });
+  const hold = holds.includes("hold");
   // A restriction on closing the gap is never a request to close it.
   const approach = clauses.some(
     (clause) =>
@@ -125,7 +137,7 @@ export function withListenerMotion(
   // A quote can narrow the preview. Never let the reader displace
   // a contrary instruction detected in the player's own words.
   if (
-    refusedHold ||
+    holds.includes("refused") ||
     (hold && approach) ||
     (unresolved && !reported) ||
     (hold && reported && reported !== "hold") ||

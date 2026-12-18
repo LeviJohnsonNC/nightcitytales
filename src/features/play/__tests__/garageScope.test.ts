@@ -250,3 +250,34 @@ it.each([
   if (method === "ask him") expect(next.blocked).toBeTruthy();
   if (!method) expect(next.listenerMotion).toBe("approach");
 });
+
+it.each([
+  ["I talk him into keeping both feet exactly where they are.", "hold"],
+  ["Ask him to stand perfectly still.", "hold"],
+  ["Convince him to remain completely still.", "hold"],
+  ["I remain perfectly still while talking to him.", undefined],
+  ["I'm keeping both feet where they are while talking to him.", undefined],
+  ["Ask him not to remain perfectly still.", "clarify"],
+] as const)(
+  "resolves whose position is restricted even without a motion annotation · %s",
+  (line, motion) => {
+    const input = "Street enforcer. " + line;
+    const plan = interpretTerms(input, cast, {
+      ...first,
+      aim: "stall",
+      purpose: input,
+      approach: "persuasion",
+      method: null,
+      motion: null,
+      terms: { ...first.terms, result: "delay" },
+    })!;
+    const review = fieldReview(live, voice, plan);
+    if (motion === "clarify") {
+      expect(plan.blocked).toBeTruthy();
+      expect(review.delay).toBeUndefined();
+    } else {
+      expect(plan.listenerMotion).toBe(motion);
+      expect(review.delay?.standstill).toBe(motion === "hold");
+    }
+  },
+);
