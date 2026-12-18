@@ -26,3 +26,8 @@
   80 overall across four specs, Chromium desktop and emulated Pixel 7.
   66 packet checks passed. Next compare historical replays. Isolated lab
   3a64d3ee sealed before access. Outcomes under independent review.
+- 03:36 UTC. Comparing 5bd19a6a against main caught a regression in
+  explicit switches from Acting, plus a stale approach on “freeze in
+  place”. Added seven contrasts and corrected proposal and scenePlan.
+  Focused checks pass. Replaying the historical suites with no provider
+  access. Recheck production suites before recommending a branch.

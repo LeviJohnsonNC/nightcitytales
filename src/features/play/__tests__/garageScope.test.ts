@@ -196,3 +196,57 @@ it.each(["beneficiary", "recipient"] as const)(
     expect(fieldReview(live, voice, ren).knowledge.map((k) => k.source)).toEqual(["Ren Seo"]);
   },
 );
+
+it.each([
+  ["Ask her to wait on her square instead. I'll stay put.", null, "wait on her square"],
+  ["Drop the performance. Just ask him to stay put.", "Just ask him", "stay put"],
+  ["Have him stay on his tile by talking to him.", "talking to him", "stay on his tile"],
+  ["Instead I ask him to freeze in place for a beat.", "ask him", null],
+] as const)("can explicitly replace Acting and reverse a lure · %s", (input, method, quote) => {
+  const next = interpretTerms(
+    input,
+    cast,
+    {
+      ...first,
+      aim: "stall",
+      change: "amend",
+      purpose: input,
+      approach: "persuasion",
+      method,
+      motion: quote ? { effect: "hold", quote } : null,
+      terms: { ...first.terms, result: "delay" },
+    },
+    acting,
+  )!;
+  expect(next.approach).toBe("persuasion");
+  expect(next.method).not.toBe(first.method);
+  expect(next.listenerMotion).toBe("hold");
+  expect(fieldReview(live, voice, next).delay).toMatchObject({
+    method: "persuasion",
+    standstill: true,
+  });
+});
+
+it.each([
+  ["Don't ask him to stay put. Same act.", "ask him"],
+  ["Have him hold his ground, not by talking to him.", "talking to him"],
+  ["I freeze in place. Same act.", null],
+] as const)("does not infer a tactic from a negation or my own movement · %s", (input, method) => {
+  const next = interpretTerms(
+    input,
+    cast,
+    {
+      ...first,
+      change: "amend",
+      purpose: input,
+      approach: "persuasion",
+      method,
+      motion: null,
+    },
+    acting,
+  )!;
+  expect(next.approach).toBe("acting");
+  expect(next.method).toBe(first.method);
+  if (method === "ask him") expect(next.blocked).toBeTruthy();
+  if (!method) expect(next.listenerMotion).toBe("approach");
+});

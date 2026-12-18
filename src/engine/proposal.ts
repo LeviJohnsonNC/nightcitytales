@@ -122,6 +122,29 @@ function listenerEdit(input: string, cast: SceneCast, reading: ProposalReading, 
   );
 }
 
+// An affirmative request can be the whole instruction even when the
+// reader supplied only the desired movement as its purpose.
+function switchesToPersuasion(input: string, method: string | null) {
+  const text = input.trim();
+  if (
+    /^(?:(?:i(?:['’]ll| will)?|please) )?(?:use |switch to |try )?persuasion(?: instead)?[.!]?$/i.test(
+      text,
+    )
+  )
+    return true;
+  if (/(?:^|[.!?]\s+)(?:instead )?(?:i )?(?:just |please )?ask (?:[\w'-]+ ){1,4}to\b/i.test(text))
+    return true;
+  if (!method || !text.includes(method)) return false;
+  const before = text.slice(0, text.indexOf(method));
+  if (/\b(?:not|don't|don’t|never|without|avoid|instead of) (?:by )?$/i.test(before)) return false;
+  return (
+    /^(?:(?:i(?:['’]ll| will)?|please|instead|just) )?(?:persuade|convince|negotiate|talk|argue|challenge|ask|tell)\b/i.test(
+      method.trim(),
+    ) ||
+    (/\bby $/i.test(before) && /^talking to\b/i.test(method.trim()))
+  );
+}
+
 export function interpretTerms(
   input: string,
   cast: SceneCast,
@@ -450,14 +473,7 @@ export function interpretTerms(
   const usePersuasion =
     continuingAct &&
     reading.approach === "persuasion" &&
-    (/^(?:(?:i(?:['’]ll| will)?|please) )?(?:use |switch to |try )?persuasion(?: instead)?[.!]?$/i.test(
-      input.trim(),
-    ) ||
-      (reading.method &&
-        input.includes(reading.method) &&
-        /^(?:(?:i(?:['’]ll| will)?|please|instead) )?(?:persuade|convince|negotiate|talk|argue|challenge|ask|tell)\b/i.test(
-          reading.method.trim(),
-        )));
+    switchesToPersuasion(input, reading.method);
   const keepAct = keepMethod && continuingAct && reading.approach !== "acting" && !usePersuasion;
   const approach = keepAct
     ? old.approach

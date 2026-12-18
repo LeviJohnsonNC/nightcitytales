@@ -88,12 +88,19 @@ export function withListenerMotion(
     .map((s) => s.trim())
     .filter(
       (s) =>
-        !/\b(?:I|we)(?:['’]ll| will| must| need to| have to| can)? (?:hold|keep|maintain|pause|stay|wait|remain|stop|stand|step|walk|move|run|come)\b(?! (?:the|him|her|them)\b)/i.test(
+        !/\b(?:I|we)(?:['’]ll| will| must| need to| have to| can)? (?:hold|keep|maintain|freeze|pause|stay|wait|remain|stop|stand|step|walk|move|run|come)\b(?! (?:the|him|her|them)\b)/i.test(
           s,
         ),
     );
+  // A refused request is not a new instruction to the listener. Do not
+  // revive the old approach or present the refused hold as consent.
+  const refusedHold = clauses.some((clause) =>
+    /\b(?:not to|don['’]t|do not|never) (?:(?:ask|tell) .{1,35}? to )?(?:freeze in place|stay put|stand still|hold (?:his |her |their |your )?ground)\b/i.test(
+      clause,
+    ),
+  );
   const hold = clauses.some((clause) =>
-    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
+    /\b(?:(?:hold|keep|maintain) (?:his |her |their |your )?(?:position|ground)|(?:keep|hold) (?:the [\w -]+|him|her|them) (?:still|in place|where (?:he is|she is|they are))|(?:freeze|pause|stay|wait|remain|stop|stand|hold) (?:(?:right|exactly) )?(?:put|still|in place|on the spot|where (?:he is|she is|they are|you are)))\b/i.test(
       clause,
     ),
   );
@@ -118,6 +125,7 @@ export function withListenerMotion(
   // A quote can narrow the preview. Never let the reader displace
   // a contrary instruction detected in the player's own words.
   if (
+    refusedHold ||
     (hold && approach) ||
     (unresolved && !reported) ||
     (hold && reported && reported !== "hold") ||
