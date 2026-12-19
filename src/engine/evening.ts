@@ -27,6 +27,9 @@ export const eveningKinds = [
   "offer",
   "consume",
   "pastime",
+  "notice",
+  "recall",
+  "farewell",
   "request",
   "accept",
   "decline",
@@ -67,7 +70,10 @@ export type EveningPlan = {
   steps: EveningStep[];
 };
 export type Exchange = { to: string; heard: string[]; words: string; answer: string };
+// Only a harmless, completed experience can be clarified in retrospect.
+// Old saves remain readable, but never confer that authority by implication.
 export type EveningRow = {
+  experience?: { day: number; area: string } | undefined;
   action: string;
   attempt?: Attempt | undefined;
   reply: string;
@@ -122,9 +128,9 @@ export function eveningRoom(venue: EveningVenue, area: string) {
 // The speaker may remember a private conversation. Never put it into a
 // generation that will be heard by somebody outside that exchange.
 export function witnessesFor(memory: EveningMemory, audience: string[]) {
-  return memory.witnesses
-    .filter((e) => audience.every((id) => e.heard.includes(id)))
-    .slice(-6)
+  const heard = memory.witnesses.filter((e) => audience.every((id) => e.heard.includes(id)));
+  return heard
+    .filter((_, i) => i < 2 || i >= heard.length - 6)
     .map(({ to, words, answer }) => ({ to, words, answer }));
 }
 
@@ -136,9 +142,21 @@ export type Speech = {
   instruction: string;
   decided?: string;
   closeUp?: string;
+  closing?: boolean;
   visible: string[];
 };
+export type Experience = {
+  index: number;
+  area: string;
+  kind: "notice" | "pastime" | "gesture" | "recall";
+  detail: string;
+  sense: string;
+  minutes: number;
+  partner: string;
+  evidence: string;
+};
 export type Prepared = {
+  experiences: Experience[];
   ok: true;
   lines: string[];
   preview: string[];
@@ -181,6 +199,7 @@ export function prepareEvening(
   const moment = nextMoment(m.moment);
   const result: Prepared = {
     moment,
+    experiences: [],
     visible: [],
     ok: true,
     lines: [],
@@ -195,7 +214,11 @@ export function prepareEvening(
   };
   let quoteWithin: boolean | undefined;
   for (const step of plan.steps) {
-    if (result.speech && step.kind !== "look")
+    if (
+      result.speech &&
+      step.kind !== "look" &&
+      !(result.speech.closing && ["walk", "notice", "pastime", "gesture"].includes(step.kind))
+    )
       return block(
         "Give them a chance to answer first. Which part do you want to do before they speak?",
       );
@@ -291,7 +314,7 @@ export function prepareEvening(
             others.map((p) => p.name).join(", ") +
             ".",
         );
-      result.approval ||= others.length > 0 || quiet;
+      result.approval ||= quiet;
       // Charge the start of a short exchange. A new audience, elapsed
       // activity or leaving the room ends the exchange. Bound the free replies.
       const last = moment.conversation;
@@ -301,11 +324,16 @@ export function prepareEvening(
         last.through === s.minute + result.minutes &&
         last.lines < TIME_COSTS.conversation / TIME_COSTS.quick &&
         last.audience.join("/") === audience.join("/");
+      // Reuse consent only for the same audible audience in the same exchange.
+      // A nod may have been seen without being heard.
+      result.approval ||=
+        others.length > 0 && (kind !== "speak" || !continuation || silent || !last.audible);
       if (!continuation) result.minutes += TIME_COSTS.quick;
       moment.conversation = {
         person: speaker.id,
         audience,
         through: s.minute + result.minutes,
+        audible: !silent && !quiet,
         lines: continuation ? last.lines + 1 : 1,
       };
       return null;
@@ -366,45 +394,77 @@ export function prepareEvening(
         }
         break;
       }
+      case "notice":
+      case "recall":
       case "gesture":
       case "pastime": {
-        if (!step.detail) return block("What do you want to do here?");
-        if (kind === "pastime") {
-          if (n > TIME_COSTS.evening) return block("How long do you want to stay here?");
-          result.minutes += n;
-          result.approval ||= n > TIME_COSTS.quick;
-        }
-        const observer = person ?? people.find((p) => p.id === moment.partner);
-        const movement = "“" + step.detail + "”";
+        if (!step.detail?.trim()) return block("What do you want to do here?");
+        if (step.item || words || step.sense === "privacy" || (step.task && step.task !== "none"))
+          return block("Which part are you trying to do yourself? Nothing has changed.");
+        const previous = m.history.at(-1);
+        if (
+          kind === "recall" &&
+          (plan.steps.length !== 1 ||
+            person ||
+            step.focus ||
+            previous?.experience?.day !== s.day ||
+            previous.experience.area !== room.id ||
+            previous.cost ||
+            plan.attempt?.remaining)
+        )
+          return block("I can’t change what happened. What would you like to try here now?");
+        const minutes = kind === "pastime" ? n : 0;
+        if (minutes > TIME_COSTS.evening) return block("How long do you want to stay here?");
+        result.minutes += minutes;
+        result.approval ||= minutes > TIME_COSTS.quick;
         const heard = step.sense === "sound";
+        const directed = kind === "gesture" || kind === "pastime";
         const reached =
-          observer && (heard ? observer.canHear !== false : observer.canSee !== false);
+          directed && person && (heard ? person.canHear !== false : person.canSee !== false);
+        const partner = reached && person?.id === moment.partner ? (person?.name ?? "") : "";
+        // A local impression can never turn a failed sightline into evidence.
         const cue = step.focus
           ? observeEvening(v, room.id, {
-              area: room.id,
-              person: "",
+              area: "",
+              person: kind === "notice" ? step.person : "",
               focus: step.focus,
               sense: step.sense ?? "any",
             })
           : null;
-        const line = observer
-          ? observer.name +
-            (reached
-              ? moment.partner === observer.id
-                ? " follows your lead, then gives you a turn."
-                : heard
-                  ? " turns toward the sound."
-                  : " catches your gesture and nods back."
-              : heard
-                ? " is out of earshot."
-                : " isn’t looking your way.")
-          : heard
-            ? "The sound carries across " + room.name + "."
-            : "You carry out the movement in " + room.name + ".";
-        result.lines.push(movement + " · " + line + (cue ? " " + cue.line : ""));
-        if (reached || !observer)
+        if (cue && !cue.ok) return block(cue.line + " Nothing changed.");
+        if (directed && person && !reached) {
+          // The attempt still happened. The engine knows nobody received it.
+          result.lines.push(
+            "“" +
+              step.detail +
+              "” · " +
+              person.name +
+              (heard ? " can’t hear you here." : " isn’t looking your way."),
+          );
+          break;
+        }
+        result.experiences.push({
+          index: result.lines.length,
+          area: room.id,
+          kind,
+          detail: step.detail,
+          sense: step.sense ?? "any",
+          minutes,
+          partner,
+          evidence: cue?.line ?? "",
+        });
+        // Local fallback for supplied readings, or a concurrent conversation.
+        // Never turn a bystander into a volunteer.
+        result.lines.push(
+          "“" +
+            step.detail +
+            "” · " +
+            (partner ? partner + " follows your lead, then gives you a turn. " : "") +
+            (cue?.line ?? room.description),
+        );
+        if (directed && person && reached)
           result.visible.push({
-            to: observer?.id ?? "",
+            to: person.id,
             line: heard ? "The player makes a sound." : "The player gestures.",
           });
         break;
@@ -522,6 +582,16 @@ export function prepareEvening(
           }
         }
         result.speech!.decided = decision.line;
+        break;
+      }
+      case "farewell": {
+        if (!person || !words.trim() || /[?？]/u.test(words) || step.otherwise)
+          return block("Are you waiting for a reply before going on?");
+        const blocked = speak(person, words, "No reply requested.");
+        if (blocked) return blocked;
+        result.speech!.closing = true;
+        result.speech!.decided = "No reply requested.";
+        result.lines.push("You say to " + person.name + ", “" + words + "”");
         break;
       }
       case "speak": {
@@ -647,11 +717,12 @@ export function finishEvening(
   const lines = [...r.lines];
   const witnesses = [...memory.witnesses];
   if (speech) {
-    lines.push(
-      speech.decided && answer.startsWith(speech.speaker.name)
-        ? answer
-        : speech.speaker.name + " · “" + answer + "”",
-    );
+    if (!speech.closing)
+      lines.push(
+        speech.decided && answer.startsWith(speech.speaker.name)
+          ? answer
+          : speech.speaker.name + " · “" + answer + "”",
+      );
     if (speech.closeUp) lines.push(speech.closeUp);
     witnesses.push({ to: speech.speaker.id, heard: speech.audience, words: speech.words, answer });
     const offer = r.moment.offer;
@@ -659,7 +730,16 @@ export function finishEvening(
       r.moment.offer = { ...offer, source: { answer, heard: speech.audience } };
     }
   }
+  const simple =
+    !speech &&
+    !r.cost &&
+    !attempt?.remaining &&
+    r.experiences.length > 0 &&
+    r.experiences.length === 1 &&
+    r.lines.length === 1 &&
+    r.experiences[0]!.kind !== "recall";
   const row = {
+    ...(simple ? { experience: { day: memory.day, area: r.area } } : {}),
     action,
     ...(attempt ? { attempt } : {}),
     reply: lines.join(" "),

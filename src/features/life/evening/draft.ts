@@ -30,7 +30,7 @@ export function revisedDraft(plan: EveningPlan, input: string, prior?: Draft): D
   const literal = quotes(input);
   for (const step of current.steps) {
     if ((step.kind === "order" || step.kind === "quote") && cap < Infinity) step.ceiling = cap;
-    if (["speak", "offer", "request", "accept", "decline"].includes(step.kind)) {
+    if (["farewell", "speak", "offer", "request", "accept", "decline"].includes(step.kind)) {
       if (quiet) step.quiet = true;
       if (
         literal.length === 1 &&

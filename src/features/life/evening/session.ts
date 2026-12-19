@@ -20,10 +20,13 @@ import {
   describeOffer,
   tasks,
 } from "@/engine/eveningInteractions";
+import { eveningCues } from "@/engine/eveningPerception";
 import { literalSpeech, revisedDraft } from "./draft";
 import { eveningVenue, type EveningVenue } from "@/engine/eveningVenue";
 import {
   attemptSchema,
+  experienceSchema,
+  experiencePacket,
   readingPacket,
   speakerPacket,
   type voiceDecision,
@@ -32,6 +35,7 @@ import {
 import type { EveningView } from "./types";
 
 export type EveningGM = {
+  describe?(packet: ReturnType<typeof experiencePacket>): Promise<z.infer<typeof experienceSchema>>;
   read(packet: ReturnType<typeof readingPacket>): Promise<EveningPlan>;
   voice(
     packet: ReturnType<typeof speakerPacket>,
@@ -78,6 +82,7 @@ const memorySchema = z.object({
           person: z.string(),
           audience: z.array(z.string()),
           through: natural,
+          audible: z.boolean().optional(),
           lines: natural,
         })
         .optional(),
@@ -88,6 +93,7 @@ const memorySchema = z.object({
     .array(
       z.object({
         action: z.string(),
+        experience: z.object({ day: natural, area: z.string() }).optional(),
         attempt: attemptSchema.optional(),
         reply: z.string(),
         minutes: natural,
@@ -223,14 +229,26 @@ export async function resolveEvening(
     );
   const sources = [text, ...(draft.history ?? [])];
   for (const step of plan.steps) {
-    if (step.detail && !sources.some((s) => s.toLowerCase().includes(step.detail!.toLowerCase())))
-      return hold("Which part did you mean? Nothing has changed.");
+    if (step.detail && !sources.some((s) => s.toLowerCase().includes(step.detail!.toLowerCase()))) {
+      // A player-only experience can use the actual submission if the reader
+      // reworded it. Object labels and anything heard require exact spans.
+      if (
+        gm.describe &&
+        ["pastime", "gesture", "notice", "recall"].includes(step.kind) &&
+        !step.person &&
+        text.length <= 180 &&
+        !plan.steps.some((x) => x.words)
+      )
+        step.detail = text;
+      else return hold("Which part did you mean? Nothing has changed.");
+    }
   }
   const outcome = prepareEvening(v, s, m, plan);
   if (!outcome.ok) return hold(outcome.reason);
   const last =
-    plan.steps.find((x) => ["speak", "request", "accept", "decline", "offer"].includes(x.kind)) ??
-    plan.steps.at(-1)!;
+    plan.steps.find((x) =>
+      ["speak", "farewell", "request", "accept", "decline", "offer"].includes(x.kind),
+    ) ?? plan.steps.at(-1)!;
   const speech = outcome.speech;
   const literal =
     speech &&
@@ -259,6 +277,10 @@ export async function resolveEvening(
         switch (step.kind) {
           case "walk":
             return "Go to " + (v.areas.find((a) => a.id === step.area)?.name ?? p?.name);
+          case "recall":
+            return "Clarify the previous moment · " + step.detail;
+          case "notice":
+            return "Notice · " + step.detail;
           case "gesture":
             return "Gesture · " + step.detail;
           case "shape":
@@ -277,6 +299,7 @@ export async function resolveEvening(
           case "request":
           case "accept":
           case "decline":
+          case "farewell":
           case "speak":
           case "offer":
             return outcome.preview.join(" ");
@@ -287,11 +310,20 @@ export async function resolveEvening(
           case "order":
             return "Order " + step.quantity + " × " + item!.name;
           case "wait":
-            return "Wait " + step.quantity + " min";
+            return plan.steps.length === 1 ? "Wait" : "Wait " + step.quantity + " min";
           case "pastime":
-            return step.detail + " · " + step.quantity + " min";
+            return plan.steps.length === 1
+              ? step.detail
+              : step.detail + " · " + step.quantity + " min";
           case "look":
-            return "Observe " + (step.focus || p?.name || step.area || "here");
+            return (
+              "Observe " +
+              (p?.name ||
+                v.areas.find((a) => a.id === step.area)?.name ||
+                eveningCues(v, m.area).find((c) => c.id === step.focus)?.subject ||
+                step.detail ||
+                "here")
+            );
         }
       })
       .join(" → ");
@@ -303,6 +335,9 @@ export async function resolveEvening(
       preview +
       " · " +
       bill +
+      (plan.steps.length > 1 && plan.steps.some((x) => x.kind === "wait" || x.kind === "pastime")
+        ? "total "
+        : "") +
       outcome.minutes +
       " min. Nothing committed." +
       (unresolved ? " Only these steps are possible. Still unresolved · " + unresolved : "");
@@ -323,6 +358,21 @@ export async function resolveEvening(
     )
       throw Error("The offer has changed.");
   } else if (approve) throw Error("This preview is no longer valid.");
+  // One optional second stage per turn. Never expose the player's private
+  // direction to a speaking NPC. A closing remark has no generated answer.
+  const actions = outcome.experiences;
+  if (actions.length && (!speech || speech.decided) && gm.describe) {
+    const first = actions[0]!;
+    if (actions.some((a, i) => a.area !== first.area || a.index !== first.index + i))
+      return hold("Which moment should we stay with first? Nothing has changed.");
+    const impression = experienceSchema.parse(
+      await gm.describe(experiencePacket(v, m, draft, actions)),
+    );
+    const line = impression.line.trim();
+    if (!safeImpression(line)) return hold("I couldn’t verify that account. Nothing has changed.");
+    if (impression.status === "revise") return hold(line);
+    outcome.lines.splice(first.index, actions.length, line);
+  }
   const response =
     speech && !speech.decided ? await gm.voice(speakerPacket(v, m, speech, s, outcome.moment)) : "";
   let voice = speech?.decided ?? (typeof response === "string" ? response : response.line.trim());
@@ -360,6 +410,17 @@ export async function resolveEvening(
     voice = reply;
   }
   return savedTurn(v, m, outcome, text, voice, provenance, plan.attempt);
+}
+
+// No commercial, mechanical or volunteered NPC outcome belongs in a
+// sensory passage. The passage is never parsed back into mechanical state.
+function safeImpression(line: string) {
+  return (
+    !!line &&
+    !/["“”€$]|\b(?:eb|eddies|HP|luck points?|inventory|reputation|roll(?:ed)? a d\d+|you (?:buy|bought|sell|sold|pay|paid|receive|gain|lose|spend|spent|acquire)|(?:gives?|hands?|passes?|offers?|promises?) you|agrees? to|grants? you|you carry out the movement|available cue|nothing committed)\b/i.test(
+      line,
+    )
+  );
 }
 
 function savedTurn(
