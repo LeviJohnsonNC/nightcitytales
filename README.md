@@ -32,7 +32,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 - **Life** is the foundation rather than the corridor between missions. A
   turn-based city layer where a concrete situation arrives and the player spends
   limited time, money, attention, goodwill and risk on it. Shopping, ripperdoc
-  visits, downtime and travel all happen here.
+  visits, downtime and travel all happen here. An optional
+  [Spend the evening](docs/life-evenings.md) scene at three venues stays
+  disabled by default while its freeform play is under review.
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player presses it.
 - **Job** runs a mission as a beat graph, with combat as a mode inside it rather

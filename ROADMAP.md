@@ -9,6 +9,16 @@ current state of the code.
 
 ---
 
+## M5A and B · Life evenings under review
+
+[Spend the evening](docs/life-evenings.md) is off by default. The three
+local campaigns passed persistence checks. An independent reviewer judged
+14/30 unfamiliar goals resolved and 9/25 recovered. The separate
+[Gate 1 offline correction](docs/evening-gate-one.md) met 9/36 Life
+goals and only one of eight two-turn goals. Simulating approvals did
+not improve that two-turn result. Hold rollout and paid evaluation.
+Review custody substitutions and incomplete NPC actions first.
+
 ## Current priority · combat worth retelling
 
 The [combat design brief](docs/combat-direction.md) sets the playtest standard.

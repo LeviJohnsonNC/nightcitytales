@@ -179,6 +179,10 @@ once it has actually been run.
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
+- `20261219010000_life_evenings.sql` — pending. Adds private Life evening
+  state and service-only atomic turn receipts. Apply and verify before
+  building with `VITE_LIFE_EVENINGS=1`. Local replay only.
+
 - `20261214030000_living_game_master.sql` — pending after Drizzle 0035.
   Apply before publishing. Verify the function body with the
   [deployment check](../replay/verify-combat-deployment.sql).

@@ -1,43 +1,39 @@
-# Phase L · 18 December 2026 03:46 UTC
+# M5A–B.1 · 19 December 2026 02:35 UTC
 
-## Review next
-
-Review the production draft from `codex/phase-l-reliable-reviews` to
-`main`. See [verification and limits](phase-l-review.md). Keep the
-experimental seller isolated. No merge or publication has been performed.
-The user reviews and merges. Check GitHub for the current PR and CI state.
-
-## Production
-
-- Worktree /workspace/phase-l, clean base 2b9d0c5d verified on GitHub
-  after #505. Implementation bc65f676 pushed to the review branch.
-  This documentation follows the implementation. Prior worktrees and
-  private playtest attachments were preserved.
-- Engine and play UI changes cover stale Office controls, corrected
-  routes, Garage method, listener movement and worker projections.
-  Counter changes cover pitch conditions and consent. Browser fixtures
-  and tools/playtests cover the four separate study routes.
-- 6,116 unit tests in 444 files, typecheck, build and lint passed with
-  ten existing warnings. Chromium desktop and emulated Pixel 7 passed
-  72 combat checks on bc65f676 and eight Counter checks on the unchanged
-  Counter paths. The Say fixture echoes the submitted text.
-- 72/72 targeted checks, 66 packet checks, 108 archived turns with
-  unchanged state. The 288-turn archival replay improved from 268 to
-  272 task successes. Original historical assertion suites still have
-  failures. See the verification record. No provider, paid evaluation,
-  campaign, published build, human or physical phone testing this pass.
-
-## Private study
-
-- /workspace/phase-l-lab, local codex/phase-l-counter-lab. Code sealed
-  at 3a64d3ee before unseen access. The only subsequent change was its
-  handoff. No integration or push. The candidate completed 7/48
-  conversations, with eight flagged turns. Hold progression.
-- Private findings, portable study and held packet drafts are outside
-  Git under /workspace/shared/Phase-L. Do not assume another session
-  can access them. Keep the evidence away from independent testers.
-- After user review, verify the actual published client and server
-  and rehearse the authorized setup before distributing any packet.
-  The free bargaining and ordinary Life studies use separate campaigns.
-  Ordinary turns require explicit authorization. Do not infer new
-  authorization for campaigns, model calls or further experimentation.
+- Approved correction A–E and offline Gate 1 on existing
+  [draft #507](https://github.com/LeviJohnsonNC/nightcitytales/pull/507).
+  **Hold for user review.** No paid calls this pass, hosted changes,
+  activation, merge or production combat integration. Leave
+  VITE_LIFE_EVENINGS off. Hosted 20261219010000_life_evenings.sql pending.
+- LeviJohnsonNC/nightcitytales, /workspace/phase-m5, codex/m5-life-evening.
+  Verified remote main 620ee8fe and draft head 47294dd7 at start.
+  Implementation frozen at 01765a52. The accompanying commit adds the
+  private-input runner, evidence summary, roadmap and this handoff. Both
+  commits target the draft. Verify latest head and CI on GitHub. Original
+  worktrees untouched. Local dependencies linked from phase-l.
+- Start with [Gate 1](evening-gate-one.md). See src/engine/evening*,
+  scenePerception, src/data/atlas/evenings.json, src/features/life/evening
+  and evals/evening/{offline.ts,tactical.eval.ts}. The production candidate
+  adds focused evidence, retained limits, witnessed speech, local objects
+  and immediate cooperation. No additional migration.
+- Original [M5 study](life-evenings.md) at 0865387d used 180/240 attempts.
+  Preserve its 14/30 independent and 17/30 player grades. The new audit
+  checked all 162 historical submissions. 29 plans were reconstructed,
+  and only 24/47 prior approvals could be reapplied to identical terms.
+  This is a per-row replay with supplied interpretations.
+- Independent offline controls passed 9/36 Life goals and 3/18 pairs.
+  A separate simulated acceptance diagnostic passed 14/36 and 5/18 pairs.
+  Both passed only 1/8 two-turn goals. The latter left a pass on a surface
+  after simulated approval of a different proposal. No consent bypass
+  demonstrated. Two missing voice inputs. 12/12 read-only tactical
+  controls passed. No evidence for live interpretation or enjoyment.
+- 6168/6168 tests, typecheck, lint (ten existing warnings), both builds,
+  43 migrations, SQL and two-session races passed. Three authenticated
+  local Chromium journeys passed with offline model fixtures. Two stale
+  fixture errors left the saves unchanged before corrected fresh runs.
+  Six screenshots inspected. Phone emulation only. Local services stopped.
+- Private /workspace/shared/M5AB and /workspace/shared/M5AB1. Never commit
+  the evidence, environment or database. The offline runner reproduced
+  all three result files byte for byte. Review the first lost requirement
+  for custody and unfinished NPC work before requesting more evaluation.
+  Stop pending user review. No further calls or integration authorized.
