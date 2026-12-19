@@ -1,6 +1,9 @@
 // This same path runs in the authenticated handler and in the live evaluations.
 import { z } from "zod";
 import {
+  answerWithOffer,
+  offerResponse,
+  witnessedOffer,
   beginEvening,
   eveningRoom,
   finishEvening,
@@ -8,16 +11,23 @@ import {
   type EveningMemory,
   type EveningPlan,
   type EveningSnapshot,
+  type Prepared,
 } from "@/engine/evening";
-import { localName, describeOffer, tasks } from "@/engine/eveningInteractions";
+import {
+  physicalOffer,
+  availableOffers,
+  localName,
+  describeOffer,
+  tasks,
+} from "@/engine/eveningInteractions";
 import { literalSpeech, revisedDraft } from "./draft";
 import { eveningVenue, type EveningVenue } from "@/engine/eveningVenue";
-import { attemptSchema, readingPacket, speakerPacket, type Draft } from "./reader";
+import { answerSchema, attemptSchema, readingPacket, speakerPacket, type Draft } from "./reader";
 import type { EveningView } from "./types";
 
 export type EveningGM = {
   read(packet: ReturnType<typeof readingPacket>): Promise<EveningPlan>;
-  voice(packet: ReturnType<typeof speakerPacket>): Promise<string>;
+  voice(packet: ReturnType<typeof speakerPacket>): Promise<string | z.infer<typeof answerSchema>>;
   provenance(): unknown;
 };
 export type EveningSave = EveningSnapshot & { state: unknown; requestId: string | null };
@@ -52,6 +62,7 @@ const memorySchema = z.object({
           detail: z.string(),
           focus: z.string(),
           quiet: z.boolean(),
+          source: z.object({ answer: z.string(), heard: z.array(z.string()) }).optional(),
         })
         .optional(),
       conversation: z
@@ -92,6 +103,19 @@ export function eveningSession(s: EveningSave, venue = eveningVenue(s.location))
   const saved = s.state === null ? undefined : memorySchema.parse(s.state);
   const memory = beginEvening(venue, s.day, saved);
   const { room, people } = eveningRoom(venue, memory.area);
+  const active = memory.moment?.offer;
+  if (active && physicalOffer(active)) {
+    const owner = people.find((p) => p.id === active.person);
+    if (
+      !owner ||
+      !witnessedOffer(venue, memory) ||
+      !availableOffers(memory.moment!, s, room, owner, active.quiet).some(
+        (o) => o.task === active.task && o.item === active.item,
+      )
+    )
+      delete memory.moment!.offer;
+  }
+  const nod = offerResponse(venue, s, memory, true);
   const available = venue.areas.flatMap((a) => a.props ?? []);
   const extras = (memory.moment?.objects ?? [])
     .filter((o) => o.where === "hand")
@@ -102,6 +126,15 @@ export function eveningSession(s: EveningSave, venue = eveningVenue(s.location))
     });
   const view: EveningView = {
     ...(memory.moment?.offer ? { offer: describeOffer(venue, memory.moment.offer) } : {}),
+    ...(nod && {
+      choice: {
+        accept: nod.label,
+        minutes: nod.result.minutes,
+        observers: nod.result
+          .speech!.audience.slice(1)
+          .map((id) => people.find((p) => p.id === id)!.name),
+      },
+    }),
     version: [s.location, s.revision, s.seq, s.day, s.minute, s.cash].join("/"),
     venue: venue.name,
     area: room.name,
@@ -132,6 +165,15 @@ export type Pending = { draft: Draft; confirm: string | null; provenance: unknow
 type Result =
   | { pending: Pending }
   | { state: EveningMemory; minutes: number; cost: number; summary: string; provenance: unknown };
+
+/** Explicit UI consent to one visible offer. No text or GM call. */
+export function respondToOffer(s: EveningSave, accept: boolean, venue?: EveningVenue) {
+  const { memory, venue: v } = eveningSession(s, venue);
+  const response = offerResponse(v, s, memory, accept);
+  if (!response) throw Error("That offer is no longer available.");
+  const { result, action } = response;
+  return savedTurn(v, memory, result, action, result.speech!.decided!, {}, undefined);
+}
 
 export async function resolveEvening(
   s: EveningSave,
@@ -273,7 +315,14 @@ export async function resolveEvening(
     )
       throw Error("The offer has changed.");
   } else if (approve) throw Error("This preview is no longer valid.");
-  const voice = speech ? (speech.decided ?? (await gm.voice(speakerPacket(v, m, speech)))) : "";
+  const response =
+    speech && !speech.decided ? await gm.voice(speakerPacket(v, m, speech, s, outcome.moment)) : "";
+  let voice = speech?.decided ?? (typeof response === "string" ? response : response.line.trim());
+  if (
+    typeof response !== "string" &&
+    (response.effect === "unsupported" || (response.effect === "conversation" && response.item))
+  )
+    return hold("They haven’t agreed to anything. Try asking for something they can do here.");
   if (speech && !speech.decided && (!voice.trim() || /\d+\s*(eb|eddies)|[€$]\s*\d/i.test(voice)))
     return hold("I couldn't verify their reply. Try asking again.");
   // Generated speech never creates an action. A material promise or
@@ -286,7 +335,36 @@ export async function resolveEvening(
     )
   )
     return hold("They haven’t committed to that. What do you want to ask them to do?");
-  const { next, row } = finishEvening(m, outcome, text, voice, plan.attempt);
+  if (
+    typeof response !== "string" &&
+    response.effect !== "conversation" &&
+    response.effect !== "unsupported"
+  ) {
+    const reply = answerWithOffer(
+      v,
+      s,
+      outcome,
+      { effect: response.effect, item: response.item },
+      voice,
+    );
+    if (!reply) return hold("They can’t offer that here. Nothing agreed.");
+    speech!.decided = reply;
+    voice = reply;
+  }
+  return savedTurn(v, m, outcome, text, voice, provenance, plan.attempt);
+}
+
+function savedTurn(
+  v: EveningVenue,
+  m: EveningMemory,
+  outcome: Prepared,
+  text: string,
+  voice: string,
+  provenance: unknown,
+  attempt: EveningPlan["attempt"],
+) {
+  const speech = outcome.speech;
+  const { next, row } = finishEvening(m, outcome, text, voice, attempt);
   // The campaign ledger is also read by the general narrator. Do not send
   // it local confidences, private limits or unspoken directions.
   const summary = [

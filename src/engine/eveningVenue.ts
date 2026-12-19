@@ -24,6 +24,8 @@ export type EveningProp = {
   kind: "paper" | "labels" | "token" | "instrument";
   available: "yes" | "no" | "possible";
   known?: string[];
+  /** Visible on close inspection only. Never part of a speaker's menu. */
+  closeUp?: string;
 };
 
 export type EveningArea = {
@@ -146,6 +148,7 @@ export function readEveningVenue(profile: Profile): EveningVenue {
           (available !== "yes" && available !== "no" && available !== "possible") ||
           !inRoom(prop.owner) ||
           !prop.name.trim() ||
+          (prop.closeUp !== undefined && !prop.closeUp.trim()) ||
           prop.known?.some((name) => !name.trim())
         )
           throw Error(`${location} has an invalid prop ${prop.id}`);

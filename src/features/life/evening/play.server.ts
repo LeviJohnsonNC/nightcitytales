@@ -1,12 +1,12 @@
 import { readEvening, commitEvening } from "@/lib/backend/evening.server";
-import { eveningSession, resolveEvening, type Pending } from "./session";
+import { respondToOffer, eveningSession, resolveEvening, type Pending } from "./session";
 import { liveEveningGM } from "./model.server";
-import type { EveningView } from "./types";
+import type { EveningCommand, EveningView } from "./types";
 
 type Request = {
   campaignId: string;
   requestId: string;
-  command: "load" | "say" | "confirm";
+  command: EveningCommand;
   version?: string | undefined;
   draft?: string | undefined;
   text?: string | undefined;
@@ -66,11 +66,18 @@ export async function playEvening(
   const prior = data.draft ? await openDraft(scope, data.draft) : null;
   if (command === "confirm" && (!prior?.confirm || data.text)) throw Error("Nothing to confirm.");
   if (command === "say" && !data.text) throw Error("Your turn is empty.");
-  const outcome = await resolveEvening(
-    snapshot,
-    liveEveningGM(userId, key),
-    command === "confirm" ? { approve: prior! } : { text: data.text!, ...(prior ? { prior } : {}) },
-  );
+  const direct = command === "nod" || command === "decline";
+  if (direct && (data.draft !== undefined || data.text !== undefined))
+    throw Error("Finish editing first.");
+  const outcome = direct
+    ? respondToOffer(snapshot, command === "nod")
+    : await resolveEvening(
+        snapshot,
+        liveEveningGM(userId, key),
+        command === "confirm"
+          ? { approve: prior! }
+          : { text: data.text!, ...(prior ? { prior } : {}) },
+      );
   if ("pending" in outcome) {
     if (eveningSession(await readEvening(userId, campaignId)).view.version !== view.version)
       throw Error("The scene changed. Ask again.");

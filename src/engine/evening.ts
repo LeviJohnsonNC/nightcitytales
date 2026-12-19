@@ -6,6 +6,8 @@ import type { EveningPerson, EveningVenue } from "./eveningVenue";
 
 import { observeEvening } from "./eveningPerception";
 import {
+  availableOffers,
+  physicalOffer,
   cooperate,
   describeOffer,
   handleObject,
@@ -117,9 +119,11 @@ export function eveningRoom(venue: EveningVenue, area: string) {
   const people = venue.people.filter((x) => x.area === room.id);
   return { room, people };
 }
-export function witnessesFor(memory: EveningMemory, id: string) {
+// The speaker may remember a private conversation. Never put it into a
+// generation that will be heard by somebody outside that exchange.
+export function witnessesFor(memory: EveningMemory, audience: string[]) {
   return memory.witnesses
-    .filter((e) => e.heard.includes(id))
+    .filter((e) => audience.every((id) => e.heard.includes(id)))
     .slice(-6)
     .map(({ to, words, answer }) => ({ to, words, answer }));
 }
@@ -127,9 +131,11 @@ export function witnessesFor(memory: EveningMemory, id: string) {
 export type Speech = {
   speaker: EveningPerson;
   audience: string[];
+  quiet: boolean;
   words: string;
   instruction: string;
   decided?: string;
+  closeUp?: string;
   visible: string[];
 };
 export type Prepared = {
@@ -268,6 +274,7 @@ export function prepareEvening(
       result.speech = {
         speaker,
         audience,
+        quiet,
         words: said,
         instruction,
         visible: result.visible.filter((x) => !x.to || x.to === speaker.id).map((x) => x.line),
@@ -428,7 +435,8 @@ export function prepareEvening(
                 : object.where === "surface"
                   ? "on the surface here"
                   : "inside " + room.containers?.find((c) => c.id === object.container)?.name) +
-              ".",
+              "." +
+              (object.where === "hand" && prop.closeUp ? " " + prop.closeUp : ""),
           );
         } else if (kind === "show") {
           if (object.where !== "hand" || !person)
@@ -483,10 +491,22 @@ export function prepareEvening(
           (!request.detail || !words.toLowerCase().includes(request.detail.toLowerCase()))
         )
           return block("Which name do you want them to check? Nothing said.");
+        if (responding && physicalOffer(request) && !witnessedOffer(v, m))
+          return block("That offer is no longer open. Ask them again.");
         const blocked = speak(person, words, "Local decision");
         if (blocked) return blocked;
+        if (
+          responding &&
+          pending?.source &&
+          result.speech!.audience.some((id) => !pending.source!.heard.includes(id))
+        )
+          return block("Someone new is here. Check with them again before responding.");
         delete moment.offer;
         if (kind === "decline") {
+          if (physicalOffer(request)) {
+            result.preview.push("Decline · " + describeOffer(v, request));
+            result.approval = true;
+          }
           result.speech!.decided = "They let the matter drop.";
           break;
         }
@@ -495,7 +515,11 @@ export function prepareEvening(
         if (decision.offer) moment.offer = decision.offer;
         if (responding) {
           result.preview.push("Accept the offer · " + describeOffer(v, request));
-          result.approval ||= request.task === "pass";
+          result.approval ||= physicalOffer(request);
+          if (request.task === "view" && decision.performed) {
+            // Fine details are for the viewer. Others can witness the exchange.
+            result.speech!.closeUp = decision.performed;
+          }
         }
         result.speech!.decided = decision.line;
         break;
@@ -511,7 +535,7 @@ export function prepareEvening(
           "Reply in character. No transfer, agreement to future work or mechanical outcome.",
         );
         if (blocked) return blocked;
-        if (moment.offer && moment.offer.person !== person.id) delete moment.offer;
+        if (moment.offer?.person !== person.id && !physicalOffer(moment.offer)) delete moment.offer;
         break;
       }
       case "quote":
@@ -628,7 +652,12 @@ export function finishEvening(
         ? answer
         : speech.speaker.name + " · “" + answer + "”",
     );
+    if (speech.closeUp) lines.push(speech.closeUp);
     witnesses.push({ to: speech.speaker.id, heard: speech.audience, words: speech.words, answer });
+    const offer = r.moment.offer;
+    if (offer && physicalOffer(offer) && offer !== memory.moment?.offer) {
+      r.moment.offer = { ...offer, source: { answer, heard: speech.audience } };
+    }
   }
   const row = {
     action,
@@ -647,4 +676,94 @@ export function finishEvening(
     witnesses: witnesses.slice(-40),
   };
   return { next, row };
+}
+
+// Only an actual exchange heard here can create a live physical offer.
+// A sentence in history (or an old save with no matching source) cannot.
+export function witnessedOffer(v: EveningVenue, m: EveningMemory) {
+  const o = m.moment?.offer;
+  if (!o?.source || o.area !== m.area || !physicalOffer(o)) return false;
+  const { heard, answer } = o.source;
+  return (
+    heard.includes(o.person) &&
+    answer.endsWith(describeOffer(v, o)) &&
+    m.witnesses.some(
+      (w) => w.to === o.person && w.answer === answer && w.heard.join("/") === heard.join("/"),
+    )
+  );
+}
+
+export type Invitation = { effect: "pass" | "view" | "withdraw"; item: string };
+/** The voice selects a supported act. Its line supplies no terms or authority. */
+export function answerWithOffer(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  r: Prepared,
+  choice: Invitation,
+  line: string,
+) {
+  const speaker = r.speech?.speaker;
+  if (!speaker || !r.speech || r.speech.decided) return null;
+  const pending = r.moment.offer;
+  const said = speaker.name + " · “" + line + "” ";
+  if (choice.effect === "withdraw") {
+    if (
+      !pending ||
+      !physicalOffer(pending) ||
+      pending.person !== speaker.id ||
+      pending.item !== choice.item ||
+      !r.speech.audience.every((id) => pending.source?.heard.includes(id))
+    )
+      return null;
+    delete r.moment.offer;
+    return said + speaker.name + " withdraws the offer.";
+  }
+  const room = eveningRoom(v, r.area).room;
+  const request = availableOffers(r.moment, s, room, speaker, r.speech.quiet).find(
+    (o) => o.task === choice.effect && o.item === choice.item,
+  );
+  if (!request) return null;
+  const decision = cooperate(r.moment, s, room, speaker, request, false);
+  if (!decision.ok || !decision.offer) return null;
+  r.moment.offer = decision.offer;
+  return said + decision.line;
+}
+
+/** A direct choice is a visible nod or shake of the head. Price it and
+ * compute the witnesses with exactly the same resolver as a written reply. */
+export function offerResponse(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  m: EveningMemory,
+  accept: boolean,
+) {
+  const o = m.moment?.offer;
+  if (!o || !witnessedOffer(v, m)) return null;
+  const result = prepareEvening(v, s, m, {
+    mode: "act",
+    question: "",
+    steps: [
+      {
+        kind: accept ? "accept" : "decline",
+        task: o.task,
+        item: o.item,
+        person: o.person,
+        area: o.area,
+        quantity: 1,
+        ceiling: -1,
+        quiet: o.quiet,
+        words: "",
+      },
+    ],
+  });
+  if (!result.ok || !result.speech?.decided) return null;
+  const prop = eveningRoom(v, m.area).room.props?.find((p) => p.id === o.item);
+  if (!prop) return null;
+  const label = accept ? (o.task === "view" ? "Look only" : "Take the " + prop.name) : "Decline";
+  return {
+    result,
+    label,
+    action:
+      (accept ? "Nod to " : "Shake your head at ") + result.speech.speaker.name + " · " + label,
+  };
 }

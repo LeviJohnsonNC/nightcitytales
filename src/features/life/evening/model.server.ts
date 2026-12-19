@@ -44,7 +44,7 @@ export function eveningModel(
     },
     async voice(p) {
       const reply = answerSchema.parse(await call("voice", p));
-      return reply.effect === "conversation" ? reply.line.trim() : "";
+      return reply;
     },
     provenance: () =>
       turnProvenanceData({

@@ -32,6 +32,7 @@ function panel(view: EveningView, draft = "", busy = false) {
       onDraft={vi.fn()}
       onSay={vi.fn()}
       onConfirm={vi.fn()}
+      onChoice={vi.fn()}
       onCancel={vi.fn()}
     />,
   );
@@ -70,6 +71,18 @@ describe("the evening in Life", () => {
       expect(revised).not.toContain("evening-confirm");
     }
     expect(panel(scene, "x".repeat(801))).toContain("800 characters");
+  });
+
+  it("shows the cost and witnesses, hides gestures while editing or reviewing", () => {
+    const sceneWithChoice = {
+      ...scene,
+      offer: "Olin offers a look.",
+      choice: { accept: "Look only", minutes: 5, observers: ["Merle"] },
+    };
+    expect(panel(sceneWithChoice)).toMatch(/Olin offers a look.*5 min.*Merle.*Look only.*Decline/);
+    expect(panel(sceneWithChoice, " ")).not.toContain("Look only");
+    expect(panel({ ...sceneWithChoice, pending })).not.toContain("Look only");
+    expect(panel(sceneWithChoice, "", true)).toMatch(/disabled="">Look only.*disabled="">Decline/);
   });
 
   it("does not open an extra Life turn on a saved evening, even after a shelf visit", () => {

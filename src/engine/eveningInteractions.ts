@@ -5,7 +5,7 @@ import { OPEN_QUESTION, rollOracle } from "./oracle";
 import type { EveningStep, EveningSnapshot } from "./evening";
 import type { EveningArea, EveningPerson } from "./eveningVenue";
 
-export const tasks = ["pass", "check", "demonstrate", "join"] as const;
+export const tasks = ["pass", "view", "check", "demonstrate", "join"] as const;
 export type Cooperation = {
   task: (typeof tasks)[number];
   person: string;
@@ -23,7 +23,7 @@ export type LocalObject = {
   area: string;
 };
 export type Moment = {
-  offer?: Cooperation | undefined;
+  offer?: (Cooperation & { source?: { answer: string; heard: string[] } | undefined }) | undefined;
   objects: LocalObject[];
   // Factual answers persist independently of the rotating transcript.
   rulings: { key: string; face: number }[];
@@ -135,15 +135,51 @@ export function describeOffer(
   const what =
     offer.task === "check"
       ? "check the " + object + " for “" + offer.detail + "”"
-      : offer.task === "pass"
-        ? "pass you the " + object
-        : offer.task === "demonstrate"
-          ? "show you " + room?.cues?.find((c) => c.id === offer.focus)?.subject
-          : "join in";
+      : offer.task === "view"
+        ? "give you a closer look at the " + object + " while keeping it"
+        : offer.task === "pass"
+          ? "pass you the " + object
+          : offer.task === "demonstrate"
+            ? "show you " + room?.cues?.find((c) => c.id === offer.focus)?.subject
+            : "join in";
   return person + " offers to " + what + ".";
 }
 
-type Decision = { ok: false; line: string } | { ok: true; line: string; offer?: Cooperation };
+export function physicalOffer(o: Cooperation | undefined) {
+  return o?.task === "pass" || o?.task === "view";
+}
+
+/** A speaker may volunteer exactly one of these. Derive stock on a copy so
+ * a conversation by itself never adds a ruling about unmentioned supplies. */
+export function availableOffers(
+  moment: Moment,
+  s: EveningSnapshot,
+  room: EveningArea,
+  person: EveningPerson,
+  quiet: boolean,
+) {
+  const options: Cooperation[] = [];
+  for (const prop of room.props ?? []) {
+    if (prop.owner !== person.id) continue;
+    for (const task of ["view", "pass"] as const) {
+      const request = {
+        task,
+        item: prop.id,
+        person: person.id,
+        area: room.id,
+        quiet,
+        detail: "",
+        focus: "",
+      };
+      const decision = cooperate(nextMoment(moment), s, room, person, request, false);
+      if (decision.ok && decision.offer) options.push(request);
+    }
+  }
+  return options;
+}
+
+type Decision =
+  { ok: false; line: string } | { ok: true; line: string; offer?: Cooperation; performed?: string };
 
 /** Consent is specific to one actor and one local act. Re-read availability
  * when accepting. An offer to inspect a thing must not leak the answer. */
@@ -179,11 +215,20 @@ export function cooperate(
   const prop = room.props?.find((p) => p.id === request.item);
   if (!prop || prop.owner !== person.id) return answer("That isn’t theirs to handle.");
   if (!present(prop, s, m)) return answer("There’s no " + prop.name + " to hand here.");
+  if (physicalOffer(request) && m.objects.some((o) => o.id === prop.id))
+    return answer("They have no second " + prop.name + " to spare.");
+  if (request.task === "view") {
+    if (!prop.closeUp) return answer("They can’t give you a closer look at the " + prop.name + ".");
+    if (!execute) return propose();
+    return {
+      ok: true,
+      line: person.name + " shows you the " + prop.name + " up close. It stays with them.",
+      performed: prop.closeUp,
+    };
+  }
   if (request.task === "pass") {
     if (prop.kind !== "paper" && prop.kind !== "token")
       return answer("They keep the " + prop.name + " in place.");
-    if (m.objects.some((o) => o.id === prop.id))
-      return answer("They have no second " + prop.name + " to spare.");
     if (!execute) return propose();
     m.objects.push({ id: prop.id, area: room.id, where: "hand", shape: "" });
     return answer("They put the " + prop.name + " in your hand.");

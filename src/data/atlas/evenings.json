@@ -52,6 +52,7 @@
           "props": [
             {
               "id": "sampler",
+              "closeUp": "Under the clear tape on the Cakewalk pad, someone has drawn two little wheels in silver ink.",
               "name": "sampler pads",
               "owner": "olin",
               "kind": "labels",
@@ -131,6 +132,7 @@
           "props": [
             {
               "id": "cap",
+              "closeUp": "A stamped star sits off center inside the rim. One of its points runs right into a crimp.",
               "name": "spare bottle cap",
               "owner": "zuzu",
               "kind": "token",
@@ -281,6 +283,7 @@
           "props": [
             {
               "id": "napkin",
+              "closeUp": "A citrus slice is pressed into one corner. The paper splits into two thin layers at the edge.",
               "name": "paper napkin",
               "owner": "gio",
               "kind": "paper",
@@ -365,6 +368,7 @@
           "props": [
             {
               "id": "paper",
+              "closeUp": "Two diagonal creases meet at the tail. A tucked corner makes a tiny fin on the back.",
               "name": "folded napkin",
               "owner": "lenora",
               "kind": "paper",
@@ -489,6 +493,7 @@
           "props": [
             {
               "id": "card",
+              "closeUp": "One face has faint ruled lines. The reverse is blank except for a green border.",
               "name": "blank recipe card",
               "owner": "inez",
               "kind": "paper",
@@ -539,6 +544,7 @@
           "props": [
             {
               "id": "bells",
+              "closeUp": "Inside the little brass bell a penciled note has a sharp sign beside it. There’s a thumb-sized patch of polished metal on the rim.",
               "name": "bike bells",
               "owner": "harlan",
               "kind": "instrument",

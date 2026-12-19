@@ -8,10 +8,9 @@ import { LifeComposer } from "../LifeComposer";
 import { SceneHero } from "../SceneHero";
 import { sceneArt } from "../sceneArt";
 import { eveningTurnFn } from "./eveningTurn.server";
-import type { EveningView } from "./types";
+import type { EveningCommand as Command, EveningView } from "./types";
 import "./evening.css";
 
-type Command = "load" | "say" | "confirm";
 type Props = {
   campaignId: string;
   locationKey: string;
@@ -126,7 +125,7 @@ export function EveningScene({ campaignId, locationKey, clock, blocked, onBusy, 
           type="button"
           className="life-link"
           onClick={onClose}
-          disabled={sending === "say" || sending === "confirm"}
+          disabled={sending !== null && sending !== "load"}
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to Life
@@ -142,6 +141,7 @@ export function EveningScene({ campaignId, locationKey, clock, blocked, onBusy, 
           onDraft={setDraft}
           onSay={() => void run("say", view, draft.trim())}
           onConfirm={() => void run("confirm", view)}
+          onChoice={(decision) => void run(decision, view)}
           onCancel={() => {
             const { pending: _, ...saved } = view;
             setView(saved);
@@ -180,6 +180,7 @@ export function EveningPanel({
   onDraft,
   onSay,
   onConfirm,
+  onChoice,
   onCancel,
 }: {
   view: EveningView;
@@ -190,9 +191,10 @@ export function EveningPanel({
   onDraft: (value: string) => void;
   onSay: () => void;
   onConfirm: () => void;
+  onChoice: (decision: "nod" | "decline") => void;
   onCancel: () => void;
 }) {
-  const { pending, held, history } = view;
+  const { pending, held, history, choice } = view;
   const latest = history.at(-1);
   const earlier = history.slice(-6, -1);
   return (
@@ -206,7 +208,8 @@ export function EveningPanel({
             </li>
           ))}
         </ul>
-        {view.offer &&
+        {!choice &&
+          view.offer &&
           !latest?.reply.includes(view.offer) &&
           !pending?.reply.includes(view.offer) && <p className="evening-held">{view.offer}</p>}
         {held.length > 0 && <p className="evening-held">On hand · {held.join(" · ")}</p>}
@@ -221,6 +224,38 @@ export function EveningPanel({
         <div aria-live="polite" aria-atomic="true">
           {latest && <Exchange turn={latest} />}
         </div>
+        {choice && view.offer && !pending && (
+          <div className="evening-choice" role="group" aria-label="Respond to the offer">
+            {!latest?.reply.includes(view.offer) && <p>{view.offer}</p>}
+            <p className="evening-receipt">
+              Reply with a gesture ·{" "}
+              {choice.minutes ? formatDuration(choice.minutes) : "No time passes"}
+              {choice.observers.length > 0 && <> · In sight of {choice.observers.join(", ")}</>}
+            </p>
+            {draft.length ? (
+              <p>Send or clear your words to reply with a gesture.</p>
+            ) : (
+              <div className="evening-decision">
+                <button
+                  className="life-act"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onChoice("nod")}
+                >
+                  {choice.accept}
+                </button>
+                <button
+                  className="life-link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onChoice("decline")}
+                >
+                  Decline
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </article>
       <div className="life-turn-area">
         <div aria-live="polite">

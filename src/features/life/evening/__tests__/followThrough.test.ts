@@ -5,6 +5,7 @@ import type { EveningPlan, EveningStep } from "@/engine/evening";
 import {
   eveningSession,
   resolveEvening,
+  respondToOffer,
   type EveningGM,
   type EveningSave,
   type Pending,
@@ -296,4 +297,167 @@ describe("grounded attempts and consent", () => {
     expect(g.save().cash).toBe(500);
     expect(g.view().held).toHaveLength(0);
   });
+});
+
+describe("offers that begin in conversation", () => {
+  const invitation = {
+    effect: "pass",
+    item: "napkin",
+    line: "A dry edge makes a better wing.",
+  } as const;
+  async function offered() {
+    const g = game();
+    g.voice.mockResolvedValueOnce(invitation);
+    await g.act("“My paper plane got wet.”", [line("gio", "My paper plane got wet.")]);
+    expect(g.view().held).toEqual([]);
+    expect(g.view().choice?.accept).toBe("Take the paper napkin");
+    return g;
+  }
+  it("binds the exact witnessed words and one non-economic handover across a conversation and a reload", async () => {
+    const g = await offered();
+    const receipt = eveningSession(g.save()).memory;
+    expect(receipt.moment?.offer?.source?.answer).toBe(receipt.witnesses[0]?.answer);
+    expect(receipt.witnesses[0]?.answer).toContain("better wing");
+    expect(g.view().history.at(-1)?.reply).toContain(g.view().offer);
+    await g.act("“How do you fold yours?”", [line("gio", "How do you fold yours?")]);
+    expect(g.voice.mock.calls.at(-1)?.[0].openOffer).toMatchObject({
+      task: "pass",
+      item: "napkin",
+    });
+    const before = structuredClone(g.save());
+    const done = respondToOffer(g.save(), true);
+    expect(g.save()).toEqual(before);
+    expect(done.state.moment?.objects).toEqual([
+      { id: "napkin", where: "hand", shape: "", area: "bar" },
+    ]);
+    expect(done.cost).toBe(0);
+    expect(done.summary).not.toContain("napkin");
+    const reload = { ...before, state: JSON.parse(JSON.stringify(done.state)) };
+    expect(eveningSession(reload).view.held).toEqual(["paper napkin"]);
+    expect(() => respondToOffer(reload, true)).toThrow();
+    expect(eveningSession({ ...reload, day: 3 }).view.held).toHaveLength(0);
+  });
+  it("changes a handover to one look, invalidates the old decision and refuses physical use", async () => {
+    const g = await offered();
+    const change = step("request", {
+      task: "view",
+      item: "napkin",
+      person: "gio",
+      delivery: "quoted",
+      words: "Just show it.",
+    });
+    await g.act("“Just show it.”", [change]);
+    expect(g.view().choice?.accept).toBe("Look only");
+    expect(JSON.stringify(g.view())).not.toContain("citrus slice");
+    await g.act("“Pass it.”", [{ ...yes, task: "pass" }]);
+    expect(g.pending()?.confirm).toBeNull();
+    g.clear();
+    const before = structuredClone(g.save());
+    const preview = await g.act("“Yes.”", [yes]);
+    expect(preview).toContain("while keeping it");
+    expect(preview).not.toContain("citrus slice");
+    expect(g.save()).toEqual(before);
+    expect(await g.act("confirm")).toContain("citrus slice");
+    expect(g.view().held).toEqual([]);
+    expect(g.view().choice).toBeUndefined();
+    expect(JSON.stringify(eveningSession(g.save()).memory.witnesses)).not.toContain("citrus slice");
+    expect(
+      await g.act("fold a gull", [step("shape", { item: "napkin", detail: "gull" })]),
+    ).toContain("don't have");
+  });
+  it("keeps a view local and credits only witnesses to the actual exchange", async () => {
+    const g = game("t10");
+    g.voice.mockResolvedValueOnce({
+      effect: "view",
+      item: "sampler",
+      line: "That tape has seen a lot of laps.",
+    });
+    await g.act("“Hard to see.”", [line("olin", "Hard to see.")]);
+    expect(g.voice).not.toHaveBeenCalled();
+    await g.act("confirm");
+    expect(g.view().choice).toMatchObject({ observers: ["Merle Cade"], accept: "Look only" });
+    expect(JSON.stringify(g.voice.mock.calls)).not.toContain("silver ink");
+    const done = respondToOffer(g.save(), true);
+    expect(done.state.history.at(-1)?.reply).toContain("silver ink");
+    expect(done.state.witnesses.at(-1)?.heard).toEqual(["olin", "merle"]);
+    expect(done.state.moment?.objects).toEqual([]);
+    await g.act("“Hello.”", [line("merle", "Hello.")]);
+    await g.act("confirm");
+    expect(g.voice.mock.calls.at(-1)?.[0].openOffer).toBeNull();
+    expect(g.view().choice?.accept).toBe("Look only");
+  });
+  it("will not widen the audience on a later gesture or accept on another day", async () => {
+    const g = await offered();
+    g.venue.people.push({ ...g.venue.people[0]!, id: "stranger", name: "Stranger" });
+    expect(() => respondToOffer(g.save(), true, g.venue)).toThrow();
+    expect(() => respondToOffer({ ...g.save(), day: 3 }, true)).toThrow();
+  });
+  it("expires an offer whose witness or exact terms can no longer be verified", async () => {
+    const g = await offered();
+    const { memory } = eveningSession(g.save());
+    for (const state of [
+      { ...memory, witnesses: [] },
+      { ...memory, moment: { ...memory.moment, offer: { ...memory.moment?.offer, task: "view" } } },
+      {
+        ...memory,
+        witnesses: memory.witnesses.map((w) => ({ ...w, answer: "I never said that." })),
+      },
+    ])
+      expect(() => respondToOffer({ ...g.save(), state }, true)).toThrow();
+    g.venue.areas[0]!.props![0]!.owner = "another";
+    expect(() => respondToOffer(g.save(), true, g.venue)).toThrow();
+  });
+  it("declines without a second reader call and allows the owner to retract", async () => {
+    const g = await offered();
+    const no = respondToOffer(g.save(), false);
+    expect(no.state.moment?.offer).toBeUndefined();
+    expect(no.state.moment?.objects).toHaveLength(0);
+    expect(g.read).toHaveBeenCalledTimes(1);
+    g.voice.mockResolvedValueOnce({ effect: "withdraw", item: "napkin", line: "Sorry, last one." });
+    expect(await g.act("“Are you sure?”", [line("gio", "Are you sure?")])).toContain("withdraws");
+    expect(() => respondToOffer(g.save(), true)).toThrow();
+  });
+  it("remembers a completed transfer without offering a duplicate", async () => {
+    const g = await offered();
+    await g.act("“Yes.”", [yes]);
+    await g.act("confirm");
+    expect(await g.act("look at it", [step("inspect", { item: "napkin" })])).toContain(
+      "citrus slice",
+    );
+    g.voice.mockResolvedValueOnce(invitation);
+    await g.act("“Another?”", [line("gio", "Another?")]);
+    expect(g.voice.mock.calls.at(-1)?.[0]).toMatchObject({
+      alreadyPassed: ["paper napkin"],
+      possibleOffers: [],
+    });
+    expect(g.pending()?.confirm).toBeNull();
+    expect(g.view().held).toHaveLength(1);
+    expect(g.view().choice).toBeUndefined();
+  });
+  it.each(["paper", "beer", "money", "invented"])(
+    "refuses a model proposal for %s outside its own available props",
+    async (item) => {
+      const g = game();
+      g.voice.mockResolvedValueOnce({ ...invitation, item });
+      await g.act("“Some paper?”", [line("gio", "Some paper?")]);
+      expect(g.save().revision).toBe(0);
+      expect(g.view().choice).toBeUndefined();
+    },
+  );
+});
+it("keeps the previous exchange private when a new listener is in range", async () => {
+  const g = game();
+  g.voice.mockResolvedValueOnce({
+    effect: "pass",
+    item: "napkin",
+    line: "A bit of paper for a secret.",
+  });
+  await g.act("“Remember Lark?”", [line("gio", "Remember Lark?")]);
+  g.venue.people.push({ ...g.venue.people[0]!, id: "outsider", name: "Sam" });
+  await g.act("“New faces?”", [line("gio", "New faces?")]);
+  await g.act("confirm");
+  const packet = g.voice.mock.calls.at(-1)?.[0];
+  expect(packet?.openOffer).toBeNull();
+  expect(packet?.witnessed).toEqual([]);
+  expect(JSON.stringify(packet)).not.toContain("Lark");
 });
