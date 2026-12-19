@@ -45,12 +45,12 @@ Each original goal allowed one free reply and deliberate approval of matching
 previews. Initial resolution includes any such approval before the free reply.
 A refusal can settle a question if the player's original criterion permits it.
 
-| Venue | Understood | Appropriate opening | Initially resolved | Recovered | Final reviewer | Original player |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Xanadu | 5/10 | 4/10 | 1/10 | 2/9 | 3/10 | 5/10 |
-| Club Atlantis | 6/10 | 5/10 | 1/10 | 2/9 | 3/10 | 3/10 |
-| Woodland Park | 5/10 | 3/10 | 3/10 | 5/7 | 8/10 | 9/10 |
-| Total | 16/30 | 12/30 | 5/30 | 9/25 | 14/30 | 17/30 |
+| Venue         | Understood | Appropriate opening | Initially resolved | Recovered | Final reviewer | Original player |
+| ------------- | ---------: | ------------------: | -----------------: | --------: | -------------: | --------------: |
+| Xanadu        |       5/10 |                4/10 |               1/10 |       2/9 |           3/10 |            5/10 |
+| Club Atlantis |       6/10 |                5/10 |               1/10 |       2/9 |           3/10 |            3/10 |
+| Woodland Park |       5/10 |                3/10 |               3/10 |       5/7 |           8/10 |            9/10 |
+| Total         |      16/30 |               12/30 |               5/30 |      9/25 |          14/30 |           17/30 |
 
 The player marked nine missed and four abandoned. The reviewer disputed
 A2, A5 and C7. Moving closer failed to answer a question about leadership.
@@ -70,6 +70,8 @@ confirmation.
 
 Six other agents each spent 15 submissions in a single continuous visit.
 Thirty of 90 submissions were confirmations and 47 committed an exchange.
+Of the 30 confirmations, 25 used Say it, three approved a payment and two
+used Go ahead. A single submission can both confirm and commit.
 Enjoyment by venue was 6 and 5, 5 and 5, 7 and 6 out of ten respectively.
 The guests liked learning a bike-bell tune and negotiating with distinct
 people. A request to dance could produce a description of the carpet.
