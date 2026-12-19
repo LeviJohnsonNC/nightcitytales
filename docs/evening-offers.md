@@ -2,13 +2,66 @@
 
 **Opt-in Life evenings only.** The same three venues, six local objects and
 existing save transaction. No new flag, migration, economic item or combat
-action. Leave VITE_LIFE_EVENINGS unset for ordinary play.
+action.
 
 **Activated 19 December 2026 18:55 UTC.** The migration is live as Drizzle
-0037 and vite.config.ts now defaults VITE_LIFE_EVENINGS to 1. Hosted play
-is untested. Build with VITE_LIFE_EVENINGS=0 to withdraw it.
+0037 and vite.config.ts now defaults VITE_LIFE_EVENINGS to 1. The published smoke test reached the bar but stopped before a saved turn. Build with VITE_LIFE_EVENINGS=0 to withdraw it.
 
-## Recommendation
+## M5C.1 · Ordinary conversation
+
+Published build 1b13671919915460 held a question about the music behind
+an agreement warning. Both unsupported speech and a conversation with a
+stray item reproduced that warning offline. The original output is unknown.
+The read-only campaign check found zero saved evening receipts.
+
+At 35f46ffd ordinary speech has no item field. Only an offer decision can
+name an object. The speaker gets public arrival context in the starting room
+and can give personal impressions or admit uncertainty. No new venue fact,
+invented permission or automatic transaction is required. The existing
+engine validates offers and controls every transfer. The player sees
+“Review before confirming” or “Nothing committed” instead of “Unsent”.
+
+### Evidence and remaining failures
+
+- Live model gpt-5.6-sol, evening-3.1.0. The 12 pairs in
+  `evals/evening/conversation.eval.ts` were fixed before model access.
+  Every pair starts fresh. Only a free, single speak step to the intended
+  person can be auto-confirmed. Each second turn reads the serialized save.
+  Manual review checked relevance, continuity, disclosures and commitments.
+- **10/12 complete. The strict suite failed.** All six sensory and opinion
+  pairs, two of three unknown facts and two of three boundaries completed.
+  Twenty spoken replies across 22 attempted turns. Two follow-ups unobserved.
+  All saved replies reached the intended listener without a charge, transfer
+  or new offer. The original music question also passed three separate
+  repeats. These repeats do not increase the 12-pair score.
+- Separate diagnostic repeats recorded the pending decisions. Olin's
+  serial-number question became a request to check a label with a speech
+  preview. The evaluator correctly withheld approval. Asking to keep his
+  sampler hit a safe transfer restriction before Olin could decline in
+  character. The first run recorded feedback only. Both repeats remained
+  incomplete. Keep the distinction between asking what someone knows and
+  asking them to act under review.
+- Four familiar volunteer-help controls matched the expected person, task
+  and object without executing a transfer. Shared budget 59/60 attempts,
+  comprising one connectivity failure, 42 original requests, two diagnostic
+  reads, eight offer requests and six repeat requests. No hosted campaigns.
+- 6,188 tests passed plus 12 tactical checks. Typecheck and scoped lint
+  passed. Offline replay covered 36 Life cases (44 turns) and 162 archived
+  observations using supplied interpretations. This measures execution only.
+- Chromium at 1366 and 390 CSS pixels exercised the actual EveningScene
+  with simulated service responses, including a captured live line. Checked
+  private hold, cancel, preview, edit suppression, confirmation and one
+  exchange on simulated reload. No hosted persistence or device claim.
+
+### Release check
+
+After publication verify client and server 0379646f4e3196e1. On the original
+smoke save, discard the stale draft, check the clock, cash and Journal, then
+ask the original question once. Confirm only a faithful free preview.
+Require a topical response, unchanged cash, plausible time and one exchange
+after refresh and re-entry. Stop on any discrepancy before starting blind visits.
+
+## Original M5C recommendation before activation
 
 **Merge #507 with evenings off by default once CI and review pass.** The
 player can now follow a lead that an NPC volunteers, change the terms or
