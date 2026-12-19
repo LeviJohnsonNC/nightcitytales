@@ -10,7 +10,7 @@ import {
   type EveningSave,
   type Pending,
 } from "../session";
-import { planSchema } from "../reader";
+import { planSchema, answerSchema, voiceDecision } from "../reader";
 
 function game(location = "g6") {
   const venue = structuredClone(eveningVenue(location)!);
@@ -476,4 +476,60 @@ it("keeps the previous exchange private when a new listener is in range", async 
   expect(packet?.openOffer).toBeNull();
   expect(packet?.witnessed).toEqual([]);
   expect(JSON.stringify(packet)).not.toContain("Lark");
+});
+
+describe("ordinary questions at the bar", () => {
+  const words = "What kind of music is playing tonight?";
+  const text = 'I ask Gio Katz, "' + words + '"';
+  it.each(["unsupported", "conversation"] as const)(
+    "holds invalid %s output privately",
+    async (effect) => {
+      const g = game();
+      g.voice.mockResolvedValueOnce({
+        effect,
+        item: effect === "conversation" ? "napkin" : "",
+        line: "Consider it done.",
+      });
+      const before = structuredClone(g.save());
+      const reply = await g.act(text, [line("gio", words)]);
+      expect(g.voice).toHaveBeenCalledTimes(1);
+      expect(g.pending()?.confirm).toBeNull();
+      expect(g.save()).toEqual(before);
+      expect(reply).toContain("Nothing was said or spent");
+    },
+  );
+  it("keeps talk separate from props and offers", () => {
+    const talk = { decision: "conversation", line: "Sounds like rain." };
+    expect(answerSchema.safeParse({ ...talk, item: "napkin" }).success).toBe(false);
+    expect(
+      answerSchema.safeParse({ ...talk, decision: { effect: "conversation", item: "napkin" } })
+        .success,
+    ).toBe(false);
+    expect(
+      voiceDecision(answerSchema.parse({ ...talk, decision: { effect: "view", item: "napkin" } })),
+    ).toEqual({ effect: "view", item: "napkin", line: talk.line });
+  });
+  it("keeps impressions and uncertainty with their witnesses across re-entry", async () => {
+    const g = game();
+    const answer = "Feels like a second heartbeat under the glass.";
+    g.voice.mockResolvedValueOnce(
+      voiceDecision(answerSchema.parse({ decision: "conversation", line: answer })),
+    );
+    expect(await g.act(text, [line("gio", words)])).toContain(answer);
+    const saved = g.save();
+    expect(saved.cash).toBe(500);
+    expect(g.view().choice).toBeUndefined();
+    expect(g.view().held).toEqual([]);
+    expect(eveningSession(saved).view.history.at(-1)?.reply).toContain(answer);
+    g.voice.mockResolvedValueOnce({
+      effect: "conversation",
+      item: "",
+      line: "No idea who picked it.",
+    });
+    await g.act("“Who picked it?”", [line("gio", "Who picked it?")]);
+    expect(g.voice.mock.calls[1]![0].witnessed).toEqual(
+      expect.arrayContaining([expect.objectContaining({ answer })]),
+    );
+    expect(g.view().history).toHaveLength(2);
+  });
 });

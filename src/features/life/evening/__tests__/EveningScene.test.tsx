@@ -56,14 +56,16 @@ describe("the evening in Life", () => {
 
   it("shows one private proposal, without exposing the signed token or version", () => {
     const html = panel({ ...scene, pending });
-    expect(html).toMatch(/Unsent.*Another soda.*One more.*evening-confirm.*Spend €5.*Cancel/);
+    expect(html).toMatch(
+      /Review before confirming.*Another soda.*One more.*evening-confirm.*Spend €5.*Cancel/,
+    );
     expect(html).not.toMatch(/signed-quote|private-version/);
     expect(panel({ ...scene, pending }, "", true)).toMatch(/evening-confirm[^>]*disabled/);
   });
 
   it("leaves questions and unsent changes unconfirmable", () => {
     const question = panel({ ...scene, pending: { ...pending, confirm: null } });
-    expect(question).toMatch(/One more.*Cancel.*life-intent/);
+    expect(question).toMatch(/Nothing committed.*One more.*Cancel.*life-intent/);
     expect(question).not.toContain("evening-confirm");
     for (const edit of ["Two instead.", " "]) {
       const revised = panel({ ...scene, pending }, edit);
