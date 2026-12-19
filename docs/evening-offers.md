@@ -4,6 +4,10 @@
 existing save transaction. No new flag, migration, economic item or combat
 action. Leave VITE_LIFE_EVENINGS unset for ordinary play.
 
+**Activated 19 December 2026 18:55 UTC.** The migration is live as Drizzle
+0037 and vite.config.ts now defaults VITE_LIFE_EVENINGS to 1. Hosted play
+is untested. Build with VITE_LIFE_EVENINGS=0 to withdraw it.
+
 ## Recommendation
 
 **Merge #507 with evenings off by default once CI and review pass.** The
