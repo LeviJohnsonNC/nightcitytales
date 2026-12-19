@@ -5,7 +5,12 @@ ordinary speech and local movement, ask for a price, revise an order, offer
 a portion to someone, explore and come back. There is no mission or
 mandatory ending. Back to Life leaves the scene.
 
-**Hold for review.** [M5A–B.1 Gate 1](evening-gate-one.md) records the
+[M5C](evening-offers.md) adds immediate NPC offers. You can change the
+terms in your own words, nod to accept or shake your head to decline.
+A look leaves the object with its owner. Paper and tokens handed over are
+local to the venue and day. Keep the feature off by default.
+
+[M5A–B.1 Gate 1](evening-gate-one.md) records the
 offline correction and its limits. The evaluation below records the
 original M5A and B study.
 
