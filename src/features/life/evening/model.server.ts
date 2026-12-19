@@ -43,7 +43,8 @@ export function eveningModel(
       return planSchema.parse(await call("read", p));
     },
     async voice(p) {
-      return answerSchema.parse(await call("voice", p)).line.trim();
+      const reply = answerSchema.parse(await call("voice", p));
+      return reply.effect === "conversation" ? reply.line.trim() : "";
     },
     provenance: () =>
       turnProvenanceData({

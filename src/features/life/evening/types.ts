@@ -4,6 +4,7 @@ export type EveningView = {
   area: string;
   description: string;
   people: { name: string; appearance: string }[];
+  offer?: string;
   held: string[];
   history: { action: string; reply: string; minutes: number; cost: number }[];
   pending?: { token: string; reply: string; confirm: string | null };

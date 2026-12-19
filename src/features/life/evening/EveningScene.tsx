@@ -164,7 +164,7 @@ function Exchange({ turn }: { turn: EveningView["history"][number] }) {
       <p className="evening-intent">{turn.action}</p>
       <p>{turn.reply}</p>
       <p className="evening-receipt">
-        {formatDuration(turn.minutes)}
+        {turn.minutes ? formatDuration(turn.minutes) : "No time passed"}
         {turn.cost > 0 && <> · −{formatMoney(turn.cost)}</>}
       </p>
     </div>
@@ -206,6 +206,9 @@ export function EveningPanel({
             </li>
           ))}
         </ul>
+        {view.offer &&
+          !latest?.reply.includes(view.offer) &&
+          !pending?.reply.includes(view.offer) && <p className="evening-held">{view.offer}</p>}
         {held.length > 0 && <p className="evening-held">On hand · {held.join(" · ")}</p>}
         {earlier.length > 0 && (
           <details>

@@ -17,7 +17,48 @@
             "The bartender’s got a beat-up sampler wired to the house mixer. The pads are labeled with names of skaters.",
             "A row of little brass plates on the bar gives derby handles. Somebody’s been rubbing the tarnish off one with a thumb."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "bar_vibration",
+              "subject": "Bass and wheel noise at the turn",
+              "sense": "sound",
+              "evidence": "When the pack banks, the taps ring against the bar. The bass drops just long enough to feel the thump in your ribs.",
+              "from": ["rail"]
+            },
+            {
+              "id": "sampler_view",
+              "subject": "Sampler and pad labels",
+              "sense": "sight",
+              "evidence": "The pads face the bartender. You can make out the marker strokes over the taps, but the handles read upside down from here.",
+              "person": "olin"
+            },
+            {
+              "id": "runout",
+              "subject": "Access from the bar and who controls it",
+              "sense": "sight",
+              "evidence": "Merle waves the rail crowd off the yellow stripe as two skaters skid through. The stripe ends at the rail. You can’t see a door into the team rooms.",
+              "person": "merle",
+              "from": ["rail"]
+            },
+            {
+              "id": "taps",
+              "subject": "Olin’s rhythm on the taps",
+              "sense": "sound",
+              "evidence": "Two knocks with a ring to them, one soft scrape. Olin lets the scrape die away before he starts again.",
+              "person": "olin"
+            }
+          ],
+          "props": [
+            {
+              "id": "sampler",
+              "name": "sampler pads",
+              "owner": "olin",
+              "kind": "labels",
+              "available": "yes",
+              "known": ["Cakewalk", "Winnie Jet", "Zuzu Max"]
+            }
+          ]
         },
         {
           "id": "rail",
@@ -28,7 +69,31 @@
             "A strip of white tape on the curve lines up with a dead patch of disco lights. Skaters go dark there for half a stride.",
             "The Muses slap the padding in a little pattern. A skater coasting past drums the answer on her helmet."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "rink_lead",
+              "subject": "Which skater sets the pace",
+              "sense": "sight",
+              "evidence": "Winnie Jet cuts the clapping short with a flat palm. The Muses watch her hand. When she drops it, they all hit the padding together.",
+              "person": "winnie"
+            },
+            {
+              "id": "rail_beat",
+              "subject": "Signals between the skaters",
+              "sense": "sound",
+              "evidence": "Three slaps close together, then a gap. A sharper knock on a passing helmet fills it.",
+              "person": "winnie",
+              "from": ["bar"]
+            },
+            {
+              "id": "bend",
+              "subject": "Lighting and timing a view of the turn",
+              "sense": "sight",
+              "evidence": "The white tape flashes under the lamps. A skater vanishes in the dark patch just past it and bursts back into gold light a stride later.",
+              "from": ["booth", "bar"]
+            }
+          ]
         },
         {
           "id": "booth",
@@ -39,7 +104,39 @@
             "Someone drew the curve of the track on the tabletop in grease pencil. A beer cap fits neatly in each little starting box.",
             "The seat has a patch cut from an old team jacket. Gold stitching spells out the tail end of a name."
           ],
-          "private": true
+          "private": true,
+          "cues": [
+            {
+              "id": "booth_screen",
+              "subject": "Seclusion behind the speaker stack",
+              "sense": "sight",
+              "evidence": "The speaker stack screens most of the booth. Through the opening you can see the bench from end to end.",
+              "survey": true,
+              "from": ["bar", "rail"]
+            },
+            {
+              "id": "diagram",
+              "subject": "The tabletop drawing",
+              "sense": "sight",
+              "evidence": "Zuzu nudges a cap around the outside of the drawing, then jams it against the line with the rim of a skate wheel.",
+              "person": "zuzu"
+            },
+            {
+              "id": "booth_sound",
+              "subject": "Noise in the booth",
+              "sense": "sound",
+              "evidence": "Wheel noise comes through the slit in short rushes. The hand rhythm outside is barely a murmur."
+            }
+          ],
+          "props": [
+            {
+              "id": "cap",
+              "name": "spare bottle cap",
+              "owner": "zuzu",
+              "kind": "token",
+              "available": "possible"
+            }
+          ]
         }
       ],
       "people": [
@@ -96,7 +193,8 @@
             "The lights cut out on the bend. The white tape is where a camera ought to start following a skater."
           ],
           "likes": ["beer", "food", "clapping along", "trying a move", "cheering rookies"],
-          "dislikes": ["soda", "heckling beginners", "filming a wipeout"]
+          "dislikes": ["soda", "heckling beginners", "filming a wipeout"],
+          "joining": "Catch my hand when it drops. Slap the rail right with me."
         },
         {
           "id": "zuzu",
@@ -111,7 +209,8 @@
             "Merle used to hold the inside by watching hips. A skater can fake you out with her shoulders."
           ],
           "likes": ["soda", "talking tactics", "quiet company", "asking for a demonstration"],
-          "dislikes": ["beer", "food", "mocking a skater’s size", "shouting over her"]
+          "dislikes": ["beer", "food", "mocking a skater’s size", "shouting over her"],
+          "joining": "Pull up a seat. You take the outside line, I’ll show you where I’d block."
         }
       ],
       "menu": [
@@ -152,7 +251,42 @@
             "An old scorch mark on the glass stays put while the reflections slide. It points straight at the entrance.",
             "Under the lip of the bar, the staff have taped up a gallery of outrageous cocktail garnishes. The reigning champion is a tiny working Ferris wheel."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "deal_talk",
+              "subject": "Overheard voices or arguments at the bar",
+              "sense": "sound",
+              "evidence": "Two voices cut across the bass. One rises, then both break into laughter. The ice crusher swallows the words. You can’t tell what they were discussing."
+            },
+            {
+              "id": "gaze",
+              "subject": "Entrance, lines of sight and people watching the door",
+              "sense": "sight",
+              "evidence": "The entrance stays in line with the scorch mark. Faces slide in and out of the mirrors too fast to tell who’s watching whom."
+            },
+            {
+              "id": "garnish",
+              "subject": "The garnish contest",
+              "sense": "sight",
+              "evidence": "One photo catches the Ferris wheel mid-spin, every gondola a different color of peel. A little chrome clip holds a blank space beside it."
+            },
+            {
+              "id": "entry",
+              "subject": "Who controls access to the floors",
+              "sense": "sight",
+              "evidence": "People in street clothes cross the downstairs bar. The moving stairs carry a sign for an invitation-only market. Nobody checks a list at this counter."
+            }
+          ],
+          "props": [
+            {
+              "id": "napkin",
+              "name": "paper napkin",
+              "owner": "gio",
+              "kind": "paper",
+              "available": "yes"
+            }
+          ]
         },
         {
           "id": "floor",
@@ -163,7 +297,37 @@
             "A dancer with a chipped wrist cuff slips a little heel click into the routine. There’s a gap in the music just wide enough for an answer.",
             "A narrow band of dull carpet skirts the moving stairs and runs back to the bar. The mirrors barely pick it up."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "floor_beat",
+              "subject": "Heel clicks and the break in the music",
+              "sense": "sound",
+              "evidence": "A sharp heel click lands as the bass drops out. A second beat hangs empty, then the bass comes back in.",
+              "from": ["bar"]
+            },
+            {
+              "id": "dance_steps",
+              "subject": "Footwork and the dancer’s cue",
+              "sense": "sight",
+              "evidence": "Tavi rocks back onto one heel and leaves the other foot hovering. The dancer with a chip in its cuff waits in the same pose.",
+              "person": "tavi"
+            },
+            {
+              "id": "costume",
+              "subject": "Who stands out in the stage lights",
+              "sense": "sight",
+              "evidence": "Tavi’s tool sash throws little blue flecks across a pair of threadbare socks. The dancers’ silver sleeves sweep the floor on every turn.",
+              "person": "tavi",
+              "from": ["bar"]
+            },
+            {
+              "id": "floor_traffic",
+              "subject": "Crowd and movement near the stairs",
+              "sense": "sight",
+              "evidence": "The dancers pack close at the stage. Moving mirrors keep throwing back different views of their hands and pockets. You can’t pick out an exposed wallet."
+            }
+          ]
         },
         {
           "id": "alcove",
@@ -174,7 +338,39 @@
             "The Seafoam sign across the street has a bad letter. A little paper fish taped to the window lights up every time it flickers.",
             "There’s a stack of folded napkins tucked into the seat seam. The top one has creases for fins."
           ],
-          "private": true
+          "private": true,
+          "cues": [
+            {
+              "id": "curtain",
+              "subject": "Privacy behind the velvet curtain",
+              "sense": "sight",
+              "evidence": "A gap in the curtain gives you a view of the crescent seat. The velvet hangs almost to the floor.",
+              "survey": true,
+              "from": ["bar", "floor"]
+            },
+            {
+              "id": "alcove_sound",
+              "subject": "Noise behind the curtain",
+              "sense": "sound",
+              "evidence": "The bass is a soft pulse here. You can hear the rustle of a folded napkin at the far end of the seat."
+            },
+            {
+              "id": "lapel",
+              "subject": "Clothing and lapel pin",
+              "sense": "sight",
+              "evidence": "A thin band of gold runs along Lenora’s lapels. The stitching matches the edge of the pin on the seat. You can’t see the company mark.",
+              "person": "lenora"
+            }
+          ],
+          "props": [
+            {
+              "id": "paper",
+              "name": "folded napkin",
+              "owner": "lenora",
+              "kind": "paper",
+              "available": "yes"
+            }
+          ]
         }
       ],
       "people": [
@@ -206,7 +402,8 @@
             "The moving stairs are lousy for watching footwork. The carpet gives a steady view."
           ],
           "likes": ["food", "improvisation", "dancing together", "curiosity about machines"],
-          "dislikes": ["beer", "soda", "grabbing a dancer", "asking for staff access"]
+          "dislikes": ["beer", "soda", "grabbing a dancer", "asking for staff access"],
+          "joining": "I’ll give you the heel click. Take the break, show me your move."
         },
         {
           "id": "lenora",
@@ -267,7 +464,37 @@
             "A stack of blank recipe cards sits under a coffee mug. The card on top has a greasy thumbprint and a title, Shift Breakfast.",
             "The lids on the coffee tins are painted to look like little sunsets. Each one has a different set of roof antennas."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "counter_shelf",
+              "subject": "What’s visible for sale",
+              "sense": "sight",
+              "evidence": "A strip of menu cards runs along the griddle. The tins behind it are for coffee and the ledge holds supplies for writing recipes. You can’t see past the counter."
+            },
+            {
+              "id": "griddle",
+              "subject": "Sounds from the counter",
+              "sense": "sound",
+              "evidence": "A spatula rattles against the iron, then there’s a long hiss as the wrap goes down.",
+              "from": ["stoop"]
+            },
+            {
+              "id": "recipe_title",
+              "subject": "Writing on the recipe cards",
+              "sense": "sight",
+              "evidence": "A thumbprint blurs the last letters of Shift Breakfast. The rest of the card is blank."
+            }
+          ],
+          "props": [
+            {
+              "id": "card",
+              "name": "blank recipe card",
+              "owner": "inez",
+              "kind": "paper",
+              "available": "possible"
+            }
+          ]
         },
         {
           "id": "stoop",
@@ -278,7 +505,46 @@
             "The bike has a whole row of bells on its bars. Someone’s penciled a musical note inside each one.",
             "Chalk arrows on the paving stones wind around the building to the courtyard. A tiny sprout marks the last arrow."
           ],
-          "private": false
+          "private": false,
+          "cues": [
+            {
+              "id": "street_watch",
+              "subject": "Light, visibility and signs of trouble on the street",
+              "sense": "sight",
+              "evidence": "The pharmacy cross lights the steps. You can see as far as the corner and nobody is blocking the way. Past the corner the containers hide the rest of the block.",
+              "from": ["bodega"]
+            },
+            {
+              "id": "bell_tune",
+              "subject": "Harlan’s bicycle bell tune",
+              "sense": "sound",
+              "evidence": "A bright ring, two quick taps and a low choked note. On the repeat the low one barely sounds.",
+              "person": "harlan",
+              "from": ["bodega"]
+            },
+            {
+              "id": "bell_motion",
+              "subject": "How the musician makes the low note",
+              "sense": "sight",
+              "evidence": "Harlan rests his chrome thumb on the rim of the brass bell just as the striker lands.",
+              "person": "harlan"
+            },
+            {
+              "id": "street_noise",
+              "subject": "Other street sounds and voices",
+              "sense": "sound",
+              "evidence": "Breeze buzzes over the bells. You catch a few footsteps on the paving stones and no raised voices."
+            }
+          ],
+          "props": [
+            {
+              "id": "bells",
+              "name": "bike bells",
+              "owner": "harlan",
+              "kind": "instrument",
+              "available": "yes"
+            }
+          ]
         },
         {
           "id": "courtyard",
@@ -289,7 +555,29 @@
             "A tin labeled for cuttings holds mint stems in water. Fine white roots curl against the metal.",
             "A little landscape painted on the bench lines up with the rooftops if you sit on the low step."
           ],
-          "private": true
+          "private": true,
+          "cues": [
+            {
+              "id": "retreat",
+              "subject": "Seclusion by the containers",
+              "sense": "sight",
+              "evidence": "The containers make a blind corner beyond the gate. The bench is in plain sight from the opening.",
+              "survey": true,
+              "from": ["bodega", "stoop"]
+            },
+            {
+              "id": "bench",
+              "subject": "View across the rooftops",
+              "sense": "sight",
+              "evidence": "From the low step a painted antenna on the bench lines up with a crooked one on a distant rooftop."
+            },
+            {
+              "id": "courtyard_noise",
+              "subject": "Sounds in the courtyard",
+              "sense": "sound",
+              "evidence": "The street buzz gives way to mint stems ticking against the rims of the tins."
+            }
+          ]
         }
       ],
       "people": [
@@ -325,7 +613,8 @@
             "coffee",
             "reading his delivery labels",
             "messing with the bike without asking"
-          ]
+          ],
+          "joining": "Listen for the low one. You take the high part and I’ll come in underneath."
         },
         {
           "id": "ayu",

@@ -58,7 +58,7 @@ export async function playEvening(
   key: string | undefined,
 ): Promise<EveningView> {
   const { campaignId, command, requestId } = data;
-  const snapshot = await readEvening(userId, campaignId);
+  const snapshot = { ...(await readEvening(userId, campaignId)), seed: campaignId };
   const { view } = eveningSession(snapshot);
   if (command === "load" || snapshot.requestId === requestId) return view;
   if (view.version !== data.version) throw Error("This evening has moved on. Refresh first.");

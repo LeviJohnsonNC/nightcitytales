@@ -27,7 +27,21 @@ const step = (kind: EveningStep["kind"], attrs: Partial<EveningStep> = {}): Even
 });
 const plan = (...steps: EveningStep[]): EveningPlan => ({ mode: "act", question: "", steps });
 const gm = (p: EveningPlan): EveningGM => ({
-  read: vi.fn(async () => planSchema.parse(p)),
+  read: vi.fn(async () =>
+    planSchema.parse({
+      ...p,
+      attempt: p.attempt ?? { purpose: "", subject: "", method: "", conditions: [], remaining: "" },
+      steps: p.steps.map((x) => ({
+        focus: "",
+        sense: "any",
+        detail: "",
+        task: "none",
+        delivery: "none",
+        otherwise: "",
+        ...x,
+      })),
+    }),
+  ),
   voice: vi.fn(async () => "It's the home team."),
   provenance: () => ({}),
 });
