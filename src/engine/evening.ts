@@ -1,0 +1,769 @@
+/** One short, ordinary Life exchange. This never creates an encounter or a Job.
+ * Every candidate is simulated on a copy before the server asks for a voice.
+ * A blocked condition invalidates the whole preview, including earlier costs. */
+import { advanceClock, TIME_COSTS } from "./clock";
+import type { EveningPerson, EveningVenue } from "./eveningVenue";
+
+import { observeEvening } from "./eveningPerception";
+import {
+  availableOffers,
+  physicalOffer,
+  cooperate,
+  describeOffer,
+  handleObject,
+  localName,
+  nextMoment,
+  type Cooperation,
+  type Moment,
+} from "./eveningInteractions";
+
+export const eveningKinds = [
+  "walk",
+  "look",
+  "wait",
+  "speak",
+  "quote",
+  "order",
+  "offer",
+  "consume",
+  "pastime",
+  "request",
+  "accept",
+  "decline",
+  "inspect",
+  "gesture",
+  "show",
+  "shape",
+  "place",
+] as const;
+export type EveningStep = {
+  kind: (typeof eveningKinds)[number];
+  focus?: string;
+  sense?: "any" | "sight" | "sound" | "privacy";
+  task?: Cooperation["task"] | "none";
+  detail?: string;
+  delivery?: "quoted" | "direct" | "reported" | "none";
+  otherwise?: string;
+  person: string;
+  area: string;
+  item: string;
+  quantity: number;
+  // -1 means no ceiling. Never project this field into a witnessed event.
+  ceiling: number;
+  quiet: boolean;
+  words: string;
+};
+export type Attempt = {
+  purpose: string;
+  subject: string;
+  method: string;
+  conditions: string[];
+  remaining: string;
+};
+export type EveningPlan = {
+  attempt?: Attempt | undefined;
+  mode: "act" | "consider" | "clarify" | "outside" | "drop";
+  question: string;
+  steps: EveningStep[];
+};
+export type Exchange = { to: string; heard: string[]; words: string; answer: string };
+export type EveningRow = {
+  action: string;
+  attempt?: Attempt | undefined;
+  reply: string;
+  minutes: number;
+  cost: number;
+};
+export type EveningMemory = {
+  v: 1;
+  moment?: Moment | undefined;
+  day: number;
+  area: string;
+  held: string[];
+  history: EveningRow[];
+  witnesses: Exchange[];
+};
+
+export type EveningSnapshot = {
+  location: string;
+  day: number;
+  minute: number;
+  cash: number;
+  seq: number;
+  revision: number;
+  seed?: string;
+};
+export function beginEvening(
+  venue: EveningVenue,
+  day: number,
+  prior?: EveningMemory,
+): EveningMemory {
+  if (prior && prior.day === day) return prior;
+  // A new day starts a new visit. Served food and drinks are local portions.
+  return {
+    v: 1,
+    day,
+    area: venue.start,
+    held: [],
+    moment: {
+      objects: [],
+      rulings: prior?.moment?.rulings.filter((r) => r.key.startsWith("label|")) ?? [],
+    },
+    history: prior?.history ?? [],
+    witnesses: prior?.witnesses ?? [],
+  };
+}
+export function eveningRoom(venue: EveningVenue, area: string) {
+  const room = venue.areas.find((x) => x.id === area);
+  if (!room) throw Error("This part of the venue has changed.");
+  const people = venue.people.filter((x) => x.area === room.id);
+  return { room, people };
+}
+// The speaker may remember a private conversation. Never put it into a
+// generation that will be heard by somebody outside that exchange.
+export function witnessesFor(memory: EveningMemory, audience: string[]) {
+  return memory.witnesses
+    .filter((e) => audience.every((id) => e.heard.includes(id)))
+    .slice(-6)
+    .map(({ to, words, answer }) => ({ to, words, answer }));
+}
+
+export type Speech = {
+  speaker: EveningPerson;
+  audience: string[];
+  quiet: boolean;
+  words: string;
+  instruction: string;
+  decided?: string;
+  closeUp?: string;
+  visible: string[];
+};
+export type Prepared = {
+  ok: true;
+  lines: string[];
+  preview: string[];
+  prices: string[];
+  moment: Moment;
+  visible: { to: string; line: string }[];
+  minutes: number;
+  cost: number;
+  approval: boolean;
+  speech: Speech | null;
+  area: string;
+  held: string[];
+};
+export type Ruling = Prepared | { ok: false; reason: string };
+function block(reason: string): Ruling {
+  return { ok: false, reason };
+}
+const pieces = (n: number, name: string) => (n === 1 ? name : n + " × " + name);
+function roomName(v: EveningVenue, area: string) {
+  return eveningRoom(v, area).room.name;
+}
+
+export function prepareEvening(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  m: EveningMemory,
+  plan: EveningPlan,
+): Ruling {
+  if (v.location !== s.location || m.day !== s.day)
+    return block("The scene has changed. Take another look.");
+  if (plan.mode === "outside" && !plan.question && plan.attempt?.remaining)
+    return block("Still unresolved · " + plan.attempt.remaining);
+  if (plan.mode === "drop") return block("Dropped. Nothing has been said or spent.");
+  if (!plan.steps.length || plan.mode === "clarify" || plan.mode === "outside")
+    return block(plan.question || "Which part do you want to try first?");
+  const ceiling = Math.min(
+    Infinity,
+    ...plan.steps.filter((s) => s.kind === "order" && s.ceiling >= 0).map((s) => s.ceiling),
+  );
+  const moment = nextMoment(m.moment);
+  const result: Prepared = {
+    moment,
+    visible: [],
+    ok: true,
+    lines: [],
+    preview: [],
+    prices: [],
+    minutes: 0,
+    cost: 0,
+    approval: false,
+    speech: null,
+    area: m.area,
+    held: [...m.held],
+  };
+  let quoteWithin: boolean | undefined;
+  for (const step of plan.steps) {
+    if (result.speech && step.kind !== "look")
+      return block(
+        "Give them a chance to answer first. Which part do you want to do before they speak?",
+      );
+    const { room, people } = eveningRoom(v, result.area);
+    const responding = step.kind === "accept" || step.kind === "decline";
+    const person = v.people.find(
+      (p) => p.id === (step.person || (responding && moment.offer?.person)),
+    );
+    const watching = step.kind === "look" || step.kind === "wait";
+    const target = v.areas.find((a) => a.id === step.area);
+    const item = v.menu.find((i) => i.id === step.item);
+    const { kind, words, quantity: n } = step;
+    if (kind !== "wait" && kind !== "pastime" && kind !== "order" && kind !== "quote" && n !== 1)
+      return block("How many did you mean? Nothing has changed.");
+    if (
+      !Number.isSafeInteger(n) ||
+      n < 1 ||
+      !Number.isSafeInteger(step.ceiling) ||
+      step.ceiling < -1
+    )
+      return block("How much did you mean?");
+    const needPerson = kind === "speak" || kind === "offer" || kind === "request" || responding;
+    if ((needPerson || !!step.person) && !person)
+      return block(
+        "Who do you mean? Here you can see " +
+          (people.map((p) => p.name).join(", ") || "no one") +
+          ".",
+      );
+    if (!watching && kind !== "walk" && person && person.area !== room.id)
+      return block(
+        person.name +
+          " is in " +
+          roomName(v, person.area) +
+          ". You’re still in " +
+          room.name +
+          ". Go over there?",
+      );
+    if (!watching && kind !== "walk" && step.area && step.area !== room.id)
+      return block(
+        "From " +
+          room.name +
+          " you can get to " +
+          room.exits.map((a) => roomName(v, a)).join(" or ") +
+          ". Do you want to move first?",
+      );
+    const speak = (speaker: EveningPerson, said: string, instruction: string) => {
+      const quiet = step.quiet || (responding && !!moment.offer?.quiet);
+      const silent = responding && !said;
+      if (silent ? speaker.canSee === false : speaker.canHear === false)
+        return block(
+          speaker.name +
+            (silent ? " can’t see the gesture." : " can’t hear from here.") +
+            " Nothing agreed.",
+        );
+      const others = people.filter(
+        (p) =>
+          p.id !== speaker.id &&
+          (silent ? p.canSee !== false : p.canHear !== false && (!quiet || p.hearsQuiet !== false)),
+      );
+      if (quiet && (!room.private || others.length)) {
+        const quieter = v.areas.find((a) => a.private);
+        const risk = others.length
+          ? others.map((p) => p.name).join(", ") + " could hear you."
+          : "The room is open to passersby.";
+        return block(
+          speaker.name +
+            " is in " +
+            room.name +
+            ". " +
+            risk +
+            " Nothing said." +
+            (quieter ? " " + quieter.name + " is quieter." : ""),
+        );
+      }
+      const audience = [speaker.id, ...others.map((p) => p.id)];
+      result.speech = {
+        speaker,
+        audience,
+        quiet,
+        words: said,
+        instruction,
+        visible: result.visible.filter((x) => !x.to || x.to === speaker.id).map((x) => x.line),
+      };
+      result.preview.push(
+        "To " +
+          speaker.name +
+          (quiet ? " privately" : "") +
+          (silent ? " · silently" : " · “" + said + "”"),
+      );
+      if (others.length)
+        result.preview.push(
+          (silent ? "Also in sight · " : "Also within earshot · ") +
+            others.map((p) => p.name).join(", ") +
+            ".",
+        );
+      result.approval ||= others.length > 0 || quiet;
+      // Charge the start of a short exchange. A new audience, elapsed
+      // activity or leaving the room ends the exchange. Bound the free replies.
+      const last = moment.conversation;
+      const continuation =
+        last &&
+        last.person === speaker.id &&
+        last.through === s.minute + result.minutes &&
+        last.lines < TIME_COSTS.conversation / TIME_COSTS.quick &&
+        last.audience.join("/") === audience.join("/");
+      if (!continuation) result.minutes += TIME_COSTS.quick;
+      moment.conversation = {
+        person: speaker.id,
+        audience,
+        through: s.minute + result.minutes,
+        lines: continuation ? last.lines + 1 : 1,
+      };
+      return null;
+    };
+    switch (kind) {
+      case "walk": {
+        const destination = target?.id ?? person?.area;
+        if (
+          !destination ||
+          !v.areas.some((a) => a.id === destination) ||
+          (step.area && step.area !== destination) ||
+          (person && person.area !== destination)
+        )
+          return block("Where next? You’re in " + room.name + ".");
+        if (destination === room.id) {
+          result.lines.push("You’re already in " + room.name + ".");
+          break;
+        }
+        if (!room.exits.includes(destination))
+          return block(
+            "No direct connection between " +
+              room.name +
+              " and " +
+              roomName(v, destination) +
+              ". The way leads to " +
+              room.exits.map((a) => roomName(v, a)).join(" or ") +
+              ".",
+          );
+        const next = eveningRoom(v, destination);
+        result.visible = [];
+        result.area = destination;
+        if (moment.offer) result.lines.push("You leave the offer behind.");
+        delete moment.offer;
+        delete moment.conversation;
+        delete moment.partner;
+        result.minutes += TIME_COSTS.quick;
+        result.lines.push("You reach " + next.room.name + ". " + next.room.description);
+        break;
+      }
+      case "look":
+      case "wait": {
+        const timed = kind === "wait";
+        if (timed && n > TIME_COSTS.evening) return block("How long do you want to stay here?");
+        if (step.focus || step.sense === "sound" || step.sense === "privacy" || !timed || person) {
+          const observation = observeEvening(v, room.id, {
+            area: step.area,
+            person: step.person,
+            focus: step.focus ?? "",
+            sense: step.sense ?? "any",
+          });
+          // An obstructed view is an answer. Don't lose a second sense
+          // that can reach the same subject. No time charged for a glance.
+          result.lines.push(observation.line);
+        } else result.lines.push("You wait in " + room.name + ".");
+        if (timed) {
+          result.minutes += n;
+          result.approval ||= n > TIME_COSTS.quick;
+        }
+        break;
+      }
+      case "gesture":
+      case "pastime": {
+        if (!step.detail) return block("What do you want to do here?");
+        if (kind === "pastime") {
+          if (n > TIME_COSTS.evening) return block("How long do you want to stay here?");
+          result.minutes += n;
+          result.approval ||= n > TIME_COSTS.quick;
+        }
+        const observer = person ?? people.find((p) => p.id === moment.partner);
+        const movement = "“" + step.detail + "”";
+        const heard = step.sense === "sound";
+        const reached =
+          observer && (heard ? observer.canHear !== false : observer.canSee !== false);
+        const cue = step.focus
+          ? observeEvening(v, room.id, {
+              area: room.id,
+              person: "",
+              focus: step.focus,
+              sense: step.sense ?? "any",
+            })
+          : null;
+        const line = observer
+          ? observer.name +
+            (reached
+              ? moment.partner === observer.id
+                ? " follows your lead, then gives you a turn."
+                : heard
+                  ? " turns toward the sound."
+                  : " catches your gesture and nods back."
+              : heard
+                ? " is out of earshot."
+                : " isn’t looking your way.")
+          : heard
+            ? "The sound carries across " + room.name + "."
+            : "You carry out the movement in " + room.name + ".";
+        result.lines.push(movement + " · " + line + (cue ? " " + cue.line : ""));
+        if (reached || !observer)
+          result.visible.push({
+            to: observer?.id ?? "",
+            line: heard ? "The player makes a sound." : "The player gestures.",
+          });
+        break;
+      }
+      case "shape":
+      case "place":
+      case "show":
+      case "inspect": {
+        const props = v.areas.flatMap((a) => a.props ?? []);
+        const candidates = props.filter((p) =>
+          step.item
+            ? p.id === step.item
+            : step.detail && p.name.toLowerCase().includes(step.detail.toLowerCase()),
+        );
+        const prop = candidates[0];
+        if (!prop || candidates.length !== 1) return block("Which local object do you mean?");
+        const object = moment.objects.find(
+          (o) => o.id === prop.id && (o.where === "hand" || o.area === room.id),
+        );
+        if (!object) return block("You don't have the " + prop.name + " here.");
+        const name = localName(prop, object);
+        if (kind === "inspect") {
+          result.lines.push(
+            name +
+              " · " +
+              (object.where === "hand"
+                ? "in your hand"
+                : object.where === "surface"
+                  ? "on the surface here"
+                  : "inside " + room.containers?.find((c) => c.id === object.container)?.name) +
+              "." +
+              (object.where === "hand" && prop.closeUp ? " " + prop.closeUp : ""),
+          );
+        } else if (kind === "show") {
+          if (object.where !== "hand" || !person)
+            return block("You need it in hand and someone to show it to.");
+          result.lines.push(
+            person.name +
+              (person.canSee === false ? " can’t see it." : " gets a look at the " + name + ".") +
+              " You keep it in hand.",
+          );
+          if (person.canSee !== false)
+            result.visible.push({ to: person.id, line: "Shown the " + name + "." });
+        } else {
+          const effect = handleObject(moment, room, { ...step, item: prop.id }, prop, person);
+          if (!effect.ok) return block(effect.line);
+          result.lines.push(effect.line);
+          result.visible.push({ to: person?.id ?? "", line: effect.line });
+          result.approval ||= kind === "place";
+        }
+        break;
+      }
+      case "request":
+      case "accept":
+      case "decline": {
+        if (!person) return block("Who are you asking?");
+        const pending = moment.offer;
+        if (
+          responding &&
+          (!pending ||
+            pending.person !== person.id ||
+            (step.item && step.item !== pending.item) ||
+            (step.focus && step.focus !== pending.focus) ||
+            (step.detail && step.detail !== pending.detail) ||
+            (step.task && step.task !== "none" && step.task !== pending.task))
+        )
+          return block("There’s no matching offer here.");
+        if (!responding && (!step.task || step.task === "none" || !words.trim()))
+          return block("What would you like them to do?");
+        const request: Cooperation = responding
+          ? pending!
+          : {
+              person: person.id,
+              area: room.id,
+              item: step.item,
+              task: step.task as Cooperation["task"],
+              focus: step.focus ?? "",
+              detail: step.detail ?? "",
+              quiet: step.quiet,
+            };
+        if (
+          !responding &&
+          request.task === "check" &&
+          (!request.detail || !words.toLowerCase().includes(request.detail.toLowerCase()))
+        )
+          return block("Which name do you want them to check? Nothing said.");
+        if (responding && physicalOffer(request) && !witnessedOffer(v, m))
+          return block("That offer is no longer open. Ask them again.");
+        const blocked = speak(person, words, "Local decision");
+        if (blocked) return blocked;
+        if (
+          responding &&
+          pending?.source &&
+          result.speech!.audience.some((id) => !pending.source!.heard.includes(id))
+        )
+          return block("Someone new is here. Check with them again before responding.");
+        delete moment.offer;
+        if (kind === "decline") {
+          if (physicalOffer(request)) {
+            result.preview.push("Decline · " + describeOffer(v, request));
+            result.approval = true;
+          }
+          result.speech!.decided = person.name + " lets the matter drop.";
+          break;
+        }
+        const decision = cooperate(moment, s, room, person, request, responding);
+        if (!decision.ok) return block(decision.line);
+        if (decision.offer) moment.offer = decision.offer;
+        if (responding) {
+          result.preview.push("Accept the offer · " + describeOffer(v, request));
+          result.approval ||= physicalOffer(request);
+          if (request.task === "view" && decision.performed) {
+            // Fine details are for the viewer. Others can witness the exchange.
+            result.speech!.closeUp = decision.performed;
+          }
+        }
+        result.speech!.decided = decision.line;
+        break;
+      }
+      case "speak": {
+        if (step.otherwise && quoteWithin === undefined)
+          return block("Which price should I check first?");
+        const said = quoteWithin === false ? step.otherwise : words;
+        if (!said?.trim() || !person) return block("What would you like to say?");
+        const blocked = speak(
+          person,
+          said,
+          "Choose whether to offer immediate help from possibleOffers. Only the player can accept. No future obligations.",
+        );
+        if (blocked) return blocked;
+        if (moment.offer?.person !== person.id && !physicalOffer(moment.offer)) delete moment.offer;
+        break;
+      }
+      case "quote":
+      case "order": {
+        const server = v.people.find((p) => p.id === item?.server);
+        const menu = v.menu.map((i) => i.name + " " + i.price + " eb").join(" · ");
+        if (!item || !server) {
+          if (kind === "quote" && !step.item) {
+            result.lines.push("On offer · " + menu + ".");
+            break;
+          }
+          return block("No price for that here. On offer · " + menu + ". Nothing ordered.");
+        }
+        if (person && person.id !== server.id)
+          return block(server.name + " handles those orders. Ask them?");
+        if (server.area !== room.id)
+          return block(
+            server.name + " serves that in " + roomName(v, server.area) + ". Go there first?",
+          );
+        const lots = Math.ceil(n / (item.units ?? 1));
+        if (kind === "order" && (item.units ?? 1) !== 1)
+          return block("Only whole single servings can be ordered here.");
+        const amount = lots * item.price;
+        if (!Number.isSafeInteger(amount)) return block("How many portions?");
+        const bill = pieces(n, item.name) + " · " + amount + " eb";
+        if (kind === "quote") {
+          quoteWithin = step.ceiling < 0 || amount <= step.ceiling;
+          result.prices.push(
+            bill +
+              (step.ceiling >= 0 ? (quoteWithin ? " within your limit" : " over your limit") : ""),
+          );
+          result.lines.push(
+            server.name +
+              " quotes " +
+              bill +
+              ". " +
+              item.description +
+              ((item.units ?? 1) > 1 ? " " + lots + " whole pack(s) of " + item.units + "." : "") +
+              (step.ceiling >= 0
+                ? quoteWithin
+                  ? " Within your limit."
+                  : " Over your limit."
+                : "") +
+              (amount > s.cash ? " You can’t cover it." : " You can cover it.") +
+              " No order placed.",
+          );
+          break;
+        }
+        result.cost += amount;
+        if (result.cost > ceiling) return block(bill + ". Over your limit. Nothing ordered.");
+        if (result.cost > s.cash) return block(bill + ". You can’t cover that. Nothing ordered.");
+        if (n + result.held.length > 12)
+          return block("There’s no room to carry that order here. Try a smaller round.");
+        result.held.push(...Array<string>(n).fill(item.id));
+        result.minutes += TIME_COSTS.quick;
+        result.approval = true;
+        result.lines.push(server.name + " serves you " + bill + ".");
+        break;
+      }
+      case "offer":
+      case "consume": {
+        if (!item || !result.held.includes(item.id) || n !== 1)
+          return block("You need one matching portion on hand. Nothing handed over or consumed.");
+        if (kind === "consume") {
+          result.held.splice(result.held.indexOf(item.id), 1);
+          result.minutes += TIME_COSTS.quick;
+          result.approval = true;
+          result.lines.push("You finish your " + item.name + ".");
+          break;
+        }
+        if (!person) return block("Who is the offer for?");
+        const accepts = person.likes.includes(item.id) && !person.dislikes.includes(item.id);
+        const blocked = speak(
+          person,
+          "I’d like to offer you " + item.name + ".",
+          accepts ? "Accept the offer." : "Decline the offer.",
+        );
+        if (blocked) return blocked;
+        result.approval = true;
+        result.speech!.decided = accepts ? "Thanks. I’ll take it." : "No thanks. Keep it.";
+        if (accepts) result.held.splice(result.held.indexOf(item.id), 1);
+        result.lines.push(
+          person.name + (accepts ? " takes the " : " passes on the ") + item.name + ".",
+        );
+        break;
+      }
+    }
+  }
+  if (plan.attempt?.remaining) {
+    result.approval = true;
+    result.lines.push("Still unresolved · " + plan.attempt.remaining);
+  }
+  if (result.minutes > TIME_COSTS.quick && plan.steps.length > 1) result.approval = true;
+  if (result.speech === null && result.minutes > 0) delete moment.conversation;
+  if (advanceClock({ day: s.day, minute: s.minute }, result.minutes).day !== s.day)
+    return block("That would take you into tomorrow. Return to Life to cross midnight.");
+  return result;
+}
+
+export function finishEvening(
+  memory: EveningMemory,
+  r: Prepared,
+  action: string,
+  answer: string,
+  attempt?: Attempt,
+) {
+  const speech = r.speech;
+  if (speech && !answer.trim()) throw Error("The speaker has not replied.");
+  const lines = [...r.lines];
+  const witnesses = [...memory.witnesses];
+  if (speech) {
+    lines.push(
+      speech.decided && answer.startsWith(speech.speaker.name)
+        ? answer
+        : speech.speaker.name + " · “" + answer + "”",
+    );
+    if (speech.closeUp) lines.push(speech.closeUp);
+    witnesses.push({ to: speech.speaker.id, heard: speech.audience, words: speech.words, answer });
+    const offer = r.moment.offer;
+    if (offer && physicalOffer(offer) && offer !== memory.moment?.offer) {
+      r.moment.offer = { ...offer, source: { answer, heard: speech.audience } };
+    }
+  }
+  const row = {
+    action,
+    ...(attempt ? { attempt } : {}),
+    reply: lines.join(" "),
+    minutes: r.minutes,
+    cost: r.cost,
+  };
+  const next: EveningMemory = {
+    v: 1,
+    day: memory.day,
+    moment: r.moment,
+    area: r.area,
+    held: r.held,
+    history: [...memory.history, row].slice(-40),
+    witnesses: witnesses.slice(-40),
+  };
+  return { next, row };
+}
+
+// Only an actual exchange heard here can create a live physical offer.
+// A sentence in history (or an old save with no matching source) cannot.
+export function witnessedOffer(v: EveningVenue, m: EveningMemory) {
+  const o = m.moment?.offer;
+  if (!o?.source || o.area !== m.area || !physicalOffer(o)) return false;
+  const { heard, answer } = o.source;
+  return (
+    heard.includes(o.person) &&
+    answer.endsWith(describeOffer(v, o)) &&
+    m.witnesses.some(
+      (w) => w.to === o.person && w.answer === answer && w.heard.join("/") === heard.join("/"),
+    )
+  );
+}
+
+export type Invitation = { effect: "pass" | "view" | "withdraw"; item: string };
+/** The voice selects a supported act. Its line supplies no terms or authority. */
+export function answerWithOffer(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  r: Prepared,
+  choice: Invitation,
+  line: string,
+) {
+  const speaker = r.speech?.speaker;
+  if (!speaker || !r.speech || r.speech.decided) return null;
+  const pending = r.moment.offer;
+  const said = speaker.name + " · “" + line + "” ";
+  if (choice.effect === "withdraw") {
+    if (
+      !pending ||
+      !physicalOffer(pending) ||
+      pending.person !== speaker.id ||
+      pending.item !== choice.item ||
+      !r.speech.audience.every((id) => pending.source?.heard.includes(id))
+    )
+      return null;
+    delete r.moment.offer;
+    return said + speaker.name + " withdraws the offer.";
+  }
+  const room = eveningRoom(v, r.area).room;
+  const request = availableOffers(r.moment, s, room, speaker, r.speech.quiet).find(
+    (o) => o.task === choice.effect && o.item === choice.item,
+  );
+  if (!request) return null;
+  const decision = cooperate(r.moment, s, room, speaker, request, false);
+  if (!decision.ok || !decision.offer) return null;
+  r.moment.offer = decision.offer;
+  return said + decision.line;
+}
+
+/** A direct choice is a visible nod or shake of the head. Price it and
+ * compute the witnesses with exactly the same resolver as a written reply. */
+export function offerResponse(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  m: EveningMemory,
+  accept: boolean,
+) {
+  const o = m.moment?.offer;
+  if (!o || !witnessedOffer(v, m)) return null;
+  const result = prepareEvening(v, s, m, {
+    mode: "act",
+    question: "",
+    steps: [
+      {
+        kind: accept ? "accept" : "decline",
+        task: o.task,
+        item: o.item,
+        person: o.person,
+        area: o.area,
+        quantity: 1,
+        ceiling: -1,
+        quiet: o.quiet,
+        words: "",
+      },
+    ],
+  });
+  if (!result.ok || !result.speech?.decided) return null;
+  const prop = eveningRoom(v, m.area).room.props?.find((p) => p.id === o.item);
+  if (!prop) return null;
+  const label = accept ? (o.task === "view" ? "Look only" : "Take the " + prop.name) : "Decline";
+  return {
+    result,
+    label,
+    action:
+      (accept ? "Nod to " : "Shake your head at ") + result.speech.speaker.name + " · " + label,
+  };
+}

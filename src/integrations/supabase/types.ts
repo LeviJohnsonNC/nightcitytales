@@ -127,6 +127,39 @@ export type Database = {
           },
         ]
       }
+      campaign_evenings: {
+        Row: {
+          campaign_id: string
+          location_key: string
+          request_id: string
+          revision: number
+          state: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          location_key: string
+          request_id: string
+          revision: number
+          state: NonNullable<Json>
+        }
+        Update: {
+          campaign_id?: string
+          location_key?: string
+          request_id?: string
+          revision?: number
+          state?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_evenings_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaign_events: {
         Row: {
           beat_id: string | null
@@ -1293,6 +1326,15 @@ export type Database = {
       }
       close_aftermath: { Args: { payload: Json }; Returns: undefined }
       commit_chat_inventory: { Args: { payload: Json }; Returns: Json }
+      commit_evening: {
+        Args: {
+          p_campaign_id: string
+          p_expected: Json
+          p_turn: Json
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       commit_neighborhood_action: { Args: { payload: Json }; Returns: Json }
       commit_office_rendezvous: { Args: { payload: Json }; Returns: undefined }
       commit_opera_action: { Args: { payload: Json }; Returns: undefined }
@@ -1302,6 +1344,10 @@ export type Database = {
       owns_character: { Args: { _character_id: string }; Returns: boolean }
       owns_encounter: { Args: { _encounter_id: string }; Returns: boolean }
       read_campaign_scene: { Args: { payload: Json }; Returns: Json }
+      read_evening: {
+        Args: { p_campaign_id: string; p_user_id: string }
+        Returns: Json
+      }
       record_backup_arrival: { Args: { payload: Json }; Returns: Json }
       record_backup_call: { Args: { payload: Json }; Returns: Json }
       record_combat_attack: { Args: { payload: Json }; Returns: Json }

@@ -9,6 +9,24 @@ current state of the code.
 
 ---
 
+## M5C · Opt-in Life evenings
+
+[Spend the evening](docs/life-evenings.md) is off by default. The three
+local campaigns passed persistence checks. An independent reviewer judged
+14/30 unfamiliar goals resolved and 9/25 recovered. The separate
+[Gate 1 offline correction](docs/evening-gate-one.md) met 9/36 Life
+goals and only one of eight two-turn goals. Simulating approvals did
+not improve that two-turn result.
+
+[NPCs who follow through](docs/evening-offers.md) supports witnessed
+offers, a close look without taking and a single saved handover. The
+corrected reader and speaker passed eight targeted openings on familiar
+examples. One greeting prompted unnecessary help. Merge recommendation
+is limited to the disabled-by-default feature. Before general activation
+check the hosted migration and build, then play unfamiliar evenings,
+including people who want conversation alone. Keep combat, distant
+messages and delayed commitments separate.
+
 ## Current priority · combat worth retelling
 
 The [combat design brief](docs/combat-direction.md) sets the playtest standard.

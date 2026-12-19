@@ -1976,3 +1976,27 @@ export function readAppealEventData(raw: unknown): AppealReceipt | null {
     return null;
   return d;
 }
+
+/** A public receipt written by commit_evening, never an unsent proposal. */
+export function readEveningAction(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const row = data as Record<string, unknown>;
+  const at = row["at"],
+    eveningRevision = row["eveningRevision"],
+    minutes = row["minutes"],
+    cost = row["cost"];
+  const valid = (n: unknown): n is number =>
+    typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  if (
+    typeof row["eveningRequestId"] !== "string" ||
+    !row["eveningRequestId"] ||
+    typeof at !== "string" ||
+    !at ||
+    !valid(eveningRevision) ||
+    !eveningRevision ||
+    !valid(minutes) ||
+    !valid(cost)
+  )
+    return null;
+  return { at, eveningRevision, minutes, cost };
+}

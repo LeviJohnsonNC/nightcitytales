@@ -6,6 +6,8 @@ import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
+import { EveningScene } from "./evening/EveningScene";
+import { hasEveningVenue } from "@/engine/hasEveningVenue";
 import { sceneArt } from "./sceneArt";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import type { ReactNode } from "react";
@@ -38,7 +40,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChevronDown, ShoppingBag } from "lucide-react";
+import { ChevronDown, Moon, ShoppingBag } from "lucide-react";
 import {
   NIGHT_AT_THE_OPERA,
   formatLifeClock,
@@ -140,6 +142,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
+const EVENINGS = import.meta.env["VITE_LIFE_EVENINGS"] === "1";
 
 function lifeEventText(event: CampaignEvent) {
   return (
@@ -886,6 +889,36 @@ function CampaignLife({
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
   const sellerHere = standing ? (shopsAt(standing)[0] ?? null) : null;
+  // Keep only a bookmark. Each visit reads the room from the campaign again.
+  const eveningKey = `nct:evening:${campaignId}`;
+  const [eveningAt, setEveningAt] = useState(() => {
+    try {
+      return EVENINGS ? window.sessionStorage.getItem(eveningKey) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [eveningBusy, setEveningBusy] = useState(false);
+  const eveningHere =
+    EVENINGS &&
+    standing !== null &&
+    life.phase === "life" &&
+    !life.hook &&
+    !life.pendingCheck &&
+    !call &&
+    !shopOpen &&
+    hasEveningVenue(standing);
+  const eveningOpen = eveningHere && eveningAt === standing;
+  useEffect(() => {
+    if (!EVENINGS || !bundle) return;
+    if (eveningAt && !eveningOpen) setEveningAt(null);
+    try {
+      if (eveningOpen && eveningAt) window.sessionStorage.setItem(eveningKey, eveningAt);
+      else window.sessionStorage.removeItem(eveningKey);
+    } catch {
+      // A blocked store only means the next visit starts in ordinary Life.
+    }
+  }, [bundle, eveningKey, eveningAt, eveningOpen]);
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -1025,14 +1058,14 @@ function CampaignLife({
   // Open the first moment automatically, once, so Life is never a blank page.
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!bundle || lucyHook || life.busy || life.actionError) return;
+    if (!bundle || lucyHook || eveningOpen || life.busy || life.actionError) return;
     if (life.narration || life.pendingCheck) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
     const key = `${bundle.campaign.id}:${bundle.clock.day}`;
     if (opened.current === key) return;
     opened.current = key;
     life.openMoment();
-  }, [bundle, life, lucyHook]);
+  }, [bundle, life, lucyHook, eveningOpen]);
 
   if (life.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading your life…</p>;
@@ -1366,7 +1399,7 @@ function CampaignLife({
                 locationKey={bundle.campaign.location_key ?? DEFAULT_START}
                 knownPlaces={knownPlaces}
                 onTravel={life.travelTo}
-                travelBusy={life.busy || !!life.pendingCheck}
+                travelBusy={life.busy || !!life.pendingCheck || eveningBusy}
                 {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
                 signals={signals}
                 placeHere={placeHere}
@@ -1406,6 +1439,19 @@ function CampaignLife({
                   travelBusy={life.travelBusy}
                   travelMode={life.vehicleRule}
                   onTalk={() => setShopOpen(false)}
+                />
+              ) : eveningOpen ? (
+                <EveningScene
+                  key={standing}
+                  campaignId={campaignId}
+                  locationKey={locationKey}
+                  clock={bundle.clock}
+                  blocked={waiting || life.moveBusy || life.lifeIpBusy}
+                  onBusy={setEveningBusy}
+                  onClose={() => {
+                    setEveningAt(null);
+                    requestAnimationFrame(() => document.getElementById("life-evening")?.focus());
+                  }}
                 />
               ) : (
                 <>
@@ -1454,11 +1500,24 @@ function CampaignLife({
                             clock={bundle.clock}
                           />
                           {(faces.length > 0 ||
+                            (eveningHere && showComposer) ||
                             sellerHere ||
                             (atHome && bundle.character.character.role === "tech")) && (
                             <div className="life-presence">
                               <SceneFaces faces={faces} compact />
                               <div className="life-local-actions">
+                                {eveningHere && showComposer && (
+                                  <button
+                                    type="button"
+                                    id="life-evening"
+                                    className="life-evening-start"
+                                    disabled={waiting || life.moveBusy || life.lifeIpBusy}
+                                    onClick={() => setEveningAt(standing)}
+                                  >
+                                    <Moon aria-hidden="true" size={16} />
+                                    Spend the evening
+                                  </button>
+                                )}
                                 {sellerHere && (
                                   <button
                                     type="button"
