@@ -1,18 +1,27 @@
-# M5D · 19 December 2026 · 22:17 UTC
+# M5D · 19 December 2026 · 22:24 UTC
 
-- /workspace/phase-m5, codex/m5d-world-responds from verified d39a677e.
-  Local implementation f5a04173. [Protocol and findings](evening-activities.md). Independent
-  inputs frozen before engine changes. Private evidence /workspace/shared/M5D.
-- src/engine/evening*.ts and src/features/life/evening. Local experiences,
-  limited retrospective clarification, closing remarks and conversation.
+- /workspace/phase-m5, codex/m5d-world-responds from verified d39a677e
+  (#508 merged). Implementation f5a04173, evaluation runner de9710dd.
+  Expected build ebda35468687ba3f. Draft for review, hold merge and release.
+- src/engine/evening*.ts, src/features/life/evening, evals/evening,
+  ROADMAP and [findings](evening-activities.md). Local activity narration,
+  limited retrospective clarification, closing remarks and audience checks.
   No new places, migrations, published builds or setting changes.
-- 84 focused checks, 12 tactical. Restored consent for offers and kept
-  out-of-sight attempts. All 44 control turns and 162 archived outcomes
-  match #508 on commitment decisions. Full suite 6,200/6,200, lint and
-  typecheck passed. Browser checks repeated for final engine revision.
-  No paid requests so far. Cap 240 attempts total. No hosted access.
-- Dry run of evals/evening/activities.ts passed all 108 observations.
-  Next run the paired comparison and grade masked results before draft PR. User owns review, merge and deployment.
+- Gate 1 offline passed. 6,200 tests including 84 focused, 12 separate
+  tactical, lint on touched TypeScript, types, two builds and bundle checks.
+  44 control turns and 162 archive observations matched #508 commitment.
+  Fresh SQL replay and 28 Chromium checks against three authenticated
+  disposable campaigns passed using simulated models. No hosted access.
+- Gate 2 failed. 162/240 paid attempts, 108 verified observations. Unfamiliar
+  goals 5/24 on both revisions. Planted repairs 7/12. Do not spend the
+  balance. Raw traces, masked grades and evidence remain private under
+  /workspace/shared/M5D on this machine only. M5D-private.zip includes
+  the review, without the database or screenshots. Keep originals frozen.
+- Gate 3 deferred. User owns merge and deployment. Seek approval before
+  new implementation, evaluations or integration.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-activities.md.
+  Review M5D and propose an offline correction for failed prerequisites,
+  contradictory observations and recovery before coding."
 
 # M5C.1 · Ordinary conversation · 19 December 2026 20:45 UTC
 
