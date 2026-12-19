@@ -261,7 +261,9 @@ export function EveningPanel({
         <div aria-live="polite">
           {pending && (
             <div className="evening-proposal">
-              <p className="evening-private">Unsent</p>
+              <p className="evening-private">
+                {pending.confirm ? "Review before confirming" : "Nothing committed"}
+              </p>
               <p className="evening-intent">{proposal}</p>
               <p>{pending.reply}</p>
               <div className="evening-decision">

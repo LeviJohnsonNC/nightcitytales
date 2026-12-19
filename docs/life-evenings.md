@@ -8,7 +8,7 @@ mandatory ending. Back to Life leaves the scene.
 [M5C](evening-offers.md) adds immediate NPC offers. You can change the
 terms in your own words, nod to accept or shake your head to decline.
 A look leaves the object with its owner. Paper and tokens handed over are
-local to the venue and day. Keep the feature off by default.
+local to the venue and day.
 
 [M5A–B.1 Gate 1](evening-gate-one.md) records the
 offline correction and its limits. The evaluation below records the
@@ -19,8 +19,8 @@ original M5A and B study.
 Apply 20261219010000_life_evenings.sql, verify its grants and the replay
 test, and provide the usual server Supabase service key, auth and Life
 model credentials. Build with VITE_LIFE_EVENINGS=1 to enable on both sides.
-It defaults off. Turn it off and rebuild to withdraw access without
-deleting any visits. No production deployment is part of the study.
+Since 720926f2 the build defaults to enabled. Set VITE_LIFE_EVENINGS=0
+and republish both sides to withdraw access without deleting visits.
 
 ## Frozen evaluation plan
 

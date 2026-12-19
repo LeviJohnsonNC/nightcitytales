@@ -2,7 +2,14 @@ import { generateObject } from "ai";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import { meterTurn, MAX_TURN_PROMPT_CHARS } from "@/lib/aiMeter";
 import { turnProvenanceData } from "@/engine/ledger";
-import { planSchema, answerSchema, READER, SPEAKER, EVENING_PROMPT_VERSION } from "./reader";
+import {
+  planSchema,
+  answerSchema,
+  voiceDecision,
+  READER,
+  SPEAKER,
+  EVENING_PROMPT_VERSION,
+} from "./reader";
 import type { EveningGM } from "./session";
 
 type Stage = "read" | "voice";
@@ -43,8 +50,7 @@ export function eveningModel(
       return planSchema.parse(await call("read", p));
     },
     async voice(p) {
-      const reply = answerSchema.parse(await call("voice", p));
-      return reply;
+      return voiceDecision(answerSchema.parse(await call("voice", p)));
     },
     provenance: () =>
       turnProvenanceData({

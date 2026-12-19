@@ -1,3 +1,22 @@
+# M5C.1 · Ordinary conversation · 19 December 2026 20:45 UTC
+
+- /workspace/phase-m5 · codex/m5c1-conversation from main 720926f2.
+  Implementation 35f46ffd, expected build 0379646f4e3196e1. Draft for review.
+  The published 1b13671919915460 reached Club Atlantis. The music question
+  received a private refusal. No saved evening or receipt. One start used.
+- src/features/life/evening, src/engine/evening.ts, evals/evening and docs.
+  Separate talk from offer decisions, allow impressions and uncertainty,
+  distinguish confirmation from a private hold. No database or activation change.
+- [Findings](evening-offers.md) · 6188 tests, 12 tactical, typecheck and
+  scoped lint passed. Chromium used simulated transport. 59/60 attempts.
+  Live suite failed two Xanadu histories. Preserve the 10/12 original score.
+  Private traces in /tmp/voice51 on the evaluation machine only.
+- After review, merge and publication by owner, verify both IDs and repeat
+  the smoke question on the existing save. No blind starts until a single
+  saved reply survives reload. No new hosted actions or paid runs authorized here.
+  Fresh prompt: "Verify the published M5C.1 build and resume the existing
+  Club Atlantis smoke test before releasing independent visits."
+
 # Life evenings activated · 19 December 2026 18:55 UTC
 
 - /dev-server · main, on top of 06468488 (#507 merged). Activation was

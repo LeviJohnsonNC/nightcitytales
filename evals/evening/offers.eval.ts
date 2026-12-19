@@ -105,14 +105,18 @@ const cases = [
 ] as const;
 
 const arm = process.env["M5C_LIVE"];
-it.runIf(arm === "baseline" || arm === "candidate" || arm === "revision")(
+it.runIf(arm === "baseline" || arm === "candidate" || arm === "revision" || arm === "conversation")(
   "records the frozen M5C opening sample",
   async () => {
     const root = process.env["E"];
     if (!root || !process.env["OPENAI_API_KEY"])
       throw Error("Private E directory and model access required");
     const sample =
-      arm !== "candidate" ? cases : [...cases, ...cases.slice(0, 4), ...cases.slice(0, 4)];
+      arm === "conversation"
+        ? cases.slice(0, 4)
+        : arm !== "candidate"
+          ? cases
+          : [...cases, ...cases.slice(0, 4), ...cases.slice(0, 4)];
     for (const [index, [group, location, area, person, task, item, text]] of sample.entries()) {
       const id = arm + "-" + String(index + 1).padStart(2, "0");
       const path = root + "/" + id;
@@ -134,7 +138,7 @@ it.runIf(arm === "baseline" || arm === "candidate" || arm === "revision")(
       const calls: { stage: string; ms: number; tokens: number }[] = [];
       const gm = eveningModel(
         process.env["OPENAI_API_KEY"],
-        async (stage) => charge(id + "-" + stage, 96),
+        async (stage) => charge(id + "-" + stage, arm === "conversation" ? 60 : 96),
         (stage, ms, tokens) => calls.push({ stage, ms, tokens }),
       );
       const captured: Record<string, unknown> = {

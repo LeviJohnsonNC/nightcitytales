@@ -11,7 +11,7 @@ current state of the code.
 
 ## M5C · Opt-in Life evenings
 
-[Spend the evening](docs/life-evenings.md) is off by default. The three
+[Spend the evening](docs/life-evenings.md) is available by default since 720926f2. The three
 local campaigns passed persistence checks. An independent reviewer judged
 14/30 unfamiliar goals resolved and 9/25 recovered. The separate
 [Gate 1 offline correction](docs/evening-gate-one.md) met 9/36 Life
@@ -21,10 +21,10 @@ not improve that two-turn result.
 [NPCs who follow through](docs/evening-offers.md) supports witnessed
 offers, a close look without taking and a single saved handover. The
 corrected reader and speaker passed eight targeted openings on familiar
-examples. One greeting prompted unnecessary help. Merge recommendation
-is limited to the disabled-by-default feature. Before general activation
-check the hosted migration and build, then play unfamiliar evenings,
-including people who want conversation alone. Keep combat, distant
+examples. One greeting prompted unnecessary help. M5C.1 resolved 10/12
+two-turn conversations in isolation. Two Xanadu questions about an object
+still stopped before a spoken answer. Repeat the hosted music question,
+verify a single saved exchange after reload, then run unfamiliar evenings. Keep combat, distant
 messages and delayed commitments separate.
 
 ## Current priority · combat worth retelling

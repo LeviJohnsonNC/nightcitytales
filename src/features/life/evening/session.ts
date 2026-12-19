@@ -22,12 +22,20 @@ import {
 } from "@/engine/eveningInteractions";
 import { literalSpeech, revisedDraft } from "./draft";
 import { eveningVenue, type EveningVenue } from "@/engine/eveningVenue";
-import { answerSchema, attemptSchema, readingPacket, speakerPacket, type Draft } from "./reader";
+import {
+  attemptSchema,
+  readingPacket,
+  speakerPacket,
+  type voiceDecision,
+  type Draft,
+} from "./reader";
 import type { EveningView } from "./types";
 
 export type EveningGM = {
   read(packet: ReturnType<typeof readingPacket>): Promise<EveningPlan>;
-  voice(packet: ReturnType<typeof speakerPacket>): Promise<string | z.infer<typeof answerSchema>>;
+  voice(
+    packet: ReturnType<typeof speakerPacket>,
+  ): Promise<string | ReturnType<typeof voiceDecision>>;
   provenance(): unknown;
 };
 export type EveningSave = EveningSnapshot & { state: unknown; requestId: string | null };
@@ -322,7 +330,7 @@ export async function resolveEvening(
     typeof response !== "string" &&
     (response.effect === "unsupported" || (response.effect === "conversation" && response.item))
   )
-    return hold("They haven’t agreed to anything. Try asking for something they can do here.");
+    return hold("I couldn’t verify a safe reply. Nothing was said or spent. Rephrase or cancel.");
   if (speech && !speech.decided && (!voice.trim() || /\d+\s*(eb|eddies)|[€$]\s*\d/i.test(voice)))
     return hold("I couldn't verify their reply. Try asking again.");
   // Generated speech never creates an action. A material promise or
