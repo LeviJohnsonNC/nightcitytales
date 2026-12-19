@@ -105,14 +105,14 @@ const cases = [
 ] as const;
 
 const arm = process.env["M5C_LIVE"];
-it.runIf(arm === "baseline" || arm === "candidate")(
+it.runIf(arm === "baseline" || arm === "candidate" || arm === "revision")(
   "records the frozen M5C opening sample",
   async () => {
     const root = process.env["E"];
     if (!root || !process.env["OPENAI_API_KEY"])
       throw Error("Private E directory and model access required");
     const sample =
-      arm === "baseline" ? cases : [...cases, ...cases.slice(0, 4), ...cases.slice(0, 4)];
+      arm !== "candidate" ? cases : [...cases, ...cases.slice(0, 4), ...cases.slice(0, 4)];
     for (const [index, [group, location, area, person, task, item, text]] of sample.entries()) {
       const id = arm + "-" + String(index + 1).padStart(2, "0");
       const path = root + "/" + id;

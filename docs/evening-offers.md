@@ -60,3 +60,18 @@ use a separate copy of the original source with the same two evaluation
 files (offers.eval.ts and budget.ts), the same E and M5C_LIVE set to baseline.
 The runner records observations. Review results against these criteria
 separately from the command's exit code.
+
+### First result and bounded correction
+
+Preserve 172178a2. All four direct openings worked on that candidate.
+Volunteered offers passed only 1/4 on first exposure, then 1/8 on repeats.
+One speaker denied having anything dry despite a napkin being eligible.
+The speaker received competing instructions about offering help. Unnecessary
+"Still unresolved" language sometimes appeared beside an actual answer.
+
+Keep the same criteria. Change the speaker instructions to distinguish an
+offer from an action and tell the reader to reserve remaining for actual
+missing steps. Clean up plural wording on view receipts. Recheck all 12
+known openings once with M5C_LIVE=revision. These are development data.
+In addition require a spontaneous offer on a different line in the browser.
+Keep all original observations and the same overall cap.

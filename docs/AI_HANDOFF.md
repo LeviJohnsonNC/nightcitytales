@@ -1,4 +1,4 @@
-# M5C · NPCs who follow through · 19 December 2026 17:02 UTC
+# M5C · NPCs who follow through · 19 December 2026 17:10 UTC
 
 - User approved opt-in implementation, live evaluations, disposable campaign
   checks and updating [draft #507](https://github.com/LeviJohnsonNC/nightcitytales/pull/507).
@@ -11,7 +11,9 @@
 - Local changes in src/engine/evening*, src/data/atlas/evenings.json and
   src/features/life/evening/. NPCs can volunteer a look or a handover.
   The player can reply with words or a visible nod or shake of the head.
-  Pending verification. Run checks and a frozen live sample before pushing.
+  172178a2 passed 6181 tests, both builds and SQL checks. Its direct
+  results passed but only 1 of 4 volunteered help. See [protocol](evening-offers.md).
+  Testing a focused correction within the same 96-attempt total.
 - Private /workspace/shared/M5C for evidence. Only 69 MB disk space.
   Temporary /dev/shm/nct-m5c contains the loopback services, disposable
   sessions and build area. Fresh PostgreSQL replay 43 migrations passed.

@@ -354,7 +354,7 @@ describe("offers that begin in conversation", () => {
     g.clear();
     const before = structuredClone(g.save());
     const preview = await g.act("“Yes.”", [yes]);
-    expect(preview).toContain("while keeping it");
+    expect(preview).toContain("without handing anything over");
     expect(preview).not.toContain("citrus slice");
     expect(g.save()).toEqual(before);
     expect(await g.act("confirm")).toContain("citrus slice");

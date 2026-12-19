@@ -532,7 +532,7 @@ export function prepareEvening(
         const blocked = speak(
           person,
           said,
-          "Reply in character. No transfer, agreement to future work or mechanical outcome.",
+          "Choose whether to offer immediate help from possibleOffers. Only the player can accept. No future obligations.",
         );
         if (blocked) return blocked;
         if (moment.offer?.person !== person.id && !physicalOffer(moment.offer)) delete moment.offer;

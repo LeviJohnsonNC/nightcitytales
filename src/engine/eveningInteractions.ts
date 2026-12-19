@@ -136,7 +136,7 @@ export function describeOffer(
     offer.task === "check"
       ? "check the " + object + " for “" + offer.detail + "”"
       : offer.task === "view"
-        ? "give you a closer look at the " + object + " while keeping it"
+        ? "show you the " + object + " up close without handing anything over"
         : offer.task === "pass"
           ? "pass you the " + object
           : offer.task === "demonstrate"
@@ -222,7 +222,7 @@ export function cooperate(
     if (!execute) return propose();
     return {
       ok: true,
-      line: person.name + " shows you the " + prop.name + " up close. It stays with them.",
+      line: person.name + " shows you the " + prop.name + " up close, keeping hold the whole time.",
       performed: prop.closeUp,
     };
   }
