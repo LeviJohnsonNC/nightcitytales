@@ -337,6 +337,21 @@ describe("offers that begin in conversation", () => {
     expect(() => respondToOffer(reload, true)).toThrow();
     expect(eveningSession({ ...reload, day: 3 }).view.held).toHaveLength(0);
   });
+  it.each([
+    ["a crane", "crane"],
+    ["an owl", "owl"],
+    ["the moon", "the moon"],
+  ])("keeps one article on the receipt and held shape for %s", async (detail, shape) => {
+    const g = await offered();
+    await g.act("“Yes.”", [yes]);
+    expect(await g.act("confirm")).toBe("Gio Katz puts the paper napkin in your hand.");
+    const reply = await g.act("I fold it into " + detail, [
+      step("shape", { item: "napkin", detail }),
+    ]);
+    expect(reply).toBe("You crease the paper napkin into " + detail + ".");
+    expect(g.view().held).toEqual(["paper napkin folded into " + detail]);
+    expect(eveningSession(g.save()).memory.moment?.objects[0]?.shape).toEqual(shape);
+  });
   it("changes a handover to one look, invalidates the old decision and refuses physical use", async () => {
     const g = await offered();
     const change = step("request", {
@@ -410,6 +425,7 @@ describe("offers that begin in conversation", () => {
   it("declines without a second reader call and allows the owner to retract", async () => {
     const g = await offered();
     const no = respondToOffer(g.save(), false);
+    expect(no.state.history.at(-1)?.reply).toBe("Gio Katz lets the matter drop.");
     expect(no.state.moment?.offer).toBeUndefined();
     expect(no.state.moment?.objects).toHaveLength(0);
     expect(g.read).toHaveBeenCalledTimes(1);

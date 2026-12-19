@@ -507,7 +507,7 @@ export function prepareEvening(
             result.preview.push("Decline · " + describeOffer(v, request));
             result.approval = true;
           }
-          result.speech!.decided = "They let the matter drop.";
+          result.speech!.decided = person.name + " lets the matter drop.";
           break;
         }
         const decision = cooperate(moment, s, room, person, request, responding);

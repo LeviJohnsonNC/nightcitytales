@@ -65,8 +65,15 @@ function present(prop: Prop, s: EveningSnapshot, m: Moment) {
   );
 }
 
+// A literal span selected by the reader can include its own article.
+// Older saved shapes may still include one.
+function shapeName(shape: string) {
+  if (/^(?:an?|the) /i.test(shape)) return shape;
+  return (/^[aeiou]/i.test(shape) ? "an " : "a ") + shape;
+}
+
 export function localName(prop: Prop, local: LocalObject) {
-  return local.shape ? prop.name + " folded into a " + local.shape : prop.name;
+  return local.shape ? prop.name + " folded into " + shapeName(local.shape) : prop.name;
 }
 
 export function handleObject(
@@ -101,13 +108,13 @@ export function handleObject(
   }
   if (!prop || !held) return { ok: false, line: "You need that object in hand here first." };
   if (step.kind === "shape") {
-    const shape = step.detail?.trim();
+    const shape = step.detail?.trim().replace(/^an? +/i, "");
     if (prop.kind !== "paper") return { ok: false, line: "That material won't take a fold." };
     if (!shape || !shortName(shape)) return { ok: false, line: "What shape do you want to fold?" };
     held.shape = shape;
     return {
       ok: true,
-      line: "You crease the " + prop.name + " into a " + shape + ". It’s still paper.",
+      line: "You crease the " + prop.name + " into " + shapeName(shape) + ".",
     };
   }
   held.where = "surface";
@@ -222,7 +229,7 @@ export function cooperate(
     if (!execute) return propose();
     return {
       ok: true,
-      line: person.name + " shows you the " + prop.name + " up close, keeping hold the whole time.",
+      line: person.name + " shows you the " + prop.name + " up close without letting go.",
       performed: prop.closeUp,
     };
   }
@@ -231,7 +238,7 @@ export function cooperate(
       return answer("They keep the " + prop.name + " in place.");
     if (!execute) return propose();
     m.objects.push({ id: prop.id, area: room.id, where: "hand", shape: "" });
-    return answer("They put the " + prop.name + " in your hand.");
+    return { ok: true, line: person.name + " puts the " + prop.name + " in your hand." };
   }
   if (request.task !== "check" || prop.kind !== "labels")
     return answer("There’s no list of labels on the " + prop.name + ".");

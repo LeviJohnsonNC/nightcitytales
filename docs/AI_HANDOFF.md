@@ -1,4 +1,4 @@
-# M5C · NPCs who follow through · 19 December 2026 17:10 UTC
+# M5C · NPCs who follow through · 19 December 2026 17:13 UTC
 
 - User approved opt-in implementation, live evaluations, disposable campaign
   checks and updating [draft #507](https://github.com/LeviJohnsonNC/nightcitytales/pull/507).
@@ -13,7 +13,10 @@
   The player can reply with words or a visible nod or shake of the head.
   172178a2 passed 6181 tests, both builds and SQL checks. Its direct
   results passed but only 1 of 4 volunteered help. See [protocol](evening-offers.md).
-  Testing a focused correction within the same 96-attempt total.
+  8a7d81f1 passed 4/4 explicit and 4/4 indirect known examples after
+  correction. One unnecessary invitation on greeting. Authenticated pilot
+  through 88 attempts. A fold after handover doubled an article. Fixing
+  wording before final browser and build verification. No remote updates yet.
 - Private /workspace/shared/M5C for evidence. Only 69 MB disk space.
   Temporary /dev/shm/nct-m5c contains the loopback services, disposable
   sessions and build area. Fresh PostgreSQL replay 43 migrations passed.
