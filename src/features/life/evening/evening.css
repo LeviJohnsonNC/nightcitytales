@@ -1,0 +1,115 @@
+.life-local-actions:has(.life-evening-start) {
+  flex-wrap: wrap;
+}
+.life-evening-start,
+.life-evening .life-presence button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.life-evening-start {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #55757c;
+  border-radius: 3px;
+  background: #202c32;
+  color: #acebed;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.life-evening-start:hover:enabled {
+  background: #2b4048;
+  border-color: #acebed;
+}
+.life-evening-start:disabled,
+.life-evening .life-link:disabled {
+  opacity: 0.6;
+}
+.life-evening-start:focus-visible,
+.life-evening :is(button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.life-evening {
+  overflow-wrap: anywhere;
+}
+.life-evening .life-presence h2 {
+  font: 750 1.15rem/1.2 var(--font-display);
+}
+.life-evening .life-passage {
+  padding-block: 0.85rem;
+}
+.life-evening .evening-people {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+  color: #c8c2be;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.life-evening .evening-people strong {
+  color: #f3eee6;
+  margin-right: 0.4rem;
+}
+.life-evening .evening-held,
+.life-evening .evening-receipt {
+  color: var(--accent);
+  font: 0.83rem/1.5 var(--font-mono);
+  margin-top: 0.55rem;
+}
+.life-evening summary {
+  display: list-item;
+  cursor: pointer;
+  font-size: 0.9rem;
+  min-height: 44px;
+  padding-block: 0.65rem;
+  color: var(--accent);
+}
+.life-evening .evening-exchange {
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+  margin-top: 0.65rem;
+}
+.life-evening .evening-intent {
+  color: #cbc6cf;
+  border-left: 2px solid #fc3984;
+  padding-left: 0.65rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.life-evening .evening-proposal {
+  border-bottom: 1px solid #454047;
+  padding: 0.25rem 0 0.85rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.6;
+}
+.life-evening .evening-private {
+  color: #f8aec9;
+  font: 600 0.72rem var(--font-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-bottom: 0.45rem;
+}
+.life-evening :is(.evening-exchange, .evening-proposal) p {
+  white-space: pre-wrap;
+}
+.life-evening .evening-decision {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.65rem;
+}
+.life-evening .evening-decision .life-act {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.life-evening .evening-decision p {
+  color: #cbc6cf;
+  font-size: 0.9rem;
+}
+.life-evening .life-composer-heading {
+  min-height: 2rem;
+}

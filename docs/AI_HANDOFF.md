@@ -1,43 +1,24 @@
-# Phase L · 18 December 2026 03:46 UTC
+# M5A/B · 19 December 2026 01:12 UTC
 
-## Review next
-
-Review the production draft from `codex/phase-l-reliable-reviews` to
-`main`. See [verification and limits](phase-l-review.md). Keep the
-experimental seller isolated. No merge or publication has been performed.
-The user reviews and merges. Check GitHub for the current PR and CI state.
-
-## Production
-
-- Worktree /workspace/phase-l, clean base 2b9d0c5d verified on GitHub
-  after #505. Implementation bc65f676 pushed to the review branch.
-  This documentation follows the implementation. Prior worktrees and
-  private playtest attachments were preserved.
-- Engine and play UI changes cover stale Office controls, corrected
-  routes, Garage method, listener movement and worker projections.
-  Counter changes cover pitch conditions and consent. Browser fixtures
-  and tools/playtests cover the four separate study routes.
-- 6,116 unit tests in 444 files, typecheck, build and lint passed with
-  ten existing warnings. Chromium desktop and emulated Pixel 7 passed
-  72 combat checks on bc65f676 and eight Counter checks on the unchanged
-  Counter paths. The Say fixture echoes the submitted text.
-- 72/72 targeted checks, 66 packet checks, 108 archived turns with
-  unchanged state. The 288-turn archival replay improved from 268 to
-  272 task successes. Original historical assertion suites still have
-  failures. See the verification record. No provider, paid evaluation,
-  campaign, published build, human or physical phone testing this pass.
-
-## Private study
-
-- /workspace/phase-l-lab, local codex/phase-l-counter-lab. Code sealed
-  at 3a64d3ee before unseen access. The only subsequent change was its
-  handoff. No integration or push. The candidate completed 7/48
-  conversations, with eight flagged turns. Hold progression.
-- Private findings, portable study and held packet drafts are outside
-  Git under /workspace/shared/Phase-L. Do not assume another session
-  can access them. Keep the evidence away from independent testers.
-- After user review, verify the actual published client and server
-  and rehearse the authorized setup before distributing any packet.
-  The free bargaining and ordinary Life studies use separate campaigns.
-  Ordinary turns require explicit authorization. Do not infer new
-  authorization for campaigns, model calls or further experimentation.
+- Approved production work, up to 240 paid model calls total, independent
+  authors and review, disposable local campaigns, push and draft PR only.
+  Scope is freeform Life evenings. No new combat entry or M5C–E.
+- /workspace/phase-m5, codex/m5-life-evening, verified origin main
+  620ee8fe after #506. Clean worktree created separately. Original
+  worktrees untouched. Shares unmodified large assets and phase-l dependencies.
+- In progress. Server-only authoritative Life session, venue data, new
+  opt-in composer, migration and baseline checks. Not committed yet.
+  Private evidence /workspace/shared/M5AB. Thirty unseen openings
+  frozen by a separate author. Calls reserved by numbered files in calls/.
+- Next complete domain checks, verify fresh DB and baseline, freeze build,
+  evaluate live and check the authenticated UI. M5 stays off by default.
+- 01:16 UTC. Profiles, model boundary, engine and migration in progress.
+  Isolated local Postgres + GoTrue + REST running on loopback, three
+  disposable campaign starts. DB agent reports fresh replay 43 migrations
+  and SQL checks passing. Baseline run through environment proxy after DNS
+  failure. Count all attempts. No campaign model calls yet.
+- 01:21 UTC. Baseline 9/9 completed, 11 calls + failed network attempt.
+  One candidate preflight quote. Independent preflight flagged speech
+  privacy, cumulative ceilings, expired prompts and key injection. Fixed.
+  44/44 scoped controls passed, DB replay and concurrency passed per
+  persistence agent. Freeze candidate and run scored work next.

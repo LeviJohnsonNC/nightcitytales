@@ -1,0 +1,89 @@
+import { readEvening, commitEvening } from "@/lib/backend/evening.server";
+import { eveningSession, resolveEvening, type Pending } from "./session";
+import { liveEveningGM } from "./model.server";
+import type { EveningView } from "./types";
+
+type Request = {
+  campaignId: string;
+  requestId: string;
+  command: "load" | "say" | "confirm";
+  version?: string | undefined;
+  draft?: string | undefined;
+  text?: string | undefined;
+};
+
+const encoder = new TextEncoder();
+function bytes(text: string) {
+  return encoder.encode(text);
+}
+async function signingKey() {
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!secret) throw Error("Evening service unavailable.");
+  return crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+    "verify",
+  ]);
+}
+// An editable proposal carries no authority beyond this campaign, receipt
+// version and session of play. The server re-prices even a valid proposal.
+export async function sealDraft(scope: string, pending: Pending) {
+  const value = JSON.stringify({ until: Date.now() + 15 * 60_000, pending });
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    await signingKey(),
+    bytes("evening-v1/" + scope + "/" + value),
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(mac))) + "." + value;
+}
+export async function openDraft(scope: string, token: string): Promise<Pending> {
+  const i = token.indexOf(".");
+  const value = token.slice(i + 1);
+  if (
+    i !== 44 ||
+    !(await crypto.subtle.verify(
+      "HMAC",
+      await signingKey(),
+      Uint8Array.from(atob(token.slice(0, i)), (s) => s.charCodeAt(0)),
+      bytes("evening-v1/" + scope + "/" + value),
+    ))
+  )
+    throw Error("Refresh the scene to continue.");
+  const { until, pending } = JSON.parse(value);
+  if (until <= Date.now()) throw Error("The offer expired. Ask again.");
+  return pending;
+}
+export async function playEvening(
+  userId: string,
+  data: Request,
+  key: string | undefined,
+): Promise<EveningView> {
+  const { campaignId, command, requestId } = data;
+  const snapshot = await readEvening(userId, campaignId);
+  const { view } = eveningSession(snapshot);
+  if (command === "load" || snapshot.requestId === requestId) return view;
+  if (view.version !== data.version) throw Error("This evening has moved on. Refresh first.");
+  const scope = [userId, campaignId, view.version].join("/");
+  const prior = data.draft ? await openDraft(scope, data.draft) : null;
+  if (command === "confirm" && (!prior?.confirm || data.text)) throw Error("Nothing to confirm.");
+  if (command === "say" && !data.text) throw Error("Your turn is empty.");
+  const outcome = await resolveEvening(
+    snapshot,
+    liveEveningGM(userId, key),
+    command === "confirm" ? { approve: prior! } : { text: data.text!, ...(prior ? { prior } : {}) },
+  );
+  if ("pending" in outcome) {
+    if (eveningSession(await readEvening(userId, campaignId)).view.version !== view.version)
+      throw Error("The scene changed. Ask again.");
+    const pending = outcome.pending;
+    return {
+      ...view,
+      pending: {
+        reply: pending.draft.feedback,
+        token: await sealDraft(scope, pending),
+        confirm: pending.confirm,
+      },
+    };
+  }
+  await commitEvening(userId, campaignId, snapshot, { requestId, ...outcome });
+  return eveningSession(await readEvening(userId, campaignId)).view;
+}
