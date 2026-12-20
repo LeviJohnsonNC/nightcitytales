@@ -38,6 +38,29 @@ export async function readEvening(userId: string, campaignId: string): Promise<E
   return parsed.data;
 }
 
+const recovery = z.discriminatedUnion("saved", [
+  z.object({ snapshot, saved: z.literal(true), retry: z.null() }),
+  z.object({ snapshot, saved: z.literal(false), retry: z.number().int().positive() }),
+]);
+
+/** Check the receipt and retire the interrupted attempt under the writer's lock. */
+export async function recoverEvening(
+  userId: string,
+  campaignId: string,
+  requestId: string,
+  attempt: number,
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("recover_evening", {
+    p_user_id: userId,
+    p_campaign_id: campaignId,
+    p_request_id: requestId,
+    p_attempt: attempt,
+  });
+  if (error) throw eveningError(error);
+  return recovery.parse(data);
+}
+
 /** Commit only a turn resolved by the server against its own readEvening result. */
 export async function commitEvening(
   userId: string,
@@ -45,6 +68,7 @@ export async function commitEvening(
   expected: EveningSnapshot,
   turn: {
     requestId: string;
+    attempt: number;
     state: unknown;
     minutes: number;
     cost: number;
@@ -60,6 +84,7 @@ export async function commitEvening(
     p_expected: { location, day, minute, cash, seq, revision },
     p_turn: {
       requestId: turn.requestId,
+      attempt: turn.attempt,
       state: turn.state as Json,
       minutes: turn.minutes,
       cost: turn.cost,

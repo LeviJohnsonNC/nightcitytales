@@ -176,6 +176,11 @@ once it has actually been run.
 
 ## Pending
 
+- `20261220010000_evening_recovery.sql` — pending. Apply after Life
+  evenings and before the matching server and client. Serializes interrupted
+  saves and retries under the campaign owner lock. See
+  [campaign candidate](../../docs/evening-candidate.md).
+
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 

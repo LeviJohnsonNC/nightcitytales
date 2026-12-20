@@ -7,7 +7,8 @@ const input = z
   .object({
     campaignId: z.string().uuid(),
     requestId: z.string().uuid(),
-    command: z.enum(["load", "say", "confirm", "nod", "decline"]),
+    attempt: z.number().int().min(0).max(2147483646).optional(),
+    command: z.enum(["load", "recover", "say", "confirm", "nod", "decline"]),
     version: z.string().max(200).optional(),
     draft: z.string().max(24000).optional(),
     text: z.string().trim().min(1).max(800).optional(),

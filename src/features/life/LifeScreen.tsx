@@ -6,7 +6,7 @@ import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
-import { EveningScene } from "./evening/EveningScene";
+import { EveningScene, type EveningActivity } from "./evening/EveningScene";
 import { hasEveningVenue } from "@/engine/hasEveningVenue";
 import { sceneArt } from "./sceneArt";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
@@ -898,7 +898,10 @@ function CampaignLife({
       return null;
     }
   });
-  const [eveningBusy, setEveningBusy] = useState(false);
+  const [eveningActivity, setEveningActivity] = useState<EveningActivity>("idle");
+  // A dropped confirmation may have spent money. Hide the old balance
+  // and other ways to change the campaign until its receipt is checked.
+  const uncertain = eveningActivity === "uncertain";
   const eveningHere =
     EVENINGS &&
     standing !== null &&
@@ -1394,30 +1397,34 @@ function CampaignLife({
             </div>
             <span className="life-campaign">{bundle.campaign.name}</span>
             <div className="life-utilities">
-              <MapButton
-                compact
-                locationKey={bundle.campaign.location_key ?? DEFAULT_START}
-                knownPlaces={knownPlaces}
-                onTravel={life.travelTo}
-                travelBusy={life.busy || !!life.pendingCheck || eveningBusy}
-                {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
-                signals={signals}
-                placeHere={placeHere}
-                clinicOpen={!!bundle.neighborhood.lease}
-              />
+              {!uncertain && (
+                <MapButton
+                  compact
+                  locationKey={bundle.campaign.location_key ?? DEFAULT_START}
+                  knownPlaces={knownPlaces}
+                  onTravel={life.travelTo}
+                  travelBusy={life.busy || !!life.pendingCheck || eveningActivity !== "idle"}
+                  {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
+                  signals={signals}
+                  placeHere={placeHere}
+                  clinicOpen={!!bundle.neighborhood.lease}
+                />
+              )}
               <NCAmp compact />
             </div>
           </header>
-          <MobileStatusBar
-            title={bundle.character.character.name}
-            chips={chips}
-            open={statusOpen}
-            onOpenChange={setStatusOpen}
-            showRadio={false}
-            wideDesktop={!!lucyHook}
-          >
-            {rail()}
-          </MobileStatusBar>
+          {!uncertain && (
+            <MobileStatusBar
+              title={bundle.character.character.name}
+              chips={chips}
+              open={statusOpen}
+              onOpenChange={setStatusOpen}
+              showRadio={false}
+              wideDesktop={!!lucyHook}
+            >
+              {rail()}
+            </MobileStatusBar>
+          )}
           <div className={lucyHook ? "life-layout lucy-layout" : "life-layout"}>
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
               {shopOpen ? (
@@ -1447,7 +1454,7 @@ function CampaignLife({
                   locationKey={locationKey}
                   clock={bundle.clock}
                   blocked={waiting || life.moveBusy || life.lifeIpBusy}
-                  onBusy={setEveningBusy}
+                  onActivity={setEveningActivity}
                   onClose={() => {
                     setEveningAt(null);
                     requestAnimationFrame(() => document.getElementById("life-evening")?.focus());
@@ -1687,9 +1694,11 @@ function CampaignLife({
                 </>
               )}
             </div>
-            <aside className="life-desktop-status" aria-label="Character status">
-              {rail(!!lucyHook)}
-            </aside>
+            {!uncertain && (
+              <aside className="life-desktop-status" aria-label="Character status">
+                {rail(!!lucyHook)}
+              </aside>
+            )}
           </div>
         </div>
       </div>
