@@ -255,13 +255,25 @@ export function prepareEvening(
   let quoteWithin: boolean | undefined;
   // Only positive, authored sensory observations may supply a later report.
   // General surveys (including privacy) can succeed with a negative answer.
-  const facts = new Map<number, string>();
+  const facts = new Map<number, { line: string; focus: string }>();
   for (const [index, step] of plan.steps.entries()) {
-    const fact = step.requires == null ? undefined : facts.get(step.requires);
+    const seen = step.requires == null ? undefined : facts.get(step.requires);
+    // A scoped report can use only a literal part of its own earlier
+    // observation. A missing or mismatched topic cannot broaden disclosure.
+    const report =
+      seen && step.focus && seen.focus === step.focus
+        ? v.areas.flatMap((a) => a.cues ?? []).find((c) => c.id === seen.focus)?.report
+        : undefined;
+    const fact = step.focus
+      ? report && seen?.line.includes(report.excerpt)
+        ? report.excerpt
+        : undefined
+      : seen?.line;
     if (
       step.requires != null &&
       (!fact ||
         step.kind !== "speak" ||
+        (report && step.words !== "{observation}") ||
         step.words.split("{observation}").length !== 2 ||
         step.otherwise)
     )
@@ -270,7 +282,8 @@ export function prepareEvening(
       return block("What should I check before saying that?");
     if (
       step.manner &&
-      (!["speak", "request", "farewell", "accept", "decline", "walk"].includes(step.kind) ||
+      ((!(enhanced && step.kind === "order") &&
+        !["speak", "request", "farewell", "accept", "decline", "walk"].includes(step.kind)) ||
         (step.kind !== "walk" && !step.words))
     )
       return block("Which part gets that delivery? Nothing has changed.");
@@ -369,7 +382,9 @@ export function prepareEvening(
           speaker.name +
           (quiet ? " privately" : "") +
           (step.manner ? " · " + step.manner : "") +
-          (fact ? " · only after observing step " + step.requires : "") +
+          (fact
+            ? " · only after observing step " + step.requires + (report ? " · " + report.topic : "")
+            : "") +
           (silent
             ? " · silently"
             : " · “" + (fact ? said.replace("{observation}", "[what you observe]") : said) + "”"),
@@ -381,6 +396,11 @@ export function prepareEvening(
             ".",
         );
       result.approval ||= quiet || !!fact || !!step.manner;
+      // An order is already timed by the one service receipt.
+      if (kind === "order") {
+        delete moment.conversation;
+        return null;
+      }
       // Charge the start of a short exchange. A new audience, elapsed
       // activity or leaving the room ends the exchange. Bound the free replies.
       const last = moment.conversation;
@@ -470,7 +490,7 @@ export function prepareEvening(
             step.sense !== "privacy" &&
             eveningCues(v, room.id).some((c) => c.id === step.focus)
           )
-            facts.set(index + 1, observation.line);
+            facts.set(index + 1, { line: observation.line, focus: step.focus });
           result.lines.push(observation.line);
         } else result.lines.push("You wait in " + room.name + ".");
         if (timed) {
@@ -779,7 +799,21 @@ export function prepareEvening(
         result.held.push(...Array<string>(n).fill(item.id));
         result.minutes += TIME_COSTS.quick;
         result.approval = true;
-        result.lines.push(server.name + " serves you " + bill + ".");
+        const served = server.name + " serves you " + bill + ".";
+        if (enhanced && words) {
+          if (!words.trim() || step.otherwise || /[?？]/u.test(words))
+            return block("Do you want to ask first or place the order?");
+          const stopped = speak(server, words, "Order");
+          if (stopped) return stopped;
+          // Save the paid service as the answer, without generating another
+          // decision, billing again, or putting the private limit in speech.
+          result.speech!.closing = true;
+          result.speech!.decided = served;
+          result.lines.push(
+            "You" + (step.manner ? " · " + step.manner : "") + " · “" + words + "”",
+          );
+        }
+        result.lines.push(served);
         break;
       }
       case "offer":

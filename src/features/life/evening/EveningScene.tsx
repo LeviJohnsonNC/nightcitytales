@@ -55,6 +55,24 @@ function remember(key: string, request: Attempt | null) {
   }
 }
 
+// The preference is local to this campaign and browser. Server access
+// is checked on every command, including a reload of a remembered choice.
+function wantsPreview(key: string) {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+function rememberPreview(key: string, enabled: boolean) {
+  try {
+    if (enabled) localStorage.setItem(key, "1");
+    else localStorage.removeItem(key);
+  } catch {
+    // Private browsing may restrict storage. The open view still works.
+  }
+}
+
 export function EveningScene({
   campaignId,
   locationKey,
@@ -74,10 +92,16 @@ export function EveningScene({
   const scene = useRef<HTMLElement>(null);
   const active = useRef<symbol | null>(null);
   const retry = useRef<Submission | null>(null);
+  const preferenceKey = `nct:evening-preview:${campaignId}`;
   const storageKey = `nct:evening-check:${campaignId}:${locationKey}`;
 
   const run = useCallback(
-    async (command: Command, current?: EveningView, text = "") => {
+    async (
+      command: Command,
+      current?: EveningView,
+      text = "",
+      preview = current ? current.reader === "expressive" : wantsPreview(preferenceKey),
+    ) => {
       if (active.current) return;
       const recovering = command === "recover";
       const write = command !== "load" && !recovering;
@@ -86,6 +110,7 @@ export function EveningScene({
       const input = {
         campaignId,
         command,
+        preview,
         ...(write && current && { version: current.version }),
         ...(command === "say" && { text }),
         ...(write && current?.pending && { draft: current.pending.token }),
@@ -123,7 +148,11 @@ export function EveningScene({
         // A missing receipt is conclusive only after the server has disabled
         // this attempt. Reuse the signed preview only on its original version.
         const unchanged = current && next.version === current.version;
-        const restore = recovery && !recovery.saved && unchanged;
+        // A revoked preview must never send its pending words in ordinary mode.
+        const sameReader = current?.reader === next.reader;
+        const restore = recovery && !recovery.saved && unchanged && sameReader;
+        if (command === "load" || recovering)
+          rememberPreview(preferenceKey, next.reader === "expressive");
         retry.current = restore ? { ...request, attempt: recovery.retry } : null;
         if (write || recovering) remember(storageKey, null);
         setFailure(null);
@@ -158,7 +187,7 @@ export function EveningScene({
         }
       }
     },
-    [campaignId, client, onActivity, storageKey, venue],
+    [campaignId, client, onActivity, storageKey, venue, preferenceKey],
   );
 
   useEffect(() => {
@@ -228,6 +257,29 @@ export function EveningScene({
           Back to Life
         </button>
       </div>
+      {view?.canPreview && (
+        <div className="evening-preview">
+          <button
+            type="button"
+            role="switch"
+            aria-label="Experimental GM"
+            aria-checked={view.reader === "expressive"}
+            disabled={busy || !!view.pending || !!draft.trim()}
+            onClick={() => void run("load", view, "", view.reader !== "expressive")}
+          >
+            <span className="evening-toggle" aria-hidden="true" />
+            Experimental GM
+            <strong>{view.reader === "expressive" ? "On" : "Off"}</strong>
+          </button>
+          <span>
+            {view.pending || draft.trim()
+              ? "Finish or cancel this turn to switch."
+              : view.reader === "expressive"
+                ? "Freeform activities and dialogue. Changes count in this campaign."
+                : "Try freeform activities in this campaign’s evenings."}
+          </span>
+        </div>
+      )}
       {notice && <p role="status">{notice}</p>}
       {view ? (
         <EveningPanel

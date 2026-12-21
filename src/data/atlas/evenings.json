@@ -90,8 +90,12 @@
             {
               "id": "bend",
               "subject": "Lighting and timing a view of the turn",
+              "report": {
+                "topic": "where a passing skater goes out of sight, if anywhere",
+                "excerpt": "A skater vanishes in the dark patch just past the white tape"
+              },
               "sense": "sight",
-              "evidence": "The white tape flashes under the lamps. A skater vanishes in the dark patch just past it and bursts back into gold light half a stride later.",
+              "evidence": "The white tape flashes under the lamps. A skater vanishes in the dark patch just past the white tape and bursts back into gold light half a stride later.",
               "from": ["booth", "bar"]
             }
           ]
@@ -305,6 +309,10 @@
             {
               "id": "floor_beat",
               "subject": "Heel clicks and the break in the music",
+              "report": {
+                "topic": "what sound marks a break in the music, if any",
+                "excerpt": "A sharp heel click lands as the bass drops out"
+              },
               "sense": "sound",
               "evidence": "A sharp heel click lands as the bass drops out. A second beat hangs empty, then the bass comes back in.",
               "from": ["bar"]
@@ -522,6 +530,10 @@
             {
               "id": "bell_tune",
               "subject": "Harlan’s bicycle bell tune",
+              "report": {
+                "topic": "how the final note sounds if the tune repeats",
+                "excerpt": "On the repeat the low one barely sounds"
+              },
               "sense": "sound",
               "evidence": "A bright ring, two quick taps and a low choked note. On the repeat the low one barely sounds.",
               "person": "harlan",

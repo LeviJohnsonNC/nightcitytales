@@ -219,7 +219,7 @@ export async function resolveEvening(
   const draft = approve
     ? command.approve.draft
     : revisedDraft(
-        await gm.read(readingPacket(v, m, text, priorDraft)),
+        await gm.read(readingPacket(v, m, text, priorDraft, gm.enhanced)),
         text,
         priorDraft,
         gm.enhanced,
@@ -338,7 +338,13 @@ export async function resolveEvening(
           case "quote":
             return "Check the price of " + (item?.name ?? "the menu");
           case "order":
-            return "Order " + step.quantity + " × " + item!.name;
+            return (
+              (gm.enhanced && step.words ? outcome.preview.join(" ") + " → " : "") +
+              "Order " +
+              step.quantity +
+              " × " +
+              item!.name
+            );
           case "wait":
             return plan.steps.length === 1 ? "Wait" : "Wait " + step.quantity + " min";
           case "pastime":
@@ -453,15 +459,16 @@ export async function resolveEvening(
     speech!.decided = reply;
     voice = reply;
   }
-  if (typeof response !== "string" && response.performance) {
-    const act = response.performance;
-    if (
-      !gm.enhanced ||
-      response.effect !== "conversation" ||
-      !safeImpression(act.detail.trim()) ||
-      !respondWithPerformance(v, outcome, act)
-    )
-      return hold("I couldn’t verify the response. Nothing has changed.");
+  // The checked answer stands on its own. An optional flourish has no
+  // authority to cancel it, widen its audience, or create an obligation.
+  if (
+    gm.enhanced &&
+    typeof response !== "string" &&
+    response.effect === "conversation" &&
+    response.performance &&
+    safeImpression(response.performance.detail.trim())
+  ) {
+    respondWithPerformance(v, outcome, response.performance);
   }
   return savedTurn(v, m, outcome, text, voice, provenance, plan.attempt);
 }

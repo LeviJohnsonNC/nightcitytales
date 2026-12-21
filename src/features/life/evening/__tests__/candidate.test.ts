@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { beginEvening, type EveningStep, type EveningPlan } from "@/engine/evening";
 import { eveningVenue } from "@/engine/eveningVenue";
 import { resolveEvening, eveningSession, type EveningSave, type EveningGM } from "../session";
 import { candidatePlanSchema, basicPlanSchema } from "../reader";
+
+import { previewAccess } from "../play.server";
 
 const start = (location = "t10"): EveningSave => ({
   location,
@@ -321,5 +323,144 @@ describe("Ordinary evening release", () => {
     const answer = pending(await resolveEvening(start(), gm, { text: "Watch, then ask." }));
     expect(answer.confirm).toBeNull();
     expect(gm.voice).not.toHaveBeenCalled();
+  });
+});
+
+describe("Personal preview", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("uses authenticated identity on every command and never silently downgrades a write", () => {
+    const owner = "223fab50-a48e-4a75-941d-917ee040490b";
+    vi.stubEnv("VITE_LIFE_EVENINGS_V2", "1");
+    vi.stubEnv("EVENING_PREVIEW_USER_ID", "");
+    expect(previewAccess(owner, "load", true)).toEqual({ canPreview: false, enhanced: false });
+    vi.stubEnv("EVENING_PREVIEW_USER_ID", owner);
+    expect(previewAccess(owner, "load")).toEqual({ canPreview: true, enhanced: false });
+    expect(previewAccess(owner, "say", true).enhanced).toBe(true);
+    for (const op of ["confirm", "say", "nod", "decline"] as const)
+      expect(() => previewAccess("other", op, true)).toThrow(/no longer available/);
+    vi.stubEnv("EVENING_PREVIEW_USER_ID", "");
+    expect(previewAccess(owner, "recover", true).enhanced).toBe(false);
+    expect(() => previewAccess(owner, "confirm", true)).toThrow();
+  });
+  it("discards a blocked flourish, keeping only the private words and answer", async () => {
+    const s = start();
+    s.state = { ...beginEvening(eveningVenue("t10")!, s.day), area: "booth" };
+    const gm = reader(plan(step("speak", { words: "Funny?", person: "zuzu", quiet: true })));
+    gm.voice.mockResolvedValue({
+      line: "Very.",
+      effect: "conversation",
+      item: "",
+      performance: { sense: "sight", detail: "grins slowly" },
+    });
+    const approve = pending(
+      await resolveEvening(s, gm, { text: "I ask Zuzu quietly if it is funny." }),
+    );
+    const done = settled(await resolveEvening(s, gm, { approve }));
+    expect(done.state.witnesses).toEqual([
+      { words: "Funny?", answer: "Very.", heard: ["zuzu"], to: "zuzu" },
+    ]);
+    expect(done.state.history[0]?.perceptions).toBeUndefined();
+    expect(JSON.stringify(done.state)).not.toContain("grins");
+  });
+  it("cannot rescue a prohibited answer by attaching a flourish", async () => {
+    const s = start("g6");
+    const gm = reader(plan(line(null)));
+    gm.voice.mockResolvedValue({
+      line: "Here's 10 eb.",
+      effect: "conversation",
+      item: "",
+      performance: { sense: "sight", detail: "smiles" },
+    });
+    expect(pending(await resolveEvening(s, gm, { text: "“Bright finish!”" })).confirm).toBeNull();
+  });
+  it.each([true, false])(
+    "binds one spoken introduction to the exact purchase, split reading %s",
+    async (split) => {
+      const s = start();
+      const delivery = {
+        person: "olin",
+        words: "One order, your honor!",
+        delivery: "quoted" as const,
+        manner: "like a barrister",
+      };
+      const order = step("order", { item: "food", ceiling: 50, ...(!split && delivery) });
+      const gm = reader(split ? plan(step("speak", delivery), order) : plan(order));
+      const approve = pending(
+        await resolveEvening(s, gm, {
+          text: "I ask Olin for one chili fries like a barrister. “One order, your honor!”",
+        }),
+      );
+      const review = approve.draft.feedback;
+      expect(review).toMatch(/Olin.*barrister.*your honor.*Merle.*Order 1.*fries/i);
+      expect(review).not.toContain("50 eb");
+      expect(s.state).toBeNull();
+      const served = settled(await resolveEvening(s, gm, { approve }));
+      expect(served.state.held).toEqual(["food"]);
+      expect(served.minutes).toBe(5);
+      expect(served.cost).toBe(eveningVenue("t10")!.menu.find((x) => x.id === "food")!.price);
+      expect(served.state.witnesses).toMatchObject([
+        { to: "olin", words: delivery.words, manner: delivery.manner, heard: ["olin", "merle"] },
+      ]);
+      expect(served.state.history[0]?.reply).toMatch(/barrister.*honor.*serves/);
+      expect(gm.read).toHaveBeenCalledTimes(1);
+      expect(gm.voice).not.toHaveBeenCalled();
+    },
+  );
+  it("holds questions, private or overpriced orders and mismatched listeners", async () => {
+    const s = start();
+    for (const attrs of [
+      { person: "merle" },
+      { quiet: true },
+      { ceiling: 0 },
+      { words: "Is that cheap?" },
+    ]) {
+      const gm = reader(
+        plan(step("order", { person: "olin", item: "food", words: "A helping!", ...attrs })),
+      );
+      expect(pending(await resolveEvening(s, gm, { text: "A helping!" })).confirm).toBeNull();
+      expect(gm.voice).not.toHaveBeenCalled();
+    }
+  });
+  it("checks a representative sighting and releases only the approved part", async () => {
+    const s = start();
+    s.state = { ...beginEvening(eveningVenue("t10")!, s.day), area: "rail" };
+    const gm = reader(
+      plan(
+        step("look", { sense: "sight", focus: "bend" }),
+        step("speak", { person: "winnie", focus: "bend", words: "{observation}", requires: 1 }),
+      ),
+    );
+    const approve = pending(
+      await resolveEvening(s, gm, { text: "If I lose sight of a skater I tell Winnie where." }),
+    );
+    expect(approve.draft.feedback).toContain("if anywhere");
+    expect(approve.draft.feedback).not.toMatch(/white tape|stride/);
+    expect(
+      gm.read.mock.calls[0]![0].availableCues.find((c) => c.id === "bend")?.reportTopic,
+    ).toMatch(/skater/);
+    expect(gm.voice).not.toHaveBeenCalled();
+    const done = settled(await resolveEvening(s, gm, { approve }));
+    const heard = gm.voice.mock.calls[0]![0].heard;
+    expect(heard).toContain("white tape");
+    expect(heard).not.toMatch(/stride|gold light/);
+    expect(done.state.witnesses[0]?.words).toBe(heard);
+    expect(done.state.history[0]?.reply).toContain("half a stride");
+  });
+  it("cannot substitute a different cue or append an unsupported claim", async () => {
+    for (const [focus, words] of [
+      ["bell_tune", "{observation}"],
+      ["bend", "{observation} and a fight."],
+    ] as const) {
+      const gm = reader(
+        plan(
+          step("look", { sense: "sight", focus: "bend" }),
+          step("speak", { person: "olin", focus, words, requires: 1 }),
+        ),
+      );
+      expect(
+        pending(await resolveEvening(start(), gm, { text: "Tell Olin what I see." })).confirm,
+      ).toBeNull();
+      expect(gm.voice).not.toHaveBeenCalled();
+    }
   });
 });

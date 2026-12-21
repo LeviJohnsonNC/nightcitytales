@@ -16,13 +16,14 @@ function reaches(v: EveningVenue, here: string, room: EveningArea, cue: EveningC
 }
 
 /** The reader may select what to investigate. Only the engine supplies the answer. */
-export function eveningCues(v: EveningVenue, here: string) {
+export function eveningCues(v: EveningVenue, here: string, withTopics = false) {
   return v.areas.flatMap((room) =>
     (room.cues ?? [])
       .filter((c) => reaches(v, here, room, c))
-      .map(({ id, subject, person, sense }) => ({
+      .map(({ id, subject, person, sense, report }) => ({
         id,
         subject,
+        ...(withTopics && report && { reportTopic: report.topic }),
         sense,
         person: person ?? "",
         area: room.id,

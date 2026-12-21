@@ -11,6 +11,9 @@ export type EveningCue = {
   subject: string;
   sense: "sight" | "sound";
   evidence: string;
+  // Optional narrow report, keyed to an event in this checked cue.
+  // The reader sees the topic only. The excerpt must be in the evidence.
+  report?: { topic: string; excerpt: string };
   person?: string;
   // A sightline or a sound carrying across rooms is independent of the exits.
   from?: string[];
@@ -135,6 +138,11 @@ export function readEveningVenue(profile: Profile): EveningVenue {
           (cue.survey && sense !== "sight") ||
           !cue.evidence.trim() ||
           !cue.subject.trim() ||
+          (cue.report &&
+            (cue.survey ||
+              !cue.report.topic.trim() ||
+              !cue.report.excerpt.trim() ||
+              !cue.evidence.includes(cue.report.excerpt))) ||
           (cue.person !== undefined && !inRoom(cue.person)) ||
           from.some((id) => !rooms.has(id) || id === room.id)
         )

@@ -13,6 +13,16 @@ type Request = {
   text?: string | undefined;
 };
 
+// The authenticated user and the RPC owner check are both required.
+// A local preference can request this reader, never authorize it.
+export function previewAccess(userId: string, command: EveningCommand, requested = false) {
+  const allowed = process.env["EVENING_PREVIEW_USER_ID"]?.trim().toLowerCase();
+  const canPreview = !!allowed && allowed === userId.toLowerCase();
+  if (requested && !canPreview && command !== "load" && command !== "recover")
+    throw Error("The experimental GM is no longer available. Refresh the evening.");
+  return { canPreview, enhanced: canPreview && requested };
+}
+
 const encoder = new TextEncoder();
 function bytes(text: string) {
   return encoder.encode(text);
