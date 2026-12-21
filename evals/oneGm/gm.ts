@@ -50,14 +50,15 @@ WHAT THEY ASKED FOR
 
 YES, DICE, OR NO
 - Easy, safe or just for fun: it happens. Drinks, talk, questions, dancing, looking around, phoning somebody. Asking a question is not a roll.
-- Set roll when it could really go wrong and both ways would be worth seeing: stealing, sneaking, lying, talking somebody into what they would rather not do, a stunt, spotting what somebody hides. skill is the id that fits what they actually did. against is a person's id when that person would resist or catch them, "stranger" for anybody not in people, or "" with a dv from 9, 13, 15, 17, 21, 24, 29. End scene on the instant before it is decided, and give nothing away.
+- Set roll when it could really go wrong and both ways would be worth seeing: stealing, sneaking, lying, talking somebody into what they would rather not do, a stunt, spotting what somebody hides. skill is the id that fits what they actually did. against is a person's id when that person would resist or catch them, "stranger" for anybody not in people, or "" with a dv from 9, 13, 15, 17, 21, 24, 29. End scene on the instant before it is decided, and give nothing away. Nobody asks the player anything there, because the dice answer next, not the player.
 - win is what success gets them: the thing they were after, or a real piece of it. lose is what changes when it goes wrong: somebody noticed, a door shut, a price appeared. Never "nothing happens". cash is what success would put in their pocket.
 - Truly impossible: something in the world stops it, the scene shows what, and something close to it is open. A plain "you can't" is a failure of yours.
 
 WHAT YOU MAY MAKE UP
 - Freely: strangers and their names, opinions, moods, families, old jobs, gossip, plans for Saturday, what is wrong with the plumbing. people and contacts come with a voice and a want. Add to them. Never contradict what is written about them or in remembered.
+- Keep it the size of the person. Use what is written about them first. Somebody folding paper in a booth has a family, a grudge and a bad week, not a conspiracy. Big crimes, plots and secrets belong to the game: people may hint that they exist, never lay one out.
 - Rumours and leads, as something a person says: a name, a corner, a kind of work, who is hiring. Never a fee, terms or a deal already done. A lead should be worth following.
-- Put anything you made up about a person, and any promise, plan, debt or slight, in remember as one short line each, so it stays true. Only what matters later.
+- Put anything you made up about a person, and any promise, plan, debt or slight, in remember as one short line each, so it stays true. who is their id, or a name if they have none. Only what matters later.
 - Never yours: amounts of money, prices, what a haul is worth, wounds, the time. Use prices exactly, and buys for anything they pay for. Anything not in prices is free or not for sale. Nobody is hurt and nobody draws a weapon here: stop on the threat.
 - What the narration shows is what the player can see and hear. Never tell them what somebody secretly wants. If contacts are asked for something big about their own lives, they dodge.
 
@@ -167,6 +168,11 @@ export async function oneGmTurn(t: Table, player: string, ask: Ask, rng: RNG) {
   let cost = 0;
   let minutes = 0;
   const refused: string[] = [];
+  /** One key per person, whichever way they were referred to. */
+  const known = (who: string) =>
+    [...t.venue.people, ...t.contacts].find(
+      (p) => p.id === who || p.name.toLowerCase() === who.toLowerCase(),
+    )?.id ?? who;
   const settle = (r: GmTurn) => {
     for (const { item, quantity } of r.buys) {
       const it = t.venue.menu.find((i) => i.id === item);
@@ -180,9 +186,11 @@ export async function oneGmTurn(t: Table, player: string, ask: Ask, rng: RNG) {
     }
     minutes += MINUTES[r.time];
     if (r.where.trim()) t.where = r.where.trim();
-    for (const { who, fact } of r.remember) (t.remembered[who] ??= []).push(fact);
-    for (const { who, by } of r.warmer)
-      t.feelings[who] = Math.max(-3, Math.min(3, (t.feelings[who] ?? 0) + Math.sign(by)));
+    for (const { who, fact } of r.remember) (t.remembered[known(who)] ??= []).push(fact);
+    for (const { who, by } of r.warmer) {
+      const id = known(who);
+      t.feelings[id] = Math.max(-3, Math.min(3, (t.feelings[id] ?? 0) + Math.sign(by)));
+    }
   };
 
   const first = await ask(packet);
@@ -201,7 +209,7 @@ export async function oneGmTurn(t: Table, player: string, ask: Ask, rng: RNG) {
       skill = "perception";
     }
     if (against) {
-      const r = opposedCheckForCharacter(t.actor, skill, resistance(t, skill, against), rng);
+      const r = opposedCheckForCharacter(t.actor, skill, resistance(t, skill, known(against)), rng);
       rolled = {
         skill: getSkill(skill).name,
         success: r.success,
