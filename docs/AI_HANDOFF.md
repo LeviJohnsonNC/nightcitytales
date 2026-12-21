@@ -1,16 +1,18 @@
-# Creator on wide screens, PR 1 of 3 · 21 December 2026 · 14:35 UTC
+# Creator on wide screens, PR 2 of 3 · 21 December 2026 · 15:50 UTC
 
-- claude/creator-wide-screens from main 2196888. Layout only: no rules, data,
-  database or play changes. Milestone 1 below is untouched and still waiting.
-- Built: page cap 1152px to 112rem; root size steps up by window width AND
-  height (creatorLayout.css, creator only); 12px type floor; compact step list;
-  one Back/Next pair beside the sidebar (shops keep two, their pinned bar covers
-  the top one); Chrome tabs, EDGE badge and phone top bar no longer clip.
-- Checked: full suite, types, lint, build; all steps in a signed-in local
-  browser at 390, 1024, 1440, 1920, 2553 and 3840, no sideways scroll. Role key
-  art is hosted by Lovable and did not load locally: check its sharpness live.
-- Next, only after the owner has seen this on his monitor: PR 2 shopping and
-  skills in two columns; PR 3 story, stats, identity and the final file.
+- PR 1 merged as #513. Owner on his monitor: "looks good and role art is still
+  sharp". The 25% step stays. claude/creator-shops-skills from main d87f26c.
+- Built: ShopLayout.tsx, shared by Night Market and Chrome. Only tabs, search
+  and a money line stay pinned, under the Back/Next bar (--creator-bar,
+  measured in ChargenWizard). Budget and cart stand beside the list from
+  1280px and above it below that. Items two abreast, one on phones. Skills in
+  two columns with points pinned. Layout only: no rules, data or play changes.
+- Fixed: the pinned cart covered a phone's whole screen with nine items; a
+  refused purchase in Night Market said nothing.
+- Checked: full suite, types, lint, build; signed-in local browser at 390 to
+  3840; buying, refusal, quantity, removal, search and skill edits at 390,
+  1440 and 2553. The refusal message has no automated test.
+- Next, after the owner has seen it: PR 3 story, stats, identity, final file.
 
 # Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
 

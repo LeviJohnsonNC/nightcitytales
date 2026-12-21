@@ -115,8 +115,10 @@ describe("the Complete Package sheet", () => {
 
   it("offers Remove only on a Skill that can come off, and says why on the rest", () => {
     // One Skill that is not Basic, so one Remove — never a button that does nothing.
-    expect(html.match(/>Remove</g)).toHaveLength(1);
-    expect(html.match(/Basic · min 2/g)).toHaveLength(basics.length);
+    expect(html.match(/title="Remove"/g)).toHaveLength(1);
+    expect(
+      html.match(/title="A Basic Skill: every character keeps it at 2 or better"/g),
+    ).toHaveLength(basics.length);
   });
 
   it("says the points left once, and drops the explainers", () => {

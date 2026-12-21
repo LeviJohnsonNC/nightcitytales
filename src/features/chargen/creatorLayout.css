@@ -55,7 +55,7 @@
  * the bar is narrow it gives its scrolling title up to the step's name; the
  * arrow still opens the full player.
  */
-@media (min-width: 64rem) and (max-width: 79.99rem) {
+@media (max-width: 79.99rem) {
   .creator-page .ncamp-shade-title,
   .creator-page .ncamp-shade-vis {
     display: none;

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   CYBERWARE,
   HUMANITY_LOSS_AT_CREATION_RULE,
@@ -18,11 +17,12 @@ import {
   CyberwareSlots,
   FashionWarning,
   HumanityMeter,
-  PurchaseError,
   defaultBudgetFor,
   eb,
+  humanityLeft,
   useLoadoutActions,
 } from "./market";
+import { Shelf, ShelfItem, ShopLayout } from "./ShopLayout";
 import { ItemInfo } from "./ItemInfo";
 import type { ChargenState } from "./store";
 
@@ -41,9 +41,12 @@ const CATEGORIES: { id: string; label: string }[] = [
 const matches = (name: string, query: string) =>
   !query.trim() || name.toLowerCase().includes(query.trim().toLowerCase());
 
-function CyberwareRow({ state, id }: { state: ChargenState; id: string }) {
+type Buy = ReturnType<typeof useLoadoutActions>["buy"];
+
+/** `buy` is the panel's own, so a refusal is said where the panel says it. */
+function CyberwareRow({ state, id, buy }: { state: ChargenState; id: string; buy: Buy }) {
   const item = getCyberware(id);
-  const { buy, check, loadout } = useLoadoutActions();
+  const { check, loadout } = useLoadoutActions();
   const budget = defaultBudgetFor("cyberware", item.id, state);
   const result = check({ kind: "cyberware", itemId: item.id, budget });
   const installed = loadout.lines.filter((l) => l.itemId === item.id).length;
@@ -52,61 +55,58 @@ function CyberwareRow({ state, id }: { state: ChargenState; id: string }) {
   const quotedCost = item.cost * quantity;
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 p-3">
-      <div className="min-w-[18rem] max-w-xl">
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-text">
-            {item.name}
-            {installed > 0 ? (
-              <span className="ml-2 font-mono text-xs uppercase text-ember">
-                installed ×{installed}
-              </span>
-            ) : null}
-          </p>
-          <ItemInfo kind="cyberware" item={item} />
-        </div>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
-          <span>
-            HL <span className="tabular-nums text-danger">{item.humanityLoss}</span>
-            {item.humanityLossDice ? (
-              <span className="ml-1 text-text-dim">
-                ({item.humanityLossDice} after play starts)
-              </span>
-            ) : null}
-          </span>
-          <span>
-            SLOTS <span className="tabular-nums text-text-muted">{item.slotsUsed}</span>
-          </span>
-          {item.foundational ? (
-            <span>
-              PROVIDES <span className="tabular-nums text-text-muted">{item.providesSlots}</span>
+    <ShelfItem
+      controls={
+        <>
+          <span className="font-mono text-sm tabular-nums text-ember">{eb(quotedCost)}</span>
+          <Button
+            size="sm"
+            disabled={!result.ok}
+            aria-label={`Install ${item.name}`}
+            onClick={() => buy({ kind: "cyberware", itemId: item.id, budget })}
+          >
+            Install
+          </Button>
+        </>
+      }
+    >
+      <div className="flex items-center gap-2">
+        <p className="text-sm text-text">
+          {item.name}
+          {installed > 0 ? (
+            <span className="ml-2 font-mono text-xs uppercase text-ember">
+              installed ×{installed}
             </span>
           ) : null}
+        </p>
+        <ItemInfo kind="cyberware" item={item} />
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
+        <span>
+          HL <span className="tabular-nums text-danger">{item.humanityLoss}</span>
+          {item.humanityLossDice ? (
+            <span className="ml-1 text-text-dim">({item.humanityLossDice} after play starts)</span>
+          ) : null}
+        </span>
+        <span>
+          SLOTS <span className="tabular-nums text-text-muted">{item.slotsUsed}</span>
+        </span>
+        {item.foundational ? (
           <span>
-            INSTALL <span className="text-text-muted">{item.install}</span>
+            PROVIDES <span className="tabular-nums text-text-muted">{item.providesSlots}</span>
           </span>
-          {requires ? <span className="text-text-muted">REQUIRES {requires.name}</span> : null}
-          {quantity > 1 ? <span className="text-text-muted">PAIRED ×{quantity}</span> : null}
-        </div>
-        {item.notes ? (
-          <p className="mt-1 text-xs text-text-muted sm:text-sm">{item.notes}</p>
         ) : null}
-        {!result.ok && result.reason ? (
-          <p className="mt-2 text-sm text-danger">{result.reason}</p>
-        ) : null}
+        <span>
+          INSTALL <span className="text-text-muted">{item.install}</span>
+        </span>
+        {requires ? <span className="text-text-muted">REQUIRES {requires.name}</span> : null}
+        {quantity > 1 ? <span className="text-text-muted">PAIRED ×{quantity}</span> : null}
       </div>
-      <div className="flex items-center gap-3">
-        <span className="font-mono text-sm tabular-nums text-ember">{eb(quotedCost)}</span>
-        <Button
-          size="sm"
-          disabled={!result.ok}
-          aria-label={`Install ${item.name}`}
-          onClick={() => buy({ kind: "cyberware", itemId: item.id, budget })}
-        >
-          Install
-        </Button>
-      </div>
-    </div>
+      {item.notes ? <p className="mt-1 text-xs text-text-muted sm:text-sm">{item.notes}</p> : null}
+      {!result.ok && result.reason ? (
+        <p className="mt-2 text-sm text-danger">{result.reason}</p>
+      ) : null}
+    </ShelfItem>
   );
 }
 
@@ -114,10 +114,12 @@ function CyberwareTable({
   state,
   category,
   query,
+  buy,
 }: {
   state: ChargenState;
   category: string;
   query: string;
+  buy: Buy;
 }) {
   // A piece the character could never afford, even with every starting eurobuck, is not shown.
   const rows = CYBERWARE.filter(
@@ -135,16 +137,16 @@ function CyberwareTable({
     );
   }
   return (
-    <div className="divide-y divide-hairline border border-hairline bg-surface">
+    <Shelf>
       {rows.map((c) => (
-        <CyberwareRow key={c.id} state={state} id={c.id} />
+        <CyberwareRow key={c.id} state={state} id={c.id} buy={buy} />
       ))}
-    </div>
+    </Shelf>
   );
 }
 
 export function CyberwarePanel({ state }: { state: ChargenState }) {
-  const { remove, removeStack, changeQty, error, loadout } = useLoadoutActions();
+  const { buy, remove, removeStack, changeQty, error, loadout } = useLoadoutActions();
   const [query, setQuery] = useState("");
 
   if (!state.method || !state.roleId) {
@@ -156,6 +158,7 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
   }
 
   const usage = categorySlotUsage(loadout);
+  const humanity = humanityLeft(state);
   const installedCount = loadout.lines.filter((l) => l.kind === "cyberware").length;
 
   return (
@@ -167,51 +170,45 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
         <p className="mt-2 text-sm text-text-muted">{HUMANITY_LOSS_AT_CREATION_RULE}</p>
       </div>
 
-      <HumanityMeter state={state} />
-      <CyberwareSlots loadout={loadout} />
-
-      {NON_FOUNDATIONAL_CATEGORY_SLOT_CAP !== null && Object.keys(usage).length > 0 ? (
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
-          {Object.entries(usage)
-            .map(([cat, used]) => `${cat} ${used}/${NON_FOUNDATIONAL_CATEGORY_SLOT_CAP} slots`)
-            .join(" · ")}
-        </p>
-      ) : null}
-
       <Tabs defaultValue="fashionware">
-        {/* Sticky rail: spend tracker + cart + category tabs travel together. */}
-        <div className="sticky top-0 z-30 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2 shadow-[0_10px_20px_-10px_rgba(0,0,0,0.9)]">
-          <div className="grid gap-4">
-            <BudgetBars state={state} className="grid gap-3 sm:grid-cols-2" />
-            <Cart state={state} onRemove={remove} onRemoveStack={removeStack} onQty={changeQty} />
-          </div>
-
-          <FashionWarning state={state} />
-          <PurchaseError error={error} />
-
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <TabsList className="h-auto flex-wrap justify-start">
-              {CATEGORIES.map((c) => (
-                <TabsTrigger key={c.id} value={c.id}>
-                  {c.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search this list…"
-              aria-label="Search the current list"
-              className="sm:max-w-xs"
-            />
-          </div>
-        </div>
-
-        {CATEGORIES.map((c) => (
-          <TabsContent key={c.id} value={c.id} className="mt-4">
-            <CyberwareTable state={state} category={c.id} query={query} />
-          </TabsContent>
-        ))}
+        <ShopLayout
+          state={state}
+          tabs={CATEGORIES}
+          query={query}
+          onQuery={setQuery}
+          error={error}
+          note={
+            humanity === null ? null : (
+              <span>
+                Humanity <span className="text-text">{humanity}</span>
+              </span>
+            )
+          }
+          aside={
+            <>
+              <HumanityMeter state={state} />
+              <CyberwareSlots loadout={loadout} />
+              {NON_FOUNDATIONAL_CATEGORY_SLOT_CAP !== null && Object.keys(usage).length > 0 ? (
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
+                  {Object.entries(usage)
+                    .map(
+                      ([cat, used]) => `${cat} ${used}/${NON_FOUNDATIONAL_CATEGORY_SLOT_CAP} slots`,
+                    )
+                    .join(" · ")}
+                </p>
+              ) : null}
+              <BudgetBars state={state} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1" />
+              <Cart state={state} onRemove={remove} onRemoveStack={removeStack} onQty={changeQty} />
+              <FashionWarning state={state} />
+            </>
+          }
+        >
+          {CATEGORIES.map((c) => (
+            <TabsContent key={c.id} value={c.id} className="mt-4">
+              <CyberwareTable state={state} category={c.id} query={query} buy={buy} />
+            </TabsContent>
+          ))}
+        </ShopLayout>
       </Tabs>
 
       <p className="text-sm text-text-muted">
