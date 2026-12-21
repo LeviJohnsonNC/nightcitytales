@@ -1,3 +1,14 @@
+# Campaign GM roadmap · 21 December 2026 · 02:32 UTC
+
+- Docs branch `docs/gm-campaign-roadmap` from verified main `4fcbbef8`.
+  [Claude's assignment and milestone checks](gm-campaign-roadmap.md) are
+  indexed in ROADMAP.md. Documentation only. Gameplay baseline is #510.
+- Claude implements milestone 1 from current main. Owner plays every
+  milestone and controls merge/publication. Codex evaluates the final build.
+  OpenAI playtesting approved in principle, amount unspecified.
+- Fresh prompt: "Read docs/gm-campaign-roadmap.md and docs/AI_HANDOFF.md.
+  Deliver milestone 1 as a playable PR and give me the spoiler-free start."
+
 # M5E · Publication preparation · 21 December 2026 · 02:25 UTC
 
 - /dev-server · main, on top of 5f0eace2 (#510 merged). Not yet published.
@@ -98,21 +109,3 @@
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-activities.md.
   Review M5D and propose an offline correction for failed prerequisites,
   contradictory observations and recovery before coding."
-
-# M5C.1 · Ordinary conversation · 19 December 2026 20:45 UTC
-
-- /workspace/phase-m5 · codex/m5c1-conversation from main 720926f2.
-  Implementation 35f46ffd, expected build 0379646f4e3196e1. Draft for review.
-  The published 1b13671919915460 reached Club Atlantis. The music question
-  received a private refusal. No saved evening or receipt. One start used.
-- src/features/life/evening, src/engine/evening.ts, evals/evening and docs.
-  Separate talk from offer decisions, allow impressions and uncertainty,
-  distinguish confirmation from a private hold. No database or activation change.
-- [Findings](evening-offers.md) · 6188 tests, 12 tactical, typecheck and
-  scoped lint passed. Chromium used simulated transport. 59/60 attempts.
-  Live suite failed two Xanadu histories. Preserve the 10/12 original score.
-  Private traces in /tmp/voice51 on the evaluation machine only.
-- After review, merge and publication by owner, verify both IDs and repeat
-  the smoke question on the existing save. No blind starts until a single
-  saved reply survives reload. No new hosted actions or paid runs authorized here.
-  Fresh prompt: "Verify the published M5C.1 build and resume the existing
