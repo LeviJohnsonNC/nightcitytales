@@ -26,12 +26,15 @@ two-turn conversations in isolation. Two Xanadu questions about an object
 still stopped before a spoken answer. Three subsequent independent visits
 on 0379646f4e3196e1 found 5/9 goals achieved and 1/5 full recoveries.
 
-[M5D · local activities](docs/evening-activities.md) is held for review.
-It improved grounded responses from 20/48 to 26/48, with 5/24 unfamiliar
-goals achieved on both builds. Test dependent actions and contradictory
-observation outcomes offline before another live sample. Keep the current
-evening pilot limited. Wider Life, combat, distant messages and delayed
-commitments remain separate.
+[M5D · local activities](docs/evening-activities.md) achieved 5/24
+unfamiliar goals on both builds. [M5D.4](docs/evening-candidate.md)
+separates the ordinary campaign safeguards from experimental activation.
+Keep the expressive reader disabled. Live trials stopped with no completed
+goal in three returned conversations and one transport failure. The next
+quality check should prove a private reply survives an optional gesture,
+a performed order retains the player's delivery and a conditional
+observation works without a named target. Preserve the frozen failures.
+Keep wider Life, combat, distant messages and delayed commitments separate.
 
 ## Current priority · combat worth retelling
 

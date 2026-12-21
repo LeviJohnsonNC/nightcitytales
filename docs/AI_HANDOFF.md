@@ -1,24 +1,28 @@
-# M5D.4 · Campaign candidate · 21 December 2026 · 00:07 UTC
+# M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
 
 - /workspace/m5d4 on codex/m5d-world-responds from verified draft #509
   0bf4ff63, main d39a677e. Research 96677a8f preserved separately.
-- Local f26dc576, forward migration, supersession, UI and regenerated
-  types. All 28 replay checks, repair regression, seeded upgrade and six
-  races passed on local PG17. No hosted changes.
-- Candidate in src/engine/evening.ts and src/features/life/evening.
-  Single delivery, ordered perceptions, cue dependencies, combinations,
-  default-off VITE_LIFE_EVENINGS_V2. [Protocol](evening-candidate.md).
-  Private independent cases frozen in /workspace/shared/M5D4/author.
-- Frozen b3b9d347 passed 6214 tests, typecheck, lint, SQL, both builds
-  and eight authenticated local visits. 44 controls and 162 archived
-  observations replayed. Live **stopped** after 8/72 attempts. Three
-  holds and one DNS failure made 9/12 impossible. No retry or tuning.
-  Keep expressive evenings disabled. Do not spend remaining attempts.
-- Separate ordinary safety check caught renewed consent regression with
-  a bystander. Restore ordinary public approval, protect literal text and
-  block actions after an obstructed observation. Repeat release checks
-  before recommending ordinary only. User owns merge and publication.
-  No push yet. Keep original evidence in /workspace/shared/M5D4.
+  Release implementation ae6a53aa, browser/server ID d5bb519d67a17778.
+  [Release findings and rollout](evening-candidate.md). User owns merge,
+  hosted migration and publication. No deployment or hosted save changes.
+- f26dc576 forward migration 20261220010000_evening_recovery.sql, client,
+  writer, generated types and CI. Apply once after original evenings and
+  BEFORE publishing either app half. Recovery markers survive abandoned
+  attempts. Local fresh and seeded upgrade, 28 SQL checks, extra repair
+  and six concurrency checks passed on PG17. CI uses PG16.
+- Experimental b3b9d347 stays disabled (VITE_LIFE_EVENINGS_V2=0). Live
+  stopped at 8/72 attempts including one DNS failure. Three returns, no
+  completed goal. No resampling, tuning or spend from the unused budget.
+  Keep expressive mode off. No additional paid validation of ordinary mode.
+- ae6a53aa restored ordinary shared-audience review and literal text,
+  blocked effects after an obstructed observation. Types, scoped lint,
+  6,216 tests, both production builds, 44 controls and 162 archive rows
+  checked. 10/10 authenticated local visits passed using scripted
+  models (five ordinary, five experimental). Private evidence in /workspace/shared/M5D4 only.
+- Next verify remote and CI, then after owner rollout check both IDs,
+  ordinary article mode and one cancelled and one paid order after reload.
+  Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-candidate.md.
+  Verify #509 and check the ordinary evening rollout before play."
 
 # M5D · 19 December 2026 · 22:24 UTC
 

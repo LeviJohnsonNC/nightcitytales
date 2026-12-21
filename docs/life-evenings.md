@@ -16,9 +16,10 @@ original M5A and B study.
 
 ## Before enabling
 
-Apply 20261219010000_life_evenings.sql, verify its grants and the replay
-test, and provide the usual server Supabase service key, auth and Life
-model credentials. Build with VITE_LIFE_EVENINGS=1 to enable on both sides.
+Apply 20261219010000_life_evenings.sql followed by
+20261220010000_evening_recovery.sql. See [rollout](evening-candidate.md#rollout)
+for the required order, grants and checks. Provide the usual server
+Supabase service key, auth and Life model credentials. Build with VITE_LIFE_EVENINGS=1 to enable on both sides.
 Since 720926f2 the build defaults to enabled. Set VITE_LIFE_EVENINGS=0
 and republish both sides to withdraw access without deleting visits.
 
