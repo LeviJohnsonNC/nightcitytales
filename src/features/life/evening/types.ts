@@ -1,5 +1,7 @@
-export type EveningCommand = "load" | "say" | "confirm" | "nod" | "decline";
+export type EveningCommand = "load" | "recover" | "say" | "confirm" | "nod" | "decline";
 export type EveningView = {
+  reader?: "ordinary" | "expressive";
+  recovery?: { saved: true; retry: null } | { saved: false; retry: number };
   version: string;
   venue: string;
   area: string;

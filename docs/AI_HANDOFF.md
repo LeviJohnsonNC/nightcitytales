@@ -1,3 +1,54 @@
+# M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
+
+- /workspace/m5d4 on codex/m5d-world-responds from verified draft #509
+  0bf4ff63, main d39a677e. Research 96677a8f preserved separately.
+  Release implementation ae6a53aa, browser/server ID d5bb519d67a17778.
+  [Release findings and rollout](evening-candidate.md). User owns merge,
+  hosted migration and publication. No deployment or hosted save changes.
+- f26dc576 forward migration 20261220010000_evening_recovery.sql, client,
+  writer, generated types and CI. Apply once after original evenings and
+  BEFORE publishing either app half. Recovery markers survive abandoned
+  attempts. Local fresh and seeded upgrade, 28 SQL checks, extra repair
+  and six concurrency checks passed on PG17. CI uses PG16.
+- Experimental b3b9d347 stays disabled (VITE_LIFE_EVENINGS_V2=0). Live
+  stopped at 8/72 attempts including one DNS failure. Three returns, no
+  completed goal. No resampling, tuning or spend from the unused budget.
+  Keep expressive mode off. No additional paid validation of ordinary mode.
+- ae6a53aa restored ordinary shared-audience review and literal text,
+  blocked effects after an obstructed observation. Types, scoped lint,
+  6,216 tests, both production builds, 44 controls and 162 archive rows
+  checked. 10/10 authenticated local visits passed using scripted
+  models (five ordinary, five experimental). Private evidence in /workspace/shared/M5D4 only.
+- Next verify remote and CI, then after owner rollout check both IDs,
+  ordinary article mode and one cancelled and one paid order after reload.
+  Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-candidate.md.
+  Verify #509 and check the ordinary evening rollout before play."
+
+# M5D · 19 December 2026 · 22:24 UTC
+
+- /workspace/phase-m5, codex/m5d-world-responds from verified d39a677e
+  (#508 merged). Implementation f5a04173, evaluation runner de9710dd.
+  Expected build ebda35468687ba3f. Draft for review, hold merge and release.
+- src/engine/evening*.ts, src/features/life/evening, evals/evening,
+  ROADMAP and [findings](evening-activities.md). Local activity narration,
+  limited retrospective clarification, closing remarks and audience checks.
+  No new places, migrations, published builds or setting changes.
+- Gate 1 offline passed. 6,200 tests including 84 focused, 12 separate
+  tactical, lint on touched TypeScript, types, two builds and bundle checks.
+  44 control turns and 162 archive observations matched #508 commitment.
+  Fresh SQL replay and 28 Chromium checks against three authenticated
+  disposable campaigns passed using simulated models. No hosted access.
+- Gate 2 failed. 162/240 paid attempts, 108 verified observations. Unfamiliar
+  goals 5/24 on both revisions. Planted repairs 7/12. Do not spend the
+  balance. Raw traces, masked grades and evidence remain private under
+  /workspace/shared/M5D on this machine only. M5D-private.zip includes
+  the review, without the database or screenshots. Keep originals frozen.
+- Gate 3 deferred. User owns merge and deployment. Seek approval before
+  new implementation, evaluations or integration.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-activities.md.
+  Review M5D and propose an offline correction for failed prerequisites,
+  contradictory observations and recovery before coding."
+
 # M5C.1 · Ordinary conversation · 19 December 2026 20:45 UTC
 
 - /workspace/phase-m5 · codex/m5c1-conversation from main 720926f2.
@@ -43,33 +94,3 @@
   supabase/migrations/APPLIED.md still lists the file as Pending: that
   directory is edit-protected here.
 - Next: publish, then play one hosted evening per venue and confirm the
-  receipt, time and debit. Fresh-chat prompt: "Verify hosted Life evenings
-  after Drizzle 0037 and record results in docs/evening-offers.md."
-
-# M5C · NPCs who follow through · 19 December 2026 17:17 UTC
-
-- [Draft #507](https://github.com/LeviJohnsonNC/nightcitytales/pull/507).
-  Recommend merging with VITE_LIFE_EVENINGS off after user review and
-  green CI. No merge, activation, hosted migration or publication here.
-  Review 20261219010000_life_evenings.sql before any rollout.
-- LeviJohnsonNC/nightcitytales · /workspace/phase-m5 · codex/m5-life-evening.
-  Verified original head 64d087fd against main 620ee8fe. Implementation
-  and frozen protocol 172178a2, corrected prompts 8a7d81f1, final game
-  code under test 8c3dc545. Documentation follows in a separate commit.
-  All target the same draft. Recheck GitHub head and CI before review.
-  Research branch in /workspace/phase-m52 stays separate.
-- Start with [M5C results and limits](evening-offers.md). Changes in
-  src/engine/evening*, src/data/atlas/evenings.json, src/features/life/evening
-  and evals/evening/. Existing approval and save boundaries. Only local
-  offers and immediate actions. Older [broader results](evening-gate-one.md)
-  stand. No combat integration.
-- 95 attempts including one proxy failure. Revised direct requests
-  4/4, voluntary help 4/4 on familiar material, one unrelated offer.
-  6184 unit tests, 12 separate tactical checks, typecheck, lint, both
-  builds, fresh SQL replay and races passed. All three local browser
-  journeys passed with live interpretation after a club wording fix.
-  Scripted withdrawal and three regression journeys passed too.
-  Private evidence /workspace/shared/M5C. Local services stopped.
-- Next verify #507 and review the migration. After a separately authorized
-  activation verify the actual build, then test unfamiliar social situations
-  and restraint. No outstanding authorization for further model calls.

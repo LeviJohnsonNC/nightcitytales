@@ -11,7 +11,12 @@ function quotes(text: string) {
   ].map((m) => (m[1] ?? m[2] ?? m[3] ?? m[4]!).trim());
 }
 
-export function revisedDraft(plan: EveningPlan, input: string, prior?: Draft): Draft {
+export function revisedDraft(
+  plan: EveningPlan,
+  input: string,
+  prior?: Draft,
+  enhanced = false,
+): Draft {
   const current = structuredClone(plan);
   const history = prior ? [...(prior.history ?? []), prior.original].slice(-5) : [];
   const earlier = prior?.plan.steps ?? [];
@@ -29,8 +34,29 @@ export function revisedDraft(plan: EveningPlan, input: string, prior?: Draft): D
   const quiet = !!prior?.guards?.quiet || [...earlier, ...current.steps].some((x) => x.quiet);
   const literal = quotes(input);
   for (const step of current.steps) {
+    // The previous ACTIVE span can be retained. Searching the whole draft
+    // history here would resurrect a delivery the player already withdrew.
+    if (enhanced) {
+      const previous = earlier.find((x) => x.kind === step.kind && x.manner);
+      if (step.manner && step.manner !== previous?.manner && !input.includes(step.manner)) {
+        step.manner = null;
+        missing.push("the exact delivery you want");
+      }
+      if (
+        prior &&
+        step.person &&
+        (step.kind === "gesture" || step.kind === "pastime") &&
+        step.detail &&
+        !input.toLowerCase().includes(step.detail.toLowerCase()) &&
+        !earlier.some((x) => x.kind === step.kind && x.detail === step.detail)
+      ) {
+        step.detail = "";
+        missing.push("what they should notice");
+      }
+      if (previous && step.manner == null) missing.push("how to deliver the revised line");
+    }
     if ((step.kind === "order" || step.kind === "quote") && cap < Infinity) step.ceiling = cap;
-    if (["speak", "offer", "request", "accept", "decline"].includes(step.kind)) {
+    if (["farewell", "speak", "offer", "request", "accept", "decline"].includes(step.kind)) {
       if (quiet) step.quiet = true;
       if (
         literal.length === 1 &&
@@ -38,8 +64,13 @@ export function revisedDraft(plan: EveningPlan, input: string, prior?: Draft): D
         !step.otherwise &&
         (step.delivery === "quoted" || (!step.delivery && !!step.words))
       ) {
-        step.words = literal[0]!;
-        step.delivery = "quoted";
+        // A quotation may name an object inside a longer request. When the
+        // proposed words differ, require review of the entire rendering.
+        if (enhanced && step.words !== literal[0]) step.delivery = "reported";
+        else {
+          step.words = literal[0]!;
+          step.delivery = "quoted";
+        }
       }
     }
   }
@@ -48,6 +79,13 @@ export function revisedDraft(plan: EveningPlan, input: string, prior?: Draft): D
     original: input,
     feedback: "",
     history,
+    ...(enhanced &&
+      prior &&
+      (prior.review ||
+        prior.plan.mode === "consider" ||
+        current.steps.some((x) => x.person && (x.kind === "gesture" || x.kind === "pastime"))) && {
+        review: true,
+      }),
     guards: { quiet, ceiling: cap === Infinity ? -1 : cap, conditions: conditions.slice(0, 8) },
     missing,
   };
@@ -60,11 +98,17 @@ export function literalSpeech(
   text: string,
   listener: string,
   inConversation: boolean,
+  enhanced = false,
 ) {
   if (step.otherwise || !step.words) return false;
   const literal = quotes(text);
   if (literal.length)
-    return literal.length === 1 && step.delivery === "quoted" && literal[0] === step.words;
+    return (
+      (!enhanced || text.trim().slice(1, -1) === step.words) &&
+      literal.length === 1 &&
+      step.delivery === "quoted" &&
+      literal[0] === step.words
+    );
   if (step.delivery !== "direct" || step.words !== text) return false;
   const name = listener.split(" ")[0]!.toLowerCase();
   return (

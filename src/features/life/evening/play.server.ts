@@ -1,4 +1,4 @@
-import { readEvening, commitEvening } from "@/lib/backend/evening.server";
+import { readEvening, commitEvening, recoverEvening } from "@/lib/backend/evening.server";
 import { respondToOffer, eveningSession, resolveEvening, type Pending } from "./session";
 import { liveEveningGM } from "./model.server";
 import type { EveningCommand, EveningView } from "./types";
@@ -6,6 +6,7 @@ import type { EveningCommand, EveningView } from "./types";
 type Request = {
   campaignId: string;
   requestId: string;
+  attempt?: number | undefined;
   command: EveningCommand;
   version?: string | undefined;
   draft?: string | undefined;
@@ -56,13 +57,19 @@ export async function playEvening(
   userId: string,
   data: Request,
   key: string | undefined,
+  enhanced = false,
 ): Promise<EveningView> {
-  const { campaignId, command, requestId } = data;
+  const { campaignId, command, requestId, attempt = 0 } = data;
+  if (command === "recover") {
+    const { snapshot, ...recovery } = await recoverEvening(userId, campaignId, requestId, attempt);
+    return { ...eveningSession({ ...snapshot, seed: campaignId }).view, recovery };
+  }
   const snapshot = { ...(await readEvening(userId, campaignId)), seed: campaignId };
   const { view } = eveningSession(snapshot);
   if (command === "load" || snapshot.requestId === requestId) return view;
   if (view.version !== data.version) throw Error("This evening has moved on. Refresh first.");
-  const scope = [userId, campaignId, view.version].join("/");
+
+  const scope = [userId, campaignId, view.version, enhanced ? "expressive" : "ordinary"].join("/");
   const prior = data.draft ? await openDraft(scope, data.draft) : null;
   if (command === "confirm" && (!prior?.confirm || data.text)) throw Error("Nothing to confirm.");
   if (command === "say" && !data.text) throw Error("Your turn is empty.");
@@ -73,7 +80,7 @@ export async function playEvening(
     ? respondToOffer(snapshot, command === "nod")
     : await resolveEvening(
         snapshot,
-        liveEveningGM(userId, key),
+        liveEveningGM(userId, key, enhanced),
         command === "confirm"
           ? { approve: prior! }
           : { text: data.text!, ...(prior ? { prior } : {}) },
@@ -91,6 +98,6 @@ export async function playEvening(
       },
     };
   }
-  await commitEvening(userId, campaignId, snapshot, { requestId, ...outcome });
+  await commitEvening(userId, campaignId, snapshot, { requestId, attempt, ...outcome });
   return eveningSession(await readEvening(userId, campaignId)).view;
 }

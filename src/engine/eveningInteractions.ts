@@ -27,7 +27,15 @@ export type Moment = {
   objects: LocalObject[];
   // Factual answers persist independently of the rotating transcript.
   rulings: { key: string; face: number }[];
-  conversation?: { person: string; audience: string[]; through: number; lines: number } | undefined;
+  conversation?:
+    | {
+        audible?: boolean | undefined;
+        person: string;
+        audience: string[];
+        through: number;
+        lines: number;
+      }
+    | undefined;
   partner?: string | undefined;
 };
 

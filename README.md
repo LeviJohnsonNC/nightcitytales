@@ -35,7 +35,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   visits, downtime and travel all happen here. An optional
   [Spend the evening](docs/life-evenings.md) scene at three venues lets
   people [offer a closer look or a handover](docs/evening-offers.md).
-  It stays disabled by default.
+  The ordinary evening is available by default. [Interrupted saves and
+  rollout](docs/evening-candidate.md) cover the recovery migration.
+  Expressive narration remains switched off.
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player presses it.
 - **Job** runs a mission as a beat graph, with combat as a mode inside it rather

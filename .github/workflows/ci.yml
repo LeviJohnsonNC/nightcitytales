@@ -83,10 +83,12 @@ jobs:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
         run: supabase/replay/replay.sh
 
-      - name: Life evening receipts and stale requests
+      - name: Life evening receipts, stale requests and interrupted saves
         env:
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
-        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/evening.test.sql
+        run: |
+          psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/evening.test.sql
+          psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/replay/evening-recovery.test.sql
 
       - name: Warehouse manifest persistence
         env:
