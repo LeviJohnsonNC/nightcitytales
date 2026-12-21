@@ -17,9 +17,9 @@
   source ID 81514e83b7f3ae54 on both halves, VITE_LIFE_EVENINGS=1 on both,
   V2 unset, EVENING_PREVIEW_USER_ID named only in the server bundle, no
   private key in client scripts.
-- 02:35 UTC: owner chose everyone. previewAccess reads "*" as every
+- 02:35 UTC: owner chose everyone. previewAccess reads "_" as every
   signed-in player (ownership checks unchanged, one test added) and the
-  runtime secret EVENING_PREVIEW_USER_ID is set to "*". Remove it to withdraw.
+  runtime secret EVENING_PREVIEW_USER_ID is set to "_". Remove it to withdraw.
 - Not done: fresh-database replay (no disposable connection), hosted
   playtest, APPLIED.md (directory is edit-protected).
 - Next: publish, then steps 3 and 4 of
