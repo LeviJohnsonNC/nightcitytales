@@ -34,8 +34,10 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    // Two short answers do not need a page's width. Beside them, on a wide page,
+    // is the name the way it will be read, since that is what is being chosen.
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:gap-8">
+      <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-6">
         <div className="space-y-2">
           <Label htmlFor="chargen-name">Name (required)</Label>
           <Input
@@ -43,6 +45,7 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
             value={state.name}
             onChange={(e) => patch({ name: e.target.value })}
             placeholder="Legal name"
+            className="lg:h-12 lg:text-lg"
           />
         </div>
         <div className="space-y-2">
@@ -52,6 +55,7 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
             value={state.handle}
             onChange={(e) => patch({ handle: e.target.value })}
             placeholder="Street name"
+            className="lg:h-12 lg:text-lg"
           />
           <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
             This is what the GM will call you
@@ -87,6 +91,23 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
           </div>
           {namingError && <p className="text-sm text-danger">{namingError}</p>}
         </div>
+      </div>
+
+      <div
+        aria-hidden
+        className="hidden min-h-[18rem] min-w-0 flex-col justify-center gap-3 border border-hairline bg-surface/60 p-10 lg:flex"
+      >
+        <p
+          key={state.handle.trim()}
+          className="cg-glitch break-words font-display text-5xl font-bold uppercase leading-none tracking-tight xl:text-7xl"
+        >
+          {state.handle.trim() || "Unknown"}
+        </p>
+        <p className="break-words text-xl text-text-muted">
+          {[state.name.trim(), state.roleId ? ROLE_NAMES[state.roleId]?.name : null]
+            .filter(Boolean)
+            .join(" · ") || "No name on file"}
+        </p>
       </div>
     </div>
   );

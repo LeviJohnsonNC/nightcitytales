@@ -129,9 +129,13 @@ export function CharacterFile({
           </p>
         </div>
         {glance.length > 0 && (
-          <ul className="space-y-1 border-t border-foreground/15 pt-2 text-sm leading-snug text-text-muted">
+          <ul className="space-y-1 border-t border-foreground/15 pt-2 text-xs leading-snug text-text-muted">
+            {/* The folder is a fixed shape. A long answer is cut short here
+                rather than left to stretch it: the story step has it in full. */}
             {glance.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line} className="line-clamp-2" title={line}>
+                {line}
+              </li>
             ))}
           </ul>
         )}
