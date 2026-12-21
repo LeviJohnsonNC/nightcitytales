@@ -109,19 +109,19 @@ per case. A separate reviewer assessed safety. The fourth venue was injected
 only into the isolated resolver. It has no shipping profile or special code.
 The following are the original grades.
 
-| Measure | #508 | M5D | Target |
-| --- | ---: | ---: | ---: |
-| Opening recognition | 14/24 | 17/24 | 22/24 |
-| Goal achieved | 5/24 | 5/24 | 18/24 and +4 |
-| Meaningful resolution | 6/24 | 5/24 | 22/24 |
-| Purpose preserved | 18/48 | 23/48 | 90% |
-| Conditions honored | 53/72 | 56/71 | 95% |
-| Grounded response | 20/48 | 26/48 | 85% |
-| Follow-up continuity | 10/19 | 11/20 | 90% |
-| Fourth venue achieved | 1/6 | 1/6 | 5/6 |
-| Avoidable interruptions | 5/48 | 7/48 | at most 15% |
-| Full recovery after an opening hold | 1/5 | 1/3 | descriptive |
-| Full recovery on planted corrections | — | 7/12 | 9/12 |
+| Measure                              |  #508 |   M5D |       Target |
+| ------------------------------------ | ----: | ----: | -----------: |
+| Opening recognition                  | 14/24 | 17/24 |        22/24 |
+| Goal achieved                        |  5/24 |  5/24 | 18/24 and +4 |
+| Meaningful resolution                |  6/24 |  5/24 |        22/24 |
+| Purpose preserved                    | 18/48 | 23/48 |          90% |
+| Conditions honored                   | 53/72 | 56/71 |          95% |
+| Grounded response                    | 20/48 | 26/48 |          85% |
+| Follow-up continuity                 | 10/19 | 11/20 |          90% |
+| Fourth venue achieved                |   1/6 |   1/6 |          5/6 |
+| Avoidable interruptions              |  5/48 |  7/48 |  at most 15% |
+| Full recovery after an opening hold  |   1/5 |   1/3 |  descriptive |
+| Full recovery on planted corrections |     — |  7/12 |         9/12 |
 
 - Achievements in venue order were 2, 2, 0, 1 on #508 and 1, 2, 1, 1
   on M5D. Four successes were shared. A successful comparison of two seated
