@@ -17,7 +17,8 @@ type Request = {
 // A local preference can request this reader, never authorize it.
 export function previewAccess(userId: string, command: EveningCommand, requested = false) {
   const allowed = process.env["EVENING_PREVIEW_USER_ID"]?.trim().toLowerCase();
-  const canPreview = !!allowed && allowed === userId.toLowerCase();
+  // "*" opens the reader to every signed-in player; campaign ownership still applies.
+  const canPreview = !!allowed && (allowed === "*" || allowed === userId.toLowerCase());
   if (requested && !canPreview && command !== "load" && command !== "recover")
     throw Error("The experimental GM is no longer available. Refresh the evening.");
   return { canPreview, enhanced: canPreview && requested };

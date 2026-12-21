@@ -342,6 +342,13 @@ describe("Personal preview", () => {
     expect(previewAccess(owner, "recover", true).enhanced).toBe(false);
     expect(() => previewAccess(owner, "confirm", true)).toThrow();
   });
+  it("opens the preview to every signed-in player when the setting is *", () => {
+    vi.stubEnv("EVENING_PREVIEW_USER_ID", " * ");
+    expect(previewAccess("anyone", "load")).toEqual({ canPreview: true, enhanced: false });
+    expect(previewAccess("anyone", "confirm", true).enhanced).toBe(true);
+    vi.stubEnv("EVENING_PREVIEW_USER_ID", "");
+    expect(() => previewAccess("anyone", "confirm", true)).toThrow(/no longer available/);
+  });
   it("discards a blocked flourish, keeping only the private words and answer", async () => {
     const s = start();
     s.state = { ...beginEvening(eveningVenue("t10")!, s.day), area: "booth" };

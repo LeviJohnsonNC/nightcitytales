@@ -24,6 +24,7 @@ If a save is uncertain, choose **Check saved turn** before acting again.
    that plays the game. Set **EVENING_PREVIEW_USER_ID** in server runtime
    secrets to its Auth user UUID. Keep this value out of source, browser
    configuration and screenshots. A campaign ID or API key will not work.
+   The value `*` offers the switch to every signed-in player instead.
 3. Publish browser and server together with **VITE_LIFE_EVENINGS=1**
    (the Vite default). The old V2 setting has no effect. Check both build
    IDs against the release, then verify the switch appears only on the

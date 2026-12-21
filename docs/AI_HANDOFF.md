@@ -17,12 +17,12 @@
   source ID 81514e83b7f3ae54 on both halves, VITE_LIFE_EVENINGS=1 on both,
   V2 unset, EVENING_PREVIEW_USER_ID named only in the server bundle, no
   private key in client scripts.
-- OPEN: EVENING_PREVIEW_USER_ID is NOT set. Waiting on the owner to say
-  which of three Auth accounts plays the game. Until then the preview
-  switch appears for nobody and ordinary evenings work as before.
+- 02:35 UTC: owner chose everyone. previewAccess reads "*" as every
+  signed-in player (ownership checks unchanged, one test added) and the
+  runtime secret EVENING_PREVIEW_USER_ID is set to "*". Remove it to withdraw.
 - Not done: fresh-database replay (no disposable connection), hosted
   playtest, APPLIED.md (directory is edit-protected).
-- Next: set the secret, publish, then steps 3 and 4 of
+- Next: publish, then steps 3 and 4 of
   [evening-preview.md](evening-preview.md).
 
 # M5E · Personal campaign preview · 21 December 2026 · 01:58 UTC
