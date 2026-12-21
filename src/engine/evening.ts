@@ -795,10 +795,7 @@ function settle(t: Turn, step: EveningStep, index: number): Beat {
 }
 
 type Helpers = {
-  meet: (
-    p: EveningPerson | undefined,
-    whom?: string,
-  ) => { person: EveningPerson; walked: string };
+  meet: (p: EveningPerson | undefined, whom?: string) => { person: EveningPerson; walked: string };
   address: (speaker: EveningPerson, words: string, more?: Partial<Speech>) => Speech;
   spoken: (speech: Speech, act: string, walked?: string) => Beat;
   room: () => ReturnType<typeof eveningRoom>["room"];
@@ -855,8 +852,7 @@ function lean(
         ? tensionMoves(def, tension, person.id, {
             cash: s.cash - w.cost,
             challenge: false,
-            exchanges: [...t.m.witnesses, ...t.exchanges].filter((x) => x.to === person.id)
-              .length,
+            exchanges: [...t.m.witnesses, ...t.exchanges].filter((x) => x.to === person.id).length,
           })[0]
         : undefined;
     stake =

@@ -8,7 +8,7 @@
   situation."
 - Built: [leaning on somebody](life-evenings.md#leaning-on-somebody).
   Persuade, deceive, bribe, intimidate. No migration. Prompt evening-6.1.0.
-- Checked: 6,262 tests, types, lint, build. Signed-in local browser at desktop
+- Checked: 6,260 tests, types, lint, build. Signed-in local browser at desktop
   and phone with SCRIPTED replies and real dice: the owner's message, a free
   beer, no second try, a bribe's Roll button through a reload, reload after.
 - NOT checked: the live AI choosing these approaches. No paid calls.

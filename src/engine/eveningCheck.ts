@@ -89,7 +89,12 @@ export function checkSides(
   };
   const base = (s: OpposedSide) =>
     s.statValue + s.skillValue + (s.modifiers ?? []).reduce((n, m) => n + m.value, 0);
-  return { actor, opponent, skill: skill.name, chance: opposedPercent(base(actor), base(opponent)) };
+  return {
+    actor,
+    opponent,
+    skill: skill.name,
+    chance: opposedPercent(base(actor), base(opponent)),
+  };
 }
 
 /** What the player sees of a roll. Never shown to anybody in the scene. */
