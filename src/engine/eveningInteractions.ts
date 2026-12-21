@@ -37,6 +37,22 @@ export type Moment = {
       }
     | undefined;
   partner?: string | undefined;
+  /** What the player has already leaned on somebody for tonight, win or lose. */
+  asked?: string[] | undefined;
+  /** An attempt that waits on the player pressing Roll. */
+  check?: PendingCheck | undefined;
+};
+export type PendingCheck = {
+  kind: "persuade" | "deceive" | "bribe" | "intimidate";
+  person: string;
+  area: string;
+  item: string;
+  task: "pass" | "view" | "none";
+  detail: string;
+  focus: string;
+  amount: number;
+  skill: string;
+  chance: number;
 };
 
 export function nextMoment(previous?: Moment): Moment {
@@ -44,6 +60,7 @@ export function nextMoment(previous?: Moment): Moment {
     ...previous,
     objects: previous?.objects.map((value) => ({ ...value })) ?? [],
     rulings: previous?.rulings.slice() ?? [],
+    ...(previous?.asked && { asked: previous.asked.slice() }),
   };
 }
 

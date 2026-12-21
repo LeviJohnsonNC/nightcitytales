@@ -29,6 +29,8 @@ import {
   localName,
   tasks,
 } from "@/engine/eveningInteractions";
+import { approaches, isApproach, type Roller } from "@/engine/eveningCheck";
+import type { RNG } from "@/engine/types";
 import { advanceClock } from "@/engine/clock";
 import {
   applyMove,
@@ -127,6 +129,21 @@ const memorySchema = z.object({
         })
         .optional(),
       partner: z.string().optional(),
+      asked: z.array(z.string().max(120)).max(60).optional(),
+      check: z
+        .object({
+          kind: z.enum(approaches),
+          person: z.string(),
+          area: z.string(),
+          item: z.string(),
+          task: z.enum(["pass", "view", "none"]),
+          detail: z.string().max(240),
+          focus: z.string().max(48),
+          amount: natural,
+          skill: z.string(),
+          chance: z.number().int().min(0).max(100),
+        })
+        .optional(),
     })
     .optional(),
   history: z
@@ -147,6 +164,20 @@ const memorySchema = z.object({
         // Absent on turns saved before scenes were written. Those are never retold.
         scene: z
           .object({ day: natural, area: z.string(), heard: z.array(z.string()).nullable() })
+          .optional(),
+        rolls: z
+          .array(
+            z.object({
+              skill: z.string(),
+              against: z.string(),
+              total: z.number().int(),
+              theirs: z.number().int(),
+              success: z.boolean(),
+              formula: z.string(),
+              theirFormula: z.string(),
+            }),
+          )
+          .max(8)
           .optional(),
         reply: z.string(),
         minutes: natural,
@@ -198,8 +229,12 @@ export function eveningSession(s: EveningSave, authored = eveningVenue(s.locatio
     });
   const view: EveningView = {
     ...(choice && {
-      offer: choice.line,
-      choice: { accept: choice.accept, ...(choice.cost > 0 && { cost: choice.cost }) },
+      ...(choice.line && { offer: choice.line }),
+      choice: {
+        accept: choice.accept,
+        ...(choice.cost > 0 && { cost: choice.cost }),
+        ...("roll" in choice && { roll: true, chance: choice.chance }),
+      },
     }),
     ...(menu.length && { menu: menu.map(({ name, price }) => ({ name, price })) }),
     // A changed price is a changed scene. The old text cannot buy at the new one.
@@ -227,7 +262,18 @@ export function eveningSession(s: EveningSave, authored = eveningVenue(s.locatio
       name,
       appearance: role + " · " + appearance,
     })),
-    history: memory.history.map(({ action, reply, minutes, cost }) => ({
+    history: memory.history.map(({ action, reply, minutes, cost, rolls }) => ({
+      ...(rolls?.length && {
+        rolls: rolls.map(({ skill, against, total, theirs, success, formula, theirFormula }) => ({
+          skill,
+          against,
+          total,
+          theirs,
+          success,
+          formula,
+          theirFormula,
+        })),
+      }),
       action,
       reply,
       minutes,
@@ -269,15 +315,48 @@ type Result = {
 };
 
 /** The player's answer to the offer or terms in front of them, by button. */
+/** Where the dice come from. The sheet is read only when something is rolled. */
+export type Dice = { roller?: () => Promise<Roller>; rng?: RNG };
+
 export async function answerChoice(
   s: EveningSave,
   gm: EveningGM,
   accept: boolean,
   authored?: EveningVenue,
+  dice: Dice = {},
 ): Promise<Result> {
   const { venue, memory, ...session } = eveningSession(s, authored);
   const choice = openChoice(venue, memory);
   if (!choice) throw Error("That offer is no longer available.");
+  const check = memory.moment?.check;
+  if (check) {
+    delete memory.moment!.check;
+    const step = {
+      kind: accept ? check.kind : ("think" as const),
+      person: check.person,
+      area: "",
+      item: check.item,
+      task: check.task,
+      detail: accept ? check.detail : "You let it go.",
+      focus: check.focus,
+      quantity: 1,
+      ceiling: check.amount || -1,
+      quiet: false,
+      // Already said, in the scene that led up to the roll.
+      words: "",
+      rolled: true,
+    };
+    const roller = accept ? await dice.roller?.() : undefined;
+    return play(
+      session.authored,
+      s,
+      memory,
+      gm,
+      accept ? choice.accept : choice.refuse,
+      { steps: [step], unclear: "" },
+      { roller, rng: dice.rng },
+    );
+  }
   const step = {
     kind: accept ? ("accept" as const) : ("decline" as const),
     person: choice.person,
@@ -299,15 +378,19 @@ export async function resolveEvening(
   gm: EveningGM,
   text: string,
   authored?: EveningVenue,
+  dice: Dice = {},
 ): Promise<Result> {
   const { venue, memory, ...session } = eveningSession(s, authored);
+  // Typing something else lets a roll that was waiting go.
+  if (memory.moment?.check) delete memory.moment.check;
   const read = await gm.read(readingPacket(venue, memory, text));
   const last = memory.history.at(-1);
   const plan = faithful(venue, read, text, {
     before: last && last.action + " " + last.reply,
     demand: openChoice(venue, memory)?.cost,
   });
-  return play(session.authored, s, memory, gm, text, plan);
+  const roller = plan.steps.some((x) => isApproach(x.kind)) ? await dice.roller?.() : undefined;
+  return play(session.authored, s, memory, gm, text, plan, { roller, rng: dice.rng });
 }
 
 async function play(
@@ -317,8 +400,9 @@ async function play(
   gm: EveningGM,
   text: string,
   plan: EveningPlan,
+  dice: { roller?: Roller | undefined; rng?: RNG | undefined } = {},
 ): Promise<Result> {
-  const t = beginTurn(authored, s, m);
+  const t = beginTurn(authored, s, m, dice);
   const def = tensionAt(authored.location);
   const all: Beat[] = [];
   const sofar: SceneRequest["sofar"] = [];
@@ -339,7 +423,7 @@ async function play(
   async function write(more: boolean) {
     if (!beats.length && !(plan.unclear && !more)) return;
     // Somebody has to be there to ask which one they meant.
-    const ask = more ? "" : plan.unclear;
+    const ask = more || t.now.waiting ? "" : plan.unclear;
     if (ask && !speech) {
       const { people } = eveningRoom(venueNow(t), t.now.area);
       const id = t.now.moment.conversation?.person;
@@ -359,7 +443,8 @@ async function play(
           visible: [],
         };
     }
-    const undecided = !!speech && !speech.decided;
+    const hang = beats.some((b) => b.hangs);
+    const undecided = !!speech && !speech.decided && !hang;
     const moves =
       def && speech && undecided && (speech.words || speech.challenge) ? movesFor(speech) : [];
     const request: SceneRequest = { beats, speech, moves, sofar, text, unclear: ask, more };
@@ -388,7 +473,7 @@ async function play(
       if (!added && physicalOffer(asked) && !asked!.source)
         added = describeOffer(venueNow(t), asked!);
       answer = [answer || (added ? "" : speech.decided), added].filter(Boolean).join(" ");
-      recordExchange(t, speech, answer);
+      if (!hang) recordExchange(t, speech, answer);
     }
     sofar.push({ passage: lines.join("\n\n"), heard: speech?.audience ?? [] });
     all.push(...beats);
@@ -411,7 +496,7 @@ async function play(
     } else beats.push(beat);
     const current = beats.at(-1)!;
     speech = current.speech ? merged(speech, current.speech) : speech;
-    if (t.now.escalation) break;
+    if (t.now.escalation || t.now.waiting) break;
     // Whoever could make a move gets to make it before the player carries on.
     const live =
       def && current.speech && !current.speech.decided ? movesFor(current.speech).length : 0;
@@ -439,6 +524,7 @@ async function play(
     authored.name + " · " + eveningRoom(authored, next.area).room.name,
     ...(row.cost ? ["Local purchase · " + row.cost + " eb."] : []),
     ...(spoke.length ? ["Interaction with " + spoke.join(", ") + "."] : []),
+    ...t.now.rolls.map((r) => r.skill + " check, " + (r.success ? "success." : "failure.")),
   ].join(" ");
   return {
     state: next,

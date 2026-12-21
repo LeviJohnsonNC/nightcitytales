@@ -34,6 +34,39 @@ a private remark that others would hear. An interruption ends the turn there.
 Whatever they typed after it doesn't happen and costs nothing. A private remark
 simply goes unsaid, and the rest of the message carries on.
 
+## Leaning on somebody
+
+The owner asked for this after playing: trying to talk a bartender out of
+something should be a chance to use the character's Skills. It is an opposed
+check, as printed: STAT + Skill + 1d10 against theirs, and the player has to beat
+them. `engine/eveningCheck.ts` owns it, with its numbers in
+`data/rules/evening-checks.json` (house rule, server only).
+
+| Approach   | Player rolls  | They resist with |
+| ---------- | ------------- | ---------------- |
+| persuade   | Persuasion    | Persuasion       |
+| deceive    | Acting        | Human Perception |
+| bribe      | Bribery       | Persuasion       |
+| intimidate | Interrogation | Persuasion       |
+
+- **The game decides what a roll can win, never the GM.** Something off their
+  menu on the house, a look at or the loan of something of theirs that could be
+  handed over, what they know, or a change in how the night's trouble goes.
+  Anything bigger gets no roll, and they say no in the scene.
+- **One try per ask, per person, per night,** won or lost. Rewording it doesn't
+  buy another roll.
+- **It rolls by itself** unless the stakes are high: a bribe, or trouble in the
+  room. Then the scene stops before they answer and a **Roll** button shows the
+  odds. Doing something else lets it go.
+- A bribe is paid only if it works, at a figure the player typed. Its size helps
+  or hurts. A serious wound counts against the player.
+- The roll shows under the scene, with the arithmetic a click away. The prose
+  never mentions dice.
+
+Not yet: Luck, IP for checks, and physical attempts like picking a pocket.
+
+## The rest
+
 Portions stay at the venue for the day. Leave for ordinary Life to travel or cross
 midnight. The room, people and prices fold away after the first exchange.
 

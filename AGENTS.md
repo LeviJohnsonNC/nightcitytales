@@ -123,7 +123,9 @@ and ammunition is consumable as a class. Both turn loops go through
 An evening never asks the player to confirm anything. One message is read whole,
 settled act by act in `engine/evening.ts`, and answered with one written scene. The
 reader proposes, `faithful.ts` holds it to what they typed, and prose that fails is
-replaced, never the turn. Don't add a review step, a proposal or a switch. See
+replaced, never the turn. Don't add a review step, a proposal or a switch.
+Leaning on somebody is an opposed check owned by `engine/eveningCheck.ts`: the
+engine decides what it can win and the dice decide whether it does. See
 [how evenings work](docs/life-evenings.md).
 
 A fight can begin in an evening, and only one way. `engine/eveningTension.ts`

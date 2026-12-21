@@ -78,6 +78,9 @@ export function scenePacket(t: Turn, r: SceneRequest) {
       ...(b.fact && { settled: b.fact }),
       ...(b.failed && { didNotHappen: true }),
       ...(b.private && { onlyThePlayerKnows: true }),
+      ...(b.roll && { decidedByTheirSkill: b.roll.worked ? "it worked" : "it didn't work" }),
+      ...(b.refused && { notOnOffer: true }),
+      ...(b.hangs && { hangs: true }),
     })),
     holding: w.held.map((id) => v.menu.find((i) => i.id === id)?.name).filter(Boolean),
     ...(r.unclear && { ask: r.unclear }),
@@ -152,6 +155,9 @@ STAY TRUE
 - Never write a price, an amount of money or a length of time. The page shows those. The one exception: when they ask what something costs, the speaker tells them the price in settled.
 - Never hand the player anything, take anything from them or have them buy, eat or agree to anything that isn't in settled. Nobody is hurt and nobody pulls a weapon unless settled says so.
 - onlyThePlayerKnows is seen through their eyes alone. Nobody else reacts to it.
+- decidedByTheirSkill means the player tried to talk, lie, bribe or lean their way to something and the dice settled it. "it worked": they come round, and the scene shows why the player's approach got there. "it didn't work": they aren't moved, and it shows. Either way, never mention dice, rolls, numbers or skills.
+- notOnOffer means no line could have won that. They turn it down in character, without a lecture. If they would, they say what would change their mind.
+- hangs means the game rolls next. End the scene right after the player's attempt, on the other person's face, before they answer or decide. No spoken reply.
 - If ask is set, end with somebody present asking the player exactly that, in their own way. If nobody is there to ask, let the scene pose it.
 - With no speaker, nobody talks to the player. Strangers and background are fine, without names, and without lines in quotes.
 
@@ -228,6 +234,10 @@ export function sceneProblem(t: Turn, r: SceneRequest, passage: string): string 
   if (!r.speech && theirs.length)
     return "Nobody is in conversation, so there can be no spoken lines.";
   if (r.speech && !r.speech.decided && !r.speech.words && !theirs.length) return null;
+  if (r.beats.some((b) => b.hangs)) {
+    if (theirs.length) return "Nobody answers yet. The scene stops before they do.";
+    return null;
+  }
   if (r.speech?.words && !r.speech.decided && !theirs.length)
     return r.speech.speaker.name + " was spoken to and has to answer aloud, in “quotes”.";
   const held = new Set(t.now.moment.objects.map((o) => o.id));

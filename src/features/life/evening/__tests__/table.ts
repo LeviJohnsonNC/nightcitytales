@@ -2,6 +2,7 @@ import { expect, vi } from "vitest";
 import { advanceClock } from "@/engine/clock";
 import { eveningVenue } from "@/engine/eveningVenue";
 import type { EveningStep } from "@/engine/evening";
+import type { Roller } from "@/engine/eveningCheck";
 import { planSchema } from "../reader";
 import { sceneSchema, type Scene } from "../scene";
 import {
@@ -41,6 +42,17 @@ export const scene = (passage: string, more: Partial<Scene> = {}): Scene =>
 
 /** A disposable campaign. The reading and the writing are scripted. Everything
  * between them, and the save, is what the game runs. */
+/** A solo with a good line in them, unhurt. */
+export const ROLLER: Roller = {
+  name: "Vee",
+  stats: { cool: 6, emp: 5 },
+  skills: [
+    { skillId: "persuasion", level: 4 },
+    { skillId: "acting", level: 2 },
+  ],
+  wound: "none",
+};
+
 export function table(location = "t10", over: Partial<EveningSave> = {}) {
   const venue = structuredClone(eveningVenue(location)!);
   let save: EveningSave = {
@@ -58,6 +70,12 @@ export function table(location = "t10", over: Partial<EveningSave> = {}) {
   let steps: EveningStep[] = [];
   let unclear = "";
   let fought = false;
+  let roller = ROLLER;
+  /** The faces the next d10s come up, in order. Fives after that. */
+  let faces: number[] = [];
+  const rng = () => ((faces.shift() ?? 5) - 0.5) / 10;
+  const sheet = vi.fn(async () => roller);
+  const dice = { roller: sheet, rng };
   const read = vi.fn<EveningGM["read"]>(async () => planSchema.parse({ steps, unclear }));
   const write = vi.fn<EveningGM["write"]>(async (p) =>
     scene(p.speaker ? "A shrug. “All right.”" : "The room gets on with it."),
@@ -76,7 +94,8 @@ export function table(location = "t10", over: Partial<EveningSave> = {}) {
     const { reply } = r.state.history.at(-1)!;
     // Nothing the player reads may sound like a form.
     expect(reply).not.toMatch(/nothing committed|unresolved|review|confirm|proposal/i);
-    return { reply, minutes: r.minutes, cost: r.cost, summary: r.summary };
+    const rolls = r.state.history.at(-1)!.rolls ?? [];
+    return { reply, minutes: r.minutes, cost: r.cost, summary: r.summary, rolls };
   };
   return {
     venue,
@@ -93,10 +112,14 @@ export function table(location = "t10", over: Partial<EveningSave> = {}) {
     next: (passage: string, more: Partial<Scene> = {}) =>
       write.mockResolvedValueOnce(scene(passage, more)),
     ask: (what: string) => (unclear = what),
-    press: async (accept: boolean) => commit(await answerChoice(save, gm, accept, venue)),
+    press: async (accept: boolean) => commit(await answerChoice(save, gm, accept, venue, dice)),
+    /** Load the next d10s, the player's first. */
+    roll: (...next: number[]) => (faces = next),
+    sheet,
+    as: (r: Partial<Roller>) => (roller = { ...ROLLER, ...r }),
     async say(text: string, ...acts: EveningStep[]) {
       steps = acts;
-      const r = commit(await resolveEvening(save, gm, text, venue));
+      const r = commit(await resolveEvening(save, gm, text, venue, dice));
       unclear = "";
       return r;
     },

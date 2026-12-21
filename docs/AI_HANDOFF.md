@@ -1,3 +1,19 @@
+# Skill checks in evenings · 21 December 2026
+
+- claude/evening-skill-checks from main a4aa729. Owner, after playing #516:
+  "I did try to persuade the bartender to give me something for free, and was
+  hoping to at least get a chance to use one of my skills to roll on it."
+  They approved the plan, and chose: "roll automatically by default, but stop
+  for a button when the stakes are high, like money changing hands or a tense
+  situation."
+- Built: [leaning on somebody](life-evenings.md#leaning-on-somebody).
+  Persuade, deceive, bribe, intimidate. No migration. Prompt evening-6.1.0.
+- Checked: 6,260 tests, types, lint, build. Signed-in local browser at desktop
+  and phone with SCRIPTED replies and real dice: the owner's message, a free
+  beer, no second try, a bribe's Roll button through a reload, reload after.
+- NOT checked: the live AI choosing these approaches. No paid calls.
+- Next: owner plays. Milestone 2 still waits.
+
 # An evening just happens · 21 December 2026
 
 - claude/evening-just-happens from main db5bf57. The owner played milestone 1.

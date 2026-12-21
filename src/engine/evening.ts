@@ -9,6 +9,17 @@ import type { EveningPerson, EveningVenue } from "./eveningVenue";
 
 import { eveningCues, observeEvening } from "./eveningPerception";
 import {
+  approaches,
+  checkSides,
+  rollCheck,
+  stakeKey,
+  type EveningRoll,
+  type Roller,
+  type Stake,
+} from "./eveningCheck";
+import { defaultRng } from "./dice";
+import type { RNG } from "./types";
+import {
   availableOffers,
   physicalOffer,
   cooperate,
@@ -21,10 +32,12 @@ import {
 } from "./eveningInteractions";
 import {
   answerTerms,
+  applyMove,
   copyTension,
   openTerms,
   presentIn,
   tensionAt,
+  tensionMoves,
   tonightVenue,
   walkTension,
   type Tension,
@@ -56,6 +69,7 @@ export const eveningKinds = [
   "attempt",
   "think",
   "leave",
+  ...approaches,
 ] as const;
 export type EveningStep = {
   kind: (typeof eveningKinds)[number];
@@ -77,6 +91,8 @@ export type EveningStep = {
   ceiling: number;
   quiet: boolean;
   words: string;
+  /** The player pressed Roll for this one. Never set by the reader. */
+  rolled?: boolean | undefined;
 };
 export type EveningPlan = {
   steps: EveningStep[];
@@ -121,6 +137,7 @@ export type EveningRow = {
   reply: string;
   minutes: number;
   cost: number;
+  rolls?: EveningRoll[] | undefined;
 };
 export type EveningMemory = {
   v: 1;
@@ -205,6 +222,12 @@ export type Beat = {
   /** Only the player knows this part. */
   private?: true;
   speech?: Speech;
+  /** The dice decided it. Never put the numbers in the scene. */
+  roll?: { skill: string; worked: boolean };
+  /** Nothing a good line could win. They say no. */
+  refused?: true;
+  /** It is in the air. The scene stops before anybody answers. */
+  hangs?: true;
   /** Good enough to read if no scene can be written. */
   plain: string;
 };
@@ -222,6 +245,9 @@ type Working = {
   served: string[];
   withinLimit: boolean | undefined;
   observed: { step: number; line: string; focus: string }[];
+  rolls: EveningRoll[];
+  /** Waiting on the player to press Roll. Nothing after this happens. */
+  waiting?: true;
 };
 export type Turn = {
   authored: EveningVenue;
@@ -229,9 +255,16 @@ export type Turn = {
   m: EveningMemory;
   now: Working;
   exchanges: Exchange[];
+  roller?: Roller | undefined;
+  rng: RNG;
 };
 
-export function beginTurn(authored: EveningVenue, s: EveningSnapshot, m: EveningMemory): Turn {
+export function beginTurn(
+  authored: EveningVenue,
+  s: EveningSnapshot,
+  m: EveningMemory,
+  dice: { roller?: Roller | undefined; rng?: RNG | undefined } = {},
+): Turn {
   if (authored.location !== s.location || m.day !== s.day)
     throw Error("The scene has changed. Take another look.");
   return {
@@ -239,6 +272,8 @@ export function beginTurn(authored: EveningVenue, s: EveningSnapshot, m: Evening
     s,
     m,
     exchanges: [],
+    roller: dice.roller,
+    rng: dice.rng ?? defaultRng,
     now: {
       moment: nextMoment(m.moment),
       area: m.area,
@@ -252,6 +287,7 @@ export function beginTurn(authored: EveningVenue, s: EveningSnapshot, m: Evening
       served: [],
       withinLimit: undefined,
       observed: [],
+      rolls: [],
     },
   };
 }
@@ -306,6 +342,7 @@ export function takeStep(t: Turn, step: EveningStep, index: number): Beat {
     visible: [...before.visible],
     served: [...before.served],
     observed: [...before.observed],
+    rolls: [...before.rolls],
   };
   try {
     const beat = settle(t, step, index);
@@ -743,6 +780,11 @@ function settle(t: Turn, step: EveningStep, index: number): Beat {
         walked,
       );
     }
+    case "persuade":
+    case "deceive":
+    case "bribe":
+    case "intimidate":
+      return lean(t, step, kind, named, { meet, address, spoken, room, def, rival });
     case "attempt":
       return beat(
         detail || "Tries something",
@@ -750,6 +792,151 @@ function settle(t: Turn, step: EveningStep, index: number): Beat {
         { plain: "It doesn’t come off. Not here, not tonight." },
       );
   }
+}
+
+type Helpers = {
+  meet: (p: EveningPerson | undefined, whom?: string) => { person: EveningPerson; walked: string };
+  address: (speaker: EveningPerson, words: string, more?: Partial<Speech>) => Speech;
+  spoken: (speech: Speech, act: string, walked?: string) => Beat;
+  room: () => ReturnType<typeof eveningRoom>["room"];
+  def: ReturnType<typeof tensionAt>;
+  rival: string | null;
+};
+const LEANS = {
+  persuade: "Works on",
+  deceive: "Lies to",
+  bribe: "Offers a bribe to",
+  intimidate: "Leans on",
+} as const;
+
+/** Talk somebody into something. The engine decides what it could win, the
+ * dice decide whether it does. A big ask, or the same ask twice, gets no roll. */
+function lean(
+  t: Turn,
+  step: EveningStep,
+  kind: keyof typeof LEANS,
+  named: EveningPerson | undefined,
+  { meet, address, spoken, room, def, rival }: Helpers,
+): Beat {
+  const { s, now: w } = t;
+  const v = venueNow(t);
+  if (!t.roller) throw Error("There is no character sheet to roll for.");
+  const { person, walked } = meet(named ?? likely(v, w), "that");
+  const detail = step.detail?.trim() ?? "";
+  const act = LEANS[kind] + " " + person.name + (detail ? " · " + detail : "");
+  const tension = w.tension;
+  const live =
+    !!def && !!tension && presentIn(tension) && !tension.outcome && tension.stage !== "fight";
+  const here = eveningRoom(v, w.area);
+
+  let stake: Stake | null = null;
+  const food = v.menu.find((i) => i.id === step.item && i.server === person.id);
+  const prop = here.room.props?.find((p) => p.id === step.item && p.owner === person.id);
+  const task = step.task === "view" ? "view" : "pass";
+  const request: Cooperation = {
+    task,
+    item: step.item,
+    person: person.id,
+    area: w.area,
+    quiet: step.quiet,
+    detail: "",
+    focus: "",
+  };
+  if (food) stake = { kind: "free", item: food.id };
+  else if (prop) {
+    const d = cooperate(nextMoment(w.moment), s, here.room, person, request, false);
+    if (d.ok && d.offer) stake = { kind: "prop", item: prop.id, task };
+  } else if (!step.item) {
+    const helper =
+      live && person.id !== rival
+        ? tensionMoves(def, tension, person.id, {
+            cash: s.cash - w.cost,
+            challenge: false,
+            exchanges: [...t.m.witnesses, ...t.exchanges].filter((x) => x.to === person.id).length,
+          })[0]
+        : undefined;
+    stake =
+      live && person.id === rival
+        ? { kind: "move", move: "back_down" }
+        : helper
+          ? { kind: "move", move: helper.id }
+          : { kind: "info", topic: detail || step.focus || "" };
+  }
+  const no = (decided: string) => ({
+    ...spoken({ ...address(person, step.words), decided }, act, walked),
+    refused: true as const,
+  });
+  if (!stake) return no(person.name + " won’t be talked into that. It isn’t on offer.");
+  const key = stakeKey(person.id, stake);
+  if (w.moment.asked?.includes(key))
+    return no("You’ve tried that on " + person.name + " already tonight. Asking again won’t help.");
+
+  const amount = kind === "bribe" ? step.ceiling : 0;
+  if (kind === "bribe" && amount < 1) cannot("Name what you’re offering first.");
+  if (amount + w.cost > s.cash) cannot("You don’t have that much on you.");
+  const sides = checkSides(t.roller, kind, v.location, person, amount);
+  const tense =
+    kind === "bribe" ||
+    stake.kind === "move" ||
+    (live && !!rival && here.people.some((p) => p.id === rival));
+
+  if (tense && !step.rolled) {
+    w.moment.check = {
+      kind,
+      person: person.id,
+      area: w.area,
+      item: step.item,
+      task: stake.kind === "prop" ? stake.task : "none",
+      detail,
+      focus: step.focus ?? "",
+      amount,
+      skill: sides.skill,
+      chance: sides.chance,
+    };
+    w.waiting = true;
+    return {
+      ...spoken({ ...address(person, step.words), decided: "" }, act, walked),
+      fact: walked,
+      hangs: true,
+    };
+  }
+
+  const roll = rollCheck(sides, t.rng);
+  w.rolls.push(roll);
+  w.moment.asked = [...(w.moment.asked ?? []), key];
+  const speech = address(person, step.words);
+  let decided: string;
+  if (!roll.success) {
+    decided =
+      "It doesn’t land. " +
+      person.name +
+      " isn’t moved" +
+      (kind === "bribe" ? " and doesn’t take your money" : "") +
+      ", and won’t forget you tried.";
+    if (live && person.id === rival && tension.stage === "open")
+      decided += " " + applyMove(def, tension, "warn", speech.audience).line;
+  } else {
+    w.cost += amount;
+    if (stake.kind === "free") {
+      const item = v.menu.find((i) => i.id === stake.item)!;
+      w.held.push(item.id);
+      if (!w.served.includes(person.id)) {
+        w.served.push(person.id);
+        w.minutes += TIME_COSTS.quick;
+      }
+      decided = "It works. " + person.name + " gives you " + item.name + " on the house.";
+    } else if (stake.kind === "prop") {
+      const d = cooperate(w.moment, s, here.room, person, request, true);
+      if (!d.ok) cannot(d.line);
+      decided = "It works. " + d.line + (d.performed ? " Up close: " + d.performed : "");
+    } else if (stake.kind === "move") {
+      decided = "It works. " + applyMove(def!, tension!, stake.move, speech.audience).line;
+    } else decided = "It works. " + person.name + " comes round and tells you what they know.";
+  }
+  return {
+    ...spoken({ ...speech, decided }, act, walked),
+    roll: { skill: roll.skill, worked: roll.success },
+  };
 }
 
 /** Keep what one person said, and who was in on it. */
@@ -781,6 +968,7 @@ export function finishEvening(t: Turn, beats: Beat[], action: string, reply: str
       : null;
   const row: EveningRow = {
     ...(w.perceptions.length && { perceptions: w.perceptions.slice(-7) }),
+    ...(w.rolls.length && { rolls: w.rolls }),
     scene: { day: m.day, area: w.area, heard },
     action,
     reply,
@@ -847,6 +1035,17 @@ export function makeOffer(t: Turn, speech: Speech, choice: Invitation) {
 
 /** The offer or the terms in front of the player, as something they can press. */
 export function openChoice(v: EveningVenue, m: EveningMemory) {
+  const check = m.moment?.check;
+  if (check)
+    return {
+      person: check.person,
+      line: "",
+      accept: "Roll " + check.skill,
+      refuse: "Let it go",
+      cost: check.amount,
+      chance: check.chance,
+      roll: true as const,
+    };
   const def = m.tension && tensionAt(v.location);
   const terms = def && openTerms(def, m.tension);
   if (terms && m.area === def.person.area)

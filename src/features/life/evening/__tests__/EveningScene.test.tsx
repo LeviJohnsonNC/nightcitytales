@@ -89,6 +89,33 @@ describe("the evening in Life", () => {
     expect(told.match(/Olin offers a look/g)).toHaveLength(1);
   });
 
+  it("puts the Roll button and the odds where the offer would be", () => {
+    const html = panel({
+      ...scene,
+      choice: { accept: "Roll Bribery", roll: true, chance: 45, cost: 20 },
+    });
+    expect(html).toMatch(
+      /Make the roll.*Roll Bribery · 45% · €20.*Let it go.*Or do something else/,
+    );
+    expect(html).not.toContain("Respond to the offer");
+  });
+
+  it("shows how a roll fell, with the arithmetic one click away", () => {
+    const roll = {
+      skill: "Persuasion",
+      against: "Olin Soto",
+      total: 17,
+      theirs: 12,
+      success: true,
+      formula: "1d10(7) + COOL(6) + Persuasion(4) = 17",
+      theirFormula: "1d10(1) + COOL(6) + Persuasion(5) = 12",
+    };
+    const html = panel({ ...scene, history: [{ ...scene.history[1]!, rolls: [roll] }] });
+    expect(html).toMatch(
+      /The can is warm.*<details class="evening-roll"><summary>.*Persuasion 17 against Olin Soto 12 · it works<\/summary><p>You: 1d10\(7\)/,
+    );
+  });
+
   it("does not open an extra Life turn on a saved evening, even after a shelf visit", () => {
     const data = {
       at: "t10",
