@@ -35,11 +35,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   visits, downtime and travel all happen here. An optional
   [Spend the evening](docs/life-evenings.md) scene at three venues lets
   people [offer a closer look or a handover](docs/evening-offers.md).
-  The ordinary evening is available by default. [Interrupted saves and
-  rollout](docs/evening-candidate.md) cover the recovery migration.
-  One authorized player can turn on the [experimental GM](docs/evening-preview.md)
-  for an evening in a chosen campaign. It starts off. At Xanadu
-  it can lead to [a fight and back](docs/xanadu-one-night.md).
+  You type what you do, all of it happens and one scene comes back, with
+  nothing to confirm. At Xanadu it can lead to
+  [a fight and back](docs/xanadu-one-night.md).
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player presses it.
 - **Job** runs a mission as a beat graph, with combat as a mode inside it rather

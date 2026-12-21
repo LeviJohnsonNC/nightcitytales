@@ -65,10 +65,10 @@
   padding-block: 0.65rem;
   color: var(--accent);
 }
-.life-evening .evening-exchange {
+.life-evening details .evening-exchange + .evening-exchange {
   border-top: 1px solid var(--border);
   padding-top: 0.8rem;
-  margin-top: 0.65rem;
+  margin-top: 0.8rem;
 }
 .life-evening .evening-intent {
   color: #cbc6cf;
@@ -78,21 +78,10 @@
   font-size: 0.93rem;
   line-height: 1.45;
 }
-.life-evening .evening-proposal {
-  border-bottom: 1px solid #454047;
-  padding: 0.25rem 0 0.85rem;
-  margin-bottom: 0.85rem;
-  line-height: 1.6;
-}
-.life-evening .evening-private {
-  color: #f8aec9;
-  font: 600 0.72rem var(--font-mono);
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  margin-bottom: 0.45rem;
-}
-.life-evening :is(.evening-exchange, .evening-proposal) p {
-  white-space: pre-wrap;
+.life-evening .evening-prose {
+  display: grid;
+  gap: 0.85rem;
+  line-height: 1.65;
 }
 .life-evening .evening-decision {
   display: flex;
@@ -120,52 +109,11 @@
   border-inline-start: 2px solid var(--accent);
   background: #102327;
 }
-.life-evening .evening-choice .evening-receipt:first-child {
-  margin-top: 0;
-}
 .life-evening .evening-choice button {
   min-height: 44px;
 }
 
-.life-evening .evening-preview {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 1rem;
-  border-block: 1px solid #34434d;
-  padding: 0.25rem 0 0.5rem;
-  color: #b3c1ca;
-  font-size: 0.84rem;
-}
-.evening-preview button {
-  display: inline-flex;
-  gap: 0.6rem;
-  min-height: 44px;
-  align-items: center;
-  color: #edf5fa;
-  font-weight: 600;
-}
-.evening-preview button:disabled {
-  opacity: 0.67;
-}
-.evening-preview button[aria-checked="true"] strong {
-  color: #8de7e2;
-}
-.evening-toggle {
-  display: flex;
-  width: 2rem;
-  height: 1.15rem;
-  padding: 0.15rem;
-  border-radius: 1rem;
-  background: #465867;
-}
-.evening-toggle::after {
-  content: "";
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #f2f8ff;
-}
-[aria-checked="true"] .evening-toggle {
-  background: #177777;
-  justify-content: end;
+.evening-fight {
+  margin: 1rem;
+  padding-inline: 1.25rem;
 }

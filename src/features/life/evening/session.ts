@@ -1,29 +1,34 @@
-// This same path runs in the authenticated handler and in the live evaluations.
+/** One evening turn, from what the player typed to what is saved.
+ *
+ * Nothing here asks for confirmation. The message is read once, carried out in
+ * order and written up as one scene. This same path runs in the authenticated
+ * handler and in tests. */
 import { z } from "zod";
 import {
-  answerWithOffer,
-  respondWithPerformance,
-  type Performance,
-  offerResponse,
-  witnessedOffer,
   beginEvening,
+  beginTurn,
   eveningRoom,
   finishEvening,
-  prepareEvening,
-  termsResponse,
+  makeOffer,
+  openChoice,
+  recordExchange,
+  takeStep,
+  venueNow,
+  witnessedOffer,
+  type Beat,
   type EveningMemory,
   type EveningPlan,
   type EveningSnapshot,
-  type Prepared,
+  type Speech,
+  type Turn,
 } from "@/engine/evening";
 import {
   physicalOffer,
   availableOffers,
-  localName,
   describeOffer,
+  localName,
   tasks,
 } from "@/engine/eveningInteractions";
-import { eveningCues } from "@/engine/eveningPerception";
 import { advanceClock } from "@/engine/clock";
 import {
   applyMove,
@@ -35,30 +40,23 @@ import {
   tonightVenue,
   type FightReport,
 } from "@/engine/eveningTension";
-import { authorizedPurchase, literalSpeech, revisedDraft } from "./draft";
 import { eveningVenue, type EveningVenue } from "@/engine/eveningVenue";
+import { faithful } from "./faithful";
+import { readingPacket } from "./reader";
 import {
-  attemptSchema,
-  experienceSchema,
-  experiencePacket,
-  readingPacket,
-  speakerPacket,
-  type voiceDecision,
-  type Draft,
-} from "./reader";
+  scenePacket,
+  sceneProblem,
+  theirWords,
+  tidy,
+  type Scene,
+  type SceneRequest,
+} from "./scene";
 import type { EveningView } from "./types";
 
 export type EveningGM = {
-  enhanced?: boolean;
-  describe?(packet: ReturnType<typeof experiencePacket>): Promise<z.infer<typeof experienceSchema>>;
   read(packet: ReturnType<typeof readingPacket>): Promise<EveningPlan>;
-  voice(packet: ReturnType<typeof speakerPacket>): Promise<
-    | string
-    | (ReturnType<typeof voiceDecision> & {
-        performance?: Performance | null;
-        move?: string | null;
-      })
-  >;
+  /** `fix` says what was wrong with the last attempt at the same scene. */
+  write(packet: ReturnType<typeof scenePacket> & { fix?: string }): Promise<Scene>;
   provenance(): unknown;
 };
 export type EveningSave = EveningSnapshot & {
@@ -87,7 +85,6 @@ const tensionSchema = z.object({
 });
 const memorySchema = z.object({
   v: z.literal(1),
-  // Written by the pilot and kept unread by the ordinary evening.
   tension: tensionSchema.optional(),
   day: natural,
   area: z.string(),
@@ -147,8 +144,10 @@ const memorySchema = z.object({
           )
           .max(7)
           .optional(),
-        experience: z.object({ day: natural, area: z.string() }).optional(),
-        attempt: attemptSchema.optional(),
+        // Absent on turns saved before scenes were written. Those are never retold.
+        scene: z
+          .object({ day: natural, area: z.string(), heard: z.array(z.string()).nullable() })
+          .optional(),
         reply: z.string(),
         minutes: natural,
         cost: natural,
@@ -167,15 +166,12 @@ const memorySchema = z.object({
     )
     .max(40),
 });
-export function eveningSession(
-  s: EveningSave,
-  authored = eveningVenue(s.location),
-  enhanced = false,
-) {
+
+export function eveningSession(s: EveningSave, authored = eveningVenue(s.location)) {
   if (!authored || authored.location !== s.location) throw Error("No evening at this location.");
   const saved = s.state === null ? undefined : memorySchema.parse(s.state);
   const memory = beginEvening(authored, s.day, saved);
-  const venue = tonight(s, authored, memory, enhanced);
+  const venue = tonight(s, authored, memory);
   const { room, people } = eveningRoom(venue, memory.area);
   const active = memory.moment?.offer;
   if (active && physicalOffer(active)) {
@@ -189,13 +185,9 @@ export function eveningSession(
     )
       delete memory.moment!.offer;
   }
-  const terms = enhanced ? termsResponse(venue, s, memory, true) : null;
-  const nod = terms ? null : offerResponse(venue, s, memory, true);
-  const seenBy = (ids: string[]) => ids.slice(1).map((id) => people.find((p) => p.id === id)!.name);
-  // Visible prices are what a plain "I'll have a beer" agrees to.
-  const menu = enhanced
-    ? venue.menu.filter((i) => people.some((p) => p.id === i.server))
-    : undefined;
+  const choice = openChoice(venue, memory);
+  // The prices are on the page, so ordering something agrees to its price.
+  const menu = venue.menu.filter((i) => people.some((p) => p.id === i.server));
   const available = venue.areas.flatMap((a) => a.props ?? []);
   const extras = (memory.moment?.objects ?? [])
     .filter((o) => o.where === "hand")
@@ -205,20 +197,11 @@ export function eveningSession(
       return localName(prop, o);
     });
   const view: EveningView = {
-    ...(terms
-      ? { offer: terms.terms.line }
-      : memory.moment?.offer
-        ? { offer: describeOffer(venue, memory.moment.offer) }
-        : {}),
-    ...((terms ?? nod) && {
-      choice: {
-        accept: terms ? terms.terms.label : nod!.label,
-        minutes: (terms ?? nod)!.result.minutes,
-        observers: seenBy((terms ?? nod)!.result.speech!.audience),
-        ...(terms && terms.terms.cost > 0 && { cost: terms.terms.cost }),
-      },
+    ...(choice && {
+      offer: choice.line,
+      choice: { accept: choice.accept, ...(choice.cost > 0 && { cost: choice.cost }) },
     }),
-    ...(menu?.length && { menu: menu.map(({ name, price }) => ({ name, price })) }),
+    ...(menu.length && { menu: menu.map(({ name, price }) => ({ name, price })) }),
     // A changed price is a changed scene. The old text cannot buy at the new one.
     version: [
       s.location,
@@ -227,7 +210,7 @@ export function eveningSession(
       s.day,
       s.minute,
       s.cash,
-      ...(menu ? [menu.map((i) => i.id + i.price).join("+")] : []),
+      menu.map((i) => i.id + i.price).join("+"),
     ].join("/"),
     venue: venue.name,
     area: room.name,
@@ -251,14 +234,14 @@ export function eveningSession(
       cost,
     })),
   };
-  return { venue, memory, view };
+  return { authored, venue, memory, view };
 }
 
 /** Bring the evening up to date from facts already settled elsewhere. Reading
  * the same save twice gives the same answer. Nothing is written until a turn is. */
-function tonight(s: EveningSave, v: EveningVenue, m: EveningMemory, enhanced: boolean) {
+function tonight(s: EveningSave, v: EveningVenue, m: EveningMemory) {
   const def = tensionAt(v.location);
-  if (!def || (!enhanced && !m.tension)) return v;
+  if (!def) return v;
   const t = (m.tension ??= startTension(def, s));
   if (t.id !== def.id) return v;
   const ids = v.people.map((p) => p.id);
@@ -272,402 +255,246 @@ function tonight(s: EveningSave, v: EveningVenue, m: EveningMemory, enhanced: bo
       delete m.moment.conversation;
     }
   } else passTension(def, t, s, ids);
-  const room = tonightVenue(v, t, s.day);
-  // Somebody hurt stays gone in either mode. The rest belongs to the pilot.
-  return enhanced ? room : { ...v, people: v.people.filter((p) => !t.absent.includes(p.id)) };
+  return tonightVenue(v, t, s.day);
 }
 
-export type Pending = { draft: Draft; confirm: string | null; provenance: unknown };
-type Result =
-  | { pending: Pending }
-  | {
-      state: EveningMemory;
-      minutes: number;
-      cost: number;
-      summary: string;
-      provenance: unknown;
-      /** The engine accepted an escalation. It must be committed with this turn. */
-      fight?: true;
-    };
+type Result = {
+  state: EveningMemory;
+  minutes: number;
+  cost: number;
+  summary: string;
+  provenance: unknown;
+  /** Somebody made it a fight. It has to be committed with this turn. */
+  fight?: true;
+};
 
-/** Explicit UI consent to one visible offer. No text or GM call. */
-export function respondToOffer(
+/** The player's answer to the offer or terms in front of them, by button. */
+export async function answerChoice(
   s: EveningSave,
+  gm: EveningGM,
   accept: boolean,
-  venue?: EveningVenue,
-  enhanced = false,
-) {
-  const { memory, venue: v } = eveningSession(s, venue, enhanced);
-  const response =
-    (enhanced && termsResponse(v, s, memory, accept)) || offerResponse(v, s, memory, accept);
-  if (!response) throw Error("That offer is no longer available.");
-  const { result, action } = response;
-  return savedTurn(v, s, memory, result, action, result.speech!.decided!, {}, undefined);
+  authored?: EveningVenue,
+): Promise<Result> {
+  const { venue, memory, ...session } = eveningSession(s, authored);
+  const choice = openChoice(venue, memory);
+  if (!choice) throw Error("That offer is no longer available.");
+  const step = {
+    kind: accept ? ("accept" as const) : ("decline" as const),
+    person: choice.person,
+    area: "",
+    item: "",
+    quantity: 1,
+    ceiling: -1,
+    quiet: false,
+    words: "",
+  };
+  return play(session.authored, s, memory, gm, accept ? choice.accept : choice.refuse, {
+    steps: [step],
+    unclear: "",
+  });
 }
 
 export async function resolveEvening(
   s: EveningSave,
   gm: EveningGM,
-  command: { text: string; prior?: Pending } | { approve: Pending },
-  venue?: EveningVenue,
+  text: string,
+  authored?: EveningVenue,
 ): Promise<Result> {
-  const { venue: v, memory: m } = eveningSession(s, venue, gm.enhanced);
-  const approve = "approve" in command;
-  if (approve && !command.approve.confirm) throw Error("There’s no order to confirm.");
-  const text = approve ? command.approve.draft.original : command.text;
-  const priorDraft =
-    !approve && command.prior?.draft.plan.mode !== "drop" ? command.prior?.draft : undefined;
-  const draft = approve
-    ? command.approve.draft
-    : revisedDraft(
-        await gm.read(readingPacket(v, m, text, priorDraft, gm.enhanced)),
-        text,
-        priorDraft,
-        gm.enhanced,
-      );
-  const plan = draft.plan;
-  const provenance = approve ? command.approve.provenance : gm.provenance();
-  const hold = (feedback: string, confirm: string | null = null): Result => ({
-    pending: { draft: { ...draft, feedback }, confirm, provenance },
+  const { venue, memory, ...session } = eveningSession(s, authored);
+  const read = await gm.read(readingPacket(venue, memory, text));
+  const last = memory.history.at(-1);
+  const plan = faithful(venue, read, text, {
+    before: last && last.action + " " + last.reply,
+    demand: openChoice(venue, memory)?.cost,
   });
-  if (plan.mode === "drop")
-    return {
-      pending: {
-        confirm: null,
-        provenance,
-        draft: {
-          original: "",
-          plan: { mode: "drop", question: "", steps: [] },
-          feedback: "Dropped. Nothing has been said or spent.",
-        },
-      },
-    };
-  if (draft.missing?.length && plan.mode === "act")
-    return hold(
-      "I’m still holding these conditions · " +
-        draft.missing.join(" · ") +
-        ". How should they apply? Cancel to start over.",
-    );
-  const sources = [text, ...(draft.history ?? [])];
-  for (const step of plan.steps) {
-    if (step.detail && !sources.some((s) => s.toLowerCase().includes(step.detail!.toLowerCase()))) {
-      // A player-only experience can use the actual submission if the reader
-      // reworded it. Object labels and anything heard require exact spans.
-      if (
-        gm.describe &&
-        ["pastime", "gesture", "notice", "recall"].includes(step.kind) &&
-        !step.person &&
-        text.length <= 180 &&
-        !plan.steps.some((x) => x.words)
-      )
-        step.detail = text;
-      else return hold("Which part did you mean? Nothing has changed.");
-    }
-  }
-  const outcome = prepareEvening(v, s, m, plan, gm.enhanced);
-  if (!outcome.ok) return hold(outcome.reason);
-  const last =
-    plan.steps.find((x) =>
-      ["speak", "farewell", "request", "accept", "decline", "offer", "challenge"].includes(x.kind),
-    ) ?? plan.steps.at(-1)!;
-  const speech = outcome.speech;
-  // Squaring up to somebody, or answering terms they can see, is the act the
-  // player described. Only words they never wrote need reading back to them.
-  const owned =
-    speech &&
-    (speech.challenge ||
-      (!!m.tension?.terms && !outcome.tension?.terms && /^(accept|decline)$/.test(last.kind))) &&
-    (!last.words || text.includes(last.words));
-  const purchase = !approve && !priorDraft && !!gm.enhanced && authorizedPurchase(v, plan, text);
-  const literal =
-    owned ||
-    (speech &&
-      literalSpeech(
-        last,
-        text,
-        speech.speaker.name,
-        m.moment?.conversation?.person === speech.speaker.id &&
-          m.moment.conversation.through === s.minute,
-        gm.enhanced,
-      ));
-  const prior = !!draft.history?.length;
-  if (
-    plan.mode === "consider" ||
-    outcome.approval ||
-    (outcome.spend && !purchase) ||
-    draft.review ||
-    (speech &&
-      !purchase &&
-      (!literal ||
-        prior ||
-        plan.steps.some(
-          (x) =>
-            x.ceiling >= 0 ||
-            (x !== last && !(owned ? ["gesture", "walk", "look"] : ["gesture"]).includes(x.kind)),
-        ))) ||
-    // Changing your mind about a fight is always allowed before it starts.
-    (outcome.escalation && prior)
-  ) {
-    // Never reveal an NPC's response to an unmade offer or discover a
-    // hidden surface by simulating a walk into a different part of the scene.
-    const preview = plan.steps
-      .map((step, index) => {
-        const p = v.people.find((p) => p.id === step.person);
-        const item = v.menu.find((i) => i.id === step.item);
-        const audience = outcome.observedAt[index];
-        const observed = audience ? " · " + audience : "";
-        switch (step.kind) {
-          case "walk":
-            return (
-              "Go to " +
-              (v.areas.find((a) => a.id === step.area)?.name ?? p?.name) +
-              (step.manner ? " · " + step.manner : "")
-            );
-          case "recall":
-            return "Clarify the previous moment · " + step.detail;
-          case "notice":
-            return "Notice · " + step.detail;
-          case "gesture":
-            return (
-              (step.item ? "Sample " + item?.name : "Gesture") + " · " + step.detail + observed
-            );
-          case "shape":
-            return "Fold " + step.item + " into " + step.detail;
-          case "inspect":
-            return "Check " + (step.item || step.detail);
-          case "show":
-            return "Show " + step.item + " to " + p?.name;
-          case "place":
-            return (
-              "Set down " +
-              (step.item || step.detail) +
-              (step.focus ? " in " + step.focus : "") +
-              (p ? " by " + p.name : "")
-            );
-          case "request":
-          case "accept":
-          case "decline":
-          case "farewell":
-          case "speak":
-          case "offer":
-            return outcome.preview.join(" ");
-          case "attack":
-            return "Go for " + p?.name + " · " + step.detail;
-          case "challenge":
-            return outcome.preview.join(" ");
-          case "consume":
-            return "Finish your " + item!.name;
-          case "quote":
-            return "Check the price of " + (item?.name ?? "the menu");
-          case "order":
-            return (
-              (gm.enhanced && step.words ? outcome.preview.join(" ") + " → " : "") +
-              "Order " +
-              step.quantity +
-              " × " +
-              item!.name
-            );
-          case "wait":
-            return plan.steps.length === 1 ? "Wait" : "Wait " + step.quantity + " min";
-          case "pastime":
-            return plan.steps.length === 1
-              ? step.detail + observed
-              : step.detail + observed + " · " + step.quantity + " min";
-          case "look":
-            return (
-              "Observe " +
-              (p?.name ||
-                v.areas.find((a) => a.id === step.area)?.name ||
-                eveningCues(v, m.area).find((c) => c.id === step.focus)?.subject ||
-                step.detail ||
-                "here")
-            );
-        }
-      })
-      .join(" → ");
-    const bill = outcome.cost ? outcome.cost + " eb · " : "";
-    const unresolved = plan.attempt?.remaining;
-    const prices = outcome.prices.length ? outcome.prices.join(" · ") + " · " : "";
-    const description =
-      prices +
-      preview +
-      " · " +
-      bill +
-      (plan.steps.length > 1 && plan.steps.some((x) => x.kind === "wait" || x.kind === "pastime")
-        ? "total "
-        : "") +
-      outcome.minutes +
-      " min. Nothing committed." +
-      (unresolved ? " Only these steps are possible. Still unresolved · " + unresolved : "");
-    const confirm = outcome.cost
-      ? "Pay " + outcome.cost + " eb"
-      : outcome.speech
-        ? last.kind === "accept"
-          ? "Accept offer"
-          : last.kind === "decline"
-            ? "Decline offer"
-            : last.kind === "challenge"
-              ? "Go ahead"
-              : "Say it"
-        : "Go ahead";
-    if (!approve) return hold(description, plan.mode === "consider" ? null : confirm);
-    if (
-      plan.mode === "consider" ||
-      description !== command.approve.draft.feedback ||
-      command.approve.confirm !== confirm
-    )
-      throw Error("The offer has changed.");
-  } else if (approve) throw Error("This preview is no longer valid.");
-  // Describe before inviting a response. Never expose the player's private
-  // direction to a speaking NPC. A closing remark has no generated answer.
-  const actions = outcome.experiences;
-  if (actions.length && (gm.enhanced || !speech || speech.decided) && gm.describe) {
-    const first = actions[0]!;
-    if (actions.some((a, i) => a.area !== first.area || a.index !== first.index + i))
-      return hold("Which moment should we stay with first? Nothing has changed.");
-    const portions = gm.enhanced
-      ? v.menu
-          .filter((item) => outcome.held.includes(item.id))
-          .map((i) => i.name + " · " + i.description)
-      : undefined;
-    const impression = experienceSchema.parse(
-      await gm.describe(experiencePacket(v, m, draft, actions, portions)),
-    );
-    const line = impression.line.trim();
-    if (!safeImpression(line)) return hold("I couldn’t verify that account. Nothing has changed.");
-    if (impression.status === "revise")
-      return hold(gm.enhanced ? "Which part should happen first? Nothing has changed." : line);
-    if (
-      impression.status === "obstructed" &&
-      (outcome.perceptions.length ||
-        speech ||
-        outcome.cost ||
-        (gm.enhanced && plan.steps.length > 1))
-    )
-      return hold("That part may be blocked. What should you try first? Nothing has changed.");
-    outcome.lines.splice(first.index, actions.length, line);
-  }
-  const def = outcome.tension ? tensionAt(v.location) : null;
-  const moves =
-    def && speech && !speech.decided
-      ? tensionMoves(def, outcome.tension, speech.speaker.id, {
-          cash: s.cash - outcome.cost,
-          challenge: !!speech.challenge,
-          exchanges: m.witnesses.filter((w) => w.to === speech.speaker.id).length,
-        })
-      : [];
-  const response =
-    speech && !speech.decided
-      ? await gm.voice(speakerPacket(v, m, speech, s, outcome.moment, moves, outcome.tension))
-      : "";
-  let voice = speech?.decided ?? (typeof response === "string" ? response : response.line.trim());
-  if (
-    typeof response !== "string" &&
-    (response.effect === "unsupported" || (response.effect === "conversation" && response.item))
-  )
-    return hold("I couldn’t verify a safe reply. Nothing was said or spent. Rephrase or cancel.");
-  if (speech && !speech.decided && (!voice.trim() || /\d+\s*(eb|eddies)|[€$]\s*\d/i.test(voice)))
-    return hold("I couldn't verify their reply. Try asking again.");
-  // A move is the speaker's own decision, checked against what was legal when
-  // they made it. The engine writes what happens. Their line is only a line.
-  const move = typeof response === "string" ? null : response.move;
-  if (move) {
-    if (!moves.some((x) => x.id === move) || response === "" || typeof response === "string")
-      return hold("I couldn’t verify a safe reply. Nothing was said or spent. Rephrase or cancel.");
-    if (response.effect !== "conversation")
-      return hold("I couldn’t verify a safe reply. Nothing was said or spent. Rephrase or cancel.");
-    const moved = applyMove(def!, outcome.tension!, move, speech!.audience);
-    if (moved.draws) outcome.escalation = { by: "them" };
-    speech!.decided = voice = speech!.speaker.name + " · “" + voice + "” " + moved.line;
-  }
-  // Generated speech never creates an action. A material promise or
-  // asserted handoff without an authorized decision can't become memory.
-  if (
-    speech &&
-    !speech.decided &&
-    /\b(?:I(?:’|')ll|I will|I can|let me|we(?:’|')ll|I just|I(?:’|')ve)\s+(?:go |just |already )?(?:check|pass|give|bring|fetch|get you|hold|lend|hand|sell|send|play|show|put|tell|take|grab|save|reserve|make|look up)\b|\b(?:here you (?:are|go)|deal[.!]|consider it done|it's yours)\b/i.test(
-      voice,
-    )
-  )
-    return hold("They haven’t committed to that. What do you want to ask them to do?");
-  if (
-    typeof response !== "string" &&
-    response.effect !== "conversation" &&
-    response.effect !== "unsupported"
-  ) {
-    const reply = answerWithOffer(
-      v,
-      s,
-      outcome,
-      { effect: response.effect, item: response.item },
-      voice,
-    );
-    if (!reply) return hold("They can’t offer that here. Nothing agreed.");
-    speech!.decided = reply;
-    voice = reply;
-  }
-  // The checked answer stands on its own. An optional flourish has no
-  // authority to cancel it, widen its audience, or create an obligation.
-  if (
-    gm.enhanced &&
-    !move &&
-    typeof response !== "string" &&
-    response.effect === "conversation" &&
-    response.performance &&
-    safeImpression(response.performance.detail.trim())
-  ) {
-    respondWithPerformance(v, outcome, response.performance);
-  }
-  return savedTurn(v, s, m, outcome, text, voice, provenance, plan.attempt);
+  return play(session.authored, s, memory, gm, text, plan);
 }
 
-// No commercial, mechanical or volunteered NPC outcome belongs in a
-// sensory passage. The passage is never parsed back into mechanical state.
-function safeImpression(line: string) {
-  return (
-    !!line &&
-    !/["“”€$]|\b(?:eb|eddies|HP|luck points?|inventory|reputation|roll(?:ed)? a d\d+|you (?:buy|bought|sell|sold|pay|paid|receive|gain|lose|spend|spent|acquire)|(?:gives?|hands?|passes?|offers?|promises?) you|agrees? to|grants? you|you carry out the movement|available cue|nothing committed)\b/i.test(
-      line,
-    )
-  );
-}
-
-function savedTurn(
-  v: EveningVenue,
+async function play(
+  authored: EveningVenue,
   s: EveningSave,
   m: EveningMemory,
-  outcome: Prepared,
+  gm: EveningGM,
   text: string,
-  voice: string,
-  provenance: unknown,
-  attempt: EveningPlan["attempt"],
-) {
-  const speech = outcome.speech;
-  const { next, row } = finishEvening(m, outcome, text, voice, attempt);
-  const def = next.tension && outcome.tension ? tensionAt(v.location) : null;
-  if (def && outcome.escalation) next.tension!.stage = "fight";
-  else if (def) {
+  plan: EveningPlan,
+): Promise<Result> {
+  const t = beginTurn(authored, s, m);
+  const def = tensionAt(authored.location);
+  const all: Beat[] = [];
+  const sofar: SceneRequest["sofar"] = [];
+  let beats: Beat[] = [];
+  let speech: Speech | null = null;
+  let stopped = false;
+
+  /** What this person could decide to do about it, as things stand. */
+  const movesFor = (to: Speech) =>
+    tensionMoves(def!, t.now.tension, to.speaker.id, {
+      cash: s.cash - t.now.cost,
+      challenge: !!to.challenge,
+      exchanges: [...m.witnesses, ...t.exchanges].filter((w) => w.to === to.speaker.id).length,
+    });
+
+  /** Write up the acts so far. Only one person speaks in a scene, so nobody can
+   * be handed what somebody else knows. */
+  async function write(more: boolean) {
+    if (!beats.length && !(plan.unclear && !more)) return;
+    // Somebody has to be there to ask which one they meant.
+    const ask = more ? "" : plan.unclear;
+    if (ask && !speech) {
+      const { people } = eveningRoom(venueNow(t), t.now.area);
+      const id = t.now.moment.conversation?.person;
+      const p =
+        people.find((x) => x.id === id) ??
+        people.find((x) => venueNow(t).menu.some((i) => i.server === x.id));
+      if (p && !beats.some((b) => b.private))
+        speech = {
+          speaker: p,
+          audience: [
+            p.id,
+            ...people.filter((x) => x.id !== p.id && x.canHear !== false).map((x) => x.id),
+          ],
+          quiet: false,
+          words: "",
+          perceived: [],
+          visible: [],
+        };
+    }
+    const undecided = !!speech && !speech.decided;
+    const moves =
+      def && speech && undecided && (speech.words || speech.challenge) ? movesFor(speech) : [];
+    const request: SceneRequest = { beats, speech, moves, sofar, text, unclear: ask, more };
+    const { passage, scene } = await compose(t, request, gm);
+    const lines = [passage];
+    if (speech) {
+      let answer = theirWords(
+        passage,
+        beats.map((b) => b.speech?.words ?? ""),
+      ).join(" ");
+      const move = scene && moves.some((x) => x.id === scene.move) ? scene.move : null;
+      let added: string | null = null;
+      if (move) {
+        const moved = applyMove(def!, t.now.tension!, move, speech.audience);
+        added = moved.line;
+        if (moved.draws) t.now.escalation = { by: "them" };
+        // Terms, a threat or a drawn gun need an answer before anything else.
+        // Backing down, or somebody helping, doesn't stop the player.
+        if (speech.speaker.id === def!.person.id && move !== "back_down") stopped = true;
+      } else if (scene?.offer && undecided && !more) {
+        added = makeOffer(t, speech, scene.offer);
+      }
+      if (added) lines.push(added);
+      // An offer they were asked for is remembered by the line that made it.
+      const asked = t.now.moment.offer;
+      if (!added && physicalOffer(asked) && !asked!.source)
+        added = describeOffer(venueNow(t), asked!);
+      answer = [answer || (added ? "" : speech.decided), added].filter(Boolean).join(" ");
+      recordExchange(t, speech, answer);
+    }
+    sofar.push({ passage: lines.join("\n\n"), heard: speech?.audience ?? [] });
+    all.push(...beats);
+    beats = [];
+    speech = null;
+  }
+
+  const steps = plan.steps.length || plan.unclear ? plan.steps : [idle(text)];
+  for (const [index, step] of steps.entries()) {
+    const waiting = t.now;
+    const beat = takeStep(t, step, index);
+    if (beat.speech && speech && beat.speech.speaker.id !== speech.speaker.id) {
+      // Somebody new is being spoken to. Finish with the last person first, as
+      // the room stood before the player turned away.
+      t.now = waiting;
+      await write(true);
+      if (stopped) break;
+      // Their answer may have changed something, so take the act again.
+      beats.push(takeStep(t, step, index));
+    } else beats.push(beat);
+    const current = beats.at(-1)!;
+    speech = current.speech ? merged(speech, current.speech) : speech;
+    if (t.now.escalation) break;
+    // Whoever could make a move gets to make it before the player carries on.
+    const live =
+      def && current.speech && !current.speech.decided ? movesFor(current.speech).length : 0;
+    if (live && index < steps.length - 1) {
+      await write(true);
+      if (stopped || t.now.escalation) break;
+    }
+  }
+  if (!stopped) await write(false);
+
+  const { next, row } = finishEvening(t, all, text, sofar.map((x) => x.passage).join("\n\n"));
+  if (def && t.now.escalation) next.tension!.stage = "fight";
+  else if (def && next.tension) {
     // The night has its own clock. Whatever the player was doing, it goes on.
-    const others = v.people.map((p) => p.id).filter((id) => id !== def.person.id);
-    const line = passTension(def, next.tension!, advanceClock(s, row.minutes), others);
-    if (line) row.reply += " " + line;
+    const others = authored.people
+      .map((p) => p.id)
+      .filter((id) => !next.tension!.absent.includes(id));
+    const line = passTension(def, next.tension, advanceClock(s, row.minutes), others);
+    if (line) row.reply += "\n\n" + line;
   }
   // The campaign ledger is also read by the general narrator. Do not send
-  // it local confidences, private limits or unspoken directions.
+  // it local confidences or private limits.
+  const spoke = [...new Set(all.flatMap((b) => (b.speech ? [b.speech.speaker.name] : [])))];
   const summary = [
-    v.name + " · " + eveningRoom(v, next.area).room.name,
-    // Only receipts, never observations, personal labels or private limits.
-    ...(outcome.cost ? ["Local purchase · " + outcome.cost + " eb."] : []),
-    speech ? "Interaction with " + speech.speaker.name + "." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    authored.name + " · " + eveningRoom(authored, next.area).room.name,
+    ...(row.cost ? ["Local purchase · " + row.cost + " eb."] : []),
+    ...(spoke.length ? ["Interaction with " + spoke.join(", ") + "."] : []),
+  ].join(" ");
   return {
     state: next,
     minutes: row.minutes,
     cost: row.cost,
     summary,
-    provenance,
-    ...(outcome.escalation && { fight: true as const }),
+    provenance: gm.provenance(),
+    ...(t.now.escalation && { fight: true as const }),
   };
+}
+
+/** Nothing in the message was an act. The player still gets the room back. */
+const idle = (text: string): EveningPlan["steps"][number] => ({
+  kind: "think",
+  person: "",
+  area: "",
+  item: "",
+  quantity: 1,
+  ceiling: -1,
+  quiet: false,
+  words: "",
+  detail: text.slice(0, 240),
+});
+
+/** One person, addressed more than once in the same breath. */
+function merged(before: Speech | null, now: Speech): Speech {
+  if (!before) return now;
+  const { decided: _, ...rest } = now;
+  // An open question stays open, whatever else was settled around it.
+  const open = !before.decided || !now.decided;
+  return {
+    ...rest,
+    ...(!open && { decided: [before.decided, now.decided].join(" ") }),
+    words: [before.words, now.words].filter(Boolean).join(" "),
+    audience: [...new Set([...before.audience, ...now.audience])],
+    quiet: before.quiet || now.quiet,
+    ...((before.challenge || now.challenge) && { challenge: true }),
+  };
+}
+
+/** Ask for the scene, once more if it can't be used, and never lose the turn. */
+async function compose(t: Turn, request: SceneRequest, gm: EveningGM) {
+  const packet = scenePacket(t, request);
+  let fix: string | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const scene = await gm.write({ ...packet, ...(fix && { fix }) });
+      const passage = tidy(scene.passage);
+      const problem = sceneProblem(t, request, passage);
+      if (!problem) return { passage, scene };
+      fix = problem;
+    } catch {
+      // The acts are already settled. A failed call costs the prose, not the turn.
+    }
+  }
+  const plain = request.beats.map((b) => b.plain).filter(Boolean);
+  if (request.unclear) plain.push(request.unclear);
+  return { passage: plain.join(" "), scene: null };
 }

@@ -1,30 +1,57 @@
-# Spend the evening · M5A and B
+# Spend the evening
 
-An optional Life scene at Xanadu, Club Atlantis and Woodland Park. Use
-ordinary speech and local movement, ask for a price, revise an order, offer
-a portion to someone, explore and come back. There is no mission or
-mandatory ending. Back to Life leaves the scene.
+An optional Life scene at Xanadu, Club Atlantis and Woodland Park. Say what you
+do and say in your own words. There is no mission and no required ending. **Back
+to Life** leaves whenever you like.
 
-[M5C](evening-offers.md) adds immediate NPC offers. You can change the
-terms in your own words, nod to accept or shake your head to decline.
-A look leaves the object with its owner. Paper and tokens handed over are
-local to the venue and day.
+## It just happens
 
-[M5A–B.1 Gate 1](evening-gate-one.md) records the
-offline correction and its limits. The evaluation below records the
-original M5A and B study.
+Since 21 December 2026 **nothing in an evening asks for confirmation.** The
+owner's words, after playing: "this is a roleplaying game, I want flavor, I want
+style, I want interesting prose." Don't bring back a review step, a proposal, a
+pending draft or a switch. `turn.test.ts` holds the messages he typed.
 
-[M5E](evening-preview.md) adds a personal, per-campaign switch for the
-experimental GM. Ordinary evenings stay available to other players.
+1. **Read.** One call (`reader.ts`) turns the whole message into ordered acts.
+   It fills obvious gaps, so an order at the bar goes to the bartender.
+2. **Hold it to their words.** `faithful.ts` drops what they didn't say. Only an
+   item they named or clearly meant is bought, one of it unless they gave a
+   number, at the listed price. A price question buys nothing. An attack or a yes
+   to terms has to be theirs too.
+3. **Settle.** `engine/evening.ts` carries the acts out in order. One that can't
+   happen fails by itself and the rest goes on. Going to somebody is part of
+   talking to them. Things ordered together are one round of time.
+4. **Write.** One call (`scene.ts`) writes the scene, dialogue and prose
+   together, from what actually happened. A scene has at most one speaker, who
+   gets only what they could know, so a message to two people is two calls. A
+   version that names a made-up price or gives away what wasn't given is asked
+   for once more. If that fails too, a plain account is shown. **The turn is never
+   lost to the writing.**
+5. **Save.** Evening, clock, cash and receipt in one transaction, as before.
 
-## Before enabling
+**Play stops for three things, always inside the scene:** one missing choice that
+only the player can make ("Beer or soda?"), somebody's offer, threat or terms, and
+a private remark that others would hear. An interruption ends the turn there.
+Whatever they typed after it doesn't happen and costs nothing. A private remark
+simply goes unsaid, and the rest of the message carries on.
 
-Apply 20261219010000_life_evenings.sql followed by
-20261220010000_evening_recovery.sql. See [rollout](evening-candidate.md#rollout)
-for the required order, grants and checks. Provide the usual server
-Supabase service key, auth and Life model credentials. Build with VITE_LIFE_EVENINGS=1 to enable on both sides.
-Since 720926f2 the build defaults to enabled. Set VITE_LIFE_EVENINGS=0
-and republish both sides to withdraw access without deleting visits.
+Portions stay at the venue for the day. Leave for ordinary Life to travel or cross
+midnight. The room, people and prices fold away after the first exchange.
+
+At Xanadu an evening can become [a fight and back](xanadu-one-night.md).
+
+## Enabling
+
+Apply 20261219010000_life_evenings.sql, 20261220010000_evening_recovery.sql and
+20261221010000_evening_fight.sql in that order. See
+[rollout](evening-candidate.md#rollout) for grants and checks. It needs the usual
+Supabase service key, auth and Life model credentials. The build enables evenings
+by default. Set VITE_LIFE_EVENINGS=0 and republish both sides to withdraw access
+without deleting visits.
+
+# History · the first study
+
+Everything below describes the build it names. Confirmations, signed proposals
+and the Experimental GM are gone.
 
 ## Frozen evaluation plan
 
@@ -128,10 +155,5 @@ to travel or cross midnight. No new inventory, combat entry or Job rules.
   Hosted deployment and physical devices remain untested.
 - Live scripts require a separate authorization and a private directory E.
   The baseline uses `M5_BASELINE=live` with the eval Vitest config and
-  baseline-input.json. `tsx evals/evening/play.ts batch` reads blind/goals.json.
-  Subsequent turns take a session ID, location and message. The two scripts
-  share a numbered budget. Browser use requires separate request accounting.
-
-Keep activation and further phases on hold. Review how to answer a specific
-observation, represent what an NPC has actually agreed to and avoid redundant
-speech confirmations while retaining consent over the audience and costs.
+  baseline-input.json. The scripts for the old
+  evening reader were removed with it.

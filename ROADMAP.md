@@ -38,17 +38,17 @@ on 0379646f4e3196e1 found 5/9 goals achieved and 1/5 full recoveries.
 unfamiliar goals on both builds. [M5D.4](docs/evening-candidate.md)
 separates the ordinary campaign safeguards from experimental activation.
 The original live trial stopped without a completed goal in three returned
-conversations and one transport failure. [M5E](docs/evening-preview.md)
+conversations and one transport failure. M5E
 recovered the three known failures and completed three variations in a
-targeted live check. Keep the preview off by default and limited to one
-configured account. Next play a personal campaign and record where new
-intentions fail, especially combinations, corrections and later recall.
-Keep wider Life, combat, distant messages and delayed commitments separate.
+targeted live check. Keep wider Life, combat, distant messages and delayed
+commitments separate.
 
-**Campaign milestone 1 · [One night at Xanadu](docs/xanadu-one-night.md)** is
-ready for the owner to play, behind the same switch. An evening can now turn into
-a fight in the same place and come back to Life. It has not been played with a
-live GM. Milestone 2 waits for the owner's feedback.
+**Campaign milestone 1 · [One night at Xanadu](docs/xanadu-one-night.md)** let an
+evening turn into a fight in the same place and come back to Life. The owner
+played it and rejected the confirmations and the flat replies. Evenings now
+[carry out the whole message and answer with one scene](docs/life-evenings.md),
+with no switch. The live writing and its speed are still to be judged in play.
+Milestone 2 waits for that.
 
 ## Current priority · combat worth retelling
 

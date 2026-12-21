@@ -1,5 +1,8 @@
 # M5A–B.1 · Gate 1
 
+> History. See [how evenings work now](life-evenings.md).
+> Its confirmations and scripts are gone.
+
 The scope is the opt-in Life path on [draft #507](https://github.com/LeviJohnsonNC/nightcitytales/pull/507).
 The [original study](life-evenings.md) is the baseline. Preserve those grades.
 No model requests, hosted changes or combat integration belong to this pass.

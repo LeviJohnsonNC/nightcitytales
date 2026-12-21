@@ -19,72 +19,74 @@ const scene: EveningView = {
   ],
 };
 
-const pending = { token: "signed-quote", reply: "One more?", confirm: "Spend €5" };
-
 function panel(view: EveningView, draft = "", busy = false) {
   return renderToStaticMarkup(
     <EveningPanel
       view={view}
       draft={draft}
-      proposal="Another soda."
       busy={busy}
       feedback={null}
       onDraft={vi.fn()}
       onSay={vi.fn()}
-      onConfirm={vi.fn()}
       onChoice={vi.fn()}
-      onCancel={vi.fn()}
     />,
   );
 }
 
 describe("the evening in Life", () => {
-  it("keeps the last receipt in view and the earlier exchange behind a disclosure", () => {
+  it("introduces the room once, then leads with what just happened", () => {
+    const arriving = panel({ ...scene, history: [] });
+    expect(arriving).toMatch(/Rubber wheels.*Olin.*behind the bar/);
+    expect(arriving).not.toContain("<details");
     const html = panel(scene);
-    expect(html).toMatch(/Xanadu.*Rubber wheels.*Olin.*behind the bar.*On hand · Soda/);
-    expect(html).toMatch(/Earlier here.*One stool is free.*<\/details>.*Buy a soda/);
-    expect(html).toMatch(/The can is warm.*3 min · −€5.*What do you do\?/);
-    expect(html).not.toMatch(/Suggest actions|private-version|Another soda|Cancel|evening-confirm/);
+    expect(html).toMatch(
+      /The can is warm.*3 min · −€5.*On hand · Soda.*<details><summary>The room.*Rubber wheels.*<\/details>.*Earlier here.*One stool is free.*What do you do\?/,
+    );
+    expect(html).not.toContain("private-version");
+  });
+
+  it("sets a scene in paragraphs", () => {
+    const html = panel({
+      ...scene,
+      history: [{ action: "Hi", reply: "“Hey.”\n\nHe nods.", minutes: 0, cost: 0 }],
+    });
+    expect(html).toContain("<p>“Hey.”</p><p>He nods.</p>");
+    expect(html).toContain("No time passed");
+  });
+
+  it("keeps only recent scenes within reach", () => {
     const history = Array.from({ length: 7 }, (_, index) => ({
       ...scene.history[0]!,
       action: `Exchange ${index}`,
     }));
-    const recent = panel({ ...scene, history });
-    expect(recent).not.toContain("Exchange 0");
-    expect(recent).toMatch(/Exchange 1.*Exchange 5.*<\/details>.*Exchange 6/);
+    const html = panel({ ...scene, history });
+    expect(html).not.toContain("Exchange 0");
+    expect(html).toMatch(/Exchange 6.*Earlier here.*Exchange 1.*Exchange 5/);
   });
 
-  it("shows one private proposal, without exposing the signed token or version", () => {
-    const html = panel({ ...scene, pending });
-    expect(html).toMatch(
-      /Review before confirming.*Another soda.*One more.*evening-confirm.*Spend €5.*Cancel/,
-    );
-    expect(html).not.toMatch(/signed-quote|private-version/);
-    expect(panel({ ...scene, pending }, "", true)).toMatch(/evening-confirm[^>]*disabled/);
-  });
-
-  it("leaves questions and unsent changes unconfirmable", () => {
-    const question = panel({ ...scene, pending: { ...pending, confirm: null } });
-    expect(question).toMatch(/Nothing committed.*One more.*Cancel.*life-intent/);
-    expect(question).not.toContain("evening-confirm");
-    for (const edit of ["Two instead.", " "]) {
-      const revised = panel({ ...scene, pending }, edit);
-      expect(revised).toContain("Send your changes");
-      expect(revised).not.toContain("evening-confirm");
-    }
+  it("has nothing to confirm, whatever the player is typing", () => {
+    for (const draft of ["", "order a beer and chili fries"])
+      expect(panel(scene, draft)).not.toMatch(
+        /confirm|review|nothing committed|cancel|go ahead|send your changes/i,
+      );
     expect(panel(scene, "x".repeat(801))).toContain("800 characters");
   });
 
-  it("shows the cost and witnesses, hides gestures while editing or reviewing", () => {
-    const sceneWithChoice = {
+  it("offers a quick answer to somebody's offer, with its price, until they type one", () => {
+    const offered = {
       ...scene,
       offer: "Olin offers a look.",
-      choice: { accept: "Look only", minutes: 5, observers: ["Merle"] },
+      choice: { accept: "Cover the slip", cost: 100 },
     };
-    expect(panel(sceneWithChoice)).toMatch(/Olin offers a look.*5 min.*Merle.*Look only.*Decline/);
-    expect(panel(sceneWithChoice, " ")).not.toContain("Look only");
-    expect(panel({ ...sceneWithChoice, pending })).not.toContain("Look only");
-    expect(panel(sceneWithChoice, "", true)).toMatch(/disabled="">Look only.*disabled="">Decline/);
+    const html = panel(offered);
+    expect(html).toMatch(/Olin offers a look.*Cover the slip · €100.*Decline.*in your own words/);
+    expect(panel(offered, " ")).toMatch(/disabled="">Cover the slip.*disabled="">Decline/);
+    // The scene already said it. Don't say it twice.
+    const told = panel({
+      ...offered,
+      history: [{ ...scene.history[0]!, reply: "He leans in.\n\nOlin offers a look." }],
+    });
+    expect(told.match(/Olin offers a look/g)).toHaveLength(1);
   });
 
   it("does not open an extra Life turn on a saved evening, even after a shelf visit", () => {
