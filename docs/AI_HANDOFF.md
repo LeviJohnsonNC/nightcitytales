@@ -1,4 +1,4 @@
-# M5D.4 · Campaign candidate · 21 December 2026 · 00:01 UTC
+# M5D.4 · Campaign candidate · 21 December 2026 · 00:07 UTC
 
 - /workspace/m5d4 on codex/m5d-world-responds from verified draft #509
   0bf4ff63, main d39a677e. Research 96677a8f preserved separately.
@@ -9,11 +9,16 @@
   Single delivery, ordered perceptions, cue dependencies, combinations,
   default-off VITE_LIFE_EVENINGS_V2. [Protocol](evening-candidate.md).
   Private independent cases frozen in /workspace/shared/M5D4/author.
-- 98 focused tests passed. 44 controls and 162 archived observations
-  replayed. 41/41 settled approval rows matched original effects.
-  Full clean rerun and browser builds pending. No paid attempts yet.
-- Freeze before controlled validation. User handles merge, migration
-  and publication. No push yet. Hold #509 pending evidence.
+- Frozen b3b9d347 passed 6214 tests, typecheck, lint, SQL, both builds
+  and eight authenticated local visits. 44 controls and 162 archived
+  observations replayed. Live **stopped** after 8/72 attempts. Three
+  holds and one DNS failure made 9/12 impossible. No retry or tuning.
+  Keep expressive evenings disabled. Do not spend remaining attempts.
+- Separate ordinary safety check caught renewed consent regression with
+  a bystander. Restore ordinary public approval, protect literal text and
+  block actions after an obstructed observation. Repeat release checks
+  before recommending ordinary only. User owns merge and publication.
+  No push yet. Keep original evidence in /workspace/shared/M5D4.
 
 # M5D · 19 December 2026 · 22:24 UTC
 

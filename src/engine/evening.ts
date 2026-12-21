@@ -358,7 +358,7 @@ export function prepareEvening(
         speaker,
         audience,
         quiet,
-        words: said.replace("{observation}", () => fact ?? ""),
+        words: fact ? said.replace("{observation}", () => fact) : said,
         ...(step.manner && { manner: step.manner }),
         ...(enhanced && { perceived: sharedPerceptions(result.perceptions, audience) }),
         instruction,
@@ -372,7 +372,7 @@ export function prepareEvening(
           (fact ? " · only after observing step " + step.requires : "") +
           (silent
             ? " · silently"
-            : " · “" + said.replace("{observation}", "[what you observe]") + "”"),
+            : " · “" + (fact ? said.replace("{observation}", "[what you observe]") : said) + "”"),
       );
       if (others.length)
         result.preview.push(
@@ -390,10 +390,12 @@ export function prepareEvening(
         last.through === s.minute + result.minutes &&
         last.lines < TIME_COSTS.conversation / TIME_COSTS.quick &&
         last.audience.join("/") === audience.join("/");
-      // Reuse consent only for the same audible audience in the same exchange.
+      // Ordinary mode keeps the original public-audience review even on
+      // a free follow-up. Only a V2 exchange can reuse specific consent.
       // A nod may have been seen without being heard.
       result.approval ||=
-        others.length > 0 && (kind !== "speak" || !continuation || silent || !last.audible);
+        others.length > 0 &&
+        (!enhanced || kind !== "speak" || !continuation || silent || !last.audible);
       if (!continuation) result.minutes += TIME_COSTS.quick;
       moment.conversation = {
         person: speaker.id,
@@ -456,11 +458,7 @@ export function prepareEvening(
           });
           // A missing dependency link from the reader cannot license a
           // downstream effect. Independent senses can still be checked.
-          if (
-            enhanced &&
-            !observation.ok &&
-            plan.steps.slice(index + 1).some((x) => x.kind !== "look")
-          )
+          if (!observation.ok && plan.steps.slice(index + 1).some((x) => x.kind !== "look"))
             return block(
               "I can’t verify that observation before the next step. Nothing has changed.",
             );

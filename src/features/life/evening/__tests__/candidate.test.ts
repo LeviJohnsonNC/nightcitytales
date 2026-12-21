@@ -284,3 +284,42 @@ describe("One active proposal in ordinary evening play", () => {
     expect(eveningSession(s).memory.held).toEqual(["beer"]);
   });
 });
+
+describe("Ordinary evening release", () => {
+  it("keeps literal braces and requires renewed consent for every shared audience", async () => {
+    const save = start();
+    const words = "What does {observation} mean?";
+    const gm = reader(plan(step("speak", { person: "olin", delivery: "quoted", words })));
+    gm.enhanced = false;
+    const approve = pending(await resolveEvening(save, gm, { text: "“" + words + "”" }));
+    expect(approve.draft.feedback).toContain(words);
+    const first = settled(await resolveEvening(save, gm, { approve }));
+    expect(first.state.witnesses[0]?.words).toBe(words);
+    const follow = { ...save, state: first.state, minute: save.minute + first.minutes };
+    // Deliberately simulate a missed privacy restriction on the next reading.
+    gm.read.mockResolvedValue(
+      plan(step("speak", { person: "olin", delivery: "quoted", words: "I left the key." })),
+    );
+    const review = pending(
+      await resolveEvening(follow, gm, {
+        text: "Only if Merle can't hear me, I tell Olin “I left the key.”",
+      }),
+    );
+    expect(review.draft.feedback).toMatch(/Merle.*0 min/);
+    expect(review.confirm).toBe("Say it");
+    expect(gm.voice).toHaveBeenCalledTimes(1);
+    expect(follow.state.witnesses).toHaveLength(1);
+  });
+  it("cannot talk past a failed sightline in ordinary mode", async () => {
+    const gm = reader(
+      plan(
+        step("look", { sense: "sight", focus: "taps" }),
+        step("speak", { person: "olin", words: "How?" }),
+      ),
+    );
+    gm.enhanced = false;
+    const answer = pending(await resolveEvening(start(), gm, { text: "Watch, then ask." }));
+    expect(answer.confirm).toBeNull();
+    expect(gm.voice).not.toHaveBeenCalled();
+  });
+});

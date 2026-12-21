@@ -187,7 +187,10 @@ describe("A local experience belongs to the player", () => {
         words: "question " + i,
         answer: "answer " + i,
       });
-    const gm = model([step("speak", "", { person: "olin", delivery: "quoted", words: "Again?" })]);
+    const gm = {
+      ...model([step("speak", "", { person: "olin", delivery: "quoted", words: "Again?" })]),
+      enhanced: true,
+    };
     const preview = await resolveEvening(save, gm, { text: "“Again?”" });
     if (!("pending" in preview)) throw Error("Missing audience");
     const out = await resolveEvening(save, gm, { approve: preview.pending });
