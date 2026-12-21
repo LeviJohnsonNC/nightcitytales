@@ -1522,6 +1522,7 @@ export function readBattlefieldRecap(result: unknown) {
     battlefield?: unknown;
     rescue?: unknown;
     evidence?: unknown;
+    leftBy?: unknown;
     actors?: unknown;
     objects?: unknown;
   };
@@ -1556,6 +1557,7 @@ export function readBattlefieldRecap(result: unknown) {
     title: raw.battlefield,
     actors,
     objects,
+    ...(typeof raw.leftBy === "string" ? { leftBy: raw.leftBy } : {}),
     ...(rescue ? { rescue } : {}),
     ...(evidence ? { evidence } : {}),
   };

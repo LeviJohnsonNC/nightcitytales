@@ -9,6 +9,7 @@ import {
   battlefieldFor,
   battlefieldResult,
   battlefieldResultText,
+  confrontationExit,
   encounterEndEventData,
   encounterSceneContext,
   type SceneContext,
@@ -249,9 +250,20 @@ export function encounterEndReceipt(live: LiveEncounter) {
   // "All down" is no longer true of every win. They may have broken and run,
   // or taken what they came for and gone — and the ledger already carries which
   // it was, line by line. This says only the thing that is true in all three.
+  const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
+  const door =
+    player && live.layout && live.state.status === "resolved"
+      ? confrontationExit(
+          battlefieldFor(live),
+          live.sceneContext,
+          live.origin,
+          live.data[player.id]!.position,
+        )
+      : null;
   const result = live.layout
     ? battlefieldResult({
         state: live.state,
+        ...(door?.reached ? { leftBy: door.label } : {}),
         evidence: live.sceneContext?.evidence,
         evacuation: live.sceneContext?.evacuation,
         arena: battlefieldFor(live),

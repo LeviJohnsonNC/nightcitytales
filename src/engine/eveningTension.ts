@@ -54,7 +54,13 @@ type Helper = {
   ending?: string | undefined;
   sways?: string | undefined;
 };
-type Outcome = { line: string; seen: string; knows: Record<string, string[]> };
+type Outcome = {
+  line: string;
+  seen: string;
+  knows: Record<string, string[]>;
+  /** What the rooms look like for the rest of that night, when it emptied them. */
+  rooms?: Record<string, string> | undefined;
+};
 export type TensionDef = {
   id: string;
   location: string;
@@ -83,7 +89,7 @@ export type TensionDef = {
   };
   result: Record<string, string>;
   outcomes: Record<string, Outcome>;
-  fight: { action: string } & Record<FightEnding, string>;
+  fight: { action: string; killed: string } & Record<FightEnding, string>;
 };
 
 const bands = catalog._rules.priceCategoryLadder.bands as {
@@ -181,11 +187,12 @@ export function presentIn(t: Tension) {
 const unsettled = (t: Tension) => !t.outcome && (t.stage === "open" || t.stage === "warned");
 
 /** The room as it stands tonight. Never edits the authored venue. */
-export function tonightVenue(v: EveningVenue, t: Tension | undefined): EveningVenue {
+export function tonightVenue(v: EveningVenue, t: Tension | undefined, day: number): EveningVenue {
   const def = t && tensionAt(v.location);
   if (!def || def.id !== t.id) return v;
   const here = presentIn(t);
   const knows = t.outcome ? def.outcomes[t.outcome]!.knows : def.knows;
+  const rooms = t.outcome && t.day === day ? def.outcomes[t.outcome]!.rooms : undefined;
   const people = v.people
     .filter((p) => !t.absent.includes(p.id))
     .map((p) => ({ ...p, knowledge: [...p.knowledge, ...(knows[p.id] ?? [])] }));
@@ -194,12 +201,17 @@ export function tonightVenue(v: EveningVenue, t: Tension | undefined): EveningVe
     people: here ? [...people, def.person] : people,
     areas: v.areas.map((area) => ({
       ...area,
-      details:
-        !t.outcome && def.details[area.id]
+      ...(rooms?.[area.id] && { description: rooms[area.id]! }),
+      // Nothing authored about a running rink is true of an empty one.
+      details: rooms
+        ? []
+        : !t.outcome && def.details[area.id]
           ? [...area.details, def.details[area.id]!]
           : area.details,
       cues: [
-        ...(area.cues ?? []).filter((c) => !c.person || !t.absent.includes(c.person)),
+        ...(area.cues ?? []).filter((c) =>
+          rooms ? c.survey : !c.person || !t.absent.includes(c.person),
+        ),
         ...(here ? def.cues.filter((c) => c.area === area.id) : []),
       ],
     })),
@@ -338,6 +350,8 @@ export type FightReport = {
   ending: FightEnding;
   /** Scene people no longer on their feet, by their evening id. */
   down: string[];
+  /** Among them, anybody the receipt says is dead. */
+  dead: string[];
 };
 /** Read a finished fight back into the evening. Called with an immutable
  * receipt, so opening the scene twice gives the same answer twice. */
@@ -358,8 +372,9 @@ export function returnFromFight(
     t.drew === "player"
       ? "The player went for " + def.person.name
       : def.person.name + " drew first";
+  const killed = report.ending === "won" && report.dead.includes(def.person.id);
   const after = {
-    won: def.person.name + " lost.",
+    won: def.person.name + (killed ? " was killed." : " lost."),
     lost: "The player went down.",
     left: "The player got out through the street door.",
   }[report.ending];
@@ -371,7 +386,7 @@ export function returnFromFight(
       audience: standing(everyone),
     },
   );
-  return { action: def.fight.action, reply: def.fight[report.ending] };
+  return { action: def.fight.action, reply: killed ? def.fight.killed : def.fight[report.ending] };
 }
 
 /** Only what the speaker and everyone listening already know first-hand. */

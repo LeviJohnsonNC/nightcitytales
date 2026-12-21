@@ -272,7 +272,7 @@ function tonight(s: EveningSave, v: EveningVenue, m: EveningMemory, enhanced: bo
       delete m.moment.conversation;
     }
   } else passTension(def, t, s, ids);
-  const room = tonightVenue(v, t);
+  const room = tonightVenue(v, t, s.day);
   // Somebody hurt stays gone in either mode. The rest belongs to the pilot.
   return enhanced ? room : { ...v, people: v.people.filter((p) => !t.absent.includes(p.id)) };
 }

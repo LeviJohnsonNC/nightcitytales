@@ -425,12 +425,16 @@ describe("the night goes on without the player", () => {
 });
 
 describe("coming back from the fight", () => {
-  async function afterFight(ending: "won" | "lost" | "left", down: string[] = []) {
+  async function afterFight(
+    ending: "won" | "lost" | "left",
+    down: string[] = [],
+    dead: string[] = [],
+  ) {
     const g = await warned();
     g.voice.mockResolvedValueOnce(says("I count everything.", "draw"));
     await g.act("I call her bluff.", bluff);
     expect(() => g.session()).toThrow(/Finish the fight/);
-    g.patch({ fight: { ending, down }, seq: 12 });
+    g.patch({ fight: { ending, down, dead }, seq: 12 });
     return g;
   }
   it.each(["won", "lost", "left"] as const)("reads a fight the player %s, once", async (ending) => {
@@ -456,6 +460,11 @@ describe("coming back from the fight", () => {
     expect(zuzu).not.toContain("drew first");
     expect(zuzu).not.toContain("threatened");
   });
+  it("does not talk about a killing as if she walked off", async () => {
+    const g = await afterFight("won", [rival], [rival]);
+    expect(g.view().history.at(-1)!.reply).toBe(def.fight.killed);
+    expect(JSON.stringify(g.tension().seen)).toContain("was killed");
+  });
   it("does not put somebody who was hurt back at the rail, in either mode", async () => {
     const g = await afterFight("won", [rival, "winnie"]);
     expect(g.session().venue.people.map((p) => p.id)).not.toContain("winnie");
@@ -466,7 +475,9 @@ describe("coming back from the fight", () => {
   it("remembers on another day and never stages it twice", async () => {
     const g = await afterFight("left");
     await toRail(g);
+    expect(g.view().description).toBe(def.outcomes["stopped"]!.rooms!["rail"]);
     g.patch({ day: 4, minute: 1080, fight: null });
+    expect(g.view().description).toBe(eveningVenue("t10")!.areas[0]!.description);
     expect(g.tension()).toMatchObject({ outcome: "stopped", day: 2 });
     expect(g.session().venue.people.map((p) => p.id)).not.toContain(rival);
   });

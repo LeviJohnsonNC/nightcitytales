@@ -88,5 +88,6 @@ export function fightReport(fight: { status: string; result: unknown }): FightRe
     down: recap.actors
       .filter((a) => !a.isPlayer && (a.disposition !== "present" || a.hp <= 0))
       .map((a) => a.entityId),
+    dead: recap.actors.filter((a) => a.disposition === "dead").map((a) => a.entityId),
   };
 }

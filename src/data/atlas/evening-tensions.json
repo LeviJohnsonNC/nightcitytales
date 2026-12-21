@@ -161,6 +161,11 @@
               "Somebody got a pistol past her into the building. She is taking that personally."
             ],
             "olin": ["He was under the bar for all of it. The sampler was still recording."]
+          },
+          "rooms": {
+            "bar": "The scoreboards are dark and the house lights are up. Half the stools are tipped over. The yellow stripe runs to an empty track.",
+            "rail": "The track is empty. A few skaters sit on the infield with their helmets off, not talking much. There is broken glass along the padding.",
+            "booth": "Old crash mats line the booth behind the speakers. With the music off you can hear every word from the bar. In here you can still talk low."
           }
         }
       },
@@ -168,7 +173,8 @@
         "action": "The fight at the rail",
         "won": "Marta Quill is out of the fight. The refs have cleared the track.",
         "lost": "You go down at the rail. Marta Quill steps over you and leaves. Somebody has cleared the track and got you to a bench.",
-        "left": "You get out through the street door. When you come back in, the track is clear and Marta Quill has gone."
+        "left": "You get out through the street door. When you come back in, the track is clear and Marta Quill has gone.",
+        "killed": "Marta Quill is dead at the rail. The counter is still in her hand. The refs have cleared the track and nobody is looking at you."
       },
       "helpers": [
         {
