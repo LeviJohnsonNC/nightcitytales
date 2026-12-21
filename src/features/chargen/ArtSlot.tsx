@@ -44,13 +44,13 @@ export function ArtSlot({
         className,
       )}
     >
-      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent/80">
+      <span className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.25em] text-accent/80">
         Art pending
       </span>
       <span className="font-mono text-sm font-bold uppercase leading-tight tracking-wider text-foreground">
         {label}
       </span>
-      <span className="font-mono text-[10px] tracking-wider text-muted-foreground">
+      <span className="font-mono text-[length:max(10px,var(--type-floor,0px))] tracking-wider text-muted-foreground">
         {art.assetId}
       </span>
     </div>

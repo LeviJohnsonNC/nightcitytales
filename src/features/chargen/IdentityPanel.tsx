@@ -53,7 +53,7 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
             onChange={(e) => patch({ handle: e.target.value })}
             placeholder="Street name"
           />
-          <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+          <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
             This is what the GM will call you
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +75,7 @@ export function IdentityPanel({ state }: { state: ChargenState }) {
                 type="button"
                 aria-pressed={state.handle === handle}
                 onClick={() => patch({ handle })}
-                className={`cg-say border px-3 py-1 font-mono text-[11px] tracking-[0.1em] transition-colors duration-200 ${
+                className={`cg-say border px-3 py-1 font-mono text-xs tracking-[0.1em] transition-colors duration-200 ${
                   state.handle === handle
                     ? "border-ember bg-ember/15 text-text"
                     : "border-hairline text-text-muted hover:border-ember/60"

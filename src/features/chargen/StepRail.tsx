@@ -29,7 +29,7 @@ export function StepRail({
 }) {
   return (
     <nav aria-label="Character creation steps" className="space-y-1">
-      <p className="px-2 pb-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="px-2 pb-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
         The interview
       </p>
       <ol className="space-y-1">
@@ -43,12 +43,12 @@ export function StepRail({
                 onClick={() => onSelect(step.id)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "flex w-full items-start gap-3 border-l-2 px-3 py-2 text-left transition-colors hover:bg-card",
+                  "flex w-full items-start gap-3 border-l-2 px-3 py-2 text-left transition-colors hover:bg-card lg:py-1.5",
                   STATUS_STYLES[status],
                   active && "bg-card",
                 )}
               >
-                <span className="mt-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="mt-1 font-mono text-xs tabular-nums text-muted-foreground">
                   {String(step.index + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -61,7 +61,15 @@ export function StepRail({
                       className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[status])}
                     />
                   </span>
-                  <span className="block text-pretty text-[11px] leading-snug text-muted-foreground">
+                  {/* Beside the page the list has to fit under the file without
+                      scrolling, so only the open step and one that needs
+                      something say more than their name. */}
+                  <span
+                    className={cn(
+                      "block text-pretty text-xs leading-snug text-muted-foreground",
+                      !active && status !== "has errors" && "lg:hidden",
+                    )}
+                  >
                     {status === "has errors" ? "Something here needs an answer" : step.blurb}
                   </span>
                 </span>

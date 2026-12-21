@@ -154,7 +154,7 @@ function RollReport({
     <div className="cg-say flex flex-wrap items-center gap-x-6 gap-y-3 border border-border bg-card p-4">
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-base font-semibold">{headline}</p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em]">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.16em]">
           <span className="text-success">
             {top.length} above the middle
             {top.length ? `: ${top.map((s) => s.toUpperCase()).join(" ")}` : ""}
@@ -177,7 +177,7 @@ function RollReport({
 function TableDisclosure({ children }: { children: React.ReactNode }) {
   return (
     <details className="group">
-      <summary className="cursor-pointer list-none font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim hover:text-text">
+      <summary className="cursor-pointer list-none font-mono text-xs uppercase tracking-[0.18em] text-text-dim hover:text-text">
         <span className="group-open:hidden">Check the rolls against the printed table</span>
         <span className="hidden group-open:inline">Hide the printed table</span>
       </summary>
@@ -208,7 +208,7 @@ function DerivedTile({
         aria-label={`What is ${DERIVED_TITLES[dkey]}?`}
         className="relative border border-border bg-card p-3 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary/60 enabled:hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
       >
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground underline decoration-dotted underline-offset-4">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground underline decoration-dotted underline-offset-4">
           {DERIVED_TITLES[dkey]}
         </p>
         <p className="num mt-1 font-mono text-3xl font-bold tabular-nums text-foreground">
@@ -232,7 +232,7 @@ function DerivedTile({
           <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="font-display tracking-tight">{briefing.title}</DialogTitle>
-              <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
+              <DialogDescription className="font-mono text-xs uppercase tracking-[0.18em]">
                 {briefing.yours}
               </DialogDescription>
             </DialogHeader>
@@ -308,7 +308,7 @@ function StatReadout({
           verdict={verdicts[stat] ?? null}
         >
           {rows?.[stat] !== undefined && (
-            <p className="font-mono text-[10px] text-text-dim">row {rows[stat]}</p>
+            <p className="font-mono text-xs text-text-dim">row {rows[stat]}</p>
           )}
         </InfoStatCard>
       ))}
@@ -328,7 +328,7 @@ function Notice({ children }: { children: React.ReactNode }) {
 function RerollNote({ used, what }: { used: number; what: string }) {
   const left = statRerollsLeft(used);
   return (
-    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-text-dim">
+    <p className="font-mono text-xs uppercase tracking-[0.18em] text-text-dim">
       {left > 0
         ? `First roll stands · ${left} reroll${left === 1 ? "" : "s"} left, for ${what}`
         : "First roll stands · no rerolls left"}
@@ -470,7 +470,7 @@ function EdgerunnerBranch({ state }: { state: ChargenState }) {
                 ? `Roll the other ${unrolled.length}`
                 : "All ten rolled"}
         </Button>
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+        <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
           or roll them one at a time below
         </span>
       </div>
@@ -558,7 +558,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-4 max-sm:px-4 max-sm:py-2.5 max-sm:sticky max-sm:top-14 max-sm:z-10 max-sm:bg-card/95 max-sm:backdrop-blur">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
             Points remaining
           </p>
           {/* The number and the confirmation share a line, so the bar does not
@@ -568,7 +568,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
               {remaining}
             </p>
             {remaining === 0 && (
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-success">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-success">
                 All spent
               </p>
             )}
@@ -641,7 +641,7 @@ function GlanceList({
         edge ? "border-success bg-success/5" : "border-danger bg-danger/5",
       )}
     >
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
         {edge
           ? which.length === 1
             ? "Your edge"
@@ -653,7 +653,7 @@ function GlanceList({
       <ul className="mt-1 space-y-1.5">
         {which.map((stat) => (
           <li key={stat} className="flex items-baseline gap-3 text-base">
-            <span className="w-14 shrink-0 font-mono text-[11px] uppercase tracking-[0.16em] text-text-dim">
+            <span className="w-14 shrink-0 font-mono text-xs uppercase tracking-[0.16em] text-text-dim">
               {stat.toUpperCase()} {stats[stat]}
             </span>
             <span>{edge ? STAT_GLANCE[stat].high : STAT_GLANCE[stat].low}</span>
@@ -691,9 +691,7 @@ export function StatsPanel({ state }: { state: ChargenState }) {
       />
 
       <div className="space-y-3">
-        <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent">
-          Derived STATs
-        </h2>
+        <h2 className="font-mono text-xs uppercase tracking-[0.25em] text-accent">Derived STATs</h2>
         <DerivedPreview stats={state.stats} />
       </div>
     </div>

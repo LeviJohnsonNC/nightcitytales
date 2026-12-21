@@ -25,7 +25,7 @@ export function InfoDot({ label, onClick }: { label: string; onClick: () => void
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-[11px] leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
+      className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-[length:max(11px,var(--type-floor,0px))] leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
     >
       ?
     </button>
@@ -66,7 +66,7 @@ function StatScale({ stat, value }: { stat: StatKey; value: number | null }) {
         </div>
         <span className="num font-mono text-xs text-text-dim">{max}</span>
       </div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+      <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
         {value === null ? "not set" : `you: ${value}`} · band seen in the Role templates {range.min}
         –{range.max}
       </p>
@@ -115,7 +115,7 @@ export function StatInfoModal({
           <DialogTitle className="font-display tracking-tight">
             {info ? info.name : stat.toUpperCase()}
           </DialogTitle>
-          <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
+          <DialogDescription className="font-mono text-[length:max(11px,var(--type-floor,0px))] uppercase tracking-[0.18em]">
             {info ? `${info.stat} · ${info.group}` : "STAT"}
           </DialogDescription>
         </DialogHeader>
@@ -226,7 +226,7 @@ export function SkillInfo({ skillId }: { skillId: string }) {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display tracking-tight">{definition.name}</DialogTitle>
-            <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
+            <DialogDescription className="font-mono text-[length:max(11px,var(--type-floor,0px))] uppercase tracking-[0.18em]">
               {definition.category} · {definition.stat.toUpperCase()}
               {definition.doubleCost ? " · x2" : ""}
             </DialogDescription>

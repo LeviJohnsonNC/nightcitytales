@@ -1,3 +1,17 @@
+# Creator on wide screens, PR 1 of 3 · 21 December 2026 · 14:35 UTC
+
+- claude/creator-wide-screens from main 2196888. Layout only: no rules, data,
+  database or play changes. Milestone 1 below is untouched and still waiting.
+- Built: page cap 1152px to 112rem; root size steps up by window width AND
+  height (creatorLayout.css, creator only); 12px type floor; compact step list;
+  one Back/Next pair beside the sidebar (shops keep two, their pinned bar covers
+  the top one); Chrome tabs, EDGE badge and phone top bar no longer clip.
+- Checked: full suite, types, lint, build; all steps in a signed-in local
+  browser at 390, 1024, 1440, 1920, 2553 and 3840, no sideways scroll. Role key
+  art is hosted by Lovable and did not load locally: check its sharpness live.
+- Next, only after the owner has seen this on his monitor: PR 2 shopping and
+  skills in two columns; PR 3 story, stats, identity and the final file.
+
 # Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
 
 - claude/xanadu-one-night from verified main 1c749f66. Source ID
@@ -90,26 +104,9 @@
 
 # M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
 
-- /workspace/m5d4 on codex/m5d-world-responds from verified draft #509
-  0bf4ff63, main d39a677e. Research 96677a8f preserved separately.
-  Release implementation ae6a53aa, browser/server ID d5bb519d67a17778.
-  [Release findings and rollout](evening-candidate.md). User owns merge,
-  hosted migration and publication. No deployment or hosted save changes.
-- f26dc576 forward migration 20261220010000_evening_recovery.sql, client,
-  writer, generated types and CI. Apply once after original evenings and
-  BEFORE publishing either app half. Recovery markers survive abandoned
-  attempts. Local fresh and seeded upgrade, 28 SQL checks, extra repair
-  and six concurrency checks passed on PG17. CI uses PG16.
-- Experimental b3b9d347 stays disabled (VITE_LIFE_EVENINGS_V2=0). Live
-  stopped at 8/72 attempts including one DNS failure. Three returns, no
-  completed goal. No resampling, tuning or spend from the unused budget.
-  Keep expressive mode off. No additional paid validation of ordinary mode.
-- ae6a53aa restored ordinary shared-audience review and literal text,
-  blocked effects after an obstructed observation. Types, scoped lint,
-  6,216 tests, both production builds, 44 controls and 162 archive rows
-  checked. 10/10 authenticated local visits passed using scripted
-  models (five ordinary, five experimental). Private evidence in /workspace/shared/M5D4 only.
-- Next verify remote and CI, then after owner rollout check both IDs,
-  ordinary article mode and one cancelled and one paid order after reload.
-  Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-candidate.md.
-  Verify #509 and check the ordinary evening rollout before play."
+- Merged as #509. [Release findings and rollout](evening-candidate.md) hold the
+  detail: ordinary evenings, their recovery migration and its checks.
+- Experimental b3b9d347 stays disabled (VITE_LIFE_EVENINGS_V2=0). Live stopped
+  at 8/72 attempts, no completed goal. Keep expressive mode off, and no
+  additional paid validation of ordinary mode.
+- Private evidence in /workspace/shared/M5D4 only.

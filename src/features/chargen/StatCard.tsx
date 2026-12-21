@@ -115,7 +115,7 @@ function CardFace({
     <>
       <p
         className={cn(
-          "font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim",
+          "font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim",
           // A dotted rule says "this explains itself", as the old hover did.
           interactive && "underline decoration-dotted underline-offset-4",
         )}

@@ -114,30 +114,30 @@ function SkillRow({
           <p className="font-medium text-text">
             {label}
             {skill.doubleCost && (
-              <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-ember">
+              <span className="ml-2 font-mono text-xs uppercase tracking-widest text-ember">
                 ×2
               </span>
             )}
             {entry.granted && (
-              <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-cool">
+              <span className="ml-2 font-mono text-xs uppercase tracking-widest text-cool">
                 granted
               </span>
             )}
           </p>
           <SkillInfo skillId={entry.skillId} />
         </div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           {skill.stat.toUpperCase()} · {skill.category}
           {!entry.granted && ` · ${cost} pts`}
         </p>
         {odds && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-text-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-text-muted">
             <span>{odds.task}</span>
             <OddsBar percent={odds.percent} />
           </p>
         )}
         {awaitingHome && (
-          <p className="mt-1 text-xs text-text-muted">
+          <p className="mt-1 text-sm text-text-muted">
             Your own neighbourhood — it becomes the district you pick at Outfit &amp; Lifestyle.
           </p>
         )}
@@ -173,8 +173,10 @@ function SkillRow({
         )}
       </div>
 
-      <div className="w-28 border border-hairline bg-surface-raised px-3 py-1 text-center">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-text-dim">Skill Base</p>
+      <div className="w-32 shrink-0 border border-hairline bg-surface-raised px-3 py-1 text-center">
+        <p className="whitespace-nowrap font-mono text-xs uppercase tracking-[0.12em] text-text-dim">
+          Skill Base
+        </p>
         <p className="num font-mono text-2xl font-bold tabular-nums text-ember">{base ?? "—"}</p>
       </div>
 
@@ -186,7 +188,7 @@ function SkillRow({
         basicMin !== undefined && (
           <span
             title={`A Basic Skill: every character keeps it at ${basicMin} or better`}
-            className="w-24 whitespace-nowrap text-right font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim"
+            className="min-w-28 whitespace-nowrap text-right font-mono text-xs uppercase tracking-[0.1em] text-text-dim"
           >
             Basic · min {basicMin}
           </span>
@@ -223,7 +225,7 @@ function CategoryGroups({
         if (rows.length === 0) return null;
         return (
           <section key={category}>
-            <h3 className="mb-1 font-mono text-[11px] uppercase tracking-[0.25em] text-accent-foreground/80 text-ember">
+            <h3 className="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-accent-foreground/80 text-ember">
               {category}
             </h3>
             <div className="border border-hairline bg-surface">
@@ -264,7 +266,7 @@ function Budget({ remaining }: { remaining: number }) {
       )}
     >
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           Skill Points remaining
         </p>
         <p
@@ -286,7 +288,7 @@ function Budget({ remaining }: { remaining: number }) {
 /** What the bar beside each Skill on the sheet is. */
 function OddsKey() {
   return (
-    <p className="text-xs text-text-dim">
+    <p className="text-sm text-text-muted">
       The bar is your chance at the sample task beside each Skill.
     </p>
   );
@@ -509,7 +511,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
       <Budget remaining={result.pointsRemaining} />
 
       <section className="space-y-3">
-        <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-ember">Your sheet</h3>
+        <h3 className="font-mono text-xs uppercase tracking-[0.25em] text-ember">Your sheet</h3>
         <OddsKey />
         <CategoryGroups
           entries={granted ? [...state.skills, granted] : state.skills}
@@ -523,7 +525,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-ember">
+        <h3 className="font-mono text-xs uppercase tracking-[0.25em] text-ember">
           Master Skill List
         </h3>
         <Input
@@ -553,7 +555,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
                   onClick={() => toggleStat(stat)}
                   className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-surface-raised"
                 >
-                  <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-text">
+                  <span className="font-mono text-xs uppercase tracking-[0.2em] text-text">
                     {stat.toUpperCase()}
                     <span className="ml-3 text-text-dim">{skills.length}</span>
                     {suggested > 0 && (
@@ -627,19 +629,19 @@ function MasterRow({
           <p className="text-text">
             {skill.name}
             {skill.doubleCost && (
-              <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-ember">
+              <span className="ml-2 font-mono text-xs uppercase tracking-widest text-ember">
                 ×2
               </span>
             )}
             {isRole && (
-              <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-cool">
+              <span className="ml-2 font-mono text-xs uppercase tracking-widest text-cool">
                 Role
               </span>
             )}
           </p>
           <SkillInfo skillId={skill.id} />
         </div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           {skill.category}
           {lines > 0 && skill.requiresSpecialization && ` · ${lines} chosen`}
         </p>
@@ -698,7 +700,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        "border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.15em] transition-colors duration-200",
+        "border px-3 py-1 font-mono text-xs uppercase tracking-[0.15em] transition-colors duration-200",
         active
           ? "border-ember bg-ember/15 text-ember"
           : "border-hairline text-text-dim hover:text-text",

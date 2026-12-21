@@ -24,7 +24,7 @@ export function StatTemplateTable({
     <div className="overflow-x-auto border border-border bg-card">
       <table className="w-full border-collapse text-right font-mono text-sm">
         <thead>
-          <tr className="border-b border-border text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+          <tr className="border-b border-border text-xs uppercase tracking-[0.15em] text-muted-foreground">
             <th className="p-2 text-left font-medium">1d10</th>
             {STAT_ORDER.map((stat) => (
               <th key={stat} className="p-2 font-medium">

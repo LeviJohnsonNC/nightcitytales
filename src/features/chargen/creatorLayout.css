@@ -1,0 +1,81 @@
+/*
+ * How the creator fills the window it is given.
+ *
+ * Everything in the creator is sized in rem, so one number, the root size,
+ * grows the type, the art and the spacing together. It steps up only where the
+ * window has room in BOTH directions: a short ultrawide gets the width without
+ * being made to scroll for it. Below 96rem nothing here applies, so laptops,
+ * tablets and phones keep the layout they had.
+ *
+ * Set on the root rather than the page because dialogs and menus open outside
+ * the page. `:has` ties it to the creator being on screen, so leaving for the
+ * game puts everything back. Screen only: the sheet prints at its own size.
+ */
+@media screen {
+  html:has(.creator-page) {
+    /* The smallest type the creator shows. Components it shares with the game
+       (the sheet, item cards) read this and keep their own size elsewhere. */
+    --type-floor: 0.75rem;
+  }
+}
+
+@media screen and (min-width: 96rem) and (min-height: 58rem) {
+  html:has(.creator-page) {
+    font-size: 106.25%;
+  }
+}
+
+@media screen and (min-width: 112rem) and (min-height: 62rem) {
+  html:has(.creator-page) {
+    font-size: 112.5%;
+  }
+}
+
+@media screen and (min-width: 137rem) and (min-height: 74rem) {
+  html:has(.creator-page) {
+    font-size: 125%;
+  }
+
+  .creator-shell {
+    --creator-aside: 19rem;
+    column-gap: 2.5rem;
+  }
+}
+
+/* A 4K monitor with no display scaling. */
+@media screen and (min-width: 200rem) and (min-height: 105rem) {
+  html:has(.creator-page) {
+    font-size: 162.5%;
+  }
+}
+
+/*
+ * The music strip is drawn in its own native pixels and scaled whole, so the
+ * root size does not reach it. It steps up beside everything else, and where
+ * the bar is narrow it gives its scrolling title up to the step's name; the
+ * arrow still opens the full player.
+ */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .creator-page .ncamp-shade-title,
+  .creator-page .ncamp-shade-vis {
+    display: none;
+  }
+}
+
+@media (min-width: 80rem) {
+  .creator-page .ncamp-shade {
+    zoom: 2.4;
+  }
+}
+
+@media (min-width: 137rem) and (min-height: 74rem) {
+  .creator-page .ncamp-shade {
+    zoom: 3;
+  }
+}
+
+@media (min-width: 200rem) and (min-height: 105rem) {
+  .creator-page .ncamp-shade {
+    zoom: 4;
+  }
+}

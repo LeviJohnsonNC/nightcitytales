@@ -32,7 +32,7 @@ export function SkillInfo({ skillId }: { skillId: string }) {
         onClick={() => setOpen(true)}
         aria-label={`What does ${skill.name} do?`}
         title={`What does ${skill.name} do?`}
-        className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-[11px] leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
+        className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-xs leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
       >
         ?
       </button>
@@ -41,7 +41,7 @@ export function SkillInfo({ skillId }: { skillId: string }) {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display tracking-tight">{skill.name}</DialogTitle>
-            <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
+            <DialogDescription className="font-mono text-xs uppercase tracking-[0.18em]">
               {skill.stat.toUpperCase()} · {skill.category}
               {skill.doubleCost ? " · ×2 cost" : ""}
             </DialogDescription>
@@ -51,7 +51,7 @@ export function SkillInfo({ skillId }: { skillId: string }) {
 
           {description && (
             <div className="mt-3 border-t border-hairline pt-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
                 How it works
               </p>
               <p className="mt-1 text-sm leading-relaxed text-text-muted">{description}</p>

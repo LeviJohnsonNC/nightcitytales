@@ -105,7 +105,7 @@ export function ItemDialog({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display tracking-tight">{item.name}</DialogTitle>
-            <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
+            <DialogDescription className="font-mono text-[length:max(11px,var(--type-floor,0px))] uppercase tracking-[0.18em]">
               {kind}
               {it.priceCategory ? (
                 <>
@@ -144,7 +144,7 @@ export function ItemDialog({
                   label={`${item.name} body`}
                   className="max-h-64 w-full border-0 object-contain"
                 />
-                <figcaption className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim">
+                <figcaption className="mt-1 text-center font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.15em] text-text-dim">
                   Body
                 </figcaption>
               </figure>
@@ -154,7 +154,7 @@ export function ItemDialog({
                   label={`${item.name} head`}
                   className="max-h-64 w-full border-0 object-contain"
                 />
-                <figcaption className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim">
+                <figcaption className="mt-1 text-center font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.15em] text-text-dim">
                   Head
                 </figcaption>
               </figure>
@@ -173,7 +173,7 @@ export function ItemDialog({
             <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
               {stats.map((s) => (
                 <div key={s.label} className="flex items-baseline gap-1.5">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim">
+                  <dt className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.15em] text-text-dim">
                     {s.label}
                   </dt>
                   <dd className="font-mono text-sm tabular-nums text-text">{s.value}</dd>
@@ -193,7 +193,7 @@ export function ItemDialog({
 
           {mechanical && (
             <div className="mt-2 border-t border-hairline pt-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+              <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.2em] text-text-dim">
                 How it works
               </p>
               <p className="mt-1 text-sm leading-relaxed text-text-muted">{mechanical}</p>
@@ -221,7 +221,7 @@ export function ItemInfo({
         onClick={() => setOpen(true)}
         aria-label={`What is ${item.name}?`}
         title={`What is ${item.name}?`}
-        className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-[11px] leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
+        className="grid size-5 shrink-0 place-items-center rounded-full border border-hairline font-mono text-[length:max(11px,var(--type-floor,0px))] leading-none text-text-dim transition-colors hover:border-ember hover:text-ember"
       >
         ?
       </button>

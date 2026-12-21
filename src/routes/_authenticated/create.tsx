@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/create")({
 function CreatePage() {
   const { user } = Route.useRouteContext();
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="creator-page mx-auto max-w-[112rem] px-6 py-10 2xl:px-8 2xl:py-8">
       <ChargenWizard userId={user.id} />
     </main>
   );

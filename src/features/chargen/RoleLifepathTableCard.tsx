@@ -54,7 +54,7 @@ export function RoleLifepathTableCard({
             {table.label}
           </h3>
           {!(entry && entry.method === "rolled") && (
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-text-dim">
+            <span className="font-mono text-xs uppercase tracking-[0.18em] text-text-dim">
               {entry ? "chosen" : (table.die ?? "choose")}
             </span>
           )}
@@ -114,7 +114,7 @@ export function RoleLifepathTableCard({
 
       <LifepathValue value={value} />
       {table.sourceDiscrepancy && (
-        <details className="mt-1 text-xs text-text-muted">
+        <details className="mt-1 text-sm text-text-muted">
           <summary className="cursor-pointer">Rules note</summary>
           <p className="mt-1">{table.sourceDiscrepancy}</p>
         </details>
@@ -129,7 +129,7 @@ export function RoleLifepathTableCard({
             onChange={(e) => onChange({ ...entry, custom: e.target.value || null })}
           />
           {entry.custom?.trim() && (
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+            <p className="mt-1 font-mono text-xs uppercase tracking-[0.16em] text-text-dim">
               Table value kept underneath: {entry.value}
             </p>
           )}

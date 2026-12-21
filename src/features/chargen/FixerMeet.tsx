@@ -57,7 +57,7 @@ export function FixerMeet({ state }: { state: ChargenState }) {
       {/* The scene is the page's heading. The picture is a view out of a
           rain-streaked window, so the crop keeps the frame and the tops of the
           towers, and the scrim only darkens the part the words sit on. */}
-      <section className="relative flex min-h-[22rem] items-center overflow-hidden border border-hairline bg-surface px-6 py-12 sm:min-h-[26rem] sm:px-10">
+      <section className="relative flex min-h-[22rem] items-center overflow-hidden border border-hairline bg-surface px-6 py-12 sm:min-h-[26rem] sm:px-10 2xl:min-h-[18rem] 2xl:py-8">
         <Backdrop
           name="scene-meet"
           focus="58% 32%"
@@ -66,7 +66,7 @@ export function FixerMeet({ state }: { state: ChargenState }) {
         />
         <div aria-hidden className="cg-rain" />
         <div className="relative max-w-[42rem] space-y-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-accent">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">
             Night City · 2045
           </p>
           <h1 className="text-balance text-3xl font-bold leading-[1.1] tracking-tight [text-shadow:0_2px_18px_rgb(0_0_0/0.6)] sm:text-4xl">
@@ -105,12 +105,12 @@ export function FixerMeet({ state }: { state: ChargenState }) {
                     : "border-hairline hover:border-accent/60",
               )}
             >
-              <div className="relative aspect-[4/5] w-full overflow-hidden">
+              <div className="relative aspect-[4/5] w-full 2xl:aspect-square overflow-hidden">
                 {art ? (
                   <img
                     src={art.src}
                     srcSet={art.srcSet}
-                    sizes="(min-width: 1024px) 22rem, 90vw"
+                    sizes="(min-width: 1536px) 27vw, (min-width: 1024px) 22rem, 90vw"
                     alt={name}
                     style={scene ? { objectPosition: "50% 30%" } : undefined}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
@@ -118,7 +118,7 @@ export function FixerMeet({ state }: { state: ChargenState }) {
                 ) : null}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
                 {selected && (
-                  <span className="absolute right-3 top-3 bg-ember px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-background">
+                  <span className="absolute right-3 top-3 bg-ember px-2 py-0.5 font-mono text-xs uppercase tracking-[0.18em] text-background">
                     Your fixer
                   </span>
                 )}
@@ -142,7 +142,7 @@ export function FixerMeet({ state }: { state: ChargenState }) {
           className="cg-say border-l-2 border-ember bg-ember/5 px-6 py-5 text-lg leading-relaxed"
         >
           “{voice.greeting}”
-          <footer className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+          <footer className="mt-2 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
             {chosen}
           </footer>
         </blockquote>

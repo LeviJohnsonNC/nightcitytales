@@ -32,7 +32,7 @@ export function StatValue({
       <span className="num tabular-nums">{value}</span>
       {showIcon && <Icon aria-hidden="true" className="size-[0.72em] shrink-0" strokeWidth={2.5} />}
       {showLabel && (
-        <span className="font-mono text-[9px] font-semibold uppercase text-current">
+        <span className="font-mono text-[length:max(9px,var(--type-floor,0px))] font-semibold uppercase text-current">
           {band.shortLabel}
         </span>
       )}
@@ -53,7 +53,7 @@ export function StatBandIndicator({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-[9px] font-semibold uppercase",
+        "inline-flex items-center gap-1 font-mono text-[length:max(9px,var(--type-floor,0px))] font-semibold uppercase",
         band.textClass,
         className,
       )}

@@ -164,14 +164,14 @@ function MethodCard({
         <HelpCircle className="size-4" aria-hidden />
       </button>
       {selected && (
-        <span className="absolute left-3 top-3 z-20 bg-accent px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-background">
+        <span className="absolute left-3 top-3 z-20 bg-accent px-2 py-0.5 font-mono text-xs uppercase tracking-[0.15em] text-background">
           Your terms
         </span>
       )}
 
       <div className="pointer-events-none relative space-y-3 p-5">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
             {LABELS[method.id]}
           </p>
           <h2 className="text-2xl font-bold tracking-tight">{method.plain}</h2>
@@ -181,7 +181,7 @@ function MethodCard({
         <dl className="space-y-1 border-t border-border/70 pt-3 text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="flex items-baseline justify-between gap-3">
-              <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <dt className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
                 {label}
               </dt>
               <dd className="text-right text-foreground">{value}</dd>
@@ -198,12 +198,12 @@ function MethodCard({
               />
             ))}
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
             {LEVEL_LABEL[method.level]}
           </span>
         </div>
 
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground transition-colors group-hover:text-accent">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-foreground transition-colors group-hover:text-accent">
           {selected ? "Continue →" : "These terms →"}
         </p>
       </div>

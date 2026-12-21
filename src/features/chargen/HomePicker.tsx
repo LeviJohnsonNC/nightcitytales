@@ -43,15 +43,13 @@ import { useChargenStore, type ChargenState } from "./store";
 // ---------------------------------------------------------------------------
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-text-dim">{children}</p>
-  );
+  return <p className="font-mono text-xs uppercase tracking-[0.25em] text-text-dim">{children}</p>;
 }
 
 function Stage({ n, of, label }: { n: number; of: number; label: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-accent">
+      <span className="font-mono text-xs tabular-nums tracking-[0.2em] text-accent">
         {n}/{of}
       </span>
       <SectionTitle>{label}</SectionTitle>
@@ -76,7 +74,7 @@ function PlaceArt({ atlasKey, label }: { atlasKey: string; label: string }) {
         aria-label={`${label} — artwork pending`}
         className="flex h-full w-full items-end bg-[repeating-linear-gradient(135deg,transparent_0_10px,color-mix(in_oklab,var(--color-accent)_10%,transparent)_10px_11px)] p-3"
       >
-        <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent/80">
+        <span className="font-mono text-xs uppercase tracking-[0.25em] text-accent/80">
           Art pending
         </span>
       </div>
@@ -139,12 +137,12 @@ function PickCard({
       <PlaceArt atlasKey={atlasKey} label={title} />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/45 to-transparent" />
       {selected && (
-        <span className="absolute right-2 top-2 z-10 bg-ember px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.15em] text-background">
+        <span className="absolute right-2 top-2 z-10 bg-ember px-2 py-0.5 font-mono text-xs uppercase tracking-[0.15em] text-background">
           {selectedLabel}
         </span>
       )}
       {!selected && suggested && (
-        <span className="absolute right-2 top-2 z-10 border border-accent/70 bg-background/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.15em] text-accent">
+        <span className="absolute right-2 top-2 z-10 border border-accent/70 bg-background/80 px-2 py-0.5 font-mono text-xs uppercase tracking-[0.15em] text-accent">
           Familiar
         </span>
       )}
@@ -155,7 +153,7 @@ function PickCard({
           {title}
         </h3>
         {meta ? (
-          <p className="font-mono text-[10px] uppercase leading-snug tracking-[0.15em] text-text-dim">
+          <p className="font-mono text-xs uppercase leading-snug tracking-[0.15em] text-text-dim">
             {meta}
           </p>
         ) : null}
@@ -170,7 +168,7 @@ function ChangeLink({ children, onClick }: { children: React.ReactNode; onClick:
     <button
       type="button"
       onClick={onClick}
-      className="font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim underline-offset-4 transition-colors hover:text-ember hover:underline"
+      className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim underline-offset-4 transition-colors hover:text-ember hover:underline"
     >
       {children}
     </button>
@@ -199,7 +197,7 @@ function responseTone(line: string | null): string {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border border-hairline bg-surface-raised p-3">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim">{label}</dt>
+      <dt className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">{label}</dt>
       <dd className="mt-1 text-sm text-text">{children}</dd>
     </div>
   );
@@ -291,7 +289,7 @@ function HomeSpotlight({
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
         <div className="absolute inset-x-4 bottom-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ember">
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-ember">
             {housingName} — {preview.districtName}
           </p>
           <h3 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -449,7 +447,7 @@ export function HomePicker({ state }: { state: ChargenState }) {
                   <span className="font-mono text-sm uppercase tracking-[0.15em] text-text">
                     {category}
                   </span>
-                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim">
+                  <span className="mt-1 block font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
                     {count} {count === 1 ? "district" : "districts"}
                   </span>
                 </button>
