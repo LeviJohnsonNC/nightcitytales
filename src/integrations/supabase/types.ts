@@ -1335,16 +1335,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      commit_evening_fight: {
-        Args: {
-          p_campaign_id: string
-          p_expected: Json
-          p_fight: Json
-          p_turn: Json
-          p_user_id: string
-        }
-        Returns: string
-      }
       commit_neighborhood_action: { Args: { payload: Json }; Returns: Json }
       commit_office_rendezvous: { Args: { payload: Json }; Returns: undefined }
       commit_opera_action: { Args: { payload: Json }; Returns: undefined }
