@@ -46,7 +46,7 @@ export function PortraitLightbox({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-ember/60 to-transparent" />
           </div>
           {subtitle && (
-            <p className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+            <p className="text-center font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.2em] text-text-dim">
               {subtitle}
             </p>
           )}

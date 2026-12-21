@@ -39,7 +39,7 @@ function VariantPicker({ id, label, options }: { id: string; label: string; opti
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-dim">
+        <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
           Pick the specific weapon
         </span>
         {options.map((option) => (
@@ -50,7 +50,7 @@ function VariantPicker({ id, label, options }: { id: string; label: string; opti
             aria-label={`${label}: ${option}`}
             onClick={() => setPackageVariant(id, option)}
             className={cn(
-              "border px-2 py-0.5 font-mono text-[11px] tracking-wide transition-colors",
+              "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
               picked === option
                 ? "border-ember bg-ember/10 text-ember"
                 : "border-hairline text-text-muted hover:border-ember",
@@ -61,7 +61,9 @@ function VariantPicker({ id, label, options }: { id: string; label: string; opti
         ))}
       </div>
       {picked && VARIANT_FLAVOR[picked] && (
-        <p className="mt-1.5 text-xs leading-relaxed text-text-dim">{VARIANT_FLAVOR[picked]}</p>
+        <p className="mt-1.5 text-xs leading-relaxed sm:text-sm sm:leading-relaxed text-text-muted">
+          {VARIANT_FLAVOR[picked]}
+        </p>
       )}
     </div>
   );
@@ -84,7 +86,7 @@ function PackageEntries({
           const variants = picked ? variantOptionsFor(picked) : [];
           return (
             <li key={id} className="border border-dashed border-ember/60 bg-ember/5 p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ember">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-ember">
                 Pick exactly one
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -145,7 +147,7 @@ export function StartingGearPanel({ state }: { state: ChargenState }) {
   return (
     <div className="space-y-4">
       <div className="border border-hairline bg-surface-raised p-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ember">Issued kit</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ember">Issued kit</p>
         <p className="mt-2 text-sm text-text-muted">
           This package is fixed by your Role. Make the picks it offers here — anything you want on
           top of it gets bought on the next step, with the eurobucks the package leaves you.
@@ -153,27 +155,25 @@ export function StartingGearPanel({ state }: { state: ChargenState }) {
       </div>
 
       <Row>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           Weapons & Armor
         </p>
         <div className="mt-3">
           <PackageEntries entries={pkg.weaponsArmor} field="weaponsArmor" />
         </div>
-        <p className="mt-3 text-xs text-text-muted">{PACKAGE_NOTES.armor}</p>
+        <p className="mt-3 text-sm text-text-muted">{PACKAGE_NOTES.armor}</p>
       </Row>
       <Row>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">Gear</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Gear</p>
         <div className="mt-3">
           <PackageEntries entries={pkg.gear} field="gear" />
         </div>
       </Row>
       <Row>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
-            Cyberware
-          </p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Cyberware</p>
           {cyberHumanityLoss > 0 ? (
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-danger">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-danger">
               −{cyberHumanityLoss} Humanity
             </p>
           ) : null}
@@ -185,24 +185,22 @@ export function StartingGearPanel({ state }: { state: ChargenState }) {
             <p className="text-sm text-text-muted">This Role starts with no cyberware.</p>
           )}
         </div>
-        <p className="mt-3 text-xs text-text-muted">
+        <p className="mt-3 text-sm text-text-muted">
           Applied to your Humanity at creation. Where an entry is a choice, pick exactly one.
         </p>
       </Row>
       <Row>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">Outfit</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Outfit</p>
         <ul className="mt-3 space-y-1 text-sm text-text">
           {pkg.outfit.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-text-muted">{PACKAGE_NOTES.outfit}</p>
+        <p className="mt-3 text-sm text-text-muted">{PACKAGE_NOTES.outfit}</p>
       </Row>
       {flags.length > 0 ? (
         <Row>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ember">
-            Good to know
-          </p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ember">Good to know</p>
           {flags.map((f) => (
             <p key={f.item} className="mt-2 text-sm text-text-muted">
               <span className="text-text">{f.item}</span>: {f.issue}

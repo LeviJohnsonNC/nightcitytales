@@ -109,7 +109,7 @@ export function PointBuyCard({
 
   return (
     <div
-      className="relative flex min-h-[196px] flex-col overflow-hidden border bg-surface-raised transition-[border-color,box-shadow] duration-200"
+      className="relative flex min-h-[12.25rem] flex-col overflow-hidden border bg-surface-raised transition-[border-color,box-shadow] duration-200"
       style={
         {
           "--c": color,
@@ -122,7 +122,7 @@ export function PointBuyCard({
       }
     >
       <div className="relative flex items-center gap-1.5 pl-3 pr-2.5 pt-2.5">
-        <span className="font-mono text-[11px] tracking-[0.18em] text-text-dim">{upper}</span>
+        <span className="font-mono text-xs tracking-[0.18em] text-text-dim">{upper}</span>
         <InfoDot label={`What is ${upper} good for?`} onClick={() => setOpen(true)} />
         {Icon && (
           <Icon
@@ -156,7 +156,7 @@ export function PointBuyCard({
             return (
               <i
                 key={i}
-                className="h-1.5 w-[15px] transition-[background-color,box-shadow] duration-200"
+                className="h-1.5 w-[0.9375rem] transition-[background-color,box-shadow] duration-200"
                 style={{
                   background: lit
                     ? color
@@ -171,7 +171,7 @@ export function PointBuyCard({
 
       {mark && (
         <span
-          className="absolute bottom-[41px] left-0 py-0.5 pl-2.5 pr-2 font-mono text-[9px] font-bold tracking-[0.2em] text-ground"
+          className="absolute bottom-[calc(2.5rem+1px)] left-0 py-0.5 pl-2.5 pr-2 font-mono text-xs font-bold tracking-[0.2em] text-ground"
           style={{ background: accent }}
         >
           {mark === "edge" ? "EDGE" : "WEAK"}

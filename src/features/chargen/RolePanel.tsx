@@ -67,9 +67,7 @@ const SPOTLIGHT_FOCAL: Record<string, [number, number]> = {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-      {children}
-    </p>
+    <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">{children}</p>
   );
 }
 
@@ -183,12 +181,12 @@ function RoleCarousel({
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
               {committedId === role.id && (
-                <span className="absolute right-3 top-3 bg-primary px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-primary-foreground">
+                <span className="absolute right-3 top-3 bg-primary px-2 py-0.5 font-mono text-xs uppercase tracking-[0.15em] text-primary-foreground">
                   Your Role
                 </span>
               )}
               {committedId !== role.id && unbuilt && (
-                <span className="absolute right-3 top-3 bg-muted px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                <span className="absolute right-3 top-3 bg-muted px-2 py-0.5 font-mono text-xs uppercase tracking-[0.15em] text-muted-foreground">
                   Coming later
                 </span>
               )}
@@ -226,7 +224,7 @@ function RoleCarousel({
       </div>
 
       <div className="flex items-center justify-center gap-4">
-        <span className="font-mono text-[11px] tracking-[0.25em] text-muted-foreground">
+        <span className="font-mono text-xs tracking-[0.25em] text-muted-foreground">
           {String(index + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
         </span>
         <div className="flex gap-1.5" role="group" aria-label="Jump to a Role">
@@ -328,7 +326,7 @@ function InNumbers({ opening }: { opening: RoleOpening }) {
   return (
     <ul className="space-y-2">
       {opening.facts.map((fact) => (
-        <li key={fact.label} className="text-xs leading-relaxed">
+        <li key={fact.label} className="text-sm leading-relaxed">
           <span className="font-semibold text-foreground">{fact.label}.</span>{" "}
           <span className="text-muted-foreground">{fact.detail}</span>
         </li>
@@ -369,7 +367,7 @@ function RoleSpotlight({ role }: { role: Role }) {
           >
             <span className="flex items-baseline justify-between gap-3">
               <Eyebrow>Role Ability</Eyebrow>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary transition-transform duration-300 group-hover:translate-x-0.5">
+              <span className="font-mono text-xs uppercase tracking-[0.18em] text-primary transition-transform duration-300 group-hover:translate-x-0.5">
                 See what it does →
               </span>
             </span>
@@ -411,7 +409,7 @@ function RoleSpotlight({ role }: { role: Role }) {
             <button
               type="button"
               onClick={() => setLoreOpen((v) => !v)}
-              className="font-mono text-[10px] uppercase tracking-[0.18em] text-neon-cyan hover:underline"
+              className="font-mono text-xs uppercase tracking-[0.18em] text-neon-cyan hover:underline"
             >
               {loreOpen ? "Show less" : `More about ${role.name}s`}
             </button>
@@ -420,7 +418,7 @@ function RoleSpotlight({ role }: { role: Role }) {
             type="button"
             onClick={() => setRulesOpen((v) => !v)}
             aria-expanded={rulesOpen}
-            className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:underline"
+            className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground hover:underline"
           >
             {rulesOpen ? "Hide the printed rule" : "Read the printed rule"}
           </button>
@@ -438,7 +436,7 @@ function RoleSpotlight({ role }: { role: Role }) {
               <Eyebrow>
                 {role.roleAbility.name} · starts at Rank {role.roleAbility.startingRank}
               </Eyebrow>
-              <p className="max-h-64 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+              <p className="max-h-64 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {role.roleAbility.mechanicalText}
               </p>
             </div>
@@ -470,7 +468,7 @@ function ChooseBar({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{role.name}</p>
         {opening && (
-          <p className="hidden text-pretty text-xs text-muted-foreground sm:block">
+          <p className="hidden text-pretty text-sm text-muted-foreground sm:block">
             {opening.headline}
           </p>
         )}

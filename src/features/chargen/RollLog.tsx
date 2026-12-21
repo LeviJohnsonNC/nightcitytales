@@ -14,10 +14,10 @@ export function RollLog() {
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between p-3 text-left"
       >
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
           Roll log — {entries.length} {entries.length === 1 ? "roll" : "rolls"} so far
         </span>
-        <span className="font-mono text-[11px] text-accent">{open ? "Hide" : "Show"}</span>
+        <span className="font-mono text-xs text-accent">{open ? "Hide" : "Show"}</span>
       </button>
       {open && (
         <div className="border-t border-border">
@@ -28,13 +28,13 @@ export function RollLog() {
               <ul className="max-h-72 divide-y divide-border overflow-y-auto">
                 {entries.map((entry) => (
                   <li key={entry.id} className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
+                    <p className="font-mono text-xs uppercase tracking-wider text-accent">
                       {entry.label}
                     </p>
                     <p className="num mt-1 font-mono text-sm text-foreground">
                       {entry.result.formula}
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">
                       {entry.result.timestamp}
                     </p>
                   </li>

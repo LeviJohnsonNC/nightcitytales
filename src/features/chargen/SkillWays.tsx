@@ -80,7 +80,7 @@ export function WaysToWork({ state, method }: { state: ChargenState; method: Met
           const selected = current?.id === preset.id;
           const art = uploadedAsset(wayArtName(roleId, preset.id));
           const badge = selected && (
-            <span className="bg-ember px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-background">
+            <span className="bg-ember px-2 py-0.5 font-mono text-xs uppercase tracking-[0.18em] text-background">
               You
             </span>
           );
@@ -135,7 +135,7 @@ export function WaysToWork({ state, method }: { state: ChargenState; method: Met
                 {preset.focus.map((name) => (
                   <span
                     key={name}
-                    className="border border-hairline px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-text-dim"
+                    className="border border-hairline px-1.5 py-0.5 font-mono text-xs uppercase tracking-[0.12em] text-text-dim"
                   >
                     {getSkill(presetSkillId(name) ?? "").name}
                   </span>
@@ -216,7 +216,7 @@ export function FineTune({ children, open: initial }: { children: ReactNode; ope
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-surface"
       >
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           {open ? "Close fine-tuning" : "Fine-tune every Skill"}
         </span>
         <span aria-hidden className="font-mono text-text-dim">

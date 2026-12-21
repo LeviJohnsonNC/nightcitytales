@@ -58,14 +58,14 @@ function CyberwareRow({ state, id }: { state: ChargenState; id: string }) {
           <p className="text-sm text-text">
             {item.name}
             {installed > 0 ? (
-              <span className="ml-2 font-mono text-[11px] uppercase text-ember">
+              <span className="ml-2 font-mono text-xs uppercase text-ember">
                 installed ×{installed}
               </span>
             ) : null}
           </p>
           <ItemInfo kind="cyberware" item={item} />
         </div>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
           <span>
             HL <span className="tabular-nums text-danger">{item.humanityLoss}</span>
             {item.humanityLossDice ? (
@@ -88,9 +88,11 @@ function CyberwareRow({ state, id }: { state: ChargenState; id: string }) {
           {requires ? <span className="text-text-muted">REQUIRES {requires.name}</span> : null}
           {quantity > 1 ? <span className="text-text-muted">PAIRED ×{quantity}</span> : null}
         </div>
-        {item.notes ? <p className="mt-1 text-xs text-text-dim">{item.notes}</p> : null}
+        {item.notes ? (
+          <p className="mt-1 text-xs text-text-muted sm:text-sm">{item.notes}</p>
+        ) : null}
         {!result.ok && result.reason ? (
-          <p className="mt-2 text-xs text-danger">{result.reason}</p>
+          <p className="mt-2 text-sm text-danger">{result.reason}</p>
         ) : null}
       </div>
       <div className="flex items-center gap-3">
@@ -159,7 +161,7 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
   return (
     <div className="space-y-6">
       <div className="border border-hairline bg-surface-raised p-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ember">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ember">
           Humanity is the price
         </p>
         <p className="mt-2 text-sm text-text-muted">{HUMANITY_LOSS_AT_CREATION_RULE}</p>
@@ -169,7 +171,7 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
       <CyberwareSlots loadout={loadout} />
 
       {NON_FOUNDATIONAL_CATEGORY_SLOT_CAP !== null && Object.keys(usage).length > 0 ? (
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           {Object.entries(usage)
             .map(([cat, used]) => `${cat} ${used}/${NON_FOUNDATIONAL_CATEGORY_SLOT_CAP} slots`)
             .join(" · ")}
@@ -188,7 +190,7 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
           <PurchaseError error={error} />
 
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <TabsList className="flex-wrap">
+            <TabsList className="h-auto flex-wrap justify-start">
               {CATEGORIES.map((c) => (
                 <TabsTrigger key={c.id} value={c.id}>
                   {c.label}
@@ -212,7 +214,7 @@ export function CyberwarePanel({ state }: { state: ChargenState }) {
         ))}
       </Tabs>
 
-      <p className="text-xs text-text-dim">
+      <p className="text-sm text-text-muted">
         Anything priced above what you start with is not on the shelves.
       </p>
 

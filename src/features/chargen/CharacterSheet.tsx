@@ -50,11 +50,13 @@ function Panel({
   return (
     <section className={`sheet-panel border border-hairline bg-surface p-4 ${className ?? ""}`}>
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 border-b border-hairline pb-2">
-        <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.18em] text-text">
+        <h2 className="font-display text-[length:max(13px,var(--type-floor,0px))] font-bold uppercase tracking-[0.18em] text-text">
           {title}
         </h2>
         {note && (
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">{note}</p>
+          <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
+            {note}
+          </p>
         )}
       </header>
       {children}
@@ -75,11 +77,13 @@ function CollapsiblePanel({
   return (
     <details className="sheet-panel border border-hairline bg-surface p-4">
       <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3">
-        <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.18em] text-text">
+        <h2 className="font-display text-[length:max(13px,var(--type-floor,0px))] font-bold uppercase tracking-[0.18em] text-text">
           {title}
         </h2>
         {note && (
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">{note}</p>
+          <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
+            {note}
+          </p>
         )}
       </summary>
       <div className="mt-3 border-t border-hairline pt-3">{children}</div>
@@ -106,9 +110,15 @@ function Box({
     <div
       className={`border border-hairline bg-surface-raised px-3 py-2 transition-colors ${className ?? ""}`}
     >
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">{label}</p>
+      <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
+        {label}
+      </p>
       <div className="num text-2xl font-bold leading-tight text-text">{value}</div>
-      {sub && <p className="font-mono text-[10px] tracking-wide text-text-dim">{sub}</p>}
+      {sub && (
+        <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] tracking-wide text-text-dim">
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
@@ -325,12 +335,12 @@ export function CharacterSheet({
             )}
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="min-h-20 border border-dashed border-hairline p-3">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+                <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
                   Critical Injuries
                 </p>
               </div>
               <div className="min-h-20 border border-dashed border-hairline p-3">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+                <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
                   Addictions
                 </p>
               </div>
@@ -347,7 +357,7 @@ export function CharacterSheet({
           <div className="grid gap-4 md:grid-cols-2">
             {sheet.skillsByCategory.map((group) => (
               <div key={group.category}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ember">
+                <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.2em] text-ember">
                   {group.category}
                 </p>
                 <table className="mt-1 w-full table-fixed text-sm">
@@ -366,7 +376,7 @@ export function CharacterSheet({
                               {line.name}
                               {line.doubleCost && <span className="text-text-dim"> (x2)</span>}
                               {line.granted && (
-                                <span className="ml-1 font-mono text-[10px] uppercase text-text-dim">
+                                <span className="ml-1 font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase text-text-dim">
                                   free
                                 </span>
                               )}
@@ -396,7 +406,7 @@ export function CharacterSheet({
             {sheet.weapons.length > 0 && (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+                  <tr className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
                     <th className="pb-1 text-left">Weapon</th>
                     <th className="pb-1 text-left">Skill</th>
                     <th className="pb-1 text-right">DMG</th>
@@ -430,7 +440,7 @@ export function CharacterSheet({
             )}
             {packageWeapons.length > 0 && (
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+                <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
                   From your Role package, as printed
                 </p>
                 <ul className="mt-1 space-y-0.5 text-sm text-text-muted">
@@ -455,7 +465,7 @@ export function CharacterSheet({
             {sheet.armor.length > 0 && (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+                  <tr className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.16em] text-text-dim">
                     <th className="pb-1 text-left">Location</th>
                     <th className="pb-1 text-left">Armor</th>
                     <th className="pb-1 text-right">SP</th>
@@ -485,7 +495,7 @@ export function CharacterSheet({
             )}
             {packageArmor.length > 0 && (
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+                <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
                   From your Role package, as printed
                 </p>
                 <ul className="mt-1 space-y-0.5 text-sm text-text-muted">
@@ -519,7 +529,7 @@ export function CharacterSheet({
         </div>
         <p className="mt-3 text-sm leading-relaxed text-text-muted">{REPUTATION.note}</p>
         <details className="mt-3 border border-hairline bg-surface-raised p-3">
-          <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+          <summary className="cursor-pointer font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
             Reputation ladder (reference for play)
           </summary>
           <p className="mt-2 text-sm text-text-muted">{REPUTATION.encounterRule}</p>
@@ -656,7 +666,7 @@ export function CharacterSheet({
             <div className="space-y-3">
               {sheet.cyberware.map((location) => (
                 <div key={location.install}>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ember">
+                  <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.2em] text-ember">
                     {location.install} — {location.humanityLoss} Humanity
                   </p>
                   <ul className="mt-1 space-y-1 text-sm">
@@ -667,7 +677,7 @@ export function CharacterSheet({
                           <ItemInfo kind="cyberware" item={install.item as never} />
                         </span>
                         {install.slots !== null && (
-                          <span className="num ml-2 font-mono text-[11px] text-text-dim">
+                          <span className="num ml-2 font-mono text-[length:max(11px,var(--type-floor,0px))] text-text-dim">
                             {install.slotsUsed}/{install.slots} slots
                           </span>
                         )}
@@ -688,7 +698,7 @@ export function CharacterSheet({
               ))}
               {sheet.packageCyberware.length > 0 && (
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
+                  <p className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-text-dim">
                     From your Role package, as printed
                   </p>
                   <ul className="mt-1 space-y-0.5 text-sm text-text-muted">

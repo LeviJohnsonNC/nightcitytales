@@ -127,7 +127,7 @@ export function BudgetBars({ state, className }: { state: ChargenState; classNam
             }`}
           >
             <div className="flex items-baseline justify-between gap-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
                 {b.label}
               </p>
               <p
@@ -144,7 +144,7 @@ export function BudgetBars({ state, className }: { state: ChargenState; classNam
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <p className="mt-2 font-mono text-[11px] tabular-nums text-text-dim">
+            <p className="mt-2 font-mono text-xs tabular-nums text-text-dim">
               {eb(b.spent)} of {eb(b.limit)} spent.{" "}
               {b.unspentKept ? "Unspent is KEPT" : "Unspent is LOST when you leave"}
             </p>
@@ -161,7 +161,7 @@ export function FashionWarning({ state }: { state: ChargenState }) {
   if (evaporating.length === 0) return null;
   return (
     <div className="border border-danger/60 bg-danger/10 p-4">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-danger">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-danger">
         Money about to evaporate
       </p>
       {evaporating.map((b) => (
@@ -195,9 +195,7 @@ function CartRow({ stack, canAdd, onRemove, onQty }: CartRowProps) {
             <span className="ml-1 text-text-dim">({itemName(line.kind, line.itemId)})</span>
           ) : null}
           {line.location ? (
-            <span className="ml-2 font-mono text-[11px] uppercase text-text-dim">
-              {line.location}
-            </span>
+            <span className="ml-2 font-mono text-xs uppercase text-text-dim">{line.location}</span>
           ) : null}
         </p>
       </div>
@@ -285,7 +283,7 @@ export function Cart({
   );
   return (
     <div className="border border-hairline bg-surface">
-      <p className="px-4 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+      <p className="px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
         Cart · {stacks.length} line{stacks.length === 1 ? "" : "s"}
       </p>
       {stacks.length > 0 && (
@@ -312,7 +310,7 @@ export function Cart({
           >
             Previous
           </Button>
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
             Page {current + 1} of {pageCount}
           </span>
           <Button
@@ -325,7 +323,7 @@ export function Cart({
           </Button>
         </div>
       ) : null}
-      <p className="border-t border-hairline px-4 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+      <p className="border-t border-hairline px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
         Carried into play: <span className="text-ember tabular-nums">{eb(kept)}</span>
       </p>
     </div>
@@ -364,25 +362,23 @@ export function HumanityMeter({ state }: { state: ChargenState }) {
             : "border-hairline bg-surface"
       }`}
     >
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
-        Humanity & EMP
-      </p>
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Humanity & EMP</p>
       <div className="mt-2 grid grid-cols-3 gap-3 font-mono tabular-nums">
         <div>
           <p className="text-2xl text-text">{humanity.humanitySheet}</p>
-          <p className="text-[11px] uppercase text-text-dim">
+          <p className="text-xs uppercase text-text-dim">
             Humanity (was {humanity.humanityBefore})
           </p>
         </div>
         <div>
           <p className="text-2xl text-danger">−{humanity.humanityLost}</p>
-          <p className="text-[11px] uppercase text-text-dim">Lost to cyberware</p>
+          <p className="text-xs uppercase text-text-dim">Lost to cyberware</p>
         </div>
         <div>
           <p className={`text-2xl ${humanity.emp < empBefore ? "text-danger" : "text-text"}`}>
             {humanity.emp}
           </p>
-          <p className="text-[11px] uppercase text-text-dim">EMP (was {empBefore})</p>
+          <p className="text-xs uppercase text-text-dim">EMP (was {empBefore})</p>
         </div>
       </div>
       {humanity.cyberpsychosisRisk ? (
@@ -405,7 +401,7 @@ export function CyberwareSlots({ loadout }: { loadout: Loadout }) {
   if (found.length === 0) return null;
   return (
     <div className="border border-hairline bg-surface p-4">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
         Installed foundations
       </p>
       <ul className="mt-2 space-y-1">

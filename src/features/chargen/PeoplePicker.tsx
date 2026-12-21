@@ -88,9 +88,7 @@ export function PeoplePicker({ state }: { state: ChargenState }) {
         return (
           <div key={role} className="space-y-2">
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-                {label}
-              </p>
+              <p className="font-mono text-xs uppercase tracking-[0.22em] text-accent">{label}</p>
               <p className="text-sm text-text-muted">{holder?.tie ?? empty}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -120,11 +118,11 @@ export function PeoplePicker({ state }: { state: ChargenState }) {
                     )}
                     <span className="min-w-0 space-y-1 p-3">
                       <span className="block text-sm font-bold leading-tight">{name}</span>
-                      <span className="block text-pretty text-xs leading-snug text-text-muted">
+                      <span className="block text-pretty text-sm leading-snug text-text-muted">
                         {firstSentence(npc?.bio)}
                       </span>
                       {selected && (
-                        <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-ember">
+                        <span className="block font-mono text-xs uppercase tracking-[0.18em] text-ember">
                           {byDice && name === drawn ? "The dice chose" : "Your choice"}
                         </span>
                       )}
@@ -134,7 +132,7 @@ export function PeoplePicker({ state }: { state: ChargenState }) {
               })}
             </div>
             {candidates.length === 1 && (
-              <p className="text-xs text-text-dim">
+              <p className="text-sm text-text-muted">
                 Only one person in the city fits what your Lifepath says.
               </p>
             )}
@@ -142,7 +140,7 @@ export function PeoplePicker({ state }: { state: ChargenState }) {
               <button
                 type="button"
                 onClick={() => choose(role, null)}
-                className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim hover:text-text"
+                className="font-mono text-xs uppercase tracking-[0.18em] text-text-dim hover:text-text"
               >
                 Let the dice decide instead
               </button>

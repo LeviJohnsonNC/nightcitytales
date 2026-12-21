@@ -32,6 +32,7 @@ import { methodChangeLosesWork, stepsFor } from "./steps";
 import { useDraftSync } from "./useDraftSync";
 import { useDevelopingPortrait } from "./useDevelopingPortrait";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
+import "./creatorLayout.css";
 import { startMusic, stopMusic } from "@/features/music/musicDirector";
 import { stepStatuses, validateStep } from "./validation";
 
@@ -102,6 +103,9 @@ export function ChargenWizard({ userId }: { userId: string }) {
   const quiet = atMeet || def.id === "role" || def.id === "method";
   // The Lifepath's chapters each have a header of their own, in this one's place.
   const ownsHeader = def.id === "lifepath";
+  // The shops pin their own budget bar over the one that carries Back and Next,
+  // so those two keep a second pair at the foot of a very long page.
+  const shopping = def.id === "gear" || def.id === "cyberware";
   const nextLabel = atMeet && fixer ? `Sit down with ${fixerShortName(fixer)}` : "Next";
 
   // Back always goes somewhere: from the first step, out to the roster. The
@@ -188,7 +192,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="creator-shell grid gap-8 lg:grid-cols-[var(--creator-aside,16rem)_minmax(0,1fr)]">
       <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
         <div className="hidden lg:block">
           <CharacterFile state={state} developing={developing} />
@@ -210,10 +214,10 @@ export function ChargenWizard({ userId }: { userId: string }) {
         {/* Sticky quick-nav so Back/Next are always reachable without scrolling the panel. */}
         <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border border-border bg-background/90 px-3 py-3 sm:gap-3 sm:px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70">
           <div className="min-w-0 space-y-0.5">
-            <span className="block whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.12em] text-accent sm:tracking-[0.25em]">
+            <span className="block whitespace-nowrap font-mono text-xs uppercase tracking-[0.12em] text-accent sm:tracking-[0.25em]">
               {def.index + 1} / {steps.length}
             </span>
-            <span className="block text-[10px] font-semibold leading-tight tracking-tight text-text-muted sm:whitespace-nowrap sm:text-[11px]">
+            <span className="block text-xs font-semibold leading-tight tracking-tight text-text-muted sm:whitespace-nowrap sm:text-xs">
               {def.title}
             </span>
           </div>
@@ -227,7 +231,9 @@ export function ChargenWizard({ userId }: { userId: string }) {
               onClick={state.next}
               disabled={violations.length > 0 || index === stepIds.length - 1}
             >
-              {nextLabel}
+              {/* The meet's label is too long for a phone's bar; the pair below says it in full. */}
+              <span className="sm:hidden">Next</span>
+              <span className="hidden sm:inline">{nextLabel}</span>
             </Button>
           </div>
         </div>
@@ -248,7 +254,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
                 type="button"
                 aria-label={`About ${def.title}`}
                 onClick={() => setHelpOpen(true)}
-                className="absolute right-3 top-3 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background/60 font-mono text-[10px] text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+                className="absolute right-3 top-3 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background/60 font-mono text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 ?
               </button>
@@ -268,7 +274,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
                 <h1 className="text-3xl font-bold tracking-tight">{def.title}</h1>
               )}
               {saveStatus === "error" && (
-                <p className="font-mono text-[10px] uppercase tracking-wider text-destructive">
+                <p className="font-mono text-xs uppercase tracking-wider text-destructive">
                   {SAVE_FAILED}
                   {saveError ? ` · ${saveError}` : ""}
                 </p>
@@ -278,7 +284,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
         )}
 
         {ownsHeader && saveStatus === "error" && (
-          <p className="font-mono text-[10px] uppercase tracking-wider text-destructive">
+          <p className="font-mono text-xs uppercase tracking-wider text-destructive">
             {SAVE_FAILED}
             {saveError ? ` · ${saveError}` : ""}
           </p>
@@ -307,13 +313,20 @@ export function ChargenWizard({ userId }: { userId: string }) {
           </ul>
         )}
 
-        <div className="flex items-center justify-between border-t border-border pt-4">
+        {/* Below the wide layout this is the thumb's way on. Beside the sidebar the bar
+            at the top never leaves the screen, and a second pair is only noise. */}
+        <div
+          className={cn(
+            "flex items-center justify-between border-t border-border pt-4",
+            !shopping && "lg:hidden",
+          )}
+        >
           <Button variant="outline" onClick={goBack}>
             Back
           </Button>
           <div className="flex items-center gap-3">
             {violations.length > 0 && !quiet && (
-              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 Answer what is missing to go on
               </span>
             )}

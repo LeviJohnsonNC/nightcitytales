@@ -57,7 +57,7 @@ export function LifepathTableCard({
             {titleOverride ?? table.label}
           </h3>
           {entry && entry.method !== "rolled" && (
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-text-dim num">
+            <span className="font-mono text-xs uppercase tracking-[0.18em] text-text-dim num">
               chosen
             </span>
           )}
@@ -116,7 +116,7 @@ export function LifepathTableCard({
             onChange={(e) => onChange({ ...entry, custom: e.target.value || null })}
           />
           {entry.custom?.trim() && (
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+            <p className="mt-1 font-mono text-xs uppercase tracking-[0.16em] text-text-dim">
               Table value kept underneath: {entry.value}
             </p>
           )}
@@ -154,7 +154,7 @@ export function LifepathTableCard({
                   <span className="min-w-0">
                     <span className="block text-sm text-text">{row.value}</span>
                     {row.description && (
-                      <span className="mt-1 block text-xs text-text-muted">{row.description}</span>
+                      <span className="mt-1 block text-sm text-text-muted">{row.description}</span>
                     )}
                   </span>
                 </button>

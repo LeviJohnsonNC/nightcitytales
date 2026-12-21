@@ -104,7 +104,7 @@ export function ReviewPanel({ state }: { state: ChargenState }) {
               .map((check) => (
                 <li key={check.step} className="text-sm">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-danger">
+                    <span className="font-mono text-xs uppercase tracking-[0.16em] text-danger">
                       FAIL
                     </span>
                     <span className="text-text">{check.title}</span>
@@ -134,7 +134,7 @@ export function ReviewPanel({ state }: { state: ChargenState }) {
           type="button"
           aria-expanded={sheetOpen}
           onClick={() => setSheetOpen((v) => !v)}
-          className="no-print w-full px-4 py-3 text-left font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim hover:text-text"
+          className="no-print w-full px-4 py-3 text-left font-mono text-xs uppercase tracking-[0.2em] text-text-dim hover:text-text"
         >
           {sheetOpen ? "Close the full file" : "Read the whole file · every number"}
         </button>

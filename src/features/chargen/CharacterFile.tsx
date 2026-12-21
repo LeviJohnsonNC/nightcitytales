@@ -113,7 +113,7 @@ export function CharacterFile({
       />
       <div className="mt-5 w-full space-y-2 font-mono">
         {fixer && (
-          <p className="text-[10px] uppercase tracking-[0.22em] text-text-dim">
+          <p className="text-xs uppercase tracking-[0.22em] text-text-dim">
             Kept by {fixerShortName(fixer)}
           </p>
         )}
@@ -129,7 +129,7 @@ export function CharacterFile({
           </p>
         </div>
         {glance.length > 0 && (
-          <ul className="space-y-1 border-t border-foreground/15 pt-2 text-[11px] leading-snug text-text-muted">
+          <ul className="space-y-1 border-t border-foreground/15 pt-2 text-sm leading-snug text-text-muted">
             {glance.map((line) => (
               <li key={line}>{line}</li>
             ))}

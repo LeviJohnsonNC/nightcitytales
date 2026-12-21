@@ -236,9 +236,7 @@ export function LifepathPanel({
       {/* Sticky progress header */}
       <div className="sticky top-14 z-10 flex items-center justify-between gap-3 border border-hairline bg-surface/90 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-surface/70">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
-            Your story
-          </p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Your story</p>
           <p className="text-sm font-semibold text-text num">
             {answered} of {total} answered
           </p>
@@ -276,7 +274,7 @@ export function LifepathPanel({
                   : "border-hairline text-text-dim hover:text-text",
             )}
           >
-            <span className="block font-mono text-[10px] tracking-[0.2em]">
+            <span className="block font-mono text-xs tracking-[0.2em]">
               {String(i + 1).padStart(2, "0")}
               {done[c.id] ? " ✓" : ""}
             </span>
@@ -482,13 +480,13 @@ function CollapsibleSection({
           <span className="font-display text-sm font-bold uppercase tracking-[0.14em] text-text">
             {title}
           </span>
-          {note && <span className="text-pretty text-xs text-text-dim">{note}</span>}
+          {note && <span className="text-pretty text-sm text-text-muted">{note}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {count !== undefined && (
             <span
               className={cn(
-                "font-mono text-[10px] uppercase tracking-[0.18em] num",
+                "font-mono text-xs uppercase tracking-[0.18em] num",
                 complete ? "text-cool" : "text-text-dim",
               )}
             >
@@ -526,7 +524,7 @@ function LanguagePicker({
       <h4 className="font-display text-xs font-bold uppercase tracking-[0.12em] text-text">
         Free Language: {grant.skill} at Rank {grant.level}
       </h4>
-      <p className="mt-1 text-xs text-text-muted">{grant.note}</p>
+      <p className="mt-1 text-sm text-text-muted">{grant.note}</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {options.map((option) => (
           <button
@@ -536,7 +534,7 @@ function LanguagePicker({
               onChange({ value: option, rank: grant.level, free: true, source: "list" })
             }
             className={cn(
-              "border border-hairline px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors duration-200 hover:border-ember",
+              "border border-hairline px-2.5 py-1 font-mono text-xs uppercase tracking-[0.1em] transition-colors duration-200 hover:border-ember",
               language?.value === option
                 ? "border-ember bg-ember/10 text-ember"
                 : "text-text-muted",
@@ -591,7 +589,7 @@ function CountRoll({ label, onRoll }: { label: string; onRoll: (count: number) =
           };
         }}
       />
-      <span className="font-mono text-[11px] text-text-dim num">{note ?? "Roll how many"}</span>
+      <span className="font-mono text-xs text-text-dim num">{note ?? "Roll how many"}</span>
     </div>
   );
 }
@@ -616,7 +614,7 @@ function RepeatableSection({
         <h3 className="font-display text-sm font-bold uppercase tracking-[0.14em] text-text">
           {title}
         </h3>
-        <p className="text-xs text-text-dim">{table.prompt}</p>
+        <p className="text-sm text-text-muted">{table.prompt}</p>
         <div className="ml-auto">
           <CountRoll
             label={title}
@@ -665,7 +663,7 @@ function EnemySection({
         <h3 className="font-display text-sm font-bold uppercase tracking-[0.14em] text-text">
           Enemies
         </h3>
-        <p className="text-xs text-text-dim">Who, what caused it, what they can throw at you.</p>
+        <p className="text-sm text-text-muted">Who, what caused it, what they can throw at you.</p>
         <div className="ml-auto">
           <CountRoll
             label="Enemies"
@@ -688,7 +686,7 @@ function EnemySection({
               <button
                 type="button"
                 onClick={() => onChange(enemies.filter((e) => e.id !== enemy.id))}
-                className="ml-auto font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim hover:text-danger"
+                className="ml-auto font-mono text-xs uppercase tracking-[0.2em] text-text-dim hover:text-danger"
               >
                 remove
               </button>
@@ -706,7 +704,7 @@ function EnemySection({
                 onChange={(cause) => update(enemy.id, { cause })}
               />
               <div className="flex flex-wrap items-center gap-2 border border-hairline bg-surface px-3 py-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-dim">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
                   Injured party
                 </span>
                 {(
@@ -720,7 +718,7 @@ function EnemySection({
                     type="button"
                     onClick={() => update(enemy.id, { injuredParty: option.key })}
                     className={cn(
-                      "border border-hairline px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors duration-200 hover:border-ember",
+                      "border border-hairline px-2.5 py-1 font-mono text-xs uppercase tracking-[0.1em] transition-colors duration-200 hover:border-ember",
                       enemy.injuredParty === option.key
                         ? "border-ember bg-ember/10 text-ember"
                         : "text-text-muted",

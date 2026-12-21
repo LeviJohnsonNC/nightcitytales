@@ -30,7 +30,7 @@ function Eyebrow({ children, className }: { children: React.ReactNode; className
   return (
     <p
       className={cn(
-        "font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground",
+        "font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.24em] text-muted-foreground",
         className,
       )}
     >
@@ -59,7 +59,7 @@ function RankMeter({ start }: { start: number }) {
           );
         })}
       </div>
-      <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.2em]">
+      <div className="flex justify-between font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.2em]">
         <span className="text-primary">You start at Rank {start}</span>
         <span className="text-muted-foreground">Rank {MAX_RANK}</span>
       </div>
@@ -165,7 +165,7 @@ export function RoleAbilityModal({
                           </span>
                           <span
                             className={cn(
-                              "font-mono text-[10px] uppercase tracking-[0.18em]",
+                              "font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em]",
                               yours ? "text-primary" : "text-muted-foreground",
                             )}
                           >
@@ -209,7 +209,7 @@ export function RoleAbilityModal({
               type="button"
               onClick={() => setRulesOpen((v) => !v)}
               aria-expanded={rulesOpen}
-              className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground hover:underline"
+              className="font-mono text-[length:max(10px,var(--type-floor,0px))] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground hover:underline"
             >
               {rulesOpen ? "Hide the printed rule" : "Read the printed rule"}
             </button>

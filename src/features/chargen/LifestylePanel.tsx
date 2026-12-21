@@ -30,9 +30,7 @@ const LOOK_TABLES = [
 ];
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-text-dim">{children}</p>
-  );
+  return <p className="font-mono text-xs uppercase tracking-[0.25em] text-text-dim">{children}</p>;
 }
 
 /** Clothing Style, Hairstyle and Affectation, straight from the Lifepath answers. */
@@ -48,7 +46,7 @@ function LookSummary({ state }: { state: ChargenState }) {
       <dl className="mt-3 grid gap-3 sm:grid-cols-3">
         {rows.map((row) => (
           <div key={row.id}>
-            <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+            <dt className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
               {row.label}
             </dt>
             <dd className="text-sm text-text">
@@ -97,13 +95,13 @@ function FashionShop({ state }: { state: ChargenState }) {
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-hairline">
-                <th className="px-4 py-2 font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+                <th className="px-4 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
                   Style
                 </th>
                 {FASHION_SLOTS.map((slot) => (
                   <th
                     key={slot}
-                    className="px-2 py-2 font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim"
+                    className="px-2 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim"
                   >
                     {slot}
                   </th>
@@ -121,7 +119,7 @@ function FashionShop({ state }: { state: ChargenState }) {
                     const price = style.prices[slot];
                     if (price === undefined) {
                       return (
-                        <td key={slot} className="px-2 py-2 font-mono text-[11px] text-text-dim">
+                        <td key={slot} className="px-2 py-2 font-mono text-xs text-text-dim">
                           —
                         </td>
                       );
@@ -150,7 +148,7 @@ function FashionShop({ state }: { state: ChargenState }) {
       </div>
 
       <div className="border border-hairline bg-surface">
-        <p className="px-4 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           Wardrobe — {bought.length} piece{bought.length === 1 ? "" : "s"}
         </p>
         {bought.length > 0 && (
@@ -186,7 +184,7 @@ function HousingCard({ state }: { state: ChargenState }) {
           type="button"
           aria-label="Lifestyle failure rules"
           onClick={() => setInfoOpen(true)}
-          className="flex h-5 w-5 items-center justify-center rounded-full border border-border font-mono text-[10px] text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+          className="flex h-5 w-5 items-center justify-center rounded-full border border-border font-mono text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
         >
           ?
         </button>
@@ -204,7 +202,7 @@ function HousingCard({ state }: { state: ChargenState }) {
 
       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="border border-hairline bg-surface-raised p-3">
-          <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+          <dt className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
             Rent — {plan.housingName}
           </dt>
           <dd className="mt-1 font-mono text-sm tabular-nums text-text">
@@ -212,7 +210,7 @@ function HousingCard({ state }: { state: ChargenState }) {
           </dd>
         </div>
         <div className="border border-hairline bg-surface-raised p-3">
-          <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+          <dt className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
             Lifestyle — {plan.lifestyleName}
           </dt>
           <dd className="mt-1 font-mono text-sm tabular-nums text-text">

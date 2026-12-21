@@ -54,7 +54,7 @@ export function FixerLine({
         <p key={line} className="cg-say text-xl leading-snug tracking-tight sm:text-2xl">
           “{line}”
         </p>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           {fixer}
           {caption ? ` · ${caption}` : ""}
         </p>

@@ -68,7 +68,7 @@ export function BackgroundPanel({
             Weave my story
           </Button>
           {!ready && (
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-text-dim">
               {missing.length === 1
                 ? missing[0]
                 : `${missing.length} things left before you can weave: ${missing[0]}`}
@@ -109,7 +109,7 @@ export function BackgroundPanel({
               "focus:border-ember focus:outline-none",
             )}
           />
-          <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-text-dim">
+          <p className="mt-1.5 font-mono text-xs uppercase tracking-[0.16em] text-text-dim">
             AI draft from your Lifepath. Edit freely; this is your character's words.
           </p>
         </div>

@@ -57,12 +57,12 @@ export function Reveal({
     <section className="relative overflow-hidden border border-hairline bg-surface">
       <Backdrop name="scene-reveal" text="all" />
       <div aria-hidden className="cg-rain" />
-      <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="cg-arrive aspect-[3/4] w-full overflow-hidden border border-hairline bg-background/60">
           {portrait ? (
             <img src={portrait} alt={handle || state.name} className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center p-6 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-text-dim">
+            <div className="flex h-full items-center justify-center p-6 text-center font-mono text-xs uppercase tracking-[0.25em] text-text-dim">
               No photo on file
             </div>
           )}
@@ -70,7 +70,7 @@ export function Reveal({
 
         <div className="min-w-0 space-y-6">
           <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-accent">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">
               Night City · File opened
             </p>
             <h2
@@ -98,7 +98,7 @@ export function Reveal({
 
           {cast.length > 0 && (
             <div className="space-y-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-text-dim">
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-text-dim">
                 Already waiting for you
               </p>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -125,7 +125,7 @@ export function Reveal({
               )}
               <blockquote className="space-y-1">
                 <p className="text-lg leading-snug">“{verdict}”</p>
-                <footer className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+                <footer className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
                   {fixer}, your fixer
                 </footer>
               </blockquote>
@@ -148,20 +148,22 @@ function Face({ member, label, delay }: { member: CastMember; label: string; del
       <div className="relative aspect-square w-full overflow-hidden">
         {art && (
           <img
-            src={art.srcSet.split(" ")[0]}
+            src={art.src}
+            srcSet={art.srcSet}
+            sizes="(min-width: 1536px) 22vw, (min-width: 640px) 30vw, 90vw"
             alt={member.name}
             className="h-full w-full object-cover object-top"
           />
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-        <p className="absolute left-2 top-2 bg-background/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
+        <p className="absolute left-2 top-2 bg-background/80 px-2 py-0.5 font-mono text-xs uppercase tracking-[0.04em] text-accent xl:tracking-[0.18em]">
           {label}
         </p>
         <p className="absolute inset-x-0 bottom-0 p-2 text-sm font-bold leading-tight">
           {member.name}
         </p>
       </div>
-      <p className="p-2 text-xs leading-snug text-text-muted">{member.tie ?? member.standing}</p>
+      <p className="p-2 text-sm leading-snug text-text-muted">{member.tie ?? member.standing}</p>
     </div>
   );
 }

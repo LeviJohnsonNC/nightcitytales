@@ -72,7 +72,7 @@ function Picker({
               <CommandGroup
                 key={group.label ?? i}
                 {...(group.label ? { heading: group.label } : {})}
-                className="[&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-text-dim"
+                className="[&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-text-dim"
               >
                 {group.options.map((option) => (
                   <CommandItem
@@ -94,7 +94,7 @@ function Picker({
                     />
                     <span className="flex-1">{option.label}</span>
                     {option.note && (
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-text-dim">
+                      <span className="font-mono text-xs uppercase tracking-widest text-text-dim">
                         {option.note}
                       </span>
                     )}
@@ -105,7 +105,7 @@ function Picker({
           </CommandList>
         </Command>
         {hint && (
-          <p className="border-t border-hairline px-3 py-2 text-xs text-text-muted">{hint}</p>
+          <p className="border-t border-hairline px-3 py-2 text-sm text-text-muted">{hint}</p>
         )}
       </PopoverContent>
     </Popover>
@@ -214,7 +214,7 @@ export function SpecializationPicker({
             setCustom(false);
             onChange("");
           }}
-          className="font-mono text-[10px] uppercase tracking-[0.15em] text-text-dim hover:text-text"
+          className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim hover:text-text"
         >
           List
         </button>

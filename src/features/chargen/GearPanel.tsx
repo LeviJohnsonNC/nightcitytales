@@ -41,13 +41,17 @@ function Blurb({ id, text }: { id: string; text: string | null | undefined }) {
   const body = flavor ?? text;
 
   if (!body) return null;
-  return <p className="mt-1.5 text-xs leading-relaxed text-text-dim">{body}</p>;
+  return (
+    <p className="mt-1.5 text-xs leading-relaxed text-pretty sm:text-sm sm:leading-relaxed text-text-muted">
+      {body}
+    </p>
+  );
 }
 
 function Stat({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === "") return null;
   return (
-    <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-text-dim">
+    <span className="font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
       {label} <span className="tabular-nums text-text-muted">{value}</span>
     </span>
   );
@@ -119,7 +123,7 @@ function WeaponTable({ state, query }: { state: ChargenState; query: string }) {
               </div>
               {variants && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-dim">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
                     Pick one
                   </span>
                   {variants.map((v) => (
@@ -129,7 +133,7 @@ function WeaponTable({ state, query }: { state: ChargenState; query: string }) {
                       aria-pressed={chosen === v}
                       onClick={() => setVariant((p) => ({ ...p, [w.id]: v }))}
                       className={cn(
-                        "border px-2 py-0.5 font-mono text-[11px] tracking-wide transition-colors",
+                        "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
                         chosen === v
                           ? "border-ember bg-ember/10 text-ember"
                           : "border-hairline text-text-muted hover:border-ember",
@@ -142,7 +146,7 @@ function WeaponTable({ state, query }: { state: ChargenState; query: string }) {
               )}
               {variants ? (
                 chosen && VARIANT_FLAVOR[chosen] ? (
-                  <p className="mt-1.5 text-xs leading-relaxed text-text-dim">
+                  <p className="mt-1.5 text-xs leading-relaxed text-pretty sm:text-sm sm:leading-relaxed text-text-muted">
                     {VARIANT_FLAVOR[chosen]}
                   </p>
                 ) : null
@@ -222,9 +226,7 @@ function ArmorTable({ state, query }: { state: ChargenState; query: string }) {
                   ))}
                 </div>
               ) : (
-                <span className="font-mono text-[11px] uppercase text-text-dim">
-                  {a.locations[0]}
-                </span>
+                <span className="font-mono text-xs uppercase text-text-dim">{a.locations[0]}</span>
               )}
               <span className="font-mono text-sm tabular-nums text-ember">{eb(a.cost)}</span>
               <Button
@@ -279,7 +281,7 @@ function AmmoTable({ state, query }: { state: ChargenState; query: string }) {
               </div>
               {options.length > 1 ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-dim">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
                     Pick one
                   </span>
                   {options.map((o) => (
@@ -289,7 +291,7 @@ function AmmoTable({ state, query }: { state: ChargenState; query: string }) {
                       aria-pressed={chosen === o}
                       onClick={() => setType((p) => ({ ...p, [a.id]: o }))}
                       className={cn(
-                        "border px-2 py-0.5 font-mono text-[11px] tracking-wide transition-colors",
+                        "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
                         chosen === o
                           ? "border-ember bg-ember/10 text-ember"
                           : "border-hairline text-text-muted hover:border-ember",
@@ -300,7 +302,7 @@ function AmmoTable({ state, query }: { state: ChargenState; query: string }) {
                   ))}
                 </div>
               ) : (
-                <p className="mt-1 text-xs text-text-dim">{chosen}</p>
+                <p className="mt-1 text-xs text-text-muted sm:text-sm">{chosen}</p>
               )}
               <Blurb id={a.id} text={a.notes} />
             </div>
@@ -425,7 +427,7 @@ export function GearPanel({ state }: { state: ChargenState }) {
         </TabsContent>
         <TabsContent value="armor" className="mt-4">
           <ArmorTable state={state} query={query} />
-          <p className="mt-2 text-xs text-text-dim">
+          <p className="mt-2 text-sm text-text-muted">
             One worn armor per location. Current SP is stored apart from base SP so ablation works
             in play.
           </p>
@@ -438,13 +440,13 @@ export function GearPanel({ state }: { state: ChargenState }) {
         </TabsContent>
       </Tabs>
 
-      <p className="text-xs text-text-dim">
+      <p className="text-sm text-text-muted">
         Anything priced above your {eb(fundsOf(state))} starting funds is not on the shelves.
       </p>
 
       {CATALOG_PENDING.length > 0 && (
         <div className="border border-dashed border-hairline bg-surface/50 p-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-dim">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
             Catalog coverage
           </p>
           <p className="mt-2 text-sm text-text-muted">
