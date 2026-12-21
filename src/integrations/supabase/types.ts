@@ -1359,15 +1359,6 @@ export type Database = {
       record_combat_resolution: { Args: { payload: Json }; Returns: Json }
       record_life_check: { Args: { payload: Json }; Returns: boolean }
       record_scene_interaction: { Args: { payload: Json }; Returns: Json }
-      recover_evening: {
-        Args: {
-          p_attempt: number
-          p_campaign_id: string
-          p_request_id: string
-          p_user_id: string
-        }
-        Returns: Json
-      }
       resolve_held_attack: { Args: { payload: Json }; Returns: Json }
       resolve_timed_hook: { Args: { payload: Json }; Returns: string }
       restart_adventure_at_opening: {
