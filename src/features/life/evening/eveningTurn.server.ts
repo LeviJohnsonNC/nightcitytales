@@ -5,6 +5,7 @@ import type { EveningView } from "./types";
 
 const input = z
   .object({
+    preview: z.boolean().optional(),
     campaignId: z.string().uuid(),
     requestId: z.string().uuid(),
     attempt: z.number().int().min(0).max(2147483646).optional(),
@@ -20,8 +21,8 @@ export const eveningTurnFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => input.parse(data))
   .handler(async ({ data, context }): Promise<EveningView> => {
     if (import.meta.env["VITE_LIFE_EVENINGS"] !== "1") throw Error("Evenings are switched off.");
-    const { playEvening } = await import("./play.server");
-    const enhanced = import.meta.env["VITE_LIFE_EVENINGS_V2"] === "1";
+    const { playEvening, previewAccess } = await import("./play.server");
+    const { canPreview, enhanced } = previewAccess(context.userId, data.command, data.preview);
     const turn = await playEvening(context.userId, data, process.env["OPENAI_API_KEY"], enhanced);
-    return { ...turn, reader: enhanced ? "expressive" : "ordinary" };
+    return { ...turn, canPreview, reader: enhanced ? "expressive" : "ordinary" };
   });

@@ -29,11 +29,12 @@ on 0379646f4e3196e1 found 5/9 goals achieved and 1/5 full recoveries.
 [M5D · local activities](docs/evening-activities.md) achieved 5/24
 unfamiliar goals on both builds. [M5D.4](docs/evening-candidate.md)
 separates the ordinary campaign safeguards from experimental activation.
-Keep the expressive reader disabled. Live trials stopped with no completed
-goal in three returned conversations and one transport failure. The next
-quality check should prove a private reply survives an optional gesture,
-a performed order retains the player's delivery and a conditional
-observation works without a named target. Preserve the frozen failures.
+The original live trial stopped without a completed goal in three returned
+conversations and one transport failure. [M5E](docs/evening-preview.md)
+recovered the three known failures and completed three variations in a
+targeted live check. Keep the preview off by default and limited to one
+configured account. Next play a personal campaign and record where new
+intentions fail, especially combinations, corrections and later recall.
 Keep wider Life, combat, distant messages and delayed commitments separate.
 
 ## Current priority · combat worth retelling

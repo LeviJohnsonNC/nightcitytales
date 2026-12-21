@@ -163,10 +163,14 @@ describe("Checking the room before acting", () => {
     const bar = venue.areas[0]!;
     const cue = bar.cues[0]!;
     const prop = bar.props![0]!;
-    const change = (overrides: Partial<typeof bar>) =>
+    type Area = Parameters<typeof readEveningVenue>[0]["areas"][number];
+    const change = (overrides: Partial<Area>) =>
       readEveningVenue({ ...venue, areas: [{ ...bar, ...overrides }, ...venue.areas.slice(1)] });
     expect(() => change({ cues: [{ ...cue, from: ["missing"] }] })).toThrow(/cue/);
     expect(() => change({ cues: [{ ...cue, sense: "mind" }] })).toThrow(/cue/);
+    expect(() =>
+      change({ cues: [{ ...cue, report: { topic: "sight", excerpt: "missing detail" } }] }),
+    ).toThrow(/cue/);
     expect(() => change({ props: [{ ...prop, owner: "zuzu" }] })).toThrow(/prop/);
     expect(() => change({ props: [{ ...prop, id: "bar" }] })).toThrow(/duplicate/);
     expect(() => change({ props: [{ ...prop, kind: "weapon" }] })).toThrow(/prop/);

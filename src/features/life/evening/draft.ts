@@ -18,6 +18,46 @@ export function revisedDraft(
   enhanced = false,
 ): Draft {
   const current = structuredClone(plan);
+  // Some readings split an acted-out order into its delivery and the
+  // purchase. Coalesce only an adjacent, unconditioned line to that server.
+  // Keep questions and offers as separate decisions. Never infer an order.
+  if (enhanced && current.steps.length === 2) {
+    const [line, order] = current.steps;
+    if (
+      line?.kind === "speak" &&
+      order?.kind === "order" &&
+      line.words.trim() &&
+      line.person &&
+      (!order.person || order.person === line.person) &&
+      (!line.area || !order.area || line.area === order.area) &&
+      !order.words &&
+      !order.manner &&
+      !line.otherwise &&
+      line.requires == null &&
+      !line.focus &&
+      !line.item &&
+      !/[?？]/u.test(line.words) &&
+      line.quantity === 1
+    ) {
+      current.steps = [
+        {
+          ...order,
+          person: line.person,
+          area: order.area || line.area,
+          words: line.words,
+          delivery: line.delivery ?? "reported",
+          manner: line.manner,
+          quiet: line.quiet || order.quiet,
+          ceiling:
+            line.ceiling < 0
+              ? order.ceiling
+              : order.ceiling < 0
+                ? line.ceiling
+                : Math.min(line.ceiling, order.ceiling),
+        },
+      ];
+    }
+  }
   const history = prior ? [...(prior.history ?? []), prior.original].slice(-5) : [];
   const earlier = prior?.plan.steps ?? [];
   const carried = prior?.guards?.conditions ?? prior?.plan.attempt?.conditions ?? [];
@@ -56,7 +96,10 @@ export function revisedDraft(
       if (previous && step.manner == null) missing.push("how to deliver the revised line");
     }
     if ((step.kind === "order" || step.kind === "quote") && cap < Infinity) step.ceiling = cap;
-    if (["farewell", "speak", "offer", "request", "accept", "decline"].includes(step.kind)) {
+    if (
+      (enhanced && step.kind === "order" && step.words) ||
+      ["farewell", "speak", "offer", "request", "accept", "decline"].includes(step.kind)
+    ) {
       if (quiet) step.quiet = true;
       if (
         literal.length === 1 &&

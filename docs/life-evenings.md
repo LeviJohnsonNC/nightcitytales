@@ -14,6 +14,9 @@ local to the venue and day.
 offline correction and its limits. The evaluation below records the
 original M5A and B study.
 
+[M5E](evening-preview.md) adds a personal, per-campaign switch for the
+experimental GM. Ordinary evenings stay available to other players.
+
 ## Before enabling
 
 Apply 20261219010000_life_evenings.sql followed by

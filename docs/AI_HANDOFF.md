@@ -1,3 +1,26 @@
+# M5E · Personal campaign preview · 21 December 2026 · 01:58 UTC
+
+- /workspace/m5e, codex/m5e-personal-preview from origin/main 51469d72
+  after merged #509. Implementation 905eb226, source ID 81514e83b7f3ae54.
+  [Personal preview, evaluation and rollout](evening-preview.md). Check
+  GitHub for the review branch and CI. Owner handles merge and publication.
+- src/features/life/evening, engine/evening*, venues and .env.example.
+  Set EVENING_PREVIEW_USER_ID on the server for one Auth account. Replaces
+  global V2. Opt in per campaign and browser. Private replies, spoken
+  purchases, anonymous observation and narrow reports. No wider GM change.
+- Types, changed-source lint, 6,224 tests including 108 evening tests,
+  both builds, fresh local DB and ten authenticated local scripted browser
+  campaigns passed. Six live synthetic examples completed in 10 of 24
+  permitted attempts. Frozen known cases and variations, no generalization
+  claim. All six also passed captured-response browser replay and fallback.
+  Evidence private in /workspace/shared/M5E. No hosted writes.
+- Hosted check before edits found 0379646f4e3196e1 and original evenings,
+  missing 20261220010000_evening_recovery.sql. Apply unchanged once BEFORE
+  publishing either side. No new M5E migration. Verify both IDs and switch
+  after publication, then play one real evening. No extra paid study pending.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-preview.md.
+  Check the M5E PR and verify the published preview and recovery migration."
+
 # M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
 
 - /workspace/m5d4 on codex/m5d-world-responds from verified draft #509
