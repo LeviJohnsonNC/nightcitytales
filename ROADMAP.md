@@ -9,6 +9,14 @@ current state of the code.
 
 ---
 
+## Next playable GM milestone
+
+The owner chose an ordinary night that can become a tactical encounter and
+return to Life with consequences. Claude starts at Xanadu on the personal
+preview, delivers each milestone for the owner to play and hands the final
+build to Codex for independent evaluation. The broader rollout decision follows
+evidence from those campaigns. [Implementation and evaluation roadmap](docs/gm-campaign-roadmap.md)
+
 ## M5C · Opt-in Life evenings
 
 [Spend the evening](docs/life-evenings.md) is available by default since 720926f2. The three
