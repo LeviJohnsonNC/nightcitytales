@@ -9,7 +9,7 @@ import { SceneHero } from "../SceneHero";
 import { sceneArt } from "../sceneArt";
 import { openingTurns } from "@/features/play/combatOps";
 import { eveningTurnFn } from "./eveningTurn.server";
-import type { EveningCommand as Command, EveningView } from "./types";
+import type { EveningCommand as Command, EveningTurnRow, EveningView } from "./types";
 import "./evening.css";
 
 export type EveningActivity = "idle" | "sending" | "uncertain";
@@ -56,24 +56,6 @@ function remember(key: string, request: Attempt | null) {
   }
 }
 
-// The preference is local to this campaign and browser. Server access
-// is checked on every command, including a reload of a remembered choice.
-function wantsPreview(key: string) {
-  try {
-    return localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-function rememberPreview(key: string, enabled: boolean) {
-  try {
-    if (enabled) localStorage.setItem(key, "1");
-    else localStorage.removeItem(key);
-  } catch {
-    // Private browsing may restrict storage. The open view still works.
-  }
-}
-
 export function EveningScene({
   campaignId,
   locationKey,
@@ -86,23 +68,18 @@ export function EveningScene({
   const venue = sceneArt(locationKey).title;
   const [view, setView] = useState<EveningView>();
   const [draft, setDraft] = useState("");
-  const [proposal, setProposal] = useState("");
+  /** The scene that turned into a fight, read before the board takes over. */
+  const [leadIn, setLeadIn] = useState<EveningTurnRow | null>(null);
   const [failure, setFailure] = useState<"load" | "uncertain" | null>(null);
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState<Command | null>(null);
   const scene = useRef<HTMLElement>(null);
   const active = useRef<symbol | null>(null);
   const retry = useRef<Submission | null>(null);
-  const preferenceKey = `nct:evening-preview:${campaignId}`;
   const storageKey = `nct:evening-check:${campaignId}:${locationKey}`;
 
   const run = useCallback(
-    async (
-      command: Command,
-      current?: EveningView,
-      text = "",
-      preview = current ? current.reader === "expressive" : wantsPreview(preferenceKey),
-    ) => {
+    async (command: Command, current?: EveningView, text = ""): Promise<void> => {
       if (active.current) return;
       const recovering = command === "recover";
       const write = command !== "load" && !recovering;
@@ -111,10 +88,8 @@ export function EveningScene({
       const input = {
         campaignId,
         command,
-        preview,
         ...(write && current && { version: current.version }),
         ...(command === "say" && { text }),
-        ...(write && current?.pending && { draft: current.pending.token }),
       };
       const signature = JSON.stringify(input);
       const request =
@@ -131,6 +106,7 @@ export function EveningScene({
       setNotice("");
       onActivity(recovering ? "uncertain" : write ? "sending" : "idle");
       let locked = false;
+      let check = false;
       const refresh = () =>
         Promise.all(
           ["life", "play", "campaign-phase", "scene"].map((key) =>
@@ -143,37 +119,27 @@ export function EveningScene({
         });
         if (active.current !== operation) return;
         if (next.fight) {
-          // Saved, and initiative is rolled. Whoever beat the player acts now, so
-          // the board opens on the player's own choice. If this is interrupted
-          // the board itself offers to continue from the same saved order.
+          // Saved, and initiative is rolled. Let the player read how it came to
+          // this. If it is interrupted the board itself offers to continue.
           retry.current = null;
           remember(storageKey, null);
           setDraft("");
-          await openingTurns(campaignId).catch(() => undefined);
-          await refresh().catch(() => undefined);
+          locked = true;
+          setLeadIn(next.fight);
           return;
         }
         const moved = next.venue !== venue;
-        if (moved || recovering || (write && !next.pending)) await refresh();
+        if (moved || recovering || write) await refresh();
         if (active.current !== operation) return;
         if (moved || (recovering && !recovery)) throw Error("Refresh the campaign.");
         // A missing receipt is conclusive only after the server has disabled
-        // this attempt. Reuse the signed preview only on its original version.
+        // this attempt. Resend it only against the scene it was written for.
         const unchanged = current && next.version === current.version;
-        // A revoked preview must never send its pending words in ordinary mode.
-        const sameReader = current?.reader === next.reader;
-        const restore = recovery && !recovery.saved && unchanged && sameReader;
-        if (command === "load" || recovering)
-          rememberPreview(preferenceKey, next.reader === "expressive");
+        const restore = recovery && !recovery.saved && unchanged;
         retry.current = restore ? { ...request, attempt: recovery.retry } : null;
         if (write || recovering) remember(storageKey, null);
         setFailure(null);
-        if (restore && current?.pending) {
-          setView({ ...next, pending: current.pending });
-        } else {
-          setView(next);
-          setProposal(next.pending ? text : "");
-        }
+        setView(next);
         if (recovery) {
           setNotice(
             recovery.saved
@@ -189,6 +155,8 @@ export function EveningScene({
         if (active.current !== operation) return;
         locked = command !== "load";
         setFailure(locked ? "uncertain" : "load");
+        // Usually only the GM failed and nothing was saved. Find out unasked.
+        check = write;
         // An encounter or phase change may have closed the evening entirely.
         if (recovering) await refresh().catch(() => undefined);
       } finally {
@@ -198,9 +166,26 @@ export function EveningScene({
           onActivity(locked ? "uncertain" : "idle");
         }
       }
+      if (check) await again.current("recover", current, text);
     },
-    [campaignId, client, onActivity, storageKey, venue, preferenceKey],
+    [campaignId, client, onActivity, storageKey, venue],
   );
+  const again = useRef(run);
+  useEffect(() => {
+    again.current = run;
+  }, [run]);
+
+  /** Whoever beat the player to it acts now, so the board opens on their choice. */
+  async function enterFight() {
+    setSending("load");
+    await openingTurns(campaignId).catch(() => undefined);
+    await Promise.all(
+      ["life", "play", "campaign-phase", "scene"].map((key) =>
+        client.invalidateQueries({ queryKey: [key, campaignId] }),
+      ),
+    ).catch(() => undefined);
+    setSending(null);
+  }
 
   useEffect(() => {
     scene.current?.focus();
@@ -212,7 +197,25 @@ export function EveningScene({
     };
   }, [run, onActivity, storageKey]);
 
-  // Never leave a stale proposal, offer, clock or composer beside an
+  if (leadIn)
+    return (
+      <section className="life-evening" aria-label="Evening" ref={scene} tabIndex={-1}>
+        <SceneHero locationKey={locationKey} clock={clock} />
+        <article className="life-passage" aria-live="polite">
+          <Exchange turn={leadIn} />
+        </article>
+        <button
+          type="button"
+          className="life-act evening-fight"
+          disabled={!!sending}
+          onClick={() => void enterFight()}
+        >
+          It’s a fight
+        </button>
+      </section>
+    );
+
+  // Never leave a stale offer, clock or composer beside an
   // unknown write outcome. Checking reads the receipt without acting.
   if (failure === "uncertain" || sending === "recover")
     return (
@@ -226,7 +229,7 @@ export function EveningScene({
           type="button"
           className="life-act"
           disabled={!!sending}
-          onClick={() => void run("recover", view, proposal)}
+          onClick={() => void run("recover", view, draft)}
         >
           Check saved turn
         </button>
@@ -269,35 +272,11 @@ export function EveningScene({
           Back to Life
         </button>
       </div>
-      {view?.canPreview && (
-        <div className="evening-preview">
-          <button
-            type="button"
-            role="switch"
-            aria-label="Experimental GM"
-            aria-checked={view.reader === "expressive"}
-            disabled={busy || !!view.pending || !!draft.trim()}
-            onClick={() => void run("load", view, "", view.reader !== "expressive")}
-          >
-            <span className="evening-toggle" aria-hidden="true" />
-            Experimental GM
-            <strong>{view.reader === "expressive" ? "On" : "Off"}</strong>
-          </button>
-          <span>
-            {view.pending || draft.trim()
-              ? "Finish or cancel this turn to switch."
-              : view.reader === "expressive"
-                ? "Freeform activities and dialogue. Changes count in this campaign."
-                : "Try freeform activities in this campaign’s evenings."}
-          </span>
-        </div>
-      )}
       {notice && <p role="status">{notice}</p>}
       {view ? (
         <EveningPanel
           view={view}
           draft={draft}
-          proposal={proposal}
           busy={busy}
           feedback={feedback}
           onDraft={(value) => {
@@ -305,16 +284,7 @@ export function EveningScene({
             setDraft(value);
           }}
           onSay={() => void run("say", view, draft.trim())}
-          onConfirm={() => void run("confirm", view)}
           onChoice={(decision) => void run(decision, view)}
-          onCancel={() => {
-            const { pending: _, ...saved } = view;
-            setView(saved);
-            setProposal("");
-            setNotice("");
-            retry.current = null;
-            document.getElementById("life-intent")?.focus();
-          }}
         />
       ) : (
         feedback
@@ -323,11 +293,18 @@ export function EveningScene({
   );
 }
 
-function Exchange({ turn }: { turn: EveningView["history"][number] }) {
+function Exchange({ turn }: { turn: EveningTurnRow }) {
   return (
     <div className="evening-exchange">
       <p className="evening-intent">{turn.action}</p>
-      <p>{turn.reply}</p>
+      <div className="evening-prose">
+        {turn.reply
+          .split(/\n{2,}/)
+          .filter((paragraph) => paragraph.trim())
+          .map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+      </div>
       <p className="evening-receipt">
         {turn.minutes ? formatDuration(turn.minutes) : "No time passed"}
         {turn.cost > 0 && <> · −{formatMoney(turn.cost)}</>}
@@ -336,53 +313,86 @@ function Exchange({ turn }: { turn: EveningView["history"][number] }) {
   );
 }
 
+function Room({ view }: { view: EveningView }) {
+  const { description, people, menu } = view;
+  return (
+    <>
+      <p>{description}</p>
+      <ul className="evening-people">
+        {people.map(({ name, appearance }) => (
+          <li key={name}>
+            <strong>{name}</strong> {appearance}
+          </li>
+        ))}
+      </ul>
+      {!!menu?.length && (
+        <p className="evening-held">
+          Prices · {menu.map((i) => `${i.name} ${formatMoney(i.price)}`).join(" · ")}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function EveningPanel({
   view,
   draft,
-  proposal,
   busy,
   feedback,
   onDraft,
   onSay,
-  onConfirm,
   onChoice,
-  onCancel,
 }: {
   view: EveningView;
   draft: string;
-  proposal: string;
   busy: boolean;
   feedback: ReactNode;
   onDraft: (value: string) => void;
   onSay: () => void;
-  onConfirm: () => void;
   onChoice: (decision: "nod" | "decline") => void;
-  onCancel: () => void;
 }) {
-  const { pending, held, history, choice, menu } = view;
+  const { held, history, choice, offer } = view;
   const latest = history.at(-1);
   const earlier = history.slice(-6, -1);
   return (
     <>
-      <article className="life-passage" aria-label={view.venue} data-evening-reader={view.reader}>
-        <p>{view.description}</p>
-        <ul className="evening-people">
-          {view.people.map(({ name, appearance }) => (
-            <li key={name}>
-              <strong>{name}</strong> {appearance}
-            </li>
-          ))}
-        </ul>
-        {!choice &&
-          view.offer &&
-          !latest?.reply.includes(view.offer) &&
-          !pending?.reply.includes(view.offer) && <p className="evening-held">{view.offer}</p>}
-        {!!menu?.length && (
-          <p className="evening-held">
-            Prices · {menu.map((i) => `${i.name} ${formatMoney(i.price)}`).join(" · ")}
-          </p>
+      <article className="life-passage" aria-label={view.venue}>
+        {/* What just happened leads. The room is only read once, on the way in. */}
+        <div aria-live="polite" aria-atomic="true">
+          {latest ? <Exchange turn={latest} /> : <Room view={view} />}
+        </div>
+        {choice && offer && (
+          <div className="evening-choice" role="group" aria-label="Respond to the offer">
+            {!latest?.reply.includes(offer) && <p>{offer}</p>}
+            <div className="evening-decision">
+              <button
+                className="life-act"
+                type="button"
+                disabled={busy || draft.length > 0}
+                onClick={() => onChoice("nod")}
+              >
+                {choice.accept}
+                {!!choice.cost && <> · {formatMoney(choice.cost)}</>}
+              </button>
+              <button
+                className="life-link"
+                type="button"
+                disabled={busy || draft.length > 0}
+                onClick={() => onChoice("decline")}
+              >
+                Decline
+              </button>
+              <p>Or answer in your own words.</p>
+            </div>
+          </div>
         )}
         {held.length > 0 && <p className="evening-held">On hand · {held.join(" · ")}</p>}
+        {latest && (
+          <details>
+            <summary>The room, who’s here and prices</summary>
+            <Room view={view} />
+          </details>
+        )}
         {earlier.length > 0 && (
           <details>
             <summary>Earlier here</summary>
@@ -391,75 +401,8 @@ export function EveningPanel({
             ))}
           </details>
         )}
-        <div aria-live="polite" aria-atomic="true">
-          {latest && <Exchange turn={latest} />}
-        </div>
-        {choice && view.offer && !pending && (
-          <div className="evening-choice" role="group" aria-label="Respond to the offer">
-            {!latest?.reply.includes(view.offer) && <p>{view.offer}</p>}
-            <p className="evening-receipt">
-              Reply with a gesture ·{" "}
-              {choice.minutes ? formatDuration(choice.minutes) : "No time passes"}
-              {!!choice.cost && <> · Costs {formatMoney(choice.cost)}</>}
-              {choice.observers.length > 0 && <> · In sight of {choice.observers.join(", ")}</>}
-            </p>
-            {draft.length ? (
-              <p>Send or clear your words to reply with a gesture.</p>
-            ) : (
-              <div className="evening-decision">
-                <button
-                  className="life-act"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onChoice("nod")}
-                >
-                  {choice.accept}
-                  {!!choice.cost && <> · {formatMoney(choice.cost)}</>}
-                </button>
-                <button
-                  className="life-link"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onChoice("decline")}
-                >
-                  Decline
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </article>
       <div className="life-turn-area">
-        <div aria-live="polite">
-          {pending && (
-            <div className="evening-proposal">
-              <p className="evening-private">
-                {pending.confirm ? "Review before confirming" : "Nothing committed"}
-              </p>
-              <p className="evening-intent">{proposal}</p>
-              <p>{pending.reply}</p>
-              <div className="evening-decision">
-                {pending.confirm &&
-                  (draft.length > 0 ? (
-                    <p>Send your changes or clear the text to confirm.</p>
-                  ) : (
-                    <button
-                      type="button"
-                      id="evening-confirm"
-                      className="life-act"
-                      disabled={busy}
-                      onClick={onConfirm}
-                    >
-                      {pending.confirm}
-                    </button>
-                  ))}
-                <button type="button" className="life-link" disabled={busy} onClick={onCancel}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
         {feedback}
         {draft.length > MAX_TEXT && (
           <p className="life-error" role="alert">

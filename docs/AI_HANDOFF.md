@@ -1,21 +1,34 @@
-# Creator on wide screens, PR 3 of 3 · 21 December 2026 · 16:35 UTC
+# An evening just happens · 21 December 2026
 
-- PRs 1 and 2 merged as #513 and #514. claude/creator-story-file from main
-  1394f49. This finishes the wide-screen plan. Layout only: no rules, data or
-  play changes, bar the full-stop fix, which the sheet in play shows too.
-- Built: StorySoFar.tsx beside the Lifepath questions (sheet sentences, wide
-  only); friends and enemies two abreast; derived STATs and edges beside the ten
-  numbers; money and wardrobe beside the price table; name fields kept short
-  with the handle shown large; bigger portrait on the last step; the full sheet
-  in two columns from 1536px.
-- Fixed: progress strip hid under the top bar; long answers stretched the file
-  folder (from PR 1); Role answers ended in two full stops.
-- No large portrait on What They Call You: it would give away the picture while
-  it is still developing.
-- Checked: full suite, types, lint, build; signed-in local browser at 390 to
-  2553, all three build routes for STATs. Handle suggestions, weaving the story,
-  saving and Enter Night City were not run.
-- Next: nothing queued for the creator. Milestone 1 feedback is still awaited.
+- claude/evening-just-happens from main db5bf57. The owner played milestone 1.
+  In their words: "It's asking for confirmation on everything", "I want this to
+  just work, no confirmation, just combine everything into one response", "Just
+  say it! Don't make me confirm", "this is a roleplaying game, I want flavor, I
+  want style, I want interesting prose. This was a terrible response."
+- Cause: fourteen separate approvals were written into the evening rules, a turn
+  held one line of speech, one bad step refused the whole message, and fixed
+  receipts were shown where nobody wrote a scene. The switch didn't change that.
+- Built: [how an evening works now](life-evenings.md). Whole message, in order,
+  no confirmations, one written scene. The Experimental GM, its secret, signed
+  drafts and the old reader's scripts are gone. All three venues. No migration.
+  Old saves load.
+- Owner approved the tone sample in scene.ts and the three times play may stop.
+- Checked: 6,235 tests, types, lint, build, fresh replay and the three evening
+  SQL regressions. Signed-in local browser at desktop and phone with SCRIPTED
+  replies: the owner's own messages, all three venues, reload, double click,
+  resend, stale tab, a failed read, a failed scene, interruption, and a fight
+  fought out and returned from. Real saves from the first build load.
+- NOT checked: the live GM. No paid call was made, by agreement. How well it
+  reads, writes and how fast it answers are for the owner to judge in play. The
+  aim is a typical reply under 6 seconds. Two calls for most turns.
+- STOP HERE. Milestone 2 waits for the owner's next feedback. Record it first.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/life-evenings.md. Here is my
+  feedback on the new evenings."
+
+# Creator on wide screens · 21 December 2026 · 16:35 UTC
+
+- Finished and merged as #513, #514 and #515. Layout only. Handle suggestions,
+  weaving the story, saving and Enter Night City were not run in a browser.
 
 # Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
 
@@ -24,7 +37,7 @@
   switch, publication order and limits. Reviewer packet has SPOILERS.
 - Built: visible prices and plain purchases, challenges and attacks, one
   authored pressure, commit_evening_fight, a way out of Life fights, and an
-  evening that remembers the ending. Pilot only. Ordinary evenings unchanged.
+  evening that remembers the ending. Merged as #512.
 - 21 Dec 05:25 UTC: 20261221010000_evening_fight.sql APPLIED to the hosted
   database, unchanged, as Drizzle 0039 (byte-identical). Live
   commit_evening_fight body MD5 07b25993…, invoker, search_path=public,
@@ -35,13 +48,7 @@
 - Checked: 6,274 tests, types, lint, build, fresh replay and SQL regression,
   signed-in local browser play of all routes. Model replies were SCRIPTED and
   sign-in used a local stand-in. No provider call, no hosted access.
-- Not done: any live GM run. evals/evening/oneNight.eval.ts is ready at a
-  proposed ceiling of 30 calls. Owner has to agree it first.
 - Raw evidence is in the owner's private package, not the repository.
-- STOP HERE. Do not start milestone 2 until the owner has played and answered.
-  Record the feedback in their words in this file first.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/xanadu-one-night.md. Here is
-  my play feedback on milestone 1."
 
 # Campaign GM roadmap · 21 December 2026 · 02:32 UTC
 
@@ -73,39 +80,9 @@
   source ID 81514e83b7f3ae54 on both halves, VITE_LIFE_EVENINGS=1 on both,
   V2 unset, EVENING_PREVIEW_USER_ID named only in the server bundle, no
   private key in client scripts.
-- 02:35 UTC: owner chose everyone. previewAccess reads "_" as every
-  signed-in player (ownership checks unchanged, one test added) and the
-  runtime secret EVENING_PREVIEW_USER_ID is set to "_". Remove it to withdraw.
-  CHECK THIS. The code accepts only `*`. The formatter turns a bare asterisk
-  into an underscore, so this line may be misprinted. A real "_" shows nobody
-  the switch.
+- EVENING_PREVIEW_USER_ID is no longer read. Remove the runtime secret.
 - Not done: fresh-database replay (no disposable connection), hosted
   playtest, APPLIED.md (directory is edit-protected).
-- Next: publish, then steps 3 and 4 of
-  [evening-preview.md](evening-preview.md).
-
-# M5E · Personal campaign preview · 21 December 2026 · 01:58 UTC
-
-- /workspace/m5e, codex/m5e-personal-preview from origin/main 51469d72
-  after merged #509. Implementation 905eb226, source ID 81514e83b7f3ae54.
-  [Personal preview, evaluation and rollout](evening-preview.md). Check
-  GitHub for the review branch and CI. Owner handles merge and publication.
-- src/features/life/evening, engine/evening*, venues and .env.example.
-  Set EVENING_PREVIEW_USER_ID on the server for one Auth account. Replaces
-  global V2. Opt in per campaign and browser. Private replies, spoken
-  purchases, anonymous observation and narrow reports. No wider GM change.
-- Types, changed-source lint, 6,224 tests including 108 evening tests,
-  both builds, fresh local DB and ten authenticated local scripted browser
-  campaigns passed. Six live synthetic examples completed in 10 of 24
-  permitted attempts. Frozen known cases and variations, no generalization
-  claim. All six also passed captured-response browser replay and fallback.
-  Evidence private in /workspace/shared/M5E. No hosted writes.
-- Hosted check before edits found 0379646f4e3196e1 and original evenings,
-  missing 20261220010000_evening_recovery.sql. Apply unchanged once BEFORE
-  publishing either side. No new M5E migration. Verify both IDs and switch
-  after publication, then play one real evening. No extra paid study pending.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-preview.md.
-  Check the M5E PR and verify the published preview and recovery migration."
 
 # M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
 

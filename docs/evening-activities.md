@@ -1,5 +1,8 @@
 # M5D · What happened when I tried?
 
+> History. See [how evenings work now](life-evenings.md).
+> Its confirmations and scripts are gone.
+
 **Hold for correction.** The production candidate is f5a04173, expected
 source ID ebda35468687ba3f. It keeps the same three optional venues, services,
 database schema, switches and combat boundaries. The published 0379646f4e3196e1 review

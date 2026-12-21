@@ -1,5 +1,9 @@
 # M5C · NPCs who follow through
 
+> History. See [how evenings work now](life-evenings.md).
+> The handover rules below still hold. The confirmations, the flag and
+> the scripts it names are gone.
+
 **Opt-in Life evenings only.** The same three venues, six local objects and
 existing save transaction. No new flag, migration, economic item or combat
 action.
@@ -95,7 +99,7 @@ Restrict this study to immediate acts.
 
 ### Focused live comparison
 
-Freeze [the twelve openings](../evals/evening/offers.eval.ts) on both
+Freeze the twelve openings on both
 64d087fd and this revision. Use the game reader, voice and resolver.
 Start each at a named room with an empty local memory. Only approve a
 single free line addressed to the intended speaker. No retry. Inspect
@@ -123,12 +127,7 @@ For an opt-in merge recommendation, require the following.
   browser and live evaluations a shared ceiling of 96 provider attempts.
   Keep the raw output private. No activation, wider GM or launch claim.
 
-For live replay select only this file with bun run eval evals/evening/offers.eval.ts,
-a private empty E directory and M5C_LIVE set to candidate. For the baseline,
-use a separate copy of the original source with the same two evaluation
-files (offers.eval.ts and budget.ts), the same E and M5C_LIVE set to baseline.
-The runner records observations. Review results against these criteria
-separately from the command's exit code.
+The scripts for this replay were removed with the old reader.
 
 ### First result and bounded correction
 

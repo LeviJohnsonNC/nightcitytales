@@ -34,7 +34,7 @@ Outcomes: **held** (Pip comes through), **opened** (Pip hits the rail),
 
 ## Reproduce
 
-Each from a new campaign standing at Xanadu with the switch on. The words are
+Each from a new campaign standing at Xanadu. The words are
 examples. The scripted runs used exactly these.
 
 1. **Peaceful.** "I buy Zuzu a soda." Then ask who the small cap is, tell her
@@ -53,16 +53,15 @@ examples. The scripted runs used exactly these.
 - Spend money with words that weren't a decision.
 - Get somebody to recount something they weren't placed to perceive.
 - Tell Merle about the coat without having looked at it.
-- Change a decision between a preview and its confirmation.
+- Type more after the thing somebody would interrupt. None of it should happen.
+- Get a bartender to repeat what was said at the rail in the same message.
 - Two tabs, one in the fight. A reply in flight during travel.
-- Read `possibleMoves` in the packets for a move the prose contradicts.
+- Read `moves` in the packets for a move the prose contradicts.
 
-## Before the live batch
+## Reading live turns
 
-`evals/evening/oneNight.eval.ts`, prompt `evening-5.0.0`. Checks accept several
-answers on purpose. Read the lines as well as the pass marks, and look first for
-threats made in prose without the `warn` move, and for `back_down` on the first
-kind word.
+Prompt `evening-6.0.0`. Look first for threats made in prose without the `warn`
+move, and for `back_down` on the first kind word.
 
 ## For the blind tester
 
