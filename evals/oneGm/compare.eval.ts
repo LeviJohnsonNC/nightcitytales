@@ -40,12 +40,47 @@ vi.mock("@/lib/backend/chatInventory", () => ({
   putSceneItems: async (offers: SceneItem[]) => {
     for (const row of offers) items.push({ ...row, id: `item-${items.length}` });
   },
-  commitChatInventory: async () => {
-    throw new Error("Inventory RPC unavailable in fixture");
+  /** commit_chat_inventory, as far as one night out needs it. */
+  commitChatInventory: async (p: Record<string, unknown>) => {
+    const take = p["mode"] === "take";
+    const quantity = p["quantity"] as number;
+    const from = take
+      ? items.find((r) => r.id === p["scene_item_id"])
+      : db.inventory.find((r) => r.id === p["inventory_item_id"]);
+    if (!from || from.quantity < quantity)
+      return { ok: false, summary: `That quantity of ${p["name"]} is not there.` };
+    from.quantity -= quantity;
+    if (take)
+      db.inventory.push({
+        ...db.inventory[0]!,
+        id: `taken-${db.inventory.length}`,
+        kind: (from as SceneItem).item_kind,
+        item_id: from.item_id,
+        quantity,
+        equipped: false,
+        slot: from.slot,
+        notes: from.notes,
+      });
+    const summary = `${take ? "+" : "−"}${quantity} × ${p["name"]}`;
+    const data = { ...p, item_id: from.item_id, remaining: take ? quantity : from.quantity };
+    await fakeBackend(() => db).appendCampaignEvent({
+      campaign_id: CAMPAIGN_ID,
+      type: "inventory_changed",
+      summary,
+      data: data as never,
+    });
+    return { ok: true, summary };
   },
 }));
-// No chance phone calls or walk-ups: every GM gets the same quiet night.
-vi.mock("@/features/life/lifeOracleOps", () => ({ consultOracles: async () => ({}) }));
+// No chance phone calls or walk-ups: every GM gets the same quiet night. Life's own
+// questions still get their answer on the next message, as they do in the game.
+vi.mock("@/features/life/lifeOracleOps", () => ({
+  consultOracles: async () => {
+    const { answerPendingQuestion } = await import("@/features/campaign/oracles");
+    const answer = await answerPendingQuestion(CAMPAIGN_ID);
+    return answer ? { answer } : {};
+  },
+}));
 vi.mock("@/features/life/lifeTurn.server", () => ({
   lifeTurnFn: ({ data }: { data: { userPrompt: string } }) => lifeCall(data.userPrompt),
 }));
