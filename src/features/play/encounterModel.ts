@@ -45,6 +45,7 @@ import {
   woundStateFor,
   type ActionCost,
   type Arena,
+  type AuthoredScene,
   type BattlefieldSnapshot,
   type CapabilitySnapshot,
   type Combatant,
@@ -569,6 +570,32 @@ export function hostileCombatant(
     combatGoal: goal,
   };
   return { combatant, data };
+}
+
+/** Everybody in a saved scene, as combatants standing where the scene put them.
+ * Used by every entry that begins from a scene, in the browser or on the server. */
+export function sceneCombatants(scene: AuthoredScene, goal: CombatGoal) {
+  return scene.actors.map((actor) => {
+    const built = hostileCombatant(
+      { key: actor.id, name: actor.name, profile: actor.profile?.key ?? "street_thug" },
+      crypto.randomUUID(),
+      actor.position,
+      goal,
+      actor.profile ?? undefined,
+    );
+    built.combatant.side = actor.side;
+    if (actor.side === "neutral") {
+      delete built.data.meleeWeapon;
+      built.data = {
+        ...built.data,
+        weaponName: "Unarmed",
+        damageDice: 0,
+        rangeType: null,
+        attackSkill: 0,
+      };
+    }
+    return built;
+  });
 }
 
 export function playerMeleeStats(character: FullCharacter, stats: Record<string, number>) {

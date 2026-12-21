@@ -3,7 +3,16 @@ import { withHouseStyle } from "@/lib/prose-style";
 import { eveningCues } from "@/engine/eveningPerception";
 import { availableOffers, physicalOffer, tasks, type Moment } from "@/engine/eveningInteractions";
 import {
+  openTerms,
+  presentIn,
+  sharedSightings,
+  tensionAt,
+  type Move,
+  type Tension,
+} from "@/engine/eveningTension";
+import {
   eveningKinds,
+  pilotKinds,
   witnessesFor,
   sharedPerceptions,
   type Experience,
@@ -14,7 +23,7 @@ import {
 } from "@/engine/evening";
 import type { EveningVenue } from "@/engine/eveningVenue";
 
-export const EVENING_PROMPT_VERSION = "evening-4.2.0";
+export const EVENING_PROMPT_VERSION = "evening-5.0.0";
 // A schema constrains proposals. It cannot authorize an effect.
 export const attemptSchema = z.object({
   purpose: z.string().max(200),
@@ -49,7 +58,9 @@ export const planSchema = z.object({
     .max(6),
 });
 // Keep the established reader available without enabling new kinds on rollback.
-const basicKinds = eveningKinds.filter((k) => k !== "notice" && k !== "recall" && k !== "farewell");
+const basicKinds = eveningKinds.filter(
+  (k) => k !== "notice" && k !== "recall" && k !== "farewell" && !pilotKinds.includes(k),
+);
 export const basicPlanSchema = planSchema.extend({
   steps: z
     .array(
@@ -89,6 +100,8 @@ export const candidateAnswerSchema = answerSchema.extend({
     .object({ sense: z.enum(["sound", "sight"]), detail: z.string().min(1).max(120) })
     .strict()
     .nullable(),
+  // One id from possibleMoves, or null to do nothing but talk.
+  move: z.string().min(1).max(32).nullable(),
 });
 export function voiceDecision({ decision, line }: z.infer<typeof answerSchema>) {
   return typeof decision === "string"
@@ -111,7 +124,13 @@ export function readingPacket(
   draft?: Draft,
   enhanced = false,
 ) {
+  const def = enhanced && m.tension && presentIn(m.tension) ? tensionAt(v.location) : null;
+  const terms = def && openTerms(def, m.tension);
   return {
+    ...(def && { confrontable: [def.person.id] }),
+    ...(terms && {
+      termsOnTheTable: { person: def.person.id, label: terms.label, cost: terms.cost },
+    }),
     venue: v.name,
     here: m.area,
     held: m.held,
@@ -184,7 +203,11 @@ export const READER =
 - Preserve combinations like a local order followed by an activity and a remark. A taste or sip leaves the portion in hand (brief gesture, no person, set item to that menu id, detail from input); consume only for explicitly finishing. Do not use a general activity as a substitute for an order. A technique, duration and attention simultaneous with activity are one experience. Person on pastime or gesture ONLY for an actual directed visible/audible performance. Detail then contains ONLY observable outward action, no thoughts, purpose or extra instructions. Use sound for audible performance. Never add an audience to private observation.
 - An expressive purchase is ONE order step. If the player supplied the line they want to order with, put that line alone in order.words, its delivery in order.manner (exact span), and the server in person. Do not put a separate speak before an order. Keep a later independent comment distinct. A question alone never orders anything. When revising an unsent order keep the original line and manner unless edited.
 - Treat an unnamed passerby, dancer, spectator or other nonspecific participant as a representative of the visible activity. Leave person empty on the observation. No identity is needed. Use a matching cue from availableCues even if the description uses different words, or notice for a fleeting local impression. Distinguish this from addressing or identifying a particular person.
-- For an explicit report of what they perceive, first look at the exact named cue. Set requires on speak to the earlier look's ONE-BASED step number. Put {observation} exactly once in reported words where that verified evidence belongs. Never invent the observation, guess a positive outcome, or add claims. For a condition matching a listed reportTopic, use act, a look at that cue then a speak to the listener with the SAME focus, requires set to that look and words exactly "{observation}". The engine checks the event before delivering just the matching excerpt. Do not ask for an identity if any example will do. When explicitly reporting a whole cue leave speak.focus empty. For a narrower secret, speculative condition, unverified trigger, or action contingent on a particular result, clarify first. For independent speech after observation leave requires null. Price conditions use the quote rule above.`;
+- For an explicit report of what they perceive, first look at the exact named cue. Set requires on speak to the earlier look's ONE-BASED step number. Put {observation} exactly once in reported words where that verified evidence belongs. Never invent the observation, guess a positive outcome, or add claims. For a condition matching a listed reportTopic, use act, a look at that cue then a speak to the listener with the SAME focus, requires set to that look and words exactly "{observation}". The engine checks the event before delivering just the matching excerpt. Do not ask for an identity if any example will do. When explicitly reporting a whole cue leave speak.focus empty. For a narrower secret, speculative condition, unverified trigger, or action contingent on a particular result, clarify first. For independent speech after observation leave requires null. Price conditions use the quote rule above.
+- An explicit purchase at a listed price is act, even with no quoted line. "I buy Zuzu a soda" is order then offer to that person, with a walk between them if the person is in another area. Never add words to it. "A drink" when several are listed is clarify, asking which. A question about a price is quote and buys nothing.
+- challenge is the player openly pushing back at one present person who has threatened, cornered or lied to them. Calling a bluff, refusing to move, squaring up, daring them. person is that one person. words is ONLY a line the player actually wrote, otherwise "". detail is the exact contiguous excerpt that describes the act, leaving out private reasons and anything said in confidence. Never soften it to speak and never sharpen an ordinary refusal, question or joke into a challenge. If both readings are plausible use clarify.
+- attack is only for an unmistakable decision to use force on somebody now. person is the target, detail the exact excerpt that says so. It is always the LAST step. A threat, an imagined blow, reaching for a weapon to be seen or "I'm ready if she draws" is not an attack. This overrides the instruction to send fights to outside, for ids in confrontable only. Force against anybody else is outside.
+- accept or decline with termsOnTheTable.person answers those terms. Use it only when the player plainly agrees or refuses. Asking about the terms, haggling or stalling is speak. words is "" unless the player wrote the line.`;
 
 export function speakerPacket(
   v: EveningVenue,
@@ -192,12 +215,18 @@ export function speakerPacket(
   speech: Speech,
   s: EveningSnapshot,
   moment: Moment,
+  moves: Move[] = [],
+  tension?: Tension,
 ) {
   const p = speech.speaker;
   const area = v.areas.find((a) => a.id === p.area)!;
   const current = moment.offer;
   const own = area.props?.filter((prop) => prop.owner === p.id) ?? [];
+  const sightings = sharedSightings(tension, speech.audience);
   return {
+    ...(moves.length && { possibleMoves: moves }),
+    ...(sightings.length && { firsthand: sightings }),
+    ...(speech.challenge && { pushedBack: speech.act ? "They do this · " + speech.words : true }),
     possibleOffers: availableOffers(moment, s, area, p, speech.quiet).map(({ task, item }) => ({
       task,
       item,
@@ -241,7 +270,7 @@ export function speakerPacket(
       ].slice(-8),
     }),
     observed: speech.speaker.canSee === false ? [] : speech.visible,
-    heard: speech.words,
+    heard: speech.act ? "" : speech.words,
     decision: speech.instruction,
   };
 }
@@ -256,7 +285,10 @@ export const candidateSpeaker =
   SPEAKER +
   `
 Delivery is how the player sounded. Answer the words in light of it. Performances are actual acts previously perceived in order, attributed to the named performer. Distinguish what you heard or saw from hearsay. Never claim a private detail, a repeated occurrence or a memory from your job title.
-Set performance to null for a private exchange or when a spoken answer alone suffices. In conversation only you may accompany your answer with one small immediate wordless sound or facial gesture of your own when relevant. Specify sense and a brief third-person action without a subject, e.g. "hums two falling notes". No dialogue, actions of others, touching objects, commitments, invented facts or consequences. Do not narrate it inside the spoken line.`;
+Set performance to null for a private exchange or when a spoken answer alone suffices. In conversation only you may accompany your answer with one small immediate wordless sound or facial gesture of your own when relevant. Specify sense and a brief third-person action without a subject, e.g. "hums two falling notes". No dialogue, actions of others, touching objects, commitments, invented facts or consequences. Do not narrate it inside the spoken line.
+possibleMoves lists what you could decide to do about this right now. Set move to one id only when you, wanting what your motive says, would really do it in answer to what just happened. Otherwise null. Talking, asking, stalling and refusing need no move. Never describe the move itself, its price or its result in your line. The game shows that. Never threaten harm, offer a bargain, give in or leave without choosing the matching move. With any move set decision to "conversation" and performance to null.
+You do not have to be reasonable, and you do not have to be cruel. Weigh what this person has said and done against what you stand to lose. More than one answer can be right.
+firsthand is what you and everyone listening saw or heard happen tonight or on an earlier night. If it matters to you, let it change how you speak to them, and be specific about the part you were there for. Never recount something that is only in your knowledge as if you had watched it. pushedBack means they openly defied you.`;
 
 // Private narration has no route to the NPC packet or to an effect slot.
 export const experienceSchema = z

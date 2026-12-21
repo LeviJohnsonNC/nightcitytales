@@ -1034,6 +1034,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         onManifest={play.combatJobCommand}
         onGarage={play.combatJobCommand}
         onExtraction={play.combatJobCommand}
+        onLeaveLifeFight={() => play.combatJobCommand("leave-life")}
         onShutter={play.requestShutter}
         onSecurityDoor={play.requestSecurityDoor}
         shutterResult={play.shutterResult}

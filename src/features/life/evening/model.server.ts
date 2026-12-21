@@ -76,7 +76,7 @@ export function eveningModel(
       const answer = await call("voice", p);
       if (!enhanced) return voiceDecision(answerSchema.parse(answer));
       const parsed = candidateAnswerSchema.parse(answer);
-      return { ...voiceDecision(parsed), performance: parsed.performance };
+      return { ...voiceDecision(parsed), performance: parsed.performance, move: parsed.move };
     },
     provenance: () =>
       turnProvenanceData({

@@ -23,6 +23,8 @@ import {
   GarageMap,
 } from "./combatBoard/GarageControls";
 import { ExtractionControls, ExtractionMap } from "./combatBoard/ExtractionControls";
+import { LifeExitControls } from "./combatBoard/LifeExitControls";
+import { lifeExit } from "./lifeExitCombat";
 import { extractionActions } from "./extractionCombat";
 import { garageActions, visibleGaragePlans } from "./garageCombat";
 import { ManifestControls } from "./combatBoard/ManifestControls";
@@ -147,6 +149,7 @@ type Props = {
   onManifest?: (command: ManifestCommand) => void;
   onGarage?: (command: GarageCommand) => void;
   onExtraction?: (command: ExtractionCommand) => void;
+  onLeaveLifeFight?: () => void;
   onDispatch?: (() => void) | undefined;
   nextDispatch?: DispatchPlan | undefined;
   onDecoy?: (() => void) | undefined;
@@ -220,6 +223,7 @@ export function CombatBoard({
   onManifest,
   onGarage,
   onExtraction,
+  onLeaveLifeFight,
   manifestError,
   onShutter,
   onSecurityDoor,
@@ -784,6 +788,7 @@ export function CombatBoard({
 
   const garage = garageActions(live, canCommit);
   const extraction = extractionActions(live, canCommit);
+  const wayOut = lifeExit(live, canCommit);
   const evacuation = evacuationActions(live, canCommit, remaining?.action === true);
   const evidence = evidenceActions(live, canCommit, remaining?.action === true);
   const cues = evidence && dispatchCues(live, playback);
@@ -1456,6 +1461,14 @@ export function CombatBoard({
               )
             }
             onCommand={onExtraction}
+            error={manifestError}
+            onDismiss={onDismissManifestError}
+          />
+        )}
+        {wayOut && (
+          <LifeExitControls
+            exit={wayOut}
+            onLeave={onLeaveLifeFight}
             error={manifestError}
             onDismiss={onDismissManifestError}
           />

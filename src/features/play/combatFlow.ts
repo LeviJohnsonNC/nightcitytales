@@ -131,6 +131,7 @@ import {
   moveAllowance,
   moveSquares,
   playerCombatant as buildPlayerCombatant,
+  sceneCombatants,
   spendTurn,
   type CombatantData,
 } from "./encounterModel";
@@ -198,25 +199,7 @@ export async function beginEncounter(input: {
   data[player.combatant.id] = player.data;
 
   if (input.scene) {
-    for (const actor of input.scene.actors) {
-      const built = hostileCombatant(
-        { key: actor.id, name: actor.name, profile: actor.profile?.key ?? "street_thug" },
-        crypto.randomUUID(),
-        actor.position,
-        goal,
-        actor.profile ?? undefined,
-      );
-      built.combatant.side = actor.side;
-      if (actor.side === "neutral") {
-        delete built.data.meleeWeapon;
-        built.data = {
-          ...built.data,
-          weaponName: "Unarmed",
-          damageDice: 0,
-          rangeType: null,
-          attackSkill: 0,
-        };
-      }
+    for (const built of sceneCombatants(input.scene, goal)) {
       combatants.push(built.combatant);
       data[built.combatant.id] = built.data;
     }

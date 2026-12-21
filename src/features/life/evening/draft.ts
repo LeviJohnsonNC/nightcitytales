@@ -1,4 +1,5 @@
 import type { EveningPlan, EveningStep } from "@/engine/evening";
+import type { EveningVenue } from "@/engine/eveningVenue";
 import type { Draft } from "./reader";
 
 // Extract the original characters, including punctuation. An apostrophe
@@ -159,4 +160,39 @@ export function literalSpeech(
     text.toLowerCase().startsWith(name + ",") ||
     text.toLowerCase().startsWith(name + "!")
   );
+}
+
+// "I buy Zuzu a soda" is a decision, not a question about one. Everything that
+// would make it a different purchase has to be absent from the player's words.
+const UNSURE =
+  /[?？]|\b(?:if|unless|when|after|not|never|no|without|maybe|might|would|could|should|how much|two|three|four|five|six|couple|pair|few|round|another|rest|everyone|dozen|\d+)\b|n[’']t\b/i;
+const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The text names one item on the visible menu and, for a gift, who it is for. */
+export function authorizedPurchase(v: EveningVenue, plan: EveningPlan, text: string) {
+  const orders = plan.steps.filter((x) => x.kind === "order");
+  const gifts = plan.steps.filter((x) => x.kind === "offer");
+  const order = orders[0];
+  if (
+    plan.mode !== "act" ||
+    orders.length !== 1 ||
+    gifts.length > 1 ||
+    !order ||
+    order.quantity !== 1 ||
+    order.words ||
+    order.ceiling >= 0 ||
+    plan.attempt?.remaining ||
+    plan.attempt?.conditions.length ||
+    plan.steps.some((x) => !["walk", "order", "offer"].includes(x.kind)) ||
+    UNSURE.test(text)
+  )
+    return false;
+  const said = new Set(words(text));
+  // The noun the player used has to pick out exactly one thing on the menu.
+  const named = v.menu.filter((i) => words(i.name).some((w) => said.has(w)));
+  if (named.length !== 1 || named[0]!.id !== order.item) return false;
+  const gift = gifts[0];
+  if (!gift) return true;
+  const who = v.people.find((p) => p.id === gift.person);
+  return gift.item === order.item && !!who && said.has(words(who.name)[0]!);
 }

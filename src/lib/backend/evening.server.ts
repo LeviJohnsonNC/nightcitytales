@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { readTurnProvenance, turnProvenanceDataIfAny } from "@/engine/ledger";
-import type { Json } from "./types";
+import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter, Json } from "./types";
 
 const snapshot = z.object({
   location: z.string().min(1),
@@ -61,20 +61,127 @@ export async function recoverEvening(
   return recovery.parse(data);
 }
 
+export type Fighter = {
+  campaign: Campaign;
+  vitals: CampaignVitals;
+  inventory: CampaignInventoryItem[];
+  character: FullCharacter;
+};
+/** The player's own sheet and kit, for a fight opened on the server. The user
+ * filter is on the query itself. The service role bypasses row security. */
+export async function readFighter(userId: string, campaignId: string): Promise<Fighter> {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const rows = <T>(res: { data: T | null; error: unknown }): T | null => {
+    if (res.error) throw new Error("The evening is unavailable. Refresh and try again.");
+    return res.data;
+  };
+  const campaign: Campaign | null = rows(
+    await db.from("campaigns").select("*").eq("id", campaignId).eq("user_id", userId).maybeSingle(),
+  );
+  if (!campaign) throw new Error("This evening is unavailable.");
+  const who = campaign.character_id;
+  const [character, vitals, inventory, stats, skills, ability, gear, cyberware, lifepath, finance] =
+    await Promise.all([
+      db.from("characters").select("*").eq("id", who).eq("user_id", userId).maybeSingle(),
+      db.from("campaign_vitals").select("*").eq("campaign_id", campaignId).maybeSingle(),
+      db.from("campaign_inventory").select("*").eq("campaign_id", campaignId),
+      db.from("character_stats").select("*").eq("character_id", who).maybeSingle(),
+      db.from("character_skills").select("*").eq("character_id", who),
+      db.from("character_role_ability").select("*").eq("character_id", who).maybeSingle(),
+      db.from("character_gear").select("*").eq("character_id", who),
+      db.from("character_cyberware").select("*").eq("character_id", who),
+      db.from("character_lifepath").select("*").eq("character_id", who).maybeSingle(),
+      db.from("character_finance").select("*").eq("character_id", who).maybeSingle(),
+    ]);
+  const sheet = rows(character);
+  const live = rows(vitals);
+  if (!sheet || !live) throw new Error("This evening is unavailable.");
+  return {
+    campaign,
+    vitals: live,
+    inventory: rows(inventory) ?? [],
+    character: {
+      character: sheet,
+      stats: rows(stats),
+      skills: rows(skills) ?? [],
+      roleAbility: rows(ability),
+      gear: rows(gear) ?? [],
+      cyberware: rows(cyberware) ?? [],
+      lifepath: rows(lifepath),
+      finance: rows(finance),
+    },
+  };
+}
+
+/** The ending receipt of the fight one evening turn opened. Null while it is
+ * running, or if that turn never committed. Call after readEvening has
+ * confirmed the owner. */
+export async function readEveningFight(campaignId: string, requestId: string) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const { data: fight, error } = await db
+    .from("encounters")
+    .select("id, status")
+    .eq("campaign_id", campaignId)
+    .eq("entry_command_id", requestId)
+    .maybeSingle();
+  if (error) throw new Error("The evening is unavailable. Refresh and try again.");
+  if (!fight || fight.status === "active") return null;
+  const { data: scene, error: missing } = await db
+    .from("campaign_scenes")
+    .select("result")
+    .eq("campaign_id", campaignId)
+    .eq("encounter_id", fight.id)
+    .maybeSingle();
+  if (missing || !scene) throw new Error("The evening is unavailable. Refresh and try again.");
+  return { status: fight.status, result: scene.result as unknown };
+}
+
+type EveningTurn = {
+  requestId: string;
+  attempt: number;
+  state: unknown;
+  minutes: number;
+  cost: number;
+  summary: string;
+  provenance?: unknown;
+};
+const turnPayload = (turn: EveningTurn) => ({
+  requestId: turn.requestId,
+  attempt: turn.attempt,
+  state: turn.state as Json,
+  minutes: turn.minutes,
+  cost: turn.cost,
+  summary: turn.summary,
+  provenance: turnProvenanceDataIfAny(readTurnProvenance(turn.provenance)),
+});
+
+/** The same commit, with the scene and initiative in the same transaction. */
+export async function commitEveningFight(
+  userId: string,
+  campaignId: string,
+  expected: EveningSnapshot,
+  turn: EveningTurn,
+  fight: { manifest: Json; encounter: Json },
+): Promise<string> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { location, day, minute, cash, seq, revision } = expected;
+  const { data, error } = await supabaseAdmin.rpc("commit_evening_fight", {
+    p_user_id: userId,
+    p_campaign_id: campaignId,
+    p_expected: { location, day, minute, cash, seq, revision },
+    p_turn: turnPayload(turn),
+    p_fight: fight,
+  });
+  if (error) throw eveningError(error);
+  return data;
+}
+
 /** Commit only a turn resolved by the server against its own readEvening result. */
 export async function commitEvening(
   userId: string,
   campaignId: string,
   expected: EveningSnapshot,
-  turn: {
-    requestId: string;
-    attempt: number;
-    state: unknown;
-    minutes: number;
-    cost: number;
-    summary: string;
-    provenance?: unknown;
-  },
+  turn: EveningTurn,
 ): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { location, day, minute, cash, seq, revision } = expected;
@@ -82,15 +189,7 @@ export async function commitEvening(
     p_user_id: userId,
     p_campaign_id: campaignId,
     p_expected: { location, day, minute, cash, seq, revision },
-    p_turn: {
-      requestId: turn.requestId,
-      attempt: turn.attempt,
-      state: turn.state as Json,
-      minutes: turn.minutes,
-      cost: turn.cost,
-      summary: turn.summary,
-      provenance: turnProvenanceDataIfAny(readTurnProvenance(turn.provenance)),
-    },
+    p_turn: turnPayload(turn),
   });
   if (error) throw eveningError(error);
 }
