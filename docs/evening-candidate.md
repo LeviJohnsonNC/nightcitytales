@@ -1,5 +1,8 @@
 # An evening in a campaign · M5D.4
 
+> This records #509. For the current account setting and publication steps
+> use [M5E](evening-preview.md). The recovery migration below still applies.
+
 Keep #509's ordinary Life evening in three venues only. The isolated
 research branch is evidence, not a second production resolver. Retain
 the existing order, portion, offer, movement and clock rules. No change
