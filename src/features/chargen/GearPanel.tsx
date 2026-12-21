@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
   AMMUNITION,
@@ -16,10 +15,25 @@ import {
   type AmmoType,
   type ArmorLocation,
 } from "@/engine";
-import { BudgetBars, Cart, PurchaseError, defaultBudgetFor, eb, useLoadoutActions } from "./market";
+import { BudgetBars, Cart, defaultBudgetFor, eb, useLoadoutActions } from "./market";
+import { Shelf, ShelfItem, ShopLayout } from "./ShopLayout";
 import { ItemInfo } from "./ItemInfo";
 import { ITEM_FLAVOR, VARIANT_FLAVOR } from "./itemFlavor";
 import type { ChargenState } from "./store";
+
+const TABS = [
+  { id: "weapons", label: "Weapons" },
+  { id: "armor", label: "Armor" },
+  { id: "ammo", label: "Ammunition" },
+  { id: "gear", label: "Gear" },
+];
+
+/** What every list needs. `buy` is the panel's own, so a refusal is said where the panel says it. */
+type ListProps = {
+  state: ChargenState;
+  query: string;
+  buy: ReturnType<typeof useLoadoutActions>["buy"];
+};
 
 const matches = (name: string, query: string) =>
   !query.trim() || name.toLowerCase().includes(query.trim().toLowerCase());
@@ -90,8 +104,7 @@ function EmptyRow({ query }: { query: string }) {
   );
 }
 
-function WeaponTable({ state, query }: { state: ChargenState; query: string }) {
-  const { buy } = useLoadoutActions();
+function WeaponTable({ state, query, buy }: ListProps) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [variant, setVariant] = useState<Record<string, string>>({});
   const rows = byName(WEAPONS.filter(within(fundsOf(state))).filter((w) => matches(w.name, query)));
@@ -102,86 +115,87 @@ function WeaponTable({ state, query }: { state: ChargenState; query: string }) {
       </div>
     );
   return (
-    <div className="divide-y divide-hairline border border-hairline bg-surface">
+    <Shelf>
       {rows.map((w) => {
         const n = qty[w.id] ?? 1;
         const variants = (w as unknown as { variants?: string[] }).variants;
         const chosen = variants ? (variant[w.id] ?? variants[0]!) : undefined;
         return (
-          <div key={w.id} className="flex items-start justify-between gap-4 p-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-text">{w.name}</p>
-                <ItemInfo kind="weapon" item={w} />
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                <Stat label="DMG" value={w.damage} />
-                <Stat label="MAG" value={w.magazine ?? "None"} />
-                <Stat label="ROF" value={w.rof} />
-                <Stat label="HANDS" value={w.handsRequired} />
-                <Stat label="SKILL" value={w.skill} />
-              </div>
-              {variants && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
-                    Pick one
-                  </span>
-                  {variants.map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={chosen === v}
-                      onClick={() => setVariant((p) => ({ ...p, [w.id]: v }))}
-                      className={cn(
-                        "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
-                        chosen === v
-                          ? "border-ember bg-ember/10 text-ember"
-                          : "border-hairline text-text-muted hover:border-ember",
-                      )}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {variants ? (
-                chosen && VARIANT_FLAVOR[chosen] ? (
-                  <p className="mt-1.5 text-xs leading-relaxed text-pretty sm:text-sm sm:leading-relaxed text-text-muted">
-                    {VARIANT_FLAVOR[chosen]}
-                  </p>
-                ) : null
-              ) : (
-                <Blurb id={w.id} text={w.notes} />
-              )}
+          <ShelfItem
+            key={w.id}
+            controls={
+              <>
+                <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [w.id]: v }))} />
+                <span className="font-mono text-sm tabular-nums text-ember">{eb(w.cost * n)}</span>
+                <Button
+                  size="sm"
+                  aria-label={`Buy ${chosen ?? w.name}`}
+                  onClick={() =>
+                    buy({
+                      kind: "weapon",
+                      itemId: w.id,
+                      qty: n,
+                      ...(chosen ? { variant: chosen } : {}),
+                      budget: defaultBudgetFor("weapon", w.id, state),
+                    })
+                  }
+                >
+                  Buy
+                </Button>
+              </>
+            }
+          >
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-text">{w.name}</p>
+              <ItemInfo kind="weapon" item={w} />
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [w.id]: v }))} />
-              <span className="font-mono text-sm tabular-nums text-ember">{eb(w.cost * n)}</span>
-              <Button
-                size="sm"
-                aria-label={`Buy ${chosen ?? w.name}`}
-                onClick={() =>
-                  buy({
-                    kind: "weapon",
-                    itemId: w.id,
-                    qty: n,
-                    ...(chosen ? { variant: chosen } : {}),
-                    budget: defaultBudgetFor("weapon", w.id, state),
-                  })
-                }
-              >
-                Buy
-              </Button>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+              <Stat label="DMG" value={w.damage} />
+              <Stat label="MAG" value={w.magazine ?? "None"} />
+              <Stat label="ROF" value={w.rof} />
+              <Stat label="HANDS" value={w.handsRequired} />
+              <Stat label="SKILL" value={w.skill} />
             </div>
-          </div>
+            {variants && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
+                  Pick one
+                </span>
+                {variants.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={chosen === v}
+                    onClick={() => setVariant((p) => ({ ...p, [w.id]: v }))}
+                    className={cn(
+                      "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
+                      chosen === v
+                        ? "border-ember bg-ember/10 text-ember"
+                        : "border-hairline text-text-muted hover:border-ember",
+                    )}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            )}
+            {variants ? (
+              chosen && VARIANT_FLAVOR[chosen] ? (
+                <p className="mt-1.5 text-xs leading-relaxed text-pretty sm:text-sm sm:leading-relaxed text-text-muted">
+                  {VARIANT_FLAVOR[chosen]}
+                </p>
+              ) : null
+            ) : (
+              <Blurb id={w.id} text={w.notes} />
+            )}
+          </ShelfItem>
         );
       })}
-    </div>
+    </Shelf>
   );
 }
 
-function ArmorTable({ state, query }: { state: ChargenState; query: string }) {
-  const { buy } = useLoadoutActions();
+function ArmorTable({ state, query, buy }: ListProps) {
   const [locations, setLocations] = useState<Record<string, ArmorLocation>>({});
   const rows = byName(ARMOR.filter(within(fundsOf(state))).filter((a) => matches(a.name, query)));
   if (rows.length === 0)
@@ -191,68 +205,71 @@ function ArmorTable({ state, query }: { state: ChargenState; query: string }) {
       </div>
     );
   return (
-    <div className="divide-y divide-hairline border border-hairline bg-surface">
+    <Shelf>
       {rows.map((a) => {
         const location = locations[a.id] ?? a.locations[0]!;
         return (
-          <div key={a.id} className="flex items-start justify-between gap-4 p-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-text">{a.name}</p>
-                <ItemInfo kind="armor" item={a} />
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                <Stat label="SP" value={a.sp ?? "None"} />
-                <Stat label="HP" value={a.hp ?? undefined} />
-                <Stat
-                  label="PENALTY"
-                  value={a.penalty ? `${a.penalty.value} ${a.penalty.stats.join("/")}` : "none"}
-                />
-              </div>
-              <Blurb id={a.id} text={a.notes} />
+          <ShelfItem
+            key={a.id}
+            controls={
+              <>
+                {a.locations.length > 1 ? (
+                  <div className="flex gap-1">
+                    {a.locations.map((loc) => (
+                      <Button
+                        key={loc}
+                        size="sm"
+                        variant={location === loc ? "default" : "outline"}
+                        onClick={() => setLocations((prev) => ({ ...prev, [a.id]: loc }))}
+                      >
+                        {loc}
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="font-mono text-xs uppercase text-text-dim">
+                    {a.locations[0]}
+                  </span>
+                )}
+                <span className="font-mono text-sm tabular-nums text-ember">{eb(a.cost)}</span>
+                <Button
+                  size="sm"
+                  aria-label={`Wear ${a.name}`}
+                  onClick={() =>
+                    buy({
+                      kind: "armor",
+                      itemId: a.id,
+                      location,
+                      budget: defaultBudgetFor("armor", a.id, state),
+                    })
+                  }
+                >
+                  Wear
+                </Button>
+              </>
+            }
+          >
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-text">{a.name}</p>
+              <ItemInfo kind="armor" item={a} />
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              {a.locations.length > 1 ? (
-                <div className="flex gap-1">
-                  {a.locations.map((loc) => (
-                    <Button
-                      key={loc}
-                      size="sm"
-                      variant={location === loc ? "default" : "outline"}
-                      onClick={() => setLocations((prev) => ({ ...prev, [a.id]: loc }))}
-                    >
-                      {loc}
-                    </Button>
-                  ))}
-                </div>
-              ) : (
-                <span className="font-mono text-xs uppercase text-text-dim">{a.locations[0]}</span>
-              )}
-              <span className="font-mono text-sm tabular-nums text-ember">{eb(a.cost)}</span>
-              <Button
-                size="sm"
-                aria-label={`Wear ${a.name}`}
-                onClick={() =>
-                  buy({
-                    kind: "armor",
-                    itemId: a.id,
-                    location,
-                    budget: defaultBudgetFor("armor", a.id, state),
-                  })
-                }
-              >
-                Wear
-              </Button>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+              <Stat label="SP" value={a.sp ?? "None"} />
+              <Stat label="HP" value={a.hp ?? undefined} />
+              <Stat
+                label="PENALTY"
+                value={a.penalty ? `${a.penalty.value} ${a.penalty.stats.join("/")}` : "none"}
+              />
             </div>
-          </div>
+            <Blurb id={a.id} text={a.notes} />
+          </ShelfItem>
         );
       })}
-    </div>
+    </Shelf>
   );
 }
 
-function AmmoTable({ state, query }: { state: ChargenState; query: string }) {
-  const { buy } = useLoadoutActions();
+function AmmoTable({ state, query, buy }: ListProps) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [type, setType] = useState<Record<string, AmmoType>>({});
   const rows = byName(
@@ -265,75 +282,76 @@ function AmmoTable({ state, query }: { state: ChargenState; query: string }) {
       </div>
     );
   return (
-    <div className="divide-y divide-hairline border border-hairline bg-surface">
+    <Shelf>
       {rows.map((a) => {
         const n = qty[a.id] ?? 1;
         const options = ammoTypeOptions(a);
         const chosen = type[a.id] ?? options[0]!;
         return (
-          <div key={a.id} className="flex items-start justify-between gap-4 p-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-text">
-                  {a.name} <span className="text-text-dim">({ammoUnitFor(chosen)})</span>
-                </p>
-                <ItemInfo kind="ammunition" item={a} />
+          <ShelfItem
+            key={a.id}
+            controls={
+              <>
+                <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [a.id]: v }))} />
+                <span className="font-mono text-sm tabular-nums text-ember">{eb(a.cost * n)}</span>
+                <Button
+                  size="sm"
+                  aria-label={`Buy ${a.name} (${chosen})`}
+                  onClick={() =>
+                    buy({
+                      kind: "ammunition",
+                      itemId: a.id,
+                      qty: n,
+                      variant: ammoVariantLabel(a, chosen),
+                      budget: defaultBudgetFor("ammunition", a.id, state),
+                    })
+                  }
+                >
+                  Buy
+                </Button>
+              </>
+            }
+          >
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-text">
+                {a.name} <span className="text-text-dim">({ammoUnitFor(chosen)})</span>
+              </p>
+              <ItemInfo kind="ammunition" item={a} />
+            </div>
+            {options.length > 1 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
+                  Pick one
+                </span>
+                {options.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    aria-pressed={chosen === o}
+                    onClick={() => setType((p) => ({ ...p, [a.id]: o }))}
+                    className={cn(
+                      "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
+                      chosen === o
+                        ? "border-ember bg-ember/10 text-ember"
+                        : "border-hairline text-text-muted hover:border-ember",
+                    )}
+                  >
+                    {o}
+                  </button>
+                ))}
               </div>
-              {options.length > 1 ? (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-text-dim">
-                    Pick one
-                  </span>
-                  {options.map((o) => (
-                    <button
-                      key={o}
-                      type="button"
-                      aria-pressed={chosen === o}
-                      onClick={() => setType((p) => ({ ...p, [a.id]: o }))}
-                      className={cn(
-                        "border px-2 py-0.5 font-mono text-xs tracking-wide transition-colors",
-                        chosen === o
-                          ? "border-ember bg-ember/10 text-ember"
-                          : "border-hairline text-text-muted hover:border-ember",
-                      )}
-                    >
-                      {o}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-1 text-xs text-text-muted sm:text-sm">{chosen}</p>
-              )}
-              <Blurb id={a.id} text={a.notes} />
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [a.id]: v }))} />
-              <span className="font-mono text-sm tabular-nums text-ember">{eb(a.cost * n)}</span>
-              <Button
-                size="sm"
-                aria-label={`Buy ${a.name} (${chosen})`}
-                onClick={() =>
-                  buy({
-                    kind: "ammunition",
-                    itemId: a.id,
-                    qty: n,
-                    variant: ammoVariantLabel(a, chosen),
-                    budget: defaultBudgetFor("ammunition", a.id, state),
-                  })
-                }
-              >
-                Buy
-              </Button>
-            </div>
-          </div>
+            ) : (
+              <p className="mt-1 text-xs text-text-muted sm:text-sm">{chosen}</p>
+            )}
+            <Blurb id={a.id} text={a.notes} />
+          </ShelfItem>
         );
       })}
-    </div>
+    </Shelf>
   );
 }
 
-function GearTable({ state, query }: { state: ChargenState; query: string }) {
-  const { buy } = useLoadoutActions();
+function GearTable({ state, query, buy }: ListProps) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const rows = byName(GEAR.filter(within(fundsOf(state))).filter((g) => matches(g.name, query)));
   if (rows.length === 0)
@@ -343,45 +361,47 @@ function GearTable({ state, query }: { state: ChargenState; query: string }) {
       </div>
     );
   return (
-    <div className="divide-y divide-hairline border border-hairline bg-surface">
+    <Shelf>
       {rows.map((g) => {
         const n = qty[g.id] ?? 1;
         return (
-          <div key={g.id} className="flex items-start justify-between gap-4 p-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-text">{g.name}</p>
-                <ItemInfo kind="gear" item={g} />
-              </div>
-              <Blurb id={g.id} text={g.description} />
+          <ShelfItem
+            key={g.id}
+            controls={
+              <>
+                <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [g.id]: v }))} />
+                <span className="font-mono text-sm tabular-nums text-ember">{eb(g.cost * n)}</span>
+                <Button
+                  size="sm"
+                  aria-label={`Buy ${g.name}`}
+                  onClick={() =>
+                    buy({
+                      kind: "gear",
+                      itemId: g.id,
+                      qty: n,
+                      budget: defaultBudgetFor("gear", g.id, state),
+                    })
+                  }
+                >
+                  Buy
+                </Button>
+              </>
+            }
+          >
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-text">{g.name}</p>
+              <ItemInfo kind="gear" item={g} />
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <QtyStepper qty={n} setQty={(v) => setQty((p) => ({ ...p, [g.id]: v }))} />
-              <span className="font-mono text-sm tabular-nums text-ember">{eb(g.cost * n)}</span>
-              <Button
-                size="sm"
-                aria-label={`Buy ${g.name}`}
-                onClick={() =>
-                  buy({
-                    kind: "gear",
-                    itemId: g.id,
-                    qty: n,
-                    budget: defaultBudgetFor("gear", g.id, state),
-                  })
-                }
-              >
-                Buy
-              </Button>
-            </div>
-          </div>
+            <Blurb id={g.id} text={g.description} />
+          </ShelfItem>
         );
       })}
-    </div>
+    </Shelf>
   );
 }
 
 export function GearPanel({ state }: { state: ChargenState }) {
-  const { remove, removeStack, changeQty, error } = useLoadoutActions();
+  const { buy, remove, removeStack, changeQty, error } = useLoadoutActions();
   const [query, setQuery] = useState("");
 
   if (!state.method || !state.roleId) {
@@ -395,49 +415,36 @@ export function GearPanel({ state }: { state: ChargenState }) {
   return (
     <div className="space-y-6">
       <Tabs defaultValue="weapons">
-        {/* Sticky rail: budget + cart + list tabs travel together, fully opaque so
-            the lists scroll underneath instead of showing through. */}
-        <div className="sticky top-0 z-30 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2 shadow-[0_10px_20px_-10px_rgba(0,0,0,0.9)]">
-          <div className="grid gap-4">
-            <BudgetBars state={state} className="grid gap-3 sm:grid-cols-2" />
-            <Cart state={state} onRemove={remove} onRemoveStack={removeStack} onQty={changeQty} />
-          </div>
-
-          <PurchaseError error={error} />
-
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <TabsList>
-              <TabsTrigger value="weapons">Weapons</TabsTrigger>
-              <TabsTrigger value="armor">Armor</TabsTrigger>
-              <TabsTrigger value="ammo">Ammunition</TabsTrigger>
-              <TabsTrigger value="gear">Gear</TabsTrigger>
-            </TabsList>
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search this list…"
-              aria-label="Search the current list"
-              className="sm:max-w-xs"
-            />
-          </div>
-        </div>
-
-        <TabsContent value="weapons" className="mt-4">
-          <WeaponTable state={state} query={query} />
-        </TabsContent>
-        <TabsContent value="armor" className="mt-4">
-          <ArmorTable state={state} query={query} />
-          <p className="mt-2 text-sm text-text-muted">
-            One worn armor per location. Current SP is stored apart from base SP so ablation works
-            in play.
-          </p>
-        </TabsContent>
-        <TabsContent value="ammo" className="mt-4">
-          <AmmoTable state={state} query={query} />
-        </TabsContent>
-        <TabsContent value="gear" className="mt-4">
-          <GearTable state={state} query={query} />
-        </TabsContent>
+        <ShopLayout
+          state={state}
+          tabs={TABS}
+          query={query}
+          onQuery={setQuery}
+          error={error}
+          aside={
+            <>
+              <BudgetBars state={state} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1" />
+              <Cart state={state} onRemove={remove} onRemoveStack={removeStack} onQty={changeQty} />
+            </>
+          }
+        >
+          <TabsContent value="weapons" className="mt-4">
+            <WeaponTable state={state} query={query} buy={buy} />
+          </TabsContent>
+          <TabsContent value="armor" className="mt-4">
+            <ArmorTable state={state} query={query} buy={buy} />
+            <p className="mt-2 text-sm text-text-muted">
+              One worn armor per location. Current SP is stored apart from base SP so ablation works
+              in play.
+            </p>
+          </TabsContent>
+          <TabsContent value="ammo" className="mt-4">
+            <AmmoTable state={state} query={query} buy={buy} />
+          </TabsContent>
+          <TabsContent value="gear" className="mt-4">
+            <GearTable state={state} query={query} buy={buy} />
+          </TabsContent>
+        </ShopLayout>
       </Tabs>
 
       <p className="text-sm text-text-muted">

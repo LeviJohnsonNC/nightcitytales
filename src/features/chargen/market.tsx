@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   addPurchase,
@@ -187,7 +188,7 @@ type CartRowProps = {
 function CartRow({ stack, canAdd, onRemove, onQty }: CartRowProps) {
   const { line } = stack;
   return (
-    <li className="flex items-center justify-between gap-3 px-4 py-2">
+    <li className="flex items-center justify-between gap-3 px-4 py-2 xl:pl-3 xl:pr-2">
       <div className="min-w-0">
         <p className="text-pretty text-sm text-text">
           {line.variant ?? itemName(line.kind, line.itemId)}
@@ -227,11 +228,18 @@ function CartRow({ stack, canAdd, onRemove, onQty }: CartRowProps) {
             </Button>
           </div>
         ) : null}
-        <span className="w-16 text-right font-mono text-sm tabular-nums text-text-muted">
+        <span className="min-w-14 text-right font-mono text-sm tabular-nums text-text-muted">
           {eb(stack.cost)}
         </span>
-        <Button size="sm" variant="ghost" onClick={() => onRemove(stack.key)}>
-          Remove
+        <Button
+          size="sm"
+          variant="ghost"
+          className="size-7 p-0 text-text-muted hover:text-danger"
+          aria-label={`Remove ${line.variant ?? itemName(line.kind, line.itemId)}`}
+          title="Remove"
+          onClick={() => onRemove(stack.key)}
+        >
+          <X aria-hidden className="size-4" />
         </Button>
       </div>
     </li>
@@ -282,21 +290,21 @@ export function Cart({
     />
   );
   return (
-    <div className="border border-hairline bg-surface">
+    <div className="@container border border-hairline bg-surface">
       <p className="px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
         Cart · {stacks.length} line{stacks.length === 1 ? "" : "s"}
       </p>
       {stacks.length > 0 && (
-        <div className="max-h-[45vh] overflow-y-auto border-t border-hairline lg:grid lg:grid-cols-2">
-          <ul className="divide-y divide-hairline lg:border-r lg:border-hairline">
+        <div className="border-t border-hairline @2xl:grid @2xl:grid-cols-2">
+          <ul className="divide-y divide-hairline @2xl:border-r @2xl:border-hairline">
             {left.map(renderRow)}
           </ul>
           {right.length > 0 ? (
-            <ul className="divide-y divide-hairline border-t border-hairline lg:border-t-0">
+            <ul className="divide-y divide-hairline border-t border-hairline @2xl:border-t-0">
               {right.map(renderRow)}
             </ul>
           ) : (
-            <div className="hidden lg:block" />
+            <div className="hidden @2xl:block" />
           )}
         </div>
       )}
@@ -335,6 +343,13 @@ export function PurchaseError({ error }: { error: string | null }) {
   return (
     <div className="border border-danger/60 bg-danger/10 px-4 py-3 text-sm text-text">{error}</div>
   );
+}
+
+/** Humanity as it stands with what is installed, or null until every STAT is set. */
+export function humanityLeft(state: ChargenState): number | null {
+  if (!STAT_ORDER.every((s) => typeof state.stats[s] === "number")) return null;
+  const derived = deriveStats(state.stats as StatBlock);
+  return loadoutHumanity(derived.humanityMax, state.loadout).humanitySheet;
 }
 
 /** Live Humanity / EMP readout driven entirely by the engine's humanity module. */

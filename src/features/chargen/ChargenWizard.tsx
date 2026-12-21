@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertDialog,
@@ -103,9 +103,6 @@ export function ChargenWizard({ userId }: { userId: string }) {
   const quiet = atMeet || def.id === "role" || def.id === "method";
   // The Lifepath's chapters each have a header of their own, in this one's place.
   const ownsHeader = def.id === "lifepath";
-  // The shops pin their own budget bar over the one that carries Back and Next,
-  // so those two keep a second pair at the foot of a very long page.
-  const shopping = def.id === "gear" || def.id === "cyberware";
   const nextLabel = atMeet && fixer ? `Sit down with ${fixerShortName(fixer)}` : "Next";
 
   // Back always goes somewhere: from the first step, out to the roster. The
@@ -138,6 +135,20 @@ export function ChargenWizard({ userId }: { userId: string }) {
     return () => {
       if (!window.location.pathname.startsWith("/play/")) stopMusic();
     };
+  }, []);
+
+  // What a step pins hangs beneath the bar at the top, whose height follows the
+  // type, the music strip and a title that may wrap. So it is measured.
+  const shell = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      shell.current?.style.setProperty("--creator-bar", `${el.offsetHeight}px`),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   const hasDependentData =
@@ -192,7 +203,10 @@ export function ChargenWizard({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="creator-shell grid gap-8 lg:grid-cols-[var(--creator-aside,16rem)_minmax(0,1fr)]">
+    <div
+      ref={shell}
+      className="creator-shell grid gap-8 lg:grid-cols-[var(--creator-aside,16rem)_minmax(0,1fr)]"
+    >
       <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
         <div className="hidden lg:block">
           <CharacterFile state={state} developing={developing} />
@@ -212,7 +226,10 @@ export function ChargenWizard({ userId }: { userId: string }) {
 
       <section className="min-w-0 space-y-6">
         {/* Sticky quick-nav so Back/Next are always reachable without scrolling the panel. */}
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border border-border bg-background/90 px-3 py-3 sm:gap-3 sm:px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <div
+          ref={bar}
+          className="sticky top-0 z-20 flex items-center justify-between gap-2 border border-border bg-background/90 px-3 py-3 sm:gap-3 sm:px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70"
+        >
           <div className="min-w-0 space-y-0.5">
             <span className="block whitespace-nowrap font-mono text-xs uppercase tracking-[0.12em] text-accent sm:tracking-[0.25em]">
               {def.index + 1} / {steps.length}
@@ -315,12 +332,7 @@ export function ChargenWizard({ userId }: { userId: string }) {
 
         {/* Below the wide layout this is the thumb's way on. Beside the sidebar the bar
             at the top never leaves the screen, and a second pair is only noise. */}
-        <div
-          className={cn(
-            "flex items-center justify-between border-t border-border pt-4",
-            !shopping && "lg:hidden",
-          )}
-        >
+        <div className="flex items-center justify-between border-t border-border pt-4 lg:hidden">
           <Button variant="outline" onClick={goBack}>
             Back
           </Button>

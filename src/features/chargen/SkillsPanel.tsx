@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -109,7 +110,7 @@ function SkillRow({
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-4 py-2 last:border-b-0">
-      <div className="min-w-52 flex-1">
+      <div className="min-w-44 flex-1">
         <div className="flex items-center gap-2">
           <p className="font-medium text-text">
             {label}
@@ -127,8 +128,14 @@ function SkillRow({
           <SkillInfo skillId={entry.skillId} />
         </div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
-          {skill.stat.toUpperCase()} · {skill.category}
+          {skill.stat.toUpperCase()}
           {!entry.granted && ` · ${cost} pts`}
+          {basicMin !== undefined && (
+            <span title={`A Basic Skill: every character keeps it at ${basicMin} or better`}>
+              {" "}
+              · min {basicMin}
+            </span>
+          )}
         </p>
         {odds && (
           <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-text-muted">
@@ -173,26 +180,27 @@ function SkillRow({
         )}
       </div>
 
-      <div className="w-32 shrink-0 border border-hairline bg-surface-raised px-3 py-1 text-center">
-        <p className="whitespace-nowrap font-mono text-xs uppercase tracking-[0.12em] text-text-dim">
+      <div className="w-28 shrink-0 border border-hairline bg-surface-raised px-2 py-1 text-center">
+        <p className="whitespace-nowrap font-mono text-xs uppercase tracking-[0.1em] text-text-dim">
           Skill Base
         </p>
         <p className="num font-mono text-2xl font-bold tabular-nums text-ember">{base ?? "—"}</p>
       </div>
 
+      {/* Kept as a blank where a sheet has some rows with it, so the numbers line up. */}
       {onRemove ? (
-        <Button variant="ghost" size="sm" onClick={onRemove}>
-          Remove
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-8 p-0 text-text-muted hover:text-danger"
+          aria-label={`Remove ${label}`}
+          title="Remove"
+          onClick={onRemove}
+        >
+          <X aria-hidden className="size-4" />
         </Button>
       ) : (
-        basicMin !== undefined && (
-          <span
-            title={`A Basic Skill: every character keeps it at ${basicMin} or better`}
-            className="min-w-28 whitespace-nowrap text-right font-mono text-xs uppercase tracking-[0.1em] text-text-dim"
-          >
-            Basic · min {basicMin}
-          </span>
-        )
+        basicMin !== undefined && <span aria-hidden className="w-8" />
       )}
     </div>
   );
@@ -219,38 +227,42 @@ function CategoryGroups({
   basicMin?: number | undefined;
 }) {
   return (
-    <div className="space-y-4">
-      {CATEGORIES.map((category) => {
-        const rows = entries.filter((e) => getSkill(e.skillId).category === category);
-        if (rows.length === 0) return null;
-        return (
-          <section key={category}>
-            <h3 className="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-accent-foreground/80 text-ember">
-              {category}
-            </h3>
-            <div className="border border-hairline bg-surface">
-              {rows.map((entry) => (
-                <SkillRow
-                  key={skillEntryKey(entry)}
-                  entry={entry}
-                  state={state}
-                  readOnly={readOnly}
-                  limits={limitsFor ? limitsFor(entry) : undefined}
-                  onLevel={onLevel ? (level) => onLevel(entry, level) : undefined}
-                  onRemove={
-                    onRemove && (!removable || removable(entry)) ? () => onRemove(entry) : undefined
-                  }
-                  basicMin={
-                    onRemove && removable && !entry.granted && !removable(entry)
-                      ? basicMin
-                      : undefined
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+    <div className="@container">
+      <div className="@5xl:columns-2 @5xl:gap-5">
+        {CATEGORIES.map((category) => {
+          const rows = entries.filter((e) => getSkill(e.skillId).category === category);
+          if (rows.length === 0) return null;
+          return (
+            <section key={category} className="mb-4 break-inside-avoid">
+              <h3 className="mb-1 font-mono text-xs uppercase tracking-[0.25em] text-accent-foreground/80 text-ember">
+                {category}
+              </h3>
+              <div className="border border-hairline bg-surface">
+                {rows.map((entry) => (
+                  <SkillRow
+                    key={skillEntryKey(entry)}
+                    entry={entry}
+                    state={state}
+                    readOnly={readOnly}
+                    limits={limitsFor ? limitsFor(entry) : undefined}
+                    onLevel={onLevel ? (level) => onLevel(entry, level) : undefined}
+                    onRemove={
+                      onRemove && (!removable || removable(entry))
+                        ? () => onRemove(entry)
+                        : undefined
+                    }
+                    basicMin={
+                      onRemove && removable && !entry.granted && !removable(entry)
+                        ? basicMin
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -261,17 +273,20 @@ function Budget({ remaining }: { remaining: number }) {
   return (
     <div
       className={cn(
+        // Beside the sidebar it stays in view under the bar, on one line, so a
+        // point spent far down the sheet is seen to be spent.
         "flex flex-wrap items-baseline justify-between gap-3 border bg-surface p-4",
+        "lg:sticky lg:top-[calc(var(--creator-bar,4rem)-1px)] lg:z-10 lg:items-center lg:px-4 lg:py-2 lg:shadow-[0_10px_20px_-10px_rgba(0,0,0,0.9)]",
         done ? "border-success/60" : "border-hairline",
       )}
     >
-      <div>
+      <div className="lg:flex lg:items-center lg:gap-4">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
           Skill Points remaining
         </p>
         <p
           className={cn(
-            "num font-mono text-4xl font-bold tabular-nums",
+            "num font-mono text-4xl font-bold tabular-nums lg:text-3xl",
             remaining < 0 ? "text-danger" : done ? "text-success" : "text-text",
           )}
         >
@@ -279,7 +294,7 @@ function Budget({ remaining }: { remaining: number }) {
         </p>
       </div>
       <p className="text-sm text-text-muted">
-        {done ? "Every Skill rule is satisfied — you can move on." : "Spend them all to go on."}
+        {done ? "Every Skill rule is satisfied. You can move on." : "Spend them all to go on."}
       </p>
     </div>
   );
@@ -543,50 +558,62 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
           </Chip>
         </div>
 
-        <div className="space-y-2">
-          {groups.map(({ stat, skills }) => {
-            const open = searching || openStats.has(stat);
-            const suggested = skills.filter((skill) => roleSkillIds.has(skill.id)).length;
-            return (
-              <section key={stat} className="border border-hairline bg-surface">
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => toggleStat(stat)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-surface-raised"
-                >
-                  <span className="font-mono text-xs uppercase tracking-[0.2em] text-text">
-                    {stat.toUpperCase()}
-                    <span className="ml-3 text-text-dim">{skills.length}</span>
-                    {suggested > 0 && (
-                      <span className="ml-3 text-cool">{suggested} for your Role</span>
-                    )}
-                  </span>
-                  <span aria-hidden className="font-mono text-text-dim">
-                    {open ? "−" : "+"}
-                  </span>
-                </button>
-                {open && (
-                  <div className="border-t border-hairline">
-                    {skills.map((skill) => (
-                      <MasterRow
-                        key={skill.id}
-                        skill={skill}
-                        state={state}
-                        isRole={roleSkillIds.has(skill.id)}
-                        chosen={isChosen(skill)}
-                        add={addability(skill)}
-                        spec={spec[skill.id] ?? (isAreaScoped(skill.id) ? HOME_AREA : "")}
-                        childhoodDistricts={childhoodDistricts}
-                        onSpec={(value) => setSpec((s) => ({ ...s, [skill.id]: value }))}
-                        onAdd={() => addSkill(skill)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+        <div className="@container">
+          {/* Two stacks rather than a grid, so opening one group only moves its own side. */}
+          <div className="grid items-start gap-2 @5xl:grid-cols-2 @5xl:gap-5">
+            {[
+              groups.slice(0, Math.ceil(groups.length / 2)),
+              groups.slice(Math.ceil(groups.length / 2)),
+            ]
+              .filter((stack) => stack.length > 0)
+              .map((stack) => (
+                <div key={stack[0]!.stat} className="space-y-2">
+                  {stack.map(({ stat, skills }) => {
+                    const open = searching || openStats.has(stat);
+                    const suggested = skills.filter((skill) => roleSkillIds.has(skill.id)).length;
+                    return (
+                      <section key={stat} className="border border-hairline bg-surface">
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => toggleStat(stat)}
+                          className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-surface-raised"
+                        >
+                          <span className="font-mono text-xs uppercase tracking-[0.2em] text-text">
+                            {stat.toUpperCase()}
+                            <span className="ml-3 text-text-dim">{skills.length}</span>
+                            {suggested > 0 && (
+                              <span className="ml-3 text-cool">{suggested} for your Role</span>
+                            )}
+                          </span>
+                          <span aria-hidden className="font-mono text-text-dim">
+                            {open ? "−" : "+"}
+                          </span>
+                        </button>
+                        {open && (
+                          <div className="border-t border-hairline">
+                            {skills.map((skill) => (
+                              <MasterRow
+                                key={skill.id}
+                                skill={skill}
+                                state={state}
+                                isRole={roleSkillIds.has(skill.id)}
+                                chosen={isChosen(skill)}
+                                add={addability(skill)}
+                                spec={spec[skill.id] ?? (isAreaScoped(skill.id) ? HOME_AREA : "")}
+                                childhoodDistricts={childhoodDistricts}
+                                onSpec={(value) => setSpec((s) => ({ ...s, [skill.id]: value }))}
+                                onAdd={() => addSkill(skill)}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
+          </div>
           {groups.length === 0 && (
             <p className="border border-hairline bg-surface p-4 text-sm text-text-muted">
               No Skill matches those filters.
