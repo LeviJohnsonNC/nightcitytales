@@ -6,8 +6,13 @@
 - Built: visible prices and plain purchases, challenges and attacks, one
   authored pressure, commit_evening_fight, a way out of Life fights, and an
   evening that remembers the ending. Pilot only. Ordinary evenings unchanged.
-- One forward migration, 20261221010000_evening_fight.sql, NOT applied. Apply it
-  before publishing either half.
+- 21 Dec 05:25 UTC: 20261221010000_evening_fight.sql APPLIED to the hosted
+  database, unchanged, as Drizzle 0039 (byte-identical). Live
+  commit_evening_fight body MD5 07b25993…, invoker, search_path=public,
+  returns uuid, service role only; anonymous call returns 401. Both scene
+  functions it calls exist. Counts unchanged: 124 campaigns, 124 vitals,
+  4,288 events, 4 evenings, 106 encounters. Not run against the hosted
+  database: evening-fight.test.sql, any signed-in fight. Not yet published.
 - Checked: 6,274 tests, types, lint, build, fresh replay and SQL regression,
   signed-in local browser play of all routes. Model replies were SCRIPTED and
   sign-in used a local stand-in. No provider call, no hosted access.
