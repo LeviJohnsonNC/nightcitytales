@@ -36,6 +36,31 @@ function theirs(phrase: string, text: string) {
   return words.length > 0 && words.filter((w) => said.has(w)).length * 2 >= words.length;
 }
 
+const TENS: Record<string, number> = {
+  five: 5,
+  ten: 10,
+  fifteen: 15,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+/** Every amount of money the message names, in figures or in words. */
+export function offers(text: string) {
+  const found = [...text.matchAll(/\d[\d,]*/g)].map((m) => Number(m[0].replace(/,/g, "")));
+  const words = text.toLowerCase().replace(/-/g, " ");
+  const ONES: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+  for (const m of words.matchAll(/\b(?:(a|one|two|three|four|five) )?hundred\b/g))
+    found.push((m[1] ? ONES[m[1]]! : 1) * 100);
+  for (const [w, n] of Object.entries(TENS))
+    if (new RegExp("\\b" + w + "\\b").test(words)) found.push(n);
+  return found;
+}
+
 type Table = {
   /** The last thing said here, so "the soda" can answer "beer or soda?" */
   before?: string | undefined;
@@ -61,6 +86,11 @@ export function faithful(
     }
     if (step.kind === "attack" && !theirs(step.detail ?? "", text)) {
       steps.push({ ...step, kind: "think", person: "", words: "", detail: text.slice(0, 240) });
+      continue;
+    }
+    // Money only changes hands at a figure they typed.
+    if (step.kind === "bribe" && step.ceiling > 0 && !offers(text).includes(step.ceiling)) {
+      unclear ||= "how much they're offering";
       continue;
     }
     if (step.kind === "accept" && demand > 0 && /[?？]/.test(text)) {

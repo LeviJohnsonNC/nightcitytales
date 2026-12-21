@@ -6,7 +6,7 @@ import { openTerms, presentIn, tensionAt } from "@/engine/eveningTension";
 import { eveningKinds, type EveningMemory } from "@/engine/evening";
 import type { EveningVenue } from "@/engine/eveningVenue";
 
-export const EVENING_PROMPT_VERSION = "evening-6.0.0";
+export const EVENING_PROMPT_VERSION = "evening-6.1.0";
 
 // A schema constrains proposals. The engine decides what they do.
 export const planSchema = z
@@ -102,6 +102,7 @@ KINDS
 - challenge: openly push back at one person who has threatened, cornered or lied to them. Calling a bluff, refusing to move. words is only a line they wrote. An ordinary refusal or joke is speak.
 - attack: an unmistakable decision to use force on somebody now. It is the last step. Letting a weapon be seen, or saying what they would do, is not an attack.
 - attempt: anything else physical that could fail, hurt somebody, gain something or get them into trouble, like picking a pocket or hacking a terminal. detail says what.
+- persuade, deceive, bribe, intimidate: they try to get somebody to give, do or tell them something that person might not want to. persuade talks them into it, deceive lies to get it, bribe offers money for it, intimidate leans on them. Set person. Set item to the menu item or prop they want, if it is one, and task pass or view for a prop. detail is what they want, in their words ("the sampler pads, free"). words is the line they say, if they wrote or described one. For bribe, ceiling is the amount they offer, or -1 if they didn't name one. An ordinary order, question or favour is not one of these: "Can I get a beer?" is order, "What's good here?" is speak, "Can I see that?" is request. Only use these when they are pushing.
 - think: they are only wondering or asking what they could do. Nothing happens. recall: they are correcting or asking about how the last scene was described.
 
 CONDITIONS

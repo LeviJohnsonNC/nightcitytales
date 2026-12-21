@@ -3,6 +3,7 @@ import {
   commitEvening,
   commitEveningFight,
   readEveningFight,
+  readRoller,
   recoverEvening,
 } from "@/lib/backend/evening.server";
 import { openFight, fightReport } from "./fight.server";
@@ -49,10 +50,11 @@ export async function playEvening(
   if (view.version !== data.version) throw Error("This evening has moved on. Refresh first.");
   if (command === "say" && !data.text) throw Error("Your turn is empty.");
   const gm = liveEveningGM(userId, key);
+  const dice = { roller: () => readRoller(userId, campaignId) };
   const { fight, ...turn } =
     command === "say"
-      ? await resolveEvening(snapshot, gm, data.text!)
-      : await answerChoice(snapshot, gm, command === "nod");
+      ? await resolveEvening(snapshot, gm, data.text!, undefined, dice)
+      : await answerChoice(snapshot, gm, command === "nod", undefined, dice);
   if (fight) {
     // The turn, the scene and initiative are one write. Its guards are the
     // evening's own, so a reply that arrives after travel or another fight

@@ -305,6 +305,20 @@ function Exchange({ turn }: { turn: EveningTurnRow }) {
             <p key={index}>{paragraph}</p>
           ))}
       </div>
+      {turn.rolls?.map((r, index) => (
+        <details key={index} className="evening-roll">
+          <summary>
+            <span aria-hidden="true">◆ </span>
+            {r.skill} {r.total} against {r.against} {r.theirs} ·{" "}
+            {r.success ? "it works" : "it doesn’t"}
+          </summary>
+          <p>
+            You: {r.formula}
+            <br />
+            {r.against}: {r.theirFormula}
+          </p>
+        </details>
+      ))}
       <p className="evening-receipt">
         {turn.minutes ? formatDuration(turn.minutes) : "No time passed"}
         {turn.cost > 0 && <> · −{formatMoney(turn.cost)}</>}
@@ -361,9 +375,13 @@ export function EveningPanel({
         <div aria-live="polite" aria-atomic="true">
           {latest ? <Exchange turn={latest} /> : <Room view={view} />}
         </div>
-        {choice && offer && (
-          <div className="evening-choice" role="group" aria-label="Respond to the offer">
-            {!latest?.reply.includes(offer) && <p>{offer}</p>}
+        {choice && (
+          <div
+            className="evening-choice"
+            role="group"
+            aria-label={choice.roll ? "Make the roll" : "Respond to the offer"}
+          >
+            {offer && !latest?.reply.includes(offer) && <p>{offer}</p>}
             <div className="evening-decision">
               <button
                 className="life-act"
@@ -372,6 +390,7 @@ export function EveningPanel({
                 onClick={() => onChoice("nod")}
               >
                 {choice.accept}
+                {choice.chance !== undefined && <> · {choice.chance}%</>}
                 {!!choice.cost && <> · {formatMoney(choice.cost)}</>}
               </button>
               <button
@@ -380,9 +399,9 @@ export function EveningPanel({
                 disabled={busy || draft.length > 0}
                 onClick={() => onChoice("decline")}
               >
-                Decline
+                {choice.roll ? "Let it go" : "Decline"}
               </button>
-              <p>Or answer in your own words.</p>
+              <p>{choice.roll ? "Or do something else." : "Or answer in your own words."}</p>
             </div>
           </div>
         )}

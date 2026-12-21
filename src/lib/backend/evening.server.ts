@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { readTurnProvenance, turnProvenanceDataIfAny } from "@/engine/ledger";
+import { WOUND_STATE_CODES, type WoundStateCode } from "@/engine/campaign";
+import type { Roller } from "@/engine/eveningCheck";
+import { STAT_ORDER } from "@/engine/rulesData";
+import type { StatKey } from "@/engine/types";
 import type { Campaign, CampaignInventoryItem, CampaignVitals, FullCharacter, Json } from "./types";
 
 const snapshot = z.object({
@@ -110,6 +114,45 @@ export async function readFighter(userId: string, campaignId: string): Promise<F
       lifepath: rows(lifepath),
       finance: rows(finance),
     },
+  };
+}
+
+/** The player's side of a roll: name, STATs, Skills and wounds, read when
+ * something is rolled and never before. Same ownership filter as readFighter. */
+export async function readRoller(userId: string, campaignId: string): Promise<Roller> {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const fail = () => new Error("The evening is unavailable. Refresh and try again.");
+  const { data: campaign, error } = await db
+    .from("campaigns")
+    .select("character_id")
+    .eq("id", campaignId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !campaign) throw fail();
+  const who = campaign.character_id;
+  const [character, stats, skills, vitals] = await Promise.all([
+    db.from("characters").select("name, handle").eq("id", who).eq("user_id", userId).maybeSingle(),
+    db.from("character_stats").select("*").eq("character_id", who).maybeSingle(),
+    db.from("character_skills").select("skill_id, level, specialization").eq("character_id", who),
+    db.from("campaign_vitals").select("wound_state").eq("campaign_id", campaignId).maybeSingle(),
+  ]);
+  if (character.error || stats.error || skills.error || vitals.error) throw fail();
+  if (!character.data || !stats.data || !vitals.data) throw fail();
+  const row = stats.data as Record<string, unknown>;
+  const block: Partial<Record<StatKey, number>> = {};
+  for (const key of STAT_ORDER) if (typeof row[key] === "number") block[key] = row[key] as number;
+  const wound = vitals.data.wound_state;
+  return {
+    name: character.data.handle || character.data.name,
+    stats: block,
+    skills: (skills.data ?? []).map((x) => ({
+      skillId: x.skill_id,
+      level: x.level,
+      specialization: x.specialization,
+    })),
+    wound: (WOUND_STATE_CODES as readonly string[]).includes(wound)
+      ? (wound as WoundStateCode)
+      : "none",
   };
 }
 
