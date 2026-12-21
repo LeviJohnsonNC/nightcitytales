@@ -45,6 +45,11 @@ configured account. Next play a personal campaign and record where new
 intentions fail, especially combinations, corrections and later recall.
 Keep wider Life, combat, distant messages and delayed commitments separate.
 
+**Campaign milestone 1 · [One night at Xanadu](docs/xanadu-one-night.md)** is
+ready for the owner to play, behind the same switch. An evening can now turn into
+a fight in the same place and come back to Life. It has not been played with a
+live GM. Milestone 2 waits for the owner's feedback.
+
 ## Current priority · combat worth retelling
 
 The [combat design brief](docs/combat-direction.md) sets the playtest standard.

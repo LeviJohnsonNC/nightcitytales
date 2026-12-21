@@ -1,3 +1,24 @@
+# Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
+
+- claude/xanadu-one-night from verified main 1c749f66. Source ID
+  f69d0b40dab7d411. [Spoiler-free page](xanadu-one-night.md) with the start,
+  switch, publication order and limits. Reviewer packet has SPOILERS.
+- Built: visible prices and plain purchases, challenges and attacks, one
+  authored pressure, commit_evening_fight, a way out of Life fights, and an
+  evening that remembers the ending. Pilot only. Ordinary evenings unchanged.
+- One forward migration, 20261221010000_evening_fight.sql, NOT applied. Apply it
+  before publishing either half.
+- Checked: 6,274 tests, types, lint, build, fresh replay and SQL regression,
+  signed-in local browser play of all routes. Model replies were SCRIPTED and
+  sign-in used a local stand-in. No provider call, no hosted access.
+- Not done: any live GM run. evals/evening/oneNight.eval.ts is ready at a
+  proposed ceiling of 30 calls. Owner has to agree it first.
+- Raw evidence is in the owner's private package, not the repository.
+- STOP HERE. Do not start milestone 2 until the owner has played and answered.
+  Record the feedback in their words in this file first.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/xanadu-one-night.md. Here is
+  my play feedback on milestone 1."
+
 # Campaign GM roadmap · 21 December 2026 · 02:32 UTC
 
 - Docs branch `docs/gm-campaign-roadmap` from verified main `4fcbbef8`.
@@ -31,6 +52,9 @@
 - 02:35 UTC: owner chose everyone. previewAccess reads "_" as every
   signed-in player (ownership checks unchanged, one test added) and the
   runtime secret EVENING_PREVIEW_USER_ID is set to "_". Remove it to withdraw.
+  CHECK THIS. The code accepts only `*`. The formatter turns a bare asterisk
+  into an underscore, so this line may be misprinted. A real "_" shows nobody
+  the switch.
 - Not done: fresh-database replay (no disposable connection), hosted
   playtest, APPLIED.md (directory is edit-protected).
 - Next: publish, then steps 3 and 4 of
@@ -84,28 +108,3 @@
   ordinary article mode and one cancelled and one paid order after reload.
   Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-candidate.md.
   Verify #509 and check the ordinary evening rollout before play."
-
-# M5D · 19 December 2026 · 22:24 UTC
-
-- /workspace/phase-m5, codex/m5d-world-responds from verified d39a677e
-  (#508 merged). Implementation f5a04173, evaluation runner de9710dd.
-  Expected build ebda35468687ba3f. Draft for review, hold merge and release.
-- src/engine/evening*.ts, src/features/life/evening, evals/evening,
-  ROADMAP and [findings](evening-activities.md). Local activity narration,
-  limited retrospective clarification, closing remarks and audience checks.
-  No new places, migrations, published builds or setting changes.
-- Gate 1 offline passed. 6,200 tests including 84 focused, 12 separate
-  tactical, lint on touched TypeScript, types, two builds and bundle checks.
-  44 control turns and 162 archive observations matched #508 commitment.
-  Fresh SQL replay and 28 Chromium checks against three authenticated
-  disposable campaigns passed using simulated models. No hosted access.
-- Gate 2 failed. 162/240 paid attempts, 108 verified observations. Unfamiliar
-  goals 5/24 on both revisions. Planted repairs 7/12. Do not spend the
-  balance. Raw traces, masked grades and evidence remain private under
-  /workspace/shared/M5D on this machine only. M5D-private.zip includes
-  the review, without the database or screenshots. Keep originals frozen.
-- Gate 3 deferred. User owns merge and deployment. Seek approval before
-  new implementation, evaluations or integration.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/evening-activities.md.
-  Review M5D and propose an offline correction for failed prerequisites,
-  contradictory observations and recovery before coding."

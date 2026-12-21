@@ -266,3 +266,8 @@ these tables must tolerate their absence until the line moves up to Applied.
 - `20261211020000_combat_attack.sql` — applied to production on December 11
   as `drizzle/migrations/0021_combat_attack.sql` (`cc3f7149`). The published
   pistol and Brawling checks passed and persisted after refresh.
+
+- `20261221010000_evening_fight.sql` — pending deployment. Apply once, after
+  `20261220010000_evening_recovery.sql` and before publishing either half of
+  campaign milestone 1. Adds `commit_evening_fight`, which commits an evening
+  turn, its scene and initiative together. Nothing existing is altered.

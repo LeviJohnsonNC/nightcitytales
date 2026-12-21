@@ -120,6 +120,16 @@ not need telling. Anything not on that list is equipment — used, not spent —
 and ammunition is consumable as a class. Both turn loops go through
 `features/campaign/itemUse.ts` rather than each deciding for itself.
 
+A fight can begin in an evening, and only one way. `engine/eveningTension.ts`
+(data `evening-tensions.json`, `houseRule: true`, SERVER ONLY like the venue
+profiles) says which moves somebody may make right now. The GM picks one and
+supplies a line, and the engine writes what happens. A drawn gun needs a threat
+the player heard and then openly defied. `engine/lifeConfrontation.ts` puts the
+people who were there on a battlefield, and `commit_evening_fight` commits the
+turn, scene and initiative together. Never stage such a scene in a separate
+request: a player could walk away between the two, and generic staging moves
+them. The way back is the scene's receipt, read by the evening when it next opens.
+
 An arena is furnished from a library rather than from scratch.
 `battlefieldProps.ts` holds thirty-one named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so

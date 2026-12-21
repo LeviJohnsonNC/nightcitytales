@@ -38,7 +38,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   The ordinary evening is available by default. [Interrupted saves and
   rollout](docs/evening-candidate.md) cover the recovery migration.
   One authorized player can turn on the [experimental GM](docs/evening-preview.md)
-  for an evening in a chosen campaign. It starts off.
+  for an evening in a chosen campaign. It starts off. At Xanadu
+  it can lead to [a fight and back](docs/xanadu-one-night.md).
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player presses it.
 - **Job** runs a mission as a beat graph, with combat as a mode inside it rather

@@ -1,5 +1,8 @@
 # Personal campaign preview · M5E
 
+> [One night at Xanadu](xanadu-one-night.md) builds on this and changes how
+> purchases are confirmed while the switch is on.
+
 **Start in ordinary Life.** Go to Club Atlantis, Xanadu or Woodland Park,
 choose **Spend the evening** and turn **Experimental GM** on. Try something
 of your own. If a preview gets your meaning wrong, revise it or cancel.

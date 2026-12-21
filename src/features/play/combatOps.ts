@@ -462,6 +462,15 @@ export async function endPlayerTurn(bundle: CombatBundle): Promise<void> {
   ]);
 }
 
+/** Let whoever won initiative act before the player's first Turn, from the
+ * saved order. Safe to repeat: every write carries the encounter's version. */
+export async function openingTurns(campaignId: string): Promise<void> {
+  const bundle = await loadCombat(campaignId);
+  const live = bundle.encounter;
+  if (live?.state.status === "active" && !currentCombatant(live.state)?.isPlayer)
+    await endPlayerTurn(bundle);
+}
+
 /**
  * Keys for player turns this session has already handed over.
  *

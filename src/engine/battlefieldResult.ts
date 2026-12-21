@@ -43,6 +43,8 @@ export type DispatchReport = {
 
 type BattlefieldInput = {
   state: EncounterState;
+  /** The door the player chose to leave by, when the fight had one to offer. */
+  leftBy?: string | undefined;
   evacuation?: EvacuationLayout | undefined;
   evidence?: EvidenceLayout | undefined;
   arena: Arena;
@@ -192,6 +194,7 @@ export function battlefieldResult(input: BattlefieldInput) {
     ...(garage ? { garage: { outcome: garage, repairRounds } } : {}),
     ...(manifest ? { manifest: { outcome: manifest, pickedUp, ...(item ? { item } : {}) } } : {}),
     battlefield: input.arena.label,
+    ...(input.leftBy ? { leftBy: input.leftBy } : {}),
     actors: Object.values(input.state.combatants).map((actor) => ({
       id: actor.id,
       entityId: input.data[actor.id]?.key ?? actor.id,
@@ -367,6 +370,7 @@ export function battlefieldResultText(result: {
   manifest?: { outcome: ManifestOutcome; item?: string };
   garage?: { outcome: GarageOutcome };
   extraction?: { outcome: ExtractionOutcome; contact: string };
+  leftBy?: string;
   actors: ResultActor[];
   objects: ResultObject[];
 }): string {
@@ -382,6 +386,10 @@ export function battlefieldResultText(result: {
     if (isPlayer && result.evidence?.leftVia) return [];
     if (entityId === "dispatcher" && result.evidence?.dispatch?.escaped) return [];
     if (entityId === dispatch?.stoodDown && disposition === "withdrawn") return [];
+    if (isPlayer && result.leftBy)
+      return ["You got out by the " + result.leftBy.toLowerCase() + "."];
+    if (result.leftBy && actor.side === "hostile" && disposition === "present")
+      return [name + " was still standing when you left."];
     if (disposition === "dead") return [`${name} is dead.`];
     if (disposition === "withdrawn") return [`${name} has withdrawn.`];
     if (disposition === "out_of_fight") return [`${name} is out of the fight.`];

@@ -44,6 +44,7 @@ import { commitEvidence } from "./evidenceCombat";
 import { commitManifest } from "./manifestCombat";
 import { proceedAuthoredCombatJob } from "./authoredCombatJob";
 import { commitExtractionCommand } from "./extractionCombat";
+import { commitLifeExit } from "./lifeExitCombat";
 import { commitOfficeSecurityDoor, officeSecurityDoorPreview } from "./officeSecurityDoor";
 import { commitGarageExit } from "./garageCombat";
 import { rollPlayerShot, weaponAttackFactors } from "./attackPrompt";
@@ -246,9 +247,11 @@ export function usePlay(campaignId: string) {
       if (command === "pickup") playback.begin();
     },
     mutationFn: (
-      command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
+      command:
+        ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet" | "leave-life",
     ) => {
       if (!query.data) throw new Error("Still loading.");
+      if (command === "leave-life") return commitLifeExit(query.data);
       if (command === "continue" || command === "quiet")
         return proceedAuthoredCombatJob(query.data, command);
       if (
@@ -933,7 +936,8 @@ export function usePlay(campaignId: string) {
     evidenceError: evidence.error,
     dismissEvidenceError: evidence.reset,
     combatJobCommand: (
-      command: ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet",
+      command:
+        ManifestCommand | GarageCommand | ExtractionCommand | "continue" | "quiet" | "leave-life",
     ) => combatJob.mutate(command),
     combatJobError: combatJob.error,
     clearCombatJobError: combatJob.reset,

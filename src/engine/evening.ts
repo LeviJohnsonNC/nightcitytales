@@ -1,4 +1,5 @@
-/** One short, ordinary Life exchange. This never creates an encounter or a Job.
+/** One short, ordinary Life exchange. This never creates a Job. A challenge or
+ * an attack can end in an escalation, which the server commits with the turn.
  * Every candidate is simulated on a copy before the server asks for a voice.
  * A blocked condition invalidates the whole preview, including earlier costs. */
 import { advanceClock, TIME_COSTS } from "./clock";
@@ -16,6 +17,15 @@ import {
   type Cooperation,
   type Moment,
 } from "./eveningInteractions";
+import {
+  answerTerms,
+  copyTension,
+  openTerms,
+  presentIn,
+  tensionAt,
+  walkTension,
+  type Tension,
+} from "./eveningTension";
 
 export const eveningKinds = [
   "walk",
@@ -38,7 +48,11 @@ export const eveningKinds = [
   "show",
   "shape",
   "place",
+  "challenge",
+  "attack",
 ] as const;
+/** Only the pilot reads these. The ordinary reader never offers them. */
+export const pilotKinds: readonly string[] = ["challenge", "attack"];
 export type EveningStep = {
   kind: (typeof eveningKinds)[number];
   // The active, player-authored delivery. Never infer this from prior prose.
@@ -116,6 +130,7 @@ export type EveningRow = {
 export type EveningMemory = {
   v: 1;
   moment?: Moment | undefined;
+  tension?: Tension | undefined;
   day: number;
   area: string;
   held: string[];
@@ -150,6 +165,7 @@ export function beginEvening(
     },
     history: prior?.history ?? [],
     witnesses: prior?.witnesses ?? [],
+    ...(prior?.tension && { tension: prior.tension }),
   };
 }
 export function eveningRoom(venue: EveningVenue, area: string) {
@@ -178,6 +194,10 @@ export type Speech = {
   decided?: string;
   closeUp?: string;
   closing?: boolean;
+  /** They pushed back at whoever they are talking to, knowing what was said. */
+  challenge?: boolean;
+  /** The player's own description of it, when they gave no line to speak. */
+  act?: boolean;
   visible: string[];
 };
 export type Experience = {
@@ -203,6 +223,11 @@ export type Prepared = {
   minutes: number;
   cost: number;
   approval: boolean;
+  /** Money or a portion changes hands. The text itself may authorize it. */
+  spend: boolean;
+  /** The pilot's working copy. Saved only with the turn that changed it. */
+  tension?: Tension | undefined;
+  escalation?: { by: "player" | "them" } | undefined;
   speech: Speech | null;
   area: string;
   held: string[];
@@ -248,10 +273,15 @@ export function prepareEvening(
     minutes: 0,
     cost: 0,
     approval: false,
+    spend: false,
+    ...(enhanced && m.tension && { tension: copyTension(m.tension) }),
     speech: null,
     area: m.area,
     held: [...m.held],
   };
+  const def = result.tension ? tensionAt(v.location) : null;
+  // The other party to the terms on the table, or to a possible fight.
+  const rival = def && result.tension && presentIn(result.tension) ? def.person.id : null;
   let quoteWithin: boolean | undefined;
   // Only positive, authored sensory observations may supply a later report.
   // General surveys (including privacy) can succeed with a negative answer.
@@ -283,10 +313,13 @@ export function prepareEvening(
     if (
       step.manner &&
       ((!(enhanced && step.kind === "order") &&
-        !["speak", "request", "farewell", "accept", "decline", "walk"].includes(step.kind)) ||
+        !["speak", "request", "farewell", "accept", "decline", "walk", "challenge"].includes(
+          step.kind,
+        )) ||
         (step.kind !== "walk" && !step.words))
     )
       return block("Which part gets that delivery? Nothing has changed.");
+    if (result.escalation) return block("The fight comes first. What else can wait?");
     if (
       result.speech &&
       step.kind !== "look" &&
@@ -297,8 +330,11 @@ export function prepareEvening(
       );
     const { room, people } = eveningRoom(v, result.area);
     const responding = step.kind === "accept" || step.kind === "decline";
+    const terms = responding && def ? openTerms(def, result.tension) : null;
+    const answering = terms && (step.person ? step.person === rival : !moment.offer);
     const person = v.people.find(
-      (p) => p.id === (step.person || (responding && moment.offer?.person)),
+      (p) =>
+        p.id === (step.person || (answering ? rival : responding && moment.offer?.person) || ""),
     );
     const watching = step.kind === "look" || step.kind === "wait";
     const target = v.areas.find((a) => a.id === step.area);
@@ -313,7 +349,9 @@ export function prepareEvening(
       step.ceiling < -1
     )
       return block("How much did you mean?");
-    const needPerson = kind === "speak" || kind === "offer" || kind === "request" || responding;
+    const confronting = kind === "challenge" || kind === "attack";
+    const needPerson =
+      kind === "speak" || kind === "offer" || kind === "request" || confronting || responding;
     if ((needPerson || !!step.person) && !person)
       return block(
         "Who do you mean? Here you can see " +
@@ -339,7 +377,8 @@ export function prepareEvening(
       );
     const speak = (speaker: EveningPerson, said: string, instruction: string) => {
       const quiet = step.quiet || (responding && !!moment.offer?.quiet);
-      const silent = responding && !said;
+      const silent = (responding && !said) || (kind === "challenge" && !words.trim());
+      const act = kind === "challenge";
       if (silent ? speaker.canSee === false : speaker.canHear === false)
         return block(
           speaker.name +
@@ -375,6 +414,7 @@ export function prepareEvening(
         ...(step.manner && { manner: step.manner }),
         ...(enhanced && { perceived: sharedPerceptions(result.perceptions, audience) }),
         instruction,
+        ...(act && { challenge: true, act: silent }),
         visible: result.visible.filter((x) => !x.to || x.to === speaker.id).map((x) => x.line),
       };
       result.preview.push(
@@ -385,9 +425,11 @@ export function prepareEvening(
           (fact
             ? " · only after observing step " + step.requires + (report ? " · " + report.topic : "")
             : "") +
-          (silent
-            ? " · silently"
-            : " · “" + (fact ? said.replace("{observation}", "[what you observe]") : said) + "”"),
+          (act
+            ? " · " + said
+            : silent
+              ? " · silently"
+              : " · “" + (fact ? said.replace("{observation}", "[what you observe]") : said) + "”"),
       );
       if (others.length)
         result.preview.push(
@@ -413,8 +455,11 @@ export function prepareEvening(
       // Ordinary mode keeps the original public-audience review even on
       // a free follow-up. Only a V2 exchange can reuse specific consent.
       // A nod may have been seen without being heard.
+      // Handing over a portion, a visible challenge and an answer to terms are
+      // done in front of whoever is already in view. The words are the player's.
       result.approval ||=
         others.length > 0 &&
+        !(enhanced && (kind === "offer" || act || answering)) &&
         (!enhanced || kind !== "speak" || !continuation || silent || !last.audible);
       if (!continuation) result.minutes += TIME_COSTS.quick;
       moment.conversation = {
@@ -463,6 +508,10 @@ export function prepareEvening(
           result.lines.push("On the way · " + step.manner + ".");
         }
         result.lines.push("You reach " + next.room.name + ". " + next.room.description);
+        if (def && result.tension) {
+          const seen = walkTension(def, result.tension, destination);
+          if (seen) result.lines.push(seen);
+        }
         break;
       }
       case "look":
@@ -491,6 +540,13 @@ export function prepareEvening(
             eveningCues(v, room.id).some((c) => c.id === step.focus)
           )
             facts.set(index + 1, { line: observation.line, focus: step.focus });
+          for (const cue of enhanced ? (room.cues ?? []) : [])
+            if (
+              observation.ok &&
+              observation.line.includes(cue.evidence) &&
+              !result.tension?.noticed.includes(cue.id)
+            )
+              result.tension?.noticed.push(cue.id);
           result.lines.push(observation.line);
         } else result.lines.push("You wait in " + room.name + ".");
         if (timed) {
@@ -651,6 +707,28 @@ export function prepareEvening(
       case "accept":
       case "decline": {
         if (!person) return block("Who are you asking?");
+        if (answering) {
+          const accept = kind === "accept";
+          if (terms.cost + result.cost > s.cash)
+            return block(terms.label + " · " + terms.cost + " eb. You can’t cover that.");
+          const blocked = speak(person, words, "Terms");
+          if (blocked) return blocked;
+          const answer = answerTerms(def!, result.tension!, accept, result.speech!.audience);
+          result.preview.push(
+            (accept ? "Accept · " : "Refuse · ") +
+              terms.label +
+              (answer.cost ? " · " + answer.cost + " eb" : ""),
+          );
+          result.cost += answer.cost;
+          result.approval ||= answer.cost > 0;
+          result.speech!.decided = answer.line;
+          if (answer.sends && answer.sends !== result.area) {
+            result.area = answer.sends;
+            delete moment.conversation;
+            delete moment.offer;
+          }
+          break;
+        }
         const pending = moment.offer;
         if (
           responding &&
@@ -712,6 +790,33 @@ export function prepareEvening(
           }
         }
         result.speech!.decided = decision.line;
+        break;
+      }
+      case "challenge":
+      case "attack": {
+        if (!enhanced || !person) return block("Who are you squaring up to?");
+        const how = step.detail?.trim();
+        if (kind === "attack") {
+          // Only somebody the engine can put on a battlefield. Naming anyone
+          // else says so plainly and changes nothing.
+          if (person.id !== rival)
+            return block(
+              "There’s no fight to be had with " + person.name + " here. Nothing has happened.",
+            );
+          if (!how) return block("What are you going to do to them?");
+          result.escalation = { by: "player" };
+          result.tension!.drew = "player";
+          result.lines.push(def!.attacked);
+          break;
+        }
+        if (!words.trim() && !how) return block("How do you push back?");
+        const blocked = speak(
+          person,
+          words.trim() || how!,
+          "They are pushing back at you. Decide what you do about it.",
+        );
+        if (blocked) return blocked;
+        if (moment.offer?.person !== person.id) delete moment.offer;
         break;
       }
       case "farewell": {
@@ -798,7 +903,7 @@ export function prepareEvening(
           return block("There’s no room to carry that order here. Try a smaller round.");
         result.held.push(...Array<string>(n).fill(item.id));
         result.minutes += TIME_COSTS.quick;
-        result.approval = true;
+        result.spend = true;
         const served = server.name + " serves you " + bill + ".";
         if (enhanced && words) {
           if (!words.trim() || step.otherwise || /[?？]/u.test(words))
@@ -835,7 +940,7 @@ export function prepareEvening(
           accepts ? "Accept the offer." : "Decline the offer.",
         );
         if (blocked) return blocked;
-        result.approval = true;
+        result.spend = true;
         result.speech!.decided = accepts ? "Thanks. I’ll take it." : "No thanks. Keep it.";
         if (accepts) result.held.splice(result.held.indexOf(item.id), 1);
         result.lines.push(
@@ -849,7 +954,11 @@ export function prepareEvening(
     result.approval = true;
     result.lines.push("Still unresolved · " + plan.attempt.remaining);
   }
-  if (result.minutes > TIME_COSTS.quick && plan.steps.length > 1) result.approval = true;
+  if (result.minutes > TIME_COSTS.quick && plan.steps.length > 1) {
+    if (plan.steps.every((x) => ["walk", "order", "offer"].includes(x.kind))) result.spend = true;
+    else result.approval = true;
+  }
+  if (!enhanced && result.spend) result.approval = true;
   if (result.speech === null && result.minutes > 0) delete moment.conversation;
   if (advanceClock({ day: s.day, minute: s.minute }, result.minutes).day !== s.day)
     return block("That would take you into tomorrow. Return to Life to cross midnight.");
@@ -880,6 +989,7 @@ export function finishEvening(
   const lines = [...r.lines];
   const witnesses = [...memory.witnesses];
   if (speech) {
+    if (speech.challenge && !speech.act) lines.push("You · “" + speech.words + "”");
     if (!speech.closing && speech.manner)
       lines.push("You · " + speech.manner + " · “" + speech.words + "”");
     if (!speech.closing)
@@ -926,6 +1036,7 @@ export function finishEvening(
     held: r.held,
     history: [...memory.history, row].slice(-40),
     witnesses: witnesses.slice(-40),
+    ...((r.tension ?? memory.tension) && { tension: r.tension ?? memory.tension }),
   };
   return { next, row };
 }
@@ -979,6 +1090,47 @@ export function answerWithOffer(
   if (!decision.ok || !decision.offer) return null;
   r.moment.offer = decision.offer;
   return said + decision.line;
+}
+
+/** The same direct choice for terms somebody has put to the player. The price
+ * and what it settles are on the button. Pressing it is the consent. */
+export function termsResponse(
+  v: EveningVenue,
+  s: EveningSnapshot,
+  m: EveningMemory,
+  accept: boolean,
+) {
+  const def = m.tension && tensionAt(v.location);
+  const terms = def && openTerms(def, m.tension);
+  if (!terms || m.area !== def.person.area) return null;
+  const result = prepareEvening(
+    v,
+    s,
+    m,
+    {
+      mode: "act",
+      question: "",
+      steps: [
+        {
+          kind: accept ? "accept" : "decline",
+          person: def.person.id,
+          area: m.area,
+          item: "",
+          quantity: 1,
+          ceiling: -1,
+          quiet: false,
+          words: "",
+        },
+      ],
+    },
+    true,
+  );
+  if (!result.ok || !result.speech?.decided) return null;
+  return {
+    result,
+    terms,
+    action: accept ? terms.label : "Shake your head at " + def.person.name,
+  };
 }
 
 /** A direct choice is a visible nod or shake of the head. Price it and

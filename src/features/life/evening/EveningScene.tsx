@@ -7,6 +7,7 @@ import { CityTurns } from "../CityTurns";
 import { LifeComposer } from "../LifeComposer";
 import { SceneHero } from "../SceneHero";
 import { sceneArt } from "../sceneArt";
+import { openingTurns } from "@/features/play/combatOps";
 import { eveningTurnFn } from "./eveningTurn.server";
 import type { EveningCommand as Command, EveningView } from "./types";
 import "./evening.css";
@@ -141,6 +142,17 @@ export function EveningScene({
           data: { ...input, requestId: request.requestId, attempt: request.attempt },
         });
         if (active.current !== operation) return;
+        if (next.fight) {
+          // Saved, and initiative is rolled. Whoever beat the player acts now, so
+          // the board opens on the player's own choice. If this is interrupted
+          // the board itself offers to continue from the same saved order.
+          retry.current = null;
+          remember(storageKey, null);
+          setDraft("");
+          await openingTurns(campaignId).catch(() => undefined);
+          await refresh().catch(() => undefined);
+          return;
+        }
         const moved = next.venue !== venue;
         if (moved || recovering || (write && !next.pending)) await refresh();
         if (active.current !== operation) return;
@@ -347,7 +359,7 @@ export function EveningPanel({
   onChoice: (decision: "nod" | "decline") => void;
   onCancel: () => void;
 }) {
-  const { pending, held, history, choice } = view;
+  const { pending, held, history, choice, menu } = view;
   const latest = history.at(-1);
   const earlier = history.slice(-6, -1);
   return (
@@ -365,6 +377,11 @@ export function EveningPanel({
           view.offer &&
           !latest?.reply.includes(view.offer) &&
           !pending?.reply.includes(view.offer) && <p className="evening-held">{view.offer}</p>}
+        {!!menu?.length && (
+          <p className="evening-held">
+            Prices · {menu.map((i) => `${i.name} ${formatMoney(i.price)}`).join(" · ")}
+          </p>
+        )}
         {held.length > 0 && <p className="evening-held">On hand · {held.join(" · ")}</p>}
         {earlier.length > 0 && (
           <details>
@@ -383,6 +400,7 @@ export function EveningPanel({
             <p className="evening-receipt">
               Reply with a gesture ·{" "}
               {choice.minutes ? formatDuration(choice.minutes) : "No time passes"}
+              {!!choice.cost && <> · Costs {formatMoney(choice.cost)}</>}
               {choice.observers.length > 0 && <> · In sight of {choice.observers.join(", ")}</>}
             </p>
             {draft.length ? (
@@ -396,6 +414,7 @@ export function EveningPanel({
                   onClick={() => onChoice("nod")}
                 >
                   {choice.accept}
+                  {!!choice.cost && <> · {formatMoney(choice.cost)}</>}
                 </button>
                 <button
                   className="life-link"
