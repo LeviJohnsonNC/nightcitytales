@@ -1,3 +1,30 @@
+# M5E · Publication preparation · 21 December 2026 · 02:25 UTC
+
+- /dev-server · main, on top of 5f0eace2 (#510 merged). Not yet published.
+- Hosted database: original evenings verified (campaign_evenings with RLS,
+  read_evening 1f8796ae…, old writer 01bba42f…). Recovery was absent and is
+  now applied as Drizzle 0038. The migration tool refuses BEGIN/COMMIT, so
+  the statements between them ran unchanged inside the tool's transaction;
+  0038 equals the source minus those two lines.
+- Verified live: recover_evening 1323c65e…, public commit_evening
+  b53fe4ba…, old writer moved to evening_internal with the same body. All
+  invoker, search_path=public, service role only. evening_internal.retries
+  has RLS, no policies, no anon/authenticated access. The API exposes only
+  public and graphql_public (PGRST106 for evening_internal); anonymous
+  calls to both writers return 401. Counts unchanged: 124 campaigns,
+  124 vitals, 4,288 events, 4 evenings, 123 characters.
+- 131 focused tests passed (/tmp/m5e-tests.log). Production build exit 0,
+  source ID 81514e83b7f3ae54 on both halves, VITE_LIFE_EVENINGS=1 on both,
+  V2 unset, EVENING_PREVIEW_USER_ID named only in the server bundle, no
+  private key in client scripts.
+- OPEN: EVENING_PREVIEW_USER_ID is NOT set. Waiting on the owner to say
+  which of three Auth accounts plays the game. Until then the preview
+  switch appears for nobody and ordinary evenings work as before.
+- Not done: fresh-database replay (no disposable connection), hosted
+  playtest, APPLIED.md (directory is edit-protected).
+- Next: set the secret, publish, then steps 3 and 4 of
+  [evening-preview.md](evening-preview.md).
+
 # M5E · Personal campaign preview · 21 December 2026 · 01:58 UTC
 
 - /workspace/m5e, codex/m5e-personal-preview from origin/main 51469d72
@@ -89,31 +116,3 @@
   the smoke question on the existing save. No blind starts until a single
   saved reply survives reload. No new hosted actions or paid runs authorized here.
   Fresh prompt: "Verify the published M5C.1 build and resume the existing
-  Club Atlantis smoke test before releasing independent visits."
-
-# Life evenings activated · 19 December 2026 18:55 UTC
-
-- /dev-server · main, on top of 06468488 (#507 merged). Activation was
-  authorized by Levi in this session. Not yet published.
-- Applied [20261219010000_life_evenings.sql](../supabase/migrations/20261219010000_life_evenings.sql)
-  unchanged as Drizzle 0037; deployed copy byte-identical. Live bodies:
-  read_evening 1f8796ae…, commit_evening 01bba42f…, both exact matches.
-- Verified live: campaign_evenings exists with RLS on. authenticated has
-  SELECT only through "read own evenings" (owns_campaign); anon has nothing.
-  Both functions are invoker, search_path=public, EXECUTE for service_role
-  only (not PUBLIC, anon or authenticated). The restrictive "server writes
-  evening receipts" policy and the campaign_evening_turn_once index exist.
-  service_role also holds DELETE and TRUNCATE on the table from the
-  platform's default grants. The migration grants only SELECT, INSERT, UPDATE.
-- Data unchanged by the migration: 120 campaigns, 120 vitals rows, 4239
-  events (max seq 9182) before and after; 0 evening rows.
-- VITE_LIFE_EVENINGS defaults to 1 in vite.config.ts, because .env is
-  platform-generated and ignored by git. An explicit environment value
-  wins; 0 and a rebuild withdraws it. A production build showed the value
-  in dist/client and dist/server; no service or OpenAI key in the client.
-- 98 focused tests passed (/tmp/life-evenings-tests.log). Types regenerated.
-- Not done: fresh-database replay and evening.test.sql (no disposable
-  PGURL), a signed-in evening in preview or published, physical devices.
-  supabase/migrations/APPLIED.md still lists the file as Pending: that
-  directory is edit-protected here.
-- Next: publish, then play one hosted evening per venue and confirm the
