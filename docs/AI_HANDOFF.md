@@ -1,3 +1,14 @@
+# Three GMs, compared blind · 21 December 2026
+
+- claude/quirky-thompson-6irlym from main 318db9a. Owner approved up to $5.
+  Decided: one GM for all of Life, no separate evening mode, typed plans in
+  fights paused. Personal details may be invented; jobs, money, items and major
+  secrets stay with the game.
+- Built, evals only: `evals/oneGm`. Evenings, ordinary Life and a rough single
+  GM play the same three nights. NOT part of the game.
+- Next: top up OpenRouter, tune on VISIT=practice, run live, owner picks blind.
+  If the single GM doesn't clearly win, stop and rethink. Milestone 2 waits.
+
 # Skill checks in evenings · 21 December 2026
 
 - claude/evening-skill-checks from main a4aa729. Owner, after playing #516:
