@@ -269,11 +269,13 @@ function DerivedPreview({ stats }: { stats: Partial<StatBlock> }) {
     { key: "humanity", value: derived?.humanityMax },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {DERIVED_KEYS.map((key) => {
-        const row = rows.find((r) => r.key === key)!;
-        return <DerivedTile key={key} dkey={key} value={row.value} stats={stats} />;
-      })}
+    <div className="@container">
+      <div className="grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
+        {DERIVED_KEYS.map((key) => {
+          const row = rows.find((r) => r.key === key)!;
+          return <DerivedTile key={key} dkey={key} value={row.value} stats={stats} />;
+        })}
+      </div>
     </div>
   );
 }
@@ -556,7 +558,7 @@ function CompletePackageBranch({ state }: { state: ChargenState }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-4 max-sm:px-4 max-sm:py-2.5 max-sm:sticky max-sm:top-14 max-sm:z-10 max-sm:bg-card/95 max-sm:backdrop-blur">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-4 max-sm:px-4 max-sm:py-2.5 max-sm:sticky max-sm:top-[var(--creator-bar,3.5rem)] max-sm:z-10 max-sm:bg-card/95 max-sm:backdrop-blur">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
             Points remaining
@@ -610,14 +612,16 @@ function AtAGlance({ stats, settled }: { stats: Partial<StatBlock>; settled: boo
   const { edges, weak } = settled ? statHighlights(stats, STAT_ORDER) : { edges: [], weak: [] };
   if (edges.length === 0 && weak.length === 0) return null;
   return (
-    <div
-      className={cn(
-        "cg-say grid items-start gap-3",
-        edges.length > 0 && weak.length > 0 && "sm:grid-cols-2",
-      )}
-    >
-      <GlanceList kind="edge" stats={stats} which={edges} />
-      <GlanceList kind="weak" stats={stats} which={weak} />
+    <div className="@container">
+      <div
+        className={cn(
+          "cg-say grid items-start gap-3",
+          edges.length > 0 && weak.length > 0 && "@xl:grid-cols-2",
+        )}
+      >
+        <GlanceList kind="edge" stats={stats} which={edges} />
+        <GlanceList kind="weak" stats={stats} which={weak} />
+      </div>
     </div>
   );
 }
@@ -677,22 +681,33 @@ export function StatsPanel({ state }: { state: ChargenState }) {
   }
 
   return (
-    <div className="space-y-6">
-      {state.method === "streetrat" && <StreetratBranch state={state} />}
-      {state.method === "edgerunner" && <EdgerunnerBranch state={state} />}
-      {state.method === "complete_package" && <CompletePackageBranch state={state} />}
+    <div className="@container">
+      {/* What the numbers make you stands beside them where there is room, so it
+        is seen to move as they do; below that, under them, side by side. */}
+      <div className="grid gap-6 @7xl:grid-cols-[minmax(0,1fr)_24rem] @7xl:items-start">
+        <div className="min-w-0">
+          {state.method === "streetrat" && <StreetratBranch state={state} />}
+          {state.method === "edgerunner" && <EdgerunnerBranch state={state} />}
+          {state.method === "complete_package" && <CompletePackageBranch state={state} />}
+        </div>
 
-      <AtAGlance
-        stats={state.stats}
-        settled={
-          state.method !== "complete_package" ||
-          validateCompletePackageStats(state.stats).pointsRemaining === 0
-        }
-      />
+        <div className="grid min-w-0 gap-6 @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:items-start @7xl:auto-cols-auto @7xl:grid-flow-row">
+          <AtAGlance
+            stats={state.stats}
+            settled={
+              state.method !== "complete_package" ||
+              validateCompletePackageStats(state.stats).pointsRemaining === 0
+            }
+          />
 
-      <div className="space-y-3">
-        <h2 className="font-mono text-xs uppercase tracking-[0.25em] text-accent">Derived STATs</h2>
-        <DerivedPreview stats={state.stats} />
+          {/* First in the column beside the numbers, so an edge being named cannot push it down. */}
+          <div className="space-y-3 @7xl:order-first">
+            <h2 className="font-mono text-xs uppercase tracking-[0.25em] text-accent">
+              Derived STATs
+            </h2>
+            <DerivedPreview stats={state.stats} />
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -79,95 +79,100 @@ function PackageOutfit({ state }: { state: ChargenState }) {
 function FashionShop({ state }: { state: ChargenState }) {
   const { buy, remove, check, error } = useLoadoutActions();
   const bought = state.loadout.lines.filter((l) => l.kind === "fashion");
-
   return (
-    <div className="space-y-4">
-      <BudgetBars state={state} />
-      <FashionWarning state={state} />
-      <PurchaseError error={error} />
-
-      <div className="border border-hairline bg-surface">
-        <div className="border-b border-hairline px-4 py-3">
-          <SectionTitle>Fashion — priced per garment slot</SectionTitle>
-          <p className="mt-1 text-sm text-text-muted">{FASHION_RULES._note}</p>
+    <div className="@container">
+      {/* The price table needs most of a page, so the money and the wardrobe only
+        stand beside it on a wide one. */}
+      <div className="grid gap-4 @7xl:grid-cols-[minmax(0,1fr)_22rem] @7xl:grid-rows-[auto_1fr] @7xl:items-start">
+        <div className="min-w-0 space-y-4 @7xl:col-start-2">
+          <BudgetBars state={state} className="grid gap-3 sm:grid-cols-2 @7xl:grid-cols-1" />
+          <FashionWarning state={state} />
+          <PurchaseError error={error} />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-hairline">
-                <th className="px-4 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
-                  Style
-                </th>
-                {FASHION_SLOTS.map((slot) => (
-                  <th
-                    key={slot}
-                    className="px-2 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim"
-                  >
-                    {slot}
+
+        <div className="min-w-0 border border-hairline bg-surface @7xl:col-start-1 @7xl:row-span-2 @7xl:row-start-1">
+          <div className="border-b border-hairline px-4 py-3">
+            <SectionTitle>Fashion — priced per garment slot</SectionTitle>
+            <p className="mt-1 text-sm text-text-muted">{FASHION_RULES._note}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-hairline">
+                  <th className="px-4 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim">
+                    Style
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {FASHION_STYLES.map((style) => (
-                <tr key={style.id} className="border-b border-hairline/60">
-                  <th className="whitespace-nowrap px-4 py-2 text-sm font-medium text-text">
-                    {style.name}
-                  </th>
-                  {FASHION_SLOTS.map((slot) => {
-                    const itemId = fashionItemId(style.id, slot);
-                    const price = style.prices[slot];
-                    if (price === undefined) {
+                  {FASHION_SLOTS.map((slot) => (
+                    <th
+                      key={slot}
+                      className="px-2 py-2 font-mono text-xs uppercase tracking-[0.15em] text-text-dim"
+                    >
+                      {slot}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {FASHION_STYLES.map((style) => (
+                  <tr key={style.id} className="border-b border-hairline/60">
+                    <th className="whitespace-nowrap px-4 py-2 text-sm font-medium text-text">
+                      {style.name}
+                    </th>
+                    {FASHION_SLOTS.map((slot) => {
+                      const itemId = fashionItemId(style.id, slot);
+                      const price = style.prices[slot];
+                      if (price === undefined) {
+                        return (
+                          <td key={slot} className="px-2 py-2 font-mono text-xs text-text-dim">
+                            —
+                          </td>
+                        );
+                      }
+                      const allowed = check({ kind: "fashion", itemId, budget: "fashion" });
                       return (
-                        <td key={slot} className="px-2 py-2 font-mono text-xs text-text-dim">
-                          —
+                        <td key={slot} className="px-2 py-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!allowed.ok}
+                            title={allowed.reason ?? undefined}
+                            onClick={() => buy({ kind: "fashion", itemId, budget: "fashion" })}
+                            className="w-full font-mono tabular-nums"
+                          >
+                            {eb(price)}
+                          </Button>
                         </td>
                       );
-                    }
-                    const allowed = check({ kind: "fashion", itemId, budget: "fashion" });
-                    return (
-                      <td key={slot} className="px-2 py-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!allowed.ok}
-                          title={allowed.reason ?? undefined}
-                          onClick={() => buy({ kind: "fashion", itemId, budget: "fashion" })}
-                          className="w-full font-mono tabular-nums"
-                        >
-                          {eb(price)}
-                        </Button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <div className="border border-hairline bg-surface">
-        <p className="px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
-          Wardrobe — {bought.length} piece{bought.length === 1 ? "" : "s"}
-        </p>
-        {bought.length > 0 && (
-          <ul className="divide-y divide-hairline border-t border-hairline">
-            {bought.map((line) => (
-              <li key={line.lineId} className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm text-text">{getFashion(line.itemId).name}</span>
-                <span className="flex items-center gap-3">
-                  <span className="font-mono text-sm tabular-nums text-text-muted">
-                    {eb(lineCost(line))}
+        <div className="border border-hairline bg-surface @7xl:col-start-2">
+          <p className="px-4 py-3 font-mono text-xs uppercase tracking-[0.2em] text-text-dim">
+            Wardrobe — {bought.length} piece{bought.length === 1 ? "" : "s"}
+          </p>
+          {bought.length > 0 && (
+            <ul className="divide-y divide-hairline border-t border-hairline">
+              {bought.map((line) => (
+                <li key={line.lineId} className="flex items-center justify-between gap-3 px-4 py-2">
+                  <span className="text-sm text-text">{getFashion(line.itemId).name}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="font-mono text-sm tabular-nums text-text-muted">
+                      {eb(lineCost(line))}
+                    </span>
+                    <Button size="sm" variant="ghost" onClick={() => remove(line.lineId)}>
+                      Remove
+                    </Button>
                   </span>
-                  <Button size="sm" variant="ghost" onClick={() => remove(line.lineId)}>
-                    Remove
-                  </Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

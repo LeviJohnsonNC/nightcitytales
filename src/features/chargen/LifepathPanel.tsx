@@ -35,6 +35,7 @@ import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { fixerChapterLine, type LifepathChapterId } from "./interview";
 import { PeoplePicker } from "./PeoplePicker";
 import { FixerLine } from "./FixerLine";
+import { StorySoFar } from "./StorySoFar";
 import { WhoPicker } from "./WhoPicker";
 import { Backdrop } from "./Backdrop";
 import { uploadedAsset } from "./art";
@@ -234,7 +235,7 @@ export function LifepathPanel({
       <ChapterLine fixer={fixer} chapter={chapter.id} title={chapter.title} lead={lead} />
 
       {/* Sticky progress header */}
-      <div className="sticky top-14 z-10 flex items-center justify-between gap-3 border border-hairline bg-surface/90 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-surface/70">
+      <div className="sticky top-[var(--creator-bar,3.5rem)] z-10 flex items-center justify-between gap-3 border border-hairline bg-surface/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-text-dim">Your story</p>
           <p className="text-sm font-semibold text-text num">
@@ -283,81 +284,95 @@ export function LifepathPanel({
         ))}
       </nav>
 
-      <section key={chapter.id} className="cg-say space-y-4">
-        {chapter.id === "self" && <WhoPicker state={state} />}
+      <div className="@container">
+        <div className="grid gap-6 @6xl:grid-cols-[minmax(0,1fr)_24rem] @6xl:items-start">
+          <section key={chapter.id} className="cg-say min-w-0 space-y-4">
+            {chapter.id === "self" && <WhoPicker state={state} />}
 
-        {chapter.ids.length > 0 && (
-          <GeneralGroup
-            title="Roll the dice, or choose"
-            ids={chapter.ids}
-            general={general}
-            onEntry={setEntry}
-            onLanguage={(language) => setGeneral({ ...general, language })}
-          />
-        )}
+            {chapter.ids.length > 0 && (
+              <GeneralGroup
+                title="Roll the dice, or choose"
+                ids={chapter.ids}
+                general={general}
+                onEntry={setEntry}
+                onLanguage={(language) => setGeneral({ ...general, language })}
+              />
+            )}
 
-        {chapter.id === "people" && (
-          <div className="space-y-6">
-            <div className="space-y-4 border border-hairline/60 bg-surface/40 p-4">
-              <RepeatableSection
-                title="Friends"
-                tableId="friends"
-                entries={general.friends}
-                onChange={(friends) => setGeneral({ ...general, friends })}
-              />
-              <EnemySection
-                enemies={general.enemies}
-                onChange={(enemies) => setGeneral({ ...general, enemies })}
-              />
-              <RepeatableSection
-                title="Tragic Love Affairs"
-                tableId="tragic_love"
-                entries={general.tragicLove}
-                onChange={(tragicLove) => setGeneral({ ...general, tragicLove })}
-              />
-            </div>
-            <PeoplePicker state={state} />
-          </div>
-        )}
-
-        {chapter.id === "work" &&
-          (state.roleId ? (
-            <div className="space-y-3">
-              <div className="grid gap-2 sm:grid-cols-2">
-                {roleTables.map((table) => (
-                  <RoleLifepathTableCard
-                    key={table.id}
-                    roleId={state.roleId!}
-                    table={table}
-                    entry={roleLifepath.entries[table.id] ?? null}
-                    onChange={setRoleEntry}
+            {chapter.id === "people" && (
+              <div className="space-y-6">
+                {/* Two abreast where there is room: an enemy is four answers deep, and
+                stacking all three kinds ran to a second screen. */}
+                <div className="grid gap-4 border border-hairline/60 bg-surface/40 p-4 @5xl:grid-cols-2 @5xl:grid-rows-[auto_1fr] @5xl:items-start">
+                  <RepeatableSection
+                    title="Friends"
+                    tableId="friends"
+                    entries={general.friends}
+                    onChange={(friends) => setGeneral({ ...general, friends })}
                   />
-                ))}
+                  <EnemySection
+                    className="@5xl:col-start-2 @5xl:row-span-2 @5xl:row-start-1"
+                    enemies={general.enemies}
+                    onChange={(enemies) => setGeneral({ ...general, enemies })}
+                  />
+                  <RepeatableSection
+                    title="Tragic Love Affairs"
+                    tableId="tragic_love"
+                    entries={general.tragicLove}
+                    onChange={(tragicLove) => setGeneral({ ...general, tragicLove })}
+                  />
+                </div>
+                <PeoplePicker state={state} />
               </div>
-              <BackgroundPanel
-                ready={ready}
-                missing={missing}
-                buildInput={() =>
-                  buildBackgroundInput(general, roleLifepath, roleName, roleAbilityName)
-                }
-                value={state.background}
-                onChange={(text) => patch({ background: text })}
-              />
-            </div>
-          ) : (
-            <p className="border border-dashed border-hairline p-4 text-sm text-text-dim">
-              Pick a Role and the questions about your work appear here.
-            </p>
-          ))}
+            )}
 
-        {next && (
-          <div className="flex justify-end border-t border-hairline pt-4">
-            <Button size="sm" onClick={() => goTo(next.id)}>
-              Next: {next.title} →
-            </Button>
-          </div>
-        )}
-      </section>
+            {chapter.id === "work" &&
+              (state.roleId ? (
+                <div className="space-y-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {roleTables.map((table) => (
+                      <RoleLifepathTableCard
+                        key={table.id}
+                        roleId={state.roleId!}
+                        table={table}
+                        entry={roleLifepath.entries[table.id] ?? null}
+                        onChange={setRoleEntry}
+                      />
+                    ))}
+                  </div>
+                  <BackgroundPanel
+                    ready={ready}
+                    missing={missing}
+                    buildInput={() =>
+                      buildBackgroundInput(general, roleLifepath, roleName, roleAbilityName)
+                    }
+                    value={state.background}
+                    onChange={(text) => patch({ background: text })}
+                  />
+                </div>
+              ) : (
+                <p className="border border-dashed border-hairline p-4 text-sm text-text-dim">
+                  Pick a Role and the questions about your work appear here.
+                </p>
+              ))}
+
+            {next && (
+              <div className="flex justify-end border-t border-hairline pt-4">
+                <Button size="sm" onClick={() => goTo(next.id)}>
+                  Next: {next.title} →
+                </Button>
+              </div>
+            )}
+          </section>
+          <StorySoFar
+            state={state}
+            chapters={chapters}
+            current={chapterId}
+            onOpen={goTo}
+            className="hidden @6xl:block"
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -649,7 +664,9 @@ function RepeatableSection({
 function EnemySection({
   enemies,
   onChange,
+  className,
 }: {
+  className?: string;
   enemies: EnemyEntry[];
   onChange: (enemies: EnemyEntry[]) => void;
 }) {
@@ -658,7 +675,7 @@ function EnemySection({
     onChange(enemies.map((e) => (e.id === id ? { ...e, ...next } : e)));
 
   return (
-    <section className="border border-hairline bg-surface p-3">
+    <section className={cn("border border-hairline bg-surface p-3", className)}>
       <header className="flex flex-wrap items-baseline gap-3">
         <h3 className="font-display text-sm font-bold uppercase tracking-[0.14em] text-text">
           Enemies

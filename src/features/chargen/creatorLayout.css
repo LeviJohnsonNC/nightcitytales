@@ -79,3 +79,32 @@
     zoom: 4;
   }
 }
+
+/*
+ * The whole sheet, read on the last step, in two columns. Only here: the roster
+ * and the game show the same sheet in a drawer or a page of their own, and print
+ * lays it out for paper. The four small panels at its foot sit two abreast when
+ * the sheet is one column, and take a column's full width when it is two.
+ */
+@media screen and (min-width: 96rem) {
+  .creator-page .sheet {
+    columns: 2;
+    column-gap: 1rem;
+  }
+
+  .creator-page .sheet > *,
+  .creator-page .sheet > div.grid > * {
+    break-inside: avoid;
+    margin-block: 0 1rem;
+  }
+
+  .creator-page .sheet > .sheet-page-1 {
+    column-span: all;
+  }
+
+  .creator-page .sheet > div.grid {
+    display: block;
+    break-inside: auto;
+    margin-block: 0;
+  }
+}

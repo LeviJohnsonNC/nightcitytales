@@ -1,18 +1,21 @@
-# Creator on wide screens, PR 2 of 3 · 21 December 2026 · 15:50 UTC
+# Creator on wide screens, PR 3 of 3 · 21 December 2026 · 16:35 UTC
 
-- PR 1 merged as #513. Owner on his monitor: "looks good and role art is still
-  sharp". The 25% step stays. claude/creator-shops-skills from main d87f26c.
-- Built: ShopLayout.tsx, shared by Night Market and Chrome. Only tabs, search
-  and a money line stay pinned, under the Back/Next bar (--creator-bar,
-  measured in ChargenWizard). Budget and cart stand beside the list from
-  1280px and above it below that. Items two abreast, one on phones. Skills in
-  two columns with points pinned. Layout only: no rules, data or play changes.
-- Fixed: the pinned cart covered a phone's whole screen with nine items; a
-  refused purchase in Night Market said nothing.
+- PRs 1 and 2 merged as #513 and #514. claude/creator-story-file from main
+  1394f49. This finishes the wide-screen plan. Layout only: no rules, data or
+  play changes, bar the full-stop fix, which the sheet in play shows too.
+- Built: StorySoFar.tsx beside the Lifepath questions (sheet sentences, wide
+  only); friends and enemies two abreast; derived STATs and edges beside the ten
+  numbers; money and wardrobe beside the price table; name fields kept short
+  with the handle shown large; bigger portrait on the last step; the full sheet
+  in two columns from 1536px.
+- Fixed: progress strip hid under the top bar; long answers stretched the file
+  folder (from PR 1); Role answers ended in two full stops.
+- No large portrait on What They Call You: it would give away the picture while
+  it is still developing.
 - Checked: full suite, types, lint, build; signed-in local browser at 390 to
-  3840; buying, refusal, quantity, removal, search and skill edits at 390,
-  1440 and 2553. The refusal message has no automated test.
-- Next, after the owner has seen it: PR 3 story, stats, identity, final file.
+  2553, all three build routes for STATs. Handle suggestions, weaving the story,
+  saving and Enter Night City were not run.
+- Next: nothing queued for the creator. Milestone 1 feedback is still awaited.
 
 # Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
 

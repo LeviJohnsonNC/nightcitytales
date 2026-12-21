@@ -57,7 +57,7 @@ export function Reveal({
     <section className="relative overflow-hidden border border-hairline bg-surface">
       <Backdrop name="scene-reveal" text="all" />
       <div aria-hidden className="cg-rain" />
-      <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="relative grid gap-8 p-6 sm:p-8 2xl:p-6 lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] 2xl:grid-cols-[26rem_minmax(0,1fr)]">
         <div className="cg-arrive aspect-[3/4] w-full overflow-hidden border border-hairline bg-background/60">
           {portrait ? (
             <img src={portrait} alt={handle || state.name} className="h-full w-full object-cover" />
@@ -145,14 +145,14 @@ function Face({ member, label, delay }: { member: CastMember; label: string; del
       className="cg-face overflow-hidden border border-hairline bg-card"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <div className="relative aspect-square w-full overflow-hidden">
+      <div className="relative aspect-square w-full overflow-hidden 2xl:aspect-[3/2]">
         {art && (
           <img
             src={art.src}
             srcSet={art.srcSet}
             sizes="(min-width: 1536px) 22vw, (min-width: 640px) 30vw, 90vw"
             alt={member.name}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-top 2xl:object-[50%_12%]"
           />
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
