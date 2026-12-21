@@ -3,7 +3,11 @@ import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/o
 import { meterTurn, MAX_TURN_PROMPT_CHARS } from "@/lib/aiMeter";
 import { turnProvenanceData } from "@/engine/ledger";
 import {
-  planSchema,
+  basicPlanSchema,
+  candidatePlanSchema,
+  candidateAnswerSchema,
+  candidateSpeaker,
+  readerInstructions,
   answerSchema,
   experienceSchema,
   EXPERIENCE,
@@ -19,9 +23,12 @@ export function eveningModel(
   key: string | undefined,
   before: (stage: Stage) => Promise<void>,
   report?: (stage: Stage, ms: number, tokens: number) => void,
+  enhanced = false,
 ): EveningGM {
   if (!key) throw Error("The GM is unavailable.");
   const model = textModelFor("life");
+  const schema = enhanced ? candidatePlanSchema : basicPlanSchema;
+  const reply = enhanced ? candidateAnswerSchema : answerSchema;
   const provider = createOpenAIProvider(key, "review");
   let servedModel: string | null = null;
   async function call(stage: Stage, packet: unknown) {
@@ -38,10 +45,18 @@ export function eveningModel(
     try {
       const out =
         stage === "read"
-          ? await generateObject({ ...options, schema: planSchema, system: READER })
+          ? await generateObject({
+              ...options,
+              schema,
+              system: enhanced ? READER : readerInstructions(false),
+            })
           : stage === "describe"
             ? await generateObject({ ...options, schema: experienceSchema, system: EXPERIENCE })
-            : await generateObject({ ...options, schema: answerSchema, system: SPEAKER });
+            : await generateObject({
+                ...options,
+                schema: reply,
+                system: enhanced ? candidateSpeaker : SPEAKER,
+              });
       servedModel = out.response.modelId;
       report?.(stage, Date.now() - started, out.usage.totalTokens ?? 0);
       return out.object;
@@ -50,23 +65,27 @@ export function eveningModel(
     }
   }
   return {
+    enhanced,
     async read(p) {
-      return planSchema.parse(await call("read", p));
+      return schema.parse(await call("read", p));
     },
-    async describe(p) {
-      return experienceSchema.parse(await call("describe", p));
-    },
+    ...(enhanced && {
+      describe: async (p: unknown) => experienceSchema.parse(await call("describe", p)),
+    }),
     async voice(p) {
-      return voiceDecision(answerSchema.parse(await call("voice", p)));
+      const answer = await call("voice", p);
+      if (!enhanced) return voiceDecision(answerSchema.parse(answer));
+      const parsed = candidateAnswerSchema.parse(answer);
+      return { ...voiceDecision(parsed), performance: parsed.performance };
     },
     provenance: () =>
       turnProvenanceData({
         narrator: "life",
-        promptVersion: EVENING_PROMPT_VERSION,
+        promptVersion: enhanced ? EVENING_PROMPT_VERSION : "evening-3.1.1",
         model,
         servedModel,
       }),
   };
 }
-export const liveEveningGM = (userId: string, key: string | undefined) =>
-  eveningModel(key, () => meterTurn("life", userId));
+export const liveEveningGM = (userId: string, key: string | undefined, enhanced: boolean) =>
+  eveningModel(key, () => meterTurn("life", userId), undefined, enhanced);

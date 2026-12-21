@@ -4,7 +4,7 @@
 import { advanceClock, TIME_COSTS } from "./clock";
 import type { EveningPerson, EveningVenue } from "./eveningVenue";
 
-import { observeEvening } from "./eveningPerception";
+import { eveningCues, observeEvening } from "./eveningPerception";
 import {
   availableOffers,
   physicalOffer,
@@ -41,6 +41,10 @@ export const eveningKinds = [
 ] as const;
 export type EveningStep = {
   kind: (typeof eveningKinds)[number];
+  // The active, player-authored delivery. Never infer this from prior prose.
+  manner?: string | null | undefined;
+  // One-based index of an earlier, perceivable cue in this proposal.
+  requires?: number | null | undefined;
   focus?: string;
   sense?: "any" | "sight" | "sound" | "privacy";
   task?: Cooperation["task"] | "none";
@@ -69,10 +73,39 @@ export type EveningPlan = {
   question: string;
   steps: EveningStep[];
 };
-export type Exchange = { to: string; heard: string[]; words: string; answer: string };
+export type Exchange = {
+  to: string;
+  heard: string[];
+  words: string;
+  answer: string;
+  manner?: string | undefined;
+};
+export type Performance = { sense: "sight" | "sound"; detail: string };
+export type Perception = Performance & { by: string; audience: string[] };
+// A listener's knowledge and permission to discuss it are distinct. Even
+// a direct witness can't repeat an act in front of a new audience.
+export function sharedPerceptions(events: Perception[], audience: string[]) {
+  return events
+    .filter((e) => audience.length && audience.every((id) => e.audience.includes(id)))
+    .map(({ by, sense, detail }) => ({ by, sense, detail }));
+}
+function perception(people: EveningPerson[], by: string, performance: Performance): Perception {
+  return {
+    ...performance,
+    by,
+    audience: people
+      .filter(
+        (p) =>
+          p.name === by ||
+          (performance.sense === "sound" ? p.canHear !== false : p.canSee !== false),
+      )
+      .map((p) => p.id),
+  };
+}
 // Only a harmless, completed experience can be clarified in retrospect.
 // Old saves remain readable, but never confer that authority by implication.
 export type EveningRow = {
+  perceptions?: Perception[] | undefined;
   experience?: { day: number; area: string } | undefined;
   action: string;
   attempt?: Attempt | undefined;
@@ -131,7 +164,7 @@ export function witnessesFor(memory: EveningMemory, audience: string[]) {
   const heard = memory.witnesses.filter((e) => audience.every((id) => e.heard.includes(id)));
   return heard
     .filter((_, i) => i < 2 || i >= heard.length - 6)
-    .map(({ to, words, answer }) => ({ to, words, answer }));
+    .map(({ to, words, answer, manner }) => ({ to, words, answer, ...(manner && { manner }) }));
 }
 
 export type Speech = {
@@ -139,7 +172,9 @@ export type Speech = {
   audience: string[];
   quiet: boolean;
   words: string;
+  manner?: string;
   instruction: string;
+  perceived?: ReturnType<typeof sharedPerceptions>;
   decided?: string;
   closeUp?: string;
   closing?: boolean;
@@ -156,6 +191,8 @@ export type Experience = {
   evidence: string;
 };
 export type Prepared = {
+  perceptions: Perception[];
+  observedAt: Record<number, string>;
   experiences: Experience[];
   ok: true;
   lines: string[];
@@ -184,6 +221,7 @@ export function prepareEvening(
   s: EveningSnapshot,
   m: EveningMemory,
   plan: EveningPlan,
+  enhanced = false,
 ): Ruling {
   if (v.location !== s.location || m.day !== s.day)
     return block("The scene has changed. Take another look.");
@@ -199,6 +237,8 @@ export function prepareEvening(
   const moment = nextMoment(m.moment);
   const result: Prepared = {
     moment,
+    perceptions: [],
+    observedAt: {},
     experiences: [],
     visible: [],
     ok: true,
@@ -213,7 +253,27 @@ export function prepareEvening(
     held: [...m.held],
   };
   let quoteWithin: boolean | undefined;
-  for (const step of plan.steps) {
+  // Only positive, authored sensory observations may supply a later report.
+  // General surveys (including privacy) can succeed with a negative answer.
+  const facts = new Map<number, string>();
+  for (const [index, step] of plan.steps.entries()) {
+    const fact = step.requires == null ? undefined : facts.get(step.requires);
+    if (
+      step.requires != null &&
+      (!fact ||
+        step.kind !== "speak" ||
+        step.words.split("{observation}").length !== 2 ||
+        step.otherwise)
+    )
+      return block("I can’t verify that observation for the message. Nothing was said or spent.");
+    if (enhanced && step.words.includes("{observation}") && !fact)
+      return block("What should I check before saying that?");
+    if (
+      step.manner &&
+      (!["speak", "request", "farewell", "accept", "decline", "walk"].includes(step.kind) ||
+        (step.kind !== "walk" && !step.words))
+    )
+      return block("Which part gets that delivery? Nothing has changed.");
     if (
       result.speech &&
       step.kind !== "look" &&
@@ -298,7 +358,9 @@ export function prepareEvening(
         speaker,
         audience,
         quiet,
-        words: said,
+        words: said.replace("{observation}", () => fact ?? ""),
+        ...(step.manner && { manner: step.manner }),
+        ...(enhanced && { perceived: sharedPerceptions(result.perceptions, audience) }),
         instruction,
         visible: result.visible.filter((x) => !x.to || x.to === speaker.id).map((x) => x.line),
       };
@@ -306,7 +368,11 @@ export function prepareEvening(
         "To " +
           speaker.name +
           (quiet ? " privately" : "") +
-          (silent ? " · silently" : " · “" + said + "”"),
+          (step.manner ? " · " + step.manner : "") +
+          (fact ? " · only after observing step " + step.requires : "") +
+          (silent
+            ? " · silently"
+            : " · “" + said.replace("{observation}", "[what you observe]") + "”"),
       );
       if (others.length)
         result.preview.push(
@@ -314,7 +380,7 @@ export function prepareEvening(
             others.map((p) => p.name).join(", ") +
             ".",
         );
-      result.approval ||= quiet;
+      result.approval ||= quiet || !!fact || !!step.manner;
       // Charge the start of a short exchange. A new audience, elapsed
       // activity or leaving the room ends the exchange. Bound the free replies.
       const last = moment.conversation;
@@ -370,6 +436,10 @@ export function prepareEvening(
         delete moment.conversation;
         delete moment.partner;
         result.minutes += TIME_COSTS.quick;
+        if (step.manner) {
+          result.approval = true;
+          result.lines.push("On the way · " + step.manner + ".");
+        }
         result.lines.push("You reach " + next.room.name + ". " + next.room.description);
         break;
       }
@@ -384,8 +454,25 @@ export function prepareEvening(
             focus: step.focus ?? "",
             sense: step.sense ?? "any",
           });
+          // A missing dependency link from the reader cannot license a
+          // downstream effect. Independent senses can still be checked.
+          if (
+            enhanced &&
+            !observation.ok &&
+            plan.steps.slice(index + 1).some((x) => x.kind !== "look")
+          )
+            return block(
+              "I can’t verify that observation before the next step. Nothing has changed.",
+            );
           // An obstructed view is an answer. Don't lose a second sense
           // that can reach the same subject. No time charged for a glance.
+          if (
+            observation.ok &&
+            step.focus &&
+            step.sense !== "privacy" &&
+            eveningCues(v, room.id).some((c) => c.id === step.focus)
+          )
+            facts.set(index + 1, observation.line);
           result.lines.push(observation.line);
         } else result.lines.push("You wait in " + room.name + ".");
         if (timed) {
@@ -399,7 +486,14 @@ export function prepareEvening(
       case "gesture":
       case "pastime": {
         if (!step.detail?.trim()) return block("What do you want to do here?");
-        if (step.item || words || step.sense === "privacy" || (step.task && step.task !== "none"))
+        const tasting =
+          enhanced && kind === "gesture" && step.item && item && result.held.includes(item.id);
+        if (
+          (step.item && !tasting) ||
+          words ||
+          step.sense === "privacy" ||
+          (step.task && step.task !== "none")
+        )
           return block("Which part are you trying to do yourself? Nothing has changed.");
         const previous = m.history.at(-1);
         if (
@@ -462,7 +556,25 @@ export function prepareEvening(
             (partner ? partner + " follows your lead, then gives you a turn. " : "") +
             (cue?.line ?? room.description),
         );
-        if (directed && person && reached)
+        if (directed && person && reached && enhanced) {
+          const event = perception(people, "Player", {
+            sense: heard ? "sound" : "sight",
+            detail: step.detail,
+          });
+          if (
+            step.quiet &&
+            ((heard && !room.private) || event.audience.some((id) => id !== person.id))
+          )
+            return block("Someone else could notice that. Nothing has changed.");
+          result.perceptions.push(event);
+          result.observedAt[index] =
+            (heard ? "Heard by " : "Seen by ") +
+            people
+              .filter((p) => event.audience.includes(p.id))
+              .map((p) => p.name)
+              .join(", ");
+          result.approval ||= event.audience.length > 1;
+        } else if (directed && person && reached)
           result.visible.push({
             to: person.id,
             line: heard ? "The player makes a sound." : "The player gestures.",
@@ -591,7 +703,14 @@ export function prepareEvening(
         if (blocked) return blocked;
         result.speech!.closing = true;
         result.speech!.decided = "No reply requested.";
-        result.lines.push("You say to " + person.name + ", “" + words + "”");
+        result.lines.push(
+          (step.manner ? step.manner + " · " : "") +
+            "You say to " +
+            person.name +
+            ", “" +
+            words +
+            "”",
+        );
         break;
       }
       case "speak": {
@@ -705,6 +824,18 @@ export function prepareEvening(
   return result;
 }
 
+// An NPC may make a small expressive sound or gesture. The engine supplies
+// the performer and actual audience. Never widen a private exchange.
+export function respondWithPerformance(v: EveningVenue, r: Prepared, act: Performance) {
+  const speech = r.speech;
+  if (!speech || speech.decided || speech.quiet) return false;
+  const event = perception(eveningRoom(v, speech.speaker.area).people, speech.speaker.name, act);
+  if (!event.audience.every((id) => speech.audience.includes(id))) return false;
+  r.perceptions.push(event);
+  r.lines.push(speech.speaker.name + " · " + act.detail);
+  return true;
+}
+
 export function finishEvening(
   memory: EveningMemory,
   r: Prepared,
@@ -717,6 +848,8 @@ export function finishEvening(
   const lines = [...r.lines];
   const witnesses = [...memory.witnesses];
   if (speech) {
+    if (!speech.closing && speech.manner)
+      lines.push("You · " + speech.manner + " · “" + speech.words + "”");
     if (!speech.closing)
       lines.push(
         speech.decided && answer.startsWith(speech.speaker.name)
@@ -724,7 +857,13 @@ export function finishEvening(
           : speech.speaker.name + " · “" + answer + "”",
       );
     if (speech.closeUp) lines.push(speech.closeUp);
-    witnesses.push({ to: speech.speaker.id, heard: speech.audience, words: speech.words, answer });
+    witnesses.push({
+      to: speech.speaker.id,
+      heard: speech.audience,
+      words: speech.words,
+      answer,
+      ...(speech.manner && { manner: speech.manner }),
+    });
     const offer = r.moment.offer;
     if (offer && physicalOffer(offer) && offer !== memory.moment?.offer) {
       r.moment.offer = { ...offer, source: { answer, heard: speech.audience } };
@@ -739,6 +878,7 @@ export function finishEvening(
     r.lines.length === 1 &&
     r.experiences[0]!.kind !== "recall";
   const row = {
+    ...(r.perceptions.length && { perceptions: r.perceptions }),
     ...(simple ? { experience: { day: memory.day, area: r.area } } : {}),
     action,
     ...(attempt ? { attempt } : {}),

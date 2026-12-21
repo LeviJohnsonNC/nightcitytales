@@ -57,6 +57,7 @@ export async function playEvening(
   userId: string,
   data: Request,
   key: string | undefined,
+  enhanced = false,
 ): Promise<EveningView> {
   const { campaignId, command, requestId, attempt = 0 } = data;
   if (command === "recover") {
@@ -67,7 +68,8 @@ export async function playEvening(
   const { view } = eveningSession(snapshot);
   if (command === "load" || snapshot.requestId === requestId) return view;
   if (view.version !== data.version) throw Error("This evening has moved on. Refresh first.");
-  const scope = [userId, campaignId, view.version].join("/");
+
+  const scope = [userId, campaignId, view.version, enhanced ? "expressive" : "ordinary"].join("/");
   const prior = data.draft ? await openDraft(scope, data.draft) : null;
   if (command === "confirm" && (!prior?.confirm || data.text)) throw Error("Nothing to confirm.");
   if (command === "say" && !data.text) throw Error("Your turn is empty.");
@@ -78,7 +80,7 @@ export async function playEvening(
     ? respondToOffer(snapshot, command === "nod")
     : await resolveEvening(
         snapshot,
-        liveEveningGM(userId, key),
+        liveEveningGM(userId, key, enhanced),
         command === "confirm"
           ? { approve: prior! }
           : { text: data.text!, ...(prior ? { prior } : {}) },

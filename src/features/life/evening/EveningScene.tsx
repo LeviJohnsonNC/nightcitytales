@@ -300,7 +300,7 @@ export function EveningPanel({
   const earlier = history.slice(-6, -1);
   return (
     <>
-      <article className="life-passage" aria-label={view.venue}>
+      <article className="life-passage" aria-label={view.venue} data-evening-reader={view.reader}>
         <p>{view.description}</p>
         <ul className="evening-people">
           {view.people.map(({ name, appearance }) => (

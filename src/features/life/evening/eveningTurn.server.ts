@@ -21,5 +21,7 @@ export const eveningTurnFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<EveningView> => {
     if (import.meta.env["VITE_LIFE_EVENINGS"] !== "1") throw Error("Evenings are switched off.");
     const { playEvening } = await import("./play.server");
-    return playEvening(context.userId, data, process.env["OPENAI_API_KEY"]);
+    const enhanced = import.meta.env["VITE_LIFE_EVENINGS_V2"] === "1";
+    const turn = await playEvening(context.userId, data, process.env["OPENAI_API_KEY"], enhanced);
+    return { ...turn, reader: enhanced ? "expressive" : "ordinary" };
   });
