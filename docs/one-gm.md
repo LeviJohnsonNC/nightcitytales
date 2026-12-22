@@ -28,6 +28,31 @@ ready to commit to this."
 6. **What was won is settled first,** then a second call writes what came of it from
    what is really in their pocket. If that call fails, the roll and winnings are kept.
 
+## When it turns violent
+
+1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that
+   door, I put you through it"). It is kept on the narration and shown back as `warned`
+   until they leave.
+2. **A fight starts one of two ways,** and `fightFrom` in `answer.server.ts` holds it to
+   them: the player's own typed words go for somebody, or they went ahead after a warning.
+   Anything else becomes a warning. Nobody means to kill who has not said so.
+3. **The scene ends before the first blow lands.** The narration carries who is fighting,
+   with what, who else is there and how full the room is. The player reads it and presses
+   Fight (`FightStart.tsx`).
+4. **Everybody goes on the map of that place** (`engine/lifeFightScene.ts`): the same fixed
+   floor plan the GM was told, starting in the room they were in, with the people they were
+   talking to at talking distance. Nothing about it can fail for lack of room; a test
+   composes the fullest possible fight in all 203 places.
+5. **Reaching a street door is a way out,** or the edge of the ground outdoors.
+6. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
+   who ran and what broke off the encounter's receipt, charges for a loss, and hands the
+   GM those facts to write from. It keeps its place in the ledger (`life_fight_settled`),
+   so a dropped connection carries on where it stopped and never charges twice.
+
+Losing: death still comes from failed Death Saves, in the fight. Going down and living
+costs what the people who did it were after, in `src/data/rules/life-fight.json`
+(`houseRule: true`, not playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
+
 ## Who owns what
 
 | The GM                                     | The engine                                                              |
@@ -43,6 +68,8 @@ ready to commit to this."
 | How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
 | "moments", "a while", "an hour"            | Minutes                                                                 |
 | Which room they are in                     | Which rooms there are, and the doors between them                       |
+| Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
+| The minute after a fight                   | Who won, who died, what broke, what losing costs, where they wake up    |
 
 The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are guesses
 and nobody has playtested them. Money leaves the character only at a menu price or an
@@ -58,7 +85,10 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 
 ## Not yet
 
-- No fight can start this way. The fight at Xanadu belonged to evenings.
+- Nobody has played a fight that started this way, and no live model has written one. The
+  replies in its tests and browser check are scripted.
+- Things made up on the spot are not on the map, and there is one floor.
+- Bystanders stay where they are, and nobody remembers a fight next week.
 - It does not know what happened in evenings played before it.
 - People do not yet act on what they remember between visits.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).
@@ -78,5 +108,5 @@ OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice GMS=life \
 job offered and taken, a friend's trouble, and staring somebody down.
 `ONE_GM=offline` checks the wiring for nothing.
 
-`VITE_LIFE_ONE_GM=0` and a rebuild puts evenings and the old narrator back. That goes
-once fights can start here.
+`VITE_LIFE_ONE_GM=0` and a rebuild puts evenings and the old narrator back. That is next
+to go.

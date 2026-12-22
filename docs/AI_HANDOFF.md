@@ -11,8 +11,12 @@
   floor. Losing a Life fight usually costs something; death is still possible.
 - Built, steps 1 and 5: seven ordinary floor plans, a ground for all 203 places, and the
   rooms of 57 of them in the GM's briefing. See AGENTS.md, "Every place has one inside".
-- Checked: tests, types, lint, build, renders of every plan. NOT checked: the GM using the
-  rooms live (prompt one-2.1.0), and the owner has not yet played #521.
+- Built, step 2 (claude/life-fights-and-back, contains the first PR): fights start anywhere
+  in Life and hand back to the GM. [How](one-gm.md), "When it turns violent". No migration.
+- Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM in
+  a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
+- NOT checked: a live GM using the rooms or starting a fight (prompt one-3.0.0), a signed-in
+  game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
 
 # One GM everywhere in Life · 22 December 2026
 

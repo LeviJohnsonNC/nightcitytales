@@ -138,6 +138,16 @@ and starts only on the player's own yes: the button, or typed words that pass `s
 well as the GM's reading of them. Evening mode is switched off behind `VITE_LIFE_ONE_GM=0`
 and is next to be deleted; what follows about evenings describes that code.
 
+A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
+says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
+`fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words
+attack somebody, or they went on after somebody warned them out loud. `lifeFight.ts` holds who
+and what losing costs, `lifeFightScene.ts` puts them on the place's own fixed map and must
+never fail for lack of room, and `gm/gmFightOps.ts` starts and settles it. The plan rides on the
+narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
+`life_fight_settled` is written before the costs it names, so none of it is charged twice.
+`features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
+
 An evening never asks the player to confirm anything. One message is read whole,
 settled act by act in `engine/evening.ts`, and answered with one written scene. The
 reader proposes, `faithful.ts` holds it to what they typed, and prose that fails is
