@@ -99,6 +99,22 @@ export const LAMPS = [
   "tube",
 ] as const;
 export const SIGNATURES = ["bear", "masks"] as const;
+/** What is on the shelves, in the cases and on the rails. */
+export const GOODS = [
+  "books",
+  "bottles",
+  "boxes",
+  "clothes",
+  "files",
+  "food",
+  "guns",
+  "medicine",
+  "parts",
+  "plants",
+  "pledges",
+] as const;
+/** What stands on a plinth. */
+export const EXHIBITS = ["chrome", "mannequin", "sculpture", "vase"] as const;
 
 export type Hex = `#${string}`;
 export type FloorFinish = {
@@ -138,6 +154,11 @@ export type PlaceLook = {
   glow?: Hex;
   /** A club's two stage colours. */
   stage?: [Hex, Hex];
+  /** What it sells, files or keeps on its shelves. */
+  goods?: (typeof GOODS)[number];
+  exhibit?: (typeof EXHIBITS)[number];
+  /** Blankets, bedcovers and the cloth on an altar. */
+  linen?: Hex;
   /** The thing this place is remembered for, painted for it alone. */
   signature?: (typeof SIGNATURES)[number];
 };

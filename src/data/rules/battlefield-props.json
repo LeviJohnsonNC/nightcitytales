@@ -802,6 +802,504 @@
           "dy": 0
         }
       ]
+    },
+    {
+      "key": "bunk",
+      "label": "a steel bunk",
+      "category": "interior",
+      "art": "bunk",
+      "why": "The bed in a cell, a barracks or a fire station: welded angle iron bolted to the floor with a thin mattress on it. The frame is the cover, read as Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a steel bunk",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "locker_row",
+      "label": "a row of steel lockers",
+      "category": "interior",
+      "art": "locker",
+      "why": "Pressed steel doors and pressed steel backs with somebody's coat between them. The printed Thin Steel examples are a car door and a refrigerator, and a locker is both.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a row of steel lockers",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "bench_seats",
+      "label": "a row of bolted-down seats",
+      "category": "interior",
+      "art": "bench",
+      "why": "Moulded plastic shells on a steel beam, the seating of every waiting room. The shells are the part you would hide behind, and a run of them is as deep as a sofa: Thick Plastic.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a row of bolted-down seats",
+          "material": "plaster",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "ward_bed",
+      "label": "a hospital bed",
+      "category": "interior",
+      "art": "ward-bed",
+      "why": "A cranked steel frame with side rails, a motor under it and a trolley of monitors beside it. Heavier than a bed at home and read as Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a hospital bed",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "lab_bench",
+      "label": "a laboratory bench",
+      "category": "interior",
+      "art": "lab-bench",
+      "why": "A steel carcass full of drawers under a resin top, with glassware that will not survive the first shot and a bench that will. Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a laboratory bench",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "fire_engine",
+      "label": "a fire engine",
+      "category": "vehicle",
+      "art": "engine-body",
+      "why": "Eight metres of it. The cab sits over the engine block and the pump, which is Thick Steel like the sedan's; the lockers, the water tank's cladding and the ladder bed behind it are panelled bodywork, Thin.",
+      "sections": [
+        {
+          "key": "cab",
+          "label": "the fire engine's cab",
+          "material": "steel",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "pump",
+          "label": "the fire engine's pump panel",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 2,
+          "dy": 0
+        },
+        {
+          "key": "body",
+          "label": "the fire engine's lockers",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 4,
+          "dy": 0
+        },
+        {
+          "key": "rear",
+          "label": "the back of the fire engine",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 6,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "ambulance",
+      "label": "an ambulance",
+      "category": "vehicle",
+      "art": "engine-body",
+      "why": "A van chassis with a box on the back. The cab is over the engine block, Thick Steel like the sedan's; the box is insulated panel on a steel frame, Thin.",
+      "sections": [
+        {
+          "key": "cab",
+          "label": "the ambulance's cab",
+          "material": "steel",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "body",
+          "label": "the side of the ambulance",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 2,
+          "dy": 0
+        },
+        {
+          "key": "rear",
+          "label": "the back doors of the ambulance",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 4,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "gear_rack",
+      "label": "a rack of coats and helmets",
+      "category": "interior",
+      "art": "gear-rack",
+      "why": "An open steel frame hung with turnout coats, boots under it and helmets on top. The coats stop heat; the frame stops the bullet, as Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a rack of coats and helmets",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "wardrobe",
+      "label": "a wardrobe",
+      "category": "interior",
+      "art": "wardrobe",
+      "why": "The printed examples for Thin Wood name a wardrobe in so many words.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a wardrobe",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "bookcase",
+      "label": "a loaded bookcase",
+      "category": "interior",
+      "art": "bookcase",
+      "why": "Thin boards on their own, but a full case is a third of a metre of packed paper behind them, which is what actually stops the round. Read as Thick Wood.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a loaded bookcase",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "kitchen_unit",
+      "label": "a cooker and a sink unit",
+      "category": "interior",
+      "art": "stove",
+      "why": "An oven, a steel sink and the cupboards under them. The printed Thin Steel row lists a refrigerator, and this is the thing beside it.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a cooker and a sink unit",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "tv_stand",
+      "label": "a television on a stand",
+      "category": "interior",
+      "art": "tv",
+      "why": "A screen the width of a sofa on a low chest. The chest is the cover and it is Thin Wood; the screen is glass and stops nothing.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a television on a stand",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "sleep_capsules",
+      "label": "a stack of sleeping cubes",
+      "category": "interior",
+      "art": "capsule",
+      "why": "Two moulded sleeping cubes bolted one on top of the other in a steel frame. A person can stand behind the stack and not be seen, and the frame reads as Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a stack of sleeping cubes",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "hot_tub",
+      "label": "a stone hot tub",
+      "category": "interior",
+      "art": "tub",
+      "why": "A tiled stone basin full of water, waist high. A statue is the printed example of Thin Stone, and the wall of a tub is about as much of it.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a stone hot tub",
+          "material": "stone",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "pew",
+      "label": "a wooden pew",
+      "category": "interior",
+      "art": "pew",
+      "why": "Solid boards as thick as a bar top, built to outlast the people who sit on them. The printed Thick Wood example is a bar.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a wooden pew",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "altar",
+      "label": "a stone altar",
+      "category": "interior",
+      "art": "altar",
+      "why": "A block of dressed stone with a cloth on it. There is nothing heavier in the room and nothing better to be behind: Thick Stone.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a stone altar",
+          "material": "stone",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "coffin",
+      "label": "a coffin on trestles",
+      "category": "interior",
+      "art": "coffin",
+      "why": "Board sides on a pair of trestles. A wooden door is the printed Thin Wood example, and this is several of them.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a coffin on trestles",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "furnace",
+      "label": "a furnace",
+      "category": "industrial",
+      "art": "furnace",
+      "why": "A firebrick chamber behind a cast door that weighs more than a person. The printed Thick Steel example is a bank vault door.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a furnace",
+          "material": "steel",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "clothes_rail",
+      "label": "a rail of clothes",
+      "category": "interior",
+      "art": "rail",
+      "why": "A steel rail and two hundred coats. It hides you well and stops very little: read as Thin Wood, the least the table gives anything that counts as cover.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a rail of clothes",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "plinth",
+      "label": "something on a plinth",
+      "category": "interior",
+      "art": "plinth",
+      "why": "A display block with a sculpture, a suit of armour or a dressed dummy on it. The printed Thin Stone example is a statue.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "something on a plinth",
+          "material": "stone",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "studio_camera",
+      "label": "a studio camera",
+      "category": "interior",
+      "art": "camera",
+      "why": "A camera on a wheeled pedestal with its counterweight, its cables and its lamp stand. The pedestal is the cover, as Thin Steel.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a studio camera",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "control_desk",
+      "label": "a control desk",
+      "category": "interior",
+      "art": "console",
+      "why": "A steel console with a bank of monitors standing on it, the kind a dispatcher or a director sits at. Thin Steel, and the screens do not count.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a control desk",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "arcade_cabinet",
+      "label": "a pair of arcade cabinets",
+      "category": "interior",
+      "art": "arcade",
+      "why": "Two chipboard cabinets with a tube in each. A wooden door is the printed Thin Wood example.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a pair of arcade cabinets",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "judges_bench",
+      "label": "a raised bench",
+      "category": "interior",
+      "art": "dais",
+      "why": "The high panelled desk that whoever is in charge of the room sits behind. Joinery as solid as a bar, which is the printed Thick Wood example.",
+      "sections": [
+        {
+          "key": "left",
+          "label": "the raised bench",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "right",
+          "label": "the raised bench",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 2,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "cage_counter",
+      "label": "a caged counter",
+      "category": "interior",
+      "art": "cage",
+      "why": "A steel counter with a mesh grille from its top to the ceiling and a hatch to pass things through. The counter is the cover, as Thin Steel. The mesh is not.",
+      "sections": [
+        {
+          "key": "left",
+          "label": "the caged counter",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "right",
+          "label": "the caged counter",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 2,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "cold_case",
+      "label": "a lit cold cabinet",
+      "category": "interior",
+      "art": "cooler",
+      "why": "Glass doors in front and a compressor underneath. The printed Thin Steel row lists a refrigerator.",
+      "sections": [
+        {
+          "key": "body",
+          "label": "a lit cold cabinet",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
     }
   ]
 }

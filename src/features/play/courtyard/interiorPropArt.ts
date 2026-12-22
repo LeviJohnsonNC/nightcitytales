@@ -3,6 +3,14 @@ import { finishSlab, furnish } from "./furnitureFinish";
 import { paintSofa } from "./sofaArt";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
 import { givesLight, isOutdoorProp, OUTDOOR_PROP_KINDS, paintOutdoorProp } from "./outdoorPropArt";
+import {
+  fittedGlows,
+  INDOOR_PROP_KINDS,
+  indoorGlows,
+  isFitted,
+  isIndoorProp,
+  paintIndoorProp,
+} from "./indoorPropArt";
 import type { PlaceLook } from "./placeLook";
 import {
   paintRoomBackbar,
@@ -48,6 +56,7 @@ export const INTERIOR_PROP_KINDS = [
   "surgery-chair",
   "display-case",
   ...OUTDOOR_PROP_KINDS,
+  ...INDOOR_PROP_KINDS,
 ] as const;
 export function isInteriorProp(kind: PropKind) {
   return (INTERIOR_PROP_KINDS as readonly string[]).includes(kind);
@@ -179,13 +188,16 @@ export function createInteriorPropTextures(
       face([A!, B!, C!, D!], colors[2]!, rotation === 90 ? d : w, rotation === 90 ? w : d);
     };
     const room = { ctx, point, poly, slab, rotation, wood, metal, seat: velvet };
-    if (isOutdoorProp(kind)) {
+    // Outside the clubs, a place with a look has its counter, shelves and beds refitted too.
+    const refit = !!look && !nightclub && isFitted(kind) && condition !== "wrecked";
+    if (isOutdoorProp(kind) || isIndoorProp(kind) || refit) {
       const at = (x: number, y: number, z = 0) => point(x, y, z * 50);
-      paintOutdoorProp({ ctx, at, rotation }, kind, condition);
+      const draw = isOutdoorProp(kind) ? paintOutdoorProp : paintIndoorProp;
+      draw({ ctx, at, rotation, look }, kind, condition);
       finish();
-      if (givesLight(kind)) {
+      if (givesLight(kind) || indoorGlows(kind) || (refit && fittedGlows(kind, look))) {
         const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
-        paintOutdoorProp({ ctx: glow.context, at, rotation }, kind, condition, true);
+        draw({ ctx: glow.context, at, rotation, look }, kind, condition, true);
         glow.refresh();
       }
       continue;
