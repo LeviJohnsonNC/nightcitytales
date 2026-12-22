@@ -145,5 +145,9 @@ OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice GMS=life \
 job offered and taken, a friend's trouble, and staring somebody down.
 `ONE_GM=offline` checks the wiring for nothing.
 
+A fight's rows are checked against a real Postgres by `tools/scenes/life-fight-sql.ts`, which
+CI runs: one fight for every kind of ground, at its smallest and its fullest, and another in
+the same room afterwards.
+
 `VITE_LIFE_ONE_GM=0` and a rebuild puts evenings and the old narrator back. That is next
 to go.

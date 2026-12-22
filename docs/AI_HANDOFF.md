@@ -24,6 +24,8 @@
 - Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM, and
   a killing to the next day, in a local browser at desktop and phone, with SCRIPTED replies
   and an in-memory save.
+- Also checked: a fight at every place, smallest and fullest, staged, entered, saved and ended
+  in a real local Postgres, then another in the same room. CI runs a sample of it.
 - NOT checked: a live GM using any of it (prompt one-3.1.0), a signed-in
   game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
 

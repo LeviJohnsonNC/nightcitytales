@@ -223,3 +223,10 @@ jobs:
         run: |
           bun tools/scenes/evening-fight-sql.ts > /tmp/evening-fight.sql
           psql "$PGURL" -v ON_ERROR_STOP=1 -f /tmp/evening-fight.sql
+
+      - name: Life fight persistence regression
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          bun tools/scenes/life-fight-sql.ts > /tmp/life-fight.sql
+          psql "$PGURL" -v ON_ERROR_STOP=1 -q -f /tmp/life-fight.sql

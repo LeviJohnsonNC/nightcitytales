@@ -1,0 +1,126 @@
+/** Emit the Life-fight database regression: fights composed the way play composes them, put
+ * through the real staging, entry, save and completion functions.
+ *   bun tools/scenes/life-fight-sql.ts | psql "$PGURL" -v ON_ERROR_STOP=1 */
+import { readFileSync } from "node:fs";
+import gameplay from "@/data/atlas/places.gameplay.json";
+import {
+  arenaForPlace,
+  composeLifeFight,
+  coverMaxHp,
+  startEncounter,
+  type Combatant,
+  type LifeFight,
+} from "@/engine";
+import { centreOf, reachableTiles, tileOf } from "@/engine/grid";
+import { sceneCombatants, startEncounterPayload } from "@/features/play/encounterModel";
+
+const template = readFileSync(
+  new URL("../../supabase/replay/life-fight.test.sql", import.meta.url),
+  "utf8",
+);
+const literal = (v: unknown) => "'" + JSON.stringify(v).replaceAll("'", "''") + "'::jsonb";
+const cid = "00000000-0000-0000-0000-000000000003";
+const you = (): Combatant => ({
+  id: crypto.randomUUID(),
+  name: "V",
+  side: "friendly",
+  isPlayer: true,
+  ref: 6,
+  body: 6,
+  hpMax: 40,
+  hp: 40,
+  seriouslyWoundedThreshold: 20,
+  woundState: "none",
+  deathSavePenalty: 0,
+  spHead: 0,
+  spBody: 0,
+  defeated: false,
+  initiative: null,
+});
+const named = (ids: string[]) => ids.map((id) => ({ id, name: id.replaceAll("_", " ") }));
+const small: LifeFight = {
+  against: [{ id: "the_bouncer", name: "The bouncer", kind: "fists" }],
+  others: [],
+  crowd: "empty",
+  wants: "beat",
+};
+const full: LifeFight = {
+  against: named(["dex", "rook", "moth", "bell"]).map((p) => ({ ...p, kind: "pistol" as const })),
+  others: named(["gio", "a", "b", "c", "d", "e"]),
+  crowd: "packed",
+  wants: "kill",
+};
+
+function composed(at: string, id: string, fight: LifeFight, gone: string[] = []) {
+  const scene = composeLifeFight({
+    id,
+    locationKey: at,
+    name: "Somewhere",
+    where: "the bar",
+    fight,
+    beside: fight.others[0] ? { ...fight.others[0], kind: "pistol" } : null,
+    gone,
+  });
+  const others = sceneCombatants(scene, "repel");
+  const player = you();
+  const { arena } = scene.layout;
+  const encounter = startEncounterPayload({
+    campaignId: cid,
+    characterId: "00000000-0000-0000-0000-000000000002",
+    beatId: null,
+    name: arena.label,
+    arena: arena.key,
+    layout: scene.layout,
+    state: startEncounter([player, ...others.map((o) => o.combatant)]),
+    data: {
+      [player.id]: {
+        key: "player",
+        weaponName: "",
+        damageDice: 0,
+        rangeType: null,
+        position: arena.playerStart,
+        move: 6,
+        attackSkill: 0,
+      },
+      ...Object.fromEntries(others.map((o) => [o.combatant.id, o.data])),
+    },
+  });
+  return { scene, encounter };
+}
+
+// One of every kind of ground, each with the smallest fight and the fullest one there can be.
+const grounds = new Map<string, string>();
+for (const at of Object.keys(gameplay.places)) {
+  const ground = String(arenaForPlace(at));
+  if (!grounds.has(ground)) grounds.set(ground, at);
+}
+for (const at of grounds.values())
+  for (const fight of [small, full]) {
+    const first = composed(at, "narration-1", fight);
+    const { arena } = first.scene.layout;
+    const taken = [arena.playerStart, ...first.scene.actors.map((a) => a.position)];
+    const moved = [
+      ...reachableTiles({
+        arena,
+        cover: {},
+        from: tileOf(arena, arena.playerStart),
+        allowance: 1000,
+      }).keys(),
+    ]
+      .map((key) => key.split(",").map(Number))
+      .map(([col, row]) => centreOf({ col: col!, row: row! }))
+      .find((p) => !taken.some((t) => t.x === p.x && t.y === p.y))!;
+    const piece = arena.cover?.[0];
+    // The next night, in the same room, with that piece still in bits.
+    const again = composed(at, "narration-2", fight, piece ? [piece.id] : []);
+    process.stdout.write(
+      template
+        .replaceAll("__AT__", () => at)
+        .replace("__MANIFEST__", () => literal({ version: 1, scene: first.scene }))
+        .replace("__FIGHT__", () => literal(first.encounter))
+        .replace("__AGAIN_MANIFEST__", () => literal({ version: 1, scene: again.scene }))
+        .replace("__AGAIN__", () => literal(again.encounter))
+        .replace("__MOVED__", () => literal(moved))
+        .replace("__DAMAGE__", () => literal(piece ? { [piece.id]: coverMaxHp(piece) } : {})),
+    );
+  }
