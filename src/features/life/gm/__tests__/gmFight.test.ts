@@ -73,6 +73,7 @@ const { endPlayerTurn, loadCombat, openingTurns } = await import("@/features/pla
 const { subscribeCombatFrames } = await import("@/features/play/combatPlayback");
 const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
 const { lifeExit } = await import("@/features/play/lifeExitCombat");
+const { hasFreeExit } = await import("@/features/play/combatTurn");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a quiet drink",
@@ -409,12 +410,15 @@ describe("coming back", () => {
     const player = playerCombatant(live.state)!;
     const exit = lifeExit(live, true)!;
     expect(exit.metres).toBeGreaterThan(0);
+    expect(hasFreeExit(live)).toBe(false);
     const arena = live.layout!.arena;
     const door = arena.environment!.interior!.connections.find((c) => c.to === "outside")!;
     const { rect } = arena.environment!.zones.find((z) => z.id === door.zoneId)!;
     live.data[player.id]!.position = { x: Math.floor(rect.x) + 1, y: Math.floor(rect.y) + 1 };
     expect(lifeFightExit(arena, live.data[player.id]!.position!).reached).toBe(true);
     expect(lifeExit(live, true)!.refusal).toBeNull();
+    // Out of steps in the doorway, it is still their choice to make.
+    expect(hasFreeExit(live)).toBe(true);
     await saveLiveEncounter({ ...live, state: { ...live.state, status: "resolved" } });
     turns = [said({ scene: "Cold air." })];
     await settleLifeFight(CAMPAIGN_ID);
