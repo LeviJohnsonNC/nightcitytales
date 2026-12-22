@@ -226,7 +226,7 @@ function standAbout(
               x + w / 2 + y + h / 2 - arena.playerStart.x - arena.playerStart.y,
             );
             const behind = x + w / 2 - y - h / 2 - (arena.playerStart.x - arena.playerStart.y);
-            const hidden = across < 3 && behind < 0 && behind > -10;
+            const hidden = across < 2 && behind < 0 && behind > -10;
             // A building between it and the board: it shows, but only over that wall cut down.
             const walled =
               pavement &&

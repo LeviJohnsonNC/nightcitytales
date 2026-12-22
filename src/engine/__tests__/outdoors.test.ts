@@ -133,7 +133,7 @@ describe("a street", () => {
         all += 1;
         if (Math.hypot(x - sx, y - sy) < 14) near += 1;
         // The board looks along +x and -y, so this is the line straight behind the start.
-        if (Math.abs(x + y - sx - sy) < 3 && x - y < sx - sy && x - y > sx - sy - 10)
+        if (Math.abs(x + y - sx - sy) < 2 && x - y < sx - sy && x - y > sx - sy - 10)
           hidden.push(key);
       }
     }

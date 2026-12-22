@@ -148,7 +148,18 @@ async function end(
   await saveLiveEncounter({ ...live, state: { ...live.state, status } });
 }
 
+/** The same dice every run. Left to chance, about one fight in six hundred here is over on
+ * its opening turns, before a test has looked at it. */
+let dice = 0;
+const roll = () => {
+  dice = (dice + 0x6d2b79f5) | 0;
+  let t = Math.imul(dice ^ (dice >>> 15), 1 | dice);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 beforeEach(() => {
+  dice = 2045;
+  vi.spyOn(Math, "random").mockImplementation(roll);
   db = freshDb({ location: "g6" });
   turns = [];
   packets = [];
