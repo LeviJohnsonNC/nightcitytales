@@ -127,6 +127,10 @@ export const askSchema = z
         theyGrewUpAroundHere: z.literal(true).optional(),
         theyKnow: lines.optional(),
         theyFound: lines.optional(),
+        /** What the place has become since the dossier was written: raided, shut, glad of them. */
+        changed: lines.optional(),
+        /** What a fight smashed that nobody has replaced yet. */
+        wrecked: line.optional(),
         somethingToWorkOut: line.optional(),
       })
       .strict(),
@@ -172,6 +176,11 @@ export const askSchema = z
           .strict(),
       )
       .max(40),
+    /** Who has died, here or among the people the player knew. */
+    dead: z
+      .array(z.object({ id: line, name: line, how: line }).strict())
+      .max(20)
+      .optional(),
     /** Who has already said what happens if the player goes on, and over what. */
     warned: z
       .array(z.object({ who: line, over: line }).strict())

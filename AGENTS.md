@@ -148,6 +148,11 @@ all in one frame (`CombatFrame.crowd`, read through `pathOf`), and one friend at
 (`stepsIn`). A `crowd_N` person is an extra (`isExtra`): counted, never listed. The plan rides on the
 narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
 `life_fight_settled` is written before the costs it names, so none of it is charged twice.
+What it leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
+who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
+fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and
+the facts and feelings ride on `life_fight_settled` (`readLifeFightMarks`), which `tonight.ts`
+and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored data.
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
 An evening never asks the player to confirm anything. One message is read whole,

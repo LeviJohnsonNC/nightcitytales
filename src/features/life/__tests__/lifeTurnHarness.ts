@@ -269,6 +269,11 @@ export function fakeBackend(db: () => Db) {
       if (row) row.disposition = disposition;
       return clone(row);
     },
+    setNpcStatus: async (rowId: string, status: CampaignNpc["status"]) => {
+      const row = db().npcs.find((n) => n.id === rowId);
+      if (row) row.status = status;
+      return clone(row);
+    },
     // --- ledger -----------------------------------------------------------
     recordLifeCheck: async (row: CampaignEventInsert, expected: number | null) => {
       const data = row.data as { prompt_event_id: string; luck_spent?: number };

@@ -384,6 +384,21 @@ export async function setNpcDisposition(
   );
 }
 
+/** Whether an NPC is still alive to be met. */
+export async function setNpcStatus(
+  npcRowId: string,
+  status: "alive" | "dead" | "fled" | "unknown",
+): Promise<CampaignNpc> {
+  return unwrap(
+    await backendClient
+      .from("campaign_npcs")
+      .update({ status })
+      .eq("id", npcRowId)
+      .select("*")
+      .single(),
+  );
+}
+
 /** Append one entry to a campaign's immutable event ledger. */
 export async function appendCampaignEvent(event: CampaignEventInsert): Promise<CampaignEvent> {
   return unwrap(await backendClient.from("campaign_events").insert(event).select("*").single());

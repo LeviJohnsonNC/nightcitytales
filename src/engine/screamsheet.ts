@@ -11,7 +11,8 @@
  *
  * It is DERIVED, never stored, exactly as Reputation is. The ledger already
  * holds everything a headline needs — `place_changed` rows for a flag a place
- * gained, `job_settled` receipts for what a job left behind — so the sheet is a
+ * gained, `job_settled` receipts for what a job left behind, `life_fight_settled`
+ * for a fight that broke out between them — so the sheet is a
  * function of those rows, and cannot disagree with them. A headline's wording is
  * picked from a template list by a hash of its own event, so it reads the same
  * every time the sheet is opened.
@@ -39,13 +40,14 @@
  * Pure: ledger rows in, items out. No React, no storage.
  */
 import data from "@/data/atlas/screamsheet.json";
-import { getDistrict, getPlace } from "./geography";
+import { getDistrict, getPlace, resolvePosition } from "./geography";
 import {
   LEDGER_EVENTS,
   payloadOf,
   readJobSettledEventData,
   readJobSettledMeta,
   readEvidenceEnding,
+  readLifeFightMarks,
   readPlaceChangedEventData,
 } from "./ledger";
 import { findMission } from "./missions";
@@ -96,7 +98,7 @@ export const JOB_HEADLINE_ORDER: Observation[] = [
 /** The row shape this reads: an event, structurally. */
 export type SheetEvent = { id: string; seq: number; type: string; data?: unknown };
 
-export type SheetKind = "place" | "job" | "fame";
+export type SheetKind = "place" | "job" | "fame" | "fight";
 export type SheetTone = "good" | "bad" | "neutral";
 
 export type SheetItem = {
@@ -198,37 +200,36 @@ function secondary(
   return FILE.decks.unnamed;
 }
 
-function jobItem(
+/** What was noticed somewhere, as a story. The loudest thing is the headline. */
+function crimeItem(
+  kind: "job" | "fight",
   event: SheetEvent,
+  noticed: Partial<Record<Observation, number>>,
   where: Where,
   day: number | null,
   handle: string,
 ): SheetItem | null {
-  const job = readJobSettledEventData(payloadOf(event));
-  if (!job) return null;
-  // Nobody can place the character there at all: there is no story to print.
-  if ((job.noticed.clean ?? 0) > 0) return null;
-  const primary = primaryObservation(job.noticed);
+  const primary = primaryObservation(noticed);
   if (!primary) return null;
   const group = FILE.jobs[primary];
   if (!group) return null;
 
-  const key = `job:${event.id}`;
+  const key = `${kind}:${event.id}`;
   const template = pick(group.items, key);
-  const killed = job.noticed.killed ?? 0;
+  const killed = noticed.killed ?? 0;
   const tokens = {
     place: where.placeName ?? FALLBACK_PLACE,
     count: FILE.counts[Math.min(Math.max(killed, 0), FILE.counts.length - 1)] ?? "",
     handle,
   };
   const own = template.d ? fill(template.d, tokens) : "";
-  const extra = secondary(primary, job.noticed, handle);
+  const extra = secondary(primary, noticed, handle);
   const deck = [own, extra].filter((line): line is string => !!line).join(" ");
   return {
     key,
     seq: event.seq,
     day,
-    kind: "job",
+    kind,
     tone: group.tone,
     kicker: group.kicker,
     headline: fill(template.h, tokens),
@@ -236,6 +237,31 @@ function jobItem(
     placeKey: where.placeKey,
     placeName: where.placeName,
   };
+}
+
+function jobItem(
+  event: SheetEvent,
+  where: Where,
+  day: number | null,
+  handle: string,
+): SheetItem | null {
+  const job = readJobSettledEventData(payloadOf(event));
+  // Nobody can place the character there at all: there is no story to print.
+  if (!job || (job.noticed.clean ?? 0) > 0) return null;
+  return crimeItem("job", event, job.noticed, where, day, handle);
+}
+
+/** Bodies and gunfire make the news. A fist fight in a bar does not. */
+function fightItem(event: SheetEvent, handle: string): SheetItem | null {
+  const marks = readLifeFightMarks(event.data);
+  if (!marks || (!marks.killed && !marks.loud)) return null;
+  const noticed = {
+    ...(marks.killed && { killed: marks.killed }),
+    ...(marks.loud && { loud: 1 }),
+    ...(marks.seen && { witness: 1 }),
+  };
+  const at = resolvePosition(marks.at);
+  return crimeItem("fight", event, noticed, whereIs(marks.at, at?.districtKey), marks.day, handle);
 }
 
 function fameItem(
@@ -270,10 +296,11 @@ function fameItem(
   };
 }
 
-const KIND_ORDER: Record<SheetKind, number> = { job: 0, fame: 1, place: 2 };
+const KIND_ORDER: Record<SheetKind, number> = { job: 0, fight: 0, fame: 1, place: 2 };
 
 export type ScreamsheetInput = {
-  /** Every `place_changed`, `job_settled` and `mission_started` row, in any order. */
+  /** Every `place_changed`, `job_settled`, `life_fight_settled` and `mission_started` row, in
+   * any order. */
   events: SheetEvent[];
   /** The character's handle — what goes in print when the engine says they were named. */
   handle: string;
@@ -308,6 +335,11 @@ export function screamsheet(input: ScreamsheetInput): SheetItem[] {
     const place = placeItem(event);
     if (place) {
       items.push(place);
+      continue;
+    }
+    if (event.type === LEDGER_EVENTS.lifeFightSettled) {
+      const fight = fightItem(event, handle);
+      if (fight) items.push(fight);
       continue;
     }
     if (event.type !== LEDGER_EVENTS.jobSettled) continue;

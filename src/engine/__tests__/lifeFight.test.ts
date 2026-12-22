@@ -158,10 +158,11 @@ describe("how it ends", () => {
         actor("dead", { hp: -4, disposition: "dead" }),
         actor("floored", { hp: 0, disposition: "out_of_fight" }),
         actor("gone", { disposition: "withdrawn" }),
+        actor("frozen", { side: "neutral" }),
       ],
       objects: [
-        { name: "bar", destroyed: true },
-        { name: "table", destroyed: false },
+        { id: "bar_1", name: "bar", destroyed: true },
+        { id: "table_1", name: "table", destroyed: false },
       ],
     });
     expect(result).toEqual({
@@ -171,7 +172,9 @@ describe("how it ends", () => {
       ran: [{ id: "gone", name: "gone" }],
       standing: [],
       beside: [],
+      watched: [{ id: "frozen", name: "frozen" }],
       broken: ["bar"],
+      wrecked: ["bar_1"],
     });
   });
 

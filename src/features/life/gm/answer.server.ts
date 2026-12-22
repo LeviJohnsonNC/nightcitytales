@@ -50,11 +50,12 @@ export type AskModel = (packet: unknown) => Promise<Reply>;
 function room(ask: GmAsk) {
   const at = resolvePosition(ask.location);
   const written = eveningVenue(ask.location);
+  const alive = ({ id }: { id: string }) => !ask.dead?.some((d) => d.id === id);
   const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
   return {
     written,
     people: written
-      ? written.people.map((p) => ({
+      ? written.people.filter(alive).map((p) => ({
           id: p.id,
           name: p.name,
           role: p.role,
@@ -167,7 +168,10 @@ const slug = (who: string) => words(who).join("_").slice(0, 60);
 function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight | null {
   const { fight } = turn;
   if (!fight || ask.happened || !ask.player.trim()) return null;
-  const idOf = (who: string) => find(who)?.id ?? slug(who);
+  // The dead do not get up for another round, by either name they went by.
+  const buried = (who: string) =>
+    ask.dead?.some((d) => [d.id, d.name.toLowerCase()].includes(who.trim().toLowerCase()));
+  const idOf = (who: string) => (buried(who) ? "" : (find(who)?.id ?? slug(who)));
   // "the second bouncer" is a name on the board.
   const called = (who: string) => nameOf(who).replace(/^./u, (c) => c.toUpperCase());
   const against = readFighters(

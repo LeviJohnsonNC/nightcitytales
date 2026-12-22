@@ -30,7 +30,8 @@ ready to commit to this." In order:
    GM.~~ Built, and not yet played or written by a live model. Then delete evening mode.
 4. ~~Bystanders act like people: they run, hide, freeze, and a close friend steps in.~~ Built,
    not yet played.
-5. What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.
+5. ~~What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.~~
+   Built, not yet played.
 6. People remember promises, favours and insults between visits.
 
 Typed plans in fights are paused.

@@ -35,6 +35,18 @@
     "unarmed": "fists",
     "armed": "pistol"
   },
+  "marks": {
+    "note": "What a fight leaves behind. How much less somebody who fought the character thinks of them, how many people can be nursing a grudge from Life at once, and how many days a smashed place takes to put itself back together. The lines are what the Game Master is told after gunfire or a death, by how fast the district's own security comes.",
+    "sours": -2,
+    "grudgesMost": 3,
+    "repairDays": 7,
+    "calledIn": {
+      "immediate": "{who} are already pulling up outside.",
+      "prompt": "Somebody has called it in, and {who} are on their way.",
+      "slow": "Somebody may have called it in. {who} come eventually, when they come.",
+      "none": "Nobody is coming. Nobody comes for that kind of thing around here."
+    }
+  },
   "minutes": 10,
   "lost": {
     "thrown out": {

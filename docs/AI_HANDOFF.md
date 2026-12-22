@@ -18,9 +18,13 @@
   Going down ends the fight unless somebody means to kill. Simulated odds in the open at
   6 m: armoured with a pistol wins 84-100%; unarmoured with bare hands loses to two guns
   about two times in three.
-- Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM in
-  a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
-- NOT checked: a live GM using the rooms or starting a fight (prompt one-3.0.0), a signed-in
+- Built, step 4 (claude/fights-leave-marks, contains all three): the dead stay dead and a
+  dead fixer, ripperdoc or landlord is replaced; grudges, memories, heat, headlines and
+  wreckage last. [How](one-gm.md), "What it leaves behind". No migration.
+- Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM, and
+  a killing to the next day, in a local browser at desktop and phone, with SCRIPTED replies
+  and an in-memory save.
+- NOT checked: a live GM using any of it (prompt one-3.1.0), a signed-in
   game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
 
 # One GM everywhere in Life · 22 December 2026

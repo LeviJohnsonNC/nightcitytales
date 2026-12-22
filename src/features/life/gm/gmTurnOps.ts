@@ -17,7 +17,9 @@ import {
   betCovered,
   cashFoundEventData,
   DEFAULT_START,
+  describePosition,
   FACEDOWN_CHECK_ID,
+  flagMeaning,
   formatLifeClock,
   getPlace,
   noticedWhenItFails,
@@ -49,6 +51,7 @@ import { kindOf, nameFor } from "@/features/play/carriedKit";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import { actorFor } from "@/features/play/playModel";
 import { cityNotices } from "../lifeApplyOps";
+import { deadHere, keeperOf } from "@/features/campaign/theDead";
 import { alsoHereAt } from "../alsoHere";
 import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
@@ -64,6 +67,7 @@ import {
   remembered,
   tonightFrom,
   warnedHere,
+  wreckedHere,
   whereabouts,
 } from "./tonight";
 
@@ -88,7 +92,7 @@ async function askFor(
   input: string,
   turn: TurnOptions,
 ): Promise<GmAsk> {
-  const { character, vitals, events, clock } = bundle;
+  const { character, vitals, events, clock, dead } = bundle;
   const here = bundle.campaign.location_key ?? DEFAULT_START;
   const { place, wire, hookOnTable } = context;
   // A job on the table is shown whole, as `offered`.
@@ -151,29 +155,30 @@ async function askFor(
       theyGrewUpAroundHere: familiar?.localExpert ? (true as const) : undefined,
       theyKnow: some(familiar?.known, PACKET_BUDGET.placeKnown),
       theyFound: some(place?.discovered, PACKET_BUDGET.placeKnown),
+      changed: some(
+        (bundle.places[here]?.flags ?? []).flatMap((flag) => flagMeaning(flag) ?? []),
+        PACKET_BUDGET.placeKnown,
+      ),
+      wrecked: wreckedHere(events, here, clock.day)?.line,
       somethingToWorkOut: place?.deduction
         ? `What they found here adds up to something nobody has told you. Thinking it through is a deduction roll at dv ${place.deduction.dv}.`
         : undefined,
     }),
     staff: [
-      ...shopsAt(here).flatMap((shop) =>
-        shop.keeper
-          ? [
-              {
-                id: shop.id,
-                name: shop.keeper.name,
-                role: `runs ${shop.label}. ${shop.keeper.who}`,
-                looks:
-                  seenAsLine({
-                    ...shop.keeper,
-                    sex: shop.keeper.sex ?? null,
-                    age: shop.keeper.age ?? null,
-                  }) ?? undefined,
-              },
-            ]
-          : [],
-      ),
-      ...alsoHereAt(bundle.campaign.id, here).people.map((p) =>
+      ...shopsAt(here).flatMap((shop) => {
+        const keeper = keeperOf(shop, dead);
+        if (!keeper) return [];
+        const { name, who, sex = null, age = null } = keeper;
+        return [
+          {
+            id: shop.id,
+            name,
+            role: `runs ${shop.label}. ${who}`,
+            looks: seenAsLine({ ...keeper, sex, age }) ?? undefined,
+          },
+        ];
+      }),
+      ...alsoHereAt(bundle.campaign.id, here, undefined, dead).people.map((p) =>
         only({
           id: p.subject,
           name: names.get(p.subject),
@@ -241,6 +246,16 @@ async function askFor(
           lately: met.tell,
         }),
       }),
+    ),
+    dead: some(
+      deadHere(dead, here)
+        .slice(-PACKET_BUDGET.dead)
+        .map(({ id, name, at, day }) => ({
+          id,
+          name,
+          how: `killed in a fight at ${describePosition(at)}, day ${day}`,
+        })),
+      PACKET_BUDGET.dead,
     ),
     warned: some(warnedHere(settled?.before ?? events), 4),
     lyingHere: lying

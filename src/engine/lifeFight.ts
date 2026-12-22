@@ -110,7 +110,7 @@ type Recap = {
     hp: number;
     disposition: string;
   }[];
-  objects: { name: string; destroyed: boolean }[];
+  objects: { id?: string; name: string; destroyed: boolean }[];
 };
 export type LossKind = keyof typeof data.lost;
 export type LifeFightResult = {
@@ -122,8 +122,11 @@ export type LifeFightResult = {
   standing: Person[];
   /** Whoever took the player's side. They are in one of the lists above if they fell. */
   beside: Person[];
-  /** Furniture nobody will be using again. */
+  /** Whoever had no part in it, is still there and saw it all. */
+  watched: Person[];
+  /** Furniture nobody will be using again, by name and by which piece it was. */
   broken: string[];
+  wrecked: string[];
 };
 
 /** What a finished fight says happened, and nothing it does not say. */
@@ -143,6 +146,10 @@ export function lifeFightResult(status: string, recap: Recap): LifeFightResult {
       others.filter((a) => a.side === "hostile" && a.disposition === "present" && a.hp > 0),
     ),
     beside: who(others.filter((a) => a.side === "friendly")),
+    watched: who(
+      others.filter((a) => a.side === "neutral" && a.disposition === "present" && a.hp > 0),
+    ),
+    wrecked: recap.objects.flatMap((o) => (o.destroyed && o.id ? [o.id] : [])),
     broken: [...new Set(recap.objects.filter((o) => o.destroyed).map((o) => o.name))],
   };
 }

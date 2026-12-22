@@ -122,6 +122,7 @@ export { confrontationExit } from "./lifeConfrontation";
 export * from "./bystanders";
 export * from "./lifeFight";
 export * from "./lifeFightScene";
+export * from "./fightMarks";
 export * from "./evidenceObjective";
 export * from "./adventureScene";
 

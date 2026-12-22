@@ -186,6 +186,8 @@ export function publicView(
 
 type Pool = {
   label: string;
+  /** Said of somebody who takes the chair over. Only where somebody has to. */
+  successor?: { standing: string; news: string };
   names: string[];
   standing: string[];
   wants: string[];
@@ -427,6 +429,48 @@ export function generateCast(input: CastSeedInput): CastMember[] {
     cast.push(member);
   }
   return cast;
+}
+
+const named = (text: string, who: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (all, key: string) => who[key] ?? all);
+
+/** Whoever takes over a dead fixer's, ripperdoc's or landlord's business. The other three
+ * were one person in the character's life, and nobody takes over from them.
+ *
+ * Drawn from the same people, less everybody the campaign has already met, alive or dead.
+ * Null once there is nobody left to draw. */
+export function castSuccessor(input: {
+  seed: number;
+  role: CastRole;
+  /** Whose chair it was. */
+  dead: string;
+  met: readonly string[];
+}): CastMember | null {
+  const pool = poolFor(input.role);
+  if (!pool.successor) return null;
+  const names = pool.names.filter((name) => !input.met.includes(name));
+  if (!names.length) return null;
+  const rng = seededRng((input.seed ^ hashRole(input.role + input.dead)) >>> 0);
+  const name = pick(names, rng, `${input.role}.names`);
+  return {
+    key: stableKey(name),
+    name,
+    role: input.role,
+    standing: named(pool.successor.standing, { dead: input.dead }),
+    tie: null,
+    disposition: 0,
+    dossier: {
+      wants: pick(pool.wants, rng, `${input.role}.wants`),
+      fear: pick(pool.fear, rng, `${input.role}.fear`),
+      secret: pick(pool.secret, rng, `${input.role}.secret`),
+      breakingPoint: pick(pool.breakingPoint, rng, `${input.role}.breakingPoint`),
+    },
+  };
+}
+
+/** How the news reaches the character that somebody new has their business. */
+export function successionNews(member: CastMember, dead: string): string {
+  return named(poolFor(member.role).successor?.news ?? "", { name: member.name, dead });
 }
 
 /** A key from the person's name, falling back to the role if two ever collide. */

@@ -3,11 +3,16 @@
     "kind": "Original content written for this project. NOT transcribed from any published book.",
     "note": "Pools for the six recurring people a campaign opens with (engine/cast.ts). Like job-content.json these cite no page, because there is no book behind them: they are written in the Cyberpunk RED idiom.",
     "shape": "Each archetype supplies names, standing lines (what the player openly knows), and the four dossier fields. Every field is drawn deterministically from the campaign seed, so a character's cast is the same cast forever.",
+    "successor": "Only for the three a campaign cannot do without: what somebody new is to the player, and how they hear about it, once the person who had that chair has died in play. {dead} is who they replaced and {name} is the new one.",
     "rules": "A `standing` line is PUBLIC and goes in the prompt. `wants`, `fear` and `secret` are learned through play and must read as true statements about the person, not as hooks addressed to the player. `breakingPoint` is the line they will not cross whatever is offered; write it as a hard limit, not a preference."
   },
 
   "fixer": {
     "label": "Fixer",
+    "successor": {
+      "standing": "Your fixer now. Picked up {dead}'s book the week {dead} died.",
+      "news": "{name} has {dead}'s book now, clients included, and is calling round to see which of them are still any use."
+    },
     "names": [
       "Ilsa Bräun",
       "Marcus \"Tally\" Oyelaran",
@@ -60,6 +65,10 @@
 
   "ripperdoc": {
     "label": "Ripperdoc",
+    "successor": {
+      "standing": "Your ripperdoc now. Has {dead}'s files, and had to read yours to find out what is in you.",
+      "news": "{name} has taken on {dead}'s patients. Yours is one of the thicker files."
+    },
     "names": [
       "Dr. Ana Sørenson",
       "Boro \"Two-Thumbs\" Kalinić",
@@ -112,6 +121,10 @@
 
   "landlord": {
     "label": "Landlord",
+    "successor": {
+      "standing": "Your landlord now. The building changed hands when {dead} died.",
+      "news": "{name} collects on the building now that {dead} is dead, and would like a word about how things are going to work."
+    },
     "names": [
       "Odalys Kimura",
       "Bern Halloran",

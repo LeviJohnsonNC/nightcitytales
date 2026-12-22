@@ -78,6 +78,7 @@ import {
   type LifeHook,
 } from "./hookOffer";
 import { castMemberInRole, ensureCast } from "@/features/campaign/castSeeding";
+import { readTheDead, type Dead } from "@/features/campaign/theDead";
 import type { OracleAnswer } from "@/features/campaign/oracles";
 import { loadPlaceStates } from "@/features/campaign/placeState";
 import { tallyFrom, type CampaignTally } from "@/features/campaign/tally";
@@ -147,6 +148,8 @@ export type LifeBundle = {
    * one.
    */
   places: Record<string, PlaceState>;
+  /** Who has died in this campaign, whether or not they had a number. */
+  dead: Dead[];
   /**
    * The hidden truths this campaign has discovered, as engine truth keys.
    *
@@ -206,8 +209,12 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     lastCampaignEventOfType(campaignId, LEDGER_EVENTS.goalsPinned),
     listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.jobSettled]),
     // What the Screamsheet is made from besides the receipts: a flag a place
-    // gained, and which job each receipt belongs to.
-    listCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.placeChanged, "mission_started"]),
+    // gained, a fight in Life, and which job each receipt belongs to.
+    listCampaignEventsOfTypes(campaignId, [
+      LEDGER_EVENTS.placeChanged,
+      LEDGER_EVENTS.lifeFightSettled,
+      "mission_started",
+    ]),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -326,6 +333,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     neighborhood: readNeighborhood(full.flags),
     tally: tallyFrom(full.flags),
     places,
+    dead: readTheDead(full.flags),
     discoveredTruths: truths.rows.map((row) => row.truth_key),
     truthsAvailable: truths.available,
     ipAward: {

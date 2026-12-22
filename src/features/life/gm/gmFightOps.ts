@@ -12,15 +12,23 @@ import {
   FIGHT_MINUTES,
   aimGoal,
   advanceClock,
+  clampDisposition,
   composeLifeFight,
   describePosition,
+  districtProfile,
+  fightAftermath,
+  FIGHT_SOURS,
+  GRUDGES_MOST,
   getPlace,
   lifeFightId,
   lifeFightResult,
   lifeLoss,
   listed,
   nearestWithTag,
+  resolvePosition,
+  stableKey,
   woundStateFor,
+  type FightAftermath,
   type LifeFight,
   type LifeFightResult,
   type LifeLoss,
@@ -32,20 +40,29 @@ import {
   readLifeFightSettled,
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
+import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
 import { notePlaceVisit } from "@/features/campaign/placeState";
+import { addToTally } from "@/features/campaign/tally";
+import { buryTheDead } from "@/features/campaign/theDead";
 import {
   appendCampaignEvent,
+  getCampaign,
   listCampaignEvents,
   listCampaignNpcs,
+  saveCampaignNpc,
+  setNpcDisposition,
   updateCampaign,
   updateCampaignVitals,
+  upsertSituations,
   type CampaignEvent,
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
-import { moveClock } from "../lifeApplyOps";
+import { cityNotices, moveClock } from "../lifeApplyOps";
+import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
+import { wreckedHere } from "./tonight";
 
 type Row = Pick<CampaignEvent, "id" | "type" | "data">;
 type Started = { id: string; at: string; where: string; fight: LifeFight };
@@ -99,10 +116,12 @@ export function pendingFight(events: readonly Row[]): PendingFight | null {
 
 /** They have read it, and it starts. */
 export async function startLifeFight(campaignId: string): Promise<void> {
-  const pending = pendingFight(await listCampaignEvents(campaignId));
+  const events = await listCampaignEvents(campaignId);
+  const pending = pendingFight(events);
   if (pending?.stage !== "start") return;
   const { id, at, where, fight } = pending;
   const beside = stepsIn(fight, feelingsOf(await listCampaignNpcs(campaignId)));
+  const { day } = (await getCampaign(campaignId))!.campaign;
   const saved = await stageScene(
     campaignId,
     composeLifeFight({
@@ -112,6 +131,7 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       where,
       fight,
       beside,
+      gone: wreckedHere(events, at, day)?.pieces ?? [],
     }),
   );
   await enterSceneCombat(campaignId, saved.id, saved.revision, undefined, aimGoal(fight.wants));
@@ -130,8 +150,10 @@ export function fightReport(input: {
   hp: { now: number; max: number };
   loss: LifeLoss | null;
   wokeAt: string;
+  /** Who has been called, if anybody has. */
+  police?: string;
 }): string {
-  const { fight, result, hp, loss, wokeAt } = input;
+  const { fight, result, hp, loss, wokeAt, police } = input;
   const { ending, dead, down, ran, standing, beside, broken } = result;
   const fought = new Set([...fight.fight.against, ...beside].map((p) => p.id));
   const hurt = [...dead, ...down].filter((p) => !fought.has(p.id));
@@ -152,6 +174,7 @@ export function fightReport(input: {
     standing.length && ending === "left" && `Still in there: ${counted(standing)}.`,
     hurt.length && `Of those, ${counted(hurt)} had no part in it.`,
     broken.length && `Wrecked: ${listed(broken.slice(0, 5))}.`,
+    police,
     loss?.line,
     loss && loss.cash > 0 && `It cost them ${loss.cash}eb.`,
     loss &&
@@ -160,6 +183,40 @@ export function fightReport(input: {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/** What a fight does to people and to the job on the table, which are both facts: asked
+ * for twice, they come out the same. */
+async function settlePeople(bundle: LifeBundle, at: string, after: FightAftermath) {
+  const campaignId = bundle.campaign.id;
+  const { day } = bundle.clock;
+  await buryTheDead({ campaignId, npcs: bundle.npcs, people: after.deaths, at, day });
+  const { grudge } = after;
+  const owed = bundle.situations.filter((s) => s.key.startsWith("grudge_") && s.status === "live");
+  if (!grudge || owed.length >= GRUDGES_MOST) return;
+  // A stranger with a name and a score to settle is a person in the player's life now, the
+  // way a survivor of a job is. Looked up first: they may already be one.
+  let row = bundle.npcs.find((n) => (n.npc_id ?? n.name) === grudge.id || n.name === grudge.name);
+  if (!row) {
+    row = await saveCampaignNpc(campaignId, stableKey(grudge.name), {
+      name: grudge.name,
+      data: { lastSeenDay: day } as unknown as Json,
+    });
+    await setNpcDisposition(row.id, FIGHT_SOURS);
+  }
+  const key = row.npc_id ?? row.name;
+  await upsertSituations(campaignId, [
+    {
+      situationKey: `grudge_${key}`,
+      category: "pressure",
+      title: `${row.name} is still out there`,
+      summary: `${row.name} walked away from a fight with you at ${describePosition(at)} and did not forget it.`,
+      npcKey: key,
+      status: "live",
+      severity: 3,
+      dueDay: day + GRUDGE_DUE_DAYS,
+    },
+  ]);
 }
 
 async function settle(
@@ -176,12 +233,23 @@ async function settle(
   const to = loss?.to ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key : undefined;
   const wokeAt = to ?? fight.at;
   const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
+  const from = bundle.events.map((e) => e.type).lastIndexOf("encounter_started");
+  const after = fightAftermath({
+    fight: fight.fight,
+    result,
+    events: bundle.events.slice(Math.max(0, from)),
+    playerName: recap.actors.find((a) => a.isPlayer)?.name ?? "",
+    at: fight.at,
+    day: bundle.clock.day,
+    response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
+  });
   const report = fightReport({
     fight,
     result,
     hp: { now: hp, max: vitals.hp_max },
     loss,
     wokeAt: describePosition(wokeAt),
+    police: after.police,
   });
   // On their feet first, so a failure past here can never leave them on the floor. Then
   // the receipt, before the costs it names: whatever fails after it is in their favour.
@@ -191,6 +259,7 @@ async function settle(
       wound_state: woundStateFor(hp, vitals.hp_max, vitals.seriously_wounded_threshold),
       mortal_save_failures: 0,
     });
+  await settlePeople(bundle, fight.at, after);
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: "life_fight_settled",
@@ -203,10 +272,20 @@ async function settle(
       encounterId: pending.encounterId,
       report,
       day: bundle.clock.day,
+      marks: after.marks,
     }) as unknown as Json,
   });
   if (loss?.cash)
     await updateCampaignVitals(campaignId, { eurobucks: vitals.eurobucks - loss.cash });
+  for (const { who, by } of after.marks.warmer) {
+    const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === who);
+    if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
+  }
+  if (after.bodies) await addToTally(campaignId, { bodies: after.bodies });
+  await cityNotices(bundle, after.reports, bundle.clock.day);
+  const broker = bundle.hook?.offer.brokerKey;
+  if (after.deaths.some((d) => d.id === broker))
+    await passOnHook(bundle, "The person offering it is dead.");
   const clock = advanceClock(bundle.clock, loss ? loss.hours * 60 : FIGHT_MINUTES);
   await moveClock(bundle, clock);
   if (to && to !== fight.at) {

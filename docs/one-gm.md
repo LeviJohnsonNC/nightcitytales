@@ -59,8 +59,33 @@ ready to commit to this."
 
 Losing: unless somebody there means to kill, it is over the moment the player is down, so
 nobody rolls a Death Save over a bar brawl. The Fight card says which it is. If they do mean
-it, death comes from failed Death Saves, in the fight. Going down and living costs what the people who did it were after, in `src/data/rules/life-fight.json`
-(`houseRule: true`, not playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
+it, death comes from failed Death Saves, in the fight. Going down and living costs what the
+people who did it were after, in `src/data/rules/life-fight.json` (`houseRule: true`, not
+playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
+
+### What it leaves behind
+
+`engine/fightMarks.ts` reads all of this off the fight's own receipts and `settleLifeFight`
+writes it. The prose decides none of it.
+
+- **The dead stay dead** (`features/campaign/theDead.ts`). A contact is marked on their own
+  row. Anybody else with a name goes on a list kept with the campaign, tied to the place, so
+  the barman of one bar is not the barman of the next. The GM is shown it as `dead`, and a
+  dead person cannot be put in another fight. A shop goes on without its keeper.
+- **Somebody takes over** from a dead fixer, ripperdoc or landlord, because the game needs
+  the job done. They are drawn from the people the campaign has not met, and the player hears
+  the next day. An offer from a dead fixer goes with them. Nobody replaces a friend, an enemy
+  or an old flame.
+- **People remember.** Everybody there with a name keeps one fact about it, read back through
+  `remembered`, and whoever fought the player thinks less of them.
+- **One person may want another go:** the first of the losers with a real name. They become
+  a person in the player's life and come looking within the week, the way survivors of a job
+  do. No more than three at once.
+- **The city hears gunfire and deaths,** priced by the same table as everything else it
+  notices. A fist fight nobody died in stays between the people in it. The GM is told who is
+  on the way in the district's own terms: at once in Charter Hill, never in Rancho Coronado.
+- **It is in the Screamsheet** when somebody died or it was loud. No names.
+- **What was smashed is missing** from the map for a week, and the GM knows what it was.
 
 ## Who owns what
 
@@ -79,6 +104,7 @@ it, death comes from failed Death Saves, in the fight. Going down and living cos
 | Which room they are in                     | Which rooms there are, and the doors between them                       |
 | Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
 | The minute after a fight                   | Who won, who died, what broke, what losing costs, where they wake up    |
+| How people treat the player after it       | Who is dead for good, who holds a grudge, what the police heard         |
 
 The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are guesses
 and nobody has playtested them. Money leaves the character only at a menu price or an
@@ -97,7 +123,9 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 - Nobody has played a fight that started this way, and no live model has written one. The
   replies in its tests and browser check are scripted.
 - Things made up on the spot are not on the map, and there is one floor.
-- Bystanders stay where they are, and nobody remembers a fight next week.
+- Police are on their way in the telling only. Nothing sends them into the room by itself.
+- What people remember of a fight fades with the ledger window, the way `remember` does. Who
+  is dead does not.
 - It does not know what happened in evenings played before it.
 - People do not yet act on what they remember between visits.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).

@@ -2,12 +2,13 @@
  *
  * Nothing the GM makes up is kept in a table of its own. A fact about somebody
  * rides on the narration that made it true, and is folded back out here. */
-import { getPlace } from "@/engine";
+import { getPlace, listed, REPAIR_DAYS } from "@/engine";
 import {
   readCashFound,
   readEveningAction,
   readGmNotes,
   readGmStakes,
+  readLifeFightMarks,
   type GmStakes,
 } from "@/engine/ledger";
 import { PACKET_BUDGET } from "@/features/narration/packetBudget";
@@ -135,9 +136,10 @@ export function remembered(
 ): Record<string, string[]> {
   const facts = new Map<string, string[]>();
   for (const e of events) {
-    if (e.type !== "life_narration") continue;
-    const at = (e.data as { at?: unknown } | null)?.at;
-    for (const { who, fact } of readGmNotes(e.data)?.remember ?? []) {
+    const fought = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
+    if (e.type !== "life_narration" && !fought) continue;
+    const at = fought?.at ?? (e.data as { at?: unknown } | null)?.at;
+    for (const { who, fact } of (fought ?? readGmNotes(e.data))?.remember ?? []) {
       // A stranger belongs to where they were met. Somebody in the phone comes along.
       if (at !== here && !contacts.includes(who)) continue;
       const known = facts.get(who) ?? [];
@@ -154,11 +156,34 @@ export function remembered(
 export function feelings(events: readonly Row[], here: string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const e of events) {
-    if (e.type !== "life_narration" || (e.data as { at?: unknown } | null)?.at !== here) continue;
-    for (const { who, by } of readGmNotes(e.data)?.warmer ?? [])
+    const fought = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
+    if (e.type !== "life_narration" && !fought) continue;
+    if ((fought?.at ?? (e.data as { at?: unknown } | null)?.at) !== here) continue;
+    for (const { who, by } of (fought ?? readGmNotes(e.data))?.warmer ?? [])
       out[who] = Math.max(-3, Math.min(3, (out[who] ?? 0) + by));
   }
   return out;
+}
+
+/** What a fight smashed here that nobody has got round to yet: in words for the GM, and by
+ * piece for the map. */
+export function wreckedHere(
+  events: readonly Row[],
+  here: string,
+  today: number,
+): { line: string; pieces: string[] } | null {
+  const fights = events.flatMap((e) => {
+    const marks = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
+    const lately = marks?.at === here && today - marks.day < REPAIR_DAYS;
+    return lately && marks.broken.length ? [marks] : [];
+  });
+  const last = fights.at(-1);
+  if (!last) return null;
+  const broken = [...new Set(fights.flatMap((f) => f.broken))].slice(0, 6);
+  return {
+    line: `${listed(broken)}, smashed in the player’s fight on day ${last.day} and not replaced yet`,
+    pieces: [...new Set(fights.flatMap((f) => f.wrecked))],
+  };
 }
 
 /** What light fingers have already brought in today. */

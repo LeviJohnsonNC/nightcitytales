@@ -70,6 +70,7 @@ export const LEDGER_EVENTS = {
   roleRankRaised: "role_rank_raised",
   goalsPinned: "goals_pinned",
   jobSettled: "job_settled",
+  lifeFightSettled: "life_fight_settled",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2114,8 +2115,53 @@ export function readGmStakes(data: unknown): GmStakes | null {
 /** The cost of a fight in Life, once it is paid. The narration after it is written off this. */
 export type LifeFightSettled = { encounterId: string; report: string };
 
-export function lifeFightSettledEventData(input: LifeFightSettled & { day: number }) {
-  return { encounterId: input.encounterId, report: input.report, day: input.day };
+/** What a fight left behind (`fightAftermath`), where the next visit can find it. */
+export type LifeFightMarks = {
+  at: string;
+  /** What everybody there with a name will not forget, by the id they went by. */
+  remember: { who: string; fact: string }[];
+  /** How whoever fought the player feels about them now. */
+  warmer: { who: string; by: number }[];
+  killed: number;
+  loud: boolean;
+  /** Somebody with no part in it got away to tell it. */
+  seen: boolean;
+  /** Smashed furniture, by name for the telling and by piece for the map. */
+  broken: string[];
+  wrecked: string[];
+};
+
+export function lifeFightSettledEventData(
+  input: LifeFightSettled & { day: number; marks: LifeFightMarks },
+) {
+  const { encounterId, report, day, marks } = input;
+  return { encounterId, report, day, marks };
+}
+
+export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: number }) | null {
+  const d = payloadOf({ data });
+  const bag = payloadOf({ data: d["marks"] });
+  const [at, day] = [str(bag["at"]), num(d["day"])];
+  if (!at || day === null) return null;
+  const texts = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x) : [];
+  return {
+    at,
+    day,
+    remember: rowsOf(bag["remember"]).flatMap((r) => {
+      const [who, fact] = [str(r["who"]), str(r["fact"])];
+      return who && fact ? [{ who, fact }] : [];
+    }),
+    warmer: rowsOf(bag["warmer"]).flatMap((r) => {
+      const [who, by] = [str(r["who"]), num(r["by"])];
+      return who && by ? [{ who, by: Math.max(-3, Math.min(3, Math.trunc(by))) }] : [];
+    }),
+    killed: Math.max(0, num(bag["killed"]) ?? 0),
+    loud: bag["loud"] === true,
+    seen: bag["seen"] === true,
+    broken: texts(bag["broken"]),
+    wrecked: texts(bag["wrecked"]),
+  };
 }
 
 export function readLifeFightSettled(data: unknown): LifeFightSettled | null {

@@ -45,10 +45,18 @@ export function composeLifeFight(input: {
   fight: LifeFight;
   /** Whoever has taken the player's side (`stepsIn`). */
   beside?: LifeFighter | null;
+  /** Pieces an earlier fight here smashed, hauled out and not replaced yet. */
+  gone?: readonly string[];
 }): AuthoredScene {
   const { fight, locationKey } = input;
   const scene = placeScene(locationKey);
   const { arena } = scene.layout;
+  const { gone = [] } = input;
+  if (gone.length && arena.cover) {
+    arena.cover = arena.cover.filter((piece) => !gone.includes(piece.id));
+    if (arena.environment)
+      arena.environment.props = arena.environment.props.filter((p) => !gone.includes(p.coverId));
+  }
   const zones = arena.environment?.zones ?? [];
   const start = arena.playerStart;
   const floor = [

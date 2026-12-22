@@ -83,6 +83,8 @@ export const PACKET_BUDGET = {
   record: 14,
   remembered: 12,
   rememberedEach: 8,
+  /** Who has died, among the people here or the people they knew. */
+  dead: 8,
   /** Prose about where they are standing, in characters, not lines. */
   dossierChars: 2400,
   /**

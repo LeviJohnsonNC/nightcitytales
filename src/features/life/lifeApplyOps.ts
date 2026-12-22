@@ -211,7 +211,12 @@ export async function applyResponse(
       // never sees — never re-picked on a later render, so a walk-on's face
       // stays the same face across scrollback and reload.
       walkOns: (() => {
-        const here = alsoHereAt(campaignId, bundle.campaign.location_key ?? DEFAULT_START);
+        const here = alsoHereAt(
+          campaignId,
+          bundle.campaign.location_key ?? DEFAULT_START,
+          undefined,
+          bundle.dead,
+        );
         return resolveWalkOns(response.walkOns, here.seed, here.subjects, {
           text: response.resolution ?? response.situation.description,
           known: knownWalkOnNames(bundle.events, bundle.campaign.location_key ?? DEFAULT_START),

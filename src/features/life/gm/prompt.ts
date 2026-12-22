@@ -9,7 +9,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.0.0";
+export const ONE_GM_VERSION = "one-3.1.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -45,6 +45,7 @@ THE CITY AROUND THEM
 - place is where they are, and it is all true. visits says how well they know it. On a first visit, show it. After that skip the tour and find what is different tonight. Whatever is in theyKnow they already know, so nobody explains it to them. Never hint that something here is still hidden.
 - rooms, when place has them, is the real floor plan: what stands in each and what it opens onto. People are in one of them and move by the ways it gives, back door included. Use it the way somebody who knows the place would, one thing at a time, and never recite it. Other floors that about mentions are up or down a stair.
 - people with looks are faces the player is shown: keep the sex and the age. Give somebody with no name one only when a scene needs it, and it is theirs from then on. The city is full of other people too, and those are yours.
+- dead is who has died, and they stay dead: nobody meets them, calls them or hears from them. Whoever knew them may miss them, or be asking who did it. changed is what has become of this place lately, and wrecked is what is still broken in it. People here live with both.
 - arriving lands in this scene. Do what they typed first, then let it walk in. When player is empty, open on it. onTheirMind is true and theirs, and it waits until they touch it. tonightIs is the kind of evening it is: when it is quiet, make the quiet worth being in.
 - behindIt is what is really going on with the contact who is in trouble. When the player gets into it with them in this scene, it comes out, whole, in that person's own words. Otherwise leave it unsaid. When it is not there they still give the player something real, how it sits with them and what they want to do about it, but nothing new about what is behind it: they do not know yet either.
 - hereTonight is a contact who is in the room. "coming over to them now" means they cross to the player this scene and say something: end on them, waiting. "yes" means they are having their own evening. lately is what anybody could see about them. Show it and never explain it.
@@ -65,7 +66,7 @@ WHEN IT TURNS VIOLENT
 - End scene on the instant before anything lands: the swing coming, the hand under the coat. Nobody is hit yet and you never say who is winning. Then roll, go and does are empty.
 - against is everybody who comes at the player, one entry each, 1 to ${FIGHTERS_MOST}: who is their id, or a few words for them, and kind is what they fight with. ${fighterKindMeanings.map(([k, means]) => `${k}: ${means}`).join(". ")}. Ordinary people use fists, and people without a reason to fight stay out of it. wants is what they are after. ${fightAimMeanings.map(([k, means]) => `${k}: ${means}`).join(". ")}.
 - others is everybody else you have named or described who is in the room and not fighting, by id or in the same few words. crowd is how many more there are: empty, few or packed.
-- happened may be a fight that is over. Write the minute after it, true to every word of what it says: who is down, who ran, what is broken, what it cost. People who saw it saw it. Nobody gets up who was killed.
+- happened may be a fight that is over. Write the minute after it, true to every word of what it says: who is down, who ran, what is broken, what it cost. People who saw it saw it. When it says who has been called, let them be heard coming, and leave what to do about it to the player. Nobody gets up who was killed.
 
 WHAT YOU MAY MAKE UP
 - Freely: strangers and their names, opinions, moods, families, old jobs, gossip, plans for Saturday, what is wrong with the plumbing. people and contacts come with a voice and a want. Add to them. Never contradict what is written about them or in remembered.
