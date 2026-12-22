@@ -1,4 +1,4 @@
-import type { SceneEnvironment } from "@/engine";
+import { getPlace, type SceneEnvironment } from "@/engine";
 import { WAREHOUSE_MANIFEST_SEEDS } from "@/engine/warehouseScene";
 import { isRoomPlan, PLAN_RECIPE } from "@/engine/roomPlans";
 import {
@@ -38,10 +38,13 @@ export function readReviewQuery(search: string) {
   /** An ordinary room, drawn in its own recipe's finish. */
   const plan = !manifest && isRoomPlan(room) ? room : null;
   const seed = reviewSeed(p.get("seed") ?? "1") ?? 1;
+  /** One place on the map, as a fight there is drawn: its own fixed plan and finish. */
+  const at = !manifest && !plan && getPlace(p.get("at") ?? "") ? p.get("at") : null;
   return {
     manifest,
     timings: p.get("timings") === "1",
     plan,
+    at,
     kind: (manifest
       ? "warehouse"
       : plan
@@ -50,7 +53,7 @@ export function readReviewQuery(search: string) {
           "intersection")) as SceneEnvironment["recipe"],
     seed:
       manifest && !WAREHOUSE_MANIFEST_SEEDS.includes(seed) ? WAREHOUSE_MANIFEST_SEEDS[0]! : seed,
-    adventure: !manifest && !plan && p.get("adventure") === "1",
+    adventure: !manifest && !plan && !at && p.get("adventure") === "1",
     actors: p.get("actors") === "1" || (manifest && !p.has("actors")),
     entrances: p.get("access") === "1",
     structureOnly: p.get("view") === "structure",
@@ -91,6 +94,7 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
   if (value.timings) query.set("timings", "1");
   if (value.manifest) query.set("job", "manifest");
   if (value.plan) query.set("room", value.plan);
+  if (value.at) query.set("at", value.at);
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
   if (value.player) query.set("player", [value.player.x, value.player.y].join(","));
   if (value.foe) query.set("foe", [value.foe.x, value.foe.y].join(","));

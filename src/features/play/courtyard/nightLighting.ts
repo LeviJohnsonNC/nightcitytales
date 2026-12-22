@@ -13,6 +13,7 @@
  * streetlight. Nothing here moves a wall, a door, a cover piece or a shot line.
  */
 import type { Point, Rect, SceneEnvironment, SceneStructure } from "@/engine";
+import { lightOf, type PlaceLook } from "./placeLook";
 
 export type Rgb = readonly [number, number, number];
 
@@ -90,11 +91,15 @@ const profiles: Partial<Record<SceneEnvironment["recipe"], NightLighting>> = {
     streetLamp: { color: [1, 0.72, 0.39], intensity: 0.82, radius: 6.1 },
   },
 };
-export function nightFor(env: Pick<SceneEnvironment, "recipe" | "interior"> | undefined) {
+export function nightFor(
+  env: Pick<SceneEnvironment, "recipe" | "interior"> | undefined,
+  look?: PlaceLook,
+) {
   if (!env) return undefined;
   const outdoor = ["intersection", "alley", "residential"].includes(env.recipe);
   if (outdoor === !!env.interior) return undefined;
-  return profiles[env.recipe];
+  const profile = profiles[env.recipe];
+  return look && profile ? { ...profile, ambient: lightOf(look.ambient) } : profile;
 }
 
 /** A light overhead, round unless a strip has a directional diffuser. */

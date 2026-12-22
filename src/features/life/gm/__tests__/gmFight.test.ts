@@ -6,7 +6,13 @@
  * walking out of the door and paying for a loss are all the shipping code.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { composeLifeFight, HEAT_CLOCK_KEY, lifeFightExit, playerCombatant } from "@/engine";
+import {
+  battlefieldFor,
+  composeLifeFight,
+  HEAT_CLOCK_KEY,
+  lifeFightExit,
+  playerCombatant,
+} from "@/engine";
 import { readGmNotes } from "@/engine/ledger";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
@@ -74,6 +80,7 @@ const { subscribeCombatFrames } = await import("@/features/play/combatPlayback")
 const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
 const { lifeExit } = await import("@/features/play/lifeExitCombat");
 const { hasFreeExit } = await import("@/features/play/combatTurn");
+const { lookFor } = await import("@/features/play/courtyard/placeLook");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a quiet drink",
@@ -219,6 +226,22 @@ describe("starting one", () => {
     const before = db.events.length;
     await startLifeFight(CAMPAIGN_ID);
     expect(db.events).toHaveLength(before);
+  });
+
+  it("is drawn as the place it broke out in", async () => {
+    for (const [place, name] of [
+      ["g6", "Club Atlantis"],
+      ["g2", "Air"],
+      ["g3", "Bear’s"],
+    ] as const) {
+      db = freshDb({ location: place });
+      ground = { scene: null, fight: null };
+      turns = [said({ fight: swing({ others: [] }) })];
+      await say("punch the bouncer");
+      await startLifeFight(CAMPAIGN_ID);
+      const live = (await loadCombat(CAMPAIGN_ID)).encounter!;
+      expect(lookFor(battlefieldFor(live), live.origin)?.name).toBe(name);
+    }
   });
 });
 

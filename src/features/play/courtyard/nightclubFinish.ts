@@ -2,6 +2,8 @@
 import type { Point, Rect, SceneEnvironment } from "@/engine";
 import { fillMaterial, groundBasis, type MaterialSet } from "./surfaceMaterials";
 import type { IndustrialLight } from "./industrialFinish";
+import { lampStrength, lightOf, type PlaceLook } from "./placeLook";
+import { LAMP_HEIGHT } from "./roomLamps";
 
 type Project = (p: Point) => Point;
 export function paintNightclubFloor(
@@ -138,7 +140,7 @@ export function paintNightclubFloor(
   }
   ctx.restore();
 }
-export function nightclubLights(env: SceneEnvironment): IndustrialLight[] {
+export function nightclubLights(env: SceneEnvironment, look?: PlaceLook): IndustrialLight[] {
   if (env.recipe !== "nightclub" || !env.interior) return [];
   return env.zones
     .filter(
@@ -160,21 +162,25 @@ export function nightclubLights(env: SceneEnvironment): IndustrialLight[] {
         centre: alongY
           ? { x: r.x + r.width / 2, y: r.y + (length * (i + 0.5)) / count }
           : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height / 2 },
-        sourceZ: 2.8,
+        sourceZ: look ? LAMP_HEIGHT[look.lamp] : 2.8,
         ...(z.kind === "dance"
           ? { finish: "glass" as const }
           : z.kind === "performance"
             ? { finish: "timber" as const }
             : {}),
         radius: Math.max(3.5, Math.min(7, Math.max(r.width, r.height) * 0.65)),
-        color: club
-          ? i % 2
-            ? ([0.16, 0.69, 1] as const)
-            : ([1, 0.095, 0.55] as const)
-          : warm
-            ? ([1, 0.68, 0.4] as const)
-            : ([0.66, 0.81, 0.86] as const),
-        intensity: club ? 0.77 : z.kind === "corridor" ? 0.18 : warm ? 0.43 : 0.32,
+        color: look
+          ? lightOf(club && look.stage ? look.stage[i % 2]! : look.light)
+          : club
+            ? i % 2
+              ? ([0.16, 0.69, 1] as const)
+              : ([1, 0.095, 0.55] as const)
+            : warm
+              ? ([1, 0.68, 0.4] as const)
+              : ([0.66, 0.81, 0.86] as const),
+        intensity:
+          (club ? 0.77 : z.kind === "corridor" ? 0.18 : warm ? 0.43 : 0.32) *
+          (look ? lampStrength(look) : 1),
       }));
     });
 }

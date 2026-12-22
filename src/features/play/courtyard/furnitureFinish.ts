@@ -3,11 +3,12 @@
  * Everything is baked into the intact/damaged texture, before damage marks. */
 import type { Point } from "@/engine";
 import type { PropKind } from "./propPresentation";
+import { mix, veil, type PlaceLook } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
 type Vertex = (x: number, y: number, z: number) => Point;
 
-function panel(ctx: Context, a: Point, b: Point, d: Point, draw: () => void) {
+export function panel(ctx: Context, a: Point, b: Point, d: Point, draw: () => void) {
   ctx.save();
   ctx.transform(b.x - a.x, b.y - a.y, d.x - a.x, d.y - a.y, a.x, a.y);
   ctx.beginPath();
@@ -73,7 +74,16 @@ export function finishSlab(
   });
 }
 
-export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 0 | 90) {
+export function furnish(
+  ctx: Context,
+  kind: PropKind,
+  vertex: Vertex,
+  rotation: 0 | 90,
+  look?: PlaceLook,
+) {
+  /** The kit's own lit accents, or a place's. */
+  const [warm, cool] =
+    look?.stage ?? (look ? [look.walls.trim, look.door] : ["#f98dce", "#83f8e7"]);
   const box = (x: number, y: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c;
     ctx.fillRect(x, y, w, h);
@@ -135,8 +145,8 @@ export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 
       front(0.09, 0.1, 1.82, 12, 30, () => {
         box(0, 0, 1, 1, "#1226398c");
         for (let i = 0; i < 20; i++) box(i * 0.05, 0, 0.019, 1, "#1a2732a8");
-        box(0, 0.03, 1, 0.075, "#a9eeee");
-        box(0, 0.13, 1, 0.12, "#3de4dc5c");
+        box(0, 0.03, 1, 0.075, look ? mix(look.walls.trim, "#ffffff", 0.4) : "#a9eeee");
+        box(0, 0.13, 1, 0.12, look ? veil(look.walls.trim, 0.36) : "#3de4dc5c");
         box(0.75, 0.43, 0.12, 0.25, "#b6a584");
       });
     } else {
@@ -185,7 +195,7 @@ export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 
         disc(0.5, y, 0.2, "#100f1d");
         disc(0.5, y, 0.16, "#3e314b");
         disc(0.5, y, 0.095, "#141326");
-        disc(0.5, y, 0.072, "#9d577e");
+        disc(0.5, y, 0.072, look ? mix(warm, "#1a1420", 0.4) : "#9d577e");
       }
       for (let i = 0; i < 24; i++) box(0, i / 24, 1, 0.018, "#0a142472");
       box(0.83, 0.05, 0.1, 0.025, "#7ffffc");
@@ -195,17 +205,17 @@ export function furnish(ctx: Context, kind: PropKind, vertex: Vertex, rotation: 
     top(0.2, 0.35, 1.6, 1.2, 46, () => {
       box(0, 0, 1, 1, "#151926");
       for (const x of [0.235, 0.765]) {
-        disc(x, 0.45, 0.21, "#c975b7");
+        disc(x, 0.45, 0.21, look ? mix(warm, "#1a1420", 0.25) : "#c975b7");
         disc(x, 0.45, 0.184, "#111220");
         disc(x, 0.45, 0.115, "#4d738a");
         disc(x, 0.45, 0.063, "#aad4de");
         for (let j = 0; j < 4; j++)
-          box(x - 0.14 + j * 0.08, 0.81, 0.06, 0.085, j % 2 ? "#f98dce" : "#83f8e7");
+          box(x - 0.14 + j * 0.08, 0.81, 0.06, 0.085, j % 2 ? warm : cool);
       }
       for (let i = 0; i < 3; i++) box(0.46 + 0.035 * i, 0.18, 0.021, 0.57, "#98b5bc");
     });
   }
-  if (kind === "bar" || kind === "backbar")
+  if (!look && (kind === "bar" || kind === "backbar"))
     front(0.08, 0.09, 1.84, 38, 5, () => {
       box(0, 0, 1, 1, "#411d35");
       box(0, 0.04, 1, 0.45, "#fc89bd");

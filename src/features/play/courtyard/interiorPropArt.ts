@@ -1,6 +1,16 @@
 import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
+import type { PlaceLook } from "./placeLook";
+import {
+  paintRoomBackbar,
+  paintRoomBar,
+  paintRoomDining,
+  paintRoomGlow,
+  paintRoomTable,
+  roomTones,
+  timberShelves,
+} from "./roomFurniture";
 /** Small reusable furniture kit. Geometry is registered to one canonical 2m section. */
 import type Phaser from "phaser";
 import { propTexture, type PropKind, type PropCondition } from "./propPresentation";
@@ -57,7 +67,10 @@ export function createInteriorPropTextures(
   office = false,
   nightclub = false,
   needed?: (key: string) => boolean,
+  /** The place this furniture stands in, where it has a look of its own. */
+  look?: PlaceLook,
 ) {
+  const own = look && roomTones(look);
   for (const condition of ["intact", "damaged", "wrecked"] as PropCondition[]) {
     const height = PROP_CANVAS.height;
     const key = propTexture(kind, condition) + (rotation === 90 ? "-90" : "");
@@ -80,21 +93,27 @@ export function createInteriorPropTextures(
       ctx.lineWidth = materials ? 0.7 : 2;
       ctx.stroke();
     };
-    const metal = nightclub
-        ? ["#3d444b", "#222b35", "#687079"]
-        : office
-          ? ["#56605c", "#323f40", "#8c9387"]
-          : ["#4f626a", "#283c48", "#73878a"],
-      wood = nightclub
-        ? ["#644437", "#392d2b", "#96735a"]
-        : office
-          ? ["#795c42", "#4e3c30", "#b18d62"]
-          : ["#766656", "#493f39", "#ac9270"],
-      velvet = nightclub
-        ? ["#62364d", "#342638", "#8a536d"]
-        : office
-          ? ["#486359", "#2d423e", "#6e8775"]
-          : ["#624052", "#38293e", "#a56883"];
+    const metal = own
+        ? own.metal
+        : nightclub
+          ? ["#3d444b", "#222b35", "#687079"]
+          : office
+            ? ["#56605c", "#323f40", "#8c9387"]
+            : ["#4f626a", "#283c48", "#73878a"],
+      wood = own
+        ? own.wood
+        : nightclub
+          ? ["#644437", "#392d2b", "#96735a"]
+          : office
+            ? ["#795c42", "#4e3c30", "#b18d62"]
+            : ["#766656", "#493f39", "#ac9270"],
+      velvet = own
+        ? own.seat
+        : nightclub
+          ? ["#62364d", "#342638", "#8a536d"]
+          : office
+            ? ["#486359", "#2d423e", "#6e8775"]
+            : ["#624052", "#38293e", "#a56883"];
     const slab = (
       x: number,
       y: number,
@@ -156,6 +175,7 @@ export function createInteriorPropTextures(
       face([b!, c!, C!, B!], colors[1]!, rotation === 90 ? w : d, h);
       face([A!, B!, C!, D!], colors[2]!, rotation === 90 ? d : w, rotation === 90 ? w : d);
     };
+    const room = { ctx, point, poly, slab, rotation, wood, metal, seat: velvet };
     if (bakedShadow)
       poly(
         [point(0.1, 0.1), point(1.9, 0.1), point(1.9, 1.9), point(0.1, 1.9)],
@@ -176,15 +196,22 @@ export function createInteriorPropTextures(
         "stock",
       ].includes(kind);
       const upholstery = kind.includes("seat") || kind === "bed";
+      // In a place with a look of its own, the wreck of a thing is still that thing.
       const remains = car
         ? ["#514b40", "#30363a", "#837457"]
-        : timber
-          ? ["#68513c", "#40382f", "#967958"]
-          : upholstery
-            ? office
-              ? ["#40554b", "#293d36", "#687967"]
-              : ["#543444", "#332936", "#88566b"]
-            : ["#48565a", "#2a353b", "#708080"];
+        : own
+          ? upholstery
+            ? velvet
+            : timber || (kind === "backbar" && timberShelves(look!))
+              ? wood
+              : metal
+          : timber
+            ? ["#68513c", "#40382f", "#967958"]
+            : upholstery
+              ? office
+                ? ["#40554b", "#293d36", "#687967"]
+                : ["#543444", "#332936", "#88566b"]
+              : ["#48565a", "#2a353b", "#708080"];
       if (car) {
         slab(
           kind === "sedan-engine" ? 0.12 : 0,
@@ -210,7 +237,7 @@ export function createInteriorPropTextures(
         );
         slab(0.4, 1.62, 1.14, 0.18, 0, 12, remains);
       } else if (timber || kind === "bar" || kind === "reception" || kind === "workbench") {
-        const boards = ["#70523b", "#44372e", "#a08560"];
+        const boards = own?.wood ?? ["#70523b", "#44372e", "#a08560"];
         // Broken top leaves a gap through the original counter/table footprint.
         poly(
           [
@@ -235,7 +262,7 @@ export function createInteriorPropTextures(
         for (const x of [0.28, 1.5]) slab(x, 0.48, 0.12, 0.95, 0, 4, remains);
         if (kind === "bar") {
           for (const x of [0.22, 0.62, 1.25])
-            slab(x, 0.2, 0.16, 0.42, 0, 4, ["#355d56", "#203b3b", "#719284"]);
+            slab(x, 0.2, 0.16, 0.42, 0, 4, own ? metal : ["#355d56", "#203b3b", "#719284"]);
           slab(0.15, 1.6, 1.65, 0.12, 0, 8, boards);
         } else if (["desk", "desk-reverse", "reception"].includes(kind)) {
           slab(0.7, 0.65, 0.76, 0.6, 7, 10, ["#24343a", "#18252a", "#3e5156"]);
@@ -476,6 +503,14 @@ export function createInteriorPropTextures(
         slab(0.8, 0.25, 0.4, 0.08, z + 6, z + 8, wood);
       }
       slab(0.3, 0.7, 0.5, 0.7, 64, 67, wood);
+    } else if (look && kind === "bar") {
+      paintRoomBar(room, look);
+    } else if (look && kind === "backbar") {
+      paintRoomBackbar(room, look);
+    } else if (look && (kind === "lounge-table" || kind === "meeting-table")) {
+      paintRoomTable(room, look, kind);
+    } else if (look && kind === "dining-table") {
+      paintRoomDining(room, look);
     } else if (kind === "backbar") {
       slab(0, 0.2, 2, 1.6, 0, 46, metal);
       for (const z of [48, 70]) {
@@ -773,7 +808,7 @@ export function createInteriorPropTextures(
         }
       }
     }
-    if (materials) furnish(ctx, kind, point, rotation);
+    if (materials) furnish(ctx, kind, point, rotation, look);
     if (condition === "damaged") {
       const car = kind.startsWith("sedan-");
       const surface = car
@@ -817,5 +852,10 @@ export function createInteriorPropTextures(
       }
     }
     finish();
+    if (look?.glow && (kind === "bar" || kind === "backbar")) {
+      const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
+      paintRoomGlow({ ...room, ctx: glow.context }, look, kind);
+      glow.refresh();
+    }
   }
 }

@@ -19,13 +19,17 @@ ready to commit to this." In order:
    Built. The owner plays it for about fifteen minutes.
 2. ~~Every place has a fixed layout, and the GM knows its rooms where the plan fits.~~ Built.
 3. ~~A fight can start anywhere in Life, with the people who were there, and hands back to the
-   GM.~~ Built, and not yet played or written by a live model. The evening mode it replaces
-   is gone.
+   GM.~~ Built, and the evening mode it replaces is gone. The owner's first fight, at Air:
+   "I'm impressed!" The graphics did not match the bar, which is the next line.
 4. ~~Bystanders act like people: they run, hide, freeze, and a close friend steps in.~~ Built,
    not yet played.
 5. ~~What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.~~
    Built, not yet played.
-6. People remember promises, favours and insults between visits.
+6. ~~The 44 bars, clubs and restaurants each look like themselves in a fight, and Air and
+   Bear's have their own special objects.~~ Built, not yet played.
+   [How, and what is not done](docs/place-looks.md). Special objects elsewhere, room shapes,
+   varied bystanders and outdoor places were offered and not chosen yet.
+7. People remember promises, favours and insults between visits.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

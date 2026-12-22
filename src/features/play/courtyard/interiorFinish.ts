@@ -3,10 +3,17 @@
 import type { Arena, Point, SceneEnvironment } from "@/engine";
 import { groundBasis } from "./surfaceMaterials";
 import type { Project } from "./composedPainter";
+import { shade, type PlaceLook } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
 
-export function interiorPalette(recipe: SceneEnvironment["recipe"]) {
+export function interiorPalette(recipe: SceneEnvironment["recipe"], look?: PlaceLook) {
+  if (look)
+    return {
+      paint: shade(look.walls.trim, 0.55),
+      trim: look.walls.trim,
+      steel: shade(look.walls.lower, 0.8),
+    };
   switch (recipe) {
     case "nightclub":
       return { paint: "#8d386b", trim: "#fc82bf", steel: "#38273e" };
@@ -21,9 +28,9 @@ export function interiorPalette(recipe: SceneEnvironment["recipe"]) {
 
 /** Baked below the floor. The near edges expose the steel, pipes and vent
  * grilles under the slab. The far edges stop at the wall. */
-export function paintSection(ctx: Context, arena: Arena, project: Project) {
+export function paintSection(ctx: Context, arena: Arena, project: Project, look?: PlaceLook) {
   const { width, height } = arena.extent;
-  const { paint, steel, trim } = interiorPalette(arena.environment!.recipe);
+  const { paint, steel, trim } = interiorPalette(arena.environment!.recipe, look);
   const { origin, u, v } = groundBasis(project);
   const metre = Math.hypot(u.x, u.y);
   const centre = project({ x: width / 2, y: height / 2 });
@@ -32,12 +39,15 @@ export function paintSection(ctx: Context, arena: Arena, project: Project) {
   ctx.scale(width * metre, height * metre * 0.63);
   const halo = ctx.createRadialGradient(0, 0, 0.28, 0, 0, 1.5);
   halo.addColorStop(0, "#101820");
-  halo.addColorStop(0.6, "#1a3844a3");
+  halo.addColorStop(0.6, look ? steel + "a3" : "#1a3844a3");
   halo.addColorStop(0.77, steel + "70");
   halo.addColorStop(1, "#04101a00");
   ctx.fillStyle = halo;
   ctx.fillRect(-1.5, -1.5, 3, 3);
   ctx.restore();
+  /** The pipes and ribs under a named place's floor take its own metal. */
+  const own = look?.metal;
+  const pipe = (color: string, by: number) => (own ? shade(own, by) : color);
   function cut(at: Point, axis: Point, length: number) {
     ctx.save();
     ctx.transform(axis.x, axis.y, 0, metre, at.x, at.y);
@@ -47,17 +57,17 @@ export function paintSection(ctx: Context, arena: Arena, project: Project) {
     };
     const side = ctx.createLinearGradient(0, 0, 0, 2.1);
     side.addColorStop(0, steel);
-    side.addColorStop(0.22, "#11212a");
+    side.addColorStop(0.22, own ? shade(steel, 0.5) : "#11212a");
     side.addColorStop(0.72, "#080e16");
     side.addColorStop(1, "#03071100");
     ctx.fillStyle = side;
     ctx.fillRect(0, -0.04, length, 2.15);
-    fill(0, 0.13, length, 0.06, "#63838c");
+    fill(0, 0.13, length, 0.06, pipe("#63838c", 0.7));
     fill(0, 0.24, length, 0.13, "#030a11");
     fill(0, 0.47, length, 0.13, "#05090d");
-    fill(0, 0.48, length, 0.04, "#6b5848");
-    fill(0, 0.68, length, 0.12, "#182c39");
-    fill(0, 0.68, length, 0.04, "#38515a");
+    fill(0, 0.48, length, 0.04, pipe("#6b5848", 0.5));
+    fill(0, 0.68, length, 0.12, pipe("#182c39", 0.2));
+    fill(0, 0.68, length, 0.04, pipe("#38515a", 0.42));
     for (let n = 0; n < length; n += 2) {
       const k = n / 2;
       if (k % 4 === 1) {
@@ -69,8 +79,8 @@ export function paintSection(ctx: Context, arena: Arena, project: Project) {
         fill(n + 0.07, 0.09, 1.58, 0.05, trim);
       }
       fill(n, 0.08, 0.16, 1.03, "#101920");
-      fill(n, 0.12, 0.045, 0.93, "#45535a");
-      fill(n, 0.23, 0.09, 0.09, "#62747a");
+      fill(n, 0.12, 0.045, 0.93, pipe("#45535a", 0.45));
+      fill(n, 0.23, 0.09, 0.09, pipe("#62747a", 0.6));
     }
     ctx.restore();
   }

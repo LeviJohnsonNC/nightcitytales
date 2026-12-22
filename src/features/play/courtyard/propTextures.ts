@@ -6,6 +6,7 @@ import type Phaser from "phaser";
 import type { PropKind, PropCondition } from "./propPresentation";
 import { propTexture } from "./propPresentation";
 import { clearMatte } from "./characterTextures";
+import type { PlaceLook } from "./placeLook";
 
 /** Opaque ink excludes padding and soft ground shadows from actor fading. */
 export function propInkBounds(canvas: HTMLCanvasElement) {
@@ -63,6 +64,7 @@ export function* createPropTextures(
   office = false,
   nightclub = false,
   needed?: ReadonlySet<string>,
+  look?: PlaceLook,
 ) {
   for (const kind of kinds) {
     if (isInteriorProp(kind)) {
@@ -79,6 +81,7 @@ export function* createPropTextures(
           office,
           nightclub,
           missing,
+          look,
         );
       }
       continue;

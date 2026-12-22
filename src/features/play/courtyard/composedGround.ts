@@ -18,6 +18,8 @@ import {
 } from "./nightLighting";
 import { SurfaceClass } from "./groundReflection";
 import { painter, type Project } from "./composedPainter";
+import { mix, shade, type PlaceLook } from "./placeLook";
+import { floorFor, paintRoomFloor, paintRug, paintWorkFloor } from "./roomFloors";
 
 export function paintComposedGround(
   ctx: CanvasRenderingContext2D,
@@ -26,6 +28,8 @@ export function paintComposedGround(
   materials?: MaterialSet,
   /** At night the lamps' and signs' light is its own layer, not baked into the ground. */
   night?: NightLighting,
+  /** The place's own floors, where it has a look of its own. */
+  look?: PlaceLook,
 ) {
   const env = arena.environment!;
   const { rect, line, glow, corners: zoneCorners } = painter(ctx, project);
@@ -38,7 +42,16 @@ export function paintComposedGround(
   const ground = groundBasis(project);
   if (env.interior) {
     rect({ x: 0, y: 0, ...arena.extent }, "#3b464c");
-    if (env.recipe === "nightclub" && materials)
+    if (look && materials)
+      paintRoomFloor(
+        ctx,
+        project,
+        { x: 0, y: 0, ...arena.extent },
+        look.floor.main,
+        look,
+        materials,
+      );
+    else if (env.recipe === "nightclub" && materials)
       paintNightclubFloor(ctx, project, { x: 0, y: 0, ...arena.extent }, "corridor", materials);
     if (env.recipe === "office" && materials)
       paintOfficeFloor(ctx, project, { x: 0, y: 0, ...arena.extent }, "corridor", materials);
@@ -104,6 +117,11 @@ export function paintComposedGround(
   for (const z of groundSurfaceZones(env)) {
     if (z.kind === "aisle") continue;
     if (env.interior) {
+      if (look && materials) {
+        paintRoomFloor(ctx, project, z.rect, floorFor(look, z), look, materials);
+        if (z.kind === "seating") paintRug(ctx, project, z.rect, look);
+        continue;
+      }
       if (env.recipe === "nightclub" && materials) {
         paintNightclubFloor(ctx, project, z.rect, z.kind, materials);
         continue;
@@ -231,6 +249,10 @@ export function paintComposedGround(
       if (z.floorUse === "entry")
         for (let i = 0; i < 4; i++) line(c[i]!, c[(i + 1) % 4]!, "rgba(170,168,156,.35)", 1.2);
       else for (let i = 0; i < 4; i++) line(c[i]!, c[(i + 1) % 4]!, colors[1]!, 1.2);
+    } else if (look && materials) {
+      if (z.floorUse === "staff" || z.floorUse === "customer")
+        paintWorkFloor(ctx, project, z, look);
+      continue;
     } else if (env.recipe === "nightclub" && materials) {
       paintNightclubFloor(ctx, project, z.rect, "service", materials);
       rect(z.rect, null, colors[1]!);
@@ -272,7 +294,8 @@ export function paintComposedGround(
   }
   // Arrival landings are reserved floor geometry, visible before furniture.
   for (const z of env.zones.filter((z) => z.id === "entry_landing"))
-    rect(z.rect, "#89785d", "#b5a17c");
+    if (look) rect(z.rect, shade(look.rug ?? look.seat, 0.8), shade(look.walls.trim, 0.6));
+    else rect(z.rect, "#89785d", "#b5a17c");
   // Material changes and door sills make the saved openings readable without
   // debug markers. Main entries use a broad warm mat; service entries are metal.
   for (const threshold of interiorThresholds(arena)) {
@@ -284,11 +307,15 @@ export function paintComposedGround(
     }
     rect(
       threshold.mat,
-      threshold.role === "primary"
-        ? "#857c66"
-        : threshold.role === "service"
-          ? "#424b52"
-          : "#65747a",
+      look
+        ? threshold.role === "primary"
+          ? mix(look.floor.main.color, "#2a2624", 0.45)
+          : shade(look.floor.main.color, 0.72)
+        : threshold.role === "primary"
+          ? "#857c66"
+          : threshold.role === "service"
+            ? "#424b52"
+            : "#65747a",
       "#27343b",
     );
     for (

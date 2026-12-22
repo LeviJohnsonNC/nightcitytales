@@ -1,0 +1,1585 @@
+{
+  "houseRule": true,
+  "note": "What the inside of a bar, restaurant or club is finished in when a fight breaks out there. The atlas prints none of this, so all of it is ours, read off each place's own description and painting (`why` says what was read). It is a picture and nothing else: it moves no wall, prop, door or route, and changes no cover, HP, sight line or roll. A place with no row here is drawn in the ordinary nightclub finish. `finish`, `decor`, `table`, `counter` and `lamp` are closed lists in features/play/courtyard/placeLook.ts. Colours are what the surface is painted, before the room's light.",
+  "places": {
+    "a2": {
+      "name": "Chopper’s",
+      "why": "An old butcher's shop: glazed tile, hooks on the rail, refrigerated cases full of bottles, red stools, one red sign and bad lighting.",
+      "walls": {
+        "finish": "tile",
+        "color": "#8b877c",
+        "lower": "#5e2a28",
+        "trim": "#ff4d45",
+        "decor": ["hooks", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#5b5048",
+          "second": "#3a2624"
+        },
+        "lounge": {
+          "finish": "check",
+          "color": "#544a43",
+          "second": "#352321"
+        }
+      },
+      "wood": "#5c4030",
+      "metal": "#77828a",
+      "seat": "#7a2526",
+      "table": "wood",
+      "counter": "case",
+      "stools": true,
+      "bottles": ["#5f8f86", "#a5652f"],
+      "lamp": "pendant",
+      "light": "#ffc893",
+      "door": "#ff3f3a",
+      "ambient": "#585a68",
+      "glow": "#c9ecf4"
+    },
+    "a7": {
+      "name": "Fiddler’s Green",
+      "why": "An Irish theme pub: green light, green upholstery, dark timber and walls crowded with photographs.",
+      "walls": {
+        "finish": "timber",
+        "color": "#3f4a30",
+        "lower": "#26301f",
+        "trim": "#63e07a",
+        "decor": ["pictures", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#4d3b28"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#2c4032"
+        }
+      },
+      "wood": "#5b3b22",
+      "metal": "#6b6a4c",
+      "seat": "#2c5a3c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#3f8f4a", "#a0752f"],
+      "lamp": "pendant",
+      "light": "#d9e88a",
+      "door": "#4be36c",
+      "ambient": "#4c5c50",
+      "glow": "#58e07c"
+    },
+    "a8": {
+      "name": "Greta’s",
+      "why": "The best pool hall in the city: green felt under low lamps, brick, and violet neon at the bar.",
+      "walls": {
+        "finish": "brick",
+        "color": "#5a3d33",
+        "lower": "#33262a",
+        "trim": "#a86bff",
+        "decor": ["cues", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#553c29"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4a3425"
+        }
+      },
+      "wood": "#5f3a20",
+      "metal": "#6d6358",
+      "seat": "#3b2a2a",
+      "table": "felt",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6b8f5a", "#a4682f"],
+      "lamp": "pendant",
+      "light": "#ffd48a",
+      "door": "#46d6c4",
+      "ambient": "#56506a",
+      "glow": "#a86bff"
+    },
+    "a10": {
+      "name": "Paradiso Terrestre",
+      "why": "A calm Southern Italian dining room: gilded plaster, patterned marble, white tablecloths, greenery and light that flatters everyone.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#8a6c42",
+        "lower": "#4c3522",
+        "trim": "#f0c878",
+        "decor": ["murals", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#8c7a5e",
+          "second": "#5b3f2c"
+        },
+        "lounge": {
+          "finish": "mosaic",
+          "color": "#7b6446",
+          "second": "#5c3a28"
+        }
+      },
+      "wood": "#6b4526",
+      "metal": "#b3914c",
+      "seat": "#6a2a22",
+      "table": "cloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#6b7f45", "#8a2f34"],
+      "lamp": "chandelier",
+      "light": "#ffd595",
+      "door": "#ffcf86",
+      "ambient": "#5e5868"
+    },
+    "a11": {
+      "name": "Short Circuit",
+      "why": "Where Techs drink over workbenches: steel walls, screens, dismantled drones on the tables, blue light against magenta.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4a5866",
+        "lower": "#26323f",
+        "trim": "#47b8ff",
+        "decor": ["screens", "vents"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#46505a"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#3e4854"
+        }
+      },
+      "wood": "#5d5346",
+      "metal": "#5c6d7a",
+      "seat": "#34465e",
+      "table": "parts",
+      "counter": "plate",
+      "stools": true,
+      "bottles": ["#4aa0c9", "#8d62c4"],
+      "lamp": "strip",
+      "light": "#a9cdf0",
+      "door": "#c24dff",
+      "ambient": "#4c5a7c",
+      "glow": "#47b8ff"
+    },
+    "a12": {
+      "name": "Soprano’s",
+      "why": "Organised crime as a theme: red leather, dark wood, red lamps on every table and photographs of men looking vaguely threatening.",
+      "walls": {
+        "finish": "timber",
+        "color": "#54321f",
+        "lower": "#2f1b14",
+        "trim": "#ffb45c",
+        "decor": ["pictures", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#54392e",
+          "second": "#33241e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#48201e"
+        }
+      },
+      "wood": "#5b2f1a",
+      "metal": "#a07b3c",
+      "seat": "#7a1f1e",
+      "table": "redcloth",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#5f7a40", "#8a2a2c"],
+      "lamp": "chandelier",
+      "light": "#ffb878",
+      "door": "#ff7a4a",
+      "ambient": "#54485a"
+    },
+    "b1": {
+      "name": "The Afterlife",
+      "why": "A morgue that became a bar: cold tile, steel, and the green of the old refrigerated slabs behind the counter.",
+      "walls": {
+        "finish": "tile",
+        "color": "#5b7270",
+        "lower": "#2b3f40",
+        "trim": "#52f0cf",
+        "decor": ["tanks", "vents"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#3f4e50"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#3a4648"
+        }
+      },
+      "wood": "#4a4440",
+      "metal": "#6d8386",
+      "seat": "#2a2f33",
+      "table": "steel",
+      "counter": "steel",
+      "stools": true,
+      "bottles": ["#5fd6b8", "#a7d9c7"],
+      "lamp": "strip",
+      "light": "#7ff0d4",
+      "door": "#ff3c4c",
+      "ambient": "#44606a",
+      "glow": "#52f0cf"
+    },
+    "b2": {
+      "name": "Buffalo’s",
+      "why": "A cheerful fusion kitchen in a cursed building: white tile and steel, a red neon bull and plates piled too high.",
+      "walls": {
+        "finish": "tile",
+        "color": "#8e8578",
+        "lower": "#3e3a3c",
+        "trim": "#ff4f2e",
+        "decor": ["neon", "horns"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#6b6259",
+          "second": "#4a3d36"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#6a4b2f"
+        }
+      },
+      "wood": "#7a4c2a",
+      "metal": "#8b9296",
+      "seat": "#7d3520",
+      "table": "wood",
+      "counter": "steel",
+      "stools": false,
+      "bottles": ["#d98a2c", "#5fa7a0"],
+      "lamp": "pendant",
+      "light": "#ffc27a",
+      "door": "#4ad0f0",
+      "ambient": "#56586c",
+      "glow": "#ff4f2e"
+    },
+    "b4": {
+      "name": "The Garden of Earthly Delights",
+      "why": "Curated surrender: silk drapes, amber light through steam, gold cloth and dark reflecting marble.",
+      "walls": {
+        "finish": "drape",
+        "color": "#7a2438",
+        "lower": "#4a1626",
+        "trim": "#f2b85c",
+        "decor": ["mirrors", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#5a463f",
+          "second": "#a0744a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#46192b"
+        }
+      },
+      "wood": "#5c3222",
+      "metal": "#b88f45",
+      "seat": "#9a7038",
+      "table": "goldcloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#b0466a", "#d9a04a"],
+      "lamp": "glasslamp",
+      "light": "#ffb573",
+      "door": "#ff6a8a",
+      "ambient": "#5c4a62",
+      "rug": "#541f2e"
+    },
+    "b6": {
+      "name": "La Lune Blue",
+      "why": "Immaculate without raising its voice: midnight walls, silver trim, white tablecloths and cold blue crystal.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#35466a",
+        "lower": "#1f2a44",
+        "trim": "#b8d0ff",
+        "decor": ["mirrors", "moon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#3f4b66",
+          "second": "#8fa0c4"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#27365c"
+        }
+      },
+      "wood": "#3f3a44",
+      "metal": "#a3b0c8",
+      "seat": "#26345e",
+      "table": "cloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#8fb0d8", "#c9d6e8"],
+      "lamp": "chandelier",
+      "light": "#cfdcff",
+      "door": "#7aa6ff",
+      "ambient": "#4e5c86",
+      "glow": "#7aa6ff"
+    },
+    "c4": {
+      "name": "Delirium",
+      "why": "A gothpunk club stacked three floors high: black stone, purple light, tarnished mirrors and somebody else's nightmare in every alcove.",
+      "walls": {
+        "finish": "stone",
+        "color": "#40384e",
+        "lower": "#1f1a2a",
+        "trim": "#b46bff",
+        "decor": ["mirrors", "banners"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#38343f"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#33203f"
+        },
+        "dance": {
+          "finish": "lit",
+          "color": "#2c2a3c"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#38303a"
+        }
+      },
+      "wood": "#33272f",
+      "metal": "#77708a",
+      "seat": "#2b2133",
+      "table": "glass",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#9a6ad0", "#5fb0c0"],
+      "lamp": "chandelier",
+      "light": "#c79aff",
+      "door": "#a04dff",
+      "ambient": "#4a4474",
+      "glow": "#b46bff",
+      "stage": ["#a24dff", "#4dd6e8"]
+    },
+    "c6": {
+      "name": "The Ledger",
+      "why": "A hotel-lobby bar with no hotel: marble floor, low brass lamps, walnut and deep oxblood leather.",
+      "walls": {
+        "finish": "timber",
+        "color": "#5e4027",
+        "lower": "#33231a",
+        "trim": "#f2c873",
+        "decor": ["mirrors", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#8a8378",
+          "second": "#3f3a36"
+        },
+        "lounge": {
+          "finish": "marble",
+          "color": "#7c756b",
+          "second": "#3a3430"
+        }
+      },
+      "wood": "#5d3a20",
+      "metal": "#b08f4a",
+      "seat": "#5a1f1c",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#8a5a2a", "#c7a25a"],
+      "lamp": "brasslamp",
+      "light": "#ffd79a",
+      "door": "#ffc26e",
+      "ambient": "#5c5868"
+    },
+    "d4": {
+      "name": "Totentanz",
+      "why": "The top of a ruined hotel, held up by Maelstrom: broken concrete, scrap steel, dangling bulbs and red strobes.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#54484a",
+        "lower": "#2c2226",
+        "trim": "#ff2f3c",
+        "decor": ["vents", "posters"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#403b3e"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#3b3437"
+        },
+        "dance": {
+          "finish": "plate",
+          "color": "#3d3c42"
+        },
+        "stage": {
+          "finish": "plate",
+          "color": "#3a3238"
+        }
+      },
+      "wood": "#3f302a",
+      "metal": "#6b6468",
+      "seat": "#4a1a1e",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#8a3a3c", "#6a7f6c"],
+      "lamp": "bulb",
+      "light": "#ff7a62",
+      "door": "#ff2f3c",
+      "ambient": "#50425e",
+      "glow": "#ff2f3c",
+      "stage": ["#ff2a44", "#c43cff"]
+    },
+    "e2": {
+      "name": "Chrome Cross",
+      "why": "A damaged gang bar held together by neglect: cracked concrete, bare bulbs, red cloth on the walls and nothing worth stealing.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#6a5f55",
+        "lower": "#3b2f2c",
+        "trim": "#d8382f",
+        "decor": ["banners", "posters"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4c4741"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#48423d"
+        }
+      },
+      "wood": "#4d3a2c",
+      "metal": "#77757a",
+      "seat": "#2c2526",
+      "table": "steel",
+      "counter": "plate",
+      "stools": true,
+      "bottles": ["#6b7f52", "#8f5a2c"],
+      "lamp": "bulb",
+      "light": "#ff9b5e",
+      "door": "#ff3a2c",
+      "ambient": "#544c56"
+    },
+    "e3": {
+      "name": "Forlorn Hope",
+      "why": "The old veterans' bar: worn boards, dim lamps, and walls covered in photographs of people who are mostly gone.",
+      "walls": {
+        "finish": "timber",
+        "color": "#5a4632",
+        "lower": "#33271d",
+        "trim": "#d9a25a",
+        "decor": ["pictures", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#4b3725"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#443221"
+        }
+      },
+      "wood": "#57391f",
+      "metal": "#6f6350",
+      "seat": "#4c3022",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6f7f4a", "#a86f2e"],
+      "lamp": "pendant",
+      "light": "#ffbe78",
+      "door": "#ffa04a",
+      "ambient": "#54505c"
+    },
+    "f3": {
+      "name": "Night City Symphony Hall",
+      "why": "A gothic concert hall kept by vampires: old stone, red velvet, gold, marble and black candles.",
+      "walls": {
+        "finish": "drape",
+        "color": "#6d1a22",
+        "lower": "#4a4640",
+        "trim": "#e8b85a",
+        "decor": ["banners", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#6b645a",
+          "second": "#3a302c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4c151c"
+        },
+        "dance": {
+          "finish": "marble",
+          "color": "#5d564e",
+          "second": "#7a2a2c"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#5a3a24"
+        }
+      },
+      "wood": "#54301e",
+      "metal": "#b08a42",
+      "seat": "#7c1a20",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#8a1f28", "#c79a4a"],
+      "lamp": "chandelier",
+      "light": "#ffb873",
+      "door": "#ff5a3c",
+      "ambient": "#524860",
+      "stage": ["#ff5a3a", "#ffc46a"]
+    },
+    "f9": {
+      "name": "Yewtree",
+      "why": "A student bar trying hard not to look like it tries: mismatched chairs, strings of bulbs, and plants on everything.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#6c6a50",
+        "lower": "#39422f",
+        "trim": "#a7d06a",
+        "decor": ["plants", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#665036"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5b4730"
+        }
+      },
+      "wood": "#7a5531",
+      "metal": "#6f7060",
+      "seat": "#8a6a2c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6fa05c", "#b58a3a"],
+      "lamp": "bulb",
+      "light": "#ffd291",
+      "door": "#ffbf66",
+      "ambient": "#58606a",
+      "rug": "#44583f"
+    },
+    "g2": {
+      "name": "Air",
+      "why": "A sterile white showroom that sells oxygen by the minute: glass bars, tiny brushed-steel stools, clear masks hanging over the counter, spotless light.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a9b7c0",
+        "lower": "#7d8f9a",
+        "trim": "#c4f3ff",
+        "decor": ["backlit", "backlit"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#6f7d87"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#6a7882"
+        },
+        "back": {
+          "finish": "tile",
+          "color": "#66737c"
+        }
+      },
+      "wood": "#cfdbe2",
+      "metal": "#a9b7c1",
+      "seat": "#d4dce1",
+      "table": "glass",
+      "counter": "glass",
+      "stools": true,
+      "bottles": ["#bfeaf4", "#8cc9dc"],
+      "lamp": "ring",
+      "light": "#cfeaff",
+      "door": "#8ad9ff",
+      "ambient": "#8590aa",
+      "glow": "#8feaff",
+      "signature": "masks"
+    },
+    "g3": {
+      "name": "Bear’s",
+      "why": "A pub that is far too rough for the Glen: dark timber, brass pendants, beer taps, a chalkboard, and a moth-eaten bear over the counter.",
+      "walls": {
+        "finish": "timber",
+        "color": "#6a4a2f",
+        "lower": "#38261a",
+        "trim": "#ffc070",
+        "decor": ["pictures", "chalk"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#573c26"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4e3622"
+        }
+      },
+      "wood": "#6d4424",
+      "metal": "#8a6b3c",
+      "seat": "#5a3020",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#7c8a3f", "#b8742a"],
+      "lamp": "pendant",
+      "light": "#ffc27c",
+      "door": "#ffa24a",
+      "ambient": "#5c5262",
+      "signature": "bear"
+    },
+    "g6": {
+      "name": "Club Atlantis",
+      "why": "A nightclub that will not hold still: mirrored walls, cerulean light, glass underfoot and a stage that hovers.",
+      "walls": {
+        "finish": "mirror",
+        "color": "#4a6a92",
+        "lower": "#1f3152",
+        "trim": "#6ad4ff",
+        "decor": ["mirrors", "backlit"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#334a68"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#25365e"
+        },
+        "dance": {
+          "finish": "lit",
+          "color": "#223a5c"
+        },
+        "stage": {
+          "finish": "lit",
+          "color": "#2a4468"
+        }
+      },
+      "wood": "#2f3a52",
+      "metal": "#93a8c4",
+      "seat": "#2f3f78",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#7ad0f0", "#a090f0"],
+      "lamp": "ring",
+      "light": "#a8d0ff",
+      "door": "#4aa8ff",
+      "ambient": "#465a90",
+      "glow": "#4ac4ff",
+      "stage": ["#2f9bff", "#7a5cff"]
+    },
+    "g9": {
+      "name": "Kasim’s",
+      "why": "A Turkish coffeehouse: carved plaster arches, patterned tile, coloured glass lamps and thick rugs. No alcohol, so no bottles behind the counter, only pots and tins.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#8a6f4c",
+        "lower": "#2f5558",
+        "trim": "#f0b95a",
+        "decor": ["arches", "arches"]
+      },
+      "floor": {
+        "main": {
+          "finish": "mosaic",
+          "color": "#6e5a40",
+          "second": "#2f6566"
+        },
+        "lounge": {
+          "finish": "mosaic",
+          "color": "#5f4c37",
+          "second": "#7a3a2c"
+        }
+      },
+      "wood": "#6b4224",
+      "metal": "#a5803e",
+      "seat": "#8a2f28",
+      "table": "brass",
+      "counter": "tile",
+      "stools": false,
+      "bottles": ["#b98a3c", "#8a4a2a"],
+      "lamp": "glasslamp",
+      "light": "#ffc684",
+      "door": "#ffb45a",
+      "ambient": "#5e5460",
+      "rug": "#5f2723"
+    },
+    "h7": {
+      "name": "The Paper Lantern",
+      "why": "A bar the width of a hallway: warm bulbs, a crowded shelf, a worn green counter, and a paper lantern nobody has lit in decades.",
+      "walls": {
+        "finish": "shoji",
+        "color": "#8a7450",
+        "lower": "#2f4a46",
+        "trim": "#ffb765",
+        "decor": ["shelf", "prints"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#4f3b29"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#473524"
+        }
+      },
+      "wood": "#5b3a22",
+      "metal": "#5f6a62",
+      "seat": "#6b2a22",
+      "table": "wood",
+      "counter": "painted",
+      "stools": true,
+      "bottles": ["#6f9468", "#b98142"],
+      "lamp": "bulb",
+      "light": "#ffc27a",
+      "door": "#ff6ab0",
+      "ambient": "#524e66",
+      "glow": "#3f7f74"
+    },
+    "i2": {
+      "name": "MindNutz Lover",
+      "why": "The hottest braindance club in the south: padded violet, wall-high screens and pink tube light over the couches.",
+      "walls": {
+        "finish": "panel",
+        "color": "#5a3a62",
+        "lower": "#2c1c38",
+        "trim": "#ff5ab8",
+        "decor": ["screens", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#4a2a4c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#552a50"
+        },
+        "dance": {
+          "finish": "lit",
+          "color": "#352a48"
+        },
+        "stage": {
+          "finish": "carpet",
+          "color": "#40264a"
+        }
+      },
+      "wood": "#46303c",
+      "metal": "#7a6c88",
+      "seat": "#7a2f62",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#e06ab0", "#7a8ff0"],
+      "lamp": "tube",
+      "light": "#ff9ac8",
+      "door": "#ff3fa0",
+      "ambient": "#50437a",
+      "glow": "#ff5ab8",
+      "stage": ["#ff3f9e", "#7a4dff"]
+    },
+    "i5": {
+      "name": "The Slammer",
+      "why": "A waterfront bar with a fighting ring next door: cinder block, scorched steel, gang cloth and firelight.",
+      "walls": {
+        "finish": "block",
+        "color": "#6c625a",
+        "lower": "#3c332f",
+        "trim": "#ff7a34",
+        "decor": ["banners", "posters"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#524a43"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#4c443d"
+        },
+        "dance": {
+          "finish": "concrete",
+          "color": "#625341"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#54402c"
+        }
+      },
+      "wood": "#5d4028",
+      "metal": "#75706a",
+      "seat": "#5c2c1e",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#7a7a3c", "#a8602a"],
+      "lamp": "caged",
+      "light": "#ff9f58",
+      "door": "#ff5a2a",
+      "ambient": "#544a5a",
+      "glow": "#ff7a34",
+      "stage": ["#ff7a2e", "#ff3a34"]
+    },
+    "j6": {
+      "name": "Rusty’s Dive Shack",
+      "why": "The bridge of an old container submarine: riveted hull, portholes, caged lamps and furniture that has been dropped off a ship.",
+      "walls": {
+        "finish": "hull",
+        "color": "#4d6a6c",
+        "lower": "#6a4030",
+        "trim": "#ff7a3c",
+        "decor": ["portholes", "portholes"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#4b5250"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#454c4a"
+        }
+      },
+      "wood": "#6b4a30",
+      "metal": "#6c7f80",
+      "seat": "#8a4a26",
+      "table": "steel",
+      "counter": "plate",
+      "stools": true,
+      "bottles": ["#4f8f8c", "#a06a34"],
+      "lamp": "caged",
+      "light": "#ffcf8a",
+      "door": "#ff4f3a",
+      "ambient": "#4a5f70",
+      "glow": "#4fb7ff"
+    },
+    "l2": {
+      "name": "Jesse James’ Kosher Deli",
+      "why": "A saloon under a broken deli sign: old brick, plank floor, red neon and an office door at the back.",
+      "walls": {
+        "finish": "brick",
+        "color": "#6b4636",
+        "lower": "#3a2a22",
+        "trim": "#ff5a34",
+        "decor": ["posters", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#5d452f"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#523c29"
+        }
+      },
+      "wood": "#66452a",
+      "metal": "#78705f",
+      "seat": "#5a3a28",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#74803e", "#b0702c"],
+      "lamp": "pendant",
+      "light": "#ffca86",
+      "door": "#ff4a2a",
+      "ambient": "#565262",
+      "glow": "#ff5a34"
+    },
+    "n5": {
+      "name": "Red Oktober",
+      "why": "A bomb shelter in an abandoned subway station: bare concrete, red cloth, propaganda posters and red lanterns.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#6b6a5e",
+        "lower": "#5a1f1c",
+        "trim": "#ff4a34",
+        "decor": ["posters", "banners"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#5b574c"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#524e44"
+        }
+      },
+      "wood": "#5f3d25",
+      "metal": "#7d7a5e",
+      "seat": "#5b5a38",
+      "table": "redcloth",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#dfe6e8", "#a8382c"],
+      "lamp": "lantern",
+      "light": "#ff9a62",
+      "door": "#ff3a28",
+      "ambient": "#584e58"
+    },
+    "n7": {
+      "name": "Sakura’s",
+      "why": "A neighbourhood izakaya: paper screens, low timber, and red lanterns over every table.",
+      "walls": {
+        "finish": "shoji",
+        "color": "#b09a72",
+        "lower": "#4a3020",
+        "trim": "#ff5a3c",
+        "decor": ["prints", "shelf"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#6b4a2e"
+        },
+        "lounge": {
+          "finish": "tatami",
+          "color": "#7d774d"
+        }
+      },
+      "wood": "#74492a",
+      "metal": "#5a5048",
+      "seat": "#8f2f2a",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#d7cdb0", "#58785a"],
+      "lamp": "lantern",
+      "light": "#ff9a5c",
+      "door": "#ff4a30",
+      "ambient": "#5c4e58"
+    },
+    "n8": {
+      "name": "Smash/Cut",
+      "why": "No alcohol and no conversation: black walls made of screens, mirrors, strobes and an enormous lit floor.",
+      "walls": {
+        "finish": "mirror",
+        "color": "#353a52",
+        "lower": "#171a28",
+        "trim": "#7a7cff",
+        "decor": ["screens", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#2c303e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#2c2748"
+        },
+        "dance": {
+          "finish": "lit",
+          "color": "#262a44"
+        },
+        "stage": {
+          "finish": "plate",
+          "color": "#30344a"
+        }
+      },
+      "wood": "#2b2a36",
+      "metal": "#8b90a8",
+      "seat": "#40307a",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#6ae8c8", "#f0d84a"],
+      "lamp": "tube",
+      "light": "#a9a0ff",
+      "door": "#6a5cff",
+      "ambient": "#464a86",
+      "glow": "#7a7cff",
+      "stage": ["#6a4dff", "#ff4db0"]
+    },
+    "n12": {
+      "name": "Vargtimmen",
+      "why": "A mead hall: heavy logs, flagstones, painted shields and iron rings of candles.",
+      "walls": {
+        "finish": "logs",
+        "color": "#5f4128",
+        "lower": "#33231a",
+        "trim": "#ff9a3c",
+        "decor": ["shields", "banners"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#55504a"
+        },
+        "lounge": {
+          "finish": "flags",
+          "color": "#4e4943"
+        }
+      },
+      "wood": "#5f3b1f",
+      "metal": "#5d5a55",
+      "seat": "#5c4634",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#b8862e", "#7a5a30"],
+      "lamp": "chandelier",
+      "light": "#ff9f4a",
+      "door": "#ff8a34",
+      "ambient": "#564e5e"
+    },
+    "o1": {
+      "name": "Nakagawa Kabuki Theater",
+      "why": "The most magnificent building in Northside: vermilion lacquer, gold, painted prints and a long polished stage.",
+      "walls": {
+        "finish": "shoji",
+        "color": "#a8442c",
+        "lower": "#3a1a16",
+        "trim": "#ffc65c",
+        "decor": ["prints", "banners"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#7a5231"
+        },
+        "lounge": {
+          "finish": "tatami",
+          "color": "#857e50"
+        },
+        "dance": {
+          "finish": "boards",
+          "color": "#8a5e38"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#9a6c40"
+        }
+      },
+      "wood": "#7c3322",
+      "metal": "#b08a40",
+      "seat": "#92261f",
+      "table": "lacquer",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#d8ccb0", "#a83a2c"],
+      "lamp": "lantern",
+      "light": "#ffb86e",
+      "door": "#ff5a3a",
+      "ambient": "#5c4c5c",
+      "stage": ["#ff8a4a", "#ffd07a"]
+    },
+    "o2": {
+      "name": "Yum Seng",
+      "why": "A host bar with a famous kitchen: bright fish swimming through tanks of light, lacquer red, gold trim.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#6a2c34",
+        "lower": "#2b2f42",
+        "trim": "#ffc45a",
+        "decor": ["tanks", "tanks"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#3f5a60"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#54222b"
+        }
+      },
+      "wood": "#7a2f28",
+      "metal": "#a5853f",
+      "seat": "#b8493c",
+      "table": "stone",
+      "counter": "tile",
+      "stools": true,
+      "bottles": ["#58c7d8", "#e0a04a"],
+      "lamp": "lantern",
+      "light": "#ffb270",
+      "door": "#ff5a7a",
+      "ambient": "#5a4c70",
+      "glow": "#54e0f0"
+    },
+    "p2": {
+      "name": "Chatelaine’s",
+      "why": "A cabaret pretending to be a century old: gilt frames, hazed mirrors, distressed boards and one hot spotlight.",
+      "walls": {
+        "finish": "timber",
+        "color": "#5c2a30",
+        "lower": "#331a1e",
+        "trim": "#f0b85c",
+        "decor": ["gilt", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#604229"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4a1d26"
+        },
+        "dance": {
+          "finish": "boards",
+          "color": "#6b4a2e"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#75502f"
+        }
+      },
+      "wood": "#62381f",
+      "metal": "#b38a42",
+      "seat": "#7a2430",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#8a3a4a", "#c89a48"],
+      "lamp": "chandelier",
+      "light": "#ffbd80",
+      "door": "#ff7a5a",
+      "ambient": "#564862",
+      "stage": ["#ff4a6a", "#ffc070"]
+    },
+    "p12": {
+      "name": "The Studio Audience",
+      "why": "Every screen plays the broadcast and the odds are chalked up by hand: blue light over a beaten-up sports bar.",
+      "walls": {
+        "finish": "timber",
+        "color": "#54483f",
+        "lower": "#2d2a30",
+        "trim": "#6ab4ff",
+        "decor": ["screens", "chalk"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#54432f"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4a3b2a"
+        }
+      },
+      "wood": "#61452a",
+      "metal": "#737a84",
+      "seat": "#8a2f2c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6b8a8f", "#b0762f"],
+      "lamp": "pendant",
+      "light": "#ffca8c",
+      "door": "#5aa0ff",
+      "ambient": "#535c78",
+      "glow": "#6ab4ff"
+    },
+    "q1": {
+      "name": "Anjelika’s",
+      "why": "Synthetic beauty sold by the hour: polished chrome, mirrors, black gloss and magenta rings of light.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#5b4a66",
+        "lower": "#2a2033",
+        "trim": "#ff6ad5",
+        "decor": ["mirrors", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#3c3444",
+          "second": "#8d6fa0"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4c2650"
+        }
+      },
+      "wood": "#3c3040",
+      "metal": "#a49bb4",
+      "seat": "#74501f",
+      "table": "glass",
+      "counter": "glass",
+      "stools": true,
+      "bottles": ["#c77ae6", "#7ad0f0"],
+      "lamp": "ring",
+      "light": "#ff9be0",
+      "door": "#c25aff",
+      "ambient": "#544a78",
+      "glow": "#ff6ad5"
+    },
+    "q2": {
+      "name": "Bella Mia",
+      "why": "Somewhere to be seen successfully: black marble, violet crystal, velvet rope and one very flattering light.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#4c3a54",
+        "lower": "#1f1826",
+        "trim": "#e08aff",
+        "decor": ["mirrors", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#352e3c",
+          "second": "#a07ab8"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4a1f44"
+        },
+        "dance": {
+          "finish": "marble",
+          "color": "#3a3244",
+          "second": "#c08ae0"
+        },
+        "stage": {
+          "finish": "carpet",
+          "color": "#5c1f3c"
+        }
+      },
+      "wood": "#33262e",
+      "metal": "#b09ac0",
+      "seat": "#3a1f38",
+      "table": "glass",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#d08ae0", "#f0d0a0"],
+      "lamp": "chandelier",
+      "light": "#f0b4ff",
+      "door": "#d05aff",
+      "ambient": "#524878",
+      "glow": "#e08aff",
+      "stage": ["#e05aff", "#ffb0d8"]
+    },
+    "r4": {
+      "name": "The Greens",
+      "why": "The softest room in the hardest district: pale stone, green velvet, brass, and real leaves in every corner.",
+      "walls": {
+        "finish": "stone",
+        "color": "#a39a86",
+        "lower": "#5c6450",
+        "trim": "#ffe0a0",
+        "decor": ["plants", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#a09884",
+          "second": "#6e7a5c"
+        },
+        "lounge": {
+          "finish": "marble",
+          "color": "#978f7b",
+          "second": "#6a7458"
+        }
+      },
+      "wood": "#7d5a34",
+      "metal": "#c0a05a",
+      "seat": "#2f5a3c",
+      "table": "cloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#8fae6a", "#d8b45e"],
+      "lamp": "chandelier",
+      "light": "#ffe3b0",
+      "door": "#ffd98a",
+      "ambient": "#6c6c78"
+    },
+    "s4": {
+      "name": "Skiv's Counter",
+      "why": "A dockside bar that never pretended otherwise: planks, rope, oil lamps, red stools and an office at the back.",
+      "walls": {
+        "finish": "logs",
+        "color": "#5c3f2a",
+        "lower": "#3a261c",
+        "trim": "#ff9d4a",
+        "decor": ["shelf", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#54402c"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4a3827"
+        }
+      },
+      "wood": "#613d22",
+      "metal": "#6b6a60",
+      "seat": "#8a2b22",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6a7a44", "#a8662a"],
+      "lamp": "caged",
+      "light": "#ffb765",
+      "door": "#ff8a3c",
+      "ambient": "#545064"
+    },
+    "t6": {
+      "name": "Forlorn Hope",
+      "why": "The Hope rebuilt: patched brick, unit flags in the rafters, the old photographs back on the wall and more light than it used to have.",
+      "walls": {
+        "finish": "brick",
+        "color": "#66503f",
+        "lower": "#3a2d28",
+        "trim": "#ffc46c",
+        "decor": ["pictures", "banners"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#5f472f"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#55402b"
+        }
+      },
+      "wood": "#684524",
+      "metal": "#7b7364",
+      "seat": "#4e3a2c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": true,
+      "bottles": ["#6d8048", "#b47a32"],
+      "lamp": "pendant",
+      "light": "#ffd390",
+      "door": "#ffab52",
+      "ambient": "#5a586a"
+    },
+    "t10": {
+      "name": "Xanadu",
+      "why": "Half roller rink, half disco: a pale polished track, glitter, and the Muses' colours on everything.",
+      "walls": {
+        "finish": "panel",
+        "color": "#54407a",
+        "lower": "#2a2148",
+        "trim": "#e07aff",
+        "decor": ["neon", "posters"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#454060"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4c2a62"
+        },
+        "dance": {
+          "finish": "rink",
+          "color": "#876b50",
+          "second": "#c04dff"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#6a4a5c"
+        }
+      },
+      "wood": "#5c3f52",
+      "metal": "#8c84a8",
+      "seat": "#a03a86",
+      "table": "glass",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#e08ad0", "#7ac8f0"],
+      "lamp": "tube",
+      "light": "#ffb0ec",
+      "door": "#b45aff",
+      "ambient": "#504a86",
+      "glow": "#e07aff",
+      "stage": ["#d04dff", "#5a8aff"]
+    },
+    "u6": {
+      "name": "The Shift Change",
+      "why": "A canteen in a gutted loading bay: steel tables, a painted line on the concrete, a notice board and shutters halfway down.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#77746a",
+        "lower": "#4a4c48",
+        "trim": "#ff8f3a",
+        "decor": ["notices", "shutter"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5f5e58"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#595851"
+        }
+      },
+      "wood": "#6b5a42",
+      "metal": "#8b9294",
+      "seat": "#4d565c",
+      "table": "steel",
+      "counter": "steel",
+      "stools": false,
+      "bottles": ["#8f9a94", "#b87a3a"],
+      "lamp": "strip",
+      "light": "#ffe2b4",
+      "door": "#ff8a34",
+      "ambient": "#565a66"
+    },
+    "v6": {
+      "name": "MetalStorm",
+      "why": "Built for people who can bench-press a car: welded plate, steel furniture and dents nobody has bothered to hammer out.",
+      "walls": {
+        "finish": "plates",
+        "color": "#5a5c62",
+        "lower": "#33302f",
+        "trim": "#ff4a3a",
+        "decor": ["vents", "chains"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#46474b"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#403f43"
+        },
+        "dance": {
+          "finish": "plate",
+          "color": "#4a4a50"
+        },
+        "stage": {
+          "finish": "plate",
+          "color": "#3f3a40"
+        }
+      },
+      "wood": "#4a4038",
+      "metal": "#7c8088",
+      "seat": "#3f3234",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#7f8a90", "#a8562e"],
+      "lamp": "caged",
+      "light": "#ff9a78",
+      "door": "#ff3c30",
+      "ambient": "#4e4a66",
+      "glow": "#ff4a3a",
+      "stage": ["#ff3a34", "#8a4dff"]
+    },
+    "w3": {
+      "name": "Mister Rice Guy",
+      "why": "Sushi with the staff removed: conveyor lights, amber glass, black lacquer and a very pink cat on every screen.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#39324a",
+        "lower": "#1e1a2a",
+        "trim": "#ff74c8",
+        "decor": ["screens", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#3b3f4c"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#383846"
+        }
+      },
+      "wood": "#2f2a34",
+      "metal": "#858c9c",
+      "seat": "#6a2a52",
+      "table": "lacquer",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#ff9ad0", "#8fe0e8"],
+      "lamp": "tube",
+      "light": "#ffc070",
+      "door": "#ff5ac0",
+      "ambient": "#504c74",
+      "glow": "#ffb04a"
+    },
+    "w8": {
+      "name": "The XX (The Twenty)",
+      "why": "A punk dive that pours smoothies: brick under ten years of posters, a sticky floor and pink light off the stage.",
+      "walls": {
+        "finish": "brick",
+        "color": "#5c3a3c",
+        "lower": "#2e2024",
+        "trim": "#ff4a86",
+        "decor": ["posters", "neon"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#46403f"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#403938"
+        },
+        "dance": {
+          "finish": "concrete",
+          "color": "#4a4244"
+        },
+        "stage": {
+          "finish": "boards",
+          "color": "#4c3830"
+        }
+      },
+      "wood": "#583c28",
+      "metal": "#75707a",
+      "seat": "#352a30",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#f0a03a", "#7ac05a"],
+      "lamp": "bulb",
+      "light": "#ffb48a",
+      "door": "#ff3f7a",
+      "ambient": "#524666",
+      "glow": "#ff4a86",
+      "stage": ["#ff3a6a", "#a04dff"]
+    }
+  }
+}
