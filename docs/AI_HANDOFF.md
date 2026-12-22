@@ -9,8 +9,9 @@
 - Changed on the way: saying yes out loud takes a job, and only if the player's own
   words say it (PRODUCT.md, "The loop"). The scene before a trip stays on screen
   above the arrival. Trouble walks in once a day.
-- Checked: full suite, types, lint, build. Live model on six ordinary practice visits
-  and one old one through the shipping turn. Spend is now $4.48 of $5. Local browser
+- Checked: full suite, types, lint, build. Live model through the shipping turn on five
+  ordinary practice visits, two of them twice, and `hands`. Only `truth` and `hands` ran
+  on the final prompt. Spend is now $4.48 of $5. Local browser
   at desktop and phone with SCRIPTED replies, real dice, an in-memory save.
 - NOT checked: a signed-in game on the hosted site, answer speed there, whether it is
   fun, and Xanadu or Woodland Park live on this prompt (one-2.0.0).
