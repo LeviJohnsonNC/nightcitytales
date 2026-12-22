@@ -7,7 +7,7 @@
   no prompt change, no paid AI call. The GM is told the rooms of 71 places, up from 57.
 - Checked: every place rendered and looked at; the 44 have the same maps and the six compared,
   with generated offices, clubs, warehouses, garages and streets, are pixel-identical to main.
-  Full suite, types, lint, build.
+  Full suite, types, lint, build, 85 browser tests on desktop.
 - NOT checked: a signed-in fight on the hosted site.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on
   fights indoors."
