@@ -1286,14 +1286,14 @@
     },
     {
       "key": "cold_case",
-      "label": "a lit cold cabinet",
+      "label": "a lit glass cabinet",
       "category": "interior",
       "art": "cooler",
       "why": "Glass doors in front and a compressor underneath. The printed Thin Steel row lists a refrigerator.",
       "sections": [
         {
           "key": "body",
-          "label": "a lit cold cabinet",
+          "label": "a lit glass cabinet",
           "material": "steel",
           "thickness": "thin",
           "dx": 0,
