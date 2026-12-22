@@ -54,12 +54,12 @@
         },
         "lounge": {
           "finish": "carpet",
-          "color": "#2c4a32"
+          "color": "#2c4032"
         }
       },
       "wood": "#5b3b22",
       "metal": "#6b6a4c",
-      "seat": "#2c6a41",
+      "seat": "#2c5a3c",
       "table": "wood",
       "counter": "timber",
       "stools": true,
@@ -1410,7 +1410,7 @@
         },
         "dance": {
           "finish": "rink",
-          "color": "#a07e5c",
+          "color": "#876b50",
           "second": "#c04dff"
         },
         "stage": {

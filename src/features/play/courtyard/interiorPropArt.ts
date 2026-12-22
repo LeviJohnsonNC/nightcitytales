@@ -9,6 +9,7 @@ import {
   paintRoomGlow,
   paintRoomTable,
   roomTones,
+  timberShelves,
 } from "./roomFurniture";
 /** Small reusable furniture kit. Geometry is registered to one canonical 2m section. */
 import type Phaser from "phaser";
@@ -195,15 +196,22 @@ export function createInteriorPropTextures(
         "stock",
       ].includes(kind);
       const upholstery = kind.includes("seat") || kind === "bed";
+      // In a place with a look of its own, the wreck of a thing is still that thing.
       const remains = car
         ? ["#514b40", "#30363a", "#837457"]
-        : timber
-          ? ["#68513c", "#40382f", "#967958"]
-          : upholstery
-            ? office
-              ? ["#40554b", "#293d36", "#687967"]
-              : ["#543444", "#332936", "#88566b"]
-            : ["#48565a", "#2a353b", "#708080"];
+        : own
+          ? upholstery
+            ? velvet
+            : timber || (kind === "backbar" && timberShelves(look!))
+              ? wood
+              : metal
+          : timber
+            ? ["#68513c", "#40382f", "#967958"]
+            : upholstery
+              ? office
+                ? ["#40554b", "#293d36", "#687967"]
+                : ["#543444", "#332936", "#88566b"]
+              : ["#48565a", "#2a353b", "#708080"];
       if (car) {
         slab(
           kind === "sedan-engine" ? 0.12 : 0,
@@ -254,7 +262,7 @@ export function createInteriorPropTextures(
         for (const x of [0.28, 1.5]) slab(x, 0.48, 0.12, 0.95, 0, 4, remains);
         if (kind === "bar") {
           for (const x of [0.22, 0.62, 1.25])
-            slab(x, 0.2, 0.16, 0.42, 0, 4, ["#355d56", "#203b3b", "#719284"]);
+            slab(x, 0.2, 0.16, 0.42, 0, 4, own ? metal : ["#355d56", "#203b3b", "#719284"]);
           slab(0.15, 1.6, 1.65, 0.12, 0, 8, boards);
         } else if (["desk", "desk-reverse", "reception"].includes(kind)) {
           slab(0.7, 0.65, 0.76, 0.6, 7, 10, ["#24343a", "#18252a", "#3e5156"]);

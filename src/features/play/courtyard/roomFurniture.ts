@@ -34,6 +34,10 @@ export const roomTones = (look: PlaceLook) => ({
   seat: [...tones(look.seat)] as string[],
 });
 
+/** Whether the shelves behind the bar are joinery, or steel like the rest of the counter. */
+export const timberShelves = (look: PlaceLook) =>
+  ["timber", "painted", "stone", "tile"].includes(look.counter);
+
 const CLOTHS: Partial<Record<PlaceLook["table"], Hex>> = {
   cloth: "#cfc8b8",
   redcloth: "#8a2624",
@@ -301,7 +305,7 @@ export function paintRoomBar(kit: FurnitureKit, look: PlaceLook) {
 export function paintRoomBackbar(kit: FurnitureKit, look: PlaceLook) {
   const { slab, wood, metal, point, poly } = kit;
   const { front, bottle } = pens(kit);
-  const timber = ["timber", "painted", "stone", "tile"].includes(look.counter);
+  const timber = timberShelves(look);
   const body = timber ? wood : metal;
   const lit = look.glow && look.counter !== "painted" ? look.glow : undefined;
   slab(0, 0.45, 2, 1.35, 0, 44, body);

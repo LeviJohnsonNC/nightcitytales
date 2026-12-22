@@ -1,3 +1,21 @@
+# Fight maps that look like the place · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main 72f1476. The owner published and played a fight at
+  Air: "I'm impressed!", but the graphics did not match the bar. Offered a five-step plan,
+  they chose: "Only Air and Bear's but also do step 1 for the 44 too".
+- Built: [own walls, floors, furniture, lamps and light](place-looks.md) for all 44 bars,
+  clubs and restaurants, and Air's masks and the bear at Bear's. Paint only. No migration,
+  no saved map or rule changed, no paid AI call.
+- Checked: all 44 rendered beside their paintings; people, wreckage and a phone width at a
+  few; ordinary rooms and the street pixel-identical to main; load time unchanged; a fight
+  started from Life carries its place's look (`gmFight.test.ts`); 40 public browser tests.
+- NOT checked: a signed-in fight on the hosted site.
+- Not chosen yet, so do not start: special objects elsewhere, room shapes, varied bystanders,
+  outdoor places, the other interiors.
+- Next: the owner looks through the 44 (`/scene-review`, "Bar or club") and plays a fight.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on how
+  the places look."
+
 # From Life to a fight and back · started 22 December 2026
 
 - claude/quirky-thompson-6irlym from main 801fe63 (one GM everywhere, merged as #521).
@@ -32,7 +50,7 @@
 - NOT checked: a live GM using any of it (prompt one-3.1.0), a signed-in
   game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
 - Next: the owner merges, plays about fifteen minutes and picks a fight. Fix what they hit
-  first. Then ROADMAP item 6, or whatever they ask for.
+  first. Then ROADMAP item 7, or whatever they ask for.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on fights
   in Life."
 

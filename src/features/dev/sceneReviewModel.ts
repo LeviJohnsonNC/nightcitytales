@@ -3,6 +3,7 @@ import { reviewSeed } from "./sceneReviewQuery";
 import {
   battlefieldFor,
   coverDamageFrom,
+  getPlace,
   readBattlefieldPositions,
   readSceneManifest,
   type AuthoredScene,
@@ -16,6 +17,8 @@ export function sceneReviewEncounter(
   /** The place on the map this scene stands in, where it is one. */
   place: string | null = null,
 ): LiveEncounter {
+  // A real fight in Life is headed with the place's own name, and so is this.
+  const named = place && getPlace(place)?.name;
   const actors = [
     {
       id: "player",
@@ -32,7 +35,9 @@ export function sceneReviewEncounter(
   return {
     id: "scene-review",
     arena: scene.layout.arena.key,
-    layout: scene.layout,
+    layout: named
+      ? { ...scene.layout, arena: { ...scene.layout.arena, label: named } }
+      : scene.layout,
     ...(place
       ? { origin: { version: 1, source: { manifest: { scene: { locationKey: place } } } } }
       : {}),

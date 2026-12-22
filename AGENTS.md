@@ -202,6 +202,14 @@ where the plan really agrees with the written description; everywhere else it is
 plan we have, used for a fight and never described. Add a place to `told` only after reading
 its dossier against its plan. `/scene-review?room=bar` renders a plan.
 
+How a bar, club or restaurant looks inside is `src/data/atlas/place-looks.json` (`houseRule: true`,
+one row for each of the 44), read by `lookFor` in `courtyard/placeLook.ts` from where the fight is.
+It is paint and never a map: nothing is saved, and no wall, cover, route or roll changes. A room with no row is
+drawn exactly as before. Finishes are closed lists, each with a painter (`roomWalls`, `roomFloors`,
+`roomLamps`, `roomFurniture`); a signature (`roomSignatures`) hangs over existing cover and goes with
+it. Judge a look against the place's painting. `/scene-review?at=g2` shows one.
+See `docs/place-looks.md`.
+
 Composed fixtures use `sceneComposer.ts` and battlefield snapshot v2. Semantic
 zones, clusters, static structures and art bindings are frozen inside the arena;
 render them from `arena.environment`, never infer them from a fixture key. Use

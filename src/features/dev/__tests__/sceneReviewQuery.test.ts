@@ -105,3 +105,15 @@ it("preserves opt-in scene timings across refresh without changing the usual lin
   expect(readReviewQuery(reviewQuery(value))).toEqual(value);
   expect(reviewQuery(readReviewQuery(""))).not.toContain("timings");
 });
+
+it("opens one place on the map as a fight there is drawn, and nothing it does not know", () => {
+  const value = readReviewQuery("?at=g2&actors=1");
+  expect(value.at).toBe("g2");
+  expect(readReviewQuery(reviewQuery(value))).toEqual(value);
+  for (const at of ["", "nowhere", "__proto__", "toString"])
+    expect(readReviewQuery(`?at=${at}`).at).toBeNull();
+  expect(reviewQuery(readReviewQuery(""))).not.toContain("at=");
+  // A plan or the manifest job is asked for by its own name.
+  expect(readReviewQuery("?room=bar&at=g2").at).toBeNull();
+  expect(readReviewQuery("?job=manifest&at=g2").at).toBeNull();
+});

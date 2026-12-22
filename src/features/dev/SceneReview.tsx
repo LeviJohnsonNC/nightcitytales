@@ -194,7 +194,7 @@ export function SceneReview() {
         <label>
           Place
           <select
-            value={manifest ? "manifest" : (plan ?? kind)}
+            value={at ? "" : manifest ? "manifest" : (plan ?? kind)}
             onChange={(e) => {
               reset();
               const job = e.target.value === "manifest";
@@ -214,6 +214,7 @@ export function SceneReview() {
               }
             }}
           >
+            {at && <option value="">A real place</option>}
             <option value="intersection">Intersection</option>
             <option value="alley">Service alley</option>
             <option value="office">Office</option>
@@ -230,9 +231,8 @@ export function SceneReview() {
           </select>
         </label>
         <label>
-          Variation
+          Bar or club{" "}
           <select
-            aria-label="Place"
             value={at ?? ""}
             onChange={(e) => {
               reset();
@@ -246,11 +246,15 @@ export function SceneReview() {
             {at && !PLACE_LOOKS[at] && <option value={at}>{at}</option>}
             {Object.entries(PLACE_LOOKS).map(([key, look]) => (
               <option key={key} value={key}>
-                {look.name}
+                {look.name} · {key.toUpperCase()}
               </option>
             ))}
           </select>
+        </label>
+        <label>
+          Variation
           <select
+            disabled={!!at}
             value={reviewSeeds.includes(seed) ? seed : "custom"}
             onChange={(e) => {
               reset();
@@ -266,7 +270,7 @@ export function SceneReview() {
             {!reviewSeeds.includes(seed) && <option value="custom">Custom · Seed {seed}</option>}
           </select>
         </label>
-        {!manifest && (
+        {!manifest && !at && (
           <form
             onSubmit={(e) => {
               e.preventDefault();

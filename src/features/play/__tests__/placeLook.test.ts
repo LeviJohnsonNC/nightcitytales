@@ -29,6 +29,7 @@ import {
   type FloorPart,
 } from "../courtyard/placeLook";
 import { floorFor } from "../courtyard/roomFloors";
+import { roomTones } from "../courtyard/roomFurniture";
 import { LAMP_HEIGHT, paintRoomLamp } from "../courtyard/roomLamps";
 import { BEAR_ART, signaturesFor } from "../courtyard/roomSignatures";
 import { decorAt, paintRoomWallLight, paintRoomWallPiece } from "../courtyard/roomWalls";
@@ -136,7 +137,8 @@ describe("the look of a place", () => {
       expect(brightness(look.ambient), key).toBeLessThan(0.62);
       for (const floor of Object.values(look.floor)) {
         expect(brightness(floor.color), key).toBeLessThan(0.62);
-        expect(brightness(floor.color) * lampStrength(look), key).toBeLessThan(0.36);
+        // The palest floor looked at on the board and still readable: Sakura's tatami.
+        expect(brightness(floor.color) * lampStrength(look), key).toBeLessThan(0.45);
       }
     }
   });
@@ -275,6 +277,30 @@ describe("a look changes how a room is painted and nothing about the room", () =
         expect(made.length, `${key} ${art}`).toBe(3 + lit);
       }
     });
+});
+
+describe("what is left when a thing is shot to pieces", () => {
+  const fills = (kind: "seat" | "backbar", look?: (typeof PLACE_LOOKS)[string]) => {
+    const { ctx, calls } = recorder();
+    const scene = {
+      textures: { createCanvas: () => ({ refresh() {}, context: ctx }) },
+    } as unknown as Phaser.Scene;
+    const wreck = (key: string) => key.includes("wrecked");
+    createInteriorPropTextures(scene, kind, 0, true, undefined, false, true, wreck, look);
+    return new Set(
+      calls.filter(([op, name]) => op === "=" && name === "fillStyle").map((c) => c[2]),
+    );
+  };
+
+  it("is still the thing it was, in this place's colours", () => {
+    const look = PLACE_LOOKS["g3"]!;
+    const { seat, wood } = roomTones(look);
+    for (const color of seat) expect(fills("seat", look)).toContain(color);
+    for (const color of wood) expect(fills("backbar", look)).toContain(color);
+    // The ordinary room keeps the wreck it had.
+    expect(fills("seat")).toContain("#543444");
+    expect(fills("backbar")).toContain("#48565a");
+  });
 });
 
 describe("the two places finished in full", () => {
