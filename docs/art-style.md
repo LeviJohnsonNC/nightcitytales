@@ -1306,3 +1306,15 @@ does not already have one. They use the Vignette wrapper above with the subject 
 the look is the existing walk-on art's. The prompts, the file names (`<role>-<sex>-<band>.png`),
 the framing rules the face crop needs and the order to do them in are in
 [walkon-faces-batch-2.md](walkon-faces-batch-2.md).
+
+## The bear at Bear's
+
+One picture, for the fight map of Bear's. It replaces a bear cut out of the place's own
+painting, which was painted for another angle. Attach
+[`docs/place-props/bear-mount-layout.png`](place-props/bear-mount-layout.png) (made by
+`tools/art/place-prop-guides.mjs`) and `public/images/places/bears.webp` for the bear itself.
+Save it as `bears-head-mounted.png`.
+
+```text
+Single game prop for an isometric tactical game, painted digitally with fine visible brush texture, in the grounded, lived-in late-1980s and 1990s neon-noir cyberpunk look of a matte painting. TRUE ISOMETRIC, orthographic, with no perspective: vertical edges stay exactly vertical, and every horizontal edge runs at exactly 30 degrees, as in the first attached image. That image is a measured layout, exactly 1254 x 1254 px: the thin dark slab is a wooden shield hanging flat on a wall that runs down to the right, and the two paler blocks in front of it are the space the neck and the head fill. The pink line is the direction the muzzle points: down and to the left, at 30 degrees. Match the size, place and angle of those blocks. Do NOT reproduce the flat grey, the pink line or the outlines. Paint ONLY the object. Everything else is one flat, solid #FF00FF magenta with no gradient, texture or noise: no wall, shelf, bottles, cast shadow or reflection. Light it softly and evenly from above, like an overcast day, with gentle form shading only: no glow, spotlight, rim light, haze or smoke, because the game lights it. Hard, clean silhouette edges with no halo into the magenta, and nothing magenta or pink on the object. Mid values with moderate contrast, readable when it is about 60 pixels wide. No text, logos, people or watermarks. DO NOT let previous images influence this one. Subject: the mounted head and neck of a big brown bear, the same animal as in the second attached image, over a hundred years old and badly moth-eaten. ONLY the head and neck: no shoulders, body or paws. Mouth open in a snarl with yellowed teeth, one of them broken; dull glass eyes that do not quite match; one ear half gone. The fur is dusty, faded and matted, worn through to pale leather in patches; a long split up the side of the neck has been sewn shut twice in thick thread, and a little straw stuffing pokes out of it. It is fixed to a shield-shaped plaque of dark varnished oak with a moulded edge, chipped along the bottom, with a small tarnished brass plate, blank. Shabby, proud and slightly ridiculous rather than frightening.
+```

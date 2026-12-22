@@ -144,9 +144,8 @@ export function paintBackGround(ctx: Context, arena: Arena, project: Project) {
         strip(mid - 0.08, 0.16, "rgba(4,6,8,.5)");
         const [from, to] = down ? [y0, y1] : [x0, x1];
         for (let t = from; t < to; t += 0.5)
-          down
-            ? rect(mid - 0.3, t, 0.6, 0.03, "rgba(5,7,9,.5)")
-            : rect(t, mid - 0.3, 0.03, 0.6, "rgba(5,7,9,.5)");
+          if (down) rect(mid - 0.3, t, 0.6, 0.03, "rgba(5,7,9,.5)");
+          else rect(t, mid - 0.3, 0.03, 0.6, "rgba(5,7,9,.5)");
       }
       ctx.restore();
     }

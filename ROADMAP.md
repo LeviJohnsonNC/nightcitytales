@@ -26,10 +26,17 @@ ready to commit to this." In order:
 5. ~~What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.~~
    Built, not yet played.
 6. ~~The 44 bars, clubs and restaurants each look like themselves in a fight, and Air and
-   Bear's have their own special objects.~~ Built, not yet played.
-   [How, and what is not done](docs/place-looks.md). Special objects elsewhere, room shapes,
-   varied bystanders and outdoor places were offered and not chosen yet.
-7. People remember promises, favours and insults between visits.
+   Bear's have their own special objects.~~ Built and played: "I'm actually really happy with
+   this." [How, and what is not done](docs/place-looks.md).
+7. Most places at that quality, and unnamed ones made on the fly from what the GM says, never
+   pre-modelled. The owner plays after each step.
+   1. ~~Alleys and streets, with the GM's light, weather and clutter.~~ Built, not yet played.
+   2. An indoor kit: police stations, fire halls, hospitals, homes, hotels, shops, offices,
+      churches. Used for the other 105 named interiors.
+   3. The GM may invent ordinary unnamed rooms and have them drawn from the same kit.
+   4. Outdoors: parks, markets, container villages, waterfront, camps, rooftops.
+   5. Bystanders who do not all wear the same overalls.
+8. People remember promises, favours and insults between visits.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

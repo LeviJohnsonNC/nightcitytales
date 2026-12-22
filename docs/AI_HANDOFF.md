@@ -1,3 +1,19 @@
+# Fights outside, step 1 of 5 · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main a224bf8. The owner: "I'm actually really happy with
+  this", wants most places at that quality, unnamed ones made on the fly from what the GM says
+  and not pre-modelled. The five steps are ROADMAP "Current priority" item 7. Only step 1 was
+  approved ("Start step 1"); check in after each.
+- Built: [alleys and streets made to the GM's description](place-looks.md), "Outside". Also the
+  bear at Bear's, remounted and moth-eaten, and sofas that look like sofas. No migration.
+- Checked: full suite, types, lint, build; renders of alleys in all five wall kinds and four
+  lights, day, rain, ruined and kept, and of streets. No paid AI call.
+- NOT checked: a live GM choosing these words (prompt one-3.2.0), a signed-in fight on the
+  hosted site. The prompt's evals cost money: ask first.
+- Waiting on: the owner's play, and a bear painted for this angle (prompt in art-style.md).
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on
+  fights outside."
+
 # Fight maps that look like the place · 22 December 2026
 
 - claude/quirky-thompson-6irlym from main 72f1476. The owner published and played a fight at
@@ -10,11 +26,7 @@
   few; ordinary rooms and the street pixel-identical to main; load time unchanged; a fight
   started from Life carries its place's look (`gmFight.test.ts`); 40 public browser tests.
 - NOT checked: a signed-in fight on the hosted site.
-- Not chosen yet, so do not start: special objects elsewhere, room shapes, varied bystanders,
-  outdoor places, the other interiors.
-- Next: the owner looks through the 44 (`/scene-review`, "Bar or club") and plays a fight.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on how
-  the places look."
+- Played since: the owner is "really happy with this". Merged as #527.
 
 # From Life to a fight and back · started 22 December 2026
 
@@ -79,23 +91,8 @@
 
 # One GM in Life, first three places · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main 42fafc2. Owner: "Yes I want to build it
-  in". Agreed: the three evening places first, everywhere soon after.
-- Built: [how it works, who owns what, what is missing](one-gm.md). No button, no
-  mode, no migration. Also fixed: asking for "the Club Atlantis bar" inside Club Atlantis took a cab
-  to a shop.
-- Checked: 6,290 tests, types, lint, build. Live model on four practice visits
-  through the shipping turn, about 4 seconds a reply. Spend is now $3.46 of $5.
-  Local browser at desktop and phone with SCRIPTED
-  replies, real dice, an in-memory save.
-- NOT checked: a signed-in game on the hosted site, answer speed there, and
-  whether it is fun. The numbers in life-gm.json are guesses.
-- Seen, not fixed: "head home and sleep" is ordinary Life's. It slept in one live
-  run and only travelled in the other.
-- Next: owner plays about fifteen minutes. Record what they say first. If it
-  holds up, everywhere, then delete evening mode.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback
-  on the new GM."
+- Merged as #520. [How it works](one-gm.md). The numbers in life-gm.json are guesses. Seen, not
+  fixed: "head home and sleep" slept in one live run and only travelled in the other.
 
 # Three GMs, compared blind · 21 December 2026
 
