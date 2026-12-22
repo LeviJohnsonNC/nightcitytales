@@ -104,7 +104,17 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   fight: null,
   ...over,
 });
-const swing = (over: Partial<NonNullable<GmTurn["fight"]>> = {}): GmTurn["fight"] => ({
+type Swing = NonNullable<GmTurn["fight"]>;
+type SwingOver = Partial<Omit<Swing, "ground">> & { ground?: Partial<Swing["ground"]> };
+const ANYWHERE: Swing["ground"] = {
+  at: "here",
+  light: "lamps",
+  walls: "brick",
+  state: "worn",
+  weather: "dry",
+  things: [],
+};
+const swing = (over: SwingOver = {}): Swing => ({
   because: "attacked",
   words: "punch the bouncer",
   against: [
@@ -115,6 +125,7 @@ const swing = (over: Partial<NonNullable<GmTurn["fight"]>> = {}): GmTurn["fight"
   others: ["gio", "the man at the rail"],
   crowd: "few",
   ...over,
+  ground: { ...ANYWHERE, ...over.ground },
 });
 const say = async (text: string) => liveTurn(await loadLife(CAMPAIGN_ID), text);
 const types = () => db.events.map((e) => e.type);
@@ -245,8 +256,117 @@ describe("starting one", () => {
   });
 });
 
+describe("one that starts outside", () => {
+  const alley: SwingOver["ground"] = {
+    at: "alley",
+    light: "dark",
+    walls: "brick",
+    state: "filthy",
+  };
+  const start = async (over: SwingOver["ground"], where = "the alley out the back") => {
+    turns = [said({ where, fight: swing({ others: [], ground: over }) })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    return ground.scene!.manifest.scene.layout.arena;
+  };
+
+  it("is fought in the alley, the way the alley was described", async () => {
+    db.campaign.minute = 23 * 60;
+    const arena = await start({ ...alley, weather: "rain", things: ["fire", "dumpster"] });
+    expect(arena.label).toBe("Alley by Club Atlantis");
+    expect(arena.environment!.interior).toBeUndefined();
+    expect(arena.environment!.outdoors).toEqual({
+      ground: "alley",
+      light: "dark",
+      walls: "brick",
+      state: "filthy",
+      weather: "rain",
+      hour: "night",
+    });
+    const art = arena.environment!.props.map((p) => p.art);
+    expect(art).toEqual(expect.arrayContaining(["fire-drum", "dumpster"]));
+  });
+
+  it("is out in the daylight in the middle of the day, on the street in front", async () => {
+    db.campaign.minute = 13 * 60;
+    const arena = await start({ at: "street", weather: "dry" }, "the pavement");
+    expect(arena.environment!.outdoors).toMatchObject({ ground: "street", hour: "day" });
+    expect(arena.label).toBe("Street outside Club Atlantis");
+  });
+
+  it("believes the scene over a slip, and never takes the back of the bar for one", async () => {
+    expect((await start({ at: "here" })).environment!.outdoors?.ground).toBe("alley");
+    for (const where of ["behind the bar", "by the street door", "the back room"]) {
+      db = freshDb({ location: "g6" });
+      ground = { scene: null, fight: null };
+      expect((await start({ at: "here" }, where)).environment!.interior, where).toBeTruthy();
+    }
+  });
+
+  it("is the same alley the next time, and the GM is told how it looked", async () => {
+    const first = await start({ ...alley, things: ["fire", "drums"] });
+    const piece = first.cover!.find((c) => c.id.startsWith("drums"))!;
+    ground.fight!.encounter.cover = { [piece.id]: 999 };
+    const down = { hp: -5, defeated: true, data: { exitReason: "dead" } };
+    await end("friendlies_won", { "The bouncer": down, "The second bouncer": down });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    turns = [said()];
+    await say("Look around");
+    const place = packets.at(-1)!["place"] as { outside: string[]; wrecked: string };
+    expect(place.outside).toEqual([
+      "the alley, yard or loading dock beside or behind it: old brick, rubbish and stains everywhere, with a burning drum and oil drums",
+    ]);
+    expect(place.wrecked).toContain("out in the alley, smashed in the player’s fight");
+
+    // Called something else, by somebody with their mind on the fight. It is still there.
+    turns = [
+      said({
+        where: "the alley",
+        fight: swing({
+          against: [{ who: "a tall stranger", kind: "blade" }],
+          words: "hit the stranger",
+          others: [],
+          ground: { at: "alley", light: "neon", walls: "metal", things: ["vending"] },
+        }),
+      }),
+    ];
+    await say("hit the stranger");
+    await startLifeFight(CAMPAIGN_ID);
+    const again = ground.scene!.manifest.scene.layout.arena;
+    expect(again.environment!.outdoors).toMatchObject({
+      walls: "brick",
+      state: "filthy",
+      light: "neon",
+    });
+    expect(again.environment!.structures).toEqual(first.environment!.structures);
+    expect(again.environment!.props.map((p) => p.art)).toEqual(
+      expect.arrayContaining(["fire-drum", "vending"]),
+    );
+    expect(again.cover!.map((c) => c.id)).not.toContain(piece.id);
+  });
+
+  it("leaves a loser where they fell, not outside a door they never went in by", async () => {
+    turns = [
+      said({
+        where: "the alley",
+        fight: swing({ against: [{ who: "the bouncer", kind: "fists" }], ground: alley! }),
+      }),
+    ];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    await end("friendlies_won", {
+      player: { hp: -3, defeated: false },
+      "The bouncer": { hp: 30, defeated: true, data: { exitReason: "withdrawn" } },
+    });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(packets.at(-1)!["happened"]).toContain("came round where they fell");
+  });
+});
+
 describe("everybody else", () => {
-  const begin = async (over: Partial<NonNullable<GmTurn["fight"]>> = {}) => {
+  const begin = async (over: SwingOver = {}) => {
     turns = [said({ fight: swing(over) })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);
@@ -354,7 +474,7 @@ describe("everybody else", () => {
 });
 
 describe("coming back", () => {
-  const start = async (over: Partial<NonNullable<GmTurn["fight"]>> = {}) => {
+  const start = async (over: SwingOver = {}) => {
     turns = [said({ fight: swing(over) })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);

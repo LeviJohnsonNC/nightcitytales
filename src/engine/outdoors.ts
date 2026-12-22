@@ -1,0 +1,167 @@
+/** What the spot a fight broke out in was like, when it broke out outside.
+ *
+ * The Game Master describes an alley or a street the way it likes, and says which words
+ * off these closed lists come nearest. The game builds the map from them
+ * (`outdoorScene.ts`), and the board paints it. The words are life-outdoors.json, a house
+ * rule. Pure, and the ledger reads it, so it may not import a map. */
+import data from "@/data/rules/life-outdoors.json";
+import { partOfDay } from "./clock";
+
+const keysOf = <K extends string>(table: Record<K, unknown>) => Object.keys(table) as [K, ...K[]];
+
+export type GroundAt = keyof typeof data.ground;
+export const GROUNDS = keysOf<GroundAt>(data.ground);
+export type OutdoorLight = keyof typeof data.light;
+export const OUTDOOR_LIGHTS = keysOf<OutdoorLight>(data.light);
+export type OutdoorWalls = keyof typeof data.walls;
+export const OUTDOOR_WALLS = keysOf<OutdoorWalls>(data.walls);
+export type OutdoorState = keyof typeof data.state;
+export const OUTDOOR_STATES = keysOf<OutdoorState>(data.state);
+export type OutdoorWeather = keyof typeof data.weather;
+export const OUTDOOR_WEATHERS = keysOf<OutdoorWeather>(data.weather);
+export type OutdoorHour = keyof typeof data.hour;
+export const OUTDOOR_HOURS = keysOf<OutdoorHour>(data.hour);
+export type OutdoorThing = keyof typeof data.things;
+export const OUTDOOR_THINGS = keysOf<OutdoorThing>(data.things);
+export const OUTDOORS_ARE_HOUSE_RULE: boolean = data.houseRule;
+export const THINGS_MOST: number = data.mostThings;
+export const COVER_USUAL: number = data.usual.cover;
+export const PLAIN_THINGS = data.usual.plain as OutdoorThing[];
+
+/** The lists in words, for the prompt: "alley: the alley, yard or loading dock…". */
+export const outdoorMeanings = (list: "ground" | "light" | "walls" | "state" | "weather"): string =>
+  Object.entries(data[list])
+    .map(([key, means]) => `${key}: ${means}`)
+    .join(". ");
+export const thingMeanings = (): string =>
+  Object.entries(data.things)
+    .map(([key, { means }]) => `${key} (${means})`)
+    .join(", ");
+
+/** What it is made of on the map. A heap of bags is only something to look at. */
+export const thingSpec = (
+  thing: OutdoorThing,
+): { label: string; prop?: string; art?: string[]; faces?: boolean } => data.things[thing];
+
+const listed = (names: readonly string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** Whether there is daylight at this minute of the day. */
+export const hourAt = (minute: number): OutdoorHour =>
+  ["morning", "afternoon"].includes(partOfDay(minute)) ? "day" : "night";
+
+/** What the board calls it. */
+export const groundName = (place: string, at: GroundAt): string =>
+  at === "here" ? place : `${at === "alley" ? "Alley by" : "Street outside"} ${place}`;
+
+/** Where a fight is, and what the Game Master said it was like there. Anything it did not
+ * say is left out, and the game decides. */
+export type FightGround = {
+  at: GroundAt;
+  light?: OutdoorLight;
+  walls?: OutdoorWalls;
+  state?: OutdoorState;
+  weather?: OutdoorWeather;
+  things: OutdoorThing[];
+};
+
+/** How an outdoor map is painted, saved with the map. */
+export type OutdoorLook = {
+  ground: "alley" | "street";
+  light: OutdoorLight;
+  walls: OutdoorWalls;
+  state: OutdoorState;
+  weather: OutdoorWeather;
+  hour: OutdoorHour;
+};
+
+const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
+  list.find((k) => k === value);
+
+/** What somebody said about a spot, holding on to only what the lists know. */
+export function readGround(value: unknown): FightGround | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const d = value as Record<string, unknown>;
+  const at = oneOf(GROUNDS, d["at"]);
+  if (!at) return null;
+  const light = oneOf(OUTDOOR_LIGHTS, d["light"]);
+  const walls = oneOf(OUTDOOR_WALLS, d["walls"]);
+  const state = oneOf(OUTDOOR_STATES, d["state"]);
+  const weather = oneOf(OUTDOOR_WEATHERS, d["weather"]);
+  const things = Array.isArray(d["things"])
+    ? [...new Set(d["things"].flatMap((t) => oneOf(OUTDOOR_THINGS, t) ?? []))]
+    : [];
+  return {
+    at,
+    ...(light && { light }),
+    ...(walls && { walls }),
+    ...(state && { state }),
+    ...(weather && { weather }),
+    things: things.slice(0, THINGS_MOST),
+  };
+}
+
+/** What a spot was like, for somebody describing it again. "" when nothing was ever said. */
+export function groundLine({ at, walls, state, things }: FightGround): string {
+  const looks = [walls && data.walls[walls], state && data.state[state]].filter(Boolean);
+  const has = things.map((t) => data.things[t].label);
+  if (!looks.length && !has.length) return "";
+  return `${data.ground[at]}: ${[...looks, ...(has.length ? [`with ${listed(has)}`] : [])].join(", ")}`;
+}
+
+/** Somewhere they have fought before, as it was, under whatever light and weather there is
+ * now. What has turned up since goes in beside what was there. */
+export function sameSpot(now: FightGround, before: FightGround | null): FightGround {
+  if (!before) return now;
+  const things = [...new Set([...before.things, ...now.things])].slice(0, THINGS_MOST);
+  const { walls = now.walls, state = now.state } = before;
+  return { ...now, ...(walls && { walls }), ...(state && { state }), things };
+}
+
+/** A saved look, or an error: a map is never repaired by guessing. */
+export function readOutdoorLook(value: unknown): OutdoorLook {
+  const d = (value ?? {}) as Record<string, unknown>;
+  const need = <T extends string>(list: readonly T[], key: string): T => {
+    const found = oneOf(list, d[key]);
+    if (!found) throw new Error("Invalid saved scene composition.");
+    return found;
+  };
+  return {
+    ground: need(["alley", "street"] as const, "ground"),
+    light: need(OUTDOOR_LIGHTS, "light"),
+    walls: need(OUTDOOR_WALLS, "walls"),
+    state: need(OUTDOOR_STATES, "state"),
+    weather: need(OUTDOOR_WEATHERS, "weather"),
+    hour: need(OUTDOOR_HOURS, "hour"),
+  };
+}
+
+/** The whole look of a spot, with whatever nobody said filled in. */
+export function outdoorLook(
+  ground: OutdoorLook["ground"],
+  said: Partial<FightGround>,
+  hour: OutdoorHour,
+  seed: number,
+): OutdoorLook {
+  const { usual } = data;
+  // Smooth corporate panels are for somebody who said so.
+  const plain = OUTDOOR_WALLS.filter((w) => w !== "panel");
+  return {
+    ground,
+    light: said.light ?? (usual.light as OutdoorLight),
+    walls: said.walls ?? plain[seed % plain.length]!,
+    state: said.state ?? (usual.state as OutdoorState),
+    weather: said.weather ?? (usual.weather as OutdoorWeather),
+    hour,
+  };
+}
+
+const ALLEY =
+  /\b(?:alley(?:way)?|back lot|loading (?:dock|bay)|(?:out|round|around) (?:the )?back)\b/i;
+const STREET =
+  /\b(?:(?:on|in|into|across|out on) the (?:street|pavement|sidewalk|road|kerb|curb)|parking lot|car park)\b|^(?:just |right )?outside\b/i;
+
+/** Where somebody's own words put them, when those words are plain about being outside.
+ * Only a second opinion on "here": "behind the bar" and "by the street door" are indoors. */
+export const groundIn = (where: string): GroundAt =>
+  ALLEY.test(where) ? "alley" : STREET.test(where) ? "street" : "here";

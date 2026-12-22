@@ -7,6 +7,8 @@
 import data from "@/data/atlas/place-layouts.json";
 import type { AuthoredScene } from "./authoredScene";
 import { sceneRecipeForArena } from "./adventureScene";
+import { composeOutdoors } from "./outdoorScene";
+import { outdoorLook, type FightGround, type GroundAt, type OutdoorHour } from "./outdoors";
 import { arenaForPlace } from "./places";
 import { composeRoomPlan, composeScene } from "./sceneComposer";
 import type { SceneZone } from "./sceneEnvironment";
@@ -35,16 +37,53 @@ function seedOf(key: string): number {
 
 const plans = new Map<string, AuthoredScene>();
 
-/** The map of a place, unpeopled. Outdoors with no map of its own is the nearest street. */
+/** What kind of building or ground a place is, off the map's own list. Outdoors with no
+ * map of its own is the nearest street. */
+const recipeOf = (key: string) => sceneRecipeForArena(arenaForPlace(key)) ?? "intersection";
+
+/** What a place itself is when it has no roof on it, or null when it is somewhere inside. */
+export function ownGround(key: string): "alley" | "street" | null {
+  if (roomPlanForArena(arenaForPlace(key))) return null;
+  const recipe = recipeOf(key);
+  return recipe === "alley"
+    ? "alley"
+    : recipe === "intersection" || recipe === "residential"
+      ? "street"
+      : null;
+}
+
+/** Which map a spot is on. The street outside a place that is a street is that place. */
+export const spotOf = (key: string, at: GroundAt): GroundAt =>
+  at === ownGround(key) ? "here" : at;
+
+/** The map of a spot in or by a place: its rooms, or somewhere outside made to what was
+ * said about it. The same spot is always the same ground. */
+export function groundScene(
+  key: string,
+  said: FightGround = { at: "here", things: [] },
+  hour: OutdoorHour = "night",
+): AuthoredScene {
+  const own = ownGround(key);
+  const at = spotOf(key, said.at);
+  if (at !== "here") return composeOutdoors(at, seedOf(`${key}/${at}`), said, hour);
+  if (!own) return placeScene(key);
+  const seed = seedOf(key);
+  if (recipeOf(key) !== "residential") return composeOutdoors(own, seed, said, hour);
+  const scene = composeScene("residential", seed);
+  scene.layout.arena.environment!.outdoors = outdoorLook("street", said, hour, seed);
+  return scene;
+}
+
+/** The map of a place, unpeopled. */
 export function placeScene(key: string): AuthoredScene {
   const saved = plans.get(key);
   if (saved) return structuredClone(saved);
-  const arena = arenaForPlace(key);
-  const plan = roomPlanForArena(arena);
-  const seed = seedOf(key);
+  const plan = roomPlanForArena(arenaForPlace(key));
   const scene = plan
-    ? composeRoomPlan(plan, seed)
-    : composeScene(sceneRecipeForArena(arena) ?? "intersection", seed);
+    ? composeRoomPlan(plan, seedOf(key))
+    : ownGround(key)
+      ? groundScene(key)
+      : composeScene(recipeOf(key), seedOf(key));
   plans.set(key, scene);
   return structuredClone(scene);
 }

@@ -64,6 +64,7 @@ import {
   aroundCheck,
   feelings,
   foundOn,
+  outsideBefore,
   remembered,
   tonightFrom,
   warnedHere,
@@ -157,6 +158,7 @@ async function askFor(
         PACKET_BUDGET.placeKnown,
       ),
       wrecked: wreckedHere(events, here, clock.day)?.line,
+      outside: some(outsideBefore(events, here), PACKET_BUDGET.outside),
       somethingToWorkOut: place?.deduction
         ? `What they found here adds up to something nobody has told you. Thinking it through is a deduction roll at dv ${place.deduction.dv}.`
         : undefined,

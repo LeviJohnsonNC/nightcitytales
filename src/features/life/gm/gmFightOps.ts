@@ -20,12 +20,15 @@ import {
   FIGHT_SOURS,
   GRUDGES_MOST,
   getPlace,
+  hourAt,
   lifeFightId,
   lifeFightResult,
   lifeLoss,
   listed,
   nearestWithTag,
+  ownGround,
   resolvePosition,
+  sameSpot,
   stableKey,
   woundStateFor,
   type FightAftermath,
@@ -62,7 +65,7 @@ import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
-import { wreckedHere } from "./tonight";
+import { spotBefore, wreckedHere } from "./tonight";
 
 type Row = Pick<CampaignEvent, "id" | "type" | "data">;
 type Started = { id: string; at: string; where: string; fight: LifeFight };
@@ -119,9 +122,16 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const events = await listCampaignEvents(campaignId);
   const pending = pendingFight(events);
   if (pending?.stage !== "start") return;
-  const { id, at, where, fight } = pending;
+  const { id, at, where } = pending;
+  // The same spot looks the way it did the last time, whatever it was called this time.
+  const ground = pending.fight.ground;
+  const before = events.filter((e) => e.id !== id);
+  const fight: LifeFight = {
+    ...pending.fight,
+    ...(ground && { ground: sameSpot(ground, spotBefore(before, at, ground.at)) }),
+  };
   const beside = stepsIn(fight, feelingsOf(await listCampaignNpcs(campaignId)));
-  const { day } = (await getCampaign(campaignId))!.campaign;
+  const { day, minute } = (await getCampaign(campaignId))!.campaign;
   const saved = await stageScene(
     campaignId,
     composeLifeFight({
@@ -131,7 +141,8 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       where,
       fight,
       beside,
-      gone: wreckedHere(events, at, day)?.pieces ?? [],
+      gone: wreckedHere(events, at, day, ground?.at)?.pieces ?? [],
+      hour: hourAt(minute),
     }),
   );
   await enterSceneCombat(campaignId, saved.id, saved.revision, undefined, aimGoal(fight.wants));
@@ -150,10 +161,12 @@ export function fightReport(input: {
   hp: { now: number; max: number };
   loss: LifeLoss | null;
   wokeAt: string;
+  /** Whether it was fought in the open. */
+  outside?: boolean;
   /** Who has been called, if anybody has. */
   police?: string;
 }): string {
-  const { fight, result, hp, loss, wokeAt, police } = input;
+  const { fight, result, hp, loss, wokeAt, police, outside } = input;
   const { ending, dead, down, ran, standing, beside, broken } = result;
   const fought = new Set([...fight.fight.against, ...beside].map((p) => p.id));
   const hurt = [...dead, ...down].filter((p) => !fought.has(p.id));
@@ -164,14 +177,16 @@ export function fightReport(input: {
     ending === "won"
       ? "The player is the one still standing."
       : ending === "left"
-        ? "The player got out while it was still going, and nobody caught them. They are just outside."
+        ? `The player got out while it was still going, and nobody caught them. They are ${outside ? "round the corner, out of sight" : "just outside"}.`
         : "The player lost.",
     beside.length && `${counted(beside)} stepped in and fought on the player’s side.`,
     dead.length && `Dead: ${counted(dead)}.`,
     down.length && `Down, badly hurt and alive: ${counted(down)}.`,
     broke.length && ending !== "lost" && `Ran off or gave up: ${counted(broke)}.`,
     clear.length && `Got out of there while it was going on: ${counted(clear)}.`,
-    standing.length && ending === "left" && `Still in there: ${counted(standing)}.`,
+    standing.length &&
+      ending === "left" &&
+      `Still ${outside ? "back" : "in"} there: ${counted(standing)}.`,
     hurt.length && `Of those, ${counted(hurt)} had no part in it.`,
     broken.length && `Wrecked: ${listed(broken.slice(0, 5))}.`,
     police,
@@ -229,7 +244,8 @@ async function settle(
   const { fight } = pending;
   const { vitals } = bundle;
   const result = lifeFightResult(pending.status, recap);
-  const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks) : null;
+  const outside = (fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at);
+  const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks, outside) : null;
   const to = loss?.to ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key : undefined;
   const wokeAt = to ?? fight.at;
   const hp = loss ? Math.max(1, vitals.hp_current) : vitals.hp_current;
@@ -249,6 +265,7 @@ async function settle(
     hp: { now: hp, max: vitals.hp_max },
     loss,
     wokeAt: describePosition(wokeAt),
+    outside,
     police: after.police,
   });
   // On their feet first, so a failure past here can never leave them on the floor. Then

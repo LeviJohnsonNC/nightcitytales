@@ -1,4 +1,5 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
+import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
@@ -2023,11 +2024,13 @@ function readLifeFight(value: unknown): LifeFight | null {
   );
   const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
   if (!against.length || !CROWD_SIZES.includes(crowd) || !AIMS.includes(wants)) return null;
+  const ground = readGround(d["ground"]);
   return {
     against,
     others: people(d["others"]).map(({ id, name }) => ({ id, name })),
     crowd: crowd as LifeFight["crowd"],
     wants: wants as LifeFight["wants"],
+    ...(ground && { ground }),
   };
 }
 
@@ -2110,6 +2113,8 @@ export type LifeFightMarks = {
   /** Smashed furniture, by name for the telling and by piece for the map. */
   broken: string[];
   wrecked: string[];
+  /** Which map those pieces are off: the place itself, or the alley or street by it. */
+  ground?: GroundAt;
 };
 
 export function lifeFightSettledEventData(
@@ -2142,6 +2147,7 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     seen: bag["seen"] === true,
     broken: texts(bag["broken"]),
     wrecked: texts(bag["wrecked"]),
+    ground: GROUNDS.find((g) => g === bag["ground"]) ?? "here",
   };
 }
 

@@ -1,6 +1,7 @@
 import type { ExtractionLayout } from "./officeExtraction";
 import type { GarageHoldoutLayout } from "./garageHoldout";
 import type { ManifestLayout } from "./warehouseManifest";
+import { readOutdoorLook, type OutdoorLook } from "./outdoors";
 import { readCompositionSelection, type CompositionSelection } from "./sceneComposition";
 /** Resolved, saved composition. Rendering and mechanics read these same footprints. */
 import type { Arena, Point, Rect } from "./battlefield";
@@ -67,6 +68,11 @@ export const ENVIRONMENT_ART = [
   "dining-table",
   "surgery-chair",
   "display-case",
+  "drums",
+  "fire-drum",
+  "vending",
+  "shelter",
+  "motorcycle",
 ] as const;
 export type EnvironmentArt = (typeof ENVIRONMENT_ART)[number];
 export const DRESSING_KINDS = [
@@ -77,6 +83,7 @@ export const DRESSING_KINDS = [
   "supplies",
   "drain",
   "bollards",
+  "bags",
 ] as const;
 export const FLOOR_USES = [
   "customer",
@@ -132,6 +139,8 @@ export type SceneEnvironment = {
     "intersection" | "alley" | "office" | "nightclub" | "warehouse" | "garage" | "residential";
   recipeVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
   composition?: CompositionSelection;
+  /** What an outdoor spot in Life was like, in the Game Master's words (`outdoors.ts`). Paint only. */
+  outdoors?: OutdoorLook;
   manifest?: ManifestLayout;
   garageHoldout?: GarageHoldoutLayout;
   extraction?: ExtractionLayout;
@@ -445,6 +454,9 @@ export function readSceneEnvironment(value: unknown, arena: Arena): SceneEnviron
     ...((r["recipeVersion"] as number) >= 5
       ? { composition: readCompositionSelection(r["composition"], r["recipe"]) }
       : {}),
+    ...(r["outdoors"] === undefined || interiorRecipe
+      ? {}
+      : { outdoors: readOutdoorLook(r["outdoors"]) }),
     ...(entrances ? { entrances } : {}),
     seed,
     zones,
