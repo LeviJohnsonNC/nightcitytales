@@ -233,7 +233,7 @@ export function SceneReview() {
           </select>
         </label>
         <label>
-          Bar or club{" "}
+          Named place{" "}
           <select
             value={at ?? ""}
             onChange={(e) => {

@@ -114,10 +114,14 @@ export function placeRooms(key: string): PlaceRoom[] | null {
       .filter((d) => ids.includes(d.from) !== ids.includes(d.to))
       .map((d) => (ids.includes(d.from) ? d.to : d.from));
     const beyond = [...new Set(ways.filter((to) => to !== "outside").map((to) => names[to]!))];
+    // A bay's own doors are the ones an engine leaves by.
+    const bay = rooms.some((z) => ids.includes(z.id) && z.kind === "workbay");
     const street = ways.includes("outside")
       ? ids.includes("reception")
         ? " The street door is here."
-        : " There is a back door to the outside."
+        : bay
+          ? " Its big doors open onto the street."
+          : " There is a back door to the outside."
       : "";
     return {
       name,

@@ -381,9 +381,10 @@ export const HOSPITAL: RoomPlan[] = [
           "cabinet",
           2,
           [
-            [14, 0],
-            [16, 0],
+            [0, 0],
+            [0, 4],
           ],
+          "x",
         ],
       ],
       service: [
