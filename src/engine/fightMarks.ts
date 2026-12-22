@@ -159,6 +159,7 @@ export function fightAftermath(input: {
       seen: count("witness") > 0,
       broken: result.broken,
       wrecked: result.wrecked,
+      ground: fight.ground?.at ?? "here",
     },
   };
 }

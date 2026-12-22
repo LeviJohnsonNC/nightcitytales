@@ -1,3 +1,4 @@
+import { rainOver } from "./fallingRain";
 import { uploadSurface } from "./staticTexture";
 import { cartWindows, paintCartWindows } from "./cartOcclusion";
 import { isVendorStock, vendorStockTexture } from "./vendorStock";
@@ -630,6 +631,8 @@ export function createCourtyard(
       }
       applyNight();
       this.weather.clear();
+      const pouring = arena.environment?.outdoors?.weather === "rain";
+      if (pouring && !motion.matches) rainOver(this.weather, this.cameras.main, time);
       if (!street && !motion.matches) {
         this.weather.lineStyle(0.65, 0xbad8eb, 0.12);
         const count = host.clientWidth < 600 ? 22 : 48;
@@ -744,18 +747,19 @@ export function createCourtyard(
       }
     }
     const lights = lightsOn();
+    const strength = night.config.strength ?? 1;
     for (const image of lit) {
       const light = image.getData("light") as Phaser.GameObjects.Image | undefined;
       light
         ?.setVisible(lights && image.visible)
-        .setAlpha(image.alpha)
+        .setAlpha(image.alpha * strength)
         .setDepth(image.depth + 0.5);
     }
     // the ground's lamp shadows follow the street's complete destruction state
     // (`groundShadows.ts`): never a prop's fading, only what still stands
     const destroyed = destroyedCover();
     if (night.shadows) {
-      night.shadows.sync(destroyed, lights, blackout ? emergencyTint : 0xffffff);
+      night.shadows.sync(destroyed, lights && strength === 1, blackout ? emergencyTint : 0xffffff);
     }
     // so do the shop corner's reflections (`groundReflection.ts`), and they go with the lights
     if (night.reflection) {
@@ -767,7 +771,7 @@ export function createCourtyard(
     for (const prop of scenery) {
       (prop.getData("light") as Phaser.GameObjects.Image | undefined)
         ?.setVisible(lights && prop.visible)
-        .setAlpha(prop.alpha)
+        .setAlpha(prop.alpha * strength)
         .setDepth(prop.depth + 0.5);
       if (!on) prop.clearTint();
       else if (!lights) prop.setTint(tintFor(power.config.ambient));

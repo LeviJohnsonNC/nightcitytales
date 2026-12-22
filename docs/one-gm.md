@@ -43,6 +43,9 @@ ready to commit to this."
    floor plan the GM was told, starting in the room they were in, with the people they were
    talking to at talking distance. Nothing about it can fail for lack of room; a test
    composes the fullest possible fight in all 203 places.
+   **Taken outside, it is fought outside:** in the alley behind or the street in front, with
+   the light, the weather and the clutter the GM described, picked from closed lists. It is
+   the same alley next time. [How](place-looks.md), "Outside".
 5. **Everybody else looks after themselves** (`engine/bystanders.ts`). Five in ten run for
    the nearest door, three get down where nobody armed can see them, two freeze for a round
    and then run. Who does which is decided by who they are, so it is the same if the fight

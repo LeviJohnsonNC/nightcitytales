@@ -158,7 +158,7 @@ and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored 
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds thirty-seven named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds thirty-nine named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -209,6 +209,17 @@ drawn exactly as before. Finishes are closed lists, each with a painter (`roomWa
 `roomLamps`, `roomFurniture`); a signature (`roomSignatures`) hangs over existing cover and goes with
 it. Judge a look against the place's painting. `/scene-review?at=g2` shows one.
 See `docs/place-looks.md`.
+
+A fight in the alley or the street by a place is made on the fly, never pre-drawn. The GM picks
+from closed lists (`life-outdoors.json`, `houseRule: true`) what it is like: light, walls, state,
+weather, things standing about. `engine/outdoors.ts` reads that, `engine/outdoorScene.ts`
+(`composeOutdoors`) owns every wall, way through and piece of cover, and saves the look as
+`environment.outdoors`; the board paints from that alone. A thing that does not fit is left out,
+one that fits stands where the fight can see it, and the next fight there starts from the same
+words (`sameSpot`). A new thing needs a prop with its cover, a drawing (`outdoorPropArt.ts`), a
+shadow height (`CASTER_HEIGHT`) and a row in the data file. Every light has a drawn source
+(`backFittings.ts`, `outdoorLight.ts`). `/scene-review?at=g2&outside=alley&light=neon&things=fire`
+draws one.
 
 Composed fixtures use `sceneComposer.ts` and battlefield snapshot v2. Semantic
 zones, clusters, static structures and art bindings are frozen inside the arena;

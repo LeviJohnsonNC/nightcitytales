@@ -92,7 +92,15 @@ export * from "./missions";
 export * from "./geography";
 export { GRID_HEIGHT, GRID_WIDTH, cityCells } from "./cityGrid";
 export * from "./places";
-export { placeRooms, placeScene, roomAt, roomNames } from "./placeLayout";
+export {
+  ownGround,
+  placeRooms,
+  placeScene,
+  groundScene,
+  roomAt,
+  roomNames,
+  spotOf,
+} from "./placeLayout";
 export * from "./placeBeats";
 export * from "./placeSignals";
 export * from "./placeActions";
@@ -120,6 +128,8 @@ export * from "./sceneComposer";
 export * from "./sceneFacts";
 export * from "./bystanders";
 export * from "./lifeFight";
+export * from "./outdoors";
+export { composeOutdoors } from "./outdoorScene";
 export * from "./lifeFightScene";
 export * from "./fightMarks";
 export * from "./evidenceObjective";

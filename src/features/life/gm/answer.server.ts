@@ -10,10 +10,12 @@ import {
   getSkill,
   isObservation,
   isPlaceTag,
+  ownGround,
   placeRooms,
   resolveDestination,
   resolveFactionId,
   resolvePosition,
+  spotOf,
   tagNamed,
   tagsOf,
 } from "@/engine";
@@ -27,6 +29,7 @@ import {
   turnMinutes,
 } from "@/engine/lifeGm";
 import { readFighters, type LifeFight } from "@/engine/lifeFight";
+import { groundIn, readGround } from "@/engine/outdoors";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
@@ -186,6 +189,12 @@ function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight
     did.length > 0 &&
     did.every((w) => typed.some((t) => t.startsWith(w.slice(0, 4))));
   const warned = (ask.warned ?? []).length > 0;
+  // "Here" with a scene that has plainly moved outside is a slip, and the scene wins.
+  const roofed = !ownGround(ask.location);
+  const said = fight.ground.at === "here" && roofed ? groundIn(turn.where) : fight.ground.at;
+  const at = spotOf(ask.location, said);
+  // Indoors the place has its own walls and lights, and nothing said about them counts.
+  const ground = readGround(at === "here" && roofed ? { at } : { ...fight.ground, at });
   if (!swung && !(fight.because === "defied" && warned)) return null;
   return {
     against,
@@ -196,6 +205,7 @@ function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight
     crowd: fight.crowd,
     // Nobody sets out to kill somebody they have not warned.
     wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,
+    ...(ground && { ground }),
   };
 }
 

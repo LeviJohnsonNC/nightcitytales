@@ -189,7 +189,9 @@ function paintMask(
 }
 
 /** How wide the bear is across the shoulders, in metres. It is a large bear. */
-const BEAR_WIDTH = 2.8;
+const BEAR_WIDTH = 1.75;
+/** How high its middle hangs, over the bottles and under the beam. */
+const BEAR_Z = 2.8;
 
 function bear(
   arena: Arena,
@@ -217,7 +219,9 @@ function bear(
     return { x: p.x, y: p.y - z * ppm };
   };
   const length = along ? rect.height : rect.width;
-  const middle = back(length / 2, 2.35);
+  // Off to one side of the lamp that hangs over the bottles, so nothing is in front of its face.
+  const hung = length / 2 + Math.min(0.62, Math.max(0, length / 2 - 1.35));
+  const middle = back(hung + 0.18, BEAR_Z);
   const width = BEAR_WIDTH * ppm;
   const height = art ? (width * art.naturalHeight) / art.naturalWidth : width * 0.89;
   const bounds = {
@@ -231,7 +235,7 @@ function bear(
       id: "signature-bear",
       owners: shelves.map((s) => s.id),
       rect,
-      elevation: { bottom: 1.68, top: 3.6 },
+      elevation: { bottom: 1.68, top: 4.05 },
       bounds,
       paint(ctx, pass) {
         const wood = tones(look.wood);
@@ -244,49 +248,190 @@ function bear(
           ctx.fillStyle = color;
           ctx.fill();
         };
-        const mid = length / 2;
+        const mid = hung;
+        const beam = 3.82;
         if (pass !== "albedo") {
           // The picture light somebody screwed over it, and never moved.
-          const p = back(mid, 3.42);
+          const p = back(mid, beam - 0.1);
           const lit = pass === "light";
-          const reach = ppm * (lit ? 3 : 0.8);
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y + (lit ? ppm * 0.9 : 0), reach);
-          g.addColorStop(0, veil(look.light, lit ? 0.7 : 0.4));
-          g.addColorStop(lit ? 0.55 : 0.4, veil(look.light, lit ? 0.45 : 0.1));
+          const reach = ppm * (lit ? 2 : 0.55);
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y + (lit ? ppm * 0.5 : 0), reach);
+          g.addColorStop(0, veil(look.light, lit ? 0.5 : 0.34));
+          g.addColorStop(lit ? 0.5 : 0.4, veil(look.light, lit ? 0.26 : 0.08));
           g.addColorStop(1, veil(look.light, 0));
           ctx.fillStyle = g;
-          ctx.fillRect(p.x - ppm * 3, p.y - ppm, ppm * 6, ppm * 5);
-          if (!lit) quad(mid - 0.42, mid + 0.42, 3.36, 3.42, mix(look.light, "#ffffff", 0.5));
+          ctx.fillRect(p.x - ppm * 2.4, p.y - ppm, ppm * 4.8, ppm * 4);
+          if (!lit)
+            quad(mid - 0.3, mid + 0.3, beam - 0.14, beam - 0.09, mix(look.light, "#ffffff", 0.5));
           return;
         }
-        // The board it is mounted on, standing on the back bar.
-        quad(mid - 1.3, mid + 1.3, 1.62, 3.3, shade(look.wood, 0.45));
-        for (let i = 0; i < 9; i++)
+        // Two posts up off the back bar and a beam across them: what holds it up.
+        const post = (t: number) => {
+          quad(t - 0.09, t + 0.09, 1.3, beam, wood[1]);
+          quad(t - 0.09, t - 0.02, 1.3, beam, wood[0]);
+        };
+        // Tongue-and-groove between them, dark with a century of smoke.
+        const wide = Math.min(1.3, length - hung - 0.08);
+        quad(mid - wide, mid + wide, 1.5, beam, shade(look.wood, 0.34));
+        const boards = Math.round(wide * 9);
+        for (let i = 0; i < boards; i++) {
+          const t = mid - wide + (i / boards) * wide * 2;
           quad(
-            mid - 1.24 + i * 0.277,
-            mid - 1.24 + i * 0.277 + 0.262,
-            1.68,
-            3.24,
-            shade(look.wood, 0.62 + (i % 3) * 0.08),
+            t + 0.012,
+            t + (wide * 2) / boards,
+            1.54,
+            beam,
+            shade(look.wood, 0.46 + ((i * 7) % 5) * 0.035),
           );
-        quad(mid - 1.36, mid + 1.36, 3.24, 3.34, wood[2]);
-        quad(mid - 1.36, mid + 1.36, 1.6, 1.7, wood[0]);
-        quad(mid - 0.46, mid + 0.46, 3.38, 3.46, tones(look.metal)[2]);
+        }
+        post(mid - wide);
+        post(mid + wide);
+        quad(mid - wide - 0.18, mid + wide + 0.18, beam, beam + 0.17, wood[0]);
+        quad(mid - wide - 0.18, mid + wide + 0.18, beam + 0.14, beam + 0.19, wood[2]);
+        // The shield it was mounted on, with a moulded edge and a brass plate.
+        const shield = (grow: number, color: string, shift = 0) => {
+          ctx.beginPath();
+          for (let i = 0; i <= 28; i++) {
+            const a = (i / 28) * Math.PI * 2;
+            const [c, d] = [Math.cos(a), Math.sin(a)];
+            // Square shoulders, and a point at the foot.
+            const x = Math.sign(c) * Math.abs(c) ** 0.6 * (d < 0 ? 1 + d * 0.32 : 1);
+            const z = d < 0 ? d * 1.16 : Math.abs(d) ** 0.55 * 0.86;
+            const p = back(mid + 0.16 + x * 0.68 * grow, BEAR_Z - 0.02 + shift + z * 0.8 * grow);
+            if (i) ctx.lineTo(p.x, p.y);
+            else ctx.moveTo(p.x, p.y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        };
+        shield(1.1, "#00000078", -0.07);
+        shield(1.06, shade(look.wood, 0.5));
+        shield(1.01, mix(look.wood, "#c98a4e", 0.4));
+        shield(0.92, shade(look.wood, 0.78));
+        quad(mid - 0.06, mid + 0.34, BEAR_Z - 0.83, BEAR_Z - 0.72, tones(look.metal)[2]);
+        // The lamp's own arm and hood.
+        quad(mid - 0.34, mid + 0.34, beam - 0.12, beam - 0.03, tones(look.metal)[0]);
         const x0 = middle.x - width * 0.56,
-          y0 = middle.y - height * 0.44;
-        if (art) {
-          ctx.save();
-          ctx.imageSmoothingQuality = "high";
-          ctx.shadowColor = "#000000a8";
-          ctx.shadowBlur = ppm * 0.3;
-          ctx.shadowOffsetX = ppm * 0.1;
-          ctx.shadowOffsetY = ppm * 0.14;
-          ctx.drawImage(art, x0, y0, width, height);
-          ctx.restore();
-        } else paintPlainBear(ctx, { x: middle.x - width * 0.1, y: middle.y }, ppm);
+          y0 = middle.y - height * 0.5;
+        if (!art)
+          return paintPlainBear(ctx, { x: middle.x - width * 0.1, y: middle.y }, ppm * 0.62);
+        const hide = document.createElement("canvas");
+        hide.width = 420;
+        hide.height = Math.round((420 * art.naturalHeight) / art.naturalWidth);
+        const fur = hide.getContext("2d")!;
+        fur.imageSmoothingQuality = "high";
+        fur.drawImage(art, 0, 0, hide.width, hide.height);
+        motheaten(fur, hide.width, hide.height);
+        ctx.save();
+        ctx.imageSmoothingQuality = "high";
+        ctx.shadowColor = "#000000c0";
+        ctx.shadowBlur = ppm * 0.22;
+        ctx.shadowOffsetX = ppm * 0.12;
+        ctx.shadowOffsetY = ppm * 0.12;
+        ctx.drawImage(hide, x0, y0, width, height);
+        ctx.restore();
       },
     },
   ];
+}
+
+/** What a century over a bar does to a bear: the shine gone, the fur rubbed through to the
+ * hide in patches, a seam that has been sewn twice, and the stuffing coming out of it. */
+function motheaten(ctx: Context, w: number, h: number) {
+  const n = (i: number) => {
+    const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  ctx.save();
+  // Only ever on the bear itself.
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = "rgba(78,64,52,.24)";
+  ctx.fillRect(0, 0, w, h);
+  // The far shoulder falls back out of the lamp, which is what gives the head its shape.
+  const round = ctx.createLinearGradient(w * 0.5, 0, w, h * 0.3);
+  round.addColorStop(0, "rgba(16,9,6,0)");
+  round.addColorStop(1, "rgba(16,9,6,.62)");
+  ctx.fillStyle = round;
+  ctx.fillRect(0, 0, w, h);
+  const patch = (x: number, y: number, r: number, seed: number) => {
+    ctx.beginPath();
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * Math.PI * 2,
+        k = r * (0.6 + n(seed + i) * 0.7);
+      const [px, py] = [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.8];
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#64503c";
+    ctx.fill();
+    ctx.lineWidth = r * 0.24;
+    ctx.strokeStyle = "rgba(34,23,15,.5)";
+    ctx.stroke();
+    ctx.fillStyle = "rgba(196,168,132,.2)";
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.15, y - r * 0.2, r * 0.45, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  for (const [i, [x, y, r]] of (
+    [
+      [0.74, 0.2, 0.045],
+      [0.84, 0.44, 0.06],
+      [0.6, 0.58, 0.034],
+      [0.43, 0.14, 0.034],
+      [0.9, 0.66, 0.045],
+      [0.2, 0.31, 0.024],
+      [0.73, 0.74, 0.04],
+    ] as const
+  ).entries())
+    patch(w * x, h * y, w * r, i * 17);
+  // Sewn up once, and then again.
+  const seam = (t: number) => ({
+    x: w * (0.6 + t * 0.1 + Math.sin(t * 3) * 0.02),
+    y: h * (0.08 + t * 0.62),
+  });
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(28,17,12,.9)";
+  ctx.lineWidth = w * 0.012;
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const p = seam(i / 12);
+    if (i) ctx.lineTo(p.x, p.y);
+    else ctx.moveTo(p.x, p.y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#d9c9a4";
+  ctx.lineWidth = w * 0.009;
+  for (let i = 1; i < 12; i++) {
+    const p = seam(i / 12);
+    ctx.beginPath();
+    ctx.moveTo(p.x - w * 0.022, p.y - h * 0.012);
+    ctx.lineTo(p.x + w * 0.022, p.y + h * 0.012);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Horsehair and straw, where the hide has split and at the ragged neck.
+  for (const [x, y, count] of [
+    [0.685, 0.62, 16],
+    [0.86, 0.88, 14],
+    [0.4, 0.86, 8],
+  ] as const)
+    for (let i = 0; i < count; i++) {
+      const a = -0.4 + n(i + x * 90) * 3.6;
+      const long = w * (0.03 + n(i + y * 70) * 0.045);
+      ctx.beginPath();
+      ctx.moveTo(w * x, h * y);
+      ctx.quadraticCurveTo(
+        w * x + Math.cos(a) * long * 0.7,
+        h * y + Math.sin(a) * long * 0.4,
+        w * x + Math.cos(a) * long,
+        h * y + Math.sin(a) * long + w * 0.01,
+      );
+      ctx.strokeStyle = i % 3 ? "#d8c48f" : "#a88f58";
+      ctx.lineWidth = w * 0.007;
+      ctx.stroke();
+    }
 }
 
 /** The bear without its picture: enough of one that the bar is still Bear's. */

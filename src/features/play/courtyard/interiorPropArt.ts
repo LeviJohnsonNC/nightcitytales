@@ -1,6 +1,8 @@
 import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
+import { paintSofa } from "./sofaArt";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
+import { givesLight, isOutdoorProp, OUTDOOR_PROP_KINDS, paintOutdoorProp } from "./outdoorPropArt";
 import type { PlaceLook } from "./placeLook";
 import {
   paintRoomBackbar,
@@ -45,6 +47,7 @@ export const INTERIOR_PROP_KINDS = [
   "dining-table",
   "surgery-chair",
   "display-case",
+  ...OUTDOOR_PROP_KINDS,
 ] as const;
 export function isInteriorProp(kind: PropKind) {
   return (INTERIOR_PROP_KINDS as readonly string[]).includes(kind);
@@ -176,6 +179,17 @@ export function createInteriorPropTextures(
       face([A!, B!, C!, D!], colors[2]!, rotation === 90 ? d : w, rotation === 90 ? w : d);
     };
     const room = { ctx, point, poly, slab, rotation, wood, metal, seat: velvet };
+    if (isOutdoorProp(kind)) {
+      const at = (x: number, y: number, z = 0) => point(x, y, z * 50);
+      paintOutdoorProp({ ctx, at, rotation }, kind, condition);
+      finish();
+      if (givesLight(kind)) {
+        const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
+        paintOutdoorProp({ ctx: glow.context, at, rotation }, kind, condition, true);
+        glow.refresh();
+      }
+      continue;
+    }
     if (bakedShadow)
       poly(
         [point(0.1, 0.1), point(1.9, 0.1), point(1.9, 1.9), point(0.1, 1.9)],
@@ -698,20 +712,7 @@ export function createInteriorPropTextures(
         waiting = kind.startsWith("waiting-");
       const seatSlab: typeof slab = (x, y, w, d, bottom, top, colors) =>
         slab(reverse ? 2 - x - w : x, reverse ? 2 - y - d : y, w, d, bottom, top, colors);
-      const width = waiting ? 1.2 : 1.8;
-      for (const x of [0.18, width - 0.1])
-        for (const y of [0.3, 1.5]) seatSlab(x, y, 0.09, 0.1, 0, 17, metal);
-      seatSlab(0.1, 0.2, width, 1.5, 14, 21, metal);
-      const cushions = waiting ? 1 : 2;
-      const cushionWidth = (width - 0.34) / cushions;
-      for (let i = 0; i < cushions; i++) {
-        const x = 0.27 + i * cushionWidth;
-        seatSlab(x, 0.25, cushionWidth - 0.035, 1.25, 21, 32, velvet);
-        seatSlab(x, 1.53, cushionWidth - 0.035, 0.24, 30, 60, velvet);
-        // Separate piping and a back seam stay readable without oversized wear.
-        seatSlab(x + 0.025, 0.24, cushionWidth - 0.085, 0.025, 29, 30, metal);
-      }
-      for (const x of [0.13, width - 0.1]) seatSlab(x, 0.25, 0.16, 1.4, 22, 43, velvet);
+      paintSofa(room, { reverse, waiting });
       if (waiting) {
         seatSlab(1.48, 0.5, 0.4, 0.8, 0, 24, wood);
         seatSlab(1.51, 0.62, 0.28, 0.45, 24, 27, ["#778e95", "#586e78", "#cad5ce"]);

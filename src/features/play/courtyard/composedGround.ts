@@ -1,3 +1,4 @@
+import { isWet } from "./outdoorLight";
 import { paintIndustrialAprons } from "./industrialAprons";
 import { residentialGround, groundSurfaceZones } from "./residentialFinish";
 import { paintNightclubFloor } from "./nightclubFinish";
@@ -510,7 +511,15 @@ export function dressingLights(
   return env.dressing.flatMap((d): GroundLight[] => {
     if (skip.has(d.id) || d.kind !== "lamp") return [];
     const lamp = fixtureLamp(env, d.position);
-    return [{ kind: "pool", centre: lamp.at, sourceZ: lamp.z, finish: "wet", ...night.streetLamp }];
+    return [
+      {
+        kind: "pool",
+        centre: lamp.at,
+        sourceZ: lamp.z,
+        ...(isWet(env.outdoors) && { finish: "wet" as const }),
+        ...night.streetLamp,
+      },
+    ];
   });
 }
 

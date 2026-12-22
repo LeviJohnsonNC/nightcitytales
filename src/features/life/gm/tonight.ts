@@ -2,7 +2,15 @@
  *
  * Nothing the GM makes up is kept in a table of its own. A fact about somebody
  * rides on the narration that made it true, and is folded back out here. */
-import { getPlace, listed, REPAIR_DAYS } from "@/engine";
+import {
+  getPlace,
+  groundLine,
+  GROUNDS,
+  listed,
+  REPAIR_DAYS,
+  type FightGround,
+  type GroundAt,
+} from "@/engine";
 import {
   isEveningAction,
   readCashFound,
@@ -165,12 +173,32 @@ export function feelings(events: readonly Row[], here: string): Record<string, n
   return out;
 }
 
+/** What a spot in or by a place was like the last time there was a fight there, or null.
+ * The narration it came out of is the only place it is kept. */
+export function spotBefore(events: readonly Row[], here: string, at: GroundAt): FightGround | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type !== "life_narration" || (e.data as { at?: unknown } | null)?.at !== here) continue;
+    const ground = readGmNotes(e.data)?.fight?.ground;
+    if (ground?.at === at) return ground;
+  }
+  return null;
+}
+
+/** The outside of this place as the player has already seen it, for whoever describes it. */
+export const outsideBefore = (events: readonly Row[], here: string): string[] =>
+  GROUNDS.flatMap((at) => {
+    const ground = spotBefore(events, here, at);
+    return (ground && groundLine(ground)) || [];
+  });
+
 /** What a fight smashed here that nobody has got round to yet: in words for the GM, and by
- * piece for the map. */
+ * piece for the map of the spot it was smashed in. */
 export function wreckedHere(
   events: readonly Row[],
   here: string,
   today: number,
+  at: GroundAt = "here",
 ): { line: string; pieces: string[] } | null {
   const fights = events.flatMap((e) => {
     const marks = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
@@ -179,10 +207,14 @@ export function wreckedHere(
   });
   const last = fights.at(-1);
   if (!last) return null;
-  const broken = [...new Set(fights.flatMap((f) => f.broken))].slice(0, 6);
+  const broken = GROUNDS.flatMap((spot) => {
+    const things = new Set(fights.filter((f) => f.ground === spot).flatMap((f) => f.broken));
+    const where = spot === "here" ? "" : ` out in the ${spot}`;
+    return things.size ? [`${listed([...things].slice(0, 6))}${where}`] : [];
+  });
   return {
-    line: `${listed(broken)}, smashed in the player’s fight on day ${last.day} and not replaced yet`,
-    pieces: [...new Set(fights.flatMap((f) => f.wrecked))],
+    line: `${broken.join("; ")}, smashed in the player’s fight on day ${last.day} and not replaced yet`,
+    pieces: [...new Set(fights.filter((f) => f.ground === at).flatMap((f) => f.wrecked))],
   };
 }
 

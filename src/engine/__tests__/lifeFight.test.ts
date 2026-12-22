@@ -129,6 +129,14 @@ describe("who may come at them", () => {
       fight: fight(),
     };
     expect(readGmNotes(JSON.parse(JSON.stringify(gmNotesEventData(notes))))).toEqual(notes);
+    const back = (f: object) => readGmNotes({ gm_notes: { ...notes, fight: f } })?.fight;
+    const outside = { ...fight(), ground: { at: "alley", light: "dark", things: ["fire"] } };
+    expect(back(outside)).toEqual(outside);
+    const odd = { at: "alley", light: "candles", things: ["a tank", "fire", "fire"] };
+    expect(back({ ...fight(), ground: odd })).toEqual({
+      ...fight(),
+      ground: { at: "alley", things: ["fire"] },
+    });
     const broken = { ...notes, fight: { ...fight(), wants: "eat" } };
     expect(readGmNotes({ gm_notes: broken })?.fight).toBeUndefined();
     const nobody = { ...notes, fight: { ...fight(), against: [{ id: "x", name: "x" }] } };

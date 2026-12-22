@@ -54,6 +54,8 @@ export const PACKET_BUDGET = {
   rooms: 8,
   /** What standing here has taught them. Grows with every visit. */
   placeKnown: 8,
+  /** What the alley or the street by it looked like, once there has been a fight there. */
+  outside: 2,
   /** Objectives still open. A mission can author many; few are live at once. */
   objectives: 8,
   /** Venues and districts within reach. Bounded by the atlas, capped anyway. */

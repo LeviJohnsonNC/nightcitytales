@@ -2,10 +2,11 @@
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
-import { centreOf, reachableTiles, TILE_METRES, tileOf } from "./grid";
+import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileOf } from "./grid";
 import { crowdSize, fighterProfile, listed, type LifeFight, type LifeFighter } from "./lifeFight";
+import { groundName, type OutdoorHour } from "./outdoors";
 import { readSceneManifest } from "./persistentScene";
-import { placeScene, roomAt } from "./placeLayout";
+import { groundScene, roomAt, spotOf } from "./placeLayout";
 import type { SceneZone } from "./sceneEnvironment";
 import { threatFor } from "./threats";
 
@@ -46,9 +47,12 @@ export function composeLifeFight(input: {
   beside?: LifeFighter | null;
   /** Pieces an earlier fight here smashed, hauled out and not replaced yet. */
   gone?: readonly string[];
+  /** Whether it is light out. Only somebody outside can tell. */
+  hour?: OutdoorHour;
 }): AuthoredScene {
   const { fight, locationKey } = input;
-  const scene = placeScene(locationKey);
+  const at = spotOf(locationKey, fight.ground?.at ?? "here");
+  const scene = groundScene(locationKey, fight.ground, input.hour);
   const { arena } = scene.layout;
   const { gone = [] } = input;
   if (gone.length && arena.cover) {
@@ -68,7 +72,7 @@ export function composeLifeFight(input: {
     .filter((p) => !zones.some((z) => z.kind === "doorway" && within(p, z)))
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
-  const said = roomAt(locationKey, input.where);
+  const said = at === "here" ? roomAt(locationKey, input.where) : null;
   const inside = !!arena.environment?.interior;
   const roomy = (z: SceneZone) => floor.filter((p) => within(p, z)).length;
   const room = inside
@@ -168,7 +172,7 @@ export function composeLifeFight(input: {
 
   arena.playerStart = player;
   arena.hostileSlots = foes;
-  arena.label = input.name;
+  arena.label = groundName(input.name, at);
   const { context: _, ...rest } = scene;
   return readSceneManifest({
     version: 1,
@@ -195,7 +199,6 @@ export function lifeFightExit(
   arena: Arena,
   at: Point,
 ): { label: string; reached: boolean; metres: number } {
-  const { width, height } = arena.extent;
   const environment = arena.environment;
   const steps = [
     ...reachableTiles({ arena, cover: {}, from: tileOf(arena, at), allowance: 1000 }).values(),
@@ -215,9 +218,21 @@ export function lifeFightExit(
         },
       ];
     });
+  // Outside there is no door, only the edge of what is on the map, and walls in the way.
+  const { cols, rows } = gridExtent(arena);
+  const edge = steps.filter(
+    ({ tile: { col, row } }) => !col || !row || col === cols - 1 || row === rows - 1,
+  );
   const exits = doors.length
     ? doors
-    : [{ label: "Nearest way out", away: Math.min(at.x, at.y, width - at.x, height - at.y) - 1 }];
+    : [
+        {
+          label: "Nearest way out",
+          away: edge.length
+            ? Math.min(...edge.map((s) => s.cost)) * TILE_METRES
+            : Math.min(at.x, at.y, arena.extent.width - at.x, arena.extent.height - at.y) - 1,
+        },
+      ];
   const { label, away } = exits.sort((a, b) => a.away - b.away)[0]!;
   return { label, reached: away <= 1, metres: Math.max(0, Math.round(away)) };
 }

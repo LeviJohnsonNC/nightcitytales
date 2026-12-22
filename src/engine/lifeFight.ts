@@ -6,6 +6,7 @@
  * `lifeFightScene.ts`, which nothing the ledger reads may import. */
 import data from "@/data/rules/life-fight.json";
 import type { CombatGoal } from "./combatGoal";
+import type { FightGround } from "./outdoors";
 import type { PlaceTag } from "./places";
 
 /** Every key of a table, as the closed list a schema wants. */
@@ -43,6 +44,9 @@ export type LifeFight = {
   others: Person[];
   crowd: FightCrowd;
   wants: FightAim;
+  /** Where it broke out, and what it was like there. A row without one is from before
+   * fights could happen outside, and those were all in the place itself. */
+  ground?: FightGround;
 };
 
 const isRare = (kind: FighterKind) => "rare" in data.kinds[kind];
@@ -165,7 +169,7 @@ export type LifeLoss = {
 
 /** What going down costs, by what the people who did it were after. Killing somebody is
  * settled in the fight itself: a character who dies there never gets this far. */
-export function lifeLoss(fight: LifeFight, cash: number): LifeLoss {
+export function lifeLoss(fight: LifeFight, cash: number, outside = false): LifeLoss {
   const kind: LossKind =
     fight.wants === "rob"
       ? "robbed"
@@ -177,6 +181,7 @@ export function lifeLoss(fight: LifeFight, cash: number): LifeLoss {
   const cost = data.lost[kind] as {
     hours: number;
     line: string;
+    outside?: string;
     cashShare?: number;
     cashMost?: number;
     to?: string;
@@ -189,6 +194,6 @@ export function lifeLoss(fight: LifeFight, cash: number): LifeLoss {
       Math.max(0, cost.cashMost ?? 0),
     ),
     to: (cost.to as PlaceTag | undefined) ?? null,
-    line: cost.line,
+    line: (outside && cost.outside) || cost.line,
   };
 }

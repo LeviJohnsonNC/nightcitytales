@@ -51,7 +51,8 @@
   "lost": {
     "thrown out": {
       "hours": 1,
-      "line": "They were beaten to the floor and thrown out. They came round on the pavement outside, sore and still breathing."
+      "line": "They were beaten to the floor and thrown out. They came round on the pavement outside, sore and still breathing.",
+      "outside": "They were beaten to the ground and left there. They came round where they fell, sore and still breathing."
     },
     "robbed": {
       "hours": 1,

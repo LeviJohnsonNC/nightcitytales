@@ -5,6 +5,14 @@
 import { z } from "zod";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS } from "@/engine/lifeFight";
+import {
+  GROUNDS,
+  OUTDOOR_LIGHTS,
+  OUTDOOR_STATES,
+  OUTDOOR_THINGS,
+  OUTDOOR_WALLS,
+  OUTDOOR_WEATHERS,
+} from "@/engine/outdoors";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -61,6 +69,16 @@ export const turnSchema = z
         wants: z.enum(FIGHT_AIMS),
         others: z.array(text),
         crowd: z.enum(CROWDS),
+        ground: z
+          .object({
+            at: z.enum(GROUNDS),
+            light: z.enum(OUTDOOR_LIGHTS),
+            walls: z.enum(OUTDOOR_WALLS),
+            state: z.enum(OUTDOOR_STATES),
+            weather: z.enum(OUTDOOR_WEATHERS),
+            things: z.array(z.enum(OUTDOOR_THINGS)),
+          })
+          .strict(),
       })
       .strict()
       .nullable(),
@@ -131,6 +149,8 @@ export const askSchema = z
         changed: lines.optional(),
         /** What a fight smashed that nobody has replaced yet. */
         wrecked: line.optional(),
+        /** What the alley or the street by it looked like, once there has been a fight there. */
+        outside: lines.optional(),
         somethingToWorkOut: line.optional(),
       })
       .strict(),

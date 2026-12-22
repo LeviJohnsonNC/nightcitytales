@@ -40,7 +40,37 @@ club". It needs no account and writes nothing. Add `&actors=1` for people and
 - **A signature hangs over cover that already exists**, higher than anything on it, and goes
   when that cover is destroyed. It adds no cover of its own.
 - The bear is cut from its own painting by `tools/art/place-signatures.mjs` (`--check` in the
-  same file). Without the picture a plain bear is drawn.
+  same file), then aged, sewn up and hung on a shield between two posts by `roomSignatures.ts`.
+  Without the picture a plain bear is drawn. A bear painted for this angle would be better:
+  its prompt is in [`art-style.md`](art-style.md), "The bear at Bear's".
+- Sofas are `sofaArt.ts`: padded parts sorted back to front, in the place's own seat colour.
+
+## Outside: the alley and the street by a place
+
+The owner, 22 December 2026: "For a lot of not-named locations I'm guessing we'll have to
+generate the location on the fly, depending on how the GM has created and described it. I
+don't want to pre-model all possible spots in Night city."
+
+So nothing here is a drawing of one alley. When a fight starts outside, the GM says what it is
+like by picking from closed lists (`src/data/rules/life-outdoors.json`, `houseRule: true`):
+the light, the walls, the state of it, the weather, and what is standing about.
+What it leaves out, the game decides from the place.
+
+- `engine/outdoors.ts` holds the lists, reads them (`readGround`), and hears "out the back" or
+  "on the pavement" in the player's own words (`groundIn`).
+- `engine/outdoorScene.ts` makes the map (`composeOutdoors`): walls, ways through and cover are
+  the game's. What was said to be there is stood where the fight can see it, and is left out
+  if it does not fit.
+- The map is saved with the fight, and the next fight at that spot starts from the same words
+  (`sameSpot`), so an alley is the same alley when you come back.
+- `courtyard/backWalls.ts` works out what is on each wall from the wall's own position,
+  `backFittings.ts` hangs it, `backLane.ts` lays the ground, `outdoorLight.ts` sets the hour and
+  the lamps, `outdoorPropArt.ts` draws the new things and `fallingRain.ts` the rain.
+- Every light comes from something drawn: a lamp, a sign, a fire, a machine. "The streetlights
+  are out" puts them out. No door is drawn that the map does not have.
+
+`/scene-review?at=g2&outside=alley&light=neon&walls=brick&state=filthy&weather=rain&things=fire,bags`
+draws one. `outside=street` and `hour=day` work too; the words are the ones in the data file.
 
 ## Not done
 
@@ -48,4 +78,4 @@ club". It needs no account and writes nothing. Add `&actors=1` for people and
 - Room shapes. The walls still stand where the seven ordinary plans put them, so Air has no
   curved bar and Delirium has one floor, not three.
 - The people: bystanders are the same few stock figures everywhere.
-- The other 105 interiors and every outdoor place.
+- The other 105 interiors, and outdoor places that are not an alley or a street.

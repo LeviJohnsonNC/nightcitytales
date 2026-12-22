@@ -331,6 +331,40 @@
       ]
     },
     {
+      "key": "fire_drum",
+      "label": "a burning oil drum",
+      "category": "industrial",
+      "art": "fire-drum",
+      "why": "One steel barrel with a fire in it, read as Thin Steel like the drums it came from. The fire is light and nothing else: burning is not a rule here, so nobody is hurt by standing next to it.",
+      "sections": [
+        {
+          "key": "drum",
+          "label": "a burning oil drum",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "tarp_shelter",
+      "label": "somebody's shelter",
+      "category": "street",
+      "art": "tarp-shelter",
+      "why": "Pallets stood on end with a tarpaulin over them. The tarpaulin stops nothing, so it is the pallets that count, and those are Thin Wood: one good shot goes through somebody's front wall.",
+      "sections": [
+        {
+          "key": "shelter",
+          "label": "somebody's shelter",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
       "key": "steel_shelving",
       "label": "a run of steel shelving",
       "category": "industrial",

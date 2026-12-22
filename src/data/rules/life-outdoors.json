@@ -1,0 +1,126 @@
+{
+  "houseRule": true,
+  "note": "Fights in Life that happen outside a place. The Game Master says what the spot is like by picking from these lists, and the game builds the map: how big it is, where the walls and the cover stand, and what any of it stops. Nothing here is on the page of the book, and none of it has been playtested. A thing that is not on the list is left off the map rather than drawn wrong.",
+  "ground": {
+    "here": "in this place itself",
+    "alley": "the alley, yard or loading dock beside or behind it",
+    "street": "out on the street in front of it"
+  },
+  "light": {
+    "lamps": "ordinary yellow lamps",
+    "neon": "coloured light off signs",
+    "flood": "hard white security light",
+    "dark": "hardly any light"
+  },
+  "walls": {
+    "brick": "old brick",
+    "concrete": "bare concrete",
+    "metal": "sheet metal",
+    "plaster": "painted plaster",
+    "panel": "smooth modern panels"
+  },
+  "state": {
+    "kept": "swept and looked after",
+    "worn": "used and a bit dirty",
+    "filthy": "rubbish and stains everywhere",
+    "ruined": "boarded up and falling apart"
+  },
+  "weather": {
+    "dry": "dry",
+    "wet": "wet from earlier rain",
+    "rain": "raining now"
+  },
+  "hour": {
+    "day": "daylight",
+    "night": "dark out"
+  },
+  "things": {
+    "dumpster": {
+      "means": "a big bin",
+      "prop": "service_dumpster",
+      "art": ["dumpster"],
+      "label": "a dumpster"
+    },
+    "crates": {
+      "means": "crates",
+      "prop": "freight_crate",
+      "art": ["cargo"],
+      "label": "a stack of crates"
+    },
+    "pallets": {
+      "means": "stacked pallets",
+      "prop": "freight_pallet",
+      "art": ["pallet"],
+      "label": "a stack of pallets"
+    },
+    "drums": {
+      "means": "oil drums",
+      "prop": "fuel_drums",
+      "art": ["drums"],
+      "label": "oil drums"
+    },
+    "fire": {
+      "means": "a drum with a fire going in it",
+      "prop": "fire_drum",
+      "art": ["fire-drum"],
+      "label": "a burning drum"
+    },
+    "generator": {
+      "means": "a humming generator or an air unit",
+      "prop": "service_generator",
+      "art": ["generator"],
+      "label": "a generator"
+    },
+    "barriers": {
+      "means": "concrete barriers",
+      "prop": "jersey_barrier",
+      "art": ["barrier"],
+      "label": "a concrete barrier"
+    },
+    "vending": {
+      "means": "vending machines",
+      "prop": "vending_bank",
+      "art": ["vending", "vending"],
+      "label": "vending machines",
+      "faces": true
+    },
+    "shelter": {
+      "means": "somebody’s shelter of tarpaulin and pallets",
+      "prop": "tarp_shelter",
+      "art": ["shelter"],
+      "label": "somebody’s shelter",
+      "faces": true
+    },
+    "bike": {
+      "means": "a parked motorbike",
+      "prop": "motorcycle",
+      "art": ["motorcycle"],
+      "label": "a parked motorbike"
+    },
+    "car": {
+      "means": "a parked car",
+      "prop": "sedan",
+      "art": ["sedan-engine", "sedan-cabin"],
+      "label": "a parked car"
+    },
+    "stall": {
+      "means": "a food stall",
+      "prop": "food_cart",
+      "art": ["food-cart"],
+      "label": "a food stall"
+    },
+    "bags": {
+      "means": "a heap of rubbish bags",
+      "label": "a heap of rubbish bags"
+    }
+  },
+  "mostThings": 5,
+  "usual": {
+    "note": "What a spot has when nobody said. An alley always has something to get behind: it is topped up from plain things to this many.",
+    "light": "lamps",
+    "state": "worn",
+    "weather": "wet",
+    "cover": 5,
+    "plain": ["dumpster", "crates", "pallets", "generator", "drums"]
+  }
+}
