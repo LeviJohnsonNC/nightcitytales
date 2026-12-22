@@ -19,6 +19,7 @@ import {
   readCashFound,
   readGmNotes,
   readGmStakes,
+  readRoomMadeUp,
   readLifeFightMarks,
   type GmStakes,
 } from "@/engine/ledger";
@@ -132,19 +133,36 @@ const placeOf = (e: Row) => {
   return typeof at === "string" ? at : null;
 };
 
+/** The room a row has them in, and the place it is by. */
+function roomIn(e: Row): KnownRoom | null {
+  if (e.type === "room_made_up") return readRoomMadeUp(e.data);
+  const room = e.type === "life_narration" ? readGmNotes(e.data)?.room : null;
+  const at = placeOf(e);
+  return room && at ? { ...room, at } : null;
+}
+
 /** Every room the GM has made up and the place it is by, last visited first. */
 export function roomsMadeUp(events: readonly Row[]): KnownRoom[] {
   const out = new Map<string, KnownRoom>();
   for (const e of events) {
-    const room = e.type === "life_narration" ? readGmNotes(e.data)?.room : null;
-    const at = placeOf(e);
-    if (!room || !at) continue;
+    const room = roomIn(e);
+    if (!room) continue;
+    const { at } = room;
     const id = `${at}/${roomKey(room.name)}`;
     const known = out.get(id);
     out.delete(id);
     out.set(id, { ...sameRoom(room, known), at });
   }
   return [...out.values()].reverse();
+}
+
+/** The row that keeps a room for good, or null when the ones it has already say as much.
+ * The light is not worth one: it is whatever it is when they walk in. */
+export function roomToKeep(rows: readonly Row[], at: string, room: MadeUpRoom): KnownRoom | null {
+  const known = findRoom(rows, at, room.name);
+  if (!known) return { ...room, at };
+  const now = { ...sameRoom(room, known), at };
+  return now.things.length > known.things.length ? now : null;
 }
 
 /** The made-up room they are in now, or null when they are somewhere on the map. */

@@ -140,7 +140,7 @@ async function askFor(
   const { settled } = turn;
   const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
   // The ones they are talking about first, and then the ones they were in last.
-  const rooms = roomsMadeUp(events);
+  const rooms = roomsMadeUp([...bundle.rooms, ...events]);
   const spokenOf = (r: { name: string }) => isRoomNamed(r.name, player);
   const madeUp = [...rooms.filter(spokenOf), ...rooms.filter((r) => !spokenOf(r))];
   // Dealing with somebody is what earns the truth of their story (`noteArcInvolvement`),

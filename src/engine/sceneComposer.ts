@@ -350,11 +350,8 @@ function intersectionStructures(footprints: Rect[], seed: number): SceneStructur
 }
 
 /** An ordinary room: a bar without a dance floor and the like. */
-export const composeRoomPlan = (
-  key: RoomPlanKey,
-  seed: number,
-  said?: SaidThings,
-): AuthoredScene => composeInterior(PLAN_RECIPE[key], seed, key, said);
+export const composeRoomPlan = (key: RoomPlanKey, seed: number, said?: SaidThings): AuthoredScene =>
+  composeInterior(PLAN_RECIPE[key], seed, key, said);
 
 export function composeScene(
   kind: SceneEnvironment["recipe"],

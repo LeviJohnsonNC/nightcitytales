@@ -1,7 +1,21 @@
+# Rooms the GM makes up, step 3 of 5 · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main 7ac1da4. The owner: "Start step 3", agreeing that its
+  PR stays an UNMERGED DRAFT until they have played steps 1 and 2 (#528, #529, both merged).
+  Steps 4 and 5 are NOT approved; offer, do not start.
+- Built: [an ordinary room by where the player is, made up, remembered and fought in](one-gm.md),
+  "Rooms it makes up", [drawn from the same kit](place-looks.md). Prompt one-3.3.0. No migration.
+- Checked with scripted replies only: made up, kept, gone back to, fought in, wrecked. All 203
+  maps identical to main, nine scenes pixel-identical. Suite, types, lint, build, browser tests,
+  three made-up rooms through a real local Postgres. No paid AI call.
+- NOT checked: a live GM making one up. The risk to watch is it going too far: rooms nobody
+  asked for, or grander than a flat. The bullets are in `gm/prompt.ts`, "THE CITY AROUND THEM".
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on fights and
+  on the rooms the GM makes up."
+
 # Everywhere indoors, step 2 of 5 · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main a45bab0. The owner: "Start step 2". The five steps are
-  ROADMAP "Current priority" item 7. Steps 3 to 5 are NOT approved; offer, do not start.
+- Merged as #529, not yet played. The five steps are ROADMAP "Current priority" item 7.
 - Built: [nineteen kinds of building, and 107 more places with their own look](place-looks.md),
   "Everywhere else indoors". New maps for 95 places; saved fights keep theirs. No migration,
   no prompt change, no paid AI call. The GM is told the rooms of 71 places, up from 57.
@@ -9,8 +23,6 @@
   with generated offices, clubs, warehouses, garages and streets, are pixel-identical to main.
   Full suite, types, lint, build, 85 browser tests on desktop.
 - NOT checked: a signed-in fight on the hosted site.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on
-  fights indoors."
 
 # Fights outside, step 1 of 5 · 22 December 2026
 
@@ -102,8 +114,3 @@
   [Results, lessons and two live Life bugs](../evals/oneGm/RESULTS.md).
 - Next, once the owner says go: the single GM in ordinary Life at the three
   evening places, no button, no mode. Then everywhere. Milestone 2 waits.
-
-# Creator on wide screens · 21 December 2026 · 16:35 UTC
-
-- Finished and merged as #513, #514 and #515. Layout only. Handle suggestions,
-  weaving the story, saving and Enter Night City were not run in a browser.

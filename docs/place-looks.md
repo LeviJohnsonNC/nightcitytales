@@ -98,6 +98,27 @@ What it leaves out, the game decides from the place.
 `/scene-review?at=g2&outside=alley&light=neon&walls=brick&state=filthy&weather=rain&things=fire,bags`
 draws one. `outside=street` and `hour=day` work too; the words are the ones in the data file.
 
+## Rooms the GM makes up
+
+A flat up the stairs, a cellar with a card game in it, the noodle counter next door: nobody
+drew these either. The GM picks what the room is like from closed lists
+([how it decides](one-gm.md), "Rooms it makes up"), and that is drawn from the same kit.
+
+- `engine/indoors.ts` holds the lists. `engine/indoorScene.ts` (`composeIndoors`) takes the
+  ordinary plan for that kind of room, stands the things it said where they fit, and leaves out
+  one that does not. The room's name and its place decide which of the plans it gets, so it is
+  the same room every time.
+- `engine/smallRoomPlans.ts` has nine small plans, two shapes each, because a bar somebody makes
+  up next door is one room and a counter: a bedsit, a landing, a cellar, a lock-up, an office
+  over a shop, a small bar, a lunch counter, a corner shop and a chapel.
+- The look is saved with the map (`environment.indoors`) and `courtyard/madeUpLook.ts` turns it
+  into the same finishes the named places use. Every combination is held to the same limits on
+  how dark a room and how pale a floor may be.
+- Dirt shows: stains on the floor, litter, graffiti, and plaster off the walls in a ruin.
+
+`/scene-review?at=g2&inside=flat&light=dark&walls=plaster&color=green&state=filthy&things=books,arcade`
+draws one. The words are the ones in `life-rooms.json`; `called=` names it.
+
 ## Not done
 
 - Signature objects anywhere but Air and Bear's: the owner chose these two first.
@@ -105,5 +126,4 @@ draws one. `outside=street` and `hour=day` work too; the words are the ones in t
   Delirium has one floor, not three, and a tower is one storey of itself.
 - A big room is the size of an ordinary one: a fire hall's bay holds two engines and no more.
 - The people: bystanders are the same few stock figures everywhere.
-- Rooms the GM makes up. It still sends people only to places on the map.
 - Outdoor places that are not an alley or a street, and the named warehouses and garages.

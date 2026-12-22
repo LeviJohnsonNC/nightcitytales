@@ -167,18 +167,15 @@ describe("the map of a made-up room", () => {
     }
   });
 
-  it("has what was said to be in it, wherever there is room", () => {
-    let [asked, stood] = [0, 0];
-    for (const kind of ROOM_KINDS)
-      for (const thing of ROOM_THINGS) {
-        const { cluster, same } = roomThingSpec(thing);
-        const env = madeUpScene("k1", { name: "Somewhere", kind, things: [thing] }).layout.arena
-          .environment!;
-        asked++;
-        if (env.clusters.some((c) => [cluster, ...same].includes(c.kind))) stood++;
-        else console.info(`${kind} has no room for ${thing}`);
-      }
-    expect(stood / asked).toBeGreaterThan(0.97);
+  it.each(ROOM_KINDS)("has what was said to be in it: %s", (kind) => {
+    const without = ROOM_THINGS.filter((thing) => {
+      const { cluster, same } = roomThingSpec(thing);
+      const { environment } = madeUpScene("k1", { name: "Somewhere", kind, things: [thing] }).layout
+        .arena;
+      return !environment!.clusters.some((c) => [cluster, ...same].includes(c.kind));
+    });
+    // Whatever one thing they say is there, there is room for it.
+    expect(without).toEqual([]);
   });
 
   it("does not put a second bed beside the sofa", () => {

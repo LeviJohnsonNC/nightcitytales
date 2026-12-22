@@ -73,6 +73,7 @@ export const LEDGER_EVENTS = {
   goalsPinned: "goals_pinned",
   jobSettled: "job_settled",
   lifeFightSettled: "life_fight_settled",
+  roomMadeUp: "room_made_up",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2007,6 +2008,15 @@ export type GmNotes = {
   /** The room nobody had written down that it ended in, when it ended in one. */
   room?: MadeUpRoom;
 };
+
+/** A made-up room on a row of its own, written when it is new or something in it is. A
+ * turn reads only the newest rows of the ledger, and somebody's flat outlives those. */
+export const roomMadeUpEventData = (room: MadeUpRoom & { at: string }) => ({ room });
+export function readRoomMadeUp(data: unknown): (MadeUpRoom & { at: string }) | null {
+  const bag = payloadOf({ data })["room"];
+  const [room, at] = [readRoom(bag), str(payloadOf({ data: bag })["at"])];
+  return room && at ? { ...room, at } : null;
+}
 
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
 const AIMS: readonly string[] = FIGHT_AIMS;
