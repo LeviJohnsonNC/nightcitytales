@@ -33,6 +33,15 @@ describe("planBrowse", () => {
     });
   });
 
+  it("stays put when what they named is the place they are in and it sells nothing", () => {
+    expect(shopsAt("g6")).toEqual([]);
+    expect(planBrowse({ placeKey: "g6", from: "g6", seller: "Club Atlantis bar" })).toEqual({
+      kind: "none",
+    });
+    // Asking for a shop from there is still a trip to one.
+    expect(planBrowse({ placeKey: "g6", from: "g6", seller: "a gun shop" }).kind).toBe("go");
+  });
+
   it("goes to a shop named somewhere else, even with a seller underfoot", () => {
     const plan = planBrowse({ placeKey: "d3", from: "d3", seller: "Ganymede" });
     expect(plan).toMatchObject({ kind: "go", placeKey: "o3", name: "Ganymede Street Market" });
