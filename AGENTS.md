@@ -120,6 +120,17 @@ not need telling. Anything not on that list is equipment — used, not spent —
 and ammunition is consumable as a class. Both turn loops go through
 `features/campaign/itemUse.ts` rather than each deciding for itself.
 
+At Xanadu, Club Atlantis and Woodland Park one GM answers what the player types in
+ordinary Life, with no button and no mode (`features/life/gm/`, [how it works](docs/one-gm.md)).
+It may invent strangers, opinions and plans, saved on the narration (`gmNotesEventData`)
+and read back by `tonight.ts`. It never sets an amount: prices come off the venue's menu,
+what the player pays is a figure they typed, and what a won roll turns up, who resists it
+and how long it took are `engine/lifeGm.ts` over `life-gm.json` (`houseRule: true`). A roll
+states what winning and losing mean (`gmStakesEventData`), is rolled on Life's own card, and
+its winnings are written before the second call describes them. What needs the game's own
+hands (`elsewhere`) falls through to the ordinary turn with nothing written. Evening mode is
+switched off behind `VITE_LIFE_ONE_GM=0`; what follows about evenings describes that code.
+
 An evening never asks the player to confirm anything. One message is read whole,
 settled act by act in `engine/evening.ts`, and answered with one written scene. The
 reader proposes, `faithful.ts` holds it to what they typed, and prose that fails is

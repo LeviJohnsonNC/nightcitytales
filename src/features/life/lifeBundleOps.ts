@@ -463,6 +463,31 @@ async function bindLegacyHook(
   return { situationKey: situation.key, missionId, mission, offer, terms };
 }
 
+/**
+ * The bundle with the campaign as it stands NOW: clock, money, kit, place and
+ * people.
+ *
+ * A turn is built from a snapshot and then waits seconds on the model. Anything
+ * that landed meanwhile (a purchase at the Counter, a favour, a second tab) was
+ * written back over: the turn wrote the clock and the balance as absolute
+ * values from the snapshot, so the purchase was refunded and its time rewound.
+ * Applying the reply to the live state shrinks that window from the model call
+ * to the few writes of one turn. Nothing the turn writes before the call moves
+ * the clock, the money or the kit, so nothing of its own is lost here.
+ */
+export async function onLiveState(bundle: LifeBundle): Promise<LifeBundle> {
+  const live = await getCampaign(bundle.campaign.id);
+  if (!live?.vitals) return bundle;
+  return {
+    ...bundle,
+    campaign: live.campaign,
+    vitals: live.vitals,
+    clock: { day: live.campaign.day, minute: live.campaign.minute },
+    inventory: live.inventory,
+    npcs: live.npcs,
+  };
+}
+
 /** What a single Life turn is: what the player did, and what already happened. */
 export type TurnOptions = {
   /** Stable across a retry and throughout this command's follow-ups. */

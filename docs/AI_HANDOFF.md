@@ -1,3 +1,24 @@
+# One GM in Life, first three places · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main 42fafc2. Owner: "Yes I want to build it
+  in". Agreed: the three evening places first, everywhere soon after.
+- Built: [how it works, who owns what, what is missing](one-gm.md). No button, no
+  mode, no migration. VITE_LIFE_ONE_GM=0 and a rebuild brings evenings back.
+  Also fixed: asking for "the Club Atlantis bar" inside Club Atlantis took a cab
+  to a shop.
+- Checked: 6,290 tests, types, lint, build. Live model on four practice visits
+  through the shipping turn, about 4 seconds a reply. Spend is now $3.46 of $5.
+  Local browser at desktop and phone with SCRIPTED
+  replies, real dice, an in-memory save.
+- NOT checked: a signed-in game on the hosted site, answer speed there, and
+  whether it is fun. The numbers in life-gm.json are guesses.
+- Seen, not fixed: "head home and sleep" is ordinary Life's. It slept in one live
+  run and only travelled in the other.
+- Next: owner plays about fifteen minutes. Record what they say first. If it
+  holds up, everywhere, then delete evening mode.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback
+  on the new GM."
+
 # Three GMs, compared blind · 21 December 2026
 
 - claude/quirky-thompson-6irlym from main 318db9a. Owner approved up to $5.
@@ -79,17 +100,6 @@
   sign-in used a local stand-in. No provider call, no hosted access.
 - Raw evidence is in the owner's private package, not the repository.
 
-# Campaign GM roadmap · 21 December 2026 · 02:32 UTC
-
-- Docs branch `docs/gm-campaign-roadmap` from verified main `4fcbbef8`.
-  [Claude's assignment and milestone checks](gm-campaign-roadmap.md) are
-  indexed in ROADMAP.md. Documentation only. Gameplay baseline is #510.
-- Claude implements milestone 1 from current main. Owner plays every
-  milestone and controls merge/publication. Codex evaluates the final build.
-  OpenAI playtesting approved in principle, amount unspecified.
-- Fresh prompt: "Read docs/gm-campaign-roadmap.md and docs/AI_HANDOFF.md.
-  Deliver milestone 1 as a playable PR and give me the spoiler-free start."
-
 # M5E · Publication preparation · 21 December 2026 · 02:25 UTC
 
 - /dev-server · main, on top of 5f0eace2 (#510 merged). Not yet published.
@@ -112,12 +122,3 @@
 - EVENING_PREVIEW_USER_ID is no longer read. Remove the runtime secret.
 - Not done: fresh-database replay (no disposable connection), hosted
   playtest, APPLIED.md (directory is edit-protected).
-
-# M5D.4 · Ordinary evening release · 21 December 2026 · 00:10 UTC
-
-- Merged as #509. [Release findings and rollout](evening-candidate.md) hold the
-  detail: ordinary evenings, their recovery migration and its checks.
-- Experimental b3b9d347 stays disabled (VITE_LIFE_EVENINGS_V2=0). Live stopped
-  at 8/72 attempts, no completed goal. Keep expressive mode off, and no
-  additional paid validation of ordinary mode.
-- Private evidence in /workspace/shared/M5D4 only.

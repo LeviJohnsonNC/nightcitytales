@@ -1,0 +1,40 @@
+{
+  "houseRule": true,
+  "note": "What the engine decides for the GM in Life (features/life/gm). The GM says what is at stake, never an amount, a number of minutes or how good somebody is. None of these are printed values, and none has been playtested yet.",
+  "minutes": { "moments": 5, "a while": 20, "an hour": 60 },
+  "found": {
+    "note": "Cash a won roll can put in a pocket. perDay is the most one in-world day of light fingers and won bets can bring in, wherever it happens.",
+    "small": { "from": 10, "to": 30, "step": 5 },
+    "decent": { "from": 50, "to": 150, "step": 10 },
+    "perDay": 150
+  },
+  "tip": {
+    "note": "The most the GM may hand over when the player did not say how much.",
+    "most": 10
+  },
+  "pocket": {
+    "note": "The dearest printed item a won roll or a gift can put in the kit. Anything better is bought, or found on a job.",
+    "most": 50
+  },
+  "resist": {
+    "note": "What somebody resists each Skill with. Any Skill not listed is resisted by noticing it.",
+    "persuasion": ["persuasion", "bribery", "interrogation", "trading"],
+    "human_perception": [
+      "acting",
+      "conversation",
+      "streetwise",
+      "wardrobe_style",
+      "personal_grooming"
+    ],
+    "evasion": ["brawling", "martial_arts", "melee_weapon", "athletics"],
+    "otherwise": "perception"
+  },
+  "ordinary": { "stat": 5, "level": 3 },
+  "noticed": {
+    "note": "What the city hears when one of these goes wrong in front of people. Observations are priced by engine/clocks.ts and engine/placeState.ts.",
+    "pick_pocket": "seen",
+    "pick_lock": "seen",
+    "brawling": "loud",
+    "martial_arts": "loud"
+  }
+}

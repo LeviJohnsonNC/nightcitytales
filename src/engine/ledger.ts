@@ -2002,3 +2002,85 @@ export function readEveningAction(data: unknown) {
     return null;
   return { at, eveningRevision, minutes, cost };
 }
+
+// ---------------------------------------------------------------------------
+// The GM in Life (features/life/gm). Nothing it makes up has a table of its
+// own: a fact about somebody rides on the narration that made it true, and what
+// a roll is for rides on the prompt that asked for it. Read back off the ledger.
+// ---------------------------------------------------------------------------
+
+/** What one narration made true, beside its prose. */
+export type GmNotes = {
+  /** Where in the place the character is now, in a few words. */
+  where: string;
+  remember: { who: string; fact: string }[];
+  warmer: { who: string; by: number }[];
+};
+
+export function gmNotesEventData(notes: GmNotes): { gm_notes: GmNotes } {
+  return { gm_notes: notes };
+}
+
+const rowsOf = (v: unknown): RawPayload[] =>
+  Array.isArray(v)
+    ? v.filter((x): x is RawPayload => !!x && typeof x === "object" && !Array.isArray(x))
+    : [];
+
+export function readGmNotes(data: unknown): GmNotes | null {
+  const bag = payloadOf({ data })["gm_notes"];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
+  const d = bag as RawPayload;
+  return {
+    where: str(d["where"]) ?? "",
+    remember: rowsOf(d["remember"]).flatMap((r) => {
+      const [who, fact] = [str(r["who"]), str(r["fact"])];
+      return who && fact ? [{ who, fact }] : [];
+    }),
+    warmer: rowsOf(d["warmer"]).flatMap((r) => {
+      const [who, by] = [str(r["who"]), num(r["by"])];
+      return who && by ? [{ who, by: Math.sign(by) }] : [];
+    }),
+  };
+}
+
+/** What a roll the GM asked for is about, settled before the dice are thrown. */
+export type GmStakes = {
+  win: string;
+  lose: string;
+  cash: "none" | "small" | "decent";
+  /** What the player put on it, or 0. They win or lose this much, and `cash` is none. */
+  bet: number;
+  /** The thing success puts in their hands, or "". */
+  item: string;
+};
+
+export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
+  return { at_stake: stakes };
+}
+
+export function readGmStakes(data: unknown): GmStakes | null {
+  const bag = payloadOf({ data })["at_stake"];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
+  const d = bag as RawPayload;
+  const [win, lose] = [str(d["win"]), str(d["lose"])];
+  if (win === null || lose === null) return null;
+  const cash = d["cash"];
+  return {
+    win,
+    lose,
+    cash: cash === "small" || cash === "decent" ? cash : "none",
+    bet: Math.max(0, num(d["bet"]) ?? 0),
+    item: str(d["item"]) ?? "",
+  };
+}
+
+/** Cash a won roll turned up, with the day, so a day's takings can be counted. */
+export function cashFoundEventData(input: { amount: number; day: number }) {
+  return { found: input.amount, day: input.day };
+}
+
+export function readCashFound(data: unknown): { amount: number; day: number } | null {
+  const d = payloadOf({ data });
+  const [amount, day] = [num(d["found"]), num(d["day"])];
+  return amount !== null && amount > 0 && day !== null ? { amount, day } : null;
+}

@@ -44,17 +44,51 @@ export const VISITS: Visit[] = [
 ];
 
 /** For getting the new GM into shape. Never shown to the owner, never scored. */
-export const PRACTICE: Visit = {
-  id: "practice",
-  location: "g6",
-  title: "Club Atlantis, practice",
-  says: [
-    "Hey Gio, hows it going, get me a beer and some dumplings",
-    "Try to talk Gio into letting me pick the next track",
-    "slip behind the velvet curtain and listen in on whoever's there",
-    "Tell them I'll cover their tab if they tell me something nobody else in here knows",
-  ],
-};
+export const PRACTICE: Visit[] = [
+  {
+    id: "practice",
+    location: "g6",
+    title: "Club Atlantis, practice",
+    says: [
+      "Hey Gio, hows it going, get me a beer and some dumplings",
+      "Try to talk Gio into letting me pick the next track",
+      "slip behind the velvet curtain and listen in on whoever's there",
+      "Tell them I'll cover their tab if they tell me something nobody else in here knows",
+    ],
+  },
+  {
+    // What the first one never touches: things, named amounts, and leaving.
+    id: "hands",
+    location: "g6",
+    title: "Club Atlantis, things and money",
+    says: [
+      "Swipe the sunglasses off somebody's table on my way past",
+      "Give Gio 20 and ask him to keep the sunglasses behind the bar for me",
+      "Unhook the keys from the sound tech's belt while they're busy, I want a look at the booth",
+      "That's enough for one night. Head home and sleep",
+    ],
+  },
+  {
+    id: "xanadu",
+    location: "t10",
+    title: "Xanadu, practice",
+    says: [
+      "Order something strong and ask whoever's nearest what they're celebrating",
+      "Bet them twenty I can balance my glass on my forehead for a full minute",
+      "Call one of my contacts and tell them to come down here",
+    ],
+  },
+  {
+    id: "park",
+    location: "t9",
+    title: "Woodland Park, practice",
+    says: [
+      "See if anybody around here could use a hand with something",
+      "Climb up onto the nearest roof to get a better look at the block",
+      "Shout down something rude and duck",
+    ],
+  },
+];
 
 const SKILLS: Record<string, number> = {
   athletics: 4,

@@ -5,6 +5,7 @@ import {
   WEAPONS,
   DEFAULT_START,
   effectiveSlot,
+  fitsInAPocket,
   resolveItemKind,
   slotFor,
 } from "@/engine";
@@ -72,6 +73,15 @@ export function sceneInventoryPrompt(rows: readonly SceneItem[]): string {
   );
 }
 
+/** The printed item a name means, or a plain thing that goes by that name. */
+function printedOrPlain(name: string) {
+  const catalogItem = catalog.find(
+    (item) => words(item.id) === words(name) || words(item.name) === words(name),
+  );
+  const itemId = catalogItem?.id ?? name[0]!.toUpperCase() + name.slice(1).toLowerCase();
+  return { itemId, itemKind: resolveItemKind(itemId) ?? ("gear" as const) };
+}
+
 export function sceneOfferRows(input: {
   campaignId: string;
   locationKey: string;
@@ -100,12 +110,7 @@ export function sceneOfferRows(input: {
     ) {
       return [];
     }
-    const catalogItem = catalog.find(
-      (item) => words(item.id) === words(offer.item) || words(item.name) === words(offer.item),
-    );
-    const itemId =
-      catalogItem?.id ?? offer.item[0]!.toUpperCase() + offer.item.slice(1).toLowerCase();
-    const itemKind = resolveItemKind(itemId) ?? "gear";
+    const { itemId, itemKind } = printedOrPlain(offer.item);
     return [
       {
         campaign_id: input.campaignId,
@@ -263,4 +268,83 @@ export async function applyChatInventory(input: {
     );
   }
   return (await getCampaign(campaignId))?.inventory ?? live.inventory;
+}
+
+/**
+ * Put one thing the fiction has settled into the kit: what a won roll was for, a
+ * gift, something picked up.
+ *
+ * Something already lying here is moved, never copied. Anything else is a plain
+ * thing with a name, unless the name is a printed item, and then only a cheap one
+ * (`fitsInAPocket`): a pistol is bought, or found on a job. Returns what they are
+ * now holding, or null when the engine would not hand it over.
+ */
+export async function receiveItem(input: {
+  campaignId: string;
+  locationKey: string;
+  requestId: string;
+  item: string;
+  source: string;
+  events: readonly CampaignEvent[];
+}): Promise<string | null> {
+  const { campaignId, locationKey, requestId, events } = input;
+  const item = input.item.replace(/^(?:an?|the|some|their|his|her|its|your|my)\s+/i, "").trim();
+  if (!item) return null;
+  const label = (row: Pick<SceneItem, "item_kind" | "item_id">) =>
+    nameFor(row.item_kind as ReturnType<typeof kindOf>, row.item_id);
+  const lying = matching(
+    (await listSceneItems(campaignId, locationKey)).filter((row) => row.quantity > 0),
+    item,
+    (row) => [row.item_id, label(row)],
+  );
+  if (lying.length) {
+    const row = lying[0]!;
+    const took = await applyChatInventory({
+      campaignId,
+      locationKey,
+      requestId,
+      action: { kind: "take_item", item: label(row), source: row.source },
+      events,
+    });
+    return took ? label(row) : null;
+  }
+  const { itemId, itemKind } = printedOrPlain(item);
+  if (resolveItemKind(itemId) && !fitsInAPocket(itemKind, itemId)) return null;
+  const origin_key = `gm:${requestId}:${words(itemId)}`;
+  await putSceneItems([
+    {
+      campaign_id: campaignId,
+      location_key: locationKey,
+      origin_key,
+      source: input.source,
+      item_id: itemId,
+      item_kind: itemKind,
+      quantity: 1,
+      slot: slotFor(itemKind, itemId),
+      ...(itemKind === "weapon" ? { ammo_loaded: 0 } : {}),
+    },
+  ]);
+  const row = (await listSceneItems(campaignId, locationKey)).find(
+    (r) => r.origin_key === origin_key && r.quantity > 0,
+  );
+  if (!row) return null;
+  const name = label(row);
+  const result = (await commitChatInventory({
+    campaign_id: campaignId,
+    location_key: locationKey,
+    beat_id: null,
+    request_key: `${requestId}:take:${words(itemId)}:gm`,
+    request_id: requestId,
+    intent_item: item,
+    selection: null,
+    mode: "take",
+    quantity: 1,
+    name,
+    scene_item_id: row.id,
+    inventory_item_id: null,
+    item_kind: row.item_kind,
+    slot: null,
+    destination: null,
+  })) as { ok?: unknown } | null;
+  return result?.ok === true ? name : null;
 }

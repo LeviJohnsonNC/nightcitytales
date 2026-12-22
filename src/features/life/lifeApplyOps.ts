@@ -750,27 +750,7 @@ export async function applyResponse(
         data: (line.roll ? { roll: line.roll } : {}) as unknown as Json,
       });
     }
-    const reports = finds.reports;
-    if (reports.length) {
-      // The same reports, read a second way: what this did to the character's
-      // standing with the city, and what it did to THIS ADDRESS.
-      const where = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
-      if (where?.placeKey) {
-        await applyPlaceObservations({
-          campaignId,
-          placeKey: where.placeKey,
-          observations: reports.map((r) => r.observation),
-          known: bundle.places,
-          day: clock.day,
-        });
-      }
-      const { pressure } = await applyPressure(campaignId, reports, {
-        // Where it happened decides what the city hears. A district with no
-        // response profile is the ordinary city; one nobody polices is not.
-        districtKey: where?.districtKey ?? null,
-      });
-      await arrivePressure(campaignId, pressure, clock.day);
-    }
+    await cityNotices(bundle, finds.reports, clock.day);
   }
 
   if (response.newSituation && !turn.options) {
@@ -797,29 +777,64 @@ export async function applyResponse(
   await settleBalance();
 
   clock = advanceClock(clock, Math.round(spent * timeFactor));
-  if (clock.day !== bundle.clock.day || clock.minute !== bundle.clock.minute) {
-    await setCampaignClock(campaignId, clock);
-  }
+  await moveClock(bundle, clock);
+  return outcome;
+}
 
-  // A new day: what they wake up to, written into the log where the night
-  // ended. It is the moment "what now?" gets asked, so it gets an answer.
-  if (clock.day > bundle.clock.day) {
-    const brief = dayBrief(
-      clock.day,
-      commitmentsStatus({
-        day: clock.day,
-        situations: ageSituations(bundle.situations, clock.day),
-        clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
-      }),
-    );
-    await appendCampaignEvent({
-      campaign_id: campaignId,
-      type: "day_began",
-      summary: `Day ${brief.day}`,
-      data: brief as unknown as Json,
+/**
+ * Set the campaign's clock, and open the new day if this turn crossed into one.
+ *
+ * What they wake up to is written into the log where the night ended. It is the
+ * moment "what now?" gets asked, so it gets an answer.
+ */
+export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]): Promise<void> {
+  const campaignId = bundle.campaign.id;
+  if (clock.day === bundle.clock.day && clock.minute === bundle.clock.minute) return;
+  await setCampaignClock(campaignId, clock);
+  if (clock.day <= bundle.clock.day) return;
+  const brief = dayBrief(
+    clock.day,
+    commitmentsStatus({
+      day: clock.day,
+      situations: ageSituations(bundle.situations, clock.day),
+      clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
+    }),
+  );
+  await appendCampaignEvent({
+    campaign_id: campaignId,
+    type: "day_began",
+    summary: `Day ${brief.day}`,
+    data: brief as unknown as Json,
+  });
+}
+
+/**
+ * Price what the fiction noticed: what it did to the character's standing with
+ * the city, what it did to THIS ADDRESS, and anything that has now come due.
+ */
+export async function cityNotices(
+  bundle: LifeBundle,
+  reports: Parameters<typeof applyPressure>[1],
+  day: number,
+): Promise<void> {
+  if (!reports.length) return;
+  const campaignId = bundle.campaign.id;
+  const where = resolvePosition(bundle.campaign.location_key ?? DEFAULT_START);
+  if (where?.placeKey) {
+    await applyPlaceObservations({
+      campaignId,
+      placeKey: where.placeKey,
+      observations: reports.map((r) => r.observation),
+      known: bundle.places,
+      day,
     });
   }
-  return outcome;
+  const { pressure } = await applyPressure(campaignId, reports, {
+    // Where it happened decides what the city hears. A district with no
+    // response profile is the ordinary city; one nobody polices is not.
+    districtKey: where?.districtKey ?? null,
+  });
+  await arrivePressure(campaignId, pressure, day);
 }
 
 /**
