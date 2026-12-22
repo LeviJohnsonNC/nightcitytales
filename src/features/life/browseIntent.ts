@@ -119,6 +119,11 @@ export function planBrowse(input: {
   }
   // Anybody here, when they did not say who: the first seller at this place.
   if (here.length) return { kind: "open", vendor: here[0]! };
+  // "The Club Atlantis bar", said in Club Atlantis: they mean this room, and it keeps
+  // no counter. A cab to a gun shop is not what they asked for.
+  const standing = input.placeKey ? words(getPlace(input.placeKey)?.name ?? "") : [];
+  const named = standing.filter((w) => !GENERIC.has(w));
+  if (named.length && named.every((w) => wanted.includes(w))) return { kind: "none" };
   const nearest = nearestShops(input.from, input.mode, 1)[0];
   return nearest
     ? { kind: "go", placeKey: nearest.placeKey, name: nearest.name }

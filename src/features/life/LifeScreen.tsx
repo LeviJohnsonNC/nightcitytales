@@ -4,6 +4,7 @@ import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeSceneContent } from "./LifeSceneContent";
+import { ONE_GM_ON } from "./gm/gmTurnOps";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
 import { EveningScene, type EveningActivity } from "./evening/EveningScene";
@@ -142,7 +143,8 @@ function Label({ children }: { children: React.ReactNode }) {
 
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
-const EVENINGS = import.meta.env["VITE_LIFE_EVENINGS"] === "1";
+// The GM has moved into Life itself. Evenings are what VITE_LIFE_ONE_GM=0 puts back.
+const EVENINGS = !ONE_GM_ON && import.meta.env["VITE_LIFE_EVENINGS"] === "1";
 
 function lifeEventText(event: CampaignEvent) {
   return (

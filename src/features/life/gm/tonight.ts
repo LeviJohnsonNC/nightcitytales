@@ -1,0 +1,155 @@
+/** What the campaign already knows, read off the ledger for the GM. Pure.
+ *
+ * Nothing the GM makes up is kept in a table of its own. A fact about somebody
+ * rides on the narration that made it true, and is folded back out here. */
+import { getPlace } from "@/engine";
+import {
+  readCashFound,
+  readEveningAction,
+  readGmNotes,
+  readGmStakes,
+  type GmStakes,
+} from "@/engine/ledger";
+import { PACKET_BUDGET } from "@/features/narration/packetBudget";
+import type { CampaignEvent } from "@/lib/backend";
+import type { Exchange } from "./schema";
+
+/** Things that happened which the player saw, besides the prose. */
+const HAPPENED = new Set([
+  "travelled",
+  "life_action",
+  "inventory_changed",
+  "action_refused",
+  "encounter_ended",
+  "hook_declined",
+  "skill_check",
+]);
+
+type Row = Pick<CampaignEvent, "id" | "type" | "summary" | "data" | "roll">;
+type Lived = Exchange & { day: number | null };
+
+/** How a roll went and what that meant, without the numbers. */
+function rolledLine(e: Row, stakes: GmStakes | null): string {
+  const name = (e.data as { skill_name?: unknown } | null)?.skill_name;
+  const worked = (e.roll as { success?: unknown } | null)?.success === true;
+  const meant = stakes && (worked ? stakes.win : stakes.lose);
+  return (
+    `${typeof name === "string" ? name : "A roll"} ${worked ? "worked" : "did not work"}` +
+    (meant ? `: ${meant}` : "")
+  );
+}
+
+function lived(events: readonly Row[], here: string): Lived[] {
+  const out: Lived[] = [];
+  let stakes: GmStakes | null = null;
+  const open = (player: string): Lived => {
+    const row: Lived = { player, scene: "", day: null };
+    out.push(row);
+    return row;
+  };
+  for (const e of events) {
+    if (e.type === "player_input") {
+      open(e.summary ?? "");
+      continue;
+    }
+    if (e.type !== "life_narration" && !HAPPENED.has(e.type) && e.type !== "check_prompt") continue;
+    // An evening kept its own account of itself, in words nobody typed here.
+    if (e.type === "life_action" && readEveningAction(e.data)) continue;
+    const row = out.at(-1) ?? open("");
+    if (e.type === "check_prompt") stakes = readGmStakes(e.data);
+    if (e.type === "check_prompt" || !e.summary) continue;
+    if (e.type !== "life_narration") {
+      (row.then ??= []).push(e.type === "skill_check" ? rolledLine(e, stakes) : e.summary);
+      continue;
+    }
+    const data = e.data as { at?: unknown; day?: unknown } | null;
+    if (typeof data?.at === "string" && data.at !== here)
+      row.at = getPlace(data.at)?.name ?? data.at;
+    if (typeof data?.day === "number") row.day = data.day;
+    row.scene = [row.scene, e.summary].filter(Boolean).join("\n\n");
+  }
+  return out;
+}
+
+const shown = ({ at, player, scene, then }: Lived): Exchange => ({
+  ...(at && { at }),
+  player,
+  scene,
+  ...(then?.length && { then: then.slice(-6) }),
+});
+
+/** Everything said and done lately, oldest first. A turn that failed is left out. */
+export function tonightFrom(events: readonly Row[], here: string, today: number): Exchange[] {
+  return lived(events, here)
+    .filter((x) => x.scene && (x.day === null || x.day >= today - 1))
+    .slice(-PACKET_BUDGET.tonight)
+    .map(shown);
+}
+
+/** The turn a roll belongs to, apart from everything before it. */
+export function aroundCheck(
+  events: readonly Row[],
+  promptId: string,
+): { before: Row[]; player: string; sofar: string } {
+  const at = events.findIndex((e) => e.id === promptId);
+  let from = Math.max(0, at);
+  while (from > 0 && events[from]!.type !== "player_input") from--;
+  const [turn] = lived(events.slice(from, at + 1), "");
+  return {
+    before: events.slice(0, from),
+    player: turn?.player ?? "",
+    sofar: turn?.scene ?? "",
+  };
+}
+
+/** Where in the place they were last standing, if they have not left since. */
+export function whereabouts(events: readonly Row[]): string {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type === "travelled") return "";
+    if (e.type === "life_narration") return readGmNotes(e.data)?.where ?? "";
+  }
+  return "";
+}
+
+/** What is true about people because somebody said so, by their key. */
+export function remembered(
+  events: readonly Row[],
+  here: string,
+  contacts: readonly string[],
+): Record<string, string[]> {
+  const facts = new Map<string, string[]>();
+  for (const e of events) {
+    if (e.type !== "life_narration") continue;
+    const at = (e.data as { at?: unknown } | null)?.at;
+    for (const { who, fact } of readGmNotes(e.data)?.remember ?? []) {
+      // A stranger belongs to where they were met. Somebody in the phone comes along.
+      if (at !== here && !contacts.includes(who)) continue;
+      const known = facts.get(who) ?? [];
+      if (known.includes(fact)) continue;
+      // Newest people last, so the ones this trims are the ones longest gone.
+      facts.delete(who);
+      facts.set(who, [...known, fact].slice(-PACKET_BUDGET.rememberedEach));
+    }
+  }
+  return Object.fromEntries([...facts].slice(-PACKET_BUDGET.remembered));
+}
+
+/** How the people who live here have come to feel, from -3 to 3. */
+export function feelings(events: readonly Row[], here: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of events) {
+    if (e.type !== "life_narration" || (e.data as { at?: unknown } | null)?.at !== here) continue;
+    for (const { who, by } of readGmNotes(e.data)?.warmer ?? [])
+      out[who] = Math.max(-3, Math.min(3, (out[who] ?? 0) + by));
+  }
+  return out;
+}
+
+/** What light fingers have already brought in today. */
+export function foundOn(events: readonly Row[], day: number): number {
+  return events.reduce((sum, e) => {
+    const cash = e.type === "life_action" ? readCashFound(e.data) : null;
+    return cash?.day === day ? sum + cash.amount : sum;
+  }, 0);
+}

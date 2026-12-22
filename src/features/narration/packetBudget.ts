@@ -75,6 +75,10 @@ export const PACKET_BUDGET = {
    */
   people: 10,
   otherSituations: 6,
+  /** What the GM in Life is shown of the night: exchanges, people and facts about each. */
+  tonight: 10,
+  remembered: 12,
+  rememberedEach: 8,
   /** Prose about where they are standing, in characters, not lines. */
   dossierChars: 2400,
   /**

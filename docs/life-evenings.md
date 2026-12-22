@@ -1,5 +1,8 @@
 # Spend the evening
 
+> Switched off since 22 December 2026. [One GM](one-gm.md) runs these three places in
+> ordinary Life. `VITE_LIFE_ONE_GM=0` and a rebuild brings this back.
+
 An optional Life scene at Xanadu, Club Atlantis and Woodland Park. Say what you
 do and say in your own words. There is no mission and no required ending. **Back
 to Life** leaves whenever you like.

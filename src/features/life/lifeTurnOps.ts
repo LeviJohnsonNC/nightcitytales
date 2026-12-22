@@ -37,7 +37,6 @@ import {
 import {
   appendCampaignEvent,
   findCampaignNpc,
-  getCampaign,
   listCampaignEvents,
   recordTruthDiscovery,
   recordLifeCheck,
@@ -63,35 +62,11 @@ import { rollPendingCheck } from "@/features/play/rollCheck";
 import { arcSituationKey, noteArcInvolvement } from "@/features/campaign/arcs";
 import { saidBefore } from "@/features/narration/narratorRules";
 import { describeTravelOutcome } from "./lifeModel";
-import { type LifeBundle, type TurnOptions, loadLife } from "./lifeBundleOps";
+import { type LifeBundle, type TurnOptions, loadLife, onLiveState } from "./lifeBundleOps";
 import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
-
-/**
- * The bundle with the campaign as it stands NOW: clock, money, kit, place and
- * people.
- *
- * A turn is built from a snapshot and then waits seconds on the model. Anything
- * that landed meanwhile (a purchase at the Counter, a favour, a second tab) was
- * written back over: the turn wrote the clock and the balance as absolute
- * values from the snapshot, so the purchase was refunded and its time rewound.
- * Applying the reply to the live state shrinks that window from the model call
- * to the few writes of one turn. Nothing the turn writes before the call moves
- * the clock, the money or the kit, so nothing of its own is lost here.
- */
-async function onLiveState(bundle: LifeBundle): Promise<LifeBundle> {
-  const live = await getCampaign(bundle.campaign.id);
-  if (!live?.vitals) return bundle;
-  return {
-    ...bundle,
-    campaign: live.campaign,
-    vitals: live.vitals,
-    clock: { day: live.campaign.day, minute: live.campaign.minute },
-    inventory: live.inventory,
-    npcs: live.npcs,
-  };
-}
+import { gmCheckAt, gmTakes, gmTurn, settleGmCheck } from "./gm/gmTurnOps";
 
 /** Commit the hang-up directly. Closing the line costs no narrative turn. */
 export async function endAgentCall(campaignId: string, contactKey: string): Promise<void> {
@@ -122,6 +97,11 @@ export async function liveTurn(
       data: (requestId ? { requestId } : {}) as Json,
     });
     requestId ??= playerInput.id;
+  }
+  // Somewhere the GM runs, it hears them first. It answers, or says this needs the
+  // game's own hands (a trip, a shop, the rent) and the turn below takes their words.
+  if (requestId && gmTakes(bundle, input, turn)) {
+    if (await gmTurn(bundle, input, { ...turn, requestId })) return;
   }
   const oracle = turn.fixedResult
     ? undefined
@@ -327,6 +307,8 @@ async function applySearch(
   bundle: LifeBundle,
   pending: PendingCheck,
   roll: CheckRoll,
+  /** Only an actual find, as the bare fact: the GM's own stakes cover the rest. */
+  onlyFinds = false,
 ): Promise<string | null> {
   if (!bundle.truthsAvailable || roll.kind !== "dv") return null;
   // Only a Skill that finds things gets a search outcome. Without this a
@@ -356,6 +338,7 @@ async function applySearch(
     total: roll.result.total,
   });
 
+  if (onlyFinds && (search.outcome === "nothing" || search.outcome === "missed")) return null;
   if (search.outcome === "nothing") {
     // Only worth saying when the roll actually landed. A failed search that
     // found nothing tells the character nothing at all — and a conclusion that
@@ -390,6 +373,7 @@ async function applySearch(
     summary: search.truth.fact,
     data: { truthKey: search.truth.key, placeKey: at.placeKey } as unknown as Json,
   });
+  if (onlyFinds) return search.truth.fact;
   return deducing
     ? `They WORKED IT OUT, and this is the conclusion, exactly: ${search.truth.fact} ` +
         "Narrate the character reaching that, off what they already knew about this place. Do " +
@@ -445,6 +429,27 @@ export async function commitLifeCheck(
 
   if (tag && hook) {
     await settleNegotiation(bundle, hook, tag.ask, pending, roll);
+    return;
+  }
+
+  const gmAt = gmCheckAt(bundle, pending.eventId);
+  if (gmAt) {
+    const about = pending.opposition ?? pending.target;
+    const read = about
+      ? await applyInsight({
+          campaignId,
+          npcKey: about.npcKey,
+          skillId: pending.skillId,
+          success: roll.result.success === true,
+          margin: roll.result.margin,
+          today: bundle.clock.day,
+        })
+      : null;
+    const found = await applySearch(bundle, pending, roll, true);
+    await settleGmCheck(bundle, gmAt, pending, roll, [
+      ...(found ? [found] : []),
+      ...(read ? [read.text] : []),
+    ]);
     return;
   }
 

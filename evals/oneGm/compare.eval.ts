@@ -4,7 +4,7 @@
 //   NODE_USE_ENV_PROXY=1 OPENROUTER_API_KEY=placeholder ONE_GM=live \
 //     bunx vitest run --config vitest.evals.config.ts oneGm
 //
-// VISIT=money, GMS=one and TURNS=1 narrow it. VISIT=practice is for tuning only. Evenings and Life are the shipped code over
+// VISIT=money, GMS=one and TURNS=1 narrow it. The PRACTICE visits are for tuning only. Evenings and Life are the shipped code over
 // an in-memory save, with only the model's address changed.
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateObject } from "ai";
@@ -18,6 +18,7 @@ import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { CAMPAIGN_ID, fakeBackend, reply } from "@/features/life/__tests__/lifeTurnHarness";
 import { LifeWireResponseSchema, normalizeLifeResponse } from "@/features/life/lifeResponse";
 import { LIFE_PROMPT_VERSION, LIFE_SYSTEM_PROMPT } from "@/features/life/lifeSystemPrompt";
+import { ONE_GM as SHIPPED_GM } from "@/features/life/gm/prompt";
 import type { SceneItem } from "@/lib/backend/chatInventory";
 import { actorFor } from "@/features/play/playModel";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
@@ -84,6 +85,19 @@ vi.mock("@/features/life/lifeOracleOps", () => ({
 vi.mock("@/features/life/lifeTurn.server", () => ({
   lifeTurnFn: ({ data }: { data: { userPrompt: string } }) => lifeCall(data.userPrompt),
 }));
+// Where the GM now runs in the game, this arm plays it: the shipping turn, whole.
+vi.mock("@/features/life/gm/gmTurn.server", async () => {
+  const { answerGm, gmModel } = await import("@/features/life/gm/answer.server");
+  const { askSchema } = await import("@/features/life/gm/schema");
+  return {
+    gmLifeTurnFn: ({ data }: { data: unknown }) =>
+      answerGm(
+        askSchema.parse(data),
+        MODEL,
+        gmModel("proxied", MODEL, async () => {}),
+      ),
+  };
+});
 vi.mock("@/lib/openai.server", async (original) => ({
   ...(await original<object>()),
   createOpenAIProvider: (_key: string, kind: "turn" | "review" = "turn") => provider(kind),
@@ -115,14 +129,24 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
     };
     return { steps: [step], unclear: "" };
   }
-  if (system === ONE_GM) {
+  const shipped = system === SHIPPED_GM;
+  if (system === ONE_GM || shipped) {
     const { rolled, prices } = JSON.parse(user) as { rolled?: object; prices: { id: string }[] };
     return {
       after: "a favour",
+      ...(shipped && { elsewhere: false, pays: [], hands: [] }),
       scene: rolled ? "It lands." : "You lean in.",
       roll: rolled
         ? null
-        : { skill: "pick_pocket", against: "stranger", dv: 0, win: "w", lose: "l", cash: "small" },
+        : {
+            skill: "pick_pocket",
+            against: "stranger",
+            dv: 0,
+            win: "w",
+            lose: "l",
+            cash: "small",
+            ...(shipped && { item: "", bet: 0 }),
+          },
       buys: rolled ? [] : [{ item: prices[0]!.id, quantity: 1 }],
       time: "a while",
       where: "the bar",
@@ -415,7 +439,8 @@ async function one(visit: Visit): Promise<Played[]> {
 }
 
 const GMS = { evening, life, one };
-for (const visit of process.env["VISIT"] === "practice" ? [PRACTICE] : VISITS)
+const practice = PRACTICE.filter((v) => v.id === process.env["VISIT"]);
+for (const visit of practice.length ? practice : VISITS)
   for (const [name, play] of Object.entries(GMS)) {
     const wanted =
       (!process.env["VISIT"] || process.env["VISIT"] === visit.id) &&

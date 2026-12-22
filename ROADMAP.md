@@ -17,7 +17,21 @@ preview, delivers each milestone for the owner to play and hands the final
 build to Codex for independent evaluation. The broader rollout decision follows
 evidence from those campaigns. [Implementation and evaluation roadmap](docs/gm-campaign-roadmap.md)
 
-## M5C · Opt-in Life evenings
+## Now · One GM for all of Life
+
+[One GM](docs/one-gm.md) answers in ordinary Life at the three evening places, with no
+button and no mode. The owner picked it blind on two nights of three. In order:
+
+1. The owner plays it for about fifteen minutes. If it doesn't hold up, stop and rethink.
+2. Everywhere in Life, then delete evening mode. Fights and arriving trouble come with it.
+3. People remember promises, favours and insults between visits.
+4. One consequence comes back days later.
+
+Typed plans in fights are paused.
+
+## M5C · Life evenings (switched off)
+
+Kept behind `VITE_LIFE_ONE_GM=0` until the owner has played the one GM.
 
 [Spend the evening](docs/life-evenings.md) is available by default since 720926f2. The three
 local campaigns passed persistence checks. An independent reviewer judged
