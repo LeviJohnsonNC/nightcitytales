@@ -36,9 +36,14 @@ describe("ordinary floor plans", () => {
         });
         const tiles = (arena.extent.width / 2) * (arena.extent.height / 2);
         expect(reached.size + blockedTiles(arena, {}).size).toBe(tiles);
-        // A street door and a way out the back.
+        // A street door and a way out the back. An engine bay has doors of its own besides.
         const out = arena.environment!.interior!.connections.filter((c) => c.to === "outside");
-        expect(out.map((c) => c.from).sort()).toEqual(["reception", "service"]);
+        expect(
+          out
+            .map((c) => c.from)
+            .filter((id) => id !== "bay")
+            .sort(),
+        ).toEqual(["reception", "service"]);
         // Every room has something in it, and everybody stands somewhere.
         expect(arena.environment!.clusters.length).toBeGreaterThan(2);
         expect(actors.length).toBeGreaterThan(0);

@@ -23,7 +23,7 @@ export const isOutdoorProp = (kind: PropKind) =>
 /** A metre on the ground is an ellipse this wide and this deep on the canvas. */
 const ROUND = { x: 90.5, y: 52.3 };
 
-function pens({ ctx, at, rotation }: OutdoorKit) {
+export function pens({ ctx, at, rotation }: OutdoorKit) {
   const poly = (points: Point[], color: string | CanvasGradient) => {
     ctx.beginPath();
     points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));

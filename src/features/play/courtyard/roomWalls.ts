@@ -5,9 +5,9 @@ import type { Point, SceneStructure } from "@/engine";
 import { painter, type Project } from "./composedPainter";
 import { mix, shade, tones, veil, type PlaceLook } from "./placeLook";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
+import { HANGINGS, type Fill, type Hung } from "./wallHangings";
 
 type Context = CanvasRenderingContext2D;
-type Fill = (x: number, z: number, w: number, h: number, color: string) => void;
 export type WallFace = {
   /** Foot left, foot right, head right, head left. */
   quad: readonly Point[];
@@ -314,7 +314,6 @@ function paintFinish(ctx: Context, fill: Fill, face: WallFace, look: PlaceLook) 
   fill(0, H - 0.02, L, 0.02, "#fff6e640");
 }
 
-type Hung = (ctx: Context, fill: Fill, look: PlaceLook, lit: boolean, seed: number) => void;
 /** A frame and what is in it, about the middle of a two-metre piece. */
 const frame = (fill: Fill, x: number, z: number, w: number, h: number, c: string) => {
   fill(x - 0.03, z - 0.05, w + 0.06, h + 0.06, "#00000059");
@@ -330,6 +329,7 @@ const HALO = (ctx: Context, x: number, z: number, r: number, color: string, powe
 };
 /** Everything here is drawn twice: once as painted, and once, `lit`, as only the light it gives. */
 const DECOR: Record<PlaceLook["walls"]["decor"][number], Hung> = {
+  ...HANGINGS,
   pictures(_ctx, fill, look, lit, seed) {
     if (lit) return;
     const wood = shade(look.wood, 0.8);

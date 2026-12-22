@@ -2,6 +2,7 @@
 import type { Arena, Point, Rect } from "./battlefield";
 import { blockedTiles, tileOf, tileKey } from "./grid";
 import { battlefieldProp, placeProp } from "./battlefieldProps";
+import { ROOM_CLUSTERS } from "./roomClusters";
 import {
   rectInside,
   rectsOverlap,
@@ -26,6 +27,7 @@ export type ClusterDefinition = {
 };
 /** Offsets describe relationships inside a cluster, never arbitrary world positions. */
 export const CLUSTERS: Record<string, ClusterDefinition> = {
+  ...ROOM_CLUSTERS,
   market_restock: {
     zones: ["sidewalk"],
     reason: "A delivery pallet supplies the market counters from their shared browsing lane",

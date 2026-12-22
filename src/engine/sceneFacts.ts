@@ -40,13 +40,28 @@ export type SceneFacts = {
   relationships: { entity: string; relation: "near" | "guards" | "works_at"; target: string }[];
 };
 export const CLUSTER_KINDS: Record<SceneFacts["objects"][number]["kind"], string[]> = {
-  vehicle: ["parking", "driveway", "vehicle_bay", "service_bay"],
+  vehicle: ["parking", "driveway", "vehicle_bay", "service_bay", "fire_engine", "ambulance"],
   vendor: ["vendor", "vendor_stall"],
   freight: ["loading", "freight", "workshop_delivery", "service_stock"],
   utilities: ["service", "workshop_service"],
-  workstation: ["workstation", "work_pod", "work_facing", "work_island", "work_parallel"],
-  reception: ["reception", "reception_arrival", "club_checkin", "shop_counter"],
-  meeting: ["meeting", "meeting_support", "conference_suite"],
+  workstation: [
+    "workstation",
+    "work_pod",
+    "work_facing",
+    "work_island",
+    "work_parallel",
+    "control_desk",
+    "lab_bench",
+  ],
+  reception: [
+    "reception",
+    "reception_arrival",
+    "club_checkin",
+    "shop_counter",
+    "teller_counter",
+    "cage_counter",
+  ],
+  meeting: ["meeting", "meeting_support", "conference_suite", "plain_table"],
   seating: [
     "lounge_bench",
     "lounge_conversation",
@@ -56,6 +71,8 @@ export const CLUSTER_KINDS: Record<SceneFacts["objects"][number]["kind"], string
     "waiting_entry",
     "dining_table",
     "pew",
+    "pews",
+    "bench_seats",
   ],
   bar: ["bar_service", "bar"],
   server: ["server", "equipment_support"],

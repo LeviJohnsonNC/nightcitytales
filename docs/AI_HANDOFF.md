@@ -1,32 +1,28 @@
+# Everywhere indoors, step 2 of 5 · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main a45bab0. The owner: "Start step 2". The five steps are
+  ROADMAP "Current priority" item 7. Steps 3 to 5 are NOT approved; offer, do not start.
+- Built: [nineteen kinds of building, and 107 more places with their own look](place-looks.md),
+  "Everywhere else indoors". New maps for 95 places; saved fights keep theirs. No migration,
+  no prompt change, no paid AI call. The GM is told the rooms of 71 places, up from 57.
+- Checked: every place rendered and looked at; the 44 have the same maps and the six compared,
+  with generated offices, clubs, warehouses, garages and streets, are pixel-identical to main.
+  Full suite, types, lint, build, 85 browser tests on desktop.
+- NOT checked: a signed-in fight on the hosted site.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on
+  fights indoors."
+
 # Fights outside, step 1 of 5 · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main a224bf8. The owner: "I'm actually really happy with
-  this", wants most places at that quality, unnamed ones made on the fly from what the GM says
-  and not pre-modelled. The five steps are ROADMAP "Current priority" item 7. Only step 1 was
-  approved ("Start step 1"); check in after each.
-- Built: [alleys and streets made to the GM's description](place-looks.md), "Outside". Also the
-  bear at Bear's, remounted and moth-eaten, and sofas that look like sofas. No migration.
-- Checked: full suite, types, lint, build; renders of alleys in all five wall kinds and four
-  lights, day, rain, ruined and kept, and of streets. No paid AI call.
-- NOT checked: a live GM choosing these words (prompt one-3.2.0), a signed-in fight on the
-  hosted site. The prompt's evals cost money: ask first.
-- Waiting on: the owner's play, and a bear painted for this angle (prompt in art-style.md).
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/place-looks.md. Here is my feedback on
-  fights outside."
+- Merged as #528. [Alleys and streets made to the GM's description](place-looks.md), "Outside",
+  a better bear and sofas. The owner has not said they have played it. A live GM has not been
+  seen choosing these words (prompt one-3.2.0): evals cost money, so ask first.
+- Waiting on: a bear painted for this angle (prompt in art-style.md).
 
 # Fight maps that look like the place · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main 72f1476. The owner published and played a fight at
-  Air: "I'm impressed!", but the graphics did not match the bar. Offered a five-step plan,
-  they chose: "Only Air and Bear's but also do step 1 for the 44 too".
-- Built: [own walls, floors, furniture, lamps and light](place-looks.md) for all 44 bars,
-  clubs and restaurants, and Air's masks and the bear at Bear's. Paint only. No migration,
-  no saved map or rule changed, no paid AI call.
-- Checked: all 44 rendered beside their paintings; people, wreckage and a phone width at a
-  few; ordinary rooms and the street pixel-identical to main; load time unchanged; a fight
-  started from Life carries its place's look (`gmFight.test.ts`); 40 public browser tests.
-- NOT checked: a signed-in fight on the hosted site.
-- Played since: the owner is "really happy with this". Merged as #527.
+- Merged as #527. [Own look](place-looks.md) for the 44 bars, clubs and restaurants, and special
+  objects at Air and Bear's. Played: the owner is "really happy with this".
 
 # From Life to a fight and back · started 22 December 2026
 

@@ -3,7 +3,11 @@
  * The saved map keeps its rooms, cover and doors, and a place with no look of its own
  * is painted in the ordinary nightclub finish. */
 import type { Arena } from "@/engine";
+import { sceneRecipeForArena } from "@/engine/adventureScene";
+import { arenaForPlace } from "@/engine/places";
+import { PLAN_RECIPE, roomPlanForArena } from "@/engine/roomPlans";
 import data from "@/data/atlas/place-looks.json";
+import { WALL_HANGINGS } from "./wallHangings";
 
 export const WALL_FINISHES = [
   "block",
@@ -23,6 +27,7 @@ export const WALL_FINISHES = [
   "timber",
 ] as const;
 export const WALL_DECOR = [
+  ...WALL_HANGINGS,
   "arches",
   "backlit",
   "banners",
@@ -99,6 +104,22 @@ export const LAMPS = [
   "tube",
 ] as const;
 export const SIGNATURES = ["bear", "masks"] as const;
+/** What is on the shelves, in the cases and on the rails. */
+export const GOODS = [
+  "books",
+  "bottles",
+  "boxes",
+  "clothes",
+  "files",
+  "food",
+  "guns",
+  "medicine",
+  "parts",
+  "plants",
+  "pledges",
+] as const;
+/** What stands on a plinth. */
+export const EXHIBITS = ["chrome", "mannequin", "sculpture", "vase"] as const;
 
 export type Hex = `#${string}`;
 export type FloorFinish = {
@@ -107,7 +128,7 @@ export type FloorFinish = {
   /** The other colour of a check, a border, a mosaic or a vein. */
   second?: Hex;
 };
-export type FloorPart = "main" | "lounge" | "back" | "dance" | "stage";
+export type FloorPart = "main" | "lounge" | "back" | "dance" | "stage" | "work";
 export type PlaceLook = {
   name: string;
   /** What in the place's description and painting this was read from. */
@@ -132,12 +153,19 @@ export type PlaceLook = {
   lamp: (typeof LAMPS)[number];
   /** The colour of the room's lamps, of its doors' lamps, and of the night behind both. */
   light: Hex;
+  /** The lamps of the rooms where the work is done, where they are not the front's. */
+  workLight?: Hex;
   door: Hex;
   ambient: Hex;
   /** Light the counter gives off itself. */
   glow?: Hex;
   /** A club's two stage colours. */
   stage?: [Hex, Hex];
+  /** What it sells, files or keeps on its shelves. */
+  goods?: (typeof GOODS)[number];
+  exhibit?: (typeof EXHIBITS)[number];
+  /** Blankets, bedcovers and the cloth on an altar. */
+  linen?: Hex;
   /** The thing this place is remembered for, painted for it alone. */
   signature?: (typeof SIGNATURES)[number];
 };
@@ -153,13 +181,16 @@ export function fightPlace(origin: unknown): string | null {
   return typeof key === "string" ? key : null;
 }
 
-/** The look of the room a fight is in. Only the rooms the looks were written for take
- * one: a job's office or a street at the same address keeps its own finish. */
+/** The look of the room a fight is in. A place's look is for the kind of building it is: a
+ * job's office at a bar's address, or the street outside, keeps its own finish. */
 export function lookFor(arena: Arena, origin: unknown): PlaceLook | undefined {
   const env = arena.environment;
   const place = fightPlace(origin);
-  if (!place || env?.recipe !== "nightclub" || !env.interior) return undefined;
-  return Object.hasOwn(PLACE_LOOKS, place) ? PLACE_LOOKS[place] : undefined;
+  if (!place || !env?.interior || !Object.hasOwn(PLACE_LOOKS, place)) return undefined;
+  const ground = arenaForPlace(place);
+  const plan = roomPlanForArena(ground);
+  const recipe = plan ? PLAN_RECIPE[plan] : sceneRecipeForArena(ground);
+  return recipe === env.recipe ? PLACE_LOOKS[place] : undefined;
 }
 
 type Rgb = [number, number, number];

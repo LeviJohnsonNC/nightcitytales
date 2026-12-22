@@ -15,7 +15,7 @@ ready to commit to this."
    contacts, what is arriving tonight, the last ten exchanges, and everything it made up
    before that still matters (`tonight.ts`). Xanadu, Club Atlantis and Woodland Park
    also have written people, rooms and a menu. Everywhere else has its keepers,
-   walk-ons and everyday prices, and 57 of them have a real floor plan (`placeLayout.ts`):
+   walk-ons and everyday prices, and 71 of them have a real floor plan (`placeLayout.ts`):
    its rooms, what stands in each and which opens onto which.
 3. **It answers with a scene and what that scene needs done.** `asLifeTurn` puts that in
    Life's own terms and `applyResponse` settles it, so a trip, a night's sleep, a shop or

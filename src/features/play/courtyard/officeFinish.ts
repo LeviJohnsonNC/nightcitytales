@@ -2,6 +2,8 @@
 import type { Point, Rect, SceneEnvironment } from "@/engine";
 import { fillMaterial, groundBasis, type MaterialSet } from "./surfaceMaterials";
 import type { IndustrialLight } from "./industrialFinish";
+import { lampStrength, lightOf, type PlaceLook } from "./placeLook";
+import { LAMP_HEIGHT } from "./roomLamps";
 
 type Project = (p: Point) => Point;
 export function paintOfficeFloor(
@@ -100,12 +102,13 @@ export function paintOfficeFloor(
       }
   ctx.restore();
 }
-export function officeLights(env: SceneEnvironment): IndustrialLight[] {
+export function officeLights(env: SceneEnvironment, look?: PlaceLook): IndustrialLight[] {
   if (env.recipe !== "office" || !env.interior) return [];
   return env.zones
     .filter(
       (z) =>
-        ["reception", "workspace", "meeting", "seating", "service", "corridor"].includes(z.kind) &&
+        (["reception", "workspace", "meeting", "seating", "service", "corridor"].includes(z.kind) ||
+          (!!look && ["workbay", "performance"].includes(z.kind))) &&
         !z.floorUse,
     )
     .flatMap((z, room) => {
@@ -122,11 +125,22 @@ export function officeLights(env: SceneEnvironment): IndustrialLight[] {
         centre: alongY
           ? { x: r.x + r.width / 2, y: r.y + (length * (i + 0.5)) / count }
           : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height / 2 },
-        sourceZ: 2.9,
+        sourceZ: look ? LAMP_HEIGHT[look.lamp] : 2.9,
         ...(warm ? { finish: "timber" as const } : {}),
         radius: Math.max(3.5, Math.min(7, Math.max(r.width, r.height) * 0.65)),
-        color: warm ? ([1, 0.73, 0.43] as const) : ([0.52, 0.88, 1] as const),
-        intensity: z.kind === "corridor" ? 0.23 : warm ? 0.43 : 0.4,
+        color: look
+          ? lightOf(
+              z.kind === "performance" && look.stage
+                ? look.stage[i % 2]!
+                : ["workspace", "workbay"].includes(z.kind)
+                  ? (look.workLight ?? look.light)
+                  : look.light,
+            )
+          : warm
+            ? ([1, 0.73, 0.43] as const)
+            : ([0.52, 0.88, 1] as const),
+        intensity:
+          (z.kind === "corridor" ? 0.23 : warm ? 0.43 : 0.4) * (look ? lampStrength(look) : 1),
       }));
     });
 }

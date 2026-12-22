@@ -73,6 +73,39 @@ export const ENVIRONMENT_ART = [
   "vending",
   "shelter",
   "motorcycle",
+  // What public buildings, shops and homes are furnished with (`roomClusters.ts`).
+  "bunk",
+  "locker",
+  "bench",
+  "ward-bed",
+  "lab-bench",
+  "engine-cab",
+  "engine-pump",
+  "engine-body",
+  "engine-rear",
+  "ambulance-cab",
+  "ambulance-body",
+  "ambulance-rear",
+  "gear-rack",
+  "wardrobe",
+  "bookcase",
+  "stove",
+  "tv",
+  "capsule",
+  "tub",
+  "pew",
+  "altar",
+  "coffin",
+  "furnace",
+  "rail",
+  "plinth",
+  "camera",
+  "console",
+  "arcade",
+  "dais",
+  "cage",
+  "teller",
+  "cooler",
 ] as const;
 export type EnvironmentArt = (typeof ENVIRONMENT_ART)[number];
 export const DRESSING_KINDS = [
@@ -531,7 +564,8 @@ function readInterior(
   for (const [i, space] of spaces.entries()) {
     if (
       spaces.slice(i + 1).some((z) => rectsOverlap(space.rect, z.rect)) ||
-      structures.some((w) => rectsOverlap(w.rect, space.rect))
+      // Bars stand inside a room. They divide it and are never one of its walls.
+      structures.some((w) => w.style !== "mesh-fence" && rectsOverlap(w.rect, space.rect))
     )
       fail();
   }

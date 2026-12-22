@@ -3,7 +3,7 @@
 import type { Arena, Point, SceneEnvironment } from "@/engine";
 import { groundBasis } from "./surfaceMaterials";
 import type { Project } from "./composedPainter";
-import { shade, type PlaceLook } from "./placeLook";
+import { mix, rgbOf, shade, type PlaceLook } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
 
@@ -26,6 +26,13 @@ export function interiorPalette(recipe: SceneEnvironment["recipe"], look?: Place
   }
 }
 
+/** The night round a room takes the room's colour, and never enough of it to compete. */
+function surround(steel: string) {
+  const rgb = rgbOf(steel);
+  const loud = Math.max(...rgb) - Math.min(...rgb);
+  return loud > 50 ? mix(steel, "#1a222b", 1 - 50 / loud) : steel;
+}
+
 /** Baked below the floor. The near edges expose the steel, pipes and vent
  * grilles under the slab. The far edges stop at the wall. */
 export function paintSection(ctx: Context, arena: Arena, project: Project, look?: PlaceLook) {
@@ -39,8 +46,9 @@ export function paintSection(ctx: Context, arena: Arena, project: Project, look?
   ctx.scale(width * metre, height * metre * 0.63);
   const halo = ctx.createRadialGradient(0, 0, 0.28, 0, 0, 1.5);
   halo.addColorStop(0, "#101820");
-  halo.addColorStop(0.6, look ? steel + "a3" : "#1a3844a3");
-  halo.addColorStop(0.77, steel + "70");
+  const night = surround(steel);
+  halo.addColorStop(0.6, look ? night + "a3" : "#1a3844a3");
+  halo.addColorStop(0.77, night + "70");
   halo.addColorStop(1, "#04101a00");
   ctx.fillStyle = halo;
   ctx.fillRect(-1.5, -1.5, 3, 3);
