@@ -6,13 +6,10 @@
   secrets stay with the game.
 - Built, evals only: `evals/oneGm`. Evenings, ordinary Life and a rough single
   GM play the same three nights. NOT part of the game.
-- Run live 21 Dec, $2.37 of $5. The owner is reading it blind. The nine nights
-  and the key are in `evals/oneGm/sealed.txt` (gzip, base64). DON'T tell the
-  owner which is which before they pick.
-- The new GM's first run was thrown out: its instructions held examples from the
-  test nights. Fixed, then replayed once.
-- Next: the owner's picks. If the single GM doesn't clearly win, stop and
-  rethink. Milestone 2 waits.
+- Owner picked blind: single GM 2 nights, Life 1, evenings 0.
+  [Results, lessons and two live Life bugs](../evals/oneGm/RESULTS.md).
+- Next, once the owner says go: the single GM in ordinary Life at the three
+  evening places, no button, no mode. Then everywhere. Milestone 2 waits.
 
 # Skill checks in evenings · 21 December 2026
 
