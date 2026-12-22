@@ -133,7 +133,8 @@ function planInWords(scene: AuthoredScene, names: RoomNames): PlaceRoom[] {
     const bay = rooms.some((z) => ids.includes(z.id) && z.kind === "workbay");
     const street = ways.includes("outside")
       ? ids.includes("reception")
-        ? " The street door is here."
+        ? // A flat up the stairs has a door, and the street is not behind it.
+          ` The ${environment.indoors ? "front" : "street"} door is here.`
         : bay
           ? " Its big doors open onto the street."
           : " There is a back door to the outside."

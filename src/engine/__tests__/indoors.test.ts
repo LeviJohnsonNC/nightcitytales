@@ -209,6 +209,12 @@ describe("the map of a made-up room", () => {
     expect(litter("ruined")).toBeGreaterThan(5);
   });
 
+  it("has a front door, which is not always on the street", () => {
+    const said = JSON.stringify(madeUpRooms("g2", flat));
+    expect(said).toContain("The front door is here.");
+    expect(said).not.toMatch(/street/i);
+  });
+
   it("has a floor plan in words, naming everything that stands in it", () => {
     const things = layouts.things as Record<string, string>;
     for (const kind of ROOM_KINDS) {
