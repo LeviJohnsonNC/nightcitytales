@@ -4,6 +4,7 @@
  * the campaign knows, and gets prose plus things the engine can act on. */
 import { z } from "zod";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
+import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS } from "@/engine/lifeFight";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -12,6 +13,9 @@ import type { LifeProposedAction } from "../lifeResponse";
 export const CHORES = ["sleep", "shop", "use", "reload", "repair_armor", "pay_bills"] as const;
 /** What a turn did about work: put tonight's job in front of them, or their answer to it. */
 export const OFFERS = ["none", "made", "yes", "no", "pay", "patron", "risk"] as const;
+
+/** Why a fight is allowed to start: they swung first, or they pushed on past a threat. */
+export const FIGHT_REASONS = ["attacked", "defied"] as const;
 
 const text = z.string();
 const int = z.number().int();
@@ -48,6 +52,18 @@ export const turnSchema = z
     buys: z.array(z.object({ item: text, quantity: int }).strict()),
     pays: z.array(z.object({ amount: int, to: text }).strict()),
     hands: z.array(z.object({ item: text, way: z.enum(["got", "gave"]), who: text }).strict()),
+    threat: z.object({ who: text, over: text }).strict().nullable(),
+    fight: z
+      .object({
+        because: z.enum(FIGHT_REASONS),
+        words: text,
+        against: z.array(z.object({ who: text, kind: z.enum(FIGHTER_KINDS) }).strict()),
+        wants: z.enum(FIGHT_AIMS),
+        others: z.array(text),
+        crowd: z.enum(CROWDS),
+      })
+      .strict()
+      .nullable(),
     call: text,
     offer: z.enum(OFFERS),
     time: z.enum(TURN_LENGTHS),
@@ -156,6 +172,11 @@ export const askSchema = z
           .strict(),
       )
       .max(40),
+    /** Who has already said what happens if the player goes on, and over what. */
+    warned: z
+      .array(z.object({ who: line, over: line }).strict())
+      .max(8)
+      .optional(),
     lyingHere: lines,
     feelings: z.record(key, z.number()),
     remembered: z.record(key, z.array(line).max(20)),

@@ -57,7 +57,15 @@ import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
 import { gmLifeTurnFn } from "./gmTurn.server";
 import type { GmAnswer, GmAsk } from "./schema";
-import { aroundCheck, feelings, foundOn, remembered, tonightFrom, whereabouts } from "./tonight";
+import {
+  aroundCheck,
+  feelings,
+  foundOn,
+  remembered,
+  tonightFrom,
+  warnedHere,
+  whereabouts,
+} from "./tonight";
 
 /** VITE_LIFE_ONE_GM=0 and a rebuild puts evenings and the old narrator back. */
 export const ONE_GM_ON = import.meta.env["VITE_LIFE_ONE_GM"] !== "0";
@@ -234,6 +242,7 @@ async function askFor(
         }),
       }),
     ),
+    warned: some(warnedHere(settled?.before ?? events), 4),
     lyingHere: lying
       .filter((row) => row.quantity > 0)
       .slice(0, 10)

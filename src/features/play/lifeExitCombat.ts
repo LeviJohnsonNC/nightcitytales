@@ -1,6 +1,12 @@
 /** Leaving a fight that began in ordinary Life, through a door the scene set.
  * Reaching it is ordinary movement on the board. Going through it is free. */
-import { battlefieldFor, confrontationExit, playerCombatant } from "@/engine";
+import {
+  battlefieldFor,
+  confrontationExit,
+  lifeFightExit,
+  lifeFightId,
+  playerCombatant,
+} from "@/engine";
 import {
   EncounterChangedError,
   saveLiveEncounter,
@@ -12,12 +18,10 @@ export function lifeExit(live: LiveEncounter, canAct: boolean) {
   const player = playerCombatant(live.state);
   const data = player && live.data[player.id];
   if (!player || !data) return null;
-  const exit = confrontationExit(
-    battlefieldFor(live),
-    live.sceneContext,
-    live.origin,
-    data.position,
-  );
+  const arena = battlefieldFor(live);
+  const exit = lifeFightId(live.origin)
+    ? lifeFightExit(arena, data.position)
+    : confrontationExit(arena, live.sceneContext, live.origin, data.position);
   if (!exit) return null;
   const refusal =
     live.state.status !== "active"

@@ -21,6 +21,7 @@ const HAPPENED = new Set([
   "inventory_changed",
   "action_refused",
   "encounter_ended",
+  "life_fight_settled",
   "hook_declined",
   "skill_check",
 ]);
@@ -106,10 +107,24 @@ export function aroundCheck<T extends Row>(
 export function whereabouts(events: readonly Row[]): string {
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!;
-    if (e.type === "travelled") return "";
+    // Out of a door or in a clinic bed, a fight never leaves them where it found them.
+    if (e.type === "travelled" || e.type === "life_fight_settled") return "";
     if (e.type === "life_narration") return readGmNotes(e.data)?.where ?? "";
   }
   return "";
+}
+
+/** Who has made it plain, out loud, what happens if the player goes on with something
+ * here. It holds until they leave, or until it has come to blows. */
+export function warnedHere(events: readonly Row[]): { who: string; over: string }[] {
+  const out = new Map<string, string>();
+  for (const e of events) {
+    if (e.type === "travelled" || e.type === "encounter_ended") out.clear();
+    if (e.type !== "life_narration") continue;
+    const threat = readGmNotes(e.data)?.threat;
+    if (threat) out.set(threat.who, threat.over);
+  }
+  return [...out].map(([who, over]) => ({ who, over })).slice(-4);
 }
 
 /** What is true about people because somebody said so, by their key. */

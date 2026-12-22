@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { battlefieldResultText, type Beat } from "@/engine";
+import { LIFE_FIGHT, battlefieldResultText, type Beat } from "@/engine";
 import { AdventureBrief, AdventureReport } from "./AdventureReport";
 import { enterSceneCombat, loadCurrentScene } from "./sceneOps";
 
@@ -50,6 +50,8 @@ export function SceneContact({
   if (phase === "job" && job?.beat.scene && !sameBeat)
     return <AdventureBrief facts={job.beat.scene} />;
   if (!saved || saved.scene.locationKey !== location) return null;
+  // The GM tells how a fight in Life came out, in the scene itself.
+  if (saved.scene.template === LIFE_FIGHT) return null;
   if (saved.scene.template === "adventure-composition" && saved.scene.context) {
     if (saved.status === "resolved")
       return sameBeat || phase === "life" ? <AdventureReport saved={saved} /> : null;

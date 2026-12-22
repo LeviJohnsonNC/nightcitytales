@@ -1,3 +1,4 @@
+import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
@@ -2015,7 +2016,38 @@ export type GmNotes = {
   where: string;
   remember: { who: string; fact: string }[];
   warmer: { who: string; by: number }[];
+  /** Somebody said out loud what happens if the player goes on with it. */
+  threat?: { who: string; over: string };
+  /** This narration ended on the first blow. The fight itself is a battlefield. */
+  fight?: LifeFight;
 };
+
+const FIGHTERS: readonly string[] = FIGHTER_KINDS;
+const AIMS: readonly string[] = FIGHT_AIMS;
+const CROWD_SIZES: readonly string[] = CROWDS;
+
+function readLifeFight(value: unknown): LifeFight | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const d = value as RawPayload;
+  const people = (list: unknown) =>
+    rowsOf(list).flatMap((r) => {
+      const [id, name] = [str(r["id"]), str(r["name"])];
+      return id && name ? [{ id, name, kind: str(r["kind"]) ?? "" }] : [];
+    });
+  const against = people(d["against"]).flatMap(({ id, name, kind }) =>
+    FIGHTERS.includes(kind)
+      ? [{ id, name, kind: kind as LifeFight["against"][number]["kind"] }]
+      : [],
+  );
+  const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
+  if (!against.length || !CROWD_SIZES.includes(crowd) || !AIMS.includes(wants)) return null;
+  return {
+    against,
+    others: people(d["others"]).map(({ id, name }) => ({ id, name })),
+    crowd: crowd as LifeFight["crowd"],
+    wants: wants as LifeFight["wants"],
+  };
+}
 
 export function gmNotesEventData(notes: GmNotes): { gm_notes: GmNotes } {
   return { gm_notes: notes };
@@ -2030,7 +2062,12 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const bag = payloadOf({ data })["gm_notes"];
   if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
   const d = bag as RawPayload;
+  const threat = (d["threat"] ?? {}) as RawPayload;
+  const [who, over] = [str(threat["who"]), str(threat["over"])];
+  const fight = readLifeFight(d["fight"]);
   return {
+    ...(who && over && { threat: { who, over } }),
+    ...(fight && { fight }),
     where: str(d["where"]) ?? "",
     remember: rowsOf(d["remember"]).flatMap((r) => {
       const [who, fact] = [str(r["who"]), str(r["fact"])];
@@ -2072,6 +2109,19 @@ export function readGmStakes(data: unknown): GmStakes | null {
     bet: Math.max(0, num(d["bet"]) ?? 0),
     item: str(d["item"]) ?? "",
   };
+}
+
+/** The cost of a fight in Life, once it is paid. The narration after it is written off this. */
+export type LifeFightSettled = { encounterId: string; report: string };
+
+export function lifeFightSettledEventData(input: LifeFightSettled & { day: number }) {
+  return { encounterId: input.encounterId, report: input.report, day: input.day };
+}
+
+export function readLifeFightSettled(data: unknown): LifeFightSettled | null {
+  const d = payloadOf({ data });
+  const [encounterId, report] = [str(d["encounterId"]), str(d["report"])];
+  return encounterId && report ? { encounterId, report } : null;
 }
 
 /** Cash a won roll turned up, with the day, so a day's takings can be counted. */

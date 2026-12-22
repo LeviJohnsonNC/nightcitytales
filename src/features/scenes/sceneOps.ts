@@ -1,10 +1,12 @@
 import {
+  LIFE_FIGHT,
   readPersistentScene,
   sceneAttackRequest,
   resolveSceneAttack,
   type SceneAttackIntent,
   readSceneManifest,
   type AuthoredScene,
+  type CombatGoal,
   type PersistentScene,
 } from "@/engine";
 import {
@@ -37,6 +39,7 @@ export async function enterSceneCombat(
   sceneId: string,
   revision: number,
   initiatingIntent?: SceneAttackIntent,
+  goal?: CombatGoal,
 ): Promise<void> {
   const row = await readCampaignScene(campaignId, sceneId);
   if (!row) throw new Error("You are no longer at this scene.");
@@ -77,7 +80,7 @@ export async function enterSceneCombat(
     sceneRef: { id: saved.id, revision: saved.revision },
     ...(initiatingIntent ? { initiatingIntent } : {}),
     ...(effects ? { roleEffects: effects } : {}),
-    goal: saved.scene.context?.goal ?? "repel",
+    goal: goal ?? saved.scene.context?.goal ?? "repel",
   });
 }
 
@@ -89,7 +92,8 @@ export async function trySceneAttack(campaignId: string, input: string): Promise
   if (!saved) return false;
   // Adventure scenes are scoped to their beat; the Job route resolves that identity.
   // The latest completed fight at a location must not block a later beat there.
-  if (saved.scene.template === "adventure-composition") return false;
+  // Nor may one that broke out in Life: the GM can start another there tomorrow.
+  if (["adventure-composition", LIFE_FIGHT].includes(saved.scene.template)) return false;
   if (saved.status === "resolved")
     throw new Error(
       "This scene’s fight is finished. Starting another fight here is not supported yet.",

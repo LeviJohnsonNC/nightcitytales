@@ -119,6 +119,8 @@ export * from "./sceneComposer";
 
 export * from "./sceneFacts";
 export { confrontationExit } from "./lifeConfrontation";
+export * from "./lifeFight";
+export * from "./lifeFightScene";
 export * from "./evidenceObjective";
 export * from "./adventureScene";
 

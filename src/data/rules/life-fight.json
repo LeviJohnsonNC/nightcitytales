@@ -1,0 +1,53 @@
+{
+  "houseRule": true,
+  "note": "Fights that break out in ordinary Life. The book says how a fight goes and never when a bar turns into one, how many people come at you, or what a lone character pays for losing. None of these numbers has been playtested.",
+  "kinds": {
+    "fists": {
+      "profile": "close_quarters_brawler",
+      "means": "bare hands: drunks, staff, anybody ordinary"
+    },
+    "blade": { "profile": "close_quarters_raider", "means": "a knife, a bottle, a length of pipe" },
+    "pistol": { "profile": "street_thug", "means": "a street tough with a handgun" },
+    "smg": { "profile": "ganger", "means": "a ganger with a submachine gun" },
+    "chrome": { "profile": "booster", "means": "a chromed boosterganger with a handgun" },
+    "guard": { "profile": "corp_security", "means": "paid security: a door, a shop, a corp lobby" },
+    "cop": { "profile": "beat_cop", "means": "a police officer" },
+    "enforcer": { "profile": "enforcer", "means": "a gang's heavy with a rifle", "rare": true },
+    "solo": { "profile": "solo", "means": "a professional killer", "rare": true }
+  },
+  "most": 4,
+  "wants": {
+    "beat": { "goal": "repel", "means": "to put them on the floor or out of the door" },
+    "rob": { "goal": "rob", "means": "to take what they have" },
+    "arrest": { "goal": "capture", "means": "to hold them for the law" },
+    "kill": { "goal": "kill", "means": "to kill them, and they have said so out loud" }
+  },
+  "crowd": { "empty": 0, "few": 2, "packed": 6 },
+  "minutes": 10,
+  "lost": {
+    "thrown out": {
+      "hours": 1,
+      "line": "They were beaten to the floor and thrown out. They came round on the pavement outside, sore and still breathing."
+    },
+    "robbed": {
+      "hours": 1,
+      "cashShare": 0.5,
+      "cashMost": 300,
+      "line": "They were left on the ground with their pockets turned out. They came round alone."
+    },
+    "arrested": {
+      "hours": 8,
+      "cashShare": 1,
+      "cashMost": 200,
+      "to": "police",
+      "line": "They were cuffed, patched up by a police medic and kept in a cell. They have been let go, with a fine paid out of what was in their pockets."
+    },
+    "clinic": {
+      "hours": 6,
+      "cashShare": 1,
+      "cashMost": 150,
+      "to": "clinic",
+      "line": "They were shot down, and somebody called it in. They came round in a clinic bed, stitched up and billed for it."
+    }
+  }
+}

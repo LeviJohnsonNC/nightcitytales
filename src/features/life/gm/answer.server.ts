@@ -27,6 +27,7 @@ import {
   TIP_MOST,
   turnMinutes,
 } from "@/engine/lifeGm";
+import { readFighters, type LifeFight } from "@/engine/lifeFight";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
@@ -155,6 +156,53 @@ function choreFrom({ what, with: thing, much }: GmTurn["does"][number]): LifePro
   return { kind: what };
 }
 
+type Named = { find: (who: string) => { id: string } | undefined; nameOf: (who: string) => string };
+const slug = (who: string) => words(who).join("_").slice(0, 60);
+
+/** The fight a scene ended on, if it may start one.
+ *
+ * Never on the GM's word alone. Either the player's own typed words do it, copied here
+ * so they can be checked, or somebody told them what would happen and they went on
+ * anyway. What it can be is closed too: see lifeFight.ts. */
+function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight | null {
+  const { fight } = turn;
+  if (!fight || ask.happened || !ask.player.trim()) return null;
+  const idOf = (who: string) => find(who)?.id ?? slug(who);
+  // "the second bouncer" is a name on the board.
+  const called = (who: string) => nameOf(who).replace(/^./u, (c) => c.toUpperCase());
+  const against = readFighters(
+    fight.against.flatMap(({ who, kind }) =>
+      idOf(who) ? [{ id: idOf(who), name: called(who), kind }] : [],
+    ),
+  );
+  if (!against.length) return null;
+  const typed = ` ${words(ask.player).join(" ")} `;
+  const did = words(fight.words).join(" ");
+  const swung = fight.because === "attacked" && !!did && typed.includes(` ${did} `);
+  const warned = (ask.warned ?? []).length > 0;
+  if (!swung && !(fight.because === "defied" && warned)) return null;
+  return {
+    against,
+    others: [...new Map(fight.others.map((who) => [idOf(who), called(who)]))]
+      .filter(([id]) => id && !against.some((a) => a.id === id))
+      .slice(0, 6)
+      .map(([id, name]) => ({ id, name })),
+    crowd: fight.crowd,
+    // Nobody sets out to kill somebody they have not warned.
+    wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,
+  };
+}
+
+/** A line somebody drew out loud. A fight that may not start yet is still a warning. */
+function threatFrom(turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf"]) {
+  if (fight) return {};
+  const said = turn.threat;
+  if (said && nameOf(said.who) && short(said.over))
+    return { threat: { who: nameOf(said.who), over: short(said.over, 120) } };
+  const who = turn.fight?.against[0]?.who;
+  return who && nameOf(who) ? { threat: { who: nameOf(who), over: "what they just did" } } : {};
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = room(ask);
@@ -180,7 +228,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   // An answer to a job only counts when there is one, and pushing on it is the
   // game's own roll rather than one of the GM's.
   const pushing = ask.offered?.stillToPush.some((push) => push === turn.offer) ?? false;
-  const offer: GmAnswer["offer"] = settled
+  const offer: GmAnswer["offer"] =
+    settled || turn.fight
     ? "none"
     : pushing ||
         (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
@@ -188,8 +237,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       ? turn.offer
       : "none";
 
+  const fight = fightFrom(ask, turn, { find, nameOf });
+
   let check: GmCheck | null = null;
-  if (turn.roll && !settled && !pushing) {
+  if (turn.roll && !settled && !pushing && !fight) {
     const { against, win, lose, item, dv } = turn.roll;
     const wagered = Math.max(0, turn.roll.bet);
     const bet = theirs(wagered) ? wagered : 0;
@@ -248,11 +299,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   }
 
   // They have only just arrived, or are about to find out whether they get to leave.
-  const trip = check || pushing || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
+  const trip =
+    check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
   const does = turn.does.flatMap((chore) => {
     const last = chore.what === "sleep" || chore.what === "shop";
     // What ends a turn waits for the dice, and for them to get there.
-    if (last ? !!check || !!trip : settled) return [];
+    if (last ? !!check || !!trip || !!fight : settled) return [];
     return choreFrom(chore) ?? [];
   });
 
@@ -283,6 +335,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
     ),
     notes: {
+      ...threatFrom(turn, fight, nameOf),
+      ...(fight && { fight }),
       where: short(turn.where, 80),
       remember: turn.remember
         .map(({ who, fact }) => ({ who: find(who)?.id ?? short(who, 60), fact: short(fact) }))
