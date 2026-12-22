@@ -1,7 +1,47 @@
 {
   "houseRule": true,
-  "note": "What the inside of a bar, restaurant or club is finished in when a fight breaks out there. The atlas prints none of this, so all of it is ours, read off each place's own description and painting (`why` says what was read). It is a picture and nothing else: it moves no wall, prop, door or route, and changes no cover, HP, sight line or roll. A place with no row here is drawn in the ordinary nightclub finish. `finish`, `decor`, `table`, `counter` and `lamp` are closed lists in features/play/courtyard/placeLook.ts. Colours are what the surface is painted, before the room's light.",
+  "note": "What the inside of a named place is finished in when a fight breaks out there: every bar, restaurant and club, and every office, station, hospital, shop, home, hotel and church. The atlas prints none of this, so all of it is ours, read off each place's own description and painting (`why` says what was read). It is a picture and nothing else: it moves no wall, prop, door or route, and changes no cover, HP, sight line or roll. A place with no row here is drawn in its building's ordinary finish. `finish`, `decor`, `table`, `counter`, `lamp`, `goods` and `exhibit` are closed lists in features/play/courtyard/placeLook.ts. Colours are what the surface is painted, before the room's light.",
   "places": {
+    "a1": {
+      "name": "Camden Court",
+      "why": "A lobby of polished gold and flats above it nearly as good: warm stone, fresh flowers, and a doorman's lamp.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#ab926a",
+        "lower": "#5e4a34",
+        "trim": "#f0c468",
+        "decor": ["gilt", "mirrors", "columns"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#726450",
+          "second": "#dcb05a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5c4030"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#5c422c"
+        }
+      },
+      "rug": "#7a5228",
+      "wood": "#70482a",
+      "metal": "#cca252",
+      "seat": "#94683a",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffdc9e",
+      "door": "#ffcf7a",
+      "ambient": "#64585e",
+      "goods": "books",
+      "linen": "#a87a44"
+    },
     "a2": {
       "name": "Chopper’s",
       "why": "An old butcher's shop: glazed tile, hooks on the rail, refrigerated cases full of bottles, red stools, one red sign and bad lighting.",
@@ -36,6 +76,165 @@
       "door": "#ff3f3a",
       "ambient": "#585a68",
       "glow": "#c9ecf4"
+    },
+    "a3": {
+      "name": "Continental Brands Vertical Neighborhood",
+      "why": "A street that happens to be indoors: a painted sky, a little canal, paper lanterns, and shopfronts for front doors.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#7c88a8",
+        "lower": "#8a5844",
+        "trim": "#ffc46a",
+        "decor": ["fairylights", "murals", "city"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#565a68"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#54607c"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#5a4634"
+        }
+      },
+      "rug": "#3f5a8a",
+      "wood": "#7e583a",
+      "metal": "#7e86a0",
+      "seat": "#c0683f",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffdcac",
+      "door": "#6ab0ff",
+      "ambient": "#5a5e80",
+      "glow": "#6ab0ff",
+      "goods": "boxes",
+      "linen": "#5a7ab8"
+    },
+    "a4": {
+      "name": "Cube-A-Rama",
+      "why": "Cubes in an old brick shell, and every one somebody's own: photographs, plants, rugs, and bulbs on a wire.",
+      "walls": {
+        "finish": "brick",
+        "color": "#9a5e44",
+        "lower": "#54392e",
+        "trim": "#ffc06a",
+        "decor": ["fairylights", "pictures", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#5e4530"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#644a33"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#5a4230"
+        }
+      },
+      "wood": "#7c5432",
+      "metal": "#847a68",
+      "seat": "#a8583a",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffcb90",
+      "door": "#ffa050",
+      "ambient": "#5e5460",
+      "glow": "#ffc078",
+      "goods": "food",
+      "linen": "#c07a48"
+    },
+    "a5": {
+      "name": "Danger Gal Housing Facility",
+      "why": "A gang's own housing block and never off duty: hot pink, chartreuse and violet, arcade machines, and black light.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#7a4a94",
+        "lower": "#3f2a5c",
+        "trim": "#c8f03c",
+        "decor": ["neon", "screens", "heart"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#4a2f62"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#6a2c62"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#523468"
+        }
+      },
+      "wood": "#7a5a94",
+      "metal": "#8a7aa8",
+      "seat": "#ff5aa8",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c8f03c", "#ff7ac0"],
+      "lamp": "tube",
+      "light": "#eab0ff",
+      "door": "#ff5aa8",
+      "ambient": "#564a84",
+      "glow": "#ff5aa8",
+      "stage": ["#ff5aa8", "#c8f03c"],
+      "goods": "boxes",
+      "linen": "#ff8ac4"
+    },
+    "a6": {
+      "name": "Danger Gal Offices",
+      "why": "The gang's own headquarters, and it shows: hot-pink carpet, mascots, model robots, pop-star shrines and pink light on everything.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a8557f",
+        "lower": "#5c2b52",
+        "trim": "#ff8fc8",
+        "decor": ["heart", "screens", "shelf", "pawprints"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#6d2f58"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#7a3563"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#584a60"
+        }
+      },
+      "wood": "#d9a6c4",
+      "metal": "#b98fb0",
+      "seat": "#e05a9c",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#ff9ad0", "#8ad8ff"],
+      "lamp": "ring",
+      "light": "#ffb6dc",
+      "door": "#ff5aae",
+      "ambient": "#655073",
+      "glow": "#ff6ab8",
+      "stage": ["#ff5aae", "#66d4ff"],
+      "goods": "boxes",
+      "linen": "#f0a6cc"
     },
     "a7": {
       "name": "Fiddler’s Green",
@@ -102,6 +301,41 @@
       "door": "#46d6c4",
       "ambient": "#56506a",
       "glow": "#a86bff"
+    },
+    "a9": {
+      "name": "Holy Angels Church",
+      "why": "A church doing three jobs: a gold altar, stained glass, candles, long supper tables, and a place to leave your gun.",
+      "walls": {
+        "finish": "stone",
+        "color": "#9c8c74",
+        "lower": "#5c4c3c",
+        "trim": "#e8bc5c",
+        "decor": ["stainedglass", "candles", "stainedglass"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#635a4e"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5c4430"
+        }
+      },
+      "wood": "#6e4628",
+      "metal": "#c49c4c",
+      "seat": "#7a2a2c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffd294",
+      "door": "#ffc060",
+      "ambient": "#5e5662",
+      "stage": ["#e8bc5c", "#b0408a"],
+      "goods": "books",
+      "linen": "#ece0c4"
     },
     "a10": {
       "name": "Paradiso Terrestre",
@@ -203,6 +437,85 @@
       "door": "#ff7a4a",
       "ambient": "#54485a"
     },
+    "a13": {
+      "name": "Torrell and Chiang’s",
+      "why": "Bespoke tailors who have never put a price in the window: dark panelling, bolts of cloth, brass lamps and three mirrors.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4c3a2c",
+        "lower": "#2c211a",
+        "trim": "#c89a50",
+        "decor": ["mirrors", "pictures", "shelf"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#4a3324"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3c2c30"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#46302a"
+        }
+      },
+      "rug": "#5a2a2c",
+      "wood": "#5a3822",
+      "metal": "#b08a4a",
+      "seat": "#4e2a26",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "brasslamp",
+      "light": "#ffd09a",
+      "door": "#ffc070",
+      "ambient": "#5a525c",
+      "goods": "clothes",
+      "exhibit": "mannequin"
+    },
+    "a14": {
+      "name": "Sacred Heart Pharmacy",
+      "why": "An old corner pharmacy: wooden counter and shelves, a brass lamp, a statue in a niche, and a green curtain with the clinic behind it.",
+      "walls": {
+        "finish": "timber",
+        "color": "#80603c",
+        "lower": "#4e3622",
+        "trim": "#d8a850",
+        "decor": ["candles", "shelf", "cross"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#5e4229"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#644730"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#66726a"
+        }
+      },
+      "wood": "#7a4f2c",
+      "metal": "#a8854a",
+      "seat": "#3f6a4c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#b8743a", "#5f8a6a"],
+      "lamp": "brasslamp",
+      "light": "#ffd08c",
+      "workLight": "#eaf6e6",
+      "door": "#ff6a52",
+      "ambient": "#5c5660",
+      "glow": "#e0483c",
+      "goods": "medicine",
+      "linen": "#3f7a56"
+    },
     "b1": {
       "name": "The Afterlife",
       "why": "A morgue that became a bar: cold tile, steel, and the green of the old refrigerated slabs behind the counter.",
@@ -270,6 +583,45 @@
       "ambient": "#56586c",
       "glow": "#ff4f2e"
     },
+    "b3": {
+      "name": "City Medical Center",
+      "why": "The city's biggest ward and it is overflowing: cold teal light, a flicker in the tubes, beds against every wall.",
+      "walls": {
+        "finish": "tile",
+        "color": "#71888a",
+        "lower": "#3f585e",
+        "trim": "#5ad0c8",
+        "decor": ["cross", "xrays", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#566868"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#526464"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#5a6c6c"
+        }
+      },
+      "wood": "#7a7264",
+      "metal": "#8a9c9c",
+      "seat": "#3f7a80",
+      "table": "steel",
+      "counter": "tile",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#b4f0e2",
+      "door": "#5ad0c8",
+      "ambient": "#475e6a",
+      "glow": "#ff5648",
+      "goods": "medicine",
+      "linen": "#7fb8b8"
+    },
     "b4": {
       "name": "The Garden of Earthly Delights",
       "why": "Curated surrender: silk drapes, amber light through steam, gold cloth and dark reflecting marble.",
@@ -304,6 +656,45 @@
       "ambient": "#5c4a62",
       "rug": "#541f2e"
     },
+    "b5": {
+      "name": "GraffitiX",
+      "why": "A street-art gallery: whitewashed block thrown over with colour, welded sculpture on plinths, spotlights and paint on the floor.",
+      "walls": {
+        "finish": "block",
+        "color": "#a7a39c",
+        "lower": "#5e5b59",
+        "trim": "#ff7a3c",
+        "decor": ["graffiti", "murals", "graffiti"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#62605e"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#6a6461"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#575553"
+        }
+      },
+      "wood": "#7a6550",
+      "metal": "#7c8184",
+      "seat": "#d8573a",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#ff8a4a", "#4ab8c0"],
+      "lamp": "caged",
+      "light": "#fff0d8",
+      "door": "#ff8a4a",
+      "ambient": "#5e5c68",
+      "stage": ["#ff6a4a", "#4ac0d0"],
+      "goods": "parts",
+      "exhibit": "sculpture"
+    },
     "b6": {
       "name": "La Lune Blue",
       "why": "Immaculate without raising its voice: midnight walls, silver trim, white tablecloths and cold blue crystal.",
@@ -337,6 +728,365 @@
       "door": "#7aa6ff",
       "ambient": "#4e5c86",
       "glow": "#7aa6ff"
+    },
+    "b7": {
+      "name": "Marina FloatHomes",
+      "why": "Houseboats: varnished planks, brass fittings, a round window at water level, and everything that can slide screwed down.",
+      "walls": {
+        "finish": "timber",
+        "color": "#8a5e38",
+        "lower": "#4a3322",
+        "trim": "#ffb45c",
+        "decor": ["portholes", "shelf", "maps"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#69482b"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#704d2f"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#654529"
+        }
+      },
+      "rug": "#2f5668",
+      "wood": "#83532b",
+      "metal": "#a88a50",
+      "seat": "#3a6a7c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffcb8c",
+      "door": "#ffa850",
+      "ambient": "#5a5664",
+      "goods": "books",
+      "linen": "#4a7486"
+    },
+    "b8": {
+      "name": "McCartney Cubes",
+      "why": "A sports bar you can sleep in: team colours on every cube, a scoreboard, and a floor that has seen celebrations.",
+      "walls": {
+        "finish": "block",
+        "color": "#3f5c9c",
+        "lower": "#a8342c",
+        "trim": "#ffd23c",
+        "decor": ["banners", "screens", "shields"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#5c5a4c",
+          "second": "#3c4a74"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#565a68"
+        },
+        "work": {
+          "finish": "rink",
+          "color": "#7a5a34"
+        }
+      },
+      "wood": "#7e5a34",
+      "metal": "#7c869c",
+      "seat": "#c8382c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#fff2c8",
+      "door": "#ffd23c",
+      "ambient": "#585c78",
+      "glow": "#ffd23c",
+      "stage": ["#ff4a3a", "#ffd23c"],
+      "goods": "food",
+      "linen": "#3f68c0"
+    },
+    "b10": {
+      "name": "Night City Bubbles",
+      "why": "Hot pools by candlelight: violet tile, gold taps, steam, and private rooms along the hall.",
+      "walls": {
+        "finish": "tile",
+        "color": "#6c4a8a",
+        "lower": "#3a2a54",
+        "trim": "#e8ba5c",
+        "decor": ["lotus", "candles", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "mosaic",
+          "color": "#4e4068",
+          "second": "#c89a4c"
+        },
+        "lounge": {
+          "finish": "mosaic",
+          "color": "#4a3e6c",
+          "second": "#c89a4c"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#4c2f5c"
+        }
+      },
+      "rug": "#6a3a78",
+      "wood": "#5c3c34",
+      "metal": "#c0984e",
+      "seat": "#8a4a94",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#f4c4e8",
+      "door": "#ffc468",
+      "ambient": "#544a78",
+      "glow": "#8a8cff",
+      "stage": ["#b88aff", "#ffc468"],
+      "goods": "clothes",
+      "linen": "#c89ad0"
+    },
+    "b11": {
+      "name": "REO Meatwagon Offices",
+      "why": "Half garage, half ambulance company: red and white vans, a wall of dispatch screens and oil under everything.",
+      "walls": {
+        "finish": "block",
+        "color": "#a29c94",
+        "lower": "#8a2a24",
+        "trim": "#e6483a",
+        "decor": ["monitors", "hoses", "hazard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#595856"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#5e5c59"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#5c6464"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#525250"
+        }
+      },
+      "wood": "#6a5440",
+      "metal": "#7e8484",
+      "seat": "#9a2f28",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#f2f0e4",
+      "door": "#ff4a3a",
+      "ambient": "#5c5c66",
+      "glow": "#ff4a3a",
+      "stage": ["#ff5a4a", "#6ac0ff"],
+      "goods": "medicine",
+      "linen": "#c9574c"
+    },
+    "b12": {
+      "name": "TravlStay CityCenter",
+      "why": "The cheapest cube in the centre and it smells like it: green light, orange stains, purple mould, and a mop nobody uses.",
+      "walls": {
+        "finish": "tile",
+        "color": "#6e7c56",
+        "lower": "#4a3f4c",
+        "trim": "#ff8a3c",
+        "decor": ["vents", "graffiti", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4e5044"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#525446"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#4c4e42"
+        }
+      },
+      "wood": "#5c4a34",
+      "metal": "#6a705c",
+      "seat": "#7a4a6a",
+      "table": "wood",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#d8f0a0",
+      "door": "#ff8a3c",
+      "ambient": "#505a5c",
+      "glow": "#c8a0ff",
+      "goods": "food",
+      "linen": "#76684a"
+    },
+    "b13": {
+      "name": "Ziggurat Offices",
+      "why": "Corporate money behind sealed curved windows: dark stone, gold trim and blue-violet light that never changes with the hour.",
+      "walls": {
+        "finish": "mirror",
+        "color": "#454668",
+        "lower": "#24253c",
+        "trim": "#d9b36a",
+        "decor": ["city", "crest", "city"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#4c4c66",
+          "second": "#d9b36a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3c3a5c"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#44445c"
+        }
+      },
+      "rug": "#5a4c80",
+      "wood": "#4a3a40",
+      "metal": "#b0935a",
+      "seat": "#5a5290",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#d9b36a", "#8f8ad8"],
+      "lamp": "ring",
+      "light": "#c9c4ff",
+      "door": "#e6bd72",
+      "ambient": "#54547c",
+      "glow": "#9a8cff",
+      "goods": "files"
+    },
+    "b14": {
+      "name": "Ruggels Way Surplus",
+      "why": "Marine surplus to the rafters: coils of rope, signal flags, crates with old stencils, and lamps off a real ship.",
+      "walls": {
+        "finish": "timber",
+        "color": "#7a6040",
+        "lower": "#46382a",
+        "trim": "#e09a3c",
+        "decor": ["hooks", "banners", "portholes"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#5a4430"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#604932"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#565048"
+        }
+      },
+      "wood": "#7a5734",
+      "metal": "#80785c",
+      "seat": "#4a6470",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffcc8c",
+      "door": "#ffa850",
+      "ambient": "#585460",
+      "goods": "boxes"
+    },
+    "c2": {
+      "name": "Continental Brands Offices",
+      "why": "Head office with a megamart on the ground floor: blinding white aisles, blue signs, and everything in two sizes.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a9b6c0",
+        "lower": "#3f74b4",
+        "trim": "#5ab4ff",
+        "decor": ["screens", "backlit", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#6e7a82"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#6a767e"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#68747c"
+        }
+      },
+      "wood": "#b0b4b4",
+      "metal": "#a0aeb6",
+      "seat": "#2f78c0",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#f0f8ff",
+      "door": "#5ab4ff",
+      "ambient": "#667488",
+      "glow": "#5ab4ff",
+      "goods": "food"
+    },
+    "c3": {
+      "name": "Cortex Complex",
+      "why": "The tower looks grown, not built: folded grey concrete like the outside of a brain, warm windows, green and blue signs.",
+      "walls": {
+        "finish": "stone",
+        "color": "#83867f",
+        "lower": "#4d524f",
+        "trim": "#6fd6a8",
+        "decor": ["city", "backlit", "whiteboard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#5b605c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4d5a58"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#51595a"
+        }
+      },
+      "wood": "#7d6b52",
+      "metal": "#7d8a88",
+      "seat": "#4a7a74",
+      "table": "wood",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#ffe4b8",
+      "door": "#5cc8d8",
+      "ambient": "#5a6468",
+      "glow": "#5fd8a4",
+      "goods": "files"
     },
     "c4": {
       "name": "Delirium",
@@ -380,6 +1130,50 @@
       "glow": "#b46bff",
       "stage": ["#a24dff", "#4dd6e8"]
     },
+    "c5": {
+      "name": "Night City Firestation #2",
+      "why": "Red and white and always half awake: a ladder engine in the bay, boots in a row, and somebody's stew on the stove.",
+      "walls": {
+        "finish": "tile",
+        "color": "#a89c90",
+        "lower": "#a02c26",
+        "trim": "#ffb23c",
+        "decor": ["hoses", "clock", "maps"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5a5754"
+        },
+        "lounge": {
+          "finish": "check",
+          "color": "#665a52",
+          "second": "#4c4642"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#5a4430"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#545250"
+        }
+      },
+      "wood": "#74502f",
+      "metal": "#848886",
+      "seat": "#a83028",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#fff0d4",
+      "door": "#ff4a36",
+      "ambient": "#5e5a62",
+      "stage": ["#ff6a4a", "#6ab8ff"],
+      "goods": "food",
+      "linen": "#8a3a34"
+    },
     "c6": {
       "name": "The Ledger",
       "why": "A hotel-lobby bar with no hotel: marble floor, low brass lamps, walnut and deep oxblood leather.",
@@ -413,6 +1207,123 @@
       "light": "#ffd79a",
       "door": "#ffc26e",
       "ambient": "#5c5868"
+    },
+    "c7": {
+      "name": "The Quiet Room",
+      "why": "Surgery run like a grand hotel: dark red walls, gold lamps, deep carpet, and chrome that costs more than the building.",
+      "walls": {
+        "finish": "panel",
+        "color": "#5c2528",
+        "lower": "#301618",
+        "trim": "#dcae5c",
+        "decor": ["pictures", "limbs", "gilt"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#4c2024"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5a2428"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#5a5456"
+        }
+      },
+      "wood": "#4a241a",
+      "metal": "#c0995a",
+      "seat": "#7c2228",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "brasslamp",
+      "light": "#ffcf90",
+      "workLight": "#fff0dc",
+      "door": "#ffb060",
+      "ambient": "#604c58",
+      "goods": "medicine",
+      "exhibit": "chrome",
+      "linen": "#7c2a30"
+    },
+    "d1": {
+      "name": "The Ashcroft Hotel",
+      "why": "A grand hotel that has slipped sideways: split marble, a red sky through the roof, and silk still on the walls.",
+      "walls": {
+        "finish": "panel",
+        "color": "#7c3a34",
+        "lower": "#40221f",
+        "trim": "#d8a04c",
+        "decor": ["gilt", "mirrors", "gilt"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#5a4640",
+          "second": "#a87a40"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5c2224"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#4e2426"
+        }
+      },
+      "wood": "#543022",
+      "metal": "#a07e44",
+      "seat": "#7a2826",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffb486",
+      "door": "#ff6a4a",
+      "ambient": "#604650",
+      "goods": "clothes",
+      "linen": "#8a3c34"
+    },
+    "d2": {
+      "name": "The N54",
+      "why": "A bombed high-rise with its walls gone: bare concrete, standing water, cable, and a red sky coming straight in.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#6b5b56",
+        "lower": "#3c3332",
+        "trim": "#c2563a",
+        "decor": ["graffiti", "vents"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4d4744"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#524a46"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#484341"
+        }
+      },
+      "wood": "#5a4636",
+      "metal": "#6b5f58",
+      "seat": "#6e4a40",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#b86a3c", "#7a6a58"],
+      "lamp": "caged",
+      "light": "#ff9c6a",
+      "door": "#ff5a3a",
+      "ambient": "#62484c",
+      "stage": ["#ff6a4a", "#ffb05a"],
+      "goods": "parts"
     },
     "d4": {
       "name": "Totentanz",
@@ -455,6 +1366,49 @@
       "ambient": "#50425e",
       "glow": "#ff2f3c",
       "stage": ["#ff2a44", "#c43cff"]
+    },
+    "d5": {
+      "name": "Dead Reckoning",
+      "why": "A clinic in the lobby of a dead skyscraper: work lamps on stands, a chandelier nobody took, and a generator.",
+      "walls": {
+        "finish": "stone",
+        "color": "#7a7468",
+        "lower": "#423e3a",
+        "trim": "#d89a4a",
+        "decor": ["vents", "chains", "cross"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#565049",
+          "second": "#7c6a4a"
+        },
+        "lounge": {
+          "finish": "flags",
+          "color": "#524d47"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#565a58"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#4a4744"
+        }
+      },
+      "wood": "#5a4632",
+      "metal": "#7c7768",
+      "seat": "#5e4c3a",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffd49a",
+      "door": "#ff9a4a",
+      "ambient": "#565260",
+      "goods": "medicine",
+      "linen": "#8a8270"
     },
     "e2": {
       "name": "Chrome Cross",
@@ -520,6 +1474,238 @@
       "door": "#ffa04a",
       "ambient": "#54505c"
     },
+    "e4": {
+      "name": "Guăngbō Tower",
+      "why": "A tower still going up: raw concrete, warm lit windows, a security firm's desk, and a hall upstairs where people train.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#8a7a66",
+        "lower": "#4c4238",
+        "trim": "#e0a94a",
+        "decor": ["banners", "monitors", "hazard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5e574e"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#6a4c33"
+        },
+        "work": {
+          "finish": "tatami",
+          "color": "#76704c"
+        }
+      },
+      "wood": "#7a4a2c",
+      "metal": "#8a7a58",
+      "seat": "#8a3328",
+      "table": "lacquer",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffcf94",
+      "door": "#e8a83c",
+      "ambient": "#5c5660",
+      "goods": "files"
+    },
+    "e5": {
+      "name": "Prosperity Gardens Tenements",
+      "why": "Too many families in too few rooms: patched plaster, washing on a line, a shrine, and dinner for ten on one ring.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#94805e",
+        "lower": "#5e4a38",
+        "trim": "#d8683c",
+        "decor": ["pictures", "candles", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#584230"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#5c5244"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#54402e"
+        }
+      },
+      "rug": "#7a3a2c",
+      "wood": "#6e4a2c",
+      "metal": "#7c7660",
+      "seat": "#8a4a34",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffc88a",
+      "door": "#ff9a54",
+      "ambient": "#585260",
+      "goods": "boxes",
+      "linen": "#a85a44"
+    },
+    "e6": {
+      "name": "Auntie Mei’s",
+      "why": "A tea shop above and a clinic below: dark red wood, drawers of dried herbs, paper lanterns, then white tile.",
+      "walls": {
+        "finish": "timber",
+        "color": "#6e3022",
+        "lower": "#40201a",
+        "trim": "#e0a04c",
+        "decor": ["shelf", "prints", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#583024"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#603628"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#646e68"
+        }
+      },
+      "wood": "#7a3422",
+      "metal": "#a07c44",
+      "seat": "#8a3226",
+      "table": "lacquer",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#a87c3c", "#6f8a4c"],
+      "lamp": "lantern",
+      "light": "#ffbf7e",
+      "workLight": "#f2fbf4",
+      "door": "#ff7a4a",
+      "ambient": "#604e5a",
+      "goods": "plants",
+      "linen": "#d8d2c0"
+    },
+    "e7": {
+      "name": "Dragon’s Tooth Pawn",
+      "why": "A pawnbroker's cave: dark green walls, jade under glass, a hundred stopped clocks, and a curtain nobody is asked behind.",
+      "walls": {
+        "finish": "panel",
+        "color": "#2c4a3c",
+        "lower": "#1a2c26",
+        "trim": "#d2a64c",
+        "decor": ["clock", "curtain", "shelf"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#40352a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#2c4034"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#443629"
+        }
+      },
+      "rug": "#6a2c28",
+      "wood": "#54331f",
+      "metal": "#a88844",
+      "seat": "#6a2a24",
+      "table": "lacquer",
+      "counter": "case",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffc47e",
+      "door": "#5ad08a",
+      "ambient": "#4e5658",
+      "goods": "pledges",
+      "linen": "#7a2a28"
+    },
+    "f1": {
+      "name": "Biotechnica Campus",
+      "why": "Glass domes of green on a clean white campus: seedlings under lamps, wet benches, and everything labelled.",
+      "walls": {
+        "finish": "tile",
+        "color": "#a9bcae",
+        "lower": "#5f7f68",
+        "trim": "#8fe07a",
+        "decor": ["plants", "whiteboard", "tanks"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#64756a"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#5e7464"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#66766e"
+        }
+      },
+      "wood": "#a08a64",
+      "metal": "#8a9c94",
+      "seat": "#4f8a5c",
+      "table": "steel",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#8fe07a", "#d8f0c0"],
+      "lamp": "tube",
+      "light": "#eaffe2",
+      "door": "#8fe07a",
+      "ambient": "#5c7468",
+      "glow": "#86e87a",
+      "goods": "plants"
+    },
+    "f2": {
+      "name": "Biotechnica Habitation Sphere Alpha",
+      "why": "A sealed white dome with a garden down the middle: curved walls, green light through leaves, and very clean air.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a2b2a6",
+        "lower": "#5e7c68",
+        "trim": "#7fe08a",
+        "decor": ["plants", "backlit", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#66766c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#54705e"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#667068"
+        }
+      },
+      "rug": "#4c7a5a",
+      "wood": "#a68c64",
+      "metal": "#92a49a",
+      "seat": "#5a9468",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#eeffe6",
+      "door": "#7fe08a",
+      "ambient": "#5f7470",
+      "glow": "#7fe08a",
+      "goods": "plants",
+      "linen": "#a4c8a8"
+    },
     "f3": {
       "name": "Night City Symphony Hall",
       "why": "A gothic concert hall kept by vampires: old stone, red velvet, gold, marble and black candles.",
@@ -563,6 +1749,123 @@
       "ambient": "#524860",
       "stage": ["#ff5a3a", "#ffc46a"]
     },
+    "f4": {
+      "name": "Night City University",
+      "why": "Old Gothic stone on a hill of new money: pointed arches, faculty banners, long oak tables and warm lamps.",
+      "walls": {
+        "finish": "stone",
+        "color": "#9a8e78",
+        "lower": "#5a4f42",
+        "trim": "#d8a850",
+        "decor": ["arches", "banners", "shelf"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#665e52"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5c432e"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#604832"
+        }
+      },
+      "rug": "#6a2f2c",
+      "wood": "#6b452a",
+      "metal": "#96794a",
+      "seat": "#6e2f2a",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffd39a",
+      "door": "#ffc070",
+      "ambient": "#5e5662",
+      "goods": "books"
+    },
+    "f5": {
+      "name": "Parkside Living",
+      "why": "Student flats with one big lounge: a pool table, purple light, somebody asleep, and posters over the damp.",
+      "walls": {
+        "finish": "block",
+        "color": "#6a5a86",
+        "lower": "#3c3450",
+        "trim": "#ff5c6a",
+        "decor": ["posters", "fairylights", "cues"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#46395a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#523a60"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#524034"
+        }
+      },
+      "wood": "#74553a",
+      "metal": "#76708a",
+      "seat": "#b83a4c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#f4c0ff",
+      "door": "#ff5c6a",
+      "ambient": "#544a78",
+      "glow": "#ff5c6a",
+      "stage": ["#b06aff", "#ff5c6a"],
+      "goods": "food",
+      "linen": "#7a5aa8"
+    },
+    "f8": {
+      "name": "University Cubes",
+      "why": "Cubes for students: purple strips, a wall of posters, a kettle, and an argument about philosophy.",
+      "walls": {
+        "finish": "panel",
+        "color": "#64548c",
+        "lower": "#362e50",
+        "trim": "#ffb45c",
+        "decor": ["posters", "chalk", "fairylights"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#4a4660"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4c4070"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#443c62"
+        }
+      },
+      "wood": "#7a5c44",
+      "metal": "#77749a",
+      "seat": "#6a4cb0",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ffd4b8",
+      "door": "#a880ff",
+      "ambient": "#524e7c",
+      "glow": "#ffb878",
+      "goods": "books",
+      "linen": "#8a6ad0"
+    },
     "f9": {
       "name": "Yewtree",
       "why": "A student bar trying hard not to look like it tries: mismatched chairs, strings of bulbs, and plants on everything.",
@@ -595,6 +1898,123 @@
       "door": "#ffbf66",
       "ambient": "#58606a",
       "rug": "#44583f"
+    },
+    "f10": {
+      "name": "The Annex",
+      "why": "A lecture theatre that found a better use for the front bench: raked seats, blue projectors, and a drain in the floor.",
+      "walls": {
+        "finish": "panel",
+        "color": "#50627a",
+        "lower": "#2a3444",
+        "trim": "#5cc0ff",
+        "decor": ["screens", "xrays", "whiteboard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#46525e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#344458"
+        }
+      },
+      "wood": "#5c4a3a",
+      "metal": "#70808e",
+      "seat": "#34587c",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#c4e4ff",
+      "door": "#5cc0ff",
+      "ambient": "#4c5e7c",
+      "glow": "#5cc0ff",
+      "stage": ["#5cc0ff", "#8a9cff"],
+      "goods": "medicine",
+      "linen": "#c4d4dc"
+    },
+    "f11": {
+      "name": "The Co-Op",
+      "why": "A shop run by its own customers: salvaged parts in labelled tubs, a whiteboard of turns, a fridge, and a sofa.",
+      "walls": {
+        "finish": "block",
+        "color": "#76808c",
+        "lower": "#4a4466",
+        "trim": "#f0b43c",
+        "decor": ["whiteboard", "posters", "pegboard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#54565c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4a4668"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#565a60"
+        }
+      },
+      "wood": "#80633e",
+      "metal": "#727e88",
+      "seat": "#5a4c94",
+      "table": "parts",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffe8c0",
+      "door": "#9a7aff",
+      "ambient": "#565a70",
+      "goods": "parts"
+    },
+    "g1": {
+      "name": "1st Night City Bank",
+      "why": "Real marble and real people at the tills: red velvet ropes, gold columns, bulletproof windows and a vault behind.",
+      "walls": {
+        "finish": "stone",
+        "color": "#b3a486",
+        "lower": "#6e5a40",
+        "trim": "#e6bd62",
+        "decor": ["columns", "crest", "columns"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#7c7362",
+          "second": "#caa95e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#6a2426"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#5a2a2a"
+        },
+        "back": {
+          "finish": "plate",
+          "color": "#565c5e"
+        }
+      },
+      "rug": "#7c2024",
+      "wood": "#6a3f26",
+      "metal": "#c9a04e",
+      "seat": "#8a2428",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#e6bd62", "#b8c4b0"],
+      "lamp": "chandelier",
+      "light": "#ffe0a4",
+      "door": "#ffcf7a",
+      "ambient": "#6a6060",
+      "goods": "files",
+      "exhibit": "vase"
     },
     "g2": {
       "name": "Air",
@@ -667,6 +2087,89 @@
       "ambient": "#5c5262",
       "signature": "bear"
     },
+    "g4": {
+      "name": "City Hall",
+      "why": "A colonial building, much of it wood: cream columns, red banners, long benches and floors polished for two centuries of queues.",
+      "walls": {
+        "finish": "timber",
+        "color": "#a68c66",
+        "lower": "#6b4c34",
+        "trim": "#e2c48c",
+        "decor": ["columns", "banners", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#6d4c32"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#74523a"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#58402f"
+        }
+      },
+      "rug": "#7a2a26",
+      "wood": "#80532f",
+      "metal": "#b08d52",
+      "seat": "#8a2f28",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "brasslamp",
+      "light": "#ffdca6",
+      "door": "#ffd08a",
+      "ambient": "#625a60",
+      "goods": "files",
+      "exhibit": "sculpture"
+    },
+    "g5": {
+      "name": "City Police Precinct #1",
+      "why": "A fortress that expects a siege: gunmetal corridors, scanners, a decontamination step and doors that open one at a time.",
+      "walls": {
+        "finish": "plates",
+        "color": "#5f6e78",
+        "lower": "#333e47",
+        "trim": "#5aa8ff",
+        "decor": ["monitors", "hazard", "maps"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#4b555c"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#535e66"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#4e5960"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#4c5358"
+        }
+      },
+      "wood": "#5a5046",
+      "metal": "#6e7f8a",
+      "seat": "#2f4a6a",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#cfe6ff",
+      "door": "#ff5a4a",
+      "ambient": "#525e74",
+      "glow": "#5aa8ff",
+      "stage": ["#5aa8ff", "#ff5a4a"],
+      "goods": "files",
+      "linen": "#5c6a78"
+    },
     "g6": {
       "name": "Club Atlantis",
       "why": "A nightclub that will not hold still: mirrored walls, cerulean light, glass underfoot and a stage that hovers.",
@@ -709,6 +2212,85 @@
       "glow": "#4ac4ff",
       "stage": ["#2f9bff", "#7a5cff"]
     },
+    "g7": {
+      "name": "Glenlife Perfected",
+      "why": "Gold paint in the lobby and nothing behind it: plaster cornices, a tired chandelier, and thin carpet on the stairs.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#a89262",
+        "lower": "#6c5236",
+        "trim": "#e2b850",
+        "decor": ["gilt", "mirrors", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#6e6350",
+          "second": "#b8944c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5e3a34"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#564034"
+        }
+      },
+      "rug": "#7a3a34",
+      "wood": "#6a4830",
+      "metal": "#b8924a",
+      "seat": "#8a4a44",
+      "table": "stone",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffd996",
+      "door": "#ffc468",
+      "ambient": "#605660",
+      "goods": "books",
+      "linen": "#96604c"
+    },
+    "g8": {
+      "name": "Hall of Justice",
+      "why": "Stone and steel meant to make people feel small: red banners, a high bench, and the cells one floor down.",
+      "walls": {
+        "finish": "stone",
+        "color": "#8f8c88",
+        "lower": "#55504e",
+        "trim": "#b8332c",
+        "decor": ["banners", "columns", "crest"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#605c5c",
+          "second": "#8a2c28"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4e3426"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#4a2c2c"
+        }
+      },
+      "rug": "#6e1f20",
+      "wood": "#5a3322",
+      "metal": "#8a8078",
+      "seat": "#7a2024",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffe6c6",
+      "door": "#ff7a5a",
+      "ambient": "#5c5862",
+      "goods": "books"
+    },
     "g9": {
       "name": "Kasim’s",
       "why": "A Turkish coffeehouse: carved plaster arches, patterned tile, coloured glass lamps and thick rugs. No alcohol, so no bottles behind the counter, only pots and tins.",
@@ -743,6 +2325,361 @@
       "door": "#ffb45a",
       "ambient": "#5e5460",
       "rug": "#5f2723"
+    },
+    "g10": {
+      "name": "Merrill, Asukaga & Finch Offices",
+      "why": "Disciplined wealth: white stone, a line of gold, dark glass, and nobody raising their voice.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a39f96",
+        "lower": "#4c4a48",
+        "trim": "#d2ab5c",
+        "decor": ["city", "crest", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#6e6b66",
+          "second": "#cba65c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#34383f"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#3a3e45"
+        }
+      },
+      "wood": "#3a2d28",
+      "metal": "#b0934e",
+      "seat": "#2f3640",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffebc8",
+      "door": "#e6c272",
+      "ambient": "#5e5e6a",
+      "goods": "files",
+      "exhibit": "vase"
+    },
+    "g12": {
+      "name": "Raven Microcybernetics",
+      "why": "A dark skyscraper full of engineers: black glass, cyan status lights, clean rooms and prototypes on every bench.",
+      "walls": {
+        "finish": "panel",
+        "color": "#3b4654",
+        "lower": "#1e2630",
+        "trim": "#46d0f0",
+        "decor": ["monitors", "limbs", "whiteboard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#39424c"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#3e4852"
+        },
+        "work": {
+          "finish": "lit",
+          "color": "#36404c"
+        }
+      },
+      "wood": "#4a4c52",
+      "metal": "#5e7280",
+      "seat": "#2c5a74",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#b8ecff",
+      "door": "#46d0f0",
+      "ambient": "#465a74",
+      "glow": "#46d0f0",
+      "stage": ["#46d0f0", "#5a78ff"],
+      "goods": "parts",
+      "exhibit": "chrome"
+    },
+    "g13": {
+      "name": "Seafoam",
+      "why": "Cubes in sea colours: aqua tubes, purple shadow, wet tile, and a jellyfish light in the lobby.",
+      "walls": {
+        "finish": "tile",
+        "color": "#4c8a94",
+        "lower": "#35406c",
+        "trim": "#4cf0e0",
+        "decor": ["neon", "tanks", "lotus"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#42606e"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#3e5c70"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#3e586a"
+        }
+      },
+      "wood": "#5e5c70",
+      "metal": "#6c94a0",
+      "seat": "#3f8a9c",
+      "table": "wood",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#b0fff4",
+      "door": "#c07aff",
+      "ambient": "#4a628a",
+      "glow": "#4cf0e0",
+      "stage": ["#4cf0e0", "#c07aff"],
+      "goods": "bottles",
+      "linen": "#50b4bc"
+    },
+    "g14": {
+      "name": "Ardent & Pryce, Consultants",
+      "why": "A consulting room for people who can wait in comfort: dark panels, black leather, a marble desk and no prices.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4a4844",
+        "lower": "#282726",
+        "trim": "#c8a468",
+        "decor": ["pictures", "city", "backlit"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#474542",
+          "second": "#a88a56"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#33312f"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#5a5a58"
+        }
+      },
+      "wood": "#3a2a22",
+      "metal": "#a48c5c",
+      "seat": "#1f2022",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffe0b4",
+      "workLight": "#f4f4ee",
+      "door": "#e6b870",
+      "ambient": "#565460",
+      "goods": "medicine",
+      "exhibit": "vase",
+      "linen": "#b8b0a0"
+    },
+    "g15": {
+      "name": "Gentry & Blake",
+      "why": "A private outfitter for people with bodyguards: red carpet, brass rails, suits on stands, and cartridges laid out like jewels.",
+      "walls": {
+        "finish": "panel",
+        "color": "#5a4030",
+        "lower": "#33241c",
+        "trim": "#d6a854",
+        "decor": ["guns", "mirrors", "gilt"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#5e2226"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#682428"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#54262a"
+        }
+      },
+      "wood": "#5c3520",
+      "metal": "#c09848",
+      "seat": "#7c2428",
+      "table": "wood",
+      "counter": "case",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "brasslamp",
+      "light": "#ffd8a0",
+      "door": "#ffc878",
+      "ambient": "#5e545c",
+      "goods": "clothes",
+      "exhibit": "mannequin"
+    },
+    "h1": {
+      "name": "Crisis Medical Center",
+      "why": "The hospital people hope for: teal and white, a red cross you can see from the road, and light in every corner.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#aebcbc",
+        "lower": "#4f9a98",
+        "trim": "#58d6cc",
+        "decor": ["cross", "whiteboard", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#717f7f"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3f7274"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#707e7e"
+        }
+      },
+      "wood": "#a89a80",
+      "metal": "#9aacaa",
+      "seat": "#2f8a8c",
+      "table": "steel",
+      "counter": "tile",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#e2fffa",
+      "door": "#ff5a4e",
+      "ambient": "#6a7c8a",
+      "glow": "#ff5648",
+      "goods": "medicine",
+      "linen": "#6cc0be"
+    },
+    "h2": {
+      "name": "Highcourt Plaza Hotel",
+      "why": "Gold and brass and carpet without one mark on it: a lobby kept as if somebody were about to arrive.",
+      "walls": {
+        "finish": "panel",
+        "color": "#8a6a40",
+        "lower": "#4c3624",
+        "trim": "#f0c464",
+        "decor": ["gilt", "columns", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#6e5f48",
+          "second": "#d8ac54"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5e2a26"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#5a3028"
+        }
+      },
+      "wood": "#6a4024",
+      "metal": "#d0a652",
+      "seat": "#8a3028",
+      "table": "goldcloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffdc9c",
+      "door": "#ffcc78",
+      "ambient": "#64585c",
+      "goods": "clothes",
+      "exhibit": "vase",
+      "linen": "#a88450"
+    },
+    "h4": {
+      "name": "Mrs. Suzuki’s Bodega",
+      "why": "A corner shop with no gap left on any shelf: noodles, soap, cold tea, paper lanterns, and somebody's grandson at the till.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#a88a5a",
+        "lower": "#6a4a30",
+        "trim": "#e8573a",
+        "decor": ["prints", "shelf", "lotus"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#6c5a44",
+          "second": "#54422f"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#665844"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#575046"
+        }
+      },
+      "wood": "#80522c",
+      "metal": "#8c8468",
+      "seat": "#a83a2c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffd092",
+      "door": "#ff6a48",
+      "ambient": "#5e5660",
+      "glow": "#ff8a5a",
+      "goods": "food"
+    },
+    "h6": {
+      "name": "Unnamed Cube Hotel",
+      "why": "No name, no staff, and a gutter down the middle for the hose: wet concrete and green-white tubes.",
+      "walls": {
+        "finish": "tile",
+        "color": "#8a9a90",
+        "lower": "#50605a",
+        "trim": "#a8e0b8",
+        "decor": ["vents", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#505a56"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#545e5a"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#4c5652"
+        }
+      },
+      "wood": "#5e5a50",
+      "metal": "#74827c",
+      "seat": "#5a6a64",
+      "table": "wood",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#dcffe6",
+      "door": "#a8e0b8",
+      "ambient": "#52645f",
+      "glow": "#c8ffd8",
+      "goods": "boxes",
+      "linen": "#7c8a80"
     },
     "h7": {
       "name": "The Paper Lantern",
@@ -819,6 +2756,86 @@
       "glow": "#ff5ab8",
       "stage": ["#ff3f9e", "#7a4dff"]
     },
+    "i3": {
+      "name": "Savage Docs",
+      "why": "Seven treatment rooms, three beds in each, teal neon and a tiger fighting a dragon down the length of the hall.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#4c6262",
+        "lower": "#27393c",
+        "trim": "#38e0c8",
+        "decor": ["phoenix", "neon", "limbs"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#434f50"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#48484c"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#4a5a5a"
+        }
+      },
+      "wood": "#5a4032",
+      "metal": "#6e8482",
+      "seat": "#8a3a2c",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#a8f4e4",
+      "door": "#38e0c8",
+      "ambient": "#465c68",
+      "glow": "#38e0c8",
+      "stage": ["#e0702c", "#38c8a8"],
+      "goods": "medicine",
+      "linen": "#3f8a84"
+    },
+    "i4": {
+      "name": "Silverhand Studios",
+      "why": "Musicians' and painters' flats: murals from skirting to ceiling, a guitar on every wall, and paint on the boards.",
+      "walls": {
+        "finish": "brick",
+        "color": "#9a6250",
+        "lower": "#54404a",
+        "trim": "#ffb03c",
+        "decor": ["murals", "graffiti", "posters"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#584434"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#60483a"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#544032"
+        }
+      },
+      "rug": "#4a6a8a",
+      "wood": "#7c5636",
+      "metal": "#847a72",
+      "seat": "#3f7a8a",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ffcfa0",
+      "door": "#5ad0c8",
+      "ambient": "#5e5466",
+      "stage": ["#ff8a4a", "#5ad0c8"],
+      "goods": "books",
+      "linen": "#c8783c"
+    },
     "i5": {
       "name": "The Slammer",
       "why": "A waterfront bar with a fighting ring next door: cinder block, scorched steel, gang cloth and firelight.",
@@ -861,6 +2878,158 @@
       "glow": "#ff7a34",
       "stage": ["#ff7a2e", "#ff3a34"]
     },
+    "i7": {
+      "name": "Union Chapel Building",
+      "why": "A chapel nobody officially uses: broken coloured glass, soot, braziers, and the pews pushed round the fire.",
+      "walls": {
+        "finish": "brick",
+        "color": "#6e4a40",
+        "lower": "#3a2c2a",
+        "trim": "#e07a3c",
+        "decor": ["stainedglass", "graffiti", "candles"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#4c4440"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4a3828"
+        }
+      },
+      "wood": "#523826",
+      "metal": "#746454",
+      "seat": "#5e3a2c",
+      "table": "wood",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffaa6a",
+      "door": "#ff7a3c",
+      "ambient": "#584a56",
+      "goods": "boxes",
+      "linen": "#8a7658"
+    },
+    "j1": {
+      "name": "Dock 13",
+      "why": "A bargain stall that took over a dock: orange and pink signs, crates split open, and nothing that matches.",
+      "walls": {
+        "finish": "plates",
+        "color": "#7c5040",
+        "lower": "#40322e",
+        "trim": "#ff8a3c",
+        "decor": ["neon", "hooks", "graffiti"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#524842"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5a4430"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#4e4540"
+        }
+      },
+      "wood": "#7a5530",
+      "metal": "#78706a",
+      "seat": "#b0482c",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffb884",
+      "door": "#ff5a9a",
+      "ambient": "#5a4e5e",
+      "glow": "#ff5a9a",
+      "stage": ["#ff8a3c", "#ff5a9a"],
+      "goods": "boxes"
+    },
+    "j2": {
+      "name": "Dock 14 Studio Apartments",
+      "why": "Dockside studios in an old store: tar-dark boards, a cargo hook still in the beam, and warm lamps against the wet.",
+      "walls": {
+        "finish": "brick",
+        "color": "#5e4640",
+        "lower": "#30282a",
+        "trim": "#e08a3c",
+        "decor": ["hooks", "city", "pictures"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#46362a"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4e3b2d"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#443428"
+        }
+      },
+      "rug": "#5a3a30",
+      "wood": "#664428",
+      "metal": "#6e6a64",
+      "seat": "#5a4a3c",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffbf80",
+      "door": "#ff9444",
+      "ambient": "#524e60",
+      "goods": "boxes",
+      "linen": "#6a5a4c"
+    },
+    "j5": {
+      "name": "Medical Technologies",
+      "why": "A dockside supplier with a purple cross over the door: green crates, limbs in glass cases, and salt on the windows.",
+      "walls": {
+        "finish": "plates",
+        "color": "#5a5272",
+        "lower": "#2e2a40",
+        "trim": "#b46aff",
+        "decor": ["limbs", "cross", "portholes"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4a4854"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#4e4c58"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#565462"
+        }
+      },
+      "wood": "#5a4a40",
+      "metal": "#6e6c80",
+      "seat": "#5a3f8a",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#7ad08a", "#b48aff"],
+      "lamp": "tube",
+      "light": "#dcc8ff",
+      "door": "#b46aff",
+      "ambient": "#524e74",
+      "glow": "#b46aff",
+      "goods": "parts",
+      "exhibit": "chrome",
+      "linen": "#6a5a94"
+    },
     "j6": {
       "name": "Rusty’s Dive Shack",
       "why": "The bridge of an old container submarine: riveted hull, portholes, caged lamps and furniture that has been dropped off a ship.",
@@ -894,6 +3063,164 @@
       "ambient": "#4a5f70",
       "glow": "#4fb7ff"
     },
+    "j7": {
+      "name": "South Night City Reclaimed Studio",
+      "why": "A waterfront works turned into studios: poured concrete, big windows, warm lamps and somebody's half-finished canvas.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#8d8274",
+        "lower": "#52493f",
+        "trim": "#e8a050",
+        "decor": ["city", "pictures", "vents"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5d574f"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#604832"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#5a544c"
+        }
+      },
+      "rug": "#6a4a3c",
+      "wood": "#80592f",
+      "metal": "#80796c",
+      "seat": "#8a5e3a",
+      "table": "wood",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffd6a0",
+      "door": "#ffb060",
+      "ambient": "#5c5864",
+      "goods": "books",
+      "linen": "#b08a5c"
+    },
+    "k1": {
+      "name": "Herschel’s Crematorium",
+      "why": "A crematorium for every faith at once: a furnace door, a seated Buddha, lotus glass, plain coffins and candles.",
+      "walls": {
+        "finish": "tile",
+        "color": "#7a6a5c",
+        "lower": "#423832",
+        "trim": "#e8964a",
+        "decor": ["lotus", "candles", "lotus"]
+      },
+      "floor": {
+        "main": {
+          "finish": "flags",
+          "color": "#544b44"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#4e3828"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#525658"
+        }
+      },
+      "wood": "#6a4428",
+      "metal": "#8a7a60",
+      "seat": "#6a4636",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffbe80",
+      "workLight": "#d8ecf0",
+      "door": "#ff8a40",
+      "ambient": "#584e5a",
+      "glow": "#ff9a50",
+      "stage": ["#ff9a50", "#e8c060"],
+      "goods": "boxes",
+      "linen": "#e6d8bc"
+    },
+    "k5": {
+      "name": "Bay Nine",
+      "why": "A tram shed with an operating table in it: rails in the floor, welding light, orange against blue, and the doors open.",
+      "walls": {
+        "finish": "plates",
+        "color": "#7a5c44",
+        "lower": "#40342e",
+        "trim": "#ff8a3a",
+        "decor": ["pegboard", "hazard", "chains"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#524c48"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#565049"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4e5254"
+        }
+      },
+      "wood": "#6a4a30",
+      "metal": "#7a706a",
+      "seat": "#8a4a24",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffb878",
+      "workLight": "#b8dcff",
+      "door": "#ff8a3a",
+      "ambient": "#565260",
+      "goods": "parts",
+      "linen": "#5a7488"
+    },
+    "l1": {
+      "name": "From the Ashes",
+      "why": "A bare concrete ward under a phoenix banner: stretchers wherever there is floor, and candles for the ones who did not make it.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#847c72",
+        "lower": "#4c4640",
+        "trim": "#e07a34",
+        "decor": ["phoenix", "candles", "cross"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#59544e"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#5e5852"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#5a5650"
+        }
+      },
+      "wood": "#6e5034",
+      "metal": "#7c7a74",
+      "seat": "#9a4a26",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffd8a4",
+      "door": "#ff8a40",
+      "ambient": "#5a5660",
+      "stage": ["#c8402a", "#eaa53a"],
+      "goods": "medicine",
+      "linen": "#b8683c"
+    },
     "l2": {
       "name": "Jesse James’ Kosher Deli",
       "why": "A saloon under a broken deli sign: old brick, plank floor, red neon and an office door at the back.",
@@ -926,6 +3253,281 @@
       "door": "#ff4a2a",
       "ambient": "#565262",
       "glow": "#ff5a34"
+    },
+    "l5": {
+      "name": "The Quartermaster",
+      "why": "A steel grille, a heavy counter and a hatch: olive lockers, a list on a clipboard, and nothing left on show.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#737460",
+        "lower": "#3e4234",
+        "trim": "#c8a040",
+        "decor": ["guns", "hazard", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#51524a"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#55564d"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4a4e46"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#4c4d46"
+        }
+      },
+      "wood": "#5e4a32",
+      "metal": "#6a7060",
+      "seat": "#50583c",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffe4ac",
+      "door": "#e0a040",
+      "ambient": "#54565a",
+      "goods": "guns"
+    },
+    "m1": {
+      "name": "Militech Corporate Operatives Housing",
+      "why": "Barracks for people with careers: painted concrete, furniture that survives anything, and one good room for cigars.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#767c68",
+        "lower": "#424838",
+        "trim": "#c89448",
+        "decor": ["crest", "maps", "clock"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#54584c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3e3a2e"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#50544a"
+        }
+      },
+      "rug": "#5a4028",
+      "wood": "#5e4630",
+      "metal": "#707868",
+      "seat": "#4a3a26",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffe2b0",
+      "door": "#e8a850",
+      "ambient": "#565a5c",
+      "goods": "files",
+      "linen": "#5a6644"
+    },
+    "m2": {
+      "name": "Militech Offices",
+      "why": "A bunker with desks in it: olive paint, grey plate, a map of somewhere, and a war room behind thick doors.",
+      "walls": {
+        "finish": "plates",
+        "color": "#68705a",
+        "lower": "#3a4034",
+        "trim": "#d8a83c",
+        "decor": ["maps", "crest", "monitors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#51554c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#454a3e"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4a5048"
+        }
+      },
+      "wood": "#5a5040",
+      "metal": "#6e7664",
+      "seat": "#48523a",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#f0ecd0",
+      "door": "#e0563c",
+      "ambient": "#545c58",
+      "stage": ["#8fc46a", "#d8a83c"],
+      "goods": "guns"
+    },
+    "m5": {
+      "name": "Pell’s Trailer",
+      "why": "A white trailer patched with whatever was to hand: a faded red cross, army green crates and an awning.",
+      "walls": {
+        "finish": "hull",
+        "color": "#a8a698",
+        "lower": "#5e6650",
+        "trim": "#c9483a",
+        "decor": ["cross", "shelf", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#5e625a"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#5a5e56"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#666a62"
+        }
+      },
+      "wood": "#6e5a3e",
+      "metal": "#7c8272",
+      "seat": "#56603f",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#fff0cc",
+      "door": "#e8a04a",
+      "ambient": "#5c605e",
+      "goods": "medicine",
+      "linen": "#66704e"
+    },
+    "n1": {
+      "name": "City Police Precinct #3",
+      "why": "The biggest and best armed of the three precincts: bare concrete, blue and red lights, and a rack of long guns behind the desk.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#6d7276",
+        "lower": "#373e46",
+        "trim": "#4a8cff",
+        "decor": ["guns", "maps", "monitors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#51565a"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#555c62"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#4c5257"
+        }
+      },
+      "wood": "#55483c",
+      "metal": "#66747c",
+      "seat": "#34466a",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#dceaff",
+      "door": "#ff4f42",
+      "ambient": "#525c74",
+      "glow": "#ff4f42",
+      "stage": ["#4a8cff", "#ff4f42"],
+      "goods": "guns",
+      "linen": "#4a5a6a"
+    },
+    "n3": {
+      "name": "Petrochem & SovOil Joint Temporary Housing Solution",
+      "why": "Temporary housing that stayed: two companies' colours meet halfway down the wall, on the cheapest panels either could find.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4f6c90",
+        "lower": "#8a3430",
+        "trim": "#e8c04c",
+        "decor": ["notices", "clock", "crest"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#52585e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#46506a"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#50545a"
+        }
+      },
+      "rug": "#7a302c",
+      "wood": "#6e5a44",
+      "metal": "#7a828a",
+      "seat": "#8a3430",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#eef0e4",
+      "door": "#ff7a5a",
+      "ambient": "#545c70",
+      "goods": "boxes",
+      "linen": "#4a6c98"
+    },
+    "n4": {
+      "name": "Petrochem Offices",
+      "why": "An oil company's front hall: blue glass, a gold drop on everything, and a small museum about how it all began.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#5c7690",
+        "lower": "#2c4058",
+        "trim": "#f0b840",
+        "decor": ["crest", "city", "maps"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#51616e",
+          "second": "#e0ac44"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#2f4660"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#34485c"
+        }
+      },
+      "wood": "#5c4632",
+      "metal": "#a88a4a",
+      "seat": "#2f5a86",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#ffe6b0",
+      "door": "#f0b840",
+      "ambient": "#54627c",
+      "glow": "#f0b840",
+      "goods": "files",
+      "exhibit": "sculpture"
     },
     "n5": {
       "name": "Red Oktober",
@@ -1033,6 +3635,127 @@
       "glow": "#7a7cff",
       "stage": ["#6a4dff", "#ff4db0"]
     },
+    "n9": {
+      "name": "SovOil Offices",
+      "why": "Gold and red on an imperial scale: heavy drapes, eagles in spirit if not in fact, and guards at every turn.",
+      "walls": {
+        "finish": "drape",
+        "color": "#7a2622",
+        "lower": "#4a1a1a",
+        "trim": "#dfae4e",
+        "decor": ["gilt", "columns", "gilt"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#6a4a40",
+          "second": "#d0a048"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#6a1e20"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#541e20"
+        }
+      },
+      "rug": "#8a2422",
+      "wood": "#5a2e1e",
+      "metal": "#c29a48",
+      "seat": "#8a2020",
+      "table": "goldcloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffd596",
+      "door": "#ffb85a",
+      "ambient": "#644e58",
+      "goods": "files",
+      "exhibit": "vase"
+    },
+    "n10": {
+      "name": "Trauma Team Corporate Living Center",
+      "why": "Flats that check your pulse: clinical white, a red stripe, wellness screens, and a first-aid case on every wall.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a0aebc",
+        "lower": "#8a3034",
+        "trim": "#f0504a",
+        "decor": ["monitors", "cross", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#66727c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#445a74"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#646e78"
+        }
+      },
+      "rug": "#3f5a80",
+      "wood": "#94908a",
+      "metal": "#98a8b2",
+      "seat": "#34649c",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#e8f4ff",
+      "door": "#f0504a",
+      "ambient": "#5f6c84",
+      "glow": "#5ab0ff",
+      "stage": ["#5ab0ff", "#f0504a"],
+      "goods": "medicine",
+      "linen": "#6a9acc"
+    },
+    "n11": {
+      "name": "Trauma Team Tower",
+      "why": "A fortress that flies ambulances: blue-white walls, a red star, armoured glass and nobody waiting long.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#9cacbe",
+        "lower": "#3f5674",
+        "trim": "#f04a44",
+        "decor": ["cross", "monitors", "xrays"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#64707e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#40526a"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#66727e"
+        }
+      },
+      "wood": "#8a8c90",
+      "metal": "#94a4b4",
+      "seat": "#2f5a94",
+      "table": "steel",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#e4f0ff",
+      "door": "#f04a44",
+      "ambient": "#5e6c88",
+      "glow": "#f04a44",
+      "stage": ["#5ab0ff", "#f04a44"],
+      "goods": "medicine",
+      "linen": "#4f7eb4"
+    },
     "n12": {
       "name": "Vargtimmen",
       "why": "A mead hall: heavy logs, flagstones, painted shields and iron rings of candles.",
@@ -1064,6 +3787,120 @@
       "light": "#ff9f4a",
       "door": "#ff8a34",
       "ambient": "#564e5e"
+    },
+    "n13": {
+      "name": "Watson Central Cubelife",
+      "why": "Blue-grey cubes in blue-grey rows: a number on each, a rule on each wall, and quiet hours that are all of them.",
+      "walls": {
+        "finish": "panel",
+        "color": "#66788c",
+        "lower": "#3c4858",
+        "trim": "#8ab4e0",
+        "decor": ["clock", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#505a66"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#545e6a"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#4c5662"
+        }
+      },
+      "wood": "#625e5a",
+      "metal": "#788896",
+      "seat": "#466080",
+      "table": "wood",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#dce8f8",
+      "door": "#8ab4e0",
+      "ambient": "#546074",
+      "glow": "#b8d4f8",
+      "goods": "boxes",
+      "linen": "#6a84a4"
+    },
+    "n14": {
+      "name": "Hachiman Arms",
+      "why": "A gunsmith's as quiet as a temple: dark wood, a rifle on a cloth, old records playing, and a cat on the ledger.",
+      "walls": {
+        "finish": "shoji",
+        "color": "#a48a64",
+        "lower": "#3c2820",
+        "trim": "#c89a54",
+        "decor": ["guns", "prints", "guns"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#44301f"
+        },
+        "lounge": {
+          "finish": "tatami",
+          "color": "#77704c"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#4a3423"
+        }
+      },
+      "wood": "#4a2c1c",
+      "metal": "#7c7468",
+      "seat": "#4e3328",
+      "table": "lacquer",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffcc8e",
+      "door": "#e8a45a",
+      "ambient": "#565058",
+      "goods": "guns"
+    },
+    "n15": {
+      "name": "Picket Line Clinic",
+      "why": "A union clinic: strike posters over every wall, red banners, warm lamps, and hi-vis jackets on the hooks.",
+      "walls": {
+        "finish": "brick",
+        "color": "#8a5442",
+        "lower": "#4e3630",
+        "trim": "#e8c23c",
+        "decor": ["posters", "banners", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5c5450"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5e4430"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#646660"
+        }
+      },
+      "wood": "#74502f",
+      "metal": "#7c766c",
+      "seat": "#a83228",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffd294",
+      "door": "#ff6a4a",
+      "ambient": "#5c545c",
+      "goods": "medicine",
+      "linen": "#c08a34"
     },
     "o1": {
       "name": "Nakagawa Kabuki Theater",
@@ -1139,6 +3976,47 @@
       "ambient": "#5a4c70",
       "glow": "#54e0f0"
     },
+    "o4": {
+      "name": "The Ivory Needle",
+      "why": "A tattoo parlour in front, red and black and buzzing; through the back, a cold teal room with a steel table.",
+      "walls": {
+        "finish": "brick",
+        "color": "#6e2a28",
+        "lower": "#2a1a1c",
+        "trim": "#ff4a4a",
+        "decor": ["prints", "neon", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#54403e",
+          "second": "#2a2426"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#3e2a26"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#51696a"
+        }
+      },
+      "wood": "#3c2420",
+      "metal": "#6e6c70",
+      "seat": "#8a1f24",
+      "table": "lacquer",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ff9a80",
+      "workLight": "#9cf4e8",
+      "door": "#ff4a4a",
+      "ambient": "#5a465a",
+      "glow": "#ff4a4a",
+      "goods": "medicine",
+      "linen": "#3f7c7c"
+    },
     "p2": {
       "name": "Chatelaine’s",
       "why": "A cabaret pretending to be a century old: gilt frames, hazed mirrors, distressed boards and one hot spotlight.",
@@ -1179,6 +4057,290 @@
       "door": "#ff7a5a",
       "ambient": "#564862",
       "stage": ["#ff4a6a", "#ffc070"]
+    },
+    "p3": {
+      "name": "Dilly’s",
+      "why": "A love hotel that means it: pink neon hearts, mirrored walls, satin, and a menu of rooms by the hour.",
+      "walls": {
+        "finish": "mirror",
+        "color": "#8a3a68",
+        "lower": "#4c1f40",
+        "trim": "#ff5aa0",
+        "decor": ["heart", "mirrors", "heart"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#5c2448"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#6a2850"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#64264e"
+        }
+      },
+      "wood": "#5c2c40",
+      "metal": "#b0708e",
+      "seat": "#d83a78",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ffa8cc",
+      "door": "#ff4a94",
+      "ambient": "#644872",
+      "glow": "#ff5aa0",
+      "stage": ["#ff5aa0", "#ff9a7a"],
+      "goods": "clothes",
+      "linen": "#e0487c"
+    },
+    "p4": {
+      "name": "Evergreen Apartments",
+      "why": "A stack of rusted cubes that calls itself apartments: orange streaks, bolted stairs, and bulbs in cages.",
+      "walls": {
+        "finish": "plates",
+        "color": "#8a5a3c",
+        "lower": "#44342c",
+        "trim": "#d8783c",
+        "decor": ["chains", "vents", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#524a44"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#56504a"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4e4640"
+        }
+      },
+      "wood": "#604630",
+      "metal": "#7e6a58",
+      "seat": "#7a4c30",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffc88e",
+      "door": "#ff8a44",
+      "ambient": "#584e58",
+      "glow": "#ffb468",
+      "goods": "boxes",
+      "linen": "#86603e"
+    },
+    "p5": {
+      "name": "Network 54 Offices",
+      "why": "A network that never goes off the air: walls of screens, purple light, a red sign, and floors taped for cameras.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4b3f66",
+        "lower": "#262038",
+        "trim": "#ff3f5c",
+        "decor": ["screens", "monitors", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "lit",
+          "color": "#3c3650"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4a2f5c"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#3e3a50"
+        },
+        "stage": {
+          "finish": "lit",
+          "color": "#46405e"
+        }
+      },
+      "wood": "#4a3a4c",
+      "metal": "#75708a",
+      "seat": "#b02a4c",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#e6c8ff",
+      "door": "#ff3f5c",
+      "ambient": "#524a78",
+      "glow": "#ff4f7a",
+      "stage": ["#b46aff", "#ff4a7a"],
+      "goods": "files"
+    },
+    "p7": {
+      "name": "Night City Firestation #1",
+      "why": "Paid for by a television network and painted to match: a big red number, spotless engines, hoses on reels and riot armour.",
+      "walls": {
+        "finish": "block",
+        "color": "#8c8a8e",
+        "lower": "#8a1f24",
+        "trim": "#ff3f4c",
+        "decor": ["hoses", "crest", "hazard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#525358"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#48343c"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#54565c"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#4c4e53"
+        }
+      },
+      "wood": "#604838",
+      "metal": "#7c848a",
+      "seat": "#b82a34",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#eaf0ff",
+      "door": "#ff3f4c",
+      "ambient": "#585a6a",
+      "glow": "#ff3f4c",
+      "stage": ["#ff3f4c", "#b88aff"],
+      "goods": "food",
+      "linen": "#5a5e6a"
+    },
+    "p9": {
+      "name": "Rocklin Augmentics Campus",
+      "why": "Polished white rooms where chrome is shown like art: arms and hands under glass, soft light, and a lab behind the display.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#a6b0b8",
+        "lower": "#66747e",
+        "trim": "#8fd8ff",
+        "decor": ["limbs", "backlit", "limbs"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#6a757e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#56646e"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#66727a"
+        }
+      },
+      "wood": "#b0b6b8",
+      "metal": "#a4b2ba",
+      "seat": "#4c7a94",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#e6f6ff",
+      "door": "#8fd8ff",
+      "ambient": "#687488",
+      "glow": "#8fd8ff",
+      "goods": "parts",
+      "exhibit": "chrome"
+    },
+    "p10": {
+      "name": "Rocklin Augmentics Innovation Hub",
+      "why": "Every floor has a workshop and everybody uses it: benches by the beds, green screens, purple strips, and spare hands.",
+      "walls": {
+        "finish": "panel",
+        "color": "#4e5a78",
+        "lower": "#2c3048",
+        "trim": "#66f0b0",
+        "decor": ["pegboard", "monitors", "limbs"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#444c5c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#43406a"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#444e58"
+        }
+      },
+      "wood": "#6a5a4e",
+      "metal": "#6e7e94",
+      "seat": "#5a4c9c",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#ccd8ff",
+      "door": "#a47aff",
+      "ambient": "#505a80",
+      "glow": "#66f0b0",
+      "stage": ["#a47aff", "#66f0b0"],
+      "goods": "parts",
+      "linen": "#5a6aa8"
+    },
+    "p11": {
+      "name": "WorldSat Offices",
+      "why": "A listening post on a ridge: dish controls, racks, blue sensor lights and one long window.",
+      "walls": {
+        "finish": "panel",
+        "color": "#5a6874",
+        "lower": "#2e3842",
+        "trim": "#5cb8ff",
+        "decor": ["monitors", "maps", "city"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#46515a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3c4c58"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#434e58"
+        }
+      },
+      "wood": "#5a5248",
+      "metal": "#6c7c88",
+      "seat": "#35608a",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#cfe8ff",
+      "door": "#5cb8ff",
+      "ambient": "#4e5e78",
+      "glow": "#5cb8ff",
+      "stage": ["#5cb8ff", "#7affd0"],
+      "goods": "parts"
     },
     "p12": {
       "name": "The Studio Audience",
@@ -1291,6 +4453,168 @@
       "glow": "#e08aff",
       "stage": ["#e05aff", "#ffb0d8"]
     },
+    "q3": {
+      "name": "L’Ermitage",
+      "why": "The best address in the city: warm glass, low sofas, a real fire's worth of light, and a view that is part of the rent.",
+      "walls": {
+        "finish": "panel",
+        "color": "#7e6a56",
+        "lower": "#3e3028",
+        "trim": "#e0b070",
+        "decor": ["city", "pictures", "city"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#695f54",
+          "second": "#b8935c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5c4a3e"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#524238"
+        }
+      },
+      "rug": "#8a6a4c",
+      "wood": "#5c3c28",
+      "metal": "#b8955c",
+      "seat": "#a08464",
+      "table": "glass",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#ffdcaa",
+      "door": "#ffc884",
+      "ambient": "#625a62",
+      "goods": "books",
+      "exhibit": "sculpture",
+      "linen": "#b89a74"
+    },
+    "q5": {
+      "name": "Ascent Outfitters",
+      "why": "Couture armour in white and gold: a coat to each stand, mirrors, and staff who already know what you carry.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#ada394",
+        "lower": "#6c6254",
+        "trim": "#e2bb68",
+        "decor": ["mirrors", "backlit", "columns"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#77705f",
+          "second": "#d2aa5a"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#7a6c56"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#6a5e4e"
+        }
+      },
+      "rug": "#8a744a",
+      "wood": "#8a6a48",
+      "metal": "#cba65c",
+      "seat": "#a88a5a",
+      "table": "stone",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#fff0d0",
+      "door": "#ffd68a",
+      "ambient": "#6a6468",
+      "glow": "#ffd68a",
+      "goods": "clothes",
+      "exhibit": "mannequin"
+    },
+    "r2": {
+      "name": "Executive Zone Oasis",
+      "why": "The grocer the towers use: pale timber and stone, orchids, real vegetables under real light, and no queue.",
+      "walls": {
+        "finish": "timber",
+        "color": "#a5835a",
+        "lower": "#6e5a44",
+        "trim": "#a8d070",
+        "decor": ["plants", "backlit", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#736a5a",
+          "second": "#9a8a64"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#745638"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#6e6a5e"
+        }
+      },
+      "wood": "#9a703f",
+      "metal": "#a89868",
+      "seat": "#6a8a4a",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "pendant",
+      "light": "#fff0cc",
+      "door": "#c8e08a",
+      "ambient": "#66645f",
+      "glow": "#c8e08a",
+      "goods": "food"
+    },
+    "r3": {
+      "name": "The Davies Estate",
+      "why": "A family's white marble house: gold leaf, garden doors, portraits of people who owned things, and flowers cut today.",
+      "walls": {
+        "finish": "stone",
+        "color": "#b6ab98",
+        "lower": "#857560",
+        "trim": "#dcb560",
+        "decor": ["gilt", "columns", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#7e7666",
+          "second": "#cca658"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#6a3a36"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#6a4c30"
+        }
+      },
+      "rug": "#8a3a36",
+      "wood": "#7a4e2c",
+      "metal": "#c8a35a",
+      "seat": "#9a4a40",
+      "table": "goldcloth",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffe6ba",
+      "door": "#ffd488",
+      "ambient": "#6a646c",
+      "goods": "books",
+      "exhibit": "vase",
+      "linen": "#c8a878"
+    },
     "r4": {
       "name": "The Greens",
       "why": "The softest room in the hardest district: pale stone, green velvet, brass, and real leaves in every corner.",
@@ -1325,6 +4649,125 @@
       "door": "#ffd98a",
       "ambient": "#6c6c78"
     },
+    "r5": {
+      "name": "Lazarus Gatehouse",
+      "why": "A private army's gatehouse: clean concrete under warm strip lights, guard posts, and nowhere to stand unseen.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#948876",
+        "lower": "#56503f",
+        "trim": "#e6a040",
+        "decor": ["monitors", "hazard", "crest"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#676156"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#565048"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#5e594f"
+        }
+      },
+      "wood": "#6e573c",
+      "metal": "#7e7a6c",
+      "seat": "#5c5a40",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#ffe2b0",
+      "door": "#ffb04a",
+      "ambient": "#605c5e",
+      "stage": ["#ffb04a", "#8fc46a"],
+      "goods": "guns"
+    },
+    "r7": {
+      "name": "The Aurelian Suite",
+      "why": "White marble and gold where the very rich are remade: a fountain, orchids, soft light, and no smell of medicine.",
+      "walls": {
+        "finish": "stone",
+        "color": "#b4aa9a",
+        "lower": "#80735e",
+        "trim": "#e6c276",
+        "decor": ["columns", "lotus", "mirrors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "marble",
+          "color": "#7c7568",
+          "second": "#d2ac60"
+        },
+        "lounge": {
+          "finish": "marble",
+          "color": "#80786c",
+          "second": "#d2ac60"
+        },
+        "work": {
+          "finish": "marble",
+          "color": "#7a766e",
+          "second": "#c4b48a"
+        }
+      },
+      "rug": "#9a865c",
+      "wood": "#a4835a",
+      "metal": "#ccaa62",
+      "seat": "#c8b490",
+      "table": "stone",
+      "counter": "stone",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "chandelier",
+      "light": "#ffecc8",
+      "door": "#ffd890",
+      "ambient": "#6e6870",
+      "glow": "#ffd890",
+      "goods": "medicine",
+      "exhibit": "vase",
+      "linen": "#e0d2b4"
+    },
+    "s3": {
+      "name": "The Weighbridge",
+      "why": "A weigh station with a paper memory: scales, a records room, chipped paint and one yellow dock lamp.",
+      "walls": {
+        "finish": "block",
+        "color": "#8a8268",
+        "lower": "#4e4a3c",
+        "trim": "#e8b43c",
+        "decor": ["hazard", "clock", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5c584c"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#5e5a4e"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#58544a"
+        }
+      },
+      "wood": "#6e5436",
+      "metal": "#76745f",
+      "seat": "#5e5a3c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffd884",
+      "door": "#f0b43c",
+      "ambient": "#565458",
+      "goods": "files"
+    },
     "s4": {
       "name": "Skiv's Counter",
       "why": "A dockside bar that never pretended otherwise: planks, rope, oil lamps, red stools and an office at the back.",
@@ -1357,6 +4800,161 @@
       "door": "#ff8a3c",
       "ambient": "#545064"
     },
+    "s5": {
+      "name": "Berth Nine",
+      "why": "A green shipping container with a bed in it: one porthole, a ship's wheel, a red hook, and a board of who owes what.",
+      "walls": {
+        "finish": "hull",
+        "color": "#3f6a54",
+        "lower": "#27402f",
+        "trim": "#e0483a",
+        "decor": ["portholes", "whiteboard", "hooks"]
+      },
+      "floor": {
+        "main": {
+          "finish": "plate",
+          "color": "#445049"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#48544c"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4a5650"
+        }
+      },
+      "wood": "#6a4c30",
+      "metal": "#66786c",
+      "seat": "#8a3a2c",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffe0a8",
+      "door": "#ff6a4a",
+      "ambient": "#4e5e60",
+      "goods": "medicine",
+      "linen": "#a8543c"
+    },
+    "t1": {
+      "name": "Acorn Towers",
+      "why": "A teal tower for middle managers: matching doors, matching sofas, and a screen that says good evening.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#5f8a8c",
+        "lower": "#2f4e54",
+        "trim": "#5ce0d8",
+        "decor": ["screens", "city", "backlit"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#4e6466"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#38585c"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#425a5c"
+        }
+      },
+      "rug": "#2f6a6e",
+      "wood": "#7e6e58",
+      "metal": "#7e9698",
+      "seat": "#2f8084",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "strip",
+      "light": "#d8fbf6",
+      "door": "#5ce0d8",
+      "ambient": "#52687a",
+      "glow": "#5ce0d8",
+      "goods": "files",
+      "linen": "#58a4a4"
+    },
+    "t4": {
+      "name": "Converted Motel Studio Apartments",
+      "why": "A motel with the doors numbered twice: green-yellow light, sun-bleached prints, and carpet worn to the backing.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#9a945c",
+        "lower": "#5e5a3c",
+        "trim": "#c8d84c",
+        "decor": ["pictures", "clock"]
+      },
+      "floor": {
+        "main": {
+          "finish": "carpet",
+          "color": "#545234"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#5a5636"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#525038"
+        }
+      },
+      "wood": "#70532f",
+      "metal": "#7e7a58",
+      "seat": "#7a7c3c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#f4eca0",
+      "door": "#d8e858",
+      "ambient": "#585a58",
+      "goods": "clothes",
+      "linen": "#8c8a52"
+    },
+    "t5": {
+      "name": "Dynalar Campus",
+      "why": "Glass, steel and daylight on purpose: a bright blue-white campus where the limbs are designed, tried on and sold.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#93a8bc",
+        "lower": "#4f6880",
+        "trim": "#4aa4f0",
+        "decor": ["limbs", "whiteboard", "city"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#64727e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#48607a"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#606e7a"
+        }
+      },
+      "wood": "#a39a88",
+      "metal": "#93a6b4",
+      "seat": "#2f6ea8",
+      "table": "steel",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#e4f2ff",
+      "door": "#4aa4f0",
+      "ambient": "#5f7088",
+      "glow": "#4aa4f0",
+      "goods": "parts",
+      "exhibit": "chrome"
+    },
     "t6": {
       "name": "Forlorn Hope",
       "why": "The Hope rebuilt: patched brick, unit flags in the rafters, the old photographs back on the wall and more light than it used to have.",
@@ -1388,6 +4986,85 @@
       "light": "#ffd390",
       "door": "#ffab52",
       "ambient": "#5a586a"
+    },
+    "t7": {
+      "name": "Nana Meow’s Nursery",
+      "why": "A plant shop under pink grow lights: ferns to the ceiling, seed trays, wet floors, and a cat sign that waves.",
+      "walls": {
+        "finish": "tile",
+        "color": "#7c9478",
+        "lower": "#3f5a44",
+        "trim": "#ff86c4",
+        "decor": ["plants", "pawprints", "plants"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#56665a"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#584a34"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#586a5e"
+        }
+      },
+      "wood": "#7e5c38",
+      "metal": "#74867a",
+      "seat": "#5a8a54",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#ffc4e4",
+      "door": "#8af09a",
+      "ambient": "#565e6c",
+      "glow": "#ff86c4",
+      "stage": ["#ff86c4", "#8af09a"],
+      "goods": "plants"
+    },
+    "t8": {
+      "name": "Night City Animal Shelter",
+      "why": "A shelter behind a cat's mask in neon: green and purple light, wire doors, blankets, and a great deal of noise.",
+      "walls": {
+        "finish": "block",
+        "color": "#5f7066",
+        "lower": "#363f4a",
+        "trim": "#7af08a",
+        "decor": ["pawprints", "notices", "pawprints"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4a5450"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#525c58"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#4c5652"
+        }
+      },
+      "wood": "#6e563c",
+      "metal": "#6e7e7a",
+      "seat": "#6a4a94",
+      "table": "steel",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#d4ffd8",
+      "door": "#b47aff",
+      "ambient": "#4c5c6c",
+      "glow": "#7af08a",
+      "stage": ["#7af08a", "#b47aff"],
+      "goods": "food",
+      "linen": "#8a6ab0"
     },
     "t10": {
       "name": "Xanadu",
@@ -1432,6 +5109,83 @@
       "glow": "#e07aff",
       "stage": ["#d04dff", "#5a8aff"]
     },
+    "u2": {
+      "name": "Old Ironworks Building",
+      "why": "An ironworks with people living in it: old brick, riveted beams, and painted containers stacked for bedrooms.",
+      "walls": {
+        "finish": "brick",
+        "color": "#8a4c36",
+        "lower": "#43352f",
+        "trim": "#e8a83c",
+        "decor": ["chains", "hazard", "fairylights"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#56504a"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5a4430"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4a5458"
+        }
+      },
+      "rug": "#2f6a74",
+      "wood": "#77522e",
+      "metal": "#74706a",
+      "seat": "#2f7480",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffcc92",
+      "door": "#ff8a3c",
+      "ambient": "#5a5260",
+      "goods": "boxes",
+      "linen": "#c8803a"
+    },
+    "u4": {
+      "name": "Zhirafa Office Park",
+      "why": "New floors laid over an old factory: yellow steel, blue screens, and robots half built between the desks.",
+      "walls": {
+        "finish": "plates",
+        "color": "#8a7c4c",
+        "lower": "#4a4a44",
+        "trim": "#ffc93c",
+        "decor": ["hazard", "monitors", "pegboard"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5a5950"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3e5264"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#535650"
+        }
+      },
+      "wood": "#6e5a34",
+      "metal": "#a08c40",
+      "seat": "#2f6a94",
+      "table": "steel",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#fff0c0",
+      "door": "#ffc93c",
+      "ambient": "#585c62",
+      "stage": ["#ffc93c", "#4ab0f0"],
+      "goods": "parts"
+    },
     "u6": {
       "name": "The Shift Change",
       "why": "A canteen in a gutted loading bay: steel tables, a painted line on the concrete, a notice board and shutters halfway down.",
@@ -1463,6 +5217,160 @@
       "light": "#ffe2b4",
       "door": "#ff8a34",
       "ambient": "#565a66"
+    },
+    "u7": {
+      "name": "The Second Shift",
+      "why": "A works clinic that opens when the shift ends: a big clock, a blackboard, tea, and orange jackets by the door.",
+      "walls": {
+        "finish": "tile",
+        "color": "#8fa08e",
+        "lower": "#546a58",
+        "trim": "#f08a34",
+        "decor": ["clock", "chalk", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "tile",
+          "color": "#5c665e"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#5e6860"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#626c64"
+        }
+      },
+      "wood": "#7a5c3c",
+      "metal": "#7e8a80",
+      "seat": "#c46a28",
+      "table": "wood",
+      "counter": "tile",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#eafae0",
+      "door": "#ffa04a",
+      "ambient": "#566460",
+      "goods": "medicine",
+      "linen": "#7aa088"
+    },
+    "u8": {
+      "name": "The Tool Crib",
+      "why": "A tool store behind a cage: hard hats, orange jackets, chalked shapes where each spanner goes, and a sign-out sheet.",
+      "walls": {
+        "finish": "plates",
+        "color": "#7c7a70",
+        "lower": "#44453f",
+        "trim": "#ff9a2c",
+        "decor": ["pegboard", "hazard", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#55544f"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#595750"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#4e504c"
+        }
+      },
+      "wood": "#74562f",
+      "metal": "#7a7c74",
+      "seat": "#c8701e",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "caged",
+      "light": "#ffe4b0",
+      "door": "#ff9a2c",
+      "ambient": "#565860",
+      "goods": "parts"
+    },
+    "v2": {
+      "name": "City Police Precinct #2",
+      "why": "A big precinct with too few people in it: faded green paint, worn tile, dead strip lights and paper everywhere.",
+      "walls": {
+        "finish": "tile",
+        "color": "#8b917c",
+        "lower": "#56604e",
+        "trim": "#b8a45c",
+        "decor": ["notices", "clock", "maps"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#605f52",
+          "second": "#4a4a40"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#5c5c50"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#585a50"
+        }
+      },
+      "wood": "#6a4e34",
+      "metal": "#767a6c",
+      "seat": "#5a5c40",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#e8ecc8",
+      "door": "#e88a4a",
+      "ambient": "#565c5a",
+      "goods": "files",
+      "linen": "#74705c"
+    },
+    "v4": {
+      "name": "Heywood Suites",
+      "why": "Flats tucked under a highway: the walls hum, the lamps swing, and the light comes in orange and blue.",
+      "walls": {
+        "finish": "block",
+        "color": "#7c6a5c",
+        "lower": "#3a4458",
+        "trim": "#ff9a4c",
+        "decor": ["city", "graffiti", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#524e4e"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#3f4660"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#524232"
+        }
+      },
+      "rug": "#8a4e2c",
+      "wood": "#6c4e32",
+      "metal": "#767878",
+      "seat": "#3f5c8a",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffc080",
+      "door": "#5aa4ff",
+      "ambient": "#545470",
+      "stage": ["#ff9a4c", "#5aa4ff"],
+      "goods": "boxes",
+      "linen": "#4a6aa0"
     },
     "v6": {
       "name": "MetalStorm",
@@ -1506,6 +5414,123 @@
       "glow": "#ff4a3a",
       "stage": ["#ff3a34", "#8a4dff"]
     },
+    "v8": {
+      "name": "Lupe’s Rig",
+      "why": "A camper trailer with string lights all year: warm wood, tin ceiling, painted tiles, and somebody cooking.",
+      "walls": {
+        "finish": "hull",
+        "color": "#a07c58",
+        "lower": "#5c6a5c",
+        "trim": "#ffb850",
+        "decor": ["fairylights", "pictures", "cross"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#614630"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#664a32"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#646a62"
+        }
+      },
+      "wood": "#85582f",
+      "metal": "#8a8268",
+      "seat": "#b85a34",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ffc98a",
+      "door": "#ff9a5a",
+      "ambient": "#5e5460",
+      "goods": "medicine",
+      "linen": "#c87848"
+    },
+    "w1": {
+      "name": "Bits’n’Bolts",
+      "why": "A steel door, then teal tubes over a bench of parts: servos in jars, half a drone, and solder in the air.",
+      "walls": {
+        "finish": "concrete",
+        "color": "#4f6166",
+        "lower": "#2a373c",
+        "trim": "#3fd4d0",
+        "decor": ["pegboard", "monitors", "limbs"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#454e52"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#495256"
+        },
+        "work": {
+          "finish": "plate",
+          "color": "#454f53"
+        }
+      },
+      "wood": "#6e5434",
+      "metal": "#6a7e82",
+      "seat": "#35686c",
+      "table": "parts",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#b4f4f0",
+      "door": "#3fd4d0",
+      "ambient": "#4a6070",
+      "glow": "#3fd4d0",
+      "stage": ["#3fd4d0", "#ff8a4a"],
+      "goods": "parts"
+    },
+    "w2": {
+      "name": "Cubeland by the Sea",
+      "why": "Cubes by the water with the funfair painted on: teal boards, striped awnings, and a string of warm bulbs.",
+      "walls": {
+        "finish": "timber",
+        "color": "#4c8a8c",
+        "lower": "#e0d2b0",
+        "trim": "#ffb84c",
+        "decor": ["fairylights", "murals", "portholes"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#6a5a42"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#6e5e46"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#665640"
+        }
+      },
+      "wood": "#8a6a42",
+      "metal": "#74908c",
+      "seat": "#d8603c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#ffdca0",
+      "door": "#ff8a5a",
+      "ambient": "#56667a",
+      "glow": "#ffc878",
+      "stage": ["#4cd8d0", "#ffb84c"],
+      "goods": "food",
+      "linen": "#e08a4c"
+    },
     "w3": {
       "name": "Mister Rice Guy",
       "why": "Sushi with the staff removed: conveyor lights, amber glass, black lacquer and a very pink cat on every screen.",
@@ -1538,6 +5563,126 @@
       "door": "#ff5ac0",
       "ambient": "#504c74",
       "glow": "#ffb04a"
+    },
+    "w4": {
+      "name": "Playhouse",
+      "why": "The old set of a reality show, still lived in: purple drapes, dead cameras, stains, and a confession chair.",
+      "walls": {
+        "finish": "drape",
+        "color": "#5a3570",
+        "lower": "#33203c",
+        "trim": "#ff4a6a",
+        "decor": ["screens", "mirrors", "monitors"]
+      },
+      "floor": {
+        "main": {
+          "finish": "lit",
+          "color": "#40324c"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#4c2a4a"
+        },
+        "work": {
+          "finish": "carpet",
+          "color": "#44304a"
+        }
+      },
+      "rug": "#6a1f34",
+      "wood": "#58384a",
+      "metal": "#7e6e88",
+      "seat": "#8a2444",
+      "table": "glass",
+      "counter": "glass",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#e8b0ff",
+      "door": "#ff4a6a",
+      "ambient": "#524672",
+      "glow": "#c06aff",
+      "stage": ["#c06aff", "#ff4a6a"],
+      "goods": "clothes",
+      "linen": "#8a3a6a"
+    },
+    "w6": {
+      "name": "Pleasant Valley Apartments",
+      "why": "Bamboo, koi and hand tools in the middle of all this: paper screens, a juice bar, and no screens of the other kind.",
+      "walls": {
+        "finish": "shoji",
+        "color": "#b09a72",
+        "lower": "#5a4a30",
+        "trim": "#9cc060",
+        "decor": ["plants", "prints", "lotus"]
+      },
+      "floor": {
+        "main": {
+          "finish": "boards",
+          "color": "#6c5434"
+        },
+        "lounge": {
+          "finish": "tatami",
+          "color": "#7a7450"
+        },
+        "work": {
+          "finish": "tatami",
+          "color": "#767050"
+        }
+      },
+      "rug": "#5a7444",
+      "wood": "#8c6a3a",
+      "metal": "#8a845c",
+      "seat": "#6a8248",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "lantern",
+      "light": "#ffdaa0",
+      "door": "#b8d878",
+      "ambient": "#5e5e5c",
+      "goods": "plants",
+      "linen": "#a8a874"
+    },
+    "w7": {
+      "name": "Scenic Cubes",
+      "why": "Cubes worth a detour: an owl two storeys high, a skull in flowers, and purple light washing over both.",
+      "walls": {
+        "finish": "smooth",
+        "color": "#5c4a80",
+        "lower": "#2e2848",
+        "trim": "#ffa84c",
+        "decor": ["graffiti", "murals", "phoenix"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#46425a"
+        },
+        "lounge": {
+          "finish": "tile",
+          "color": "#484464"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#44405a"
+        }
+      },
+      "wood": "#6a5244",
+      "metal": "#716c90",
+      "seat": "#b0587c",
+      "table": "wood",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "tube",
+      "light": "#e0c4ff",
+      "door": "#ff9a5c",
+      "ambient": "#504a7c",
+      "glow": "#c890ff",
+      "stage": ["#c890ff", "#ffa84c"],
+      "goods": "food",
+      "linen": "#a86ab8"
     },
     "w8": {
       "name": "The XX (The Twenty)",
@@ -1580,6 +5725,87 @@
       "ambient": "#524666",
       "glow": "#ff4a86",
       "stage": ["#ff3a6a", "#a04dff"]
+    },
+    "w9": {
+      "name": "Funhouse Mirror",
+      "why": "A clinic for people who want to be somebody else: a pink mascot suit, a giant foam head, and characters pinned to every wall.",
+      "walls": {
+        "finish": "plaster",
+        "color": "#a8688a",
+        "lower": "#5a4478",
+        "trim": "#ffd24a",
+        "decor": ["posters", "mirrors", "heart"]
+      },
+      "floor": {
+        "main": {
+          "finish": "check",
+          "color": "#6a4c6a",
+          "second": "#4a4470"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#66406a"
+        },
+        "work": {
+          "finish": "tile",
+          "color": "#66626e"
+        }
+      },
+      "wood": "#8a6a7a",
+      "metal": "#8a7e98",
+      "seat": "#e0689c",
+      "table": "glass",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "glasslamp",
+      "light": "#ffd0e6",
+      "door": "#ff7ac0",
+      "ambient": "#62567a",
+      "glow": "#ff7ac0",
+      "stage": ["#ff7ac0", "#ffd24a"],
+      "goods": "clothes",
+      "exhibit": "mannequin",
+      "linen": "#f0a0c4"
+    },
+    "x2": {
+      "name": "Coronado Heights",
+      "why": "Three gangs' paint over each other on every landing: purple, then green, then purple again, over cracked block.",
+      "walls": {
+        "finish": "block",
+        "color": "#5c5a74",
+        "lower": "#34343f",
+        "trim": "#6ae07a",
+        "decor": ["graffiti", "graffiti", "notices"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4a4850"
+        },
+        "lounge": {
+          "finish": "carpet",
+          "color": "#423a58"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#4c3e34"
+        }
+      },
+      "wood": "#5e4836",
+      "metal": "#706e7c",
+      "seat": "#5a3f80",
+      "table": "parts",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#dcd0ff",
+      "door": "#6ae07a",
+      "ambient": "#504c6c",
+      "stage": ["#a45aff", "#6ae07a"],
+      "goods": "boxes",
+      "linen": "#5a4a88"
     }
   }
 }

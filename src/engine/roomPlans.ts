@@ -429,7 +429,7 @@ const HOMES: RoomPlan[] = [
       reception: [["wardrobe", 1, [[0, 16]]]],
       seating: [
         ["sofa_set", 1, [[4, 4]]],
-        ["television", 1, [[4, 0]]],
+        ["television", 1, [[0, 2]], "x"],
         ["dining_table", 1, [[10, 2]]],
         ["bookcase", 1, [[12, 6]]],
         ["garden", 1, [[0, 6]]],
@@ -448,7 +448,7 @@ const HOMES: RoomPlan[] = [
       bedroom: [
         ["bed", 1, [[2, 6]]],
         ["wardrobe", 1, [[4, 6]]],
-        ["television", 1, [[0, 0]]],
+        ["television", 1, [[0, 2]], "x"],
       ],
     },
   },
@@ -473,7 +473,7 @@ const HOMES: RoomPlan[] = [
       ],
       seating: [
         ["sofa_set", 1, [[2, 8]]],
-        ["television", 1, [[2, 4]]],
+        ["television", 1, [[0, 6]], "x"],
         ["dining_table", 1, [[8, 2]]],
         ["bookcase", 1, [[8, 10]]],
         ["garden", 1, [[10, 10]]],
@@ -539,7 +539,7 @@ const HOTELS: RoomPlan[] = [
       ],
       room_b: [
         ["bed", 1, [[2, 6]]],
-        ["television", 1, [[4, 0]]],
+        ["television", 1, [[0, 2]], "x"],
       ],
       room_c: [
         ["bed", 1, [[2, 6]]],
@@ -598,11 +598,11 @@ const HOTELS: RoomPlan[] = [
       room_b: [
         ["bed", 1, [[2, 6]]],
         ["wardrobe", 1, [[4, 6]]],
-        ["television", 1, [[6, 0]]],
+        ["television", 1, [[0, 2]], "x"],
       ],
       room_c: [
         ["bed", 1, [[2, 6]]],
-        ["television", 1, [[2, 0]]],
+        ["television", 1, [[0, 2]], "x"],
       ],
     },
   },

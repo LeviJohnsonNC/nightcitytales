@@ -3,6 +3,7 @@ import { paintRoomLamp } from "./roomLamps";
 import { signaturesFor, type SignatureArt } from "./roomSignatures";
 import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
 import { paintBounds } from "./paintBounds";
+import { paintCellBars } from "./cellBars";
 /** World-building art from the same resolved parcels that constrain play. */
 import { paintSection, paintWallContact } from "./interiorFinish";
 import { nightclubLights } from "./nightclubFinish";
@@ -277,7 +278,7 @@ export function* createComposedEnvironment(
   const headers = thresholdLights(arena, look);
   const fixtures = lightPassages(arena, [
     ...industrialLights(env),
-    ...officeLights(env),
+    ...officeLights(env, look),
     ...nightclubLights(env, look),
   ]);
   const roomLights = [...headers, ...fixtures];
@@ -800,6 +801,8 @@ export function* createComposedEnvironment(
         `structure-${s.id}`,
         (ctx) => {
           if (room) return paintRoomWallPiece(ctx, s, project, metre, room, materials);
+          if (env.interior && s.style === "mesh-fence")
+            return paintCellBars(ctx, s, project, metre, look?.metal);
           paintBuilding(
             ctx,
             s,

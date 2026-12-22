@@ -12,12 +12,13 @@ const pick = (a: number, b: number) => {
 
 /** Which of a place's floors a saved room takes. */
 export function floorFor(look: PlaceLook, zone: Pick<SceneZone, "id" | "kind">): FloorFinish {
-  const { main, lounge, back, dance, stage } = look.floor;
+  const { main, lounge, back, dance, stage, work } = look.floor;
   if (zone.kind === "seating") return lounge;
   if (zone.kind === "dance") return dance ?? main;
   if (zone.kind === "performance") return stage ?? lounge;
+  if (zone.kind === "workspace" || zone.kind === "meeting") return work ?? main;
   // The store room behind the bar is nobody's idea of the place.
-  if (zone.kind === "service" && zone.id !== "bar")
+  if ((zone.kind === "service" && zone.id !== "bar") || zone.kind === "workbay")
     return back ?? { finish: "concrete", color: mix(main.color, "#4c5052", 0.65) };
   return main;
 }

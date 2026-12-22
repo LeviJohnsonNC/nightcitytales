@@ -54,7 +54,7 @@ export function paintComposedGround(
       );
     else if (env.recipe === "nightclub" && materials)
       paintNightclubFloor(ctx, project, { x: 0, y: 0, ...arena.extent }, "corridor", materials);
-    if (env.recipe === "office" && materials)
+    if (env.recipe === "office" && materials && !look)
       paintOfficeFloor(ctx, project, { x: 0, y: 0, ...arena.extent }, "corridor", materials);
     if (["warehouse", "garage"].includes(env.recipe) && materials)
       paintIndustrialFloor(

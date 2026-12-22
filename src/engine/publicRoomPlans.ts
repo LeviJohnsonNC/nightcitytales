@@ -310,7 +310,7 @@ export const FIREHALL: RoomPlan[] = [
           ],
         ],
         ["sofa", 1, [[4, 6]]],
-        ["television", 1, [[2, 0]]],
+        ["television", 1, [[0, 4]], "x"],
       ],
     },
   },
@@ -1218,7 +1218,7 @@ export const COMMONS: RoomPlan[] = [
       ],
       seating: [
         ["sofa_set", 1, [[2, 6]]],
-        ["television", 1, [[2, 2]]],
+        ["television", 1, [[0, 4]], "x"],
         [
           "arcade",
           2,
