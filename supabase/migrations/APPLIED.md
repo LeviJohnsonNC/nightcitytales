@@ -178,15 +178,16 @@ once it has actually been run.
 
 - `20261220010000_evening_recovery.sql` — pending. Apply after Life
   evenings and before the matching server and client. Serializes interrupted
-  saves and retries under the campaign owner lock. See
-  [campaign candidate](../../docs/evening-candidate.md).
+  saves and retries under the campaign owner lock. No longer called: see below.
 
 Written and merged, but NOT yet run against the database. The code that reads
 these tables must tolerate their absence until the line moves up to Applied.
 
 - `20261219010000_life_evenings.sql` — pending. Adds private Life evening
   state and service-only atomic turn receipts. Apply and verify before
-  building with `VITE_LIFE_EVENINGS=1`. Local replay only.
+  building with `VITE_LIFE_EVENINGS=1`. Local replay only. The evening mode has
+  since been deleted, so nothing calls this, `20261220010000` or `20261221010000`.
+  Whether or not they were applied, no published build needs them (ROADMAP debt 29).
 
 - `20261214030000_living_game_master.sql` — pending after Drizzle 0035.
   Apply before publishing. Verify the function body with the

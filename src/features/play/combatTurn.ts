@@ -1,11 +1,11 @@
 import {
   battlefieldFor,
-  confrontationExit,
   GARAGE_REPAIR_ROUNDS,
   playerCombatant,
   remainingCombatTurn,
   samePoint,
   spendCost,
+  wayOut,
   type CapabilitySnapshot,
   type MovementPreview,
   type Point,
@@ -21,7 +21,7 @@ export function hasFreeExit(live: LiveEncounter, destination?: Point): boolean {
   const at = destination ?? data.position;
   const here = (point: Point) => samePoint(point, at);
   const arena = battlefieldFor(live);
-  if (confrontationExit(arena, live.sceneContext, live.origin, at)?.reached) return true;
+  if (wayOut(arena, live.origin, at)?.reached) return true;
   const { manifest, garageHoldout, extraction } = arena.environment ?? {};
   const { evacuation, evidence } = live.sceneContext ?? {};
   if (

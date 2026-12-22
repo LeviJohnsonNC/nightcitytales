@@ -9,6 +9,8 @@
  * Presentation only.
  */
 
+import { PLACE_SHOPS, placeVendorId } from "@/engine";
+
 /** Keeper portraits that exist in public/images/keepers. Add one when its file lands. */
 export const KEEPER_ART_READY: readonly string[] = [
   "armorer-a13",
@@ -50,6 +52,12 @@ export function keeperImage(
 ): string | null {
   const slug = keeperSlug(vendorId);
   return ready.includes(slug) ? `/images/keepers/${slug}-512.webp` : null;
+}
+
+/** The face of whoever keeps a shop, by the name everybody calls them. */
+export function keeperFace(name: string): string | null {
+  const shop = PLACE_SHOPS.find((s) => s.keeper?.name === name);
+  return shop ? keeperImage(placeVendorId(shop.vendor, shop.place)) : null;
 }
 
 /** Two letters for the stand-in: "Mama Ishii" → MI, "Dot" → DO. */

@@ -59,6 +59,7 @@ import { standingAt } from "@/features/campaign/favours";
 import { actorFor } from "@/features/play/playModel";
 import { liveRoleAbility, roleCheckModifiers } from "@/features/play/roleAbilityModel";
 import { castMemberInRole } from "@/features/campaign/castSeeding";
+import { keeperOf } from "@/features/campaign/theDead";
 import { findNpc, npcArtwork } from "@/features/cast/npcDirectory";
 import { keeperImage } from "./shop/keeperArt";
 import type { LifeBundle } from "./lifeOps";
@@ -467,9 +468,8 @@ export function useShop(
   // Who is behind the counter. A seller at a place names its own keeper; the
   // fixer is the campaign's own fixer, with the face the cast already has.
   const keeper: CounterKeeper | null = useMemo(() => {
-    if (vendor.keeper) {
-      return { ...vendor.keeper, image: keeperImage(vendor.id) };
-    }
+    const runs = keeperOf(vendor, bundle?.dead ?? []);
+    if (runs) return { ...runs, image: keeperImage(vendor.id) };
     if (vendor.castRole === "fixer" && bundle) {
       const member = castMemberInRole(bundle.npcs, "fixer");
       if (!member) return null;

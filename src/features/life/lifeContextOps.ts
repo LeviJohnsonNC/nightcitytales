@@ -42,6 +42,7 @@ import type { LifeContext } from "./lifeContext";
 import { currentAgentCall } from "./lifeAgentCall";
 import { counterNews } from "./counterNews";
 import { keeperNamed } from "@/features/cast/npcLooks";
+import { keeperOf } from "@/features/campaign/theDead";
 import { alsoHereAt } from "./alsoHere";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { appearsAsProp } from "@/features/campaign/castSeeding";
@@ -328,12 +329,15 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
             bundle.campaign.id,
             bundle.campaign.location_key ?? DEFAULT_START,
             knownWalkOnNames(bundle.events, bundle.campaign.location_key ?? DEFAULT_START),
+            bundle.dead,
           ).lines,
-          sellers: shopsAt(position?.placeKey).map(
-            (v) =>
+          sellers: shopsAt(position?.placeKey).map((v) => {
+            const keeper = keeperOf(v, bundle.dead);
+            return (
               `${v.label} (deals in ${v.deals.map((k) => SELLER_DEALS[k] ?? k).join(", ")})` +
-              (v.keeper ? `, run by ${keeperNamed(v.keeper)}: ${v.keeper.who}` : ""),
-          ),
+              (keeper ? `, run by ${keeperNamed(keeper)}: ${keeper.who}` : "")
+            );
+          }),
           business: placeActions({
             districtKey: positionDistrict.key,
             placeKey: position?.placeKey,
@@ -411,7 +415,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     people: lifePeople(bundle.npcs, bundle.clock.day),
     ...(agentCall ? { agentCall } : {}),
     recentEvents: recentLifeLines(bundle.events),
-    counter: counterNews(bundle.events),
+    counter: counterNews(bundle.events, bundle.dead),
     capabilities: renderCapabilityLines(capability),
     ...(turn.resolved ? { resolved: turn.resolved } : {}),
     ...(turn.resolved && turn.said ? { said: turn.said } : {}),

@@ -35,7 +35,8 @@
  * dice, no React, no knowledge of how any of it is stored.
  */
 import gameplay from "@/data/atlas/places.gameplay.json";
-import { ARENA_KEYS, DEFAULT_ARENA_KEY } from "./battlefield";
+import layouts from "@/data/atlas/place-layouts.json";
+import { DEFAULT_ARENA_KEY } from "./battlefield";
 import {
   DISTRICTS,
   getDistrict,
@@ -378,15 +379,17 @@ export function nearestWithTag(
  * The arena a fight at this location starts in.
  *
  * The tags are read in the file's order, most specific ground first, so a bar
- * that is also busy is a club interior rather than a street. Anything the list
- * does not speak to falls back to open ground, which is what the encounter
- * engine already does when nobody names an arena.
+ * that is also busy is a bar rather than a street. Anything the list does not
+ * speak to falls back to open ground, which is what the encounter engine
+ * already does when nobody names an arena. An `_interior` is a floor plan
+ * (`roomPlans.ts`, `interiorRecipes.ts`), not one of the authored arenas.
  */
 export function arenaForPlace(key: string): string {
+  // Where a tag gives the wrong idea of a place, the place says so itself.
+  const own = (layouts.ground as Record<string, string>)[key];
+  if (own) return own;
   const tags = tagsOf(key);
-  for (const [tag, arena] of DATA.arenaByTag) {
-    if (tags.includes(tag) && ARENA_KEYS.includes(arena)) return arena;
-  }
+  for (const [tag, arena] of DATA.arenaByTag) if (tags.includes(tag)) return arena;
   return DEFAULT_ARENA_KEY;
 }
 

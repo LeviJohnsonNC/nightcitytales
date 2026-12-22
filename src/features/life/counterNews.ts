@@ -8,6 +8,7 @@
  * hold) back into plain lines for the packet: who, and what, and never a price
  * or a count, because a number is never the narrator's to say. Pure.
  */
+import { keeperOf, type Dead } from "@/features/campaign/theDead";
 import {
   HOLD_PLACED_EVENT,
   LEDGER_EVENTS,
@@ -33,9 +34,10 @@ function vendorOf(id: string): Vendor | null {
 }
 
 /** Who they dealt with: the keeper's name when there is one, else the shop. */
-function whom(vendor: Vendor | null): string {
+function whom(vendor: Vendor | null, dead: readonly Dead[]): string {
   if (!vendor) return "a seller";
-  if (vendor.keeper) return `${vendor.keeper.name} at ${vendor.label}`;
+  const keeper = keeperOf(vendor, dead);
+  if (keeper) return `${keeper.name} at ${vendor.label}`;
   return vendor.place ? vendor.label : "their fixer";
 }
 
@@ -49,7 +51,9 @@ function nameOf(kind: string, itemId: string): string {
 
 export function counterNews(
   events: readonly { type: string; summary?: string | null; data?: unknown }[],
+  dead: readonly Dead[] = [],
 ): string[] {
+  const from = (vendorId: string) => whom(vendorOf(vendorId), dead);
   let start = events.length;
   while (start > 0 && !SPOKE.has(events[start - 1]!.type)) start -= 1;
   const out: string[] = [];
@@ -58,15 +62,15 @@ export function counterNews(
       const p = readPurchaseEventData(e.data);
       if (!p) continue;
       const several = p.quantity > 1 ? " (more than one)" : "";
-      out.push(`Bought ${nameOf(p.kind, p.itemId)}${several} from ${whom(vendorOf(p.vendorId))}.`);
+      out.push(`Bought ${nameOf(p.kind, p.itemId)}${several} from ${from(p.vendorId)}.`);
     } else if (e.type === LEDGER_EVENTS.sold) {
       const s = readSoldEventData(e.data);
       if (!s) continue;
-      out.push(`Sold their ${nameOf(s.kind, s.itemId)} to ${whom(vendorOf(s.vendorId))}.`);
+      out.push(`Sold their ${nameOf(s.kind, s.itemId)} to ${from(s.vendorId)}.`);
     } else if (e.type === LEDGER_EVENTS.haggle) {
       const d = readHaggleEventData(e.data);
       if (!d) continue;
-      const who = whom(vendorOf(d.vendorId));
+      const who = from(d.vendorId);
       out.push(
         d.won
           ? `Talked ${who} down on the price.`
@@ -74,7 +78,7 @@ export function counterNews(
       );
     } else if (e.type === HOLD_PLACED_EVENT) {
       const hold = readHold(e.data);
-      if (hold) out.push(`Asked ${whom(vendorOf(hold.vendorId))} to hold ${hold.name} for them.`);
+      if (hold) out.push(`Asked ${from(hold.vendorId)} to hold ${hold.name} for them.`);
     }
   }
   return out;

@@ -9,7 +9,6 @@ import {
   battlefieldFor,
   battlefieldResult,
   battlefieldResultText,
-  confrontationExit,
   encounterEndEventData,
   encounterSceneContext,
   type SceneContext,
@@ -22,6 +21,7 @@ import {
   type Arena,
   type CoverDamage,
   type EncounterState,
+  wayOut,
 } from "@/engine";
 import {
   getActiveFight,
@@ -253,12 +253,7 @@ export function encounterEndReceipt(live: LiveEncounter) {
   const player = Object.values(live.state.combatants).find((c) => c.isPlayer);
   const door =
     player && live.layout && live.state.status === "resolved"
-      ? confrontationExit(
-          battlefieldFor(live),
-          live.sceneContext,
-          live.origin,
-          live.data[player.id]!.position,
-        )
+      ? wayOut(battlefieldFor(live), live.origin, live.data[player.id]!.position)
       : null;
   const result = live.layout
     ? battlefieldResult({

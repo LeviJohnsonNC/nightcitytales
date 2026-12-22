@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Crosshair, Menu, X } from "lucide-react";
-import { combatantDisposition, type Combatant } from "@/engine";
+import { Crosshair, Menu, UsersRound, X } from "lucide-react";
+import { combatantDisposition, isExtra, type Combatant } from "@/engine";
 import { CombatPortrait } from "../CombatPortrait";
 import { dispositionLabel } from "../combatDisposition";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
@@ -55,6 +55,9 @@ export function TurnStrip({
   playerPortrait: string | null | undefined;
   live: LiveEncounter;
 }) {
+  // The room full of strangers is one entry. Anybody known, or with a part in it, has their own.
+  const named = actors.filter(({ data }) => !isExtra(data.key));
+  const here = actors.filter(({ actor, data }) => isExtra(data.key) && !actor.defeated).length;
   return (
     <div className="combat-turn-strip">
       <button
@@ -102,7 +105,7 @@ export function TurnStrip({
         <span>{targets.length}</span>
       </button>
       <ol className="combat-initiative" aria-label="Initiative order">
-        {actors.map(({ actor, data, look, departure }) => (
+        {named.map(({ actor, data, look, departure }) => (
           <li
             key={actor.id}
             className={`${actor.id === acting?.id ? "is-active" : ""} ${actor.defeated ? "is-out" : ""}`}
@@ -122,6 +125,14 @@ export function TurnStrip({
             )}
           </li>
         ))}
+        {here > 0 && (
+          <li>
+            <span className="combat-portrait" aria-hidden="true">
+              <UsersRound />
+            </span>
+            {here === 1 ? "1 other here" : `${here} others here`}
+          </li>
+        )}
       </ol>
     </div>
   );

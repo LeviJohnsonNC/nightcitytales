@@ -135,6 +135,8 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   warmer: [],
   faces: [],
   noticed: [],
+  threat: null,
+  fight: null,
   ...over,
 });
 const lift = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { startEncounter, type Combatant } from "@/engine";
-import { tensionAt } from "@/engine/eveningTension";
-import { composeLifeConfrontation } from "@/engine/lifeConfrontation";
+import { composeLifeFight, startEncounter, type Combatant } from "@/engine";
 import { encounterEndReceipt, type LiveEncounter } from "@/features/campaign/encounterState";
 import { sceneCombatants, type CombatantData } from "../encounterModel";
 import { hasFreeExit } from "../combatTurn";
@@ -9,17 +7,22 @@ import { lifeExit } from "../lifeExitCombat";
 
 vi.mock("@/lib/backend", () => ({}));
 
-const def = tensionAt("t10")!;
-function live(phase = "life"): LiveEncounter {
-  const scene = composeLifeConfrontation({
-    identity: "exit",
+const quill = { id: "quill", name: "Marta Quill", kind: "pistol" as const };
+function live(anchor?: string): LiveEncounter {
+  const scene = composeLifeFight({
+    id: "exit",
     locationKey: "t10",
-    ...def.scene,
-    goal: def.goal,
-    hostile: { id: def.person.id, name: def.person.name, threat: def.threat },
-    bystanders: [{ id: "winnie", name: "Winnie Jet" }],
+    name: "Xanadu",
+    where: "the bar",
+    fight: {
+      against: [quill],
+      others: [{ id: "winnie", name: "Winnie Jet" }],
+      crowd: "empty",
+      wants: "beat",
+    },
   });
-  const others = sceneCombatants(scene, def.goal);
+  if (anchor) scene.anchor = anchor;
+  const others = sceneCombatants(scene, "repel");
   const player: Combatant = {
     ...others[0]!.combatant,
     id: "p",
@@ -36,16 +39,15 @@ function live(phase = "life"): LiveEncounter {
     } as Record<string, CombatantData>,
     arena: scene.layout.arena.key,
     layout: scene.layout,
-    sceneContext: scene.context!,
-    origin: { version: 1, phase, source: { manifest: { version: 1, scene } } } as never,
+    origin: { version: 1, phase: "life", source: { manifest: { version: 1, scene } } } as never,
     cover: {},
     version: 0,
   };
 }
 const toDoor = (l: LiveEncounter) => {
-  const zone = l.layout!.arena.environment!.zones.find(
-    (z) => z.id === l.sceneContext!.entrances[0]!.targetId,
-  )!;
+  const { interior, zones } = l.layout!.arena.environment!;
+  const out = interior!.connections.find((c) => c.to === "outside" && c.from === "reception")!;
+  const zone = zones.find((z) => z.id === out.zoneId)!;
   l.data["p"]!.position = { x: zone.rect.x + 1, y: zone.rect.y + 1 };
   return l;
 };
@@ -56,8 +58,8 @@ describe("walking out of a fight that began in Life", () => {
     fight = live();
   });
   it("names the door and how far it is, and refuses until the player is there", () => {
-    expect(lifeExit(fight, true)).toMatchObject({ label: "Street door", reached: false });
-    expect(lifeExit(fight, true)!.refusal).toMatch(/Street door · \d+ m/);
+    expect(lifeExit(fight, true)).toMatchObject({ reached: false });
+    expect(lifeExit(fight, true)!.refusal).toMatch(/^(Street|Back) door · \d+ m$/);
     expect(hasFreeExit(fight)).toBe(false);
   });
   it("lets a standing player go on their own turn, and keeps that choice open", () => {
@@ -68,8 +70,9 @@ describe("walking out of a fight that began in Life", () => {
     fight.state.combatants["p"]!.hp = 0;
     expect(lifeExit(fight, true)!.refusal).toMatch(/can’t walk/);
   });
-  it("is not offered in a Job", () => {
-    expect(lifeExit(toDoor(live("job")), true)).toBeNull();
+  it("is offered in any fight from Life, and in no Job", () => {
+    expect(lifeExit(toDoor(live("life-v1:an-old-evening")), true)).toMatchObject({ reached: true });
+    expect(lifeExit(toDoor(live("adventure-v1:a-job")), true)).toBeNull();
   });
   it("records leaving as leaving", () => {
     toDoor(fight);

@@ -4,11 +4,8 @@ import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeSceneContent } from "./LifeSceneContent";
-import { ONE_GM_ON } from "./gm/gmTurnOps";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
-import { EveningScene, type EveningActivity } from "./evening/EveningScene";
-import { hasEveningVenue } from "@/engine/hasEveningVenue";
 import { sceneArt } from "./sceneArt";
 import { NCAmp } from "@/features/music/ncamp/NCAmp";
 import type { ReactNode } from "react";
@@ -41,7 +38,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChevronDown, Moon, ShoppingBag } from "lucide-react";
+import { ChevronDown, ShoppingBag } from "lucide-react";
 import {
   NIGHT_AT_THE_OPERA,
   formatLifeClock,
@@ -75,6 +72,7 @@ import { castHere } from "./lifeContextOps";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
+import { FightStart } from "./FightStart";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -143,9 +141,6 @@ function Label({ children }: { children: React.ReactNode }) {
 
 type Climber = { roleId: string | null; homeDistrictKey: string | null };
 const NO_CLIMBER: Climber = { roleId: null, homeDistrictKey: null };
-// The GM has moved into Life itself. Evenings are what VITE_LIFE_ONE_GM=0 puts back.
-const EVENINGS = !ONE_GM_ON && import.meta.env["VITE_LIFE_EVENINGS"] === "1";
-
 function lifeEventText(event: CampaignEvent) {
   return (
     (event.type === "encounter_ended" ? readSceneCombatEnd(event.data)?.summary : undefined) ??
@@ -516,7 +511,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
   const raised = terms.payout !== terms.basePayout;
   const learned = knownTerms(terms, offer);
   const asks = openAsks(terms);
-  const blocked = life.busy || !!life.pendingCheck;
+  const blocked = life.busy || life.held;
   const expanded = isOpen && !isClosing && !passed;
 
   if (passed) {
@@ -891,39 +886,6 @@ function CampaignLife({
   // trip away from the shop closes the Counter: it belongs to where they were.
   const standing = bundle ? standingAt(bundle.campaign) : null;
   const sellerHere = standing ? (shopsAt(standing)[0] ?? null) : null;
-  // Keep only a bookmark. Each visit reads the room from the campaign again.
-  const eveningKey = `nct:evening:${campaignId}`;
-  const [eveningAt, setEveningAt] = useState(() => {
-    try {
-      return EVENINGS ? window.sessionStorage.getItem(eveningKey) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [eveningActivity, setEveningActivity] = useState<EveningActivity>("idle");
-  // A dropped confirmation may have spent money. Hide the old balance
-  // and other ways to change the campaign until its receipt is checked.
-  const uncertain = eveningActivity === "uncertain";
-  const eveningHere =
-    EVENINGS &&
-    standing !== null &&
-    life.phase === "life" &&
-    !life.hook &&
-    !life.pendingCheck &&
-    !call &&
-    !shopOpen &&
-    hasEveningVenue(standing);
-  const eveningOpen = eveningHere && eveningAt === standing;
-  useEffect(() => {
-    if (!EVENINGS || !bundle) return;
-    if (eveningAt && !eveningOpen) setEveningAt(null);
-    try {
-      if (eveningOpen && eveningAt) window.sessionStorage.setItem(eveningKey, eveningAt);
-      else window.sessionStorage.removeItem(eveningKey);
-    } catch {
-      // A blocked store only means the next visit starts in ordinary Life.
-    }
-  }, [bundle, eveningKey, eveningAt, eveningOpen]);
   const lastStanding = useRef(standing);
   useEffect(() => {
     if (lastStanding.current !== standing && shopOpen && shopVendor !== FIXER_VENDOR.id) {
@@ -1063,14 +1025,29 @@ function CampaignLife({
   // Open the first moment automatically, once, so Life is never a blank page.
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!bundle || lucyHook || eveningOpen || life.busy || life.actionError) return;
-    if (life.narration || life.pendingCheck) return;
+    if (!bundle || lucyHook || life.busy || life.actionError) return;
+    if (life.narration || life.held) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
     const key = `${bundle.campaign.id}:${bundle.clock.day}`;
     if (opened.current === key) return;
     opened.current = key;
     life.openMoment();
-  }, [bundle, life, lucyHook, eveningOpen]);
+  }, [bundle, life, lucyHook]);
+
+  // A fight that is over is paid for and told without being asked, once a visit. After
+  // that there is a button, so a dropped connection never strands anybody.
+  const told = useRef<string | null>(null);
+  const over = life.fight && life.fight.stage !== "start" ? bundle?.events.at(-1)?.id : null;
+  useEffect(() => {
+    if (!over || life.busy || life.fightError || told.current === over) return;
+    told.current = over;
+    life.settleFight();
+  }, [over, life]);
+  // Trouble across a counter is trouble in the scene.
+  const trouble = !!life.fight;
+  useEffect(() => {
+    if (trouble) setShopOpen(false);
+  }, [trouble]);
 
   if (life.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading your life…</p>;
@@ -1294,7 +1271,7 @@ function CampaignLife({
           context={neighborhoodContext(bundle)}
           location={locationKey}
           travelMode={life.vehicleRule}
-          busy={life.busy || !!life.pendingCheck}
+          busy={life.busy || life.held}
           act={life.takeNeighborhoodAction}
           travel={(to) => {
             close();
@@ -1366,7 +1343,7 @@ function CampaignLife({
         e.seq > (offeredAt ?? -1) &&
         e.seq < (life.narration?.event.seq ?? -1),
     );
-  const showComposer = !canRoll && !life.checkBusy && !unresolved;
+  const showComposer = !canRoll && !life.checkBusy && !unresolved && !life.fight;
   const composer = (
     <LifeComposer
       draft={draft}
@@ -1400,34 +1377,30 @@ function CampaignLife({
             </div>
             <span className="life-campaign">{bundle.campaign.name}</span>
             <div className="life-utilities">
-              {!uncertain && (
-                <MapButton
-                  compact
-                  locationKey={bundle.campaign.location_key ?? DEFAULT_START}
-                  knownPlaces={knownPlaces}
-                  onTravel={life.travelTo}
-                  travelBusy={life.busy || !!life.pendingCheck || eveningActivity !== "idle"}
-                  {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
-                  signals={signals}
-                  placeHere={placeHere}
-                  clinicOpen={!!bundle.neighborhood.lease}
-                />
-              )}
+              <MapButton
+                compact
+                locationKey={bundle.campaign.location_key ?? DEFAULT_START}
+                knownPlaces={knownPlaces}
+                onTravel={life.travelTo}
+                travelBusy={life.busy || life.held}
+                {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
+                signals={signals}
+                placeHere={placeHere}
+                clinicOpen={!!bundle.neighborhood.lease}
+              />
               <NCAmp compact />
             </div>
           </header>
-          {!uncertain && (
-            <MobileStatusBar
-              title={bundle.character.character.name}
-              chips={chips}
-              open={statusOpen}
-              onOpenChange={setStatusOpen}
-              showRadio={false}
-              wideDesktop={!!lucyHook}
-            >
-              {rail()}
-            </MobileStatusBar>
-          )}
+          <MobileStatusBar
+            title={bundle.character.character.name}
+            chips={chips}
+            open={statusOpen}
+            onOpenChange={setStatusOpen}
+            showRadio={false}
+            wideDesktop={!!lucyHook}
+          >
+            {rail()}
+          </MobileStatusBar>
           <div className={lucyHook ? "life-layout lucy-layout" : "life-layout"}>
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
               {shopOpen ? (
@@ -1449,19 +1422,6 @@ function CampaignLife({
                   travelBusy={life.travelBusy}
                   travelMode={life.vehicleRule}
                   onTalk={() => setShopOpen(false)}
-                />
-              ) : eveningOpen ? (
-                <EveningScene
-                  key={standing}
-                  campaignId={campaignId}
-                  locationKey={locationKey}
-                  clock={bundle.clock}
-                  blocked={waiting || life.moveBusy || life.lifeIpBusy}
-                  onActivity={setEveningActivity}
-                  onClose={() => {
-                    setEveningAt(null);
-                    requestAnimationFrame(() => document.getElementById("life-evening")?.focus());
-                  }}
                 />
               ) : (
                 <>
@@ -1496,7 +1456,7 @@ function CampaignLife({
                         <LucyOffer
                           hook={lucyHook}
                           location={sceneTitle + " · " + formatLifeClock(bundle.clock)}
-                          busy={waiting || !!life.pendingCheck}
+                          busy={waiting || life.held}
                           onAccept={life.acceptHook}
                           onPass={life.declineHook}
                           onAsk={life.pushHook}
@@ -1510,24 +1470,11 @@ function CampaignLife({
                             clock={bundle.clock}
                           />
                           {(faces.length > 0 ||
-                            (eveningHere && showComposer) ||
                             sellerHere ||
                             (atHome && bundle.character.character.role === "tech")) && (
                             <div className="life-presence">
                               <SceneFaces faces={faces} compact />
                               <div className="life-local-actions">
-                                {eveningHere && showComposer && (
-                                  <button
-                                    type="button"
-                                    id="life-evening"
-                                    className="life-evening-start"
-                                    disabled={waiting || life.moveBusy || life.lifeIpBusy}
-                                    onClick={() => setEveningAt(standing)}
-                                  >
-                                    <Moon aria-hidden="true" size={16} />
-                                    Spend the evening
-                                  </button>
-                                )}
                                 {sellerHere && (
                                   <button
                                     type="button"
@@ -1593,7 +1540,7 @@ function CampaignLife({
                       location={locationKey}
                       receipt={lastEvent?.type === "neighborhood_action" ? lastEvent.summary : null}
                       travelMode={life.vehicleRule}
-                      busy={life.busy || !!life.pendingCheck}
+                      busy={life.busy || life.held}
                       act={life.takeNeighborhoodAction}
                       travel={life.travelTo}
                     />
@@ -1685,6 +1632,23 @@ function CampaignLife({
                         luckRemaining={luckLeft}
                       />
                     )}
+                    {life.fight?.stage === "start" && (
+                      <FightStart
+                        fight={life.fight}
+                        beside={life.beside?.name}
+                        busy={waiting}
+                        onStart={life.startFight}
+                      />
+                    )}
+                    {life.fight && life.fight.stage !== "start" && !waiting && (
+                      <button
+                        type="button"
+                        className="life-check-button"
+                        onClick={life.settleFight}
+                      >
+                        See what comes of it
+                      </button>
+                    )}
                     {inventoryRefusals.length > 0 && (
                       <div role="status" className="space-y-1">
                         {inventoryRefusals.map((event) => (
@@ -1702,11 +1666,9 @@ function CampaignLife({
                 </>
               )}
             </div>
-            {!uncertain && (
-              <aside className="life-desktop-status" aria-label="Character status">
-                {rail(!!lucyHook)}
-              </aside>
-            )}
+            <aside className="life-desktop-status" aria-label="Character status">
+              {rail(!!lucyHook)}
+            </aside>
           </div>
         </div>
       </div>

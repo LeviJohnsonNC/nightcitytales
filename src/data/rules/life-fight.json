@@ -1,0 +1,77 @@
+{
+  "houseRule": true,
+  "note": "Fights that break out in ordinary Life. The book says how a fight goes and never when a bar turns into one, how many people come at you, or what a lone character pays for losing. None of these numbers has been playtested.",
+  "kinds": {
+    "fists": {
+      "profile": "close_quarters_brawler",
+      "means": "bare hands: drunks, staff, anybody ordinary"
+    },
+    "blade": { "profile": "close_quarters_raider", "means": "a knife, a bottle, a length of pipe" },
+    "pistol": { "profile": "street_thug", "means": "a street tough with a handgun" },
+    "smg": { "profile": "ganger", "means": "a ganger with a submachine gun" },
+    "chrome": { "profile": "booster", "means": "a chromed boosterganger with a handgun" },
+    "guard": { "profile": "corp_security", "means": "paid security: a door, a shop, a corp lobby" },
+    "cop": { "profile": "beat_cop", "means": "a police officer" },
+    "enforcer": { "profile": "enforcer", "means": "a gang's heavy with a rifle", "rare": true },
+    "solo": { "profile": "solo", "means": "a professional killer", "rare": true }
+  },
+  "most": 4,
+  "wants": {
+    "beat": { "goal": "repel", "means": "to put them on the floor or out of the door" },
+    "rob": { "goal": "rob", "means": "to take what they have" },
+    "arrest": { "goal": "capture", "means": "to hold them for the law" },
+    "kill": { "goal": "kill", "means": "to kill them, and they have said so out loud" }
+  },
+  "crowd": { "empty": 0, "few": 2, "packed": 6 },
+  "bystanders": {
+    "note": "What somebody does when a fight starts beside them, as shares of ten. Nobody freezes for longer than a round.",
+    "run": 5,
+    "hide": 3,
+    "freeze": 2
+  },
+  "friend": {
+    "note": "One person who is there and thinks enough of the character steps in beside them. They match what is on the other side: hands against hands, a gun against a gun.",
+    "disposition": 2,
+    "unarmed": "fists",
+    "armed": "pistol"
+  },
+  "marks": {
+    "note": "What a fight leaves behind. How much less somebody who fought the character thinks of them, how many people can be nursing a grudge from Life at once, and how many days a smashed place takes to put itself back together. The lines are what the Game Master is told after gunfire or a death, by how fast the district's own security comes.",
+    "sours": -2,
+    "grudgesMost": 3,
+    "repairDays": 7,
+    "calledIn": {
+      "immediate": "{who} are already pulling up outside.",
+      "prompt": "Somebody has called it in, and {who} are on their way.",
+      "slow": "Somebody may have called it in. {who} come eventually, when they come.",
+      "none": "Nobody is coming. Nobody comes for that kind of thing around here."
+    }
+  },
+  "minutes": 10,
+  "lost": {
+    "thrown out": {
+      "hours": 1,
+      "line": "They were beaten to the floor and thrown out. They came round on the pavement outside, sore and still breathing."
+    },
+    "robbed": {
+      "hours": 1,
+      "cashShare": 0.5,
+      "cashMost": 300,
+      "line": "They were left on the ground with their pockets turned out. They came round alone."
+    },
+    "arrested": {
+      "hours": 8,
+      "cashShare": 1,
+      "cashMost": 200,
+      "to": "police",
+      "line": "They were cuffed, patched up by a police medic and kept in a cell. They have been let go, with a fine paid out of what was in their pockets."
+    },
+    "clinic": {
+      "hours": 6,
+      "cashShare": 1,
+      "cashMost": 150,
+      "to": "clinic",
+      "line": "They were shot down, and somebody called it in. They came round in a clinic bed, stitched up and billed for it."
+    }
+  }
+}

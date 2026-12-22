@@ -161,19 +161,21 @@ export function castFrom(npcs: CampaignNpc[]): CastMember[] {
 
 /** The member holding a given job, read off the rows. */
 export function castMemberInRole(npcs: CampaignNpc[], role: CastRole): CastMember | null {
-  return castFrom(npcs).find((member) => member.role === role) ?? null;
+  // Somebody else has the chair by now (`theDead.ts`).
+  const alive = npcs.filter((npc) => npc.status !== "dead");
+  return castFrom(alive).find((member) => member.role === role) ?? null;
 }
 
 // ---------------------------------------------------------------------------
 // Seeding.
 // ---------------------------------------------------------------------------
 
-function castSeedFrom(flags: CampaignFlag[]): number | null {
+export function castSeedFrom(flags: CampaignFlag[]): number | null {
   const value = flags.find((f) => f.flag === CAST_SEED_FLAG)?.value;
   return typeof value === "number" && Number.isFinite(value) ? value >>> 0 : null;
 }
 
-function rowFor(member: CastMember): { name: string; data: Json } {
+export function castRowFor(member: CastMember): { name: string; data: Json } {
   return {
     name: member.name,
     data: {
@@ -225,7 +227,7 @@ export async function ensureCast(input: {
   const existing = new Map(input.npcs.map((npc) => [npc.npc_id ?? npc.name, npc]));
 
   for (const member of cast) {
-    const row = rowFor(member);
+    const row = castRowFor(member);
     const prior = existing.get(member.key);
     const priorData = (prior?.data ?? {}) as Record<string, unknown>;
     const saved = await saveCampaignNpc(input.campaignId, member.key, {

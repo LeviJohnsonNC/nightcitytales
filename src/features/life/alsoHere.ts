@@ -5,6 +5,7 @@
  * answer. They share a seed (`campaign:location`) so they cannot disagree.
  */
 import { shopsAt } from "@/engine";
+import { deadHere, keeperOf, type Dead } from "@/features/campaign/theDead";
 import {
   alsoHereLines,
   ambientPeople,
@@ -25,15 +26,18 @@ export function alsoHereAt(
   locationKey: string,
   /** Names the character has learned here (`knownWalkOnNames`), told to the narrator with each line. */
   known?: ReadonlyMap<string, string>,
+  /** Whoever has died here. The keeper’s counter gets somebody else behind it. */
+  dead: readonly Dead[] = [],
 ): AlsoHere {
   const seed = `${campaignId}:${locationKey}`;
   // A named keeper already staffs the counter; a second clerk would be invented.
-  const hasKeeper = shopsAt(locationKey).some((shop) => shop.keeper);
-  const people = ambientPeople(locationKey, seed, hasKeeper);
+  const hasKeeper = shopsAt(locationKey).some((shop) => keeperOf(shop, dead));
+  const gone = new Set(deadHere(dead, locationKey).map((d) => d.id));
+  const people = ambientPeople(locationKey, seed, hasKeeper).filter((p) => !gone.has(p.subject));
   return {
     seed,
     people,
-    subjects: ambientSubjectsAt(locationKey, seed, hasKeeper),
+    subjects: ambientSubjectsAt(locationKey, seed, hasKeeper).filter((s) => !gone.has(s)),
     lines: alsoHereLines(people, known),
   };
 }

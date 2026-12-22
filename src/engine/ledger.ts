@@ -1,3 +1,4 @@
+import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
@@ -69,6 +70,7 @@ export const LEDGER_EVENTS = {
   roleRankRaised: "role_rank_raised",
   goalsPinned: "goals_pinned",
   jobSettled: "job_settled",
+  lifeFightSettled: "life_fight_settled",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -1979,29 +1981,10 @@ export function readAppealEventData(raw: unknown): AppealReceipt | null {
   return d;
 }
 
-/** A public receipt written by commit_evening, never an unsent proposal. */
-export function readEveningAction(data: unknown) {
-  if (!data || typeof data !== "object") return null;
-  const row = data as Record<string, unknown>;
-  const at = row["at"],
-    eveningRevision = row["eveningRevision"],
-    minutes = row["minutes"],
-    cost = row["cost"];
-  const valid = (n: unknown): n is number =>
-    typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-  if (
-    typeof row["eveningRequestId"] !== "string" ||
-    !row["eveningRequestId"] ||
-    typeof at !== "string" ||
-    !at ||
-    !valid(eveningRevision) ||
-    !eveningRevision ||
-    !valid(minutes) ||
-    !valid(cost)
-  )
-    return null;
-  return { at, eveningRevision, minutes, cost };
-}
+/** Life used to have a separate evening mode, which kept its own account of itself. Saves
+ * still hold its rows, and nothing should mistake one for something that just happened. */
+export const isEveningAction = (data: unknown): boolean =>
+  typeof (data as Record<string, unknown> | null)?.["eveningRequestId"] === "string";
 
 // ---------------------------------------------------------------------------
 // The GM in Life (features/life/gm). Nothing it makes up has a table of its
@@ -2015,7 +1998,38 @@ export type GmNotes = {
   where: string;
   remember: { who: string; fact: string }[];
   warmer: { who: string; by: number }[];
+  /** Somebody said out loud what happens if the player goes on with it. */
+  threat?: { who: string; over: string };
+  /** This narration ended on the first blow. The fight itself is a battlefield. */
+  fight?: LifeFight;
 };
+
+const FIGHTERS: readonly string[] = FIGHTER_KINDS;
+const AIMS: readonly string[] = FIGHT_AIMS;
+const CROWD_SIZES: readonly string[] = CROWDS;
+
+function readLifeFight(value: unknown): LifeFight | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const d = value as RawPayload;
+  const people = (list: unknown) =>
+    rowsOf(list).flatMap((r) => {
+      const [id, name] = [str(r["id"]), str(r["name"])];
+      return id && name ? [{ id, name, kind: str(r["kind"]) ?? "" }] : [];
+    });
+  const against = people(d["against"]).flatMap(({ id, name, kind }) =>
+    FIGHTERS.includes(kind)
+      ? [{ id, name, kind: kind as LifeFight["against"][number]["kind"] }]
+      : [],
+  );
+  const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
+  if (!against.length || !CROWD_SIZES.includes(crowd) || !AIMS.includes(wants)) return null;
+  return {
+    against,
+    others: people(d["others"]).map(({ id, name }) => ({ id, name })),
+    crowd: crowd as LifeFight["crowd"],
+    wants: wants as LifeFight["wants"],
+  };
+}
 
 export function gmNotesEventData(notes: GmNotes): { gm_notes: GmNotes } {
   return { gm_notes: notes };
@@ -2030,7 +2044,12 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const bag = payloadOf({ data })["gm_notes"];
   if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
   const d = bag as RawPayload;
+  const threat = (d["threat"] ?? {}) as RawPayload;
+  const [who, over] = [str(threat["who"]), str(threat["over"])];
+  const fight = readLifeFight(d["fight"]);
   return {
+    ...(who && over && { threat: { who, over } }),
+    ...(fight && { fight }),
     where: str(d["where"]) ?? "",
     remember: rowsOf(d["remember"]).flatMap((r) => {
       const [who, fact] = [str(r["who"]), str(r["fact"])];
@@ -2072,6 +2091,64 @@ export function readGmStakes(data: unknown): GmStakes | null {
     bet: Math.max(0, num(d["bet"]) ?? 0),
     item: str(d["item"]) ?? "",
   };
+}
+
+/** The cost of a fight in Life, once it is paid. The narration after it is written off this. */
+export type LifeFightSettled = { encounterId: string; report: string };
+
+/** What a fight left behind (`fightAftermath`), where the next visit can find it. */
+export type LifeFightMarks = {
+  at: string;
+  /** What everybody there with a name will not forget, by the id they went by. */
+  remember: { who: string; fact: string }[];
+  /** How whoever fought the player feels about them now. */
+  warmer: { who: string; by: number }[];
+  killed: number;
+  loud: boolean;
+  /** Somebody with no part in it got away to tell it. */
+  seen: boolean;
+  /** Smashed furniture, by name for the telling and by piece for the map. */
+  broken: string[];
+  wrecked: string[];
+};
+
+export function lifeFightSettledEventData(
+  input: LifeFightSettled & { day: number; marks: LifeFightMarks },
+) {
+  const { encounterId, report, day, marks } = input;
+  return { encounterId, report, day, marks };
+}
+
+export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: number }) | null {
+  const d = payloadOf({ data });
+  const bag = payloadOf({ data: d["marks"] });
+  const [at, day] = [str(bag["at"]), num(d["day"])];
+  if (!at || day === null) return null;
+  const texts = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x) : [];
+  return {
+    at,
+    day,
+    remember: rowsOf(bag["remember"]).flatMap((r) => {
+      const [who, fact] = [str(r["who"]), str(r["fact"])];
+      return who && fact ? [{ who, fact }] : [];
+    }),
+    warmer: rowsOf(bag["warmer"]).flatMap((r) => {
+      const [who, by] = [str(r["who"]), num(r["by"])];
+      return who && by ? [{ who, by: Math.max(-3, Math.min(3, Math.trunc(by))) }] : [];
+    }),
+    killed: Math.max(0, num(bag["killed"]) ?? 0),
+    loud: bag["loud"] === true,
+    seen: bag["seen"] === true,
+    broken: texts(bag["broken"]),
+    wrecked: texts(bag["wrecked"]),
+  };
+}
+
+export function readLifeFightSettled(data: unknown): LifeFightSettled | null {
+  const d = payloadOf({ data });
+  const [encounterId, report] = [str(d["encounterId"]), str(d["report"])];
+  return encounterId && report ? { encounterId, report } : null;
 }
 
 /** Cash a won roll turned up, with the day, so a day's takings can be counted. */

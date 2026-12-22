@@ -10,14 +10,15 @@ import {
   getSkill,
   isObservation,
   isPlaceTag,
+  placeRooms,
   resolveDestination,
   resolveFactionId,
   resolvePosition,
   tagNamed,
   tagsOf,
 } from "@/engine";
-import { OPPOSITION } from "@/engine/eveningCheck";
-import { eveningVenue } from "@/engine/eveningVenue";
+import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
+import { venueProfile } from "@/engine/venueProfile";
 import {
   everydayPrices,
   ORDINARY_PERSON,
@@ -25,15 +26,15 @@ import {
   TIP_MOST,
   turnMinutes,
 } from "@/engine/lifeGm";
+import { readFighters, type LifeFight } from "@/engine/lifeFight";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
-import { offers } from "../evening/faithful";
-import { tidy } from "../evening/scene";
 import type { LifeProposedAction } from "../lifeResponse";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
+import { offers, tidy } from "./words";
 
 const TIMEOUT_MS = 30_000;
 /** A reply that failed this late gets no second try. */
@@ -46,12 +47,13 @@ export type AskModel = (packet: unknown) => Promise<Reply>;
  * and rooms of their own; everywhere else has its staff and the city's usual prices. */
 function room(ask: GmAsk) {
   const at = resolvePosition(ask.location);
-  const written = eveningVenue(ask.location);
+  const written = venueProfile(ask.location);
+  const alive = ({ id }: { id: string }) => !ask.dead?.some((d) => d.id === id);
   const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
   return {
     written,
     people: written
-      ? written.people.map((p) => ({
+      ? written.people.filter(alive).map((p) => ({
           id: p.id,
           name: p.name,
           role: p.role,
@@ -76,6 +78,9 @@ export function gmPacket(ask: GmAsk) {
   const { written, people, prices } = room(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, paid, sofar, rolled, ...city } = rest;
+  const rooms =
+    written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
+    placeRooms(ask.location);
   return {
     you: {
       ...you,
@@ -83,13 +88,7 @@ export function gmPacket(ask: GmAsk) {
     },
     place: {
       ...place,
-      ...(written && {
-        rooms: written.areas.map(({ name, description, details }) => ({
-          name,
-          description,
-          details,
-        })),
-      }),
+      ...(rooms && { rooms: withinBudget(rooms, PACKET_BUDGET.rooms) }),
     },
     where: where || written?.areas.find((a) => a.id === written.start)?.name || place.name,
     people,
@@ -156,6 +155,60 @@ function choreFrom({ what, with: thing, much }: GmTurn["does"][number]): LifePro
   return { kind: what };
 }
 
+type Named = { find: (who: string) => { id: string } | undefined; nameOf: (who: string) => string };
+const slug = (who: string) => words(who).join("_").slice(0, 60);
+
+/** The fight a scene ended on, if it may start one.
+ *
+ * Never on the GM's word alone. Either the player's own typed words do it, copied here
+ * so they can be checked, or somebody told them what would happen and they went on
+ * anyway. What it can be is closed too: see lifeFight.ts. */
+function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight | null {
+  const { fight } = turn;
+  if (!fight || ask.happened || !ask.player.trim()) return null;
+  // The dead do not get up for another round, by either name they went by.
+  const buried = (who: string) =>
+    ask.dead?.some((d) => [d.id, d.name.toLowerCase()].includes(who.trim().toLowerCase()));
+  const idOf = (who: string) => (buried(who) ? "" : (find(who)?.id ?? slug(who)));
+  // "the second bouncer" is a name on the board.
+  const called = (who: string) => nameOf(who).replace(/^./u, (c) => c.toUpperCase());
+  const against = readFighters(
+    fight.against.flatMap(({ who, kind }) =>
+      idOf(who) ? [{ id: idOf(who), name: called(who), kind }] : [],
+    ),
+  );
+  if (!against.length) return null;
+  // Its copy need not be letter perfect, but it may not be of something they never said.
+  const typed = words(ask.player);
+  const did = words(fight.words).filter((w) => w.length > 2 && w !== "the" && w !== "you");
+  const swung =
+    fight.because === "attacked" &&
+    did.length > 0 &&
+    did.every((w) => typed.some((t) => t.startsWith(w.slice(0, 4))));
+  const warned = (ask.warned ?? []).length > 0;
+  if (!swung && !(fight.because === "defied" && warned)) return null;
+  return {
+    against,
+    others: [...new Map(fight.others.map((who) => [idOf(who), called(who)]))]
+      .filter(([id]) => id && !against.some((a) => a.id === id))
+      .slice(0, 6)
+      .map(([id, name]) => ({ id, name })),
+    crowd: fight.crowd,
+    // Nobody sets out to kill somebody they have not warned.
+    wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,
+  };
+}
+
+/** A line somebody drew out loud. A fight that may not start yet is still a warning. */
+function threatFrom(turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf"]) {
+  if (fight) return {};
+  const said = turn.threat;
+  if (said && nameOf(said.who) && short(said.over))
+    return { threat: { who: nameOf(said.who), over: short(said.over, 120) } };
+  const who = turn.fight?.against[0]?.who;
+  return who && nameOf(who) ? { threat: { who: nameOf(who), over: "what they just did" } } : {};
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = room(ask);
@@ -181,16 +234,19 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   // An answer to a job only counts when there is one, and pushing on it is the
   // game's own roll rather than one of the GM's.
   const pushing = ask.offered?.stillToPush.some((push) => push === turn.offer) ?? false;
-  const offer: GmAnswer["offer"] = settled
-    ? "none"
-    : pushing ||
-        (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
-        (ask.work && !turn.roll && turn.offer === "made")
-      ? turn.offer
-      : "none";
+  const offer: GmAnswer["offer"] =
+    settled || turn.fight
+      ? "none"
+      : pushing ||
+          (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
+          (ask.work && !turn.roll && turn.offer === "made")
+        ? turn.offer
+        : "none";
+
+  const fight = fightFrom(ask, turn, { find, nameOf });
 
   let check: GmCheck | null = null;
-  if (turn.roll && !settled && !pushing) {
+  if (turn.roll && !settled && !pushing && !fight) {
     const { against, win, lose, item, dv } = turn.roll;
     const wagered = Math.max(0, turn.roll.bet);
     const bet = theirs(wagered) ? wagered : 0;
@@ -214,7 +270,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     if (against.trim()) {
       const them = find(against);
       const resist = facedown ? FACEDOWN_CHECK_ID : resistSkill(skillId);
-      const [statValue, skillLevel] = (them && OPPOSITION[ask.location]?.[them.id]?.[resist]) ?? [
+      const written = venueProfile(ask.location)?.people.find((p) => p.id === them?.id);
+      const [statValue, skillLevel] = written?.resists[resist] ?? [
         ORDINARY_PERSON.stat,
         facedown ? ORDINARY_PERSON.reputation : ORDINARY_PERSON.level,
       ];
@@ -249,11 +306,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   }
 
   // They have only just arrived, or are about to find out whether they get to leave.
-  const trip = check || pushing || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
+  const trip =
+    check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
   const does = turn.does.flatMap((chore) => {
     const last = chore.what === "sleep" || chore.what === "shop";
     // What ends a turn waits for the dice, and for them to get there.
-    if (last ? !!check || !!trip : settled) return [];
+    if (last ? !!check || !!trip || !!fight : settled) return [];
     return choreFrom(chore) ?? [];
   });
 
@@ -284,6 +342,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
     ),
     notes: {
+      ...threatFrom(turn, fight, nameOf),
+      ...(fight && { fight }),
       where: short(turn.where, 80),
       remember: turn.remember
         .map(({ who, fact }) => ({ who: find(who)?.id ?? short(who, 60), fact: short(fact) }))

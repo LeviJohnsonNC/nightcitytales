@@ -9,14 +9,6 @@ current state of the code.
 
 ---
 
-## Next playable GM milestone
-
-The owner chose an ordinary night that can become a tactical encounter and
-return to Life with consequences. Claude starts at Xanadu on the personal
-preview, delivers each milestone for the owner to play and hands the final
-build to Codex for independent evaluation. The broader rollout decision follows
-evidence from those campaigns. [Implementation and evaluation roadmap](docs/gm-campaign-roadmap.md)
-
 ## Now · One GM for all of Life
 
 [One GM](docs/one-gm.md) answers for all of Life, with no button and no mode. The owner
@@ -25,46 +17,18 @@ ready to commit to this." In order:
 
 1. ~~Everywhere in Life, with trips, sleep, shops, calls, job offers and arriving trouble.~~
    Built. The owner plays it for about fifteen minutes.
-2. Fights the GM can start, then delete evening mode.
-3. People remember promises, favours and insults between visits.
-4. One consequence comes back days later.
+2. ~~Every place has a fixed layout, and the GM knows its rooms where the plan fits.~~ Built.
+3. ~~A fight can start anywhere in Life, with the people who were there, and hands back to the
+   GM.~~ Built, and not yet played or written by a live model. The evening mode it replaces
+   is gone.
+4. ~~Bystanders act like people: they run, hide, freeze, and a close friend steps in.~~ Built,
+   not yet played.
+5. ~~What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.~~
+   Built, not yet played.
+6. People remember promises, favours and insults between visits.
 
-Typed plans in fights are paused.
-
-## M5C · Life evenings (switched off)
-
-Kept behind `VITE_LIFE_ONE_GM=0` until fights can start without it. Then it goes.
-
-[Spend the evening](docs/life-evenings.md) is available by default since 720926f2. The three
-local campaigns passed persistence checks. An independent reviewer judged
-14/30 unfamiliar goals resolved and 9/25 recovered. The separate
-[Gate 1 offline correction](docs/evening-gate-one.md) met 9/36 Life
-goals and only one of eight two-turn goals. Simulating approvals did
-not improve that two-turn result.
-
-[NPCs who follow through](docs/evening-offers.md) supports witnessed
-offers, a close look without taking and a single saved handover. The
-corrected reader and speaker passed eight targeted openings on familiar
-examples. One greeting prompted unnecessary help. M5C.1 resolved 10/12
-two-turn conversations in isolation. Two Xanadu questions about an object
-still stopped before a spoken answer. Three subsequent independent visits
-on 0379646f4e3196e1 found 5/9 goals achieved and 1/5 full recoveries.
-
-[M5D · local activities](docs/evening-activities.md) achieved 5/24
-unfamiliar goals on both builds. [M5D.4](docs/evening-candidate.md)
-separates the ordinary campaign safeguards from experimental activation.
-The original live trial stopped without a completed goal in three returned
-conversations and one transport failure. M5E
-recovered the three known failures and completed three variations in a
-targeted live check. Keep wider Life, combat, distant messages and delayed
-commitments separate.
-
-**Campaign milestone 1 · [One night at Xanadu](docs/xanadu-one-night.md)** let an
-evening turn into a fight in the same place and come back to Life. The owner
-played it and rejected the confirmations and the flat replies. Evenings now
-[carry out the whole message and answer with one scene](docs/life-evenings.md),
-with no switch. The live writing and its speed are still to be judged in play.
-Milestone 2 waits for that.
+Typed plans in fights are paused. This replaces the
+[earlier campaign plan](docs/gm-campaign-roadmap.md).
 
 ## Current priority · combat worth retelling
 
@@ -2193,6 +2157,7 @@ Severity is what happens if it is ignored, not how hard it is to fix:
 | 26  | Incomplete   | Art rules the audit found broken in shipped code: the shop window art is mirrored on alternate bays (`storefront.ts`, "nothing is mirrored"), which reverses its menu lettering. Fixing it changes the picture, so it waits for a visual review.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 27  | Incomplete   | The faces in Life's and the Job's text belong to the scene (a "Here" row, one face plate, hover cards on names: `docs/checkpoint-faces-layout.md`), and both packets now say who a place has standing in it, but that layout has not been seen in the signed-in game, which needs a Supabase session. The faces themselves are done: each role now has up to three per sex (the original, a young and an older one, 107 in all) and a place's person is one of them (`pickFlavorFace`). Still open: the layout and the names have not been seen in the signed-in game; nonbinary walk-ons and anybody 70 or older have no art.                                                                                                                                                                                                                                                                                                              |
 | 28  | ~~Resolved~~ | Nonbinary is a third gender everywhere identity is read: the picker ("Gender"), the saved Lifepath, the narrator's line (with they/them), the cast and keepers (Adair), the portrait prompt and the pronoun check. What remains is smaller: walk-on art is male and female only, and nothing measures how a narrator refers to a nonbinary PLAYER character in the third person. Every look was set by reading a picture, and `npcLooks.test.ts` can only check it against the dossier's own pronouns.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 29  | Operational  | The evening mode Life used to have is deleted, but its table (`campaign_evenings`) and four functions (`read_evening`, `recover_evening`, `commit_evening`, `commit_evening_fight`) are still in the migrations. Only the service role can call them and nothing does. Drop them in the next migration written for another reason.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Resolved, and kept here because the reasoning is worth more than the entry:
 

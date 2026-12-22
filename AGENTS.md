@@ -135,29 +135,30 @@ won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` ov
 (`gmStakesEventData`), is rolled on Life's own card, and its winnings are written before
 the second call describes them. A job is offered only when the engine put one on the wire,
 and starts only on the player's own yes: the button, or typed words that pass `saidYes` as
-well as the GM's reading of them. Evening mode is switched off behind `VITE_LIFE_ONE_GM=0`
-and is next to be deleted; what follows about evenings describes that code.
+well as the GM's reading of them. Three places have rooms, people and a counter written by
+hand (`engine/venueProfile.ts`, `venue-profiles.json`, `houseRule: true`, SERVER ONLY); everywhere
+else has its staff and the city's usual prices. There is no evening mode. Don't build one: a night
+out is ordinary Life, and nothing there asks the player to confirm what they typed.
 
-An evening never asks the player to confirm anything. One message is read whole,
-settled act by act in `engine/evening.ts`, and answered with one written scene. The
-reader proposes, `faithful.ts` holds it to what they typed, and prose that fails is
-replaced, never the turn. Don't add a review step, a proposal or a switch.
-Leaning on somebody is an opposed check owned by `engine/eveningCheck.ts`: the
-engine decides what it can win and the dice decide whether it does. See
-[how evenings work](docs/life-evenings.md).
-
-A fight can begin in an evening, and only one way. `engine/eveningTension.ts`
-(data `evening-tensions.json`, `houseRule: true`, SERVER ONLY like the venue
-profiles) says which moves somebody may make right now. The GM picks one and
-supplies a line, and the engine writes what happens. A drawn gun needs a threat
-the player heard and then openly defied. `engine/lifeConfrontation.ts` puts the
-people who were there on a battlefield, and `commit_evening_fight` commits the
-turn, scene and initiative together. Never stage such a scene in a separate
-request: a player could walk away between the two, and generic staging moves
-them. The way back is the scene's receipt, read by the evening when it next opens.
+A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
+says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
+`fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words
+attack somebody, or they went on after somebody warned them out loud. `lifeFight.ts` holds who
+and what losing costs, `lifeFightScene.ts` puts them on the place's own fixed map and must
+never fail for lack of room, and `gm/gmFightOps.ts` starts and settles it. People with no part in it run, hide or freeze (`engine/bystanders.ts`),
+all in one frame (`CombatFrame.crowd`, read through `pathOf`), and one friend at +2 may step in
+(`stepsIn`). A `crowd_N` person is an extra (`isExtra`): counted, never listed. The plan rides on the
+narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
+`life_fight_settled` is written before the costs it names, so none of it is charged twice.
+What it leaves behind is `engine/fightMarks.ts`, read off the fight's own rows: `theDead.ts` keeps
+who is dead (their own row, or the `the_dead` flag for anybody without one) and fills a dead
+fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who runs a shop now, and
+the facts and feelings ride on `life_fight_settled` (`readLifeFightMarks`), which `tonight.ts`
+and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored data.
+`features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds thirty-one named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds thirty-seven named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -189,6 +190,17 @@ origin; attack previews recover it only while the first Action remains unspent.
 Do not bypass initiative or resolve a shot inside the entry parser.
 This is not yet a whole-command transaction or automatic
 scene generation from prose.
+
+Every place has one inside, the same on every visit and in every campaign. `arenaForPlace`
+says what kind of ground it is: a place's own row in `place-layouts.json` (`houseRule: true`),
+else the first of its tags in `tag_places.py`'s `ARENA_BY_TAG`. An `_interior` is a floor plan:
+`roomPlans.ts` holds the ordinary ones (bar, restaurant, shop, clinic, home, hotel, hall), each
+drawn in an existing recipe's finish. `placeLayout.ts` turns a place key into its map
+(`placeScene`), into words for the Game Master read back off that map (`placeRooms`), and turns
+"by the bar" into a room (`roomAt`). The GM is told the rooms only of places on the `told` list,
+where the plan really agrees with the written description; everywhere else it is the nearest
+plan we have, used for a fight and never described. Add a place to `told` only after reading
+its dossier against its plan. `/scene-review?room=bar` renders a plan.
 
 Composed fixtures use `sceneComposer.ts` and battlefield snapshot v2. Semantic
 zones, clusters, static structures and art bindings are frozen inside the arena;

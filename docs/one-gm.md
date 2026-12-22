@@ -15,7 +15,8 @@ ready to commit to this."
    contacts, what is arriving tonight, the last ten exchanges, and everything it made up
    before that still matters (`tonight.ts`). Xanadu, Club Atlantis and Woodland Park
    also have written people, rooms and a menu. Everywhere else has its keepers,
-   walk-ons and everyday prices.
+   walk-ons and everyday prices, and 57 of them have a real floor plan (`placeLayout.ts`):
+   its rooms, what stands in each and which opens onto which.
 3. **It answers with a scene and what that scene needs done.** `asLifeTurn` puts that in
    Life's own terms and `applyResponse` settles it, so a trip, a night's sleep, a shop or
    a call works the way it always has.
@@ -26,6 +27,65 @@ ready to commit to this."
    card, Luck and odds included.
 6. **What was won is settled first,** then a second call writes what came of it from
    what is really in their pocket. If that call fails, the roll and winnings are kept.
+
+## When it turns violent
+
+1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that
+   door, I put you through it"). It is kept on the narration and shown back as `warned`
+   until they leave.
+2. **A fight starts one of two ways,** and `fightFrom` in `answer.server.ts` holds it to
+   them: the player's own typed words go for somebody, or they went ahead after a warning.
+   Anything else becomes a warning. Nobody means to kill who has not said so.
+3. **The scene ends before the first blow lands.** The narration carries who is fighting,
+   with what, who else is there and how full the room is. The player reads it and presses
+   Fight (`FightStart.tsx`).
+4. **Everybody goes on the map of that place** (`engine/lifeFightScene.ts`): the same fixed
+   floor plan the GM was told, starting in the room they were in, with the people they were
+   talking to at talking distance. Nothing about it can fail for lack of room; a test
+   composes the fullest possible fight in all 203 places.
+5. **Everybody else looks after themselves** (`engine/bystanders.ts`). Five in ten run for
+   the nearest door, three get down where nobody armed can see them, two freeze for a round
+   and then run. Who does which is decided by who they are, so it is the same if the fight
+   is loaded again. They all move in one beat between the fighters' turns, and the turn
+   order shows strangers as one entry.
+6. **A friend may step in** (`stepsIn`): one person, there and at +2 or better with the
+   character. They match the other side: hands against hands, a gun against a gun. The
+   Fight card says who, and they give up when badly hurt, as anybody does.
+7. **Reaching a street door is a way out,** or the edge of the ground outdoors.
+8. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
+   who ran and what broke off the encounter's receipt, charges for a loss, and hands the
+   GM those facts to write from. It keeps its place in the ledger (`life_fight_settled`),
+   so a dropped connection carries on where it stopped and never charges twice.
+
+Losing: unless somebody there means to kill, it is over the moment the player is down, so
+nobody rolls a Death Save over a bar brawl. The Fight card says which it is. If they do mean
+it, death comes from failed Death Saves, in the fight. Going down and living costs what the
+people who did it were after, in `src/data/rules/life-fight.json` (`houseRule: true`, not
+playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
+
+### What it leaves behind
+
+`engine/fightMarks.ts` reads all of this off the fight's own receipts and `settleLifeFight`
+writes it. The prose decides none of it.
+
+- **The dead stay dead** (`features/campaign/theDead.ts`). A contact is marked on their own
+  row. Anybody else with a name goes on a list kept with the campaign, tied to the place, so
+  the barman of one bar is not the barman of the next. The GM is shown it as `dead`, and a
+  dead person cannot be put in another fight. A shop goes on without its keeper.
+- **Somebody takes over** from a dead fixer, ripperdoc or landlord, because the game needs
+  the job done. They are drawn from the people the campaign has not met, and the player hears
+  the next day. An offer from a dead fixer goes with them. Nobody replaces a friend, an enemy
+  or an old flame.
+- **People remember.** Everybody there with a name keeps one fact about it, read back through
+  `remembered`, and whoever fought the player thinks less of them.
+- **One person may want another go:** the first of the losers with a real name. They become
+  a person in the player's life and come looking within the week, the way survivors of a job
+  do. No more than three at once.
+- **The city hears gunfire and deaths,** priced by the same table as everything else it
+  notices. A fist fight nobody died in stays between the people in it. The GM is told who is
+  on the way in the district's own terms: at once in Charter Hill, never in Rancho Coronado.
+- **It is in the Screamsheet** when somebody died or it was loud. No names.
+- **What was smashed is missing** from the map for a week, and the GM knows what it was.
 
 ## Who owns what
 
@@ -41,6 +101,10 @@ ready to commit to this."
 | That the player took it, or pushed on it   | That their own words say so (`saidYes`); every roll and new term        |
 | How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
 | "moments", "a while", "an hour"            | Minutes                                                                 |
+| Which room they are in                     | Which rooms there are, and the doors between them                       |
+| Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
+| The minute after a fight                   | Who won, who died, what broke, what losing costs, where they wake up    |
+| How people treat the player after it       | Who is dead for good, who holds a grudge, what the police heard         |
 
 The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are guesses
 and nobody has playtested them. Money leaves the character only at a menu price or an
@@ -56,8 +120,14 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 
 ## Not yet
 
-- No fight can start this way. The fight at Xanadu belonged to evenings.
-- It does not know what happened in evenings played before it.
+- Nobody has played a fight that started this way, and no live model has written one. The
+  replies in its tests and browser check are scripted.
+- Things made up on the spot are not on the map, and there is one floor.
+- Police are on their way in the telling only. Nothing sends them into the room by itself.
+- What people remember of a fight fades with the ledger window, the way `remember` does. Who
+  is dead does not.
+- It does not know what happened in evenings played before it. That mode is gone, and its
+  rows in an old save are left alone.
 - People do not yet act on what they remember between visits.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).
 
@@ -67,7 +137,7 @@ The rules it writes by are in `life/gm/prompt.ts`; raise `ONE_GM_VERSION` with t
 Check with practice material and never with the three scored nights:
 
 ```sh
-OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice GMS=life \
+OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice \
   bunx vitest run --config vitest.evals.config.ts oneGm
 ```
 
@@ -76,5 +146,9 @@ OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice GMS=life \
 job offered and taken, a friend's trouble, and staring somebody down.
 `ONE_GM=offline` checks the wiring for nothing.
 
-`VITE_LIFE_ONE_GM=0` and a rebuild puts evenings and the old narrator back. That goes
-once fights can start here.
+A fight's rows are checked against a real Postgres by `tools/scenes/life-fight-sql.ts`, which
+CI runs: one fight for every kind of ground, at its smallest and its fullest, and another in
+the same room afterwards.
+
+There is no switch back. The older Life narrator (`lifeSystemPrompt.ts`) still writes the
+"Suggest actions" list and nothing else.

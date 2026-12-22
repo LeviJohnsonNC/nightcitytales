@@ -408,6 +408,8 @@ export function battlefieldResultText(result: {
       (garage === "escaped" && entityId === GARAGE_MECHANIC)
     )
       return [];
+    // Nobody asks after a stranger who was not touched.
+    if (entityId.startsWith("crowd_") && woundState === "none") return [];
     return [
       `${name} remains here at ${hp} HP${woundState === "mortal" ? ", mortally wounded" : ""}.`,
     ];

@@ -63,6 +63,10 @@ export const ENVIRONMENT_ART = [
   "planter",
   "mailboxes",
   "shop-display",
+  "bed",
+  "dining-table",
+  "surgery-chair",
+  "display-case",
 ] as const;
 export type EnvironmentArt = (typeof ENVIRONMENT_ART)[number];
 export const DRESSING_KINDS = [

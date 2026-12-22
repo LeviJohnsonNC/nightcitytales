@@ -12,7 +12,7 @@ export function paintOfficeFloor(
   materials: MaterialSet,
 ) {
   const carpet = kind === "workspace",
-    timber = kind === "meeting";
+    timber = kind === "meeting" || kind === "seating";
   const color = carpet
     ? "#52605b"
     : timber
@@ -105,7 +105,7 @@ export function officeLights(env: SceneEnvironment): IndustrialLight[] {
   return env.zones
     .filter(
       (z) =>
-        ["reception", "workspace", "meeting", "service", "corridor"].includes(z.kind) &&
+        ["reception", "workspace", "meeting", "seating", "service", "corridor"].includes(z.kind) &&
         !z.floorUse,
     )
     .flatMap((z, room) => {
@@ -113,7 +113,8 @@ export function officeLights(env: SceneEnvironment): IndustrialLight[] {
         alongY = r.height > r.width,
         length = alongY ? r.height : r.width;
       const count = Math.max(1, Math.ceil(length / 7));
-      const warm = z.kind === "reception" || z.kind === "meeting";
+      // Somewhere people sleep or sit about is lit by a lamp, not by a panel.
+      const warm = ["reception", "meeting", "seating"].includes(z.kind) || /^(bed)?room/.test(z.id);
       return Array.from({ length: count }, (_, i) => ({
         id: `office-panel-${room}-${i}`,
         kind: "pool" as const,

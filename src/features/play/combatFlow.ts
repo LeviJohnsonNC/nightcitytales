@@ -28,6 +28,10 @@ import { publishCombatFrames, type CombatFrame } from "./combatPlayback";
  */
 import {
   advanceTurn,
+  bystanderStep,
+  crowdLine,
+  isExtra,
+  lifeFightId,
   LEDGER_EVENTS,
   moveLegData,
   advanceGarageRepair,
@@ -438,6 +442,19 @@ export async function runNpcTurns(
     frames.push(frame);
   };
 
+  let crowd: Record<string, Point[]> = {};
+  let moved: Parameters<typeof crowdLine>[0] = [];
+  /** Show what the bystanders have done since anybody else acted. */
+  const scatter = () => {
+    const line = crowdLine(moved);
+    if (line) lines.push(line);
+    const running = Object.keys(crowd).length > 0;
+    if (line || running)
+      capture(running ? "move" : "status", line || "People scatter.", running ? { crowd } : {});
+    crowd = {};
+    moved = [];
+  };
+
   if (from === "spent") {
     const actor = currentCombatant(state);
     if (actor?.isPlayer) {
@@ -446,7 +463,30 @@ export async function runNpcTurns(
       capture("status", line, { actorId: actor.id, handover: true });
     }
   }
+  /** In Life a fight is over the moment the player is down, unless somebody means to
+   * finish it. Waiting for each of them to have another turn first would make every bar
+   * brawl a coin toss with the character's life. */
+  const leaveThemDown = () => {
+    const player = lifeFightId(live.origin) ? playerCombatant(state) : null;
+    if (!player || player.hp > 0) return;
+    const there = Object.values(state.combatants).filter(
+      (c) => c.side === "hostile" && !c.defeated,
+    );
+    const goals = there.map((c) => combatGoalFor(data[c.id]?.combatGoal));
+    if (!goals.every((goal) => goalSatisfiedBy(goal, player))) return;
+    for (const c of there) {
+      state = defeatCombatant(state, c.id);
+      data = {
+        ...data,
+        [c.id]: { ...data[c.id]!, exitReason: "withdrawn", exitCause: "goal_met" },
+      };
+    }
+    lines.push(`${player.name} is down. That is all they wanted.`);
+    capture("status", lines.at(-1)!, { actorId: player.id });
+  };
+
   for (let i = 0; i < MAX_NPC_TURNS; i += 1) {
+    leaveThemDown();
     if (state.status !== "active") break;
     // Everyone after the first, always. The first only when the caller says the
     // combatant on the clock has not acted yet.
@@ -495,6 +535,42 @@ export async function runNpcTurns(
       break;
     }
     if (actor.side === "neutral" && actor.id === mechanicId) continue;
+    // People with no part in this look after themselves, and all at once: a full room
+    // may not cost the player a full room's worth of waiting.
+    if (
+      actor.side === "neutral" &&
+      actor.hp > 0 &&
+      !data[actor.id]?.grip &&
+      (isExtra(data[actor.id]?.key) || lifeFightId(live.origin))
+    ) {
+      state = beginTurn(state).state;
+      const stats = data[actor.id]!;
+      const step = bystanderStep({
+        arena,
+        cover,
+        who: stats.key,
+        at: stats.position,
+        squares: combatMoveSquares(stats.move, actor.woundState),
+        round: state.round,
+        occupied: othersStanding({ ...live, state, data }, actor.id),
+        fighters: Object.values(state.combatants)
+          .filter((c) => !c.defeated && c.side !== "neutral")
+          .map((c) => data[c.id]!.position),
+      });
+      data = {
+        ...data,
+        [actor.id]: {
+          ...stats,
+          position: step.path.at(-1)!,
+          ...(step.out ? { exitReason: "withdrawn" as const } : {}),
+        },
+      };
+      if (step.out) state = defeatCombatant(state, actor.id);
+      if (step.path.length > 1) crowd[actor.id] = step.path;
+      moved.push({ key: stats.key, name: actor.name, did: step.did, out: step.out });
+      continue;
+    }
+    scatter();
     // Keep the before-state for each NPC in the timeline, including
     // someone who waits. The queue does not give it screen time.
     capture("turn", actor.name + " is acting.", { actorId: actor.id });
@@ -1404,6 +1480,7 @@ export async function runNpcTurns(
       });
     }
   }
+  scatter();
 
   const resolved = { ...live, state, data, cover };
   const arrival =

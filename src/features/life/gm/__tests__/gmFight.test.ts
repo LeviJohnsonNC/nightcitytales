@@ -1,0 +1,608 @@
+/**
+ * Out of a bar, into a fight and back, over an in-memory campaign.
+ *
+ * The model is scripted and the database is a stand-in that keeps the rules its SQL
+ * keeps. Reading the reply, staging the room, rolling Initiative, saving the fight,
+ * walking out of the door and paying for a loss are all the shipping code.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { composeLifeFight, HEAT_CLOCK_KEY, lifeFightExit, playerCombatant } from "@/engine";
+import { readGmNotes } from "@/engine/ledger";
+import type { Ground } from "../../__tests__/fightHarness";
+import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
+import type { CombatFrame } from "@/features/play/combatPlayback";
+import type { GmAsk, GmTurn } from "../schema";
+
+let db: Db = freshDb();
+let turns: GmTurn[] = [];
+let packets: Record<string, unknown>[] = [];
+let ground: Ground = { scene: null, fight: null };
+
+vi.mock("@/lib/backend", async () => {
+  const { withFights } = await import("../../__tests__/fightHarness");
+  return withFights(
+    () => db,
+    () => ground,
+  );
+});
+vi.mock("@/lib/backend/campaigns", async () => {
+  const { withFights } = await import("../../__tests__/fightHarness");
+  return withFights(
+    () => db,
+    () => ground,
+  );
+});
+vi.mock("@/lib/backend/life", async () => {
+  const { withFights } = await import("../../__tests__/fightHarness");
+  return withFights(
+    () => db,
+    () => ground,
+  );
+});
+vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
+vi.mock("../gmTurn.server", async () => {
+  const { answerGm } = await import("../answer.server");
+  const { askSchema } = await import("../schema");
+  return {
+    gmLifeTurnFn: ({ data }: { data: GmAsk }) =>
+      answerGm(askSchema.parse(data), "test-model", async (packet) => {
+        packets.push(packet as Record<string, unknown>);
+        const turn = turns.shift();
+        if (!turn) throw new Error("The GM was asked for a turn the test did not script.");
+        return { turn, servedModel: "served" };
+      }),
+  };
+});
+vi.mock("@/features/campaign/oracles", async (original) => ({
+  ...(await original<object>()),
+  askOracle: vi.fn(async () => {}),
+  answerPendingQuestion: vi.fn(async () => null),
+  consultWire: vi.fn(async () => ({ offered: false })),
+  consultStreet: vi.fn(async () => null),
+  spendWire: vi.fn(async () => {}),
+}));
+vi.mock("@/features/campaign/worldTick", async (original) => ({
+  ...(await original<object>()),
+  runWorldTick: vi.fn(async () => {}),
+}));
+
+const { liveTurn, loadLife } = await import("../../lifeOps");
+const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { endPlayerTurn, loadCombat, openingTurns } = await import("@/features/play/combatOps");
+const { subscribeCombatFrames } = await import("@/features/play/combatPlayback");
+const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+const { lifeExit } = await import("@/features/play/lifeExitCombat");
+const { hasFreeExit } = await import("@/features/play/combatTurn");
+
+const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  after: "a quiet drink",
+  scene: "Gio slides a glass across the bar.",
+  roll: null,
+  go: null,
+  does: [],
+  buys: [],
+  pays: [],
+  hands: [],
+  call: "",
+  offer: "none",
+  time: "moments",
+  where: "the bar",
+  met: [],
+  remember: [],
+  warmer: [],
+  faces: [],
+  noticed: [],
+  threat: null,
+  fight: null,
+  ...over,
+});
+const swing = (over: Partial<NonNullable<GmTurn["fight"]>> = {}): GmTurn["fight"] => ({
+  because: "attacked",
+  words: "punch the bouncer",
+  against: [
+    { who: "the bouncer", kind: "fists" },
+    { who: "the second bouncer", kind: "pistol" },
+  ],
+  wants: "beat",
+  others: ["gio", "the man at the rail"],
+  crowd: "few",
+  ...over,
+});
+const say = async (text: string) => liveTurn(await loadLife(CAMPAIGN_ID), text);
+const types = () => db.events.map((e) => e.type);
+const pending = () => pendingFight(db.events);
+
+/** End the fight as the board would, with these people out of it. */
+async function end(
+  status: "friendlies_won" | "friendlies_lost",
+  over: Record<string, { hp: number; defeated: boolean; data?: object }>,
+) {
+  const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+  for (const c of Object.values(live.state.combatants)) {
+    const change = over[c.isPlayer ? "player" : c.name];
+    if (!change) continue;
+    c.hp = change.hp;
+    c.defeated = change.defeated;
+    c.woundState = change.hp <= 0 ? "mortal" : c.woundState;
+    Object.assign(live.data[c.id]!, change.data);
+  }
+  await saveLiveEncounter({ ...live, state: { ...live.state, status } });
+}
+
+beforeEach(() => {
+  db = freshDb({ location: "g6" });
+  turns = [];
+  packets = [];
+  ground = { scene: null, fight: null };
+});
+
+describe("starting one", () => {
+  it("takes the player’s own swing, and nobody else’s word for it", async () => {
+    turns = [said({ fight: swing({ words: "punch the bouncer in the throat" }) })];
+    await say("I tell the bouncer he has a nice jacket");
+    expect(pending()).toBeNull();
+    // It is still a warning: somebody was ready to go.
+    expect(readGmNotes(db.events.at(-1)!.data)!.threat).toMatchObject({ who: "the bouncer" });
+
+    turns = [said({ fight: swing({ words: "I punched the bouncer" }) })];
+    await say("Punch the bouncer!");
+    expect(pending()).toMatchObject({
+      stage: "start",
+      at: "g6",
+      fight: {
+        against: [
+          { name: "The bouncer", kind: "fists" },
+          { name: "The second bouncer", kind: "pistol" },
+        ],
+        others: [{ id: "gio" }, { name: "The man at the rail" }],
+        wants: "beat",
+      },
+    });
+  });
+
+  it("follows a warning that was given out loud, and is forgotten once they leave", async () => {
+    const defied = swing({ because: "defied", words: "", wants: "kill" });
+    turns = [said({ threat: { who: "the bouncer", over: "going through the staff door" } })];
+    await say("What's behind the staff door?");
+    turns = [said({ fight: defied })];
+    await say("I go through the staff door");
+    expect(packets[1]).toMatchObject({
+      warned: [{ who: "the bouncer", over: "going through the staff door" }],
+    });
+    expect(pending()).toMatchObject({ stage: "start", fight: { wants: "kill" } });
+
+    db = freshDb({ location: "g6" });
+    turns = [said({ fight: defied })];
+    await say("I go through the staff door");
+    expect(pending()).toBeNull();
+  });
+
+  it("does nothing else in the same breath", async () => {
+    turns = [
+      said({
+        fight: swing(),
+        roll: {
+          skill: "brawling",
+          against: "",
+          dv: 13,
+          win: "",
+          lose: "",
+          cash: "none",
+          bet: 0,
+          item: "",
+        },
+        go: { to: "o3", kind: "", heading: "", blocks: 0, how: "" },
+        offer: "made",
+      }),
+    ];
+    await say("punch the bouncer and run");
+    expect(types()).toEqual(["player_input", "life_narration"]);
+    expect(db.campaign.location_key).toBe("g6");
+  });
+
+  it("puts everybody who was there on the map of that place, once", async () => {
+    turns = [said({ fight: swing() })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    const { encounter } = await loadCombat(CAMPAIGN_ID);
+    const people = Object.values(encounter!.state.combatants);
+    expect(people.filter((c) => c.side === "hostile").map((c) => c.name)).toEqual(
+      expect.arrayContaining(["The bouncer", "The second bouncer"]),
+    );
+    expect(people.filter((c) => c.side === "neutral").map((c) => c.name)).toEqual(
+      expect.arrayContaining(["Gio Katz", "The man at the rail", "Bystander 1", "Bystander 2"]),
+    );
+    expect(playerCombatant(encounter!.state)).toBeTruthy();
+    expect(pending()).toBeNull();
+    // Asked for twice, it is the same fight.
+    const before = db.events.length;
+    await startLifeFight(CAMPAIGN_ID);
+    expect(db.events).toHaveLength(before);
+  });
+});
+
+describe("everybody else", () => {
+  const begin = async (over: Partial<NonNullable<GmTurn["fight"]>> = {}) => {
+    turns = [said({ fight: swing(over) })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    return (await loadCombat(CAMPAIGN_ID)).encounter!;
+  };
+  const feels = (disposition: number) => {
+    db.npcs = [
+      {
+        id: "row-gio",
+        campaign_id: CAMPAIGN_ID,
+        npc_id: "gio",
+        name: "Gio Katz",
+        status: "alive",
+        notes: null,
+        disposition,
+        data: {},
+      } as unknown as Db["npcs"][number],
+    ];
+  };
+
+  it("has a friend step in, armed like the other side is, and only a friend", async () => {
+    feels(1);
+    const gio = (live: Awaited<ReturnType<typeof begin>>) =>
+      Object.values(live.state.combatants).find((c) => c.name === "Gio Katz")!;
+    expect(gio(await begin()).side).toBe("neutral");
+    for (const [kind, weapon] of [
+      ["pistol", /pistol/i],
+      ["fists", /^(?!.*pistol)/i],
+    ] as const) {
+      db = freshDb({ location: "g6" });
+      ground = { scene: null, fight: null };
+      feels(2);
+      const live = await begin({ against: [{ who: "the bouncer", kind }] });
+      expect(gio(live).side).toBe("friendly");
+      expect(live.data[gio(live).id]!.weaponName).toMatch(weapon);
+    }
+    await end("friendlies_won", {
+      "The bouncer": { hp: 0, defeated: true },
+      "Gio Katz": { hp: 0, defeated: true },
+    });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    const told = String(packets.at(-1)!["happened"]);
+    expect(told).toContain("Gio Katz stepped in and fought on the player’s side.");
+    expect(told).toContain("Down, badly hurt and alive: ");
+    expect(told).not.toContain("had no part in it");
+  });
+
+  it("leaves the player down the moment they fall, unless it is to kill", async () => {
+    for (const wants of ["beat", "kill"] as const) {
+      db = freshDb({ location: "g6" });
+      ground = { scene: null, fight: null };
+      await begin({ against: [{ who: "the bouncer", kind: "solo" }], crowd: "empty" });
+      // As if the fight had just been staged, with nothing in the player's favour.
+      const { fight } = ground;
+      for (const c of fight!.combatants) {
+        const data = c.data as Record<string, unknown>;
+        if (c.is_player)
+          Object.assign(c, { hp_current: 1, sp_body: 0, sp_head: 0, wound_state: "none" });
+        else if (c.side === "hostile")
+          Object.assign(data, {
+            attackSkill: 60,
+            dex: 60,
+            combatGoal: wants === "kill" ? "kill" : "repel",
+          });
+      }
+      Object.assign(fight!.encounter, { status: "active" });
+      await openingTurns(CAMPAIGN_ID);
+      const bundle = await loadCombat(CAMPAIGN_ID);
+      if (playerCombatant(bundle.encounter!.state)!.hp > 0) await endPlayerTurn(bundle);
+      expect(db.vitals.hp_current).toBeLessThanOrEqual(0);
+      expect(fight!.encounter.status === "active").toBe(wants === "kill");
+      expect(types().includes("death_save_prompt")).toBe(wants === "kill");
+    }
+  });
+
+  it("gets out of the way in one go, and the ones who leave are gone", async () => {
+    let live = await begin({ crowd: "packed", others: ["the man at the rail"] });
+    const crowd = () => Object.values(live.state.combatants).filter((c) => c.side === "neutral");
+    /** One more round, with the player too tough for the dice to end it early. */
+    const round = async () => {
+      for (const c of Object.values(live.state.combatants)) if (c.isPlayer) c.hp = 900;
+      await saveLiveEncounter(live);
+      await openingTurns(CAMPAIGN_ID);
+      const bundle = await loadCombat(CAMPAIGN_ID);
+      if (bundle.encounter) await endPlayerTurn(bundle);
+      const next = await loadLiveEncounter(CAMPAIGN_ID);
+      if (next) live = next;
+      return !!next;
+    };
+    const stood = crowd().map((c) => JSON.stringify(live.data[c.id]!.position));
+    const frames: CombatFrame[] = [];
+    subscribeCombatFrames(CAMPAIGN_ID, (more) => frames.push(...more));
+    await round();
+    expect(crowd().map((c) => JSON.stringify(live.data[c.id]!.position))).not.toEqual(stood);
+    expect(frames.filter((f) => f.crowd).length).toBeGreaterThan(0);
+    for (let i = 0; i < 5 && (await round()); i++);
+    // Nobody in the crowd was given a moment of the player's time to themselves.
+    const ids = new Set(crowd().map((c) => c.id));
+    expect(frames.filter((f) => f.actorId && ids.has(f.actorId))).toEqual([]);
+    const gone = crowd().filter((c) => c.defeated);
+    expect(gone.length).toBeGreaterThan(0);
+    for (const c of gone) expect(live.data[c.id]!.exitReason).toBe("withdrawn");
+  });
+});
+
+describe("coming back", () => {
+  const start = async (over: Partial<NonNullable<GmTurn["fight"]>> = {}) => {
+    turns = [said({ fight: swing(over) })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+  };
+  const happened = () => String(packets.at(-1)!["happened"]);
+
+  it("has the GM write what really happened, and costs a winner nothing", async () => {
+    await start();
+    await end("friendlies_won", {
+      "The bouncer": { hp: -5, defeated: true, data: { exitReason: "dead" } },
+      "The second bouncer": { hp: 9, defeated: true, data: { exitReason: "withdrawn" } },
+    });
+    expect(pending()).toMatchObject({ stage: "settle", encounterId: ground.fight!.encounter.id });
+    turns = [said({ scene: "The music is still going." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(happened()).toContain("The player is the one still standing.");
+    expect(happened()).toContain("Dead: the bouncer.");
+    expect(happened()).toContain("Ran off or gave up: the second bouncer.");
+    expect(db.vitals.eurobucks).toBe(500);
+    expect(db.campaign.minute).toBeLessThan(18 * 60 + 30);
+    expect(db.events.at(-1)!.summary).toBe("The music is still going.");
+    expect(pending()).toBeNull();
+    // They can start another tomorrow, and nobody remembers a warning from before.
+    turns = [said({ scene: "Quiet." })];
+    await say("Look around");
+    expect(packets.at(-1)!["warned"]).toBeUndefined();
+  });
+
+  it("puts a loser back on their feet somewhere else, lighter and later", async () => {
+    await start();
+    await end("friendlies_won", {
+      player: { hp: -3, defeated: false },
+      "The bouncer": { hp: 30, defeated: true, data: { exitReason: "withdrawn" } },
+      "The second bouncer": { hp: 9, defeated: true, data: { exitReason: "withdrawn" } },
+    });
+    expect(db.vitals.hp_current).toBe(-3);
+    turns = [said({ scene: "White light. A drip." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(db.vitals).toMatchObject({ hp_current: 1, wound_state: "serious", eurobucks: 350 });
+    expect(db.campaign.location_key).not.toBe("g6");
+    expect(db.campaign.minute + db.campaign.day * 1440).toBeGreaterThan(3 * 1440 + 23 * 60);
+    expect(happened()).toContain("The player lost.");
+    expect(happened()).toContain("It cost them 150eb.");
+    expect(happened()).toContain("1 of 40 HP");
+    expect(types().filter((t) => t === "life_fight_settled")).toHaveLength(1);
+  });
+
+  it("is charged once when the GM drops out halfway", async () => {
+    await start({ wants: "rob" });
+    await end("friendlies_won", { player: { hp: 0, defeated: false } });
+    turns = [];
+    await expect(settleLifeFight(CAMPAIGN_ID)).rejects.toThrow();
+    expect(db.vitals.eurobucks).toBe(250);
+    expect(pending()).toMatchObject({ stage: "tell" });
+    turns = [said({ scene: "Rain on your face." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(db.vitals.eurobucks).toBe(250);
+    expect(happened()).toContain("pockets turned out");
+    expect(pending()).toBeNull();
+  });
+
+  it("never brings back somebody who died in it", async () => {
+    await start();
+    await end("friendlies_lost", {
+      player: { hp: -9, defeated: true, data: { exitReason: "dead" } },
+    });
+    db.campaign.status = "lost";
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(db.vitals.hp_current).toBe(-9);
+    expect(types()).not.toContain("life_fight_settled");
+  });
+
+  it("can be walked out of by the door", async () => {
+    await start();
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const player = playerCombatant(live.state)!;
+    const exit = lifeExit(live, true)!;
+    expect(exit.metres).toBeGreaterThan(0);
+    expect(hasFreeExit(live)).toBe(false);
+    const arena = live.layout!.arena;
+    const door = arena.environment!.interior!.connections.find((c) => c.to === "outside")!;
+    const { rect } = arena.environment!.zones.find((z) => z.id === door.zoneId)!;
+    live.data[player.id]!.position = { x: Math.floor(rect.x) + 1, y: Math.floor(rect.y) + 1 };
+    expect(lifeFightExit(arena, live.data[player.id]!.position!).reached).toBe(true);
+    expect(lifeExit(live, true)!.refusal).toBeNull();
+    // Out of steps in the doorway, it is still their choice to make.
+    expect(hasFreeExit(live)).toBe(true);
+    await saveLiveEncounter({ ...live, state: { ...live.state, status: "resolved" } });
+    turns = [said({ scene: "Cold air." })];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect(happened()).toContain("The player got out while it was still going");
+    expect(happened()).toContain("Still in there: ");
+  });
+});
+
+it("is the same room twice, from the same narration", () => {
+  const input = {
+    id: "x",
+    locationKey: "g6",
+    name: "Club Atlantis",
+    where: "the bar",
+    fight: {
+      against: [{ id: "a", name: "A", kind: "fists" as const }],
+      others: [],
+      crowd: "packed" as const,
+      wants: "beat" as const,
+    },
+  };
+  expect(composeLifeFight(input)).toEqual(composeLifeFight(input));
+});
+
+describe("what it leaves behind", () => {
+  type Ends = Parameters<typeof end>[1];
+  const dead = { hp: -9, defeated: true, data: { exitReason: "dead" } };
+  const down = { hp: 0, defeated: true };
+  /** One whole fight, with this many shots fired in it, and the GM's minute after. */
+  const brawl = async (over: Partial<NonNullable<GmTurn["fight"]>>, ends: Ends, shots = 0) => {
+    turns = [said({ fight: swing(over) })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    const backend = await import("@/lib/backend");
+    for (let i = 0; i < shots; i++)
+      await backend.appendCampaignEvent({
+        campaign_id: CAMPAIGN_ID,
+        type: "attack",
+        summary: "A shot.",
+        data: { attacker: "V", target: "The bouncer", hit: false },
+      } as never);
+    await end("friendlies_won", ends);
+    turns = [said({ scene: "The music is still going." })];
+    await settleLifeFight(CAMPAIGN_ID);
+  };
+  /** What the GM is shown the next time the player does anything. */
+  const next = async (day = db.campaign.day) => {
+    db.campaign.day = day;
+    turns = [said({ scene: "Quiet." })];
+    await say("Look around");
+    return packets.at(-1) as Record<string, never> & {
+      dead?: { id: string; name: string }[];
+      people: { id: string }[];
+      contacts: { id: string }[];
+      place: { wrecked?: string; changed?: string[] };
+      remembered?: Record<string, string[]>;
+    };
+  };
+  const heat = () => db.clocks.find((c) => c.clock_key === HEAT_CLOCK_KEY)?.filled ?? 0;
+
+  it("keeps a fist fight between the people who were there", async () => {
+    await brawl(
+      { against: [{ who: "the bouncer", kind: "fists" }], others: ["gio"] },
+      { "The bouncer": down },
+    );
+    expect(db.clocks).toEqual([]);
+    expect((await loadLife(CAMPAIGN_ID)).sheet).toEqual([]);
+    expect(String(packets.at(-1)!["happened"])).not.toMatch(/called it in|on their way/);
+    const { remembered, dead: gone } = await next();
+    expect(remembered).toMatchObject({
+      the_bouncer: [expect.stringContaining("put on the floor by the player")],
+      gio: [expect.stringContaining("saw the player fight the bouncer")],
+    });
+    expect(gone).toBeUndefined();
+    // Somebody with only a job for a name is not a person in the player's life.
+    expect(db.situations.filter((s) => s.situation_key.startsWith("grudge_"))).toEqual([]);
+  });
+
+  it("has a killing heard, printed and never undone", async () => {
+    await brawl({ others: ["gio"] }, { "The bouncer": dead, "Gio Katz": dead }, 4);
+    expect(String(packets.at(-1)!["happened"])).toContain(
+      "Somebody has called it in, and NCPD are on their way.",
+    );
+    expect(heat()).toBeGreaterThan(0);
+    const life = await loadLife(CAMPAIGN_ID);
+    expect(life.tally.bodies).toBe(2);
+    expect(life.sheet.map((s) => [s.kind, s.kicker, s.placeKey])).toEqual([
+      ["place", "RAID", "g6"],
+      ["fight", "BODIES", "g6"],
+    ]);
+    const packet = await next();
+    expect(packet.place.changed).toEqual(["The law has been through, and recently."]);
+    expect(packet.dead?.map((d) => d.id)).toEqual(expect.arrayContaining(["the_bouncer", "gio"]));
+    expect(packet.people.map((p) => p.id)).not.toContain("gio");
+    // Nor can the GM bring him back to swing at them again.
+    turns = [
+      said({
+        fight: swing({
+          against: [
+            { who: "the bouncer", kind: "fists" },
+            { who: "a woman with a pool cue", kind: "blade" },
+          ],
+          others: ["gio"],
+        }),
+      }),
+    ];
+    await say("punch the bouncer");
+    expect(pending()).toMatchObject({
+      fight: { against: [{ name: "A woman with a pool cue" }], others: [] },
+    });
+    // The barman of one bar is not the barman of the next.
+    db.campaign.location_key = "o3";
+    expect((await next()).dead).toBeUndefined();
+  });
+
+  it("puts somebody else in a dead fixer’s chair, with the work", async () => {
+    const before = await loadLife(CAMPAIGN_ID);
+    const fixer = before.npcs.find((n) => (n.data as { role?: string }).role === "fixer")!;
+    const id = fixer.npc_id!;
+    await brawl({ against: [{ who: id, kind: "pistol" }] }, { [fixer.name]: dead }, 1);
+    const life = await loadLife(CAMPAIGN_ID);
+    expect(life.npcs.find((n) => n.npc_id === id)!.status).toBe("dead");
+    const fixers = life.npcs.filter(
+      (n) => (n.data as { role?: string }).role === "fixer" && n.status !== "dead",
+    );
+    expect(fixers).toHaveLength(1);
+    expect(life.wire!.brokerKey).toBe(fixers[0]!.npc_id);
+    const packet = await next(db.campaign.day + 1);
+    expect(packet.contacts.map((c) => c.id)).toContain(fixers[0]!.npc_id);
+    expect(packet.contacts.map((c) => c.id)).not.toContain(id);
+    expect(packet.dead).toMatchObject([{ id, name: fixer.name }]);
+    // The news is the engine's, and it waits a day.
+    expect(life.situations.map((s) => s.key)).not.toContain("took_over_fixer");
+    expect((await loadLife(CAMPAIGN_ID)).situations.map((s) => s.key)).toContain("took_over_fixer");
+  });
+
+  it("leaves one person with a name and a score to settle", async () => {
+    await brawl(
+      {
+        against: [
+          { who: "a drunk", kind: "fists" },
+          { who: "Dex Marlow", kind: "blade" },
+          { who: "Rook", kind: "fists" },
+        ],
+      },
+      { "A drunk": down, "Dex Marlow": down, Rook: down },
+    );
+    const owed = db.situations.filter((s) => s.situation_key.startsWith("grudge_"));
+    expect(owed).toMatchObject([{ title: "Dex Marlow is still out there" }]);
+    expect(db.npcs.find((n) => n.npc_id === owed[0]!.npc_key)).toMatchObject({
+      name: "Dex Marlow",
+      disposition: -2,
+    });
+    // Whoever beat the player has nothing to settle.
+    db = freshDb({ location: "g6" });
+    ground = { scene: null, fight: null };
+    await brawl(
+      { against: [{ who: "Dex Marlow", kind: "fists" }] },
+      { player: { hp: 0, defeated: false } },
+    );
+    expect(db.situations.filter((s) => s.situation_key.startsWith("grudge_"))).toEqual([]);
+  });
+
+  it("leaves what was smashed smashed, for a week", async () => {
+    turns = [said({ fight: swing() })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    const arena = () => ground.scene!.manifest.scene.layout.arena;
+    const whole = arena().cover!;
+    const piece = whole[0]!;
+    ground.fight!.encounter.cover = { [piece.id]: 999 };
+    await end("friendlies_won", { "The bouncer": down, "The second bouncer": down });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect((await next()).place.wrecked).toContain("smashed in the player’s fight on day 3");
+
+    turns = [said({ fight: swing() })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    expect(arena().cover!.map((c) => c.id)).not.toContain(piece.id);
+    expect(arena().cover).toHaveLength(whole.length - 1);
+    await end("friendlies_won", { "The bouncer": down, "The second bouncer": down });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    expect((await next(10)).place.wrecked).toBeUndefined();
+  });
+});

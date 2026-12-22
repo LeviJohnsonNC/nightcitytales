@@ -700,6 +700,74 @@
           "dy": 0
         }
       ]
+    },
+    {
+      "key": "bed",
+      "label": "a bed",
+      "category": "interior",
+      "art": "bed",
+      "why": "House-authored thin wood furniture, using the printed wood material HP. A frame and a mattress in one 2m tactical section; bedding adds no protection.",
+      "sections": [
+        {
+          "key": "section_0",
+          "label": "a bed",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "dining_table",
+      "label": "a table and chairs",
+      "category": "interior",
+      "art": "dining-table",
+      "why": "House-authored thin wood furniture, using the printed wood material HP. The table and its chairs share one 2m tactical section.",
+      "sections": [
+        {
+          "key": "section_0",
+          "label": "a table and chairs",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "surgery_chair",
+      "label": "a surgical chair",
+      "category": "interior",
+      "art": "surgery-chair",
+      "why": "House-authored thin steel, using the printed steel material HP. The chair, its base and its lamp arm share one 2m tactical section.",
+      "sections": [
+        {
+          "key": "section_0",
+          "label": "a surgical chair",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "display_case",
+      "label": "a glass-topped display case",
+      "category": "interior",
+      "art": "display-case",
+      "why": "House-authored thin steel cabinet, using the printed steel material HP. The glass on top is glass and adds nothing.",
+      "sections": [
+        {
+          "key": "section_0",
+          "label": "a glass-topped display case",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
     }
   ]
 }

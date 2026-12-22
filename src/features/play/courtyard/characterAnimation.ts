@@ -1,5 +1,5 @@
 import type { Combatant, Point } from "@/engine";
-import type { PlaybackFrame } from "../combatPlayback";
+import { pathOf, type PlaybackFrame } from "../combatPlayback";
 import { routePosition } from "./courtyardPresentation";
 
 export type Facing = "ne" | "se" | "sw" | "nw";
@@ -47,14 +47,7 @@ export function poseFor(input: {
     return "dead";
   }
   if (!animate || actor.defeated) return "aim";
-  if (
-    frame?.kind === "move" &&
-    frame.actorId === actor.id &&
-    frame.path &&
-    frame.path.length > 1 &&
-    elapsed < input.movementDuration
-  )
-    return "walk";
+  if ((pathOf(frame, actor.id)?.length ?? 0) > 1 && elapsed < input.movementDuration) return "walk";
   if (frame?.kind === "attack" || frame?.kind === "cover") {
     if (
       frame.attackStyle !== "melee" &&

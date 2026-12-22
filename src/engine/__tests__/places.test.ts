@@ -171,19 +171,21 @@ describe("finding ground by what is on it", () => {
 });
 
 describe("where a fight would happen", () => {
-  it("only ever names an arena the battlefield has", () => {
-    for (const place of ATLAS_PLACES) {
-      expect(ARENA_KEYS, `${place.key} ${place.name}`).toContain(arenaForPlace(place.key));
-    }
-    for (const [, arena] of FILE.arenaByTag) {
-      expect(ARENA_KEYS, `${arena} is mapped but does not exist`).toContain(arena);
-    }
+  // Every place's own ground is held to a map that exists in placeLayout.test.ts.
+  it("only ever names an authored arena or a floor plan", () => {
+    for (const [, arena] of FILE.arenaByTag)
+      expect(
+        ARENA_KEYS.includes(arena) || arena.endsWith("_interior"),
+        `${arena} is mapped but does not exist`,
+      ).toBe(true);
   });
 
   it("picks the ground a place actually is", () => {
     expect(arenaForPlace("x1")).toBe("parking_structure"); // the carwash
     expect(arenaForPlace("x5")).toBe("street"); // the market in the dead mall
-    expect(arenaForPlace("b1")).toBe("club_interior"); // the Afterlife
+    expect(arenaForPlace("b1")).toBe("bar_interior"); // the Afterlife
+    expect(arenaForPlace("g6")).toBe("club_interior"); // Club Atlantis
+    expect(arenaForPlace("t3")).toBe("open_ground"); // a corp campus, and really a palm grove
   });
 
   it("falls back to open ground rather than guessing", () => {
