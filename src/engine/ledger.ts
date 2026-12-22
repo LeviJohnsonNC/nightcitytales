@@ -1,4 +1,5 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
+import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -2003,6 +2004,8 @@ export type GmNotes = {
   threat?: { who: string; over: string };
   /** This narration ended on the first blow. The fight itself is a battlefield. */
   fight?: LifeFight;
+  /** The room nobody had written down that it ended in, when it ended in one. */
+  room?: MadeUpRoom;
 };
 
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
@@ -2050,9 +2053,11 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const threat = (d["threat"] ?? {}) as RawPayload;
   const [who, over] = [str(threat["who"]), str(threat["over"])];
   const fight = readLifeFight(d["fight"]);
+  const room = readRoom(d["room"]);
   return {
     ...(who && over && { threat: { who, over } }),
     ...(fight && { fight }),
+    ...(room && { room }),
     where: str(d["where"]) ?? "",
     remember: rowsOf(d["remember"]).flatMap((r) => {
       const [who, fact] = [str(r["who"]), str(r["fact"])];
@@ -2115,6 +2120,10 @@ export type LifeFightMarks = {
   wrecked: string[];
   /** Which map those pieces are off: the place itself, or the alley or street by it. */
   ground?: GroundAt;
+  /** Or the made-up room by it, by name. */
+  room?: string;
+  /** They won, and are still standing where it happened. */
+  stayed?: boolean;
 };
 
 export function lifeFightSettledEventData(
@@ -2148,6 +2157,8 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     broken: texts(bag["broken"]),
     wrecked: texts(bag["wrecked"]),
     ground: GROUNDS.find((g) => g === bag["ground"]) ?? "here",
+    ...(str(bag["room"]) && { room: str(bag["room"])! }),
+    ...(bag["stayed"] === true && { stayed: true }),
   };
 }
 

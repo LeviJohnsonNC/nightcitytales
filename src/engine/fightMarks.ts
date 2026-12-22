@@ -128,6 +128,8 @@ export function fightAftermath(input: {
   events: SettlementEvent[];
   playerName: string;
   at: string;
+  /** The made-up room it was fought in, by name, when it was not the place itself. */
+  room?: string | undefined;
   day: number;
   response: Response | undefined;
 }): FightAftermath {
@@ -160,6 +162,8 @@ export function fightAftermath(input: {
       broken: result.broken,
       wrecked: result.wrecked,
       ground: fight.ground?.at ?? "here",
+      ...(input.room && { room: input.room }),
+      ...(result.ending === "won" && { stayed: true }),
     },
   };
 }

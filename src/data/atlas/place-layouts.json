@@ -368,6 +368,56 @@
       "bay": "the wagon bay",
       "ward": "the holding ward",
       "service": "the supply room"
+    },
+    "bedsit_interior": {
+      "reception": "the room",
+      "bedroom": "the bed alcove",
+      "service": "the kitchenette"
+    },
+    "landing_interior": {
+      "reception": "the stairs",
+      "hall": "the landing",
+      "room_a": "the nearest flat",
+      "room_b": "the flat across from it",
+      "service": "the laundry room"
+    },
+    "den_interior": {
+      "reception": "the way in",
+      "seating": "the main room",
+      "service": "the store room"
+    },
+    "lockup_interior": {
+      "reception": "the front",
+      "office": "the back office",
+      "bay": "the workshop floor",
+      "service": "the parts store"
+    },
+    "agency_interior": {
+      "reception": "the outer office",
+      "office": "the private office",
+      "meeting": "the meeting room",
+      "service": "the files"
+    },
+    "dive_interior": {
+      "reception": "the way in",
+      "seating": "the main room",
+      "bar": "the bar",
+      "service": "the back room"
+    },
+    "snackbar_interior": {
+      "reception": "the front",
+      "seating": "the tables",
+      "bar": "the counter",
+      "service": "the kitchen"
+    },
+    "cornershop_interior": {
+      "reception": "the shop floor",
+      "service": "the stockroom"
+    },
+    "chapel_interior": {
+      "reception": "the porch",
+      "seating": "the chapel itself",
+      "service": "the back room"
     }
   },
   "things": {
@@ -442,6 +492,13 @@
     "shelving": "loaded shelving",
     "cabinet": "cabinets",
     "bar_run": "a counter to eat and drink at",
-    "work_bench": "a workbench"
+    "work_bench": "a workbench",
+    "motorbike": "a motorbike",
+    "crates": "stacked crates",
+    "drums": "oil drums",
+    "fire_drum": "a drum with a fire in it",
+    "speaker_stack": "a stack of speakers",
+    "cot": "a bed",
+    "pot_plants": "plants"
   }
 }

@@ -22,6 +22,7 @@ import {
   flagMeaning,
   formatLifeClock,
   getPlace,
+  isRoomNamed,
   noticedWhenItFails,
   openAsks,
   readGadget,
@@ -66,6 +67,8 @@ import {
   foundOn,
   outsideBefore,
   remembered,
+  roomNow,
+  roomsMadeUp,
   tonightFrom,
   warnedHere,
   wreckedHere,
@@ -74,6 +77,9 @@ import {
 
 /** Everything in Life is the GM's. Only a request for options is not: nobody lived it. */
 export const gmTakes = (turn: TurnOptions): boolean => !turn.options;
+
+/** How many made-up rooms the server is told of. The GM is shown fewer (`gmPacket`). */
+const ROOMS_SENT = 20;
 
 const some = <T>(list: readonly T[] | undefined, max: number): T[] | undefined =>
   list?.length ? withinBudget(list, max) : undefined;
@@ -133,6 +139,10 @@ async function askFor(
   ].map((s) => `${s.title}: ${s.summary}`);
   const { settled } = turn;
   const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
+  // The ones they are talking about first, and then the ones they were in last.
+  const rooms = roomsMadeUp(events);
+  const spokenOf = (r: { name: string }) => isRoomNamed(r.name, player);
+  const madeUp = [...rooms.filter(spokenOf), ...rooms.filter((r) => !spokenOf(r))];
   // Dealing with somebody is what earns the truth of their story (`noteArcInvolvement`),
   // so the scene that does it and the fact the player is then given have to agree.
   const troubled = bundle.npcs.find(
@@ -225,6 +235,8 @@ async function askFor(
     }),
     time: `Day ${clock.day}, ${formatLifeClock(clock)}`,
     where: whereabouts(events) || undefined,
+    madeUp: some(madeUp, ROOMS_SENT),
+    inRoom: roomNow(events, here)?.name,
     contacts: contacts.map((p) =>
       only({
         id: p.key,

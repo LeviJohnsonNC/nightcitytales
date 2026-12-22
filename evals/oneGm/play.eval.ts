@@ -120,6 +120,7 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
       noticed: [],
       threat: null,
       fight: null,
+      room: null,
       scene: rolled ? "It lands." : "You lean in.",
       roll: rolled
         ? null

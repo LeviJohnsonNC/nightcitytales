@@ -1,0 +1,335 @@
+{
+  "houseRule": true,
+  "note": "Rooms the Game Master makes up in Life, that no map has: somebody's flat, a cellar with a card game in it, the noodle counter next door. The Game Master names the room and picks what it is like from these lists. The game remembers it, and builds its map from one of the floor plans it already has if a fight starts there. `means` is what the Game Master reads, `plan` is the floor plan, `main` is the room of it that what was said goes into, `prices` is whose everyday prices are paid there. Nothing here is on the page of the book, and none of it has been playtested. A thing that is not on the list is left off the map rather than drawn wrong.",
+  "kinds": {
+    "flat": {
+      "means": "a flat with a hallway, a living room, a bedroom and a kitchen",
+      "plan": "home",
+      "main": "seating",
+      "prices": ["housing"]
+    },
+    "bedsit": {
+      "means": "one small room somebody lives in, with a bed in an alcove and a kitchenette",
+      "plan": "bedsit",
+      "main": "reception",
+      "prices": ["housing"]
+    },
+    "landing": {
+      "means": "the stairs and the landing outside people’s doors",
+      "plan": "landing",
+      "main": "hall",
+      "prices": ["housing"]
+    },
+    "den": {
+      "means": "a cellar or a bare back room with tables: a card game, a meeting, a hideout",
+      "plan": "den",
+      "main": "seating",
+      "prices": ["bar"]
+    },
+    "bar": {
+      "means": "a small bar: a counter, a few seats and a back room",
+      "plan": "dive",
+      "main": "seating",
+      "prices": ["bar"]
+    },
+    "diner": {
+      "means": "somewhere small that feeds people: a counter, a few tables and a kitchen",
+      "plan": "snackbar",
+      "main": "seating",
+      "prices": ["food", "restaurant"]
+    },
+    "shop": {
+      "means": "a small shop, a pawnbroker or a laundry, with a stockroom",
+      "plan": "cornershop",
+      "main": "reception",
+      "prices": ["shop"]
+    },
+    "clinic": {
+      "means": "a back-room surgery: somewhere to wait, a chair, and a store",
+      "plan": "backroom",
+      "main": "reception",
+      "prices": ["clinic"]
+    },
+    "workshop": {
+      "means": "a garage, a lock-up, a workshop or a store",
+      "plan": "lockup",
+      "main": "bay",
+      "prices": ["garage"]
+    },
+    "office": {
+      "means": "a small office over or behind something, with a room for whoever runs it",
+      "plan": "agency",
+      "main": "office",
+      "prices": ["office"]
+    },
+    "hostel": {
+      "means": "bunks or sleeping cubes by the night",
+      "plan": "cubes",
+      "main": "reception",
+      "prices": ["flophouse"]
+    },
+    "hotel": {
+      "means": "a cheap hotel, with a lobby and rooms off a corridor",
+      "plan": "hotel",
+      "main": "reception",
+      "prices": ["hotel"]
+    },
+    "chapel": {
+      "means": "a small chapel or temple, with benches and an altar",
+      "plan": "chapel",
+      "main": "seating",
+      "prices": ["religious"]
+    },
+    "police": {
+      "means": "a police station, with a desk, a squad room and cells",
+      "plan": "police",
+      "main": "reception",
+      "prices": ["police"]
+    },
+    "firehall": {
+      "means": "a fire hall, with an engine bay, bunks and a mess",
+      "plan": "firehall",
+      "main": "mess",
+      "prices": ["government"]
+    },
+    "hospital": {
+      "means": "a hospital ward, with triage and a theatre",
+      "plan": "hospital",
+      "main": "reception",
+      "prices": ["hospital"]
+    }
+  },
+  "light": {
+    "lamps": "ordinary warm lamps",
+    "neon": "coloured light off signs or strips",
+    "white": "hard white light",
+    "dark": "hardly any light: a bulb, a candle"
+  },
+  "walls": {
+    "plaster": "paint or paper",
+    "brick": "bare brick",
+    "concrete": "bare concrete",
+    "tile": "tiles",
+    "wood": "boards or wood panels",
+    "metal": "sheet metal",
+    "panel": "smooth modern panels"
+  },
+  "color": {
+    "white": "white or cream",
+    "grey": "grey",
+    "black": "black",
+    "brown": "brown",
+    "red": "red",
+    "orange": "orange",
+    "yellow": "yellow",
+    "green": "green",
+    "blue": "blue",
+    "purple": "purple",
+    "pink": "pink"
+  },
+  "state": {
+    "kept": "clean and looked after",
+    "worn": "lived in and a bit tired",
+    "filthy": "dirt and rubbish everywhere",
+    "ruined": "falling apart, or abandoned"
+  },
+  "things": {
+    "sofa": {
+      "means": "a sofa",
+      "label": "a sofa",
+      "cluster": "sofa",
+      "same": ["sofa_set", "lounge_bench", "lounge_conversation"]
+    },
+    "table": {
+      "means": "a table and chairs",
+      "label": "a table and chairs",
+      "cluster": "plain_table",
+      "same": ["dining_table"]
+    },
+    "bed": {
+      "means": "a bed or a mattress",
+      "label": "a bed",
+      "cluster": "cot",
+      "same": ["bed"]
+    },
+    "bunks": {
+      "means": "bunks",
+      "label": "bunks",
+      "cluster": "bunk",
+      "same": ["capsules"]
+    },
+    "kitchen": {
+      "means": "a cooker and a sink",
+      "label": "a cooker and a sink",
+      "cluster": "kitchen_unit",
+      "same": []
+    },
+    "fridge": {
+      "means": "a lit fridge or a glass cabinet",
+      "label": "a lit cabinet",
+      "cluster": "cold_case",
+      "same": []
+    },
+    "counter": {
+      "means": "a counter to lean on",
+      "label": "a counter",
+      "cluster": "bar_run",
+      "same": ["bar_service", "shop_counter", "reception"]
+    },
+    "screen": {
+      "means": "a big screen",
+      "label": "a big screen",
+      "cluster": "television",
+      "same": []
+    },
+    "arcade": {
+      "means": "arcade machines",
+      "label": "arcade machines",
+      "cluster": "arcade",
+      "same": []
+    },
+    "vending": {
+      "means": "vending machines",
+      "label": "vending machines",
+      "cluster": "vending",
+      "same": []
+    },
+    "shelves": {
+      "means": "loaded shelves",
+      "label": "loaded shelves",
+      "cluster": "shelving",
+      "same": ["shop_aisle", "service_stock"]
+    },
+    "books": {
+      "means": "a wall of books",
+      "label": "a wall of books",
+      "cluster": "bookcase",
+      "same": []
+    },
+    "cabinets": {
+      "means": "filing cabinets or cupboards",
+      "label": "cabinets",
+      "cluster": "cabinet",
+      "same": ["storage_cabinet"]
+    },
+    "lockers": {
+      "means": "steel lockers",
+      "label": "steel lockers",
+      "cluster": "lockers",
+      "same": []
+    },
+    "clothes": {
+      "means": "a rail of clothes",
+      "label": "a rail of clothes",
+      "cluster": "clothes_rail",
+      "same": []
+    },
+    "desk": {
+      "means": "a desk",
+      "label": "a desk",
+      "cluster": "desk",
+      "same": ["workstation"]
+    },
+    "computers": {
+      "means": "a desk of screens and machines",
+      "label": "a desk of screens",
+      "cluster": "control_desk",
+      "same": []
+    },
+    "bench": {
+      "means": "a workbench and tools",
+      "label": "a workbench",
+      "cluster": "work_bench",
+      "same": []
+    },
+    "bike": {
+      "means": "a motorbike",
+      "label": "a motorbike",
+      "cluster": "motorbike",
+      "same": []
+    },
+    "crates": {
+      "means": "crates or boxes",
+      "label": "a stack of crates",
+      "cluster": "crates",
+      "same": []
+    },
+    "drums": {
+      "means": "oil drums",
+      "label": "oil drums",
+      "cluster": "drums",
+      "same": []
+    },
+    "fire": {
+      "means": "a drum with a fire going in it",
+      "label": "a burning drum",
+      "cluster": "fire_drum",
+      "same": []
+    },
+    "plants": {
+      "means": "plants",
+      "label": "plants",
+      "cluster": "pot_plants",
+      "same": ["garden"]
+    },
+    "tub": {
+      "means": "a bath or a hot tub",
+      "label": "a tub",
+      "cluster": "hot_tub",
+      "same": []
+    },
+    "surgery": {
+      "means": "a surgical chair",
+      "label": "a surgical chair",
+      "cluster": "operating",
+      "same": ["surgery"]
+    },
+    "shrine": {
+      "means": "a shrine or an altar",
+      "label": "a shrine",
+      "cluster": "altar",
+      "same": []
+    },
+    "sculpture": {
+      "means": "a statue or something on a stand",
+      "label": "something on a stand",
+      "cluster": "plinth",
+      "same": []
+    },
+    "speakers": {
+      "means": "a stack of speakers",
+      "label": "a stack of speakers",
+      "cluster": "speaker_stack",
+      "same": ["dj_control"]
+    }
+  },
+  "mostThings": 4,
+  "usual": {
+    "note": "What a room has when nobody said. The colour is one its walls would really be.",
+    "light": "lamps",
+    "state": "worn",
+    "walls": {
+      "bar": ["wood", "brick", "plaster"],
+      "den": ["brick", "concrete"],
+      "workshop": ["brick", "concrete", "metal"],
+      "shop": ["plaster", "tile"],
+      "diner": ["tile", "plaster", "wood"],
+      "clinic": ["tile"],
+      "hospital": ["tile"],
+      "police": ["concrete", "tile"],
+      "firehall": ["brick"],
+      "hostel": ["concrete", "metal"],
+      "chapel": ["plaster", "brick", "wood"],
+      "otherwise": ["plaster", "plaster", "concrete"]
+    },
+    "color": {
+      "plaster": ["white", "green", "yellow", "blue"],
+      "brick": ["red", "brown"],
+      "concrete": ["grey"],
+      "tile": ["white", "green", "blue"],
+      "wood": ["brown"],
+      "metal": ["grey", "blue"],
+      "panel": ["white", "grey"]
+    }
+  }
+}

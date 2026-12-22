@@ -13,6 +13,14 @@ import {
   OUTDOOR_WALLS,
   OUTDOOR_WEATHERS,
 } from "@/engine/outdoors";
+import {
+  ROOM_COLORS,
+  ROOM_KINDS,
+  ROOM_LIGHTS,
+  ROOM_STATES,
+  ROOM_THINGS,
+  ROOM_WALLS,
+} from "@/engine/indoors";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -86,6 +94,18 @@ export const turnSchema = z
     offer: z.enum(OFFERS),
     time: z.enum(TURN_LENGTHS),
     where: text,
+    room: z
+      .object({
+        name: text,
+        kind: z.enum(ROOM_KINDS),
+        light: z.enum(ROOM_LIGHTS),
+        walls: z.enum(ROOM_WALLS),
+        color: z.enum(ROOM_COLORS),
+        state: z.enum(ROOM_STATES),
+        things: z.array(z.enum(ROOM_THINGS)),
+      })
+      .strict()
+      .nullable(),
     met: z.array(text),
     remember: z.array(z.object({ who: text, fact: text }).strict()),
     warmer: z.array(z.object({ who: text, by: int }).strict()),
@@ -118,6 +138,20 @@ export type Exchange = z.infer<typeof exchange>;
 /** Somebody who is part of the place: a keeper, or a walk-on with a face of their own. */
 const staff = z
   .object({ id: line, name: line.optional(), role: line, looks: line.optional() })
+  .strict();
+
+/** A room the GM made up on some earlier turn, and the place it is by. */
+const madeUp = z
+  .object({
+    at: key,
+    name: line,
+    kind: z.enum(ROOM_KINDS),
+    light: z.enum(ROOM_LIGHTS).optional(),
+    walls: z.enum(ROOM_WALLS).optional(),
+    color: z.enum(ROOM_COLORS).optional(),
+    state: z.enum(ROOM_STATES).optional(),
+    things: z.array(z.enum(ROOM_THINGS)).max(12),
+  })
   .strict();
 
 const job = {
@@ -177,6 +211,9 @@ export const askSchema = z
     time: line,
     /** Where in the place they were last standing, once they have been here a while. */
     where: line.optional(),
+    /** Every room the GM has made up, and the name of the one they are in now. */
+    madeUp: z.array(madeUp).max(20).optional(),
+    inRoom: line.optional(),
     contacts: z
       .array(
         z

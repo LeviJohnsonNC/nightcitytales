@@ -6,15 +6,23 @@
  * player's own words, so nothing the model writes can decide what is spent. */
 import { generateObject } from "ai";
 import {
+  describePosition,
   FACEDOWN_CHECK_ID,
+  getPlace,
   getSkill,
   isObservation,
   isPlaceTag,
+  madeUpNames,
+  madeUpRooms,
+  madeUpScene,
   ownGround,
+  partAt,
   placeRooms,
   resolveDestination,
   resolveFactionId,
   resolvePosition,
+  roomAt,
+  roomNames,
   spotOf,
   tagNamed,
   tagsOf,
@@ -29,6 +37,16 @@ import {
   turnMinutes,
 } from "@/engine/lifeGm";
 import { readFighters, type LifeFight } from "@/engine/lifeFight";
+import {
+  isRoomNamed,
+  readRoom,
+  ROOM_PRICE_TAGS,
+  roomKey,
+  roomKindSpec,
+  roomLine,
+  sameRoom,
+  type MadeUpRoom,
+} from "@/engine/indoors";
 import { groundIn, readGround } from "@/engine/outdoors";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
@@ -46,11 +64,26 @@ const PATIENCE_MS = 20_000;
 export type Reply = { turn: GmTurn; servedModel: string | null };
 export type AskModel = (packet: unknown) => Promise<Reply>;
 
+const byName = (key: string) => getPlace(key)?.name ?? describePosition(key);
+
+/** The made-up rooms: by this place, by others, and the one they are in. */
+function madeUpHere(ask: GmAsk) {
+  const all = (ask.madeUp ?? []).flatMap(({ at, ...said }) => {
+    const known = readRoom(said);
+    return known ? [{ ...known, at }] : [];
+  });
+  const here = all.filter((r) => r.at === ask.location);
+  const elsewhere = all.filter((r) => r.at !== ask.location);
+  const now = ask.inRoom ? here.find((r) => roomKey(r.name) === roomKey(ask.inRoom!)) : undefined;
+  return { here, now, elsewhere };
+}
+
 /** Who is here, what it charges and what is written about it. Three places have people
  * and rooms of their own; everywhere else has its staff and the city's usual prices. */
-function room(ask: GmAsk) {
+function whoAndWhat(ask: GmAsk) {
   const at = resolvePosition(ask.location);
   const written = venueProfile(ask.location);
+  const inside = madeUpHere(ask).now;
   const alive = ({ id }: { id: string }) => !ask.dead?.some((d) => d.id === id);
   const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
   return {
@@ -70,17 +103,25 @@ function room(ask: GmAsk) {
           ...feels(p.id),
         }))
       : ask.staff.map((p) => ({ ...p, ...feels(p.id) })),
-    prices: written
-      ? written.menu.map(({ id, name, price, server }) => ({ id, name, price, server }))
-      : everydayPrices(at?.placeKey ? tagsOf(at.placeKey) : []),
+    prices: inside
+      ? everydayPrices(roomKindSpec(inside.kind).prices)
+      : written
+        ? written.menu.map(({ id, name, price, server }) => ({ id, name, price, server }))
+        : everydayPrices(at?.placeKey ? tagsOf(at.placeKey) : []),
   };
 }
 
+/** What a made-up bar, diner or bed charges, beyond what is for sale where they are. */
+const usualPrices = (shown: readonly { id: string }[]) =>
+  everydayPrices(ROOM_PRICE_TAGS).filter(({ id }) => !shown.some((p) => p.id === id));
+
 /** What the model is shown. */
 export function gmPacket(ask: GmAsk) {
-  const { written, people, prices } = room(ask);
+  const { written, people, prices } = whoAndWhat(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
-  const { location: _, staff: __, feelings: ___, paid, sofar, rolled, ...city } = rest;
+  const { location: _, staff: __, feelings: ___, madeUp: _____, inRoom: ____, ...others } = rest;
+  const { paid, sofar, rolled, around, ...city } = others;
+  const { here, now, elsewhere } = madeUpHere(ask);
   const rooms =
     written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
     placeRooms(ask.location);
@@ -91,11 +132,28 @@ export function gmPacket(ask: GmAsk) {
     },
     place: {
       ...place,
-      ...(rooms && { rooms: withinBudget(rooms, PACKET_BUDGET.rooms) }),
+      ...(rooms && !now && { rooms: withinBudget(rooms, PACKET_BUDGET.rooms) }),
+      ...(here.length && { madeUp: withinBudget(here, PACKET_BUDGET.madeUp).map(roomLine) }),
     },
-    where: where || written?.areas.find((a) => a.id === written.start)?.name || place.name,
+    ...(now && {
+      inside: {
+        name: now.name,
+        rooms: withinBudget(madeUpRooms(ask.location, now), PACKET_BUDGET.rooms),
+      },
+    }),
+    around: {
+      ...around,
+      ...(elsewhere.length && {
+        madeUp: withinBudget(elsewhere, PACKET_BUDGET.madeUp).map(
+          (r) => `${r.name}, by ${byName(r.at)}`,
+        ),
+      }),
+    },
+    where:
+      where || now?.name || written?.areas.find((a) => a.id === written.start)?.name || place.name,
     people,
     prices,
+    usualPrices: usualPrices(prices),
     contacts,
     ...city,
     tonight,
@@ -126,10 +184,51 @@ const short = (text: string, max = 200) => text.trim().slice(0, max);
 
 const clamp = (n: number, from: number, to: number) => Math.max(from, Math.min(to, n));
 
+/** The room nobody had written down that a scene ends in, or null when it ends somewhere
+ * that is on the map. One they have been in before comes back the way it was. */
+function roomFrom(ask: GmAsk, turn: GmTurn): MadeUpRoom | null {
+  if (turn.fight && turn.fight.ground.at !== "here") return null;
+  const { here, now } = madeUpHere(ask);
+  const asKnown = ({ at: _, ...known }: (typeof here)[number]): MadeUpRoom => known;
+  const made = readRoom(turn.room);
+  if (made) {
+    const taken = [
+      ask.place.name,
+      ...Object.values(roomNames(ask.location)),
+      ...(venueProfile(ask.location)?.areas ?? []).map((a) => a.name),
+    ];
+    // The place itself, or somewhere the city has already: the map has that one.
+    if (taken.some((name) => roomKey(name) === roomKey(made.name))) return null;
+    if (resolveDestination(made.name)) return null;
+    const known =
+      here.find((r) => roomKey(r.name) === roomKey(made.name)) ??
+      here.find(
+        (r) =>
+          r.kind === made.kind &&
+          (isRoomNamed(r.name, made.name) || isRoomNamed(made.name, r.name)),
+      );
+    return known ? sameRoom(made, asKnown(known)) : made;
+  }
+  // Left out, with a scene that is plainly in one, is a slip.
+  const named = here.find((r) => isRoomNamed(r.name, turn.where));
+  if (named) return asKnown(named);
+  if (!now || groundIn(turn.where) !== "here" || roomAt(ask.location, turn.where)) return null;
+  const { zones } = madeUpScene(ask.location, now).layout.arena.environment!;
+  return partAt(zones, madeUpNames(now), turn.where) ? asKnown(now) : null;
+}
+
 /** Where they set off for, as a trip the engine can price. Null when they stay put. */
-function tripFrom(go: GmTurn["go"]): LifeProposedAction | null {
+function tripFrom(ask: GmAsk, go: GmTurn["go"]): LifeProposedAction | null {
   if (!go) return null;
-  const place = short(go.to, 80);
+  const said = short(go.to, 80);
+  // Somebody's flat is not on the map. The place it is by is.
+  const { here, elsewhere } = madeUpHere(ask);
+  // "The den" could be anybody's, unless they said which.
+  const meant = (r: { name: string; at: string }) =>
+    isRoomNamed(r.name, said) && (roomKey(r.name).includes(" ") || isRoomNamed(byName(r.at), said));
+  if (!resolveDestination(said) && here.some(meant)) return null;
+  const flat = resolveDestination(said) ? undefined : elsewhere.find(meant);
+  const place = flat ? flat.at : said;
   // "Their home", "home, to bed": the engine knows which door that is.
   const to = !resolveDestination(place) && /\bhome\b/i.test(place) ? "home" : place;
   const kind = go.kind.trim().toLowerCase();
@@ -166,7 +265,12 @@ const slug = (who: string) => words(who).join("_").slice(0, 60);
  * Never on the GM's word alone. Either the player's own typed words do it, copied here
  * so they can be checked, or somebody told them what would happen and they went on
  * anyway. What it can be is closed too: see lifeFight.ts. */
-function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight | null {
+function fightFrom(
+  ask: GmAsk,
+  turn: GmTurn,
+  { find, nameOf }: Named,
+  room: MadeUpRoom | null,
+): LifeFight | null {
   const { fight } = turn;
   if (!fight || ask.happened || !ask.player.trim()) return null;
   // The dead do not get up for another round, by either name they went by.
@@ -190,8 +294,9 @@ function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight
     did.every((w) => typed.some((t) => t.startsWith(w.slice(0, 4))));
   const warned = (ask.warned ?? []).length > 0;
   // "Here" with a scene that has plainly moved outside is a slip, and the scene wins.
-  const roofed = !ownGround(ask.location);
-  const said = fight.ground.at === "here" && roofed ? groundIn(turn.where) : fight.ground.at;
+  const roofed = !!room || !ownGround(ask.location);
+  const said =
+    fight.ground.at === "here" && roofed && !room ? groundIn(turn.where) : fight.ground.at;
   const at = spotOf(ask.location, said);
   // Indoors the place has its own walls and lights, and nothing said about them counts.
   const ground = readGround(at === "here" && roofed ? { at } : { ...fight.ground, at });
@@ -221,7 +326,7 @@ function threatFrom(turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf
 
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
-  const { written, people, prices } = room(ask);
+  const { written, people, prices } = whoAndWhat(ask);
   const job = ask.work ?? ask.offered;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
   const everybody: { id: string; name?: string | undefined }[] = [...people, ...known];
@@ -253,7 +358,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
         ? turn.offer
         : "none";
 
-  const fight = fightFrom(ask, turn, { find, nameOf });
+  const room = roomFrom(ask, turn);
+  const fight = fightFrom(ask, turn, { find, nameOf }, room);
 
   let check: GmCheck | null = null;
   if (turn.roll && !settled && !pushing && !fight) {
@@ -301,9 +407,10 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   const costs: GmAnswer["costs"] = [];
   if (!ask.paid) {
+    const menu = room ? [...prices, ...usualPrices(prices)] : prices;
     for (const { item, quantity } of turn.buys) {
       const asked = item.trim().toLowerCase();
-      const it = prices.find((i) => i.id === asked || i.name.toLowerCase() === asked);
+      const it = menu.find((i) => i.id === asked || i.name.toLowerCase() === asked);
       const many = clamp(quantity, 1, 8);
       if (it)
         costs.push({ what: many > 1 ? `${many} × ${it.name}` : it.name, amount: it.price * many });
@@ -317,11 +424,13 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
 
   // They have only just arrived, or are about to find out whether they get to leave.
   const trip =
-    check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
+    check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(ask, turn.go);
   const does = turn.does.flatMap((chore) => {
     const last = chore.what === "sleep" || chore.what === "shop";
     // What ends a turn waits for the dice, and for them to get there.
     if (last ? !!check || !!trip || !!fight : settled) return [];
+    // A real counter is a seller the map has. Nobody keeps one in a made-up room.
+    if (chore.what === "shop" && room) return [];
     return choreFrom(chore) ?? [];
   });
 
@@ -347,13 +456,14 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     minutes: turnMinutes(settled ? "moments" : turn.time),
     met: [...new Set(turn.met.flatMap((who) => among(ask.contacts, who)?.id ?? []))],
     // The three written places have people the player already pictures.
-    faces: written ? [] : turn.faces.slice(0, 3),
+    faces: written && !room ? [] : turn.faces.slice(0, 3),
     noticed: turn.noticed.flatMap(({ what, by }) =>
       isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
     ),
     notes: {
       ...threatFrom(turn, fight, nameOf),
       ...(fight && { fight }),
+      ...(room && { room }),
       where: short(turn.where, 80),
       remember: turn.remember
         .map(({ who, fact }) => ({ who: find(who)?.id ?? short(who, 60), fact: short(fact) }))

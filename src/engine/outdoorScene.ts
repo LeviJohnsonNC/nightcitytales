@@ -39,7 +39,7 @@ const rect = (x: number, y: number, width: number, height: number): Rect => ({
   height,
 });
 /** One number between 0 and 1 for a seed and a question, always the same one. */
-function chance(seed: number, question: string): number {
+export function chance(seed: number, question: string): number {
   let n = seed ^ 2166136261;
   for (const c of question) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   n = Math.imul(n ^ (n >>> 15), 0x85ebca6b);

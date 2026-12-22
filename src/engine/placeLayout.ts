@@ -7,6 +7,8 @@
 import data from "@/data/atlas/place-layouts.json";
 import type { AuthoredScene } from "./authoredScene";
 import { sceneRecipeForArena } from "./adventureScene";
+import { composeIndoors } from "./indoorScene";
+import { roomKey, roomKindSpec, type MadeUpRoom } from "./indoors";
 import { composeOutdoors } from "./outdoorScene";
 import { outdoorLook, type FightGround, type GroundAt, type OutdoorHour } from "./outdoors";
 import { arenaForPlace } from "./places";
@@ -74,6 +76,11 @@ export function groundScene(
   return scene;
 }
 
+/** The map of a room the Game Master made up by a place. It belongs to that place and to its
+ * own name, so it is the same room whenever they come back to it. */
+export const madeUpScene = (key: string, room: MadeUpRoom): AuthoredScene =>
+  composeIndoors(seedOf(`${key}/${roomKey(room.name)}`), room);
+
 /** The map of a place, unpeopled. */
 export function placeScene(key: string): AuthoredScene {
   const saved = plans.get(key);
@@ -88,9 +95,12 @@ export function placeScene(key: string): AuthoredScene {
   return structuredClone(scene);
 }
 
+type RoomNames = Record<string, string>;
 /** What the rooms of a kind of building are called, by the id the plan gives them. */
-export const roomNames = (key: string): Record<string, string> =>
-  DATA.rooms[arenaForPlace(key)] ?? {};
+export const roomNames = (key: string): RoomNames => DATA.rooms[arenaForPlace(key)] ?? {};
+/** The same, for a room no map has. */
+export const madeUpNames = ({ kind }: Pick<MadeUpRoom, "kind">): RoomNames =>
+  DATA.rooms[`${roomKindSpec(kind).plan}_interior`] ?? {};
 
 const list = (items: string[]) =>
   items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
@@ -98,10 +108,15 @@ const capital = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1)
 
 /** The rooms of a place, for whoever is describing it. Null where the plan is only the
  * nearest one we have, because then the written description knows better. */
-export function placeRooms(key: string): PlaceRoom[] | null {
-  if (!DATA.told.includes(key)) return null;
-  const environment = placeScene(key).layout.arena.environment!;
-  const names = roomNames(key);
+export const placeRooms = (key: string): PlaceRoom[] | null =>
+  DATA.told.includes(key) ? planInWords(placeScene(key), roomNames(key)) : null;
+
+/** The same for a room the Game Master made up, which has no other description to disagree. */
+export const madeUpRooms = (key: string, room: MadeUpRoom): PlaceRoom[] =>
+  planInWords(madeUpScene(key, room), madeUpNames(room));
+
+function planInWords(scene: AuthoredScene, names: RoomNames): PlaceRoom[] {
+  const environment = scene.layout.arena.environment!;
   const rooms = environment.zones.filter((z: SceneZone) => names[z.id]);
   const doors = environment.interior?.connections ?? [];
   return [...new Set(rooms.map((z) => names[z.id]!))].map((name) => {
@@ -134,14 +149,21 @@ const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]
 
 /** Which part of the plan somebody said they were in, by its id. Null when they named
  * nothing the plan has. */
-export function roomAt(key: string, where: string): string | null {
+export const roomAt = (key: string, where: string): string | null =>
+  partAt(placeScene(key).layout.arena.environment!.zones, roomNames(key), where);
+
+export function partAt(
+  zones: readonly SceneZone[],
+  names: RoomNames,
+  where: string,
+): string | null {
   const said = words(where);
-  const known = Object.entries(roomNames(key)).map(([id, name]) => ({
+  const known = Object.entries(names).map(([id, name]) => ({
     id,
     // "The bar" is said as "at the bar", "by the bar" and "the far end of the bar".
     parts: words(name).filter((w) => w !== "the"),
   }));
-  const present = new Set(placeScene(key).layout.arena.environment!.zones.map((z) => z.id));
+  const present = new Set(zones.map((z) => z.id));
   const named = known
     .filter(({ id, parts }) => present.has(id) && parts.every((w) => said.includes(w)))
     // The room they said first is the one they are in: "the bar, near the back room".

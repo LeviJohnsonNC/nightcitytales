@@ -23,6 +23,59 @@ export function floorFor(look: PlaceLook, zone: Pick<SceneZone, "id" | "kind">):
   return main;
 }
 
+/** What years of nobody cleaning leave on a floor. */
+export function paintRoomWear(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  zones: readonly SceneZone[],
+  state: "kept" | "worn" | "filthy" | "ruined",
+  seed: number,
+) {
+  const stains = { kept: 0, worn: 1, filthy: 5, ruined: 6 }[state];
+  const { origin, u, v } = groundBasis(project);
+  for (const [k, { rect: r }] of zones.filter((z) => z.kind !== "doorway").entries()) {
+    const n = (i: number) => pick(seed + k * 31, i);
+    ctx.save();
+    ctx.transform(u.x, u.y, v.x, v.y, origin.x, origin.y);
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.width, r.height);
+    ctx.clip();
+    for (let i = 0; i < stains; i++) {
+      const x = r.x + n(i * 5) * r.width;
+      const y = r.y + n(i * 5 + 1) * r.height;
+      // A few overlapping spills, so that it is nobody's perfect circle.
+      for (let j = 0; j < 4; j++) {
+        ctx.beginPath();
+        ctx.ellipse(
+          x + (n(i * 5 + j * 7 + 2) - 0.5) * 0.8,
+          y + (n(i * 5 + j * 7 + 3) - 0.5) * 0.8,
+          0.2 + n(i + j * 11) * 0.45,
+          0.15 + n(i + j * 13) * 0.35,
+          n(i + j) * 3,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fillStyle = "rgba(24,18,10,.17)";
+        ctx.fill();
+      }
+    }
+    // Plaster off the walls, where they have started to go.
+    for (let i = 0; state === "ruined" && i < 26; i++) {
+      const along = n(i + 90);
+      const size = 0.05 + n(i + 130) * 0.13;
+      const [x, y] =
+        i % 2
+          ? [r.x + along * r.width, r.y + r.height - 0.15 - n(i + 170) * 0.7]
+          : [r.x + 0.1 + n(i + 170) * 0.7, r.y + along * r.height];
+      ctx.fillStyle = "rgba(0,0,0,.4)";
+      ctx.fillRect(x + 0.03, y + 0.03, size, size * 0.8);
+      ctx.fillStyle = i % 3 ? "#8b867a" : "#6f6a60";
+      ctx.fillRect(x, y, size, size * 0.8);
+    }
+    ctx.restore();
+  }
+}
+
 export function paintRoomFloor(
   ctx: CanvasRenderingContext2D,
   project: Project,

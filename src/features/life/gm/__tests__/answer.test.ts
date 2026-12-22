@@ -36,6 +36,7 @@ const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   met: [],
   remember: [],
   warmer: [],
+  room: null,
   faces: [],
   noticed: [],
   threat: null,
@@ -269,5 +270,114 @@ describe("what the game does for it", () => {
   it("cuts a long note rather than losing the turn", () => {
     const long = askSchema.parse(ask({ onTheirMind: ["x".repeat(2000)] }));
     expect(long.onTheirMind![0]).toHaveLength(500);
+  });
+});
+
+describe("a room nobody had written down", () => {
+  const flat = {
+    name: "Ines’s flat",
+    kind: "flat" as const,
+    light: "dark" as const,
+    walls: "plaster" as const,
+    color: "green" as const,
+    state: "worn" as const,
+    things: ["books" as const],
+  };
+  const known = [{ ...flat, at: "g6" }];
+  const inIt = { madeUp: known, inRoom: flat.name };
+  const roomOf = async (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) =>
+    (await answer(over, asked)).notes.room;
+
+  it("is kept as it was described, and only off the lists", async () => {
+    expect(await roomOf({ where: "Ines’s flat, the kitchen", room: flat })).toEqual(flat);
+    expect(await roomOf({})).toBeUndefined();
+  });
+
+  it("never replaces the place itself, one of its rooms, or anywhere on the map", async () => {
+    const area = venueProfile("g6")!.areas[0]!.name;
+    for (const name of ["Club Atlantis", "the club atlantis", area, "The Afterlife", "Kabuki"])
+      expect(await roomOf({ room: { ...flat, name } }), name).toBeUndefined();
+    // Air has rooms by the plan it is drawn from.
+    const air = { location: "g2", place: { ...ask().place, name: "Air" } };
+    expect(await roomOf({ room: { ...flat, name: "the bar" } }, air)).toBeUndefined();
+  });
+
+  it("stays the way it was the last time, whatever it is called this time", async () => {
+    const now = {
+      ...flat,
+      walls: "brick" as const,
+      color: "red" as const,
+      light: "lamps" as const,
+    };
+    const again = { ...flat, light: "lamps", things: ["books", "sofa"] };
+    for (const name of ["ines's flat", "Ines’s flat upstairs"])
+      expect(
+        await roomOf({ room: { ...now, name, things: ["sofa"] } }, { madeUp: known }),
+        name,
+      ).toEqual(again);
+    // Another flat is another flat.
+    expect((await roomOf({ room: { ...now, name: "Dov’s flat" } }, { madeUp: known }))!.color).toBe(
+      "red",
+    );
+  });
+
+  it("does not lose them between one line and the next", async () => {
+    const still = { ...flat };
+    expect(await roomOf({ where: "Ines’s flat, by the window" }, { madeUp: known })).toEqual(still);
+    expect(await roomOf({ where: "the kitchen" }, inIt)).toEqual(still);
+    expect(await roomOf({ where: "out in the alley" }, inIt)).toBeUndefined();
+    expect(await roomOf({ where: "back at a table by the dance floor" }, inIt)).toBeUndefined();
+  });
+
+  it("charges what such a room would, and has no counter of its own", async () => {
+    const bed = { buys: [{ item: "Bunk for the night", quantity: 1 }] };
+    const hostel = { ...flat, name: "The bunkhouse", kind: "hostel" as const };
+    const { costs, does } = await answer({
+      ...bed,
+      room: hostel,
+      does: [{ what: "shop", with: "", much: 0 }],
+    });
+    expect(costs).toEqual([{ what: expect.stringMatching(/bunk/i), amount: expect.any(Number) }]);
+    expect(does).toEqual([]);
+    // In the club itself, nobody sells one.
+    expect((await answer(bed)).costs).toEqual([]);
+  });
+
+  it("is a way back from across the city, by the place it is by", async () => {
+    const go = { to: "Ines’s flat", kind: "", heading: "", blocks: 0, how: "" as const };
+    expect((await answer({ go }, { madeUp: [{ ...flat, at: "b1" }] })).does).toMatchObject([
+      { kind: "travel", destination: "b1" },
+    ]);
+    // Up the stairs is not a trip.
+    expect((await answer({ go }, { madeUp: known })).does).toEqual([]);
+    // Somebody else's bar called the bar is not where "a bar" is.
+    const bar = { ...flat, name: "The bar", kind: "bar" as const, at: "b1" };
+    expect((await answer({ go: { ...go, to: "bar" } }, { madeUp: [bar] })).does).not.toMatchObject([
+      { destination: "b1" },
+    ]);
+  });
+
+  it("shows the GM the room they are in, and the rest as a line each", async () => {
+    let seen: Record<string, unknown> = {};
+    const asked = ask({
+      ...inIt,
+      madeUp: [...known, { ...flat, name: "Dov’s lock-up", at: "b1" }],
+    });
+    await answerGm(asked, "m", async (packet) => {
+      seen = packet as Record<string, unknown>;
+      return { turn: turn(), servedModel: "served" };
+    });
+    expect(seen["inside"]).toMatchObject({ name: "Ines’s flat" });
+    expect((seen["inside"] as { rooms: { name: string }[] }).rooms.map((r) => r.name)).toContain(
+      "the kitchen",
+    );
+    expect(seen["place"]).not.toHaveProperty("rooms");
+    expect((seen["place"] as { madeUp: string[] }).madeUp).toEqual([
+      expect.stringMatching(/^Ines’s flat: a flat/),
+    ]);
+    expect((seen["around"] as { madeUp: string[] }).madeUp).toEqual([
+      "Dov’s lock-up, by The Afterlife",
+    ]);
+    for (const key of ["inRoom", "madeUp", "location"]) expect(seen).not.toHaveProperty(key);
   });
 });

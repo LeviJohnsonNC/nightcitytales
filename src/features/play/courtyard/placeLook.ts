@@ -7,6 +7,7 @@ import { sceneRecipeForArena } from "@/engine/adventureScene";
 import { arenaForPlace } from "@/engine/places";
 import { PLAN_RECIPE, roomPlanForArena } from "@/engine/roomPlans";
 import data from "@/data/atlas/place-looks.json";
+import { madeUpLook } from "./madeUpLook";
 import { WALL_HANGINGS } from "./wallHangings";
 
 export const WALL_FINISHES = [
@@ -181,10 +182,12 @@ export function fightPlace(origin: unknown): string | null {
   return typeof key === "string" ? key : null;
 }
 
-/** The look of the room a fight is in. A place's look is for the kind of building it is: a
+/** The look of the room a fight is in. One the Game Master made up carries its own with the
+ * map. A place's look is for the kind of building it is: a
  * job's office at a bar's address, or the street outside, keeps its own finish. */
 export function lookFor(arena: Arena, origin: unknown): PlaceLook | undefined {
   const env = arena.environment;
+  if (env?.indoors) return madeUpLook(env.indoors);
   const place = fightPlace(origin);
   if (!place || !env?.interior || !Object.hasOwn(PLACE_LOOKS, place)) return undefined;
   const ground = arenaForPlace(place);

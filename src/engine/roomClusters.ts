@@ -139,5 +139,13 @@ export const ROOM_CLUSTERS: Record<string, ClusterDefinition> = {
   shelving: alone("steel_shelving", "Shelving along the wall", "shelf", "shelf"),
   cabinet: alone("office_storage", "Drawers and cupboards against the wall", "cabinet"),
   bar_run: alone("bar_counter", "A counter to eat and drink at", "bar", "bar"),
+  // Things out of the street and bedroom kits that people keep in any room they like.
+  cot: alone("bed", "Somebody sleeps in here", "bed"),
+  pot_plants: alone("planter", "Plants where they catch the light", "planter"),
+  motorbike: alone("motorcycle", "A motorbike kept where its owner can see it", "motorcycle"),
+  crates: alone("freight_crate", "Crates stacked out of the way", "stock"),
+  drums: alone("fuel_drums", "Drums rolled against the wall", "drums"),
+  fire_drum: alone("fire_drum", "A fire in a drum, to sit round", "fire-drum"),
+  speaker_stack: alone("audio_stack", "Speakers stacked against the wall", "speaker"),
   work_bench: alone("workbench", "A bench with its tools over it", "workbench", "workbench"),
 };

@@ -20,7 +20,7 @@ import { snapshotBattlefield } from "./battlefieldSnapshot";
 import { reachableTiles, tileKey, tileOf } from "./grid";
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { composeResidential } from "./residentialRecipe";
-import { composeInterior } from "./interiorRecipes";
+import { composeInterior, type SaidThings } from "./interiorRecipes";
 import { PLAN_RECIPE, type RoomPlanKey } from "./roomPlans";
 import { threatFor } from "./threats";
 import {
@@ -350,8 +350,11 @@ function intersectionStructures(footprints: Rect[], seed: number): SceneStructur
 }
 
 /** An ordinary room: a bar without a dance floor and the like. */
-export const composeRoomPlan = (key: RoomPlanKey, seed: number): AuthoredScene =>
-  composeInterior(PLAN_RECIPE[key], seed, key);
+export const composeRoomPlan = (
+  key: RoomPlanKey,
+  seed: number,
+  said?: SaidThings,
+): AuthoredScene => composeInterior(PLAN_RECIPE[key], seed, key, said);
 
 export function composeScene(
   kind: SceneEnvironment["recipe"],
