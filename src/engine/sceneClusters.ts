@@ -719,6 +719,115 @@ export const CLUSTERS: Record<string, ClusterDefinition> = {
       { x: 3, y: 5, label: "Lounge seat approach" },
     ],
   },
+  dining_table: {
+    zones: ["seating", "reception"],
+    reason: "A table for two with room to pull a chair out beside it",
+    members: [{ key: "dining_table", id: "table", x: 0, y: 0, art: ["dining-table"] }],
+    dressing: [],
+    access: [{ x: 3, y: 1, label: "Table approach" }],
+  },
+  shop_counter: {
+    zones: ["reception"],
+    reason: "A sales counter and a display case face the shop floor across a clear approach",
+    members: [
+      {
+        key: "display_case",
+        id: "case",
+        label: "display case",
+        x: 0,
+        y: 0,
+        art: ["display-case"],
+      },
+      {
+        key: "reception_counter",
+        id: "counter",
+        label: "shop counter",
+        x: 2,
+        y: 0,
+        art: ["reception", "reception"],
+      },
+    ],
+    dressing: [],
+    access: [
+      { x: 3, y: -1, label: "Customer side of the counter" },
+      { x: 3, y: 3, label: "Behind the counter" },
+    ],
+  },
+  shop_aisle: {
+    zones: ["reception", "service"],
+    reason: "Goods on steel shelving beside an aisle somebody can walk down",
+    members: [
+      {
+        key: "steel_shelving",
+        id: "shelves",
+        label: "shop shelving",
+        x: 0,
+        y: 0,
+        art: ["shelf", "shelf"],
+      },
+    ],
+    dressing: [],
+    access: [
+      { x: 1, y: 3, label: "Shopping aisle" },
+      { x: 3, y: 3, label: "Shopping aisle" },
+    ],
+  },
+  surgery: {
+    zones: ["workspace"],
+    reason: "A surgical chair stands beside its supplies with room for the surgeon",
+    members: [
+      { key: "surgery_chair", id: "chair", x: 0, y: 0, art: ["surgery-chair"] },
+      {
+        key: "office_storage",
+        id: "supplies",
+        label: "surgical supplies",
+        x: 2,
+        y: 0,
+        art: ["cabinet"],
+      },
+    ],
+    dressing: [],
+    access: [
+      { x: 1, y: 3, label: "Surgeon's position" },
+      { x: 3, y: 3, label: "Surgical supplies access" },
+    ],
+  },
+  bed: {
+    zones: ["workspace"],
+    reason: "A bed with room to get in and out of it",
+    members: [{ key: "bed", id: "bed", x: 0, y: 0, art: ["bed"] }],
+    dressing: [],
+    access: [{ x: 1, y: -1, label: "Foot of the bed" }],
+  },
+  pew: {
+    zones: ["seating"],
+    reason: "A bench seat faces the front with an aisle to reach it by",
+    members: [
+      { key: "lounge_seat", id: "left", label: "a pew", x: 0, y: 0, art: ["seat"] },
+      { key: "lounge_seat", id: "right", label: "a pew", x: 2, y: 0, art: ["seat"] },
+    ],
+    dressing: [],
+    access: [{ x: 1, y: -1, label: "Pew approach" }],
+  },
+  kitchen_counter: {
+    zones: ["service"],
+    reason: "A counter to cook and eat at beside the cupboards",
+    members: [
+      {
+        key: "bar_counter",
+        id: "counter",
+        label: "kitchen counter",
+        x: 0,
+        y: 0,
+        art: ["bar", "bar"],
+      },
+    ],
+    dressing: [],
+    access: [
+      { x: 1, y: 3, label: "Kitchen working space" },
+      { x: 3, y: 3, label: "Kitchen working space" },
+    ],
+  },
   service_stock: {
     zones: ["service"],
     reason: "Restocking shelf and supplies share an open handling aisle",

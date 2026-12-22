@@ -15,7 +15,8 @@ ready to commit to this."
    contacts, what is arriving tonight, the last ten exchanges, and everything it made up
    before that still matters (`tonight.ts`). Xanadu, Club Atlantis and Woodland Park
    also have written people, rooms and a menu. Everywhere else has its keepers,
-   walk-ons and everyday prices.
+   walk-ons and everyday prices, and 57 of them have a real floor plan (`placeLayout.ts`):
+   its rooms, what stands in each and which opens onto which.
 3. **It answers with a scene and what that scene needs done.** `asLifeTurn` puts that in
    Life's own terms and `applyResponse` settles it, so a trip, a night's sleep, a shop or
    a call works the way it always has.
@@ -41,6 +42,7 @@ ready to commit to this."
 | That the player took it, or pushed on it   | That their own words say so (`saidYes`); every roll and new term        |
 | How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
 | "moments", "a while", "an hour"            | Minutes                                                                 |
+| Which room they are in                     | Which rooms there are, and the doors between them                       |
 
 The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are guesses
 and nobody has playtested them. Money leaves the character only at a menu price or an

@@ -1,3 +1,19 @@
+# From Life to a fight and back · started 22 December 2026
+
+- claude/quirky-thompson-6irlym from main 801fe63 (one GM everywhere, merged as #521).
+  The owner approved this plan ("Plan is great") and asked for as much of it as possible
+  overnight, in several PRs, with NO paid AI calls unless nothing free can settle it.
+- The plan: 1. every place gets a fixed layout and the GM knows it. 2. a fight can start
+  anywhere in Life, with the people who were there, where they were; you can leave by a
+  door; the GM picks up from what happened; then evening mode is deleted. 3. bystanders
+  act like people. 4. deaths, grudges, police and damage last. 5. missing maps.
+- Agreed limits: improvised things are not on the map, figures are stock characters, one
+  floor. Losing a Life fight usually costs something; death is still possible.
+- Built, steps 1 and 5: seven ordinary floor plans, a ground for all 203 places, and the
+  rooms of 57 of them in the GM's briefing. See AGENTS.md, "Every place has one inside".
+- Checked: tests, types, lint, build, renders of every plan. NOT checked: the GM using the
+  rooms live (prompt one-2.1.0), and the owner has not yet played #521.
+
 # One GM everywhere in Life · 22 December 2026
 
 - claude/quirky-thompson-6irlym from main 2e08a55. The owner published and played
@@ -102,23 +118,3 @@
 
 - Finished and merged as #513, #514 and #515. Layout only. Handle suggestions,
   weaving the story, saving and Enter Night City were not run in a browser.
-
-# Campaign milestone 1 · One night at Xanadu · 21 December 2026 · 03:45 UTC
-
-- claude/xanadu-one-night from verified main 1c749f66. Source ID
-  f69d0b40dab7d411. [Spoiler-free page](xanadu-one-night.md) with the start,
-  switch, publication order and limits. Reviewer packet has SPOILERS.
-- Built: visible prices and plain purchases, challenges and attacks, one
-  authored pressure, commit_evening_fight, a way out of Life fights, and an
-  evening that remembers the ending. Merged as #512.
-- 21 Dec 05:25 UTC: 20261221010000_evening_fight.sql APPLIED to the hosted
-  database, unchanged, as Drizzle 0039 (byte-identical). Live
-  commit_evening_fight body MD5 07b25993…, invoker, search_path=public,
-  returns uuid, service role only; anonymous call returns 401. Both scene
-  functions it calls exist. Counts unchanged: 124 campaigns, 124 vitals,
-  4,288 events, 4 evenings, 106 encounters. Not run against the hosted
-  database: evening-fight.test.sql, any signed-in fight. Not yet published.
-- Checked: 6,274 tests, types, lint, build, fresh replay and SQL regression,
-  signed-in local browser play of all routes. Model replies were SCRIPTED and
-  sign-in used a local stand-in. No provider call, no hosted access.
-- Raw evidence is in the owner's private package, not the repository.

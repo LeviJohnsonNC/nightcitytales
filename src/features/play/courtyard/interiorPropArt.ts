@@ -31,6 +31,10 @@ export const INTERIOR_PROP_KINDS = [
   "planter",
   "mailboxes",
   "shop-display",
+  "bed",
+  "dining-table",
+  "surgery-chair",
+  "display-case",
 ] as const;
 export function isInteriorProp(kind: PropKind) {
   return (INTERIOR_PROP_KINDS as readonly string[]).includes(kind);
@@ -168,9 +172,10 @@ export function createInteriorPropTextures(
         "conference-table",
         "meeting-table",
         "lounge-table",
+        "dining-table",
         "stock",
       ].includes(kind);
-      const upholstery = kind.includes("seat");
+      const upholstery = kind.includes("seat") || kind === "bed";
       const remains = car
         ? ["#514b40", "#30363a", "#837457"]
         : timber
@@ -244,7 +249,17 @@ export function createInteriorPropTextures(
             "#172b31",
           );
         }
-      } else if (["cabinet", "server", "backbar", "shelf", "mailboxes"].includes(kind)) {
+      } else if (
+        [
+          "cabinet",
+          "server",
+          "backbar",
+          "shelf",
+          "mailboxes",
+          "display-case",
+          "surgery-chair",
+        ].includes(kind)
+      ) {
         // Open carcass, exposed shelves and a loose panel retain storage identity.
         slab(0.18, 0.32, 1.55, 1.25, 0, 3, remains);
         for (const x of [0.2, 1.6]) slab(x, 0.35, 0.1, 1.2, 3, 13, remains);
@@ -482,6 +497,50 @@ export function createInteriorPropTextures(
       slab(0.8, 0.8, 0.4, 0.4, 0, 24, metal);
       slab(0.15, 0.15, 1.7, 1.7, 24, 29, wood);
       for (const x of [0.5, 1.3]) slab(x, 0.8, 0.13, 0.15, 29, 36, metal);
+    } else if (kind === "bed") {
+      const linen = ["#8f958f", "#6d746f", "#b9beb4"];
+      slab(0.35, 0.1, 1.3, 1.8, 0, 14, wood);
+      slab(0.38, 0.12, 1.24, 1.76, 14, 24, linen);
+      slab(0.36, 0.12, 1.28, 1.15, 24, 27, velvet);
+      slab(0.55, 1.42, 0.9, 0.36, 24, 30, ["#c9ccc2", "#a3a89f", "#e4e6da"]);
+      slab(0.32, 1.86, 1.36, 0.08, 0, 42, wood);
+    } else if (kind === "dining-table") {
+      // Two chairs, one each side, drawn far to near around the table.
+      const chair = (y: number, back: number) => {
+        slab(0.7, y, 0.6, 0.42, 0, 19, metal);
+        slab(0.68, y, 0.64, 0.44, 19, 24, velvet);
+        slab(0.68, back, 0.64, 0.07, 24, 45, velvet);
+      };
+      chair(1.5, 1.88);
+      slab(0.85, 0.85, 0.3, 0.3, 0, 33, metal);
+      slab(0.45, 0.58, 1.1, 0.84, 33, 37, wood);
+      for (const x of [0.68, 1.2])
+        slab(x, 0.9, 0.12, 0.12, 37, 45, ["#43837c", "#275554", "#78aaa1"]);
+      chair(0.05, 0.05);
+    } else if (kind === "surgery-chair") {
+      const pad = ["#4d7476", "#345457", "#7fa5a2"];
+      slab(0.75, 0.7, 0.5, 0.6, 0, 22, metal);
+      slab(0.55, 0.15, 0.9, 1.2, 22, 30, pad);
+      slab(0.55, 1.3, 0.9, 0.55, 26, 46, pad);
+      slab(1.62, 1.55, 0.09, 0.09, 0, 82, metal);
+      slab(0.95, 1.55, 0.72, 0.08, 78, 82, metal);
+      slab(0.75, 1.3, 0.42, 0.42, 70, 78, ["#d8e4da", "#9fb4b0", "#f4fbef"]);
+      slab(0.08, 0.3, 0.36, 0.5, 0, 34, metal);
+      slab(0.12, 0.36, 0.28, 0.36, 34, 37, ["#b7c0bb", "#87928f", "#dde4dc"]);
+    } else if (kind === "display-case") {
+      slab(0.05, 0.35, 1.9, 1.25, 0, 34, metal);
+      for (let i = 0; i < 4; i++)
+        slab(
+          0.2 + i * 0.44,
+          0.7,
+          0.24,
+          0.5,
+          34,
+          38 + (i % 2) * 3,
+          i % 2 ? wood : ["#927249", "#584731", "#c9a36a"],
+        );
+      slab(0.05, 0.35, 1.9, 0.05, 34, 48, ["#7fb3b8", "#5b8a92", "#b6dfe0"]);
+      slab(0.05, 1.55, 1.9, 0.05, 34, 48, metal);
     } else if (kind === "stock") {
       for (let i = 0; i < 4; i++) {
         const x = 0.15 + (i % 2) * 0.85,

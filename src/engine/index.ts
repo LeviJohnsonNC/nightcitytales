@@ -92,6 +92,7 @@ export * from "./missions";
 export * from "./geography";
 export { GRID_HEIGHT, GRID_WIDTH, cityCells } from "./cityGrid";
 export * from "./places";
+export { placeRooms, placeScene, roomAt, roomNames } from "./placeLayout";
 export * from "./placeBeats";
 export * from "./placeSignals";
 export * from "./placeActions";

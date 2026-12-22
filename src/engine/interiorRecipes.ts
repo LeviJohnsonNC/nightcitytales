@@ -3,6 +3,7 @@ import { compositionSelection, type CompositionSelection } from "./sceneComposit
 import { type Arena, type Rect, type Point } from "./battlefield";
 import { industrialPlan, industrialArrangements } from "./industrialRecipes";
 import { nightclubArrangements } from "./nightclubRecipes";
+import { isRoomPlan, planSlots, roomPlan, type RoomPlanKey } from "./roomPlans";
 import { snapshotBattlefield } from "./battlefieldSnapshot";
 import type { AuthoredScene } from "./authoredScene";
 import { threatFor } from "./threats";
@@ -193,7 +194,7 @@ function walls(spaces: SceneZone[], extent: Arena["extent"]): SceneEnvironment["
   }
   return result;
 }
-type InteriorFeature = "warehouse-shutter" | "office-rendezvous";
+type InteriorFeature = "warehouse-shutter" | "office-rendezvous" | RoomPlanKey;
 
 export function composeInterior(
   kind: "office" | "nightclub" | "warehouse" | "garage",
@@ -229,16 +230,22 @@ function composeInteriorCandidate(
   const refined = !(seed >= 1 && seed <= 3);
   const revision = refined ? 6 : 5;
   const variant = selection?.family ?? (seed + 2) % 3;
-  const plan =
-    kind === "office"
+  /** An ordinary room drawn in this kind's finish, with its own walls and furniture. */
+  const ordinary = isRoomPlan(feature) ? roomPlan(feature, variant) : undefined;
+  const plan: InteriorPlan = ordinary
+    ? ordinary
+    : kind === "office"
       ? office(variant)
       : kind === "nightclub"
         ? nightclub(variant)
         : industrialPlan(kind, variant, feature === "warehouse-shutter");
   const size = kind === "office" ? (variant === 1 ? 28 : 24) : 32;
-  const extent = { width: size, height: kind === "office" && variant === 0 ? 26 : size };
+  const extent = ordinary?.extent ?? {
+    width: size,
+    height: kind === "office" && variant === 0 ? 26 : size,
+  };
   const rooms = plan.rooms;
-  if (variant === 2)
+  if (variant === 2 && !ordinary)
     rooms.forEach((room) => {
       if (room.rect.width >= 6) room.axis = "x";
     });
@@ -258,7 +265,7 @@ function composeInteriorCandidate(
         : r.y === 2
           ? [id, "outside", r.x + 2, 0]
           : [id, "outside", r.x + 2, extent.height - 2];
-  if (kind !== "office") {
+  if (kind !== "office" || ordinary) {
     plan.doors.push(boundaryDoor("reception", publicRoom));
     plan.doors.push(boundaryDoor("service", backRoom));
   }
@@ -285,7 +292,7 @@ function composeInteriorCandidate(
   // A four-metre entrance landing gives visitors room to arrive and turn.
   // It is a saved aisle, so every placement pass protects it, including later
   // adventure-context substitutions. Existing snapshots keep their own zones.
-  if (kind === "office") {
+  if (kind === "office" && !ordinary) {
     const primary = plan.doors.find((d) => d[0] === "reception" && d[1] === "outside")!;
     env.zones.push(zone("entry_landing", "aisle", 2, primary[3], 4, primary[5] ?? 2));
     env.zones.push(
@@ -293,7 +300,7 @@ function composeInteriorCandidate(
       { ...zone("reception_visitor", "aisle", 4, 2, 2, 4), floorUse: "visitor" },
     );
   }
-  if (kind === "nightclub") {
+  if (kind === "nightclub" && rooms.some((room) => room.id === "bar")) {
     const r = rooms.find((room) => room.id === "bar")!.rect;
     env.zones.push(
       { ...zone("bar_customers", "aisle", r.x + 2, r.y + 2, 4, 2), floorUse: "customer" },
@@ -306,7 +313,7 @@ function composeInteriorCandidate(
       ? industrialArrangements(kind, variant, selection?.program)
       : undefined;
   if (industrial) env.zones.push(...industrial.zones);
-  const club = kind === "nightclub" ? nightclubArrangements(variant) : undefined;
+  const club = kind === "nightclub" && !ordinary ? nightclubArrangements(variant) : undefined;
   if (club) env.zones.push(...club.zones);
   const reserved: Rect[] = [];
   if (kind === "office" && feature === "office-rendezvous") {
@@ -359,15 +366,19 @@ function composeInteriorCandidate(
       : { x: entry.x + 1, y: entry.y + 1 };
   const arena: Arena = {
     key: `scene:composed-${kind}:v${revision}:${seed}`,
-    label: `North Heywood · ${kind} · ${plan.label}`,
+    label: `North Heywood · ${ordinary ? feature : kind} · ${plan.label}`,
     extent,
     playerStart,
     hostileSlots: [],
     cover: [],
     environment: env,
   };
-  const slots: Slot[] = [...(industrial?.slots ?? []), ...(club?.slots ?? [])];
-  for (const room of rooms) {
+  const slots: Slot[] = [
+    ...(industrial?.slots ?? []),
+    ...(club?.slots ?? []),
+    ...(ordinary ? planSlots(ordinary) : []),
+  ];
+  for (const room of ordinary ? [] : rooms) {
     if (["corridor", "dance"].includes(room.kind)) continue;
     if (club && ["reception", "performance"].includes(room.id)) continue;
     if (industrial && ["storage", "workbay", "staging"].includes(room.kind)) continue;
@@ -534,7 +545,7 @@ function composeInteriorCandidate(
           (cluster.startsWith("lounge_") && i < 2),
       });
   }
-  if (kind === "office") {
+  if (kind === "office" && !ordinary) {
     const r = rooms.find((room) => room.id === "reception")!.rect;
     slots.push({
       id: "reception_waiting",
@@ -561,7 +572,7 @@ function composeInteriorCandidate(
   // Complete each room's activity with secondary furniture along its perimeter.
   // Candidate order is authored; shared placement protects doors, working space,
   // and connectivity instead of treating unused floor as arbitrary clutter space.
-  if (kind === "office" || kind === "nightclub") {
+  if (!ordinary && (kind === "office" || kind === "nightclub")) {
     const secondary: Slot[] = [];
     for (const room of rooms) {
       if (kind === "office" && ["reception", "meeting", "service"].includes(room.kind)) continue;
@@ -614,8 +625,12 @@ function composeInteriorCandidate(
     }
     placeSceneClusters(arena, secondary, reserved, seed, false);
   }
-  const castRooms =
-    kind === "office"
+  const castRooms = ordinary
+    ? rooms
+        .filter((r) => r.id !== "reception")
+        .map((r) => r.id)
+        .slice(0, 3)
+    : kind === "office"
       ? ["work", "service", "meeting"]
       : kind === "nightclub"
         ? ["bar", "performance", "seating"]

@@ -50,6 +50,8 @@ export const PACKET_BUDGET = {
   /** People in the room, and what the player has worked out about each. */
   npcsPresent: 8,
   npcKnown: 4,
+  /** The floor plan of where they are, a line a room. */
+  rooms: 8,
   /** What standing here has taught them. Grows with every visit. */
   placeKnown: 8,
   /** Objectives still open. A mission can author many; few are live at once. */

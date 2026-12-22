@@ -45,7 +45,7 @@ export const CLUSTER_KINDS: Record<SceneFacts["objects"][number]["kind"], string
   freight: ["loading", "freight", "workshop_delivery", "service_stock"],
   utilities: ["service", "workshop_service"],
   workstation: ["workstation", "work_pod", "work_facing", "work_island", "work_parallel"],
-  reception: ["reception", "reception_arrival", "club_checkin"],
+  reception: ["reception", "reception_arrival", "club_checkin", "shop_counter"],
   meeting: ["meeting", "meeting_support", "conference_suite"],
   seating: [
     "lounge_bench",
@@ -54,11 +54,13 @@ export const CLUSTER_KINDS: Record<SceneFacts["objects"][number]["kind"], string
     "seating",
     "waiting_arrival",
     "waiting_entry",
+    "dining_table",
+    "pew",
   ],
   bar: ["bar_service", "bar"],
   server: ["server", "equipment_support"],
   performance: ["performance", "dj_control"],
-  racking: ["racking", "rack_aisle"],
+  racking: ["racking", "rack_aisle", "shop_aisle"],
   workbench: ["workbench", "repair_support", "packing_station"],
   garden: ["garden"],
 };

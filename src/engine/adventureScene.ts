@@ -1,7 +1,8 @@
 /** Bind adventure facts to existing recipe ingredients; coordinates stay entirely in the engine. */
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import type { Point, Rect } from "./battlefield";
-import { composeScene } from "./sceneComposer";
+import { composeRoomPlan, composeScene } from "./sceneComposer";
+import { PLAN_RECIPE, roomPlanForArena } from "./roomPlans";
 import { readSceneFacts, CLUSTER_KINDS, type SceneFacts, type SceneContext } from "./sceneFacts";
 import { readSceneManifest } from "./persistentScene";
 import { dispatchAccess, dispatchStart } from "./dispatchLayout";
@@ -28,6 +29,8 @@ export function sceneRecipeForArena(arena?: string): SceneFacts["locationType"] 
       street: "intersection",
       alley: "alley",
       club_interior: "nightclub",
+      office_interior: "office",
+      residential: "residential",
       warehouse: "warehouse",
       parking_structure: "garage",
     } as const
@@ -49,7 +52,9 @@ const fromKey = (key: string) => {
 /** Unsupported legacy arenas stay authored; never turn a rooftop into an office. */
 export function composeAdventureScene(input: AdventureSceneInput): AuthoredScene | null {
   const facts = readSceneFacts(input.facts ?? {});
-  const kind = facts.locationType ?? sceneRecipeForArena(input.arena);
+  // An ordinary room is drawn in one of the recipes, and the facts are held to that one.
+  const plan = facts.locationType ? undefined : roomPlanForArena(input.arena);
+  const kind = facts.locationType ?? (plan ? PLAN_RECIPE[plan] : sceneRecipeForArena(input.arena));
   if (!kind) {
     if (input.facts) throw new Error("Scene facts need a supported location type.");
     return null;
@@ -91,7 +96,9 @@ export function composeAdventureScene(input: AdventureSceneInput): AuthoredScene
   const failures: string[] = [];
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return bind(composeScene(kind, (seed + attempt) >>> 0, requirements), input, combined);
+      const next = (seed + attempt) >>> 0;
+      const scene = plan ? composeRoomPlan(plan, next) : composeScene(kind, next, requirements);
+      return bind(scene, input, combined);
     } catch (e) {
       failures.push(e instanceof Error ? e.message : String(e));
     }

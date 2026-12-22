@@ -10,12 +10,14 @@ import {
   getSkill,
   isObservation,
   isPlaceTag,
+  placeRooms,
   resolveDestination,
   resolveFactionId,
   resolvePosition,
   tagNamed,
   tagsOf,
 } from "@/engine";
+import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import { OPPOSITION } from "@/engine/eveningCheck";
 import { eveningVenue } from "@/engine/eveningVenue";
 import {
@@ -76,6 +78,9 @@ export function gmPacket(ask: GmAsk) {
   const { written, people, prices } = room(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, paid, sofar, rolled, ...city } = rest;
+  const rooms =
+    written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
+    placeRooms(ask.location);
   return {
     you: {
       ...you,
@@ -83,13 +88,7 @@ export function gmPacket(ask: GmAsk) {
     },
     place: {
       ...place,
-      ...(written && {
-        rooms: written.areas.map(({ name, description, details }) => ({
-          name,
-          description,
-          details,
-        })),
-      }),
+      ...(rooms && { rooms: withinBudget(rooms, PACKET_BUDGET.rooms) }),
     },
     where: where || written?.areas.find((a) => a.id === written.start)?.name || place.name,
     people,

@@ -28,6 +28,8 @@ import { readSceneReview, sceneReviewEncounter } from "./sceneReviewModel";
 import "./sceneReview.css";
 import { adventureSceneProof } from "./adventureSceneProof";
 import type { ReflectionMode } from "@/features/play/courtyard/groundReflection";
+import { isRoomPlan, PLAN_RECIPE, ROOM_PLANS } from "@/engine/roomPlans";
+import { composeRoomPlan } from "@/engine/sceneComposer";
 
 const REVIEW_WEAPON = weaponProfile("very_heavy_pistol");
 const STORAGE = "nct-scene-review-v1";
@@ -37,6 +39,7 @@ export function SceneReview() {
   );
   const [kind, setKind] = useState<SceneEnvironment["recipe"]>(initial.kind);
   const [manifest, setManifest] = useState(initial.manifest);
+  const [plan, setPlan] = useState(initial.plan);
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);
@@ -75,11 +78,13 @@ export function SceneReview() {
         "north_heywood",
         WAREHOUSE_MANIFEST_SEEDS.indexOf(seed),
       );
+    if (plan) return composeRoomPlan(plan, seed);
     return adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed);
-  }, [kind, seed, adventure, saved, manifest]);
+  }, [kind, seed, adventure, saved, manifest, plan]);
   const scene = saved?.scene ?? generated;
   const query = reviewQuery({
     manifest,
+    plan,
     kind,
     seed,
     adventure,
@@ -184,12 +189,17 @@ export function SceneReview() {
         <label>
           Place
           <select
-            value={manifest ? "manifest" : kind}
+            value={manifest ? "manifest" : (plan ?? kind)}
             onChange={(e) => {
               reset();
               const job = e.target.value === "manifest";
+              const room = isRoomPlan(e.target.value) ? e.target.value : null;
               setManifest(job);
-              setKind(job ? "warehouse" : (e.target.value as typeof kind));
+              setPlan(room);
+              if (room) setAdventure(false);
+              setKind(
+                job ? "warehouse" : room ? PLAN_RECIPE[room] : (e.target.value as typeof kind),
+              );
               if (job) {
                 if (!WAREHOUSE_MANIFEST_SEEDS.includes(seed)) setSeed(WAREHOUSE_MANIFEST_SEEDS[0]!);
                 setAdventure(false);
@@ -206,6 +216,11 @@ export function SceneReview() {
             <option value="warehouse">Warehouse</option>
             <option value="manifest">The Warehouse Manifest</option>
             <option value="garage">Garage</option>
+            {ROOM_PLANS.map((room) => (
+              <option key={room} value={room}>
+                {room[0]!.toUpperCase() + room.slice(1)}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -499,7 +514,7 @@ export function SceneReview() {
         )}
       </header>
       <p className="scene-review-summary">
-        {selection ? compositionDescription(kind, selection) : scene.layout.arena.label}
+        {selection && !plan ? compositionDescription(kind, selection) : scene.layout.arena.label}
         {" · Recipe v"}
         {scene.layout.arena.environment?.recipeVersion}
         {" · Scene seed "}

@@ -20,9 +20,9 @@ import {
 } from "..";
 
 describe("the library itself", () => {
-  it("has thirty-one props, each with a unique key", () => {
-    expect(BATTLEFIELD_PROPS).toHaveLength(33);
-    expect(new Set(BATTLEFIELD_PROPS.map((p) => p.key)).size).toBe(33);
+  it("has every prop once, each with a unique key", () => {
+    expect(BATTLEFIELD_PROPS).toHaveLength(37);
+    expect(new Set(BATTLEFIELD_PROPS.map((p) => p.key)).size).toBe(37);
   });
 
   it("is built only from materials the printed table has", () => {

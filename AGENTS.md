@@ -157,7 +157,7 @@ request: a player could walk away between the two, and generic staging moves
 them. The way back is the scene's receipt, read by the evening when it next opens.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds thirty-one named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds thirty-seven named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -189,6 +189,17 @@ origin; attack previews recover it only while the first Action remains unspent.
 Do not bypass initiative or resolve a shot inside the entry parser.
 This is not yet a whole-command transaction or automatic
 scene generation from prose.
+
+Every place has one inside, the same on every visit and in every campaign. `arenaForPlace`
+says what kind of ground it is: a place's own row in `place-layouts.json` (`houseRule: true`),
+else the first of its tags in `tag_places.py`'s `ARENA_BY_TAG`. An `_interior` is a floor plan:
+`roomPlans.ts` holds the ordinary ones (bar, restaurant, shop, clinic, home, hotel, hall), each
+drawn in an existing recipe's finish. `placeLayout.ts` turns a place key into its map
+(`placeScene`), into words for the Game Master read back off that map (`placeRooms`), and turns
+"by the bar" into a room (`roomAt`). The GM is told the rooms only of places on the `told` list,
+where the plan really agrees with the written description; everywhere else it is the nearest
+plan we have, used for a fight and never described. Add a place to `told` only after reading
+its dossier against its plan. `/scene-review?room=bar` renders a plan.
 
 Composed fixtures use `sceneComposer.ts` and battlefield snapshot v2. Semantic
 zones, clusters, static structures and art bindings are frozen inside the arena;
