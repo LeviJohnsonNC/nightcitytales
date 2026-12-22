@@ -1,4 +1,10 @@
-import { getPlace, type SceneEnvironment } from "@/engine";
+import {
+  getPlace,
+  readGround,
+  type FightGround,
+  type OutdoorHour,
+  type SceneEnvironment,
+} from "@/engine";
 import { WAREHOUSE_MANIFEST_SEEDS } from "@/engine/warehouseScene";
 import { isRoomPlan, PLAN_RECIPE } from "@/engine/roomPlans";
 import {
@@ -31,6 +37,18 @@ function readReflect(value: string | null): ReflectionMode {
   if (value === "1") return "on";
   return REFLECTION_MODES.find((m) => m === value) ?? REFLECTION_MODE_DEFAULT;
 }
+/** The alley or the street by a place, said to be like this: `outside=alley&light=neon&
+ * walls=brick&state=filthy&weather=rain&hour=day&things=fire,bags`. */
+export type ReviewOutside = FightGround & { hour: OutdoorHour };
+const OUTSIDE = ["light", "walls", "state", "weather"] as const;
+function readOutside(p: URLSearchParams): ReviewOutside | null {
+  const ground = readGround({
+    at: p.get("outside"),
+    ...Object.fromEntries(OUTSIDE.map((k) => [k, p.get(k)])),
+    things: p.get("things")?.split(",") ?? [],
+  });
+  return ground && { ...ground, hour: p.get("hour") === "day" ? "day" : "night" };
+}
 export function readReviewQuery(search: string) {
   const p = new URLSearchParams(search);
   const manifest = p.get("job") === "manifest";
@@ -40,11 +58,13 @@ export function readReviewQuery(search: string) {
   const seed = reviewSeed(p.get("seed") ?? "1") ?? 1;
   /** One place on the map, as a fight there is drawn: its own fixed plan and finish. */
   const at = !manifest && !plan && getPlace(p.get("at") ?? "") ? p.get("at") : null;
+  const outside = at ? readOutside(p) : null;
   return {
     manifest,
     timings: p.get("timings") === "1",
     plan,
     at,
+    outside,
     kind: (manifest
       ? "warehouse"
       : plan
@@ -95,6 +115,11 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
   if (value.manifest) query.set("job", "manifest");
   if (value.plan) query.set("room", value.plan);
   if (value.at) query.set("at", value.at);
+  if (value.outside) {
+    const { at, things, hour, ...said } = value.outside;
+    for (const [k, v] of Object.entries({ outside: at, hour, ...said })) query.set(k, v);
+    if (things.length) query.set("things", things.join(","));
+  }
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
   if (value.player) query.set("player", [value.player.x, value.player.y].join(","));
   if (value.foe) query.set("foe", [value.foe.x, value.foe.y].join(","));

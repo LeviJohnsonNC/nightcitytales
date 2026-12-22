@@ -14,6 +14,7 @@
  */
 import type { Point, Rect, SceneEnvironment, SceneStructure } from "@/engine";
 import { lightOf, type PlaceLook } from "./placeLook";
+import { outdoorNight } from "./outdoorLight";
 
 export type Rgb = readonly [number, number, number];
 
@@ -70,7 +71,10 @@ export const INTERSECTION_NIGHT = {
   streetLamp: { color: [1, 0.74, 0.43] as Rgb, intensity: 0.72, radius: 5.35 },
   sign: { color: [0.32, 0.8, 0.78] as Rgb, intensity: 0.28, radius: 2.6 },
 };
-export type NightLighting = typeof INTERSECTION_NIGHT;
+export type NightLighting = typeof INTERSECTION_NIGHT & {
+  /** How strongly every lamp shows against the sky: 1 at night, far less by day. */
+  strength?: number;
+};
 
 // Keep the painted street's contrast. Give service lanes a colder sky
 // and hold the club's blacks down so the stage lights read from Overview.
@@ -92,13 +96,14 @@ const profiles: Partial<Record<SceneEnvironment["recipe"], NightLighting>> = {
   },
 };
 export function nightFor(
-  env: Pick<SceneEnvironment, "recipe" | "interior"> | undefined,
+  env: Pick<SceneEnvironment, "recipe" | "interior" | "outdoors"> | undefined,
   look?: PlaceLook,
 ) {
   if (!env) return undefined;
   const outdoor = ["intersection", "alley", "residential"].includes(env.recipe);
   if (outdoor === !!env.interior) return undefined;
   const profile = profiles[env.recipe];
+  if (env.outdoors && profile) return outdoorNight(profile, env.outdoors);
   return look && profile ? { ...profile, ambient: lightOf(look.ambient) } : profile;
 }
 

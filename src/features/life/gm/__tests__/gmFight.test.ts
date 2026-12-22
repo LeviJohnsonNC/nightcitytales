@@ -257,13 +257,13 @@ describe("starting one", () => {
 });
 
 describe("one that starts outside", () => {
-  const alley: SwingOver["ground"] = {
+  const alley: Partial<Swing["ground"]> = {
     at: "alley",
     light: "dark",
     walls: "brick",
     state: "filthy",
   };
-  const start = async (over: SwingOver["ground"], where = "the alley out the back") => {
+  const start = async (over: Partial<Swing["ground"]>, where = "the alley out the back") => {
     turns = [said({ where, fight: swing({ others: [], ground: over }) })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);

@@ -1,6 +1,7 @@
 import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
+import { givesLight, isOutdoorProp, OUTDOOR_PROP_KINDS, paintOutdoorProp } from "./outdoorPropArt";
 import type { PlaceLook } from "./placeLook";
 import {
   paintRoomBackbar,
@@ -45,6 +46,7 @@ export const INTERIOR_PROP_KINDS = [
   "dining-table",
   "surgery-chair",
   "display-case",
+  ...OUTDOOR_PROP_KINDS,
 ] as const;
 export function isInteriorProp(kind: PropKind) {
   return (INTERIOR_PROP_KINDS as readonly string[]).includes(kind);
@@ -176,6 +178,17 @@ export function createInteriorPropTextures(
       face([A!, B!, C!, D!], colors[2]!, rotation === 90 ? d : w, rotation === 90 ? w : d);
     };
     const room = { ctx, point, poly, slab, rotation, wood, metal, seat: velvet };
+    if (isOutdoorProp(kind)) {
+      const at = (x: number, y: number, z = 0) => point(x, y, z * 50);
+      paintOutdoorProp({ ctx, at, rotation }, kind, condition);
+      finish();
+      if (givesLight(kind)) {
+        const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
+        paintOutdoorProp({ ctx: glow.context, at, rotation }, kind, condition, true);
+        glow.refresh();
+      }
+      continue;
+    }
     if (bakedShadow)
       poly(
         [point(0.1, 0.1), point(1.9, 0.1), point(1.9, 1.9), point(0.1, 1.9)],

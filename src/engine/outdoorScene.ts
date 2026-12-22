@@ -156,6 +156,8 @@ function standAbout(
   /** Tells one lot of things from the next. */
   lot: string,
   enough = () => false,
+  /** A pavement has room in the open, clear of its walls: an alley does not. */
+  pavement = false,
 ) {
   const env = arena.environment!;
   const ground = env.zones.filter((z) => kinds.includes(z.kind));
@@ -194,7 +196,7 @@ function standAbout(
     const id = `${thing}_${lot}${i}`;
     const prop = spec.prop ? battlefieldProp(spec.prop) : null;
     const long = (prop?.sections.length ?? 1) * T;
-    type Spot = { r: Rect; side: Side; zone: SceneZone; worth: number };
+    type Spot = { r: Rect; side: Side | null; zone: SceneZone; worth: number };
     const spots: Spot[] = [];
     for (const zone of ground)
       for (const rotation of [0, 90] as const) {
@@ -203,9 +205,11 @@ function standAbout(
           for (let y = Math.max(0, zone.rect.y); y + h <= zone.rect.y + zone.rect.height; y += T) {
             const r = rect(x, y, w, h);
             const side = sideOf(r);
-            if (!side || ALONG[side] !== rotation || !rectInside(r, board)) continue;
+            if (!rectInside(r, board)) continue;
+            if (side ? ALONG[side] !== rotation : !pavement) continue;
             // Its front has to be the side the board shows.
-            if (spec.faces && side !== "west" && side !== "south") continue;
+            const shown = side === "west" || side === "south";
+            if (spec.faces && side && !shown) continue;
             const others = arena.cover!.map((c) => c.rect);
             if ([...solid, ...keep, ...others].some((o) => rectsOverlap(o, r))) continue;
             const apart = Math.min(
@@ -217,14 +221,22 @@ function standAbout(
               x + w / 2 - arena.playerStart.x,
               y + h / 2 - arena.playerStart.y,
             );
+            // Straight behind whoever starts here is where nobody would see it either.
+            const across = Math.abs(
+              x + w / 2 + y + h / 2 - arena.playerStart.x - arena.playerStart.y,
+            );
+            const behind = x + w / 2 - y - h / 2 - (arena.playerStart.x - arena.playerStart.y);
+            const hidden = across < 3 && behind < 0 && behind > -10;
             spots.push({
               r,
               side,
               zone,
               worth:
                 Math.min(apart, 7) -
-                Math.max(0, from - 8) * 0.5 +
-                (side === "west" || side === "south" ? 1 : 0) +
+                Math.max(0, from - 8) * (pavement ? 1.2 : 0.5) +
+                // In front of a building rather than behind it, where nobody would see it.
+                (shown ? (lot === "said" ? 4 : 1) : side ? 0 : 2.5) -
+                (hidden ? 4 : 0) +
                 chance(seed, `${id}/${x}/${y}`) * 4,
             });
           }
@@ -247,7 +259,7 @@ function standAbout(
         env.dressing.push({ id, kind: "bags", position: at, clusterId: cluster.id });
         break;
       }
-      const rotation = ALONG[side];
+      const rotation = side ? ALONG[side] : r.width >= r.height ? 0 : 90;
       const pieces = placeProp(prop, { x: r.x, y: r.y }, id, rotation);
       if (!roomToWalk(pieces)) continue;
       env.clusters.push(cluster);
@@ -353,7 +365,7 @@ function composeStreet(seed: number, look: OutdoorLook, said: readonly OutdoorTh
   arena.hostileSlots = [];
   const there = new Set(environment.props.map((p) => p.art));
   const more = said.filter((t) => !thingSpec(t).art?.some((a) => there.has(a as EnvironmentArt)));
-  standAbout(arena, more, seed, ["sidewalk", "frontage", "loading"], "said");
+  standAbout(arena, more, seed, ["sidewalk", "frontage", "loading"], "said", () => false, true);
   return arena;
 }
 
