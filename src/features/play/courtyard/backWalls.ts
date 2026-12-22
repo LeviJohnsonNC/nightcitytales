@@ -26,6 +26,8 @@ export interface BackFace {
   edge: Edge;
   length: number;
   height: number;
+  /** From one floor to the next. */
+  storey: number;
   /** The stretch of it a camera can reach. */
   from: number;
   to: number;
@@ -50,7 +52,12 @@ export interface BackFace {
 /** How far from the board a wall is still worth painting. */
 const SEEN = { from: -14, to: 46 };
 const BAY = 3;
-const STOREY = 2.9;
+/** The first upstairs sill, and a floor's height where the wall has room for it: a low
+ * building has lower ceilings, never a window through its roof. */
+const SILL = 3.55;
+const STOREY = { least: 2.5, most: 2.9 };
+/** A window and what has to be left over it. */
+const HEAD = 1.9;
 const DIRT = { kept: 0.2, worn: 0.55, filthy: 1, ruined: 0.9 } as const;
 
 const COLORS: Record<OutdoorWalls, readonly Hex[]> = {
@@ -89,11 +96,15 @@ export function backFaces(arena: Arena): BackFace[] {
       const inLane = steps.filter((s) => alley(s) && bare(s));
       const outside = steps.filter((s) => bare(s));
       const colors = COLORS[look.walls];
+      const upper = structure.height - SILL - HEAD;
+      const storeys = Math.max(0, Math.floor(upper / STOREY.least) + 1);
+      const storey = storeys > 1 ? Math.min(STOREY.most, upper / (storeys - 1)) : STOREY.most;
       const face: BackFace = {
         structure,
         edge,
         length: frame.length,
         height: structure.height,
+        storey,
         from,
         to,
         onto: inLane.length > outside.length * 0.3 || inLane.length > 6 ? "lane" : "street",
@@ -123,7 +134,6 @@ export function backFaces(arena: Arena): BackFace[] {
       // Bays are counted from the middle of what people see, so both ends are never cut.
       const count = Math.floor((to - from) / BAY);
       const first = from + (to - from - count * BAY) / 2;
-      const storeys = Math.floor((structure.height - 4.4) / STOREY) + 1;
       if (look.walls !== "panel" && face.onto === "lane" && structure.height > 6.5 && count > 2) {
         const at = inLane[Math.floor(inLane.length * (0.35 + pick(1) * 0.3))];
         if (at !== undefined && !nearDoor(at, 3)) face.escape = at;
@@ -133,7 +143,7 @@ export function backFaces(arena: Arena): BackFace[] {
         const c = first + (i + 0.5) * BAY;
         if (!bare(c - 0.75, c + 0.75)) continue;
         for (let k = 0; k < storeys; k++) {
-          const z0 = 3.75 + k * STOREY;
+          const z0 = SILL + k * storey;
           const n = pick(i, 20 + k);
           if (n > 0.86) continue;
           const boarded = look.state === "ruined" && n < 0.4;
@@ -489,7 +499,7 @@ function paintFinish(ctx: Context, face: BackFace) {
   if (finish === "panel") return;
   // A course at every floor, which is how you count the storeys of a wall like this.
   const band = finish === "metal" ? shade(color, 0.7) : mix(shade(color, 1.05), "#b9b2a2", 0.4);
-  for (let z = 3.1; z < height - 1; z += STOREY) {
+  for (let z = 3.1; z < height - 1; z += face.storey) {
     rect(ctx, from, z - 0.12, L, 0.1, "#00000052");
     rect(ctx, from, z, L, 0.17, band);
     rect(ctx, from, z + 0.14, L, 0.03, "#ffffff33");

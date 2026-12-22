@@ -4,6 +4,7 @@ import {
   battlefieldFor,
   coverDamageFrom,
   getPlace,
+  groundName,
   readBattlefieldPositions,
   readSceneManifest,
   type AuthoredScene,
@@ -18,7 +19,9 @@ export function sceneReviewEncounter(
   place: string | null = null,
 ): LiveEncounter {
   // A real fight in Life is headed with the place's own name, and so is this.
-  const named = place && getPlace(place)?.name;
+  const ground = scene.layout.arena.environment?.outdoors?.ground ?? "here";
+  const name = place && getPlace(place)?.name;
+  const named = name && groundName(name, ground);
   const actors = [
     {
       id: "player",

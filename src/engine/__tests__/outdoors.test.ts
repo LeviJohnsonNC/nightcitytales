@@ -6,6 +6,7 @@ import {
   composeLifeFight,
   composeOutdoors,
   groundIn,
+  groundScene,
   lifeFightExit,
   OUTDOOR_THINGS,
   outdoorMeanings,
@@ -114,6 +115,31 @@ describe("an alley", () => {
         );
         expect(walled).toBe(true);
       }
+  });
+});
+
+describe("a street", () => {
+  it("has what was said near the fight, and not hidden behind whoever starts there", () => {
+    const hidden: string[] = [];
+    let near = 0,
+      all = 0;
+    for (const key of PLACES.filter((k) => !ownGround(k)).filter((_, i) => i % 2 === 0)) {
+      const { arena } = groundScene(key, { at: "street", things: ["fire"] }, "night").layout;
+      const env = arena.environment!;
+      const { x: sx, y: sy } = arena.playerStart;
+      for (const p of env.props.filter((p) => p.art === "fire-drum")) {
+        const r = arena.cover!.find((c) => c.id === p.coverId)!.rect;
+        const [x, y] = [r.x + 1, r.y + 1];
+        all += 1;
+        if (Math.hypot(x - sx, y - sy) < 14) near += 1;
+        // The board looks along +x and -y, so this is the line straight behind the start.
+        if (Math.abs(x + y - sx - sy) < 3 && x - y < sx - sy && x - y > sx - sy - 10)
+          hidden.push(key);
+      }
+    }
+    expect(all).toBeGreaterThan(20);
+    expect(near / all).toBeGreaterThan(0.9);
+    expect(hidden).toEqual([]);
   });
 });
 

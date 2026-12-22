@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { composeScene } from "@/engine";
+import { composeScene, groundScene } from "@/engine";
+import { sceneReviewEncounter } from "../sceneReviewModel";
 import {
   COMPOSITION_REVIEW_SEEDS,
   REVIEW_KINDS,
@@ -116,4 +117,25 @@ it("opens one place on the map as a fight there is drawn, and nothing it does no
   // A plan or the manifest job is asked for by its own name.
   expect(readReviewQuery("?room=bar&at=g2").at).toBeNull();
   expect(readReviewQuery("?job=manifest&at=g2").at).toBeNull();
+});
+
+it("shows the alley or the street by a place, as somebody described it", () => {
+  const asked =
+    "?at=g2&outside=alley&light=neon&walls=brick&weather=rain&hour=day&things=fire,ghost";
+  const value = readReviewQuery(asked);
+  expect(value.outside).toEqual({
+    at: "alley",
+    light: "neon",
+    walls: "brick",
+    weather: "rain",
+    things: ["fire"],
+    hour: "day",
+  });
+  expect(readReviewQuery(`?${reviewQuery(value)}`).outside).toEqual(value.outside);
+  expect(readReviewQuery("?outside=alley").outside).toBeNull();
+  expect(readReviewQuery("?at=g2&outside=roof").outside).toBeNull();
+  const { outside } = value;
+  const label = sceneReviewEncounter(groundScene("g2", outside!, "day"), false, "g2").layout!.arena
+    .label;
+  expect(label).toBe("Alley by Air");
 });

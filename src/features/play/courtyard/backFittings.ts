@@ -291,7 +291,7 @@ function paintEscape(ctx: Context, face: BackFace, at: FacePoint, ppm: number, s
   const pale = mix(iron, "#c7b8a6", 0.42);
   const half = 1.55,
     out = 0.95;
-  const levels = [3.3, 6.2, 9.1].filter((z) => z < face.height - 1);
+  const levels = [0, 1, 2].map((k) => 3.2 + k * face.storey).filter((z) => z < face.height - 1);
   // Its shadow on the wall first, so it stands off it.
   for (const z of levels)
     poly(

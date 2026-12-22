@@ -43,7 +43,7 @@ export function SceneReview() {
   const [manifest, setManifest] = useState(initial.manifest);
   const [plan, setPlan] = useState(initial.plan);
   const [at, setAt] = useState(initial.at);
-  const [outside, setOutside] = useState(initial.outside);
+  const outside = at ? initial.outside : null;
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);

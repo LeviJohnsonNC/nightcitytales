@@ -235,7 +235,7 @@ function bear(
       id: "signature-bear",
       owners: shelves.map((s) => s.id),
       rect,
-      elevation: { bottom: 1.5, top: 4.05 },
+      elevation: { bottom: 1.68, top: 4.05 },
       bounds,
       paint(ctx, pass) {
         const wood = tones(look.wood);

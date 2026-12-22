@@ -227,6 +227,14 @@ function standAbout(
             );
             const behind = x + w / 2 - y - h / 2 - (arena.playerStart.x - arena.playerStart.y);
             const hidden = across < 3 && behind < 0 && behind > -10;
+            // A building between it and the board: it shows, but only over that wall cut down.
+            const walled =
+              pavement &&
+              [1.5, 2.5, 3.5].some((d) =>
+                solid.some((o) =>
+                  rectInside(rect(x + w / 2 + d - 0.1, y + h / 2 - d - 0.1, 0.2, 0.2), o),
+                ),
+              );
             spots.push({
               r,
               side,
@@ -236,7 +244,8 @@ function standAbout(
                 Math.max(0, from - 8) * (pavement ? 1.2 : 0.5) +
                 // In front of a building rather than behind it, where nobody would see it.
                 (shown ? (lot === "said" ? 4 : 1) : side ? 0 : 2.5) -
-                (hidden ? 4 : 0) +
+                (hidden ? 9 : 0) -
+                (walled ? 2 : 0) +
                 chance(seed, `${id}/${x}/${y}`) * 4,
             });
           }
