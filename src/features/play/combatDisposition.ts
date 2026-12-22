@@ -1,5 +1,9 @@
-import { combatantDisposition, playerCombatant } from "@/engine";
+import { combatantDisposition, isExtra, lifeFightId, playerCombatant } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+
+/** A stranger who got out of the building. Nobody needs to be told where they were. */
+export const isGone = (actor: { defeated: boolean }, data: { key: string; exitReason?: string }) =>
+  actor.defeated && data.exitReason === "withdrawn" && isExtra(data.key);
 
 export function departureLabel(live: LiveEncounter, id: string) {
   const data = live.data[id];
@@ -10,6 +14,8 @@ export function departureLabel(live: LiveEncounter, id: string) {
     const escaped = player && live.data[player.id]?.dispatch?.escaped;
     if (escaped) return "File outside · R" + escaped.round;
   }
+  if (lifeFightId(live.origin) && live.state.combatants[id]?.side === "neutral")
+    if (data?.exitReason === "withdrawn") return "Got out";
   return dispositionLabel(combatantDisposition(true, data?.exitReason), data?.safeRound);
 }
 

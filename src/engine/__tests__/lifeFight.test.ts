@@ -170,6 +170,7 @@ describe("how it ends", () => {
       down: [{ id: "floored", name: "floored" }],
       ran: [{ id: "gone", name: "gone" }],
       standing: [],
+      beside: [],
       broken: ["bar"],
     });
   });

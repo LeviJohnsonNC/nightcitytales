@@ -23,7 +23,8 @@ import { STREET_PROPS, civilianCell } from "./scenicPresentation";
 import type { SceneSources } from "./sceneSources";
 import { buildScene } from "./sceneBuild";
 import { createStreetGround } from "./streetGround";
-import { crewIndex } from "../crewAppearance";
+import { bystanderMood } from "@/engine/bystanders";
+import { bystanderCloth, bystanderFigure, crewIndex } from "../crewAppearance";
 import { enforcer, lookout, shiftCrew, fieldLook, type ShiftLook } from "../lastCallAppearance";
 import { dispatchGuards, dispatcher } from "../dispatchAppearance";
 import { dispatchLighting, emergencyTint } from "./dispatchLighting";
@@ -44,7 +45,7 @@ import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { battlefieldProjection } from "../battlefieldProjection";
 import { actingCell, costumeKey, createActingAtlas, strideCell } from "./actingPoses";
 import { acting } from "../combatBeat";
-import { frameDuration, leadIn, moveProgress, type PlaybackFrame } from "../combatPlayback";
+import { frameDuration, leadIn, moveProgress, pathOf, type PlaybackFrame } from "../combatPlayback";
 import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import {
   animationCell,
@@ -350,7 +351,9 @@ export function createCourtyard(
         if (!actor || !data) continue;
         const reaction = frame?.actorId === id ? beat : undefined;
         const departure = reaction?.kind === "withdraw" || reaction?.kind === "escape";
-        const departing = actor.defeated && data.exitReason === "withdrawn";
+        const moving = pathOf(frame, id);
+        const fleeing = !!frame?.crowd?.[id];
+        const departing = actor.defeated && data.exitReason === "withdrawn" && !fleeing;
         // Hold the registered foot until the walk-off. Never move the saved
         // departure to the edge of the arena or treat a retreat as a death.
         unit.container.setVisible(!departing || departure);
@@ -358,11 +361,10 @@ export function createCourtyard(
           departure ? Math.max(0, Math.min(1, (duration - elapsed) / 380)) : 1,
         );
         let position = data.position;
-        const moving = frame?.kind === "move" && frame.actorId === id && frame.path;
         if (moving) {
           const sample = movementSample(
             moving,
-            motion.matches || frame.animate === false ? 1 : progress,
+            motion.matches || frame?.animate === false ? 1 : progress,
           );
           if (sample.position) position = sample.position;
           if (sample.from && sample.to && (!reaction || progress > 0))
@@ -370,7 +372,7 @@ export function createCourtyard(
         }
         const p = project(position);
         unit.container.setPosition(p.x, p.y);
-        if (moving) model.onMovement?.(p);
+        if (moving && !fleeing) model.onMovement?.(p);
         if (!composed) unit.container.setDepth(p.y);
         let aim =
           actor.isPlayer && model.aimTargetId ? model.live.data[model.aimTargetId]?.position : null;
@@ -388,7 +390,15 @@ export function createCourtyard(
           reducedMotion: motion.matches,
         });
         const civilian = street && actor.side === "neutral";
-        const crew = civilian && model.live.sceneContext?.evacuation ? crewIndex(data.key) : -1;
+        const extra =
+          civilian && !model.live.sceneContext?.evacuation && !data.key.startsWith("worker_");
+        const crew = !civilian
+          ? -1
+          : model.live.sceneContext?.evacuation
+            ? crewIndex(data.key)
+            : extra
+              ? bystanderFigure(data.key)
+              : -1;
         const cell =
           unit.look?.id === "dispatcher"
             ? {
@@ -397,7 +407,13 @@ export function createCourtyard(
               }
             : crew >= 0
               ? {
-                  frame: crewFrame(crew, pose, crewMoving, elapsed),
+                  frame: crewFrame(
+                    crew,
+                    pose,
+                    // On their feet, unless they are the kind to get down.
+                    crewMoving || (extra && bystanderMood(data.key) !== "hide"),
+                    elapsed,
+                  ),
                   flipX: unit.facing.endsWith("w"),
                 }
               : civilian
@@ -461,7 +477,12 @@ export function createCourtyard(
           )
           .setAngle(pose === "hurt" && animated ? -side * 4 : 0);
         unit.sprite.setAlpha(actor.defeated && !departure && data.exitReason !== "dead" ? 0.4 : 1);
-        const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
+        const under =
+          actor.defeated && data.exitReason !== "dead"
+            ? 0x879aa5
+            : extra
+              ? bystanderCloth(data.key)
+              : 0xffffff;
         const cast =
           night && lightsOn() && (!actor.defeated || departure) && pose !== "fall"
             ? figureShadow(blackout && emergency ? emergency.lights : night.lights, position)

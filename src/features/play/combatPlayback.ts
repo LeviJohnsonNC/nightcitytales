@@ -14,6 +14,8 @@ export type CombatFrame = {
   actorId?: string;
   targetId?: string;
   path?: Point[];
+  /** Everybody with no part in the fight, moving at the same moment. */
+  crowd?: Record<string, Point[]>;
   aim?: Point;
   impact?: string;
   /** Engine snapshot before this attack; presentation never parses the impact prose. */
@@ -24,6 +26,10 @@ export type CombatFrame = {
   coverPieceId?: string;
   coverBefore?: CoverDamage;
 };
+/** The way one person goes in this frame, if they go anywhere. */
+export const pathOf = (frame: CombatFrame | null | undefined, id: string): Point[] | undefined =>
+  frame?.kind !== "move" ? undefined : frame.actorId === id ? frame.path : frame.crowd?.[id];
+
 export type PlaybackFrame = CombatFrame & {
   sequence: number;
   /** Keep a single composition for the arrival and its radio reply. */
@@ -72,10 +78,11 @@ export function frameDuration(frame: CombatFrame) {
   if (frame.beat?.kind === "recover") return 1950;
   if (frame.beat && frame.kind !== "move") return frame.beat.speech ? 1650 : 1100;
   if (frame.kind !== "move") return frame.kind === "turn" ? 450 : 850;
-  const path = frame.path ?? [];
-  const metres = path
-    .slice(1)
-    .reduce((sum, point, i) => sum + Math.hypot(point.x - path[i]!.x, point.y - path[i]!.y), 0);
+  const length = (path: Point[]) =>
+    path
+      .slice(1)
+      .reduce((sum, point, i) => sum + Math.hypot(point.x - path[i]!.x, point.y - path[i]!.y), 0);
+  const metres = Math.max(...[frame.path ?? [], ...Object.values(frame.crowd ?? {})].map(length));
   // Short steps remain readable; long routes no longer zip across the whole map.
   return (
     leadIn(frame) +

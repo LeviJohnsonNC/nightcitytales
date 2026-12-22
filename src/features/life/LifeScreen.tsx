@@ -1702,7 +1702,12 @@ function CampaignLife({
                       />
                     )}
                     {life.fight?.stage === "start" && (
-                      <FightStart fight={life.fight} busy={waiting} onStart={life.startFight} />
+                      <FightStart
+                        fight={life.fight}
+                        beside={life.beside?.name}
+                        busy={waiting}
+                        onStart={life.startFight}
+                      />
                     )}
                     {life.fight && life.fight.stage !== "start" && !waiting && (
                       <button

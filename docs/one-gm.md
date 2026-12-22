@@ -43,14 +43,23 @@ ready to commit to this."
    floor plan the GM was told, starting in the room they were in, with the people they were
    talking to at talking distance. Nothing about it can fail for lack of room; a test
    composes the fullest possible fight in all 203 places.
-5. **Reaching a street door is a way out,** or the edge of the ground outdoors.
-6. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
+5. **Everybody else looks after themselves** (`engine/bystanders.ts`). Five in ten run for
+   the nearest door, three get down where nobody armed can see them, two freeze for a round
+   and then run. Who does which is decided by who they are, so it is the same if the fight
+   is loaded again. They all move in one beat between the fighters' turns, and the turn
+   order shows strangers as one entry.
+6. **A friend may step in** (`stepsIn`): one person, there and at +2 or better with the
+   character. They match the other side: hands against hands, a gun against a gun. The
+   Fight card says who, and they give up when badly hurt, as anybody does.
+7. **Reaching a street door is a way out,** or the edge of the ground outdoors.
+8. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
    who ran and what broke off the encounter's receipt, charges for a loss, and hands the
    GM those facts to write from. It keeps its place in the ledger (`life_fight_settled`),
    so a dropped connection carries on where it stopped and never charges twice.
 
-Losing: death still comes from failed Death Saves, in the fight. Going down and living
-costs what the people who did it were after, in `src/data/rules/life-fight.json`
+Losing: unless somebody there means to kill, it is over the moment the player is down, so
+nobody rolls a Death Save over a bar brawl. The Fight card says which it is. If they do mean
+it, death comes from failed Death Saves, in the fight. Going down and living costs what the people who did it were after, in `src/data/rules/life-fight.json`
 (`houseRule: true`, not playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
 
 ## Who owns what

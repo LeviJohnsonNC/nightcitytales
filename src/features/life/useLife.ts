@@ -3,7 +3,7 @@ import { newestBrowse } from "./browseIntent";
 import { sceneBeforeTrip } from "./lifeArrival";
 import { neighborhoodContext, takeNeighborhoodAction } from "./neighborhoodOps";
 import { neighborhoodMoment } from "@/engine/neighborhood";
-import { readSceneCombatEnd } from "@/engine";
+import { readSceneCombatEnd, stepsIn } from "@/engine";
 /**
  * The Life loop, bound to React.
  *
@@ -54,7 +54,7 @@ import {
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
-import { pendingFight, settleLifeFight, startLifeFight } from "./gm/gmFightOps";
+import { feelingsOf, pendingFight, settleLifeFight, startLifeFight } from "./gm/gmFightOps";
 
 export function useLife(campaignId: string) {
   const queryClient = useQueryClient();
@@ -263,6 +263,8 @@ export function useLife(campaignId: string) {
 
   /** A fight in Life that is about to start, or that has ended and not been told yet. */
   const fight = bundle ? pendingFight(bundle.events) : null;
+  const beside =
+    bundle && fight?.stage === "start" ? stepsIn(fight.fight, feelingsOf(bundle.npcs)) : null;
 
   const atNeighborhoodScene =
     bundle?.phase === "life" &&
@@ -371,6 +373,7 @@ export function useLife(campaignId: string) {
     actions,
     pendingCheck,
     fight,
+    beside,
     startFight: () => startFight.mutate(),
     settleFight: () => settleFight.mutate(),
     fightError: settleFight.isError,

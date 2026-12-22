@@ -3,7 +3,7 @@ import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { centreOf, reachableTiles, TILE_METRES, tileOf } from "./grid";
-import { crowdSize, fighterProfile, listed, type LifeFight } from "./lifeFight";
+import { crowdSize, fighterProfile, listed, type LifeFight, type LifeFighter } from "./lifeFight";
 import { confrontationExit } from "./lifeConfrontation";
 import { readSceneManifest } from "./persistentScene";
 import { placeScene, roomAt } from "./placeLayout";
@@ -43,6 +43,8 @@ export function composeLifeFight(input: {
   /** Where in the place they were, in whoever's words. */
   where: string;
   fight: LifeFight;
+  /** Whoever has taken the player's side (`stepsIn`). */
+  beside?: LifeFighter | null;
 }): AuthoredScene {
   const { fight, locationKey } = input;
   const scene = placeScene(locationKey);
@@ -126,6 +128,18 @@ export function composeLifeFight(input: {
       floor.find(free);
     if (spot) actors.push({ ...person, side: "neutral", position: take(spot), profile: null });
   };
+  const { beside } = input;
+  if (beside) {
+    const spot = near(floor, player).find((p) => free(p) && !between(p)) ?? floor.find(free);
+    if (spot)
+      actors.push({
+        id: beside.id,
+        name: beside.name,
+        side: "friendly",
+        position: take(spot),
+        profile: { ...threatFor(fighterProfile(beside.kind)) },
+      });
+  }
   const known = new Set(["player", ...actors.map((a) => a.id)]);
   for (const person of fight.others)
     if (!known.has(person.id)) {

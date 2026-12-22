@@ -10,6 +10,9 @@ export type Ground = {
   fight: FullEncounter | null;
 };
 
+/** No two fights share an id, or the guard against ending a turn twice eats the second. */
+let fights = 0;
+
 export function withFights(db: () => Db, ground: () => Ground) {
   const base = fakeBackend(db);
   return {
@@ -40,10 +43,11 @@ export function withFights(db: () => Db, ground: () => Ground) {
     startEncounter: async (p: StartEncounterPayload) => {
       if (JSON.stringify(p.layout) !== JSON.stringify(ground().scene!.manifest.scene.layout))
         throw new Error("encounter does not match saved scene");
+      const id = `fight-${++fights}`;
       ground().fight = JSON.parse(
         JSON.stringify({
           encounter: {
-            id: "fight-1",
+            id,
             campaign_id: CAMPAIGN_ID,
             status: "active",
             round: 1,
@@ -73,15 +77,15 @@ export function withFights(db: () => Db, ground: () => Ground) {
         ...ground().scene!,
         status: "combat",
         revision: 1,
-        encounter_id: "fight-1",
+        encounter_id: id,
       };
       await base.appendCampaignEvent({
         campaign_id: CAMPAIGN_ID,
         type: "encounter_started",
         summary: "It starts.",
-        data: { encounterId: "fight-1" },
+        data: { encounterId: id },
       });
-      return "fight-1";
+      return id;
     },
     getEncounter: async () => structuredClone(ground().fight),
     getActiveFight: async () =>

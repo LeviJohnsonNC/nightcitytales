@@ -23,6 +23,18 @@
     "kill": { "goal": "kill", "means": "to kill them, and they have said so out loud" }
   },
   "crowd": { "empty": 0, "few": 2, "packed": 6 },
+  "bystanders": {
+    "note": "What somebody does when a fight starts beside them, as shares of ten. Nobody freezes for longer than a round.",
+    "run": 5,
+    "hide": 3,
+    "freeze": 2
+  },
+  "friend": {
+    "note": "One person who is there and thinks enough of the character steps in beside them. They match what is on the other side: hands against hands, a gun against a gun.",
+    "disposition": 2,
+    "unarmed": "fists",
+    "armed": "pistol"
+  },
   "minutes": 10,
   "lost": {
     "thrown out": {

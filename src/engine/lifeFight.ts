@@ -63,6 +63,35 @@ export function readFighters(against: readonly LifeFighter[]): LifeFighter[] {
     });
 }
 
+const armed = (fight: LifeFight) =>
+  fight.against.some(({ kind }) => kind !== "fists" && kind !== "blade");
+
+/** Whoever there would take the player's side, if anybody would: the one who likes them
+ * best. `feelings` is how each person feels about them, by id. */
+export function stepsIn(
+  fight: LifeFight,
+  feelings: Readonly<Record<string, number>>,
+): LifeFighter | null {
+  const { disposition, unarmed, armed: gun } = data.friend;
+  const warm = fight.others
+    .filter((p) => (feelings[p.id] ?? 0) >= disposition)
+    .sort((a, b) => feelings[b.id]! - feelings[a.id]!)[0];
+  return warm ? { ...warm, kind: (armed(fight) ? gun : unarmed) as FighterKind } : null;
+}
+
+/** Somebody the room has in it and nobody has met. */
+export const isExtra = (key: string | undefined): boolean => !!key?.startsWith("crowd_");
+
+/** People in a sentence: the ones with a name by it, and the strangers counted. */
+export function counted(people: readonly { id: string; name: string }[]): string {
+  const known = people.filter((p) => !isExtra(p.id)).map((p) => p.name);
+  const extras = people.length - known.length;
+  return listed([
+    ...known,
+    ...(extras ? [extras === 1 ? "a stranger" : `${extras} strangers`] : []),
+  ]);
+}
+
 /** People and things in a sentence, where a name like "The bouncer" loses its capital. */
 export function listed(names: readonly string[]): string {
   const said = names.map((name) => name.replace(/^(The|A|An|Your) /, (word) => word.toLowerCase()));
@@ -91,6 +120,8 @@ export type LifeFightResult = {
   down: Person[];
   ran: Person[];
   standing: Person[];
+  /** Whoever took the player's side. They are in one of the lists above if they fell. */
+  beside: Person[];
   /** Furniture nobody will be using again. */
   broken: string[];
 };
@@ -111,6 +142,7 @@ export function lifeFightResult(status: string, recap: Recap): LifeFightResult {
     standing: who(
       others.filter((a) => a.side === "hostile" && a.disposition === "present" && a.hp > 0),
     ),
+    beside: who(others.filter((a) => a.side === "friendly")),
     broken: [...new Set(recap.objects.filter((o) => o.destroyed).map((o) => o.name))],
   };
 }
@@ -127,13 +159,12 @@ export type LifeLoss = {
 /** What going down costs, by what the people who did it were after. Killing somebody is
  * settled in the fight itself: a character who dies there never gets this far. */
 export function lifeLoss(fight: LifeFight, cash: number): LifeLoss {
-  const armed = fight.against.some(({ kind }) => kind !== "fists" && kind !== "blade");
   const kind: LossKind =
     fight.wants === "rob"
       ? "robbed"
       : fight.wants === "arrest"
         ? "arrested"
-        : armed || fight.wants === "kill"
+        : armed(fight) || fight.wants === "kill"
           ? "clinic"
           : "thrown out";
   const cost = data.lost[kind] as {

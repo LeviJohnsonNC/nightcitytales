@@ -13,6 +13,11 @@
   rooms of 57 of them in the GM's briefing. See AGENTS.md, "Every place has one inside".
 - Built, step 2 (claude/life-fights-and-back, contains the first PR): fights start anywhere
   in Life and hand back to the GM. [How](one-gm.md), "When it turns violent". No migration.
+- Built, step 3 (claude/bystanders-act, contains both): bystanders run, hide or freeze, a
+  close friend steps in, portraits in the turn order, strangers folded into one entry.
+  Going down ends the fight unless somebody means to kill. Simulated odds in the open at
+  6 m: armoured with a pistol wins 84-100%; unarmoured with bare hands loses to two guns
+  about two times in three.
 - Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM in
   a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
 - NOT checked: a live GM using the rooms or starting a fight (prompt one-3.0.0), a signed-in

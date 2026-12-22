@@ -45,6 +45,7 @@ import {
   type ExtractionCommand,
   extractionAdjacent,
   GARAGE_MECHANIC,
+  isExtra,
   type ManifestRouteKind,
 } from "@/engine";
 import {
@@ -109,7 +110,7 @@ import { framingPoints, points, squareCorners } from "./combatBoard/boardGeometr
 import { SceneLandmarks, LandmarkOutline } from "./combatBoard/SceneLandmarks";
 import { sceneLandmarks, landmarkCenter } from "./combatBoard/landmarkModel";
 import { CombatHeader } from "./combatBoard/CombatHeader";
-import { departureLabel } from "./combatDisposition";
+import { departureLabel, isGone } from "./combatDisposition";
 import { TurnStrip } from "./combatBoard/TurnStrip";
 import { ScenicFeed } from "./combatBoard/ScenicFeed";
 import { CameraControls } from "./combatBoard/CameraControls";
@@ -564,7 +565,7 @@ export function CombatBoard({
   const actors = live.state.order.flatMap((id) => {
     const actor = live.state.combatants[id],
       data = live.data[id];
-    return actor && data
+    return actor && data && !isGone(actor, data)
       ? [
           {
             actor,
@@ -602,13 +603,18 @@ export function CombatBoard({
     live.state.status === "active";
   const canCommit = canAct && !busy && !dice;
   const weaponArt = weapon ? itemArt(`weapon.${weapon.itemId}`, weapon.name) : null;
-  const targets = actors.filter(
-    ({ actor, data }) =>
-      !actor.isPlayer &&
-      !actor.defeated &&
-      !((rescueLayout || live.sceneContext?.evidence) && actor.side === "neutral") &&
-      !(arena.environment?.garageHoldout && data.key === GARAGE_MECHANIC),
-  );
+  // Whoever is fighting them first, and a room full of strangers last.
+  const rank = ({ actor, data }: (typeof actors)[number]) =>
+    actor.side === "hostile" ? 0 : isExtra(data.key) ? 2 : 1;
+  const targets = actors
+    .filter(
+      ({ actor, data }) =>
+        !actor.isPlayer &&
+        !actor.defeated &&
+        !((rescueLayout || live.sceneContext?.evidence) && actor.side === "neutral") &&
+        !(arena.environment?.garageHoldout && data.key === GARAGE_MECHANIC),
+    )
+    .sort((a, b) => rank(a) - rank(b));
   // Only a card demanding a roll takes the board out of play. A write in
   // flight refuses commits (canCommit) but must not stop the player looking.
   const resolving = !!dice;
@@ -617,6 +623,10 @@ export function CombatBoard({
   const lockedId = lockedTarget(interaction);
   /** Who the sidebar describes. It is an inspector, so it always describes somebody. */
   const target = targets.find(({ actor }) => actor.id === assessedId) ?? targets[0];
+  /** A stranger is listed only once the player has picked them out. */
+  const listed = targets.filter(
+    ({ actor, data }) => !isExtra(data.key) || actor.id === target?.actor.id,
+  );
   /** Who the BOARD is drawing a line to. Only ever somebody actually pointed at. */
   const aimed = pointedId ? targets.find(({ actor }) => actor.id === pointedId) : undefined;
   const shot =
@@ -1286,7 +1296,7 @@ export function CombatBoard({
   };
   const offscreenActors = arena.environment
     ? actors.filter(({ actor, data }) => {
-        if (actor.defeated) return false;
+        if (actor.defeated || isExtra(data.key)) return false;
         const p = toScreen(project(data.position));
         const head = p.y - scenicUnitTop * pxPerUnit;
         return p.x < 16 || p.x > boardSize.width - 16 || head < 0 || p.y > boardSize.height - 16;
@@ -1326,7 +1336,7 @@ export function CombatBoard({
         setReadoutOpen={setReadoutOpen}
         dice={dice}
         openingRequest={openingRequest}
-        targets={targets}
+        targets={listed}
         actors={actors}
         playerPortrait={playerPortrait}
         live={live}
@@ -2148,7 +2158,7 @@ export function CombatBoard({
           lockedId={lockedId}
           onAttack={onAttack}
           confirmShot={confirmShot}
-          targets={targets}
+          targets={listed}
           capability={capability}
           resolving={resolving}
           clickUnit={clickUnit}
@@ -2207,7 +2217,7 @@ export function CombatBoard({
         canAct={canAct}
         resolving={resolving}
         onAttack={onAttack}
-        targets={targets}
+        targets={listed}
         remaining={remaining}
         dice={dice}
         reload={reload}

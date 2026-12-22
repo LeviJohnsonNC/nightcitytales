@@ -143,7 +143,9 @@ says who and with what, off the closed kinds in `life-fight.json` (`houseRule: t
 `fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words
 attack somebody, or they went on after somebody warned them out loud. `lifeFight.ts` holds who
 and what losing costs, `lifeFightScene.ts` puts them on the place's own fixed map and must
-never fail for lack of room, and `gm/gmFightOps.ts` starts and settles it. The plan rides on the
+never fail for lack of room, and `gm/gmFightOps.ts` starts and settles it. People with no part in it run, hide or freeze (`engine/bystanders.ts`),
+all in one frame (`CombatFrame.crowd`, read through `pathOf`), and one friend at +2 may step in
+(`stepsIn`). A `crowd_N` person is an extra (`isExtra`): counted, never listed. The plan rides on the
 narration (`gm_notes.fight`), `pendingFight` reads from the ledger what is still owed, and
 `life_fight_settled` is written before the costs it names, so none of it is charged twice.
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.

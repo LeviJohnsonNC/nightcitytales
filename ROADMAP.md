@@ -28,7 +28,8 @@ ready to commit to this." In order:
 2. ~~Every place has a fixed layout, and the GM knows its rooms where the plan fits.~~ Built.
 3. ~~A fight can start anywhere in Life, with the people who were there, and hands back to the
    GM.~~ Built, and not yet played or written by a live model. Then delete evening mode.
-4. Bystanders act like people: they run, hide, freeze or step in.
+4. ~~Bystanders act like people: they run, hide, freeze, and a close friend steps in.~~ Built,
+   not yet played.
 5. What a fight did lasts: deaths, grudges, witnesses, police and damage to the place.
 6. People remember promises, favours and insults between visits.
 

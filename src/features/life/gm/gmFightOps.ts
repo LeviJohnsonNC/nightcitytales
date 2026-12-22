@@ -7,6 +7,8 @@
  * Both find their place in the ledger, so either can be asked for again. */
 import {
   DEFAULT_START,
+  counted,
+  stepsIn,
   FIGHT_MINUTES,
   aimGoal,
   advanceClock,
@@ -34,9 +36,11 @@ import { notePlaceVisit } from "@/features/campaign/placeState";
 import {
   appendCampaignEvent,
   listCampaignEvents,
+  listCampaignNpcs,
   updateCampaign,
   updateCampaignVitals,
   type CampaignEvent,
+  type CampaignNpc,
   type Json,
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
@@ -98,6 +102,7 @@ export async function startLifeFight(campaignId: string): Promise<void> {
   const pending = pendingFight(await listCampaignEvents(campaignId));
   if (pending?.stage !== "start") return;
   const { id, at, where, fight } = pending;
+  const beside = stepsIn(fight, feelingsOf(await listCampaignNpcs(campaignId)));
   const saved = await stageScene(
     campaignId,
     composeLifeFight({
@@ -106,12 +111,17 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       name: getPlace(at)?.name ?? describePosition(at),
       where,
       fight,
+      beside,
     }),
   );
   await enterSceneCombat(campaignId, saved.id, saved.revision, undefined, aimGoal(fight.wants));
 }
 
-const names = (people: { name: string }[]) => listed(people.map((p) => p.name));
+/** How everybody still alive feels about the character, by the id the GM knows them by. */
+export const feelingsOf = (npcs: readonly CampaignNpc[]): Record<string, number> =>
+  Object.fromEntries(
+    npcs.filter((n) => n.status !== "dead").map((n) => [n.npc_id ?? n.name, n.disposition]),
+  );
 
 /** What the GM is told, and may not change a word of. */
 export function fightReport(input: {
@@ -122,21 +132,25 @@ export function fightReport(input: {
   wokeAt: string;
 }): string {
   const { fight, result, hp, loss, wokeAt } = input;
-  const { ending, dead, down, ran, standing, broken } = result;
-  const bystanders = new Set(fight.fight.others.map((p) => p.id));
-  const hurt = [...dead, ...down].filter((p) => bystanders.has(p.id) || p.id.startsWith("crowd_"));
+  const { ending, dead, down, ran, standing, beside, broken } = result;
+  const fought = new Set([...fight.fight.against, ...beside].map((p) => p.id));
+  const hurt = [...dead, ...down].filter((p) => !fought.has(p.id));
+  const broke = ran.filter((p) => fought.has(p.id));
+  const clear = ran.filter((p) => !fought.has(p.id));
   return [
-    `A fight has just ended. The player was up against ${names(fight.fight.against)}${fight.where ? `, starting from ${fight.where}` : ""}.`,
+    `A fight has just ended. The player was up against ${counted(fight.fight.against)}${fight.where ? `, starting from ${fight.where}` : ""}.`,
     ending === "won"
       ? "The player is the one still standing."
       : ending === "left"
         ? "The player got out while it was still going, and nobody caught them. They are just outside."
         : "The player lost.",
-    dead.length && `Dead: ${names(dead)}.`,
-    down.length && `Down, badly hurt and alive: ${names(down)}.`,
-    ran.length && ending !== "lost" && `Ran off or gave up: ${names(ran)}.`,
-    standing.length && ending === "left" && `Still in there: ${names(standing)}.`,
-    hurt.length && `Of those, ${names(hurt)} had no part in it.`,
+    beside.length && `${counted(beside)} stepped in and fought on the player’s side.`,
+    dead.length && `Dead: ${counted(dead)}.`,
+    down.length && `Down, badly hurt and alive: ${counted(down)}.`,
+    broke.length && ending !== "lost" && `Ran off or gave up: ${counted(broke)}.`,
+    clear.length && `Got out of there while it was going on: ${counted(clear)}.`,
+    standing.length && ending === "left" && `Still in there: ${counted(standing)}.`,
+    hurt.length && `Of those, ${counted(hurt)} had no part in it.`,
     broken.length && `Wrecked: ${listed(broken.slice(0, 5))}.`,
     loss?.line,
     loss && loss.cash > 0 && `It cost them ${loss.cash}eb.`,
