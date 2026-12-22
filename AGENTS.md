@@ -158,7 +158,7 @@ and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored 
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds thirty-nine named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds sixty-five named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -194,19 +194,25 @@ scene generation from prose.
 Every place has one inside, the same on every visit and in every campaign. `arenaForPlace`
 says what kind of ground it is: a place's own row in `place-layouts.json` (`houseRule: true`),
 else the first of its tags in `tag_places.py`'s `ARENA_BY_TAG`. An `_interior` is a floor plan:
-`roomPlans.ts` holds the ordinary ones (bar, restaurant, shop, clinic, home, hotel, hall), each
-drawn in an existing recipe's finish. `placeLayout.ts` turns a place key into its map
+`roomPlans.ts` holds the ordinary ones (bar, restaurant, shop, clinic, home, hotel, hall) and
+`publicRoomPlans.ts` the rest (police, firehall, hospital, bank, studio and fourteen more), each
+drawn in an existing recipe's finish and furnished from `roomClusters.ts`. A piece with a front (a
+fridge, a shelf, a locker) is moved off the near wall, where nobody could see it: the camera only
+ever sees a front that faces away from the far walls (`planSlots`, held by `roomPlanFronts.test.ts`).
+A kind of building many places share has two or three plans, picked by the place. `placeLayout.ts` turns a place key into its map
 (`placeScene`), into words for the Game Master read back off that map (`placeRooms`), and turns
 "by the bar" into a room (`roomAt`). The GM is told the rooms only of places on the `told` list,
 where the plan really agrees with the written description; everywhere else it is the nearest
 plan we have, used for a fight and never described. Add a place to `told` only after reading
 its dossier against its plan. `/scene-review?room=bar` renders a plan.
 
-How a bar, club or restaurant looks inside is `src/data/atlas/place-looks.json` (`houseRule: true`,
-one row for each of the 44), read by `lookFor` in `courtyard/placeLook.ts` from where the fight is.
+How a place looks inside is `src/data/atlas/place-looks.json` (`houseRule: true`, one row for each
+of the 151 with rooms: every plan, club and office), read by `lookFor` in `courtyard/placeLook.ts` from where the fight is.
 It is paint and never a map: nothing is saved, and no wall, cover, route or roll changes. A room with no row is
 drawn exactly as before. Finishes are closed lists, each with a painter (`roomWalls`, `roomFloors`,
-`roomLamps`, `roomFurniture`); a signature (`roomSignatures`) hangs over existing cover and goes with
+`roomLamps`, `roomFurniture`, `indoorPropArt`, and `wallHangings` for what is on the walls), and so
+are the `goods` its shelves hold; a thing that glows lights its own room (`roomThingLights`), and cell
+bars are drawn from the map's own fence (`cellBars`); a signature (`roomSignatures`) hangs over existing cover and goes with
 it. Judge a look against the place's painting. `/scene-review?at=g2` shows one.
 See `docs/place-looks.md`.
 

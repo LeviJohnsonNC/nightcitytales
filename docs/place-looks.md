@@ -4,13 +4,15 @@ The owner, fighting at Air on 22 December 2026: "it correctly gave me the locati
 however, I was in a fancy bar called 'Air' and the graphics didn't match." Every bar,
 club and restaurant was drawn in one purple nightclub finish, whatever its description said.
 
-Each of the 44 now has its own walls, floors, furniture, lamps and light. Air and Bear's are
-finished in full: the masks hang over Air's bar, and the bear is over the back bar at Bear's.
+Each of the 151 named places with rooms now has its own walls, floors, furniture, lamps and
+light: the 44 bars, clubs and restaurants first, then 107 more (see "Everywhere else indoors").
+Air and Bear's are finished in full: the masks hang over Air's bar, and the bear is over the
+back bar at Bear's.
 
 ## See them
 
-`/scene-review?at=g2` draws one place as a fight there is drawn, or pick it under "Bar or
-club". It needs no account and writes nothing. Add `&actors=1` for people and
+`/scene-review?at=g2` draws one place as a fight there is drawn, or pick it under "Named
+place". It needs no account and writes nothing. Add `&actors=1` for people and
 `&damage=destroyed` for the wreckage.
 
 ## How it works
@@ -20,7 +22,7 @@ club". It needs no account and writes nothing. Add `&actors=1` for people and
   the room's light.
 - `courtyard/placeLook.ts` holds the closed lists of finishes, and `lookFor(arena, origin)`,
   the one question the board asks. The answer comes from where the fight is
-  (`origin.source.manifest.scene.locationKey`), only for a bar, club or restaurant's own inside.
+  (`origin.source.manifest.scene.locationKey`), only for a place's own inside.
 - `roomWalls`, `roomFloors`, `roomLamps`, `roomFurniture` and `roomSignatures` paint it. They
   are called from the ordinary painters, which take the look as an optional last argument.
 - Nothing is saved. A fight already in progress gets its place's look too.
@@ -29,8 +31,8 @@ club". It needs no account and writes nothing. Add `&actors=1` for people and
 
 - **It is a picture and nothing else.** No wall, prop, door, route, cover, HP, sight line or
   roll changes, and no saved map is rewritten.
-- **No look means no change.** Offices, streets, warehouses and generated clubs were compared
-  with main pixel by pixel: none differed.
+- **No look means no change.** Generated offices, clubs, warehouses, garages, streets and alleys
+  were compared with main pixel by pixel, twice: none differed.
 - **A finish is a name on a list, with a painter.** A new one needs both.
 - **Judge a look against the place's painting** (`public/images/places`) and its dossier.
 - **Keep people readable.** `placeLook.test.ts` bounds how dark a room and how pale a floor
@@ -44,6 +46,30 @@ club". It needs no account and writes nothing. Add `&actors=1` for people and
   Without the picture a plain bear is drawn. A bear painted for this angle would be better:
   its prompt is in [`art-style.md`](art-style.md), "The bear at Bear's".
 - Sofas are `sofaArt.ts`: padded parts sorted back to front, in the place's own seat colour.
+
+## Everywhere else indoors
+
+The owner, 22 December 2026: "I'd like most locations to be this quality, both our named ones
+and then the more generic ones."
+
+- **Nineteen more kinds of building** (`engine/publicRoomPlans.ts`): police station, fire hall,
+  hospital, capsule hotel, lecture hall, crematorium, lab, studio, gallery, bank, courthouse,
+  boutique, counter shop, lobby, spa, back-room clinic, villa, kennels, ambulance depot. Each
+  place says which it is in `place-layouts.json`. Kinds many places share have two or three plans.
+- **Twenty-six more things to stand in them** (`battlefield-props.json`), all real cover: beds,
+  cookers, lockers, servers, vending machines, a fire engine, a furnace. `indoorPropArt.ts`
+  draws each whole and wrecked, in the place's own colours.
+- **Every front faces the room.** The camera sees two sides of a thing, so a fridge on the near
+  wall was a blank box. The plan moves it to a wall where its front shows.
+- **A row in the data file also says** what is on the shelves (`goods`: guns, books, food, plants),
+  what is on the plinths (`exhibit`), the bedding (`linen`), a second lamp colour for work rooms
+  (`workLight`), and what hangs on the walls (`decor`, painted by `wallHangings.ts`).
+- **What glows lights the floor by it:** a furnace, a screen, a vending machine, a hot tub.
+- **Cell bars** are the map's own fence: they stop a person and not a bullet, or a look.
+- The GM is told the rooms of 71 places, up from 57, each read against its dossier first.
+
+Maps changed for 95 of the 107, all of them places that had been using the nearest ordinary plan.
+A fight already saved keeps the map it started on.
 
 ## Outside: the alley and the street by a place
 
@@ -75,7 +101,9 @@ draws one. `outside=street` and `hour=day` work too; the words are the ones in t
 ## Not done
 
 - Signature objects anywhere but Air and Bear's: the owner chose these two first.
-- Room shapes. The walls still stand where the seven ordinary plans put them, so Air has no
-  curved bar and Delirium has one floor, not three.
+- Room shapes. The walls still stand where the plans put them, so Air has no curved bar,
+  Delirium has one floor, not three, and a tower is one storey of itself.
+- A big room is the size of an ordinary one: a fire hall's bay holds two engines and no more.
 - The people: bystanders are the same few stock figures everywhere.
-- The other 105 interiors, and outdoor places that are not an alley or a street.
+- Rooms the GM makes up. It still sends people only to places on the map.
+- Outdoor places that are not an alley or a street, and the named warehouses and garages.
