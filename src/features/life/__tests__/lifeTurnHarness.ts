@@ -214,6 +214,7 @@ export function fakeBackend(db: () => Db) {
       db().campaign.minute = clock.minute;
       return clone(db().campaign);
     },
+    upsertMissionProgress: async (row: object) => clone(row),
     setCampaignPhase: async (_id: string, phase: string) => {
       db().campaign.phase = phase;
       return clone(db().campaign);

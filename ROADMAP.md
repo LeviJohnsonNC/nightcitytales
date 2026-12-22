@@ -19,11 +19,13 @@ evidence from those campaigns. [Implementation and evaluation roadmap](docs/gm-c
 
 ## Now · One GM for all of Life
 
-[One GM](docs/one-gm.md) answers in ordinary Life at the three evening places, with no
-button and no mode. The owner picked it blind on two nights of three. In order:
+[One GM](docs/one-gm.md) answers for all of Life, with no button and no mode. The owner
+picked it blind on two nights of three, then played it at three places: "I LOVE it... I'm
+ready to commit to this." In order:
 
-1. The owner plays it for about fifteen minutes. If it doesn't hold up, stop and rethink.
-2. Everywhere in Life, then delete evening mode. Fights and arriving trouble come with it.
+1. ~~Everywhere in Life, with trips, sleep, shops, calls, job offers and arriving trouble.~~
+   Built. The owner plays it for about fifteen minutes.
+2. Fights the GM can start, then delete evening mode.
 3. People remember promises, favours and insults between visits.
 4. One consequence comes back days later.
 
@@ -31,7 +33,7 @@ Typed plans in fights are paused.
 
 ## M5C · Life evenings (switched off)
 
-Kept behind `VITE_LIFE_ONE_GM=0` until the owner has played the one GM.
+Kept behind `VITE_LIFE_ONE_GM=0` until fights can start without it. Then it goes.
 
 [Spend the evening](docs/life-evenings.md) is available by default since 720926f2. The three
 local campaigns passed persistence checks. An independent reviewer judged

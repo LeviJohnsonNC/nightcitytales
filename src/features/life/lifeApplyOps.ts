@@ -35,6 +35,8 @@ import {
   type NearbyPlace,
   type PlaceTag,
   LEDGER_EVENTS,
+  gmNotesEventData,
+  gmStakesEventData,
   shopBrowsedEventData,
   FACEDOWN_CHECK_ID,
 } from "@/engine";
@@ -54,7 +56,11 @@ import {
   upsertSituations,
   type Json,
 } from "@/lib/backend";
-import { establishSceneItems, applyChatInventory } from "@/features/campaign/chatInventory";
+import {
+  applyChatInventory,
+  establishSceneItems,
+  receiveItem,
+} from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
 import { applyItemUse, gadgetTurn, planItemUse } from "@/features/campaign/itemUse";
 import { homeTravelDestination } from "@/features/campaign/home";
@@ -65,6 +71,7 @@ import { findNpcByKey } from "@/features/play/playModel";
 import {
   oppositionProfileOf,
   reconcileFacedown,
+  reconcileOpposition,
   rememberOpposition,
 } from "@/features/campaign/npcOpposition";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
@@ -76,6 +83,7 @@ import {
   worstArmor,
   type DowntimeBundle,
 } from "@/features/downtime/downtimeOps";
+import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
 import type { LifeActionCard } from "./lifeResponse";
 import { planBrowse } from "./browseIntent";
@@ -126,6 +134,8 @@ export async function applyResponse(
   response: LifeTurnResult,
   turn: TurnOptions,
   agentCall: AgentCall | null = null,
+  /** What only the GM brings: what it made up, what changed hands, what is at stake. */
+  gm: Pick<GmAnswer, "notes" | "hands" | "check" | "unsaid"> | null = null,
 ): Promise<TurnOutcome> {
   const campaignId = bundle.campaign.id;
   const outcome: TurnOutcome = {};
@@ -210,6 +220,7 @@ export async function applyResponse(
       // Which prompt, at which version, asked which model — and who answered.
       // Built here rather than spelled out, per ledger.ts.
       ...turnProvenanceDataIfAny(response.provenance),
+      ...(gm ? gmNotesEventData(gm.notes) : {}),
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
@@ -242,7 +253,9 @@ export async function applyResponse(
   // character does not have and kit they are not carrying are refused here,
   // deterministically, and the refusal is written back as something that
   // happened rather than silently dropped.
-  let kit = bundle.inventory;
+  let kit = gm?.hands.length
+    ? await changeHands(bundle, gm.hands, turn.requestId)
+    : bundle.inventory;
   const capabilityForKit = () =>
     buildCapabilitySnapshot({
       character: bundle.character,
@@ -300,6 +313,11 @@ export async function applyResponse(
       }
     }
   }
+
+  if (gm?.unsaid) await refuse("No money changed hands. Say how much.", "resource_unavailable");
+
+  // What a roll the GM asked for is worth, kept on the prompt the player rolls from.
+  const atStake = gm?.check ? gmStakesEventData(gm.check.stakes) : {};
 
   // Asking what you could do is not doing it. Nothing mechanical is applied on
   // an options turn, whatever the model attached to it.
@@ -526,6 +544,7 @@ export async function applyResponse(
       outcome.travelled = {
         from: describePosition(before),
         to: describePosition(decision.to),
+        ...(home ? { home: true } : {}),
         minutes: moved.minutes,
         ...(decision.direction ? { direction: directionName(decision.direction) } : {}),
         ...(decision.stoppedAt ? { stoppedAt: decision.stoppedAt } : {}),
@@ -579,7 +598,7 @@ export async function applyResponse(
         campaign_id: campaignId,
         type: "check_prompt",
         summary: prompt.summary,
-        data: prompt.data as unknown as Json,
+        data: { ...prompt.data, ...atStake } as unknown as Json,
       });
     } else if (action.kind === "skill_check" || action.kind === "opposed_check") {
       const skillId = resolveSkillId(action.skillId);
@@ -603,11 +622,22 @@ export async function applyResponse(
             ...(action.npcName ? { npcName: action.npcName } : {}),
             // The narrator's half of whether this may roll itself.
             ...(action.stakes === "low" ? { stakes: "low" } : {}),
+            ...atStake,
           } as unknown as Json,
         });
       } else {
         const opposingSkillId = resolveSkillId(action.opposingSkillId);
         if (!opposingSkillId) continue;
+        // Somebody the campaign has already seen resist this keeps their own numbers.
+        const { opposition } = reconcileOpposition(
+          {
+            name: action.npcName,
+            skillId: opposingSkillId,
+            skillLevel: action.opposingSkillLevel,
+            statValue: action.opposingStatValue,
+          },
+          oppositionProfileOf(findNpcByKey(bundle.npcs, action.npcKey, action.npcName)),
+        );
         await appendCampaignEvent({
           campaign_id: campaignId,
           type: "check_prompt",
@@ -619,10 +649,11 @@ export async function applyResponse(
             opposition: {
               npcKey: action.npcKey,
               npcName: action.npcName,
-              skillId: opposingSkillId,
-              skillLevel: action.opposingSkillLevel,
-              statValue: action.opposingStatValue,
+              skillId: opposition.skillId,
+              skillLevel: opposition.skillLevel,
+              statValue: opposition.statValue,
             },
+            ...atStake,
           } as unknown as Json,
         });
       }
@@ -709,7 +740,7 @@ export async function applyResponse(
     if (delta.kind === "set_flag") {
       await setCampaignFlag(campaignId, delta.flag);
     } else if (delta.kind === "npc_disposition") {
-      const npc = bundle.npcs.find((n) => n.npc_id === delta.npcKey);
+      const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === delta.npcKey);
       if (npc) {
         // The engine, the schema and the column's CHECK all say -3..3. Clamping
         // to a wider range here wrote values the database refuses.
@@ -779,6 +810,37 @@ export async function applyResponse(
   clock = advanceClock(clock, Math.round(spent * timeFactor));
   await moveClock(bundle, clock);
   return outcome;
+}
+
+/**
+ * Things that changed hands in the GM's scene, with no roll. Something it handed them
+ * is taken up only as far as the engine allows (`receiveItem`); something they gave
+ * has to be in the kit. Returns the kit as it now stands.
+ */
+async function changeHands(
+  bundle: LifeBundle,
+  hands: GmAnswer["hands"],
+  requestId: string | undefined,
+): Promise<LifeBundle["inventory"]> {
+  if (!requestId) return bundle.inventory;
+  const campaignId = bundle.campaign.id;
+  const at = {
+    campaignId,
+    locationKey: bundle.campaign.location_key ?? DEFAULT_START,
+    requestId,
+    events: bundle.events,
+  };
+  for (const { item, way, who } of hands) {
+    if (way === "got") await receiveItem({ ...at, item, source: who || "here" });
+    else
+      await applyChatInventory({
+        ...at,
+        action: who
+          ? { kind: "remove_item", item, mode: "give", destination: who }
+          : { kind: "remove_item", item, mode: "drop" },
+      });
+  }
+  return (await getCampaign(campaignId))?.inventory ?? bundle.inventory;
 }
 
 /**

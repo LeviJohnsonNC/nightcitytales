@@ -118,14 +118,16 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
 
 These are explicit application state, not a mood. `src/engine/phase.ts` owns the
 machine, and every transition has exactly one code path that can trigger it.
-`accept_hook` is the only door into a job and only the player presses it.
+`accept_hook` is the only door into a job and only the player opens it, with the
+button or by saying so. When they say it, two things have to agree: the GM read a
+yes, and the words they typed contain one (`saidYes`).
 
 This is not a stylistic preference. It is the single strongest guarantee in the
 product: the narrator cannot decide the game has become a mission. Life and Job
 even run from separate system prompts (`src/features/life/lifeSystemPrompt.ts`,
 `src/features/gm/gmSystemPrompt.ts`), and the Life response schema cannot express
-a job transition. The model is not asked to behave. It is not given the
-vocabulary to misbehave.
+a job transition. Life's GM can report that the player took the job on the table.
+It cannot take one for them.
 
 Combat can occur inside a Job and, rarely, inside Life. It is a mode within a
 phase, not a phase of its own.

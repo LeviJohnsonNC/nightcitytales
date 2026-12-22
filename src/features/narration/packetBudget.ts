@@ -77,6 +77,8 @@ export const PACKET_BUDGET = {
   otherSituations: 6,
   /** What the GM in Life is shown of the night: exchanges, people and facts about each. */
   tonight: 10,
+  /** The campaign's long memory, one line apiece. */
+  record: 14,
   remembered: 12,
   rememberedEach: 8,
   /** Prose about where they are standing, in characters, not lines. */

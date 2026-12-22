@@ -291,6 +291,19 @@ export function askTagFrom(event: CampaignEvent | undefined): HookAskTag | null 
   return { ask, situationKey };
 }
 
+/** Words somebody uses to take a job. */
+const ASSENT =
+  /\b(?:i'?m (?:in|on it|your)|we'?re in|count (?:me|us) in|sign me up|i'?ll (?:take|do)|i(?: can)? (?:take|accept|agree)|take the (?:job|work|gig|contract)|accept|deal|shake on it|yes|yeah|yep|yup|sure|ok|okay|fine|all ?right|works for me|on board|let'?s (?:do|go)|got (?:a deal|yourself|yourselves|themsel(?:f|ves)))\b/i;
+
+/**
+ * Whether the player's own words could be them taking the job.
+ *
+ * A job starts because the player says so and never because a narrator does
+ * (PRODUCT.md, "The loop"). The GM reads what they meant; this holds that reading to
+ * something they typed. Both have to say yes, and the button on the offer always works.
+ */
+export const saidYes = (typed: string): boolean => ASSENT.test(typed.replace(/[‘’]/g, "'"));
+
 /**
  * How many candidate seeds to look at before settling on one.
  *

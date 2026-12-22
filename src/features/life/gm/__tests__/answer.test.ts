@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { eveningVenue } from "@/engine/eveningVenue";
 import { ONE_GM } from "../prompt";
 import { answerGm, type Reply } from "../answer.server";
-import type { GmAsk, GmTurn } from "../schema";
+import { askSchema, type GmAsk, type GmTurn } from "../schema";
 
 const ask = (over: Partial<GmAsk> = {}): GmAsk => ({
   location: "g6",
+  place: { name: "Club Atlantis", district: "Downtown, City Center", visits: 1 },
+  staff: [],
+  sellers: [],
+  around: { nearest: [], districts: [], alsoClose: [] },
   you: { name: "Vin", role: "solo", cash: 200, skills: { persuasion: 4 }, carrying: [] },
   time: "Day 1, MONDAY · 9:00 PM",
-  visits: 0,
-  where: "",
   contacts: [],
   lyingHere: [],
   feelings: {},
@@ -20,16 +22,22 @@ const ask = (over: Partial<GmAsk> = {}): GmAsk => ({
 });
 const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a chat",
-  elsewhere: false,
   scene: "Gio nods.",
   roll: null,
+  go: null,
+  does: [],
   buys: [],
   pays: [],
   hands: [],
+  call: "",
+  offer: "none",
   time: "moments",
   where: "the bar",
+  met: [],
   remember: [],
   warmer: [],
+  faces: [],
+  noticed: [],
   ...over,
 });
 const roll = {
@@ -93,10 +101,10 @@ describe("reading the GM's reply", () => {
 
   it("asks for nothing more once the dice have settled it", async () => {
     const after = await answer(
-      { roll, elsewhere: true, pays: [{ amount: 5, to: "gio" }] },
+      { roll, offer: "made", pays: [{ amount: 5, to: "gio" }] },
       { sofar: "You lean in.", rolled: { skill: "Stealth", worked: true, win: "In." } },
     );
-    expect(after).toMatchObject({ check: null, elsewhere: false, costs: [], hands: [] });
+    expect(after).toMatchObject({ check: null, offer: "none", costs: [], hands: [] });
   });
 });
 
@@ -121,8 +129,29 @@ describe("asking", () => {
     expect(prices.length).toBeGreaterThan(0);
   });
 
-  it("refuses somewhere it has nobody written for", async () => {
-    await expect(answer({}, { location: "o3" })).rejects.toThrow("does not run this place");
+  it("runs an ordinary bar on its own staff and the city's usual prices", async () => {
+    let seen: Record<string, unknown> = {};
+    const asked = ask({
+      location: "b1",
+      staff: [{ id: "dive-bar-tender", role: "Bartender", looks: "woman, young" }],
+    });
+    const got = await answerGm(asked, "m", async (packet) => {
+      seen = packet as Record<string, unknown>;
+      return {
+        turn: turn({
+          buys: [{ item: "beer", quantity: 1 }],
+          roll: { ...roll, skill: "persuasion", against: "dive-bar-tender" },
+          faces: [{ id: "dive-bar-tender", gender: "female", name: "" }],
+        }),
+        servedModel: null,
+      };
+    });
+    expect(seen["people"]).toEqual(asked.staff);
+    expect(got.costs).toEqual([{ what: "Beer", amount: expect.any(Number) }]);
+    expect(got.check).toMatchObject({ opposition: { npcKey: "dive-bar-tender" } });
+    expect(got.faces).toHaveLength(1);
+    // The written places have people the player already pictures.
+    expect((await answer({ faces: got.faces })).faces).toEqual([]);
   });
 
   it("names nobody from the three places in its own instructions", () => {
@@ -132,5 +161,111 @@ describe("asking", () => {
         if (name.startsWith("Olin")) continue; // the owner's own sample line
         expect(ONE_GM, name).not.toContain(name.split(" ")[0]!);
       }
+  });
+});
+
+describe("what the game does for it", () => {
+  const go: NonNullable<GmTurn["go"]> = { to: "", kind: "", heading: "", blocks: 0, how: "" };
+  const nix = { id: "nix", name: "Nix", feelsAboutThem: 1 };
+  const offered: GmAsk["offered"] = {
+    title: "Cold Storage",
+    broker: "Nix",
+    brokerId: "nix",
+    pays: "500eb",
+    asks: "Fetch a crate.",
+    stillToPush: ["pay"],
+  };
+
+  it("reads a trip as a place on the map, home, or the nearest of a kind", async () => {
+    const trip = async (over: Partial<typeof go>) =>
+      (await answer({ go: { ...go, ...over } })).does;
+    expect(await trip({ to: "Xanadu", how: "cab" })).toEqual([
+      { kind: "travel", destination: "Xanadu", mode: "cab", minutes: 0 },
+    ]);
+    expect(await trip({ to: "my place, home, to bed" })).toMatchObject([{ destination: "home" }]);
+    expect(await trip({ kind: "bar" })).toMatchObject([{ seek: "bar" }]);
+    // A name nobody has heard of still finds what they were after.
+    expect(await trip({ to: "somewhere quiet", kind: "bar" })).toMatchObject([{ seek: "bar" }]);
+    expect(await trip({ heading: "north", blocks: 4 })).toMatchObject([
+      { direction: "north", blocks: 4 },
+    ]);
+    expect(await trip({})).toEqual([]);
+  });
+
+  it("keeps them where they are until the dice, or the door, are done with them", async () => {
+    const leave = {
+      go: { ...go, to: "Xanadu" },
+      does: [{ what: "sleep" as const, with: "", much: 8 }],
+    };
+    expect((await answer({ ...leave, roll })).does).toEqual([]);
+    // Sleep waits for them to get there.
+    expect((await answer(leave)).does).toMatchObject([{ kind: "travel" }]);
+    expect((await answer(leave, { arrived: "From here to there." })).does).toEqual([
+      { kind: "rest", hours: 8 },
+    ]);
+    const settled = await answer(leave, { rolled: { skill: "Stealth", worked: true } });
+    expect(settled.does).toMatchObject([{ kind: "travel" }]);
+  });
+
+  it("does the chores with what they are carrying", async () => {
+    const { does } = await answer({
+      does: [
+        { what: "sleep", with: "", much: 0 },
+        { what: "use", with: "Glow Paint", much: 2 },
+        { what: "use", with: "", much: 1 },
+        { what: "shop", with: "the armorer", much: 0 },
+        { what: "pay_bills", with: "", much: 0 },
+      ],
+    });
+    expect(does).toEqual([
+      { kind: "rest", hours: 8 },
+      { kind: "use_item", item: "Glow Paint", quantity: 2 },
+      { kind: "browse", seller: "the armorer" },
+      { kind: "pay_bills" },
+    ]);
+  });
+
+  it("only answers a job that is really there, and never with dice of its own", async () => {
+    const offer = async (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) => answer(over, asked);
+    for (const said of ["made", "yes", "no", "pay"] as const)
+      expect((await offer({ offer: said })).offer).toBe("none");
+    expect((await offer({ offer: "yes" }, { offered })).offer).toBe("yes");
+    expect((await offer({ offer: "yes", roll }, { offered })).offer).toBe("none");
+    const push = await offer({ offer: "pay", roll }, { offered });
+    expect(push).toMatchObject({ offer: "pay", check: null });
+    // They already asked who is behind it.
+    expect((await offer({ offer: "patron" }, { offered })).offer).toBe("none");
+  });
+
+  it("puts through a call only to somebody they know", async () => {
+    const got = await answer({ call: "Nix", met: ["nix", "gio", "nobody"] }, { contacts: [nix] });
+    expect(got).toMatchObject({ call: "nix", met: ["nix"] });
+    expect((await answer({ call: "the mayor" })).call).toBe("");
+  });
+
+  it("has somebody stared down answer with nerve and name", async () => {
+    const { check } = await answer({ roll: { ...roll, skill: "facedown", against: "a booster" } });
+    expect(check).toMatchObject({
+      skillId: "facedown",
+      opposition: { npcName: "a booster", skillId: "facedown", skillLevel: 1, statValue: 5 },
+    });
+    expect((await answer({ roll: { ...roll, skill: "facedown" } })).check).toMatchObject({
+      skillId: "perception",
+    });
+  });
+
+  it("tells the city only things the city has a word for", async () => {
+    const { noticed } = await answer({
+      noticed: [
+        { what: "seen", by: "NCPD" },
+        { what: "was very charming", by: "" },
+      ],
+    });
+    expect(noticed).toEqual([{ observation: "seen", factionId: "ncpd" }]);
+  });
+
+  it("cuts a long note rather than losing the turn", () => {
+    const long = askSchema.parse(ask({ onTheirMind: ["x".repeat(2000)] }));
+    expect(long.onTheirMind![0]).toHaveLength(500);
   });
 });

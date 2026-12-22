@@ -87,10 +87,10 @@ export function tonightFrom(events: readonly Row[], here: string, today: number)
 }
 
 /** The turn a roll belongs to, apart from everything before it. */
-export function aroundCheck(
-  events: readonly Row[],
+export function aroundCheck<T extends Row>(
+  events: readonly T[],
   promptId: string,
-): { before: Row[]; player: string; sofar: string } {
+): { before: T[]; player: string; sofar: string } {
   const at = events.findIndex((e) => e.id === promptId);
   let from = Math.max(0, at);
   while (from > 0 && events[from]!.type !== "player_input") from--;

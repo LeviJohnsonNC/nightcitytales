@@ -19,6 +19,7 @@ import {
   freshArcState,
   getArc,
   involve,
+  lastBeat,
   readArcState,
   type ArcPerson,
   type ArcState,
@@ -75,6 +76,13 @@ export function arcPeopleFor(npcs: CampaignNpc[], campaignId: string): ArcPerson
 export function arcTellFor(npc: CampaignNpc | undefined, campaignId: string): string | null {
   const person = npc ? arcPersonFor(npc, campaignId) : null;
   return person ? fillArc(currentTell(person.arc, person.state), person.name) : null;
+}
+
+/** What getting involved in somebody's story right now would tell the player. */
+export function arcTruthFor(npc: CampaignNpc, campaignId: string): string | null {
+  const person = arcPersonFor(npc, campaignId);
+  const reveal = person && lastBeat(person.arc, person.state)?.reveal;
+  return reveal ? fillArc(reveal, person.name) : null;
 }
 
 /** What the player has worked out from getting involved in somebody's story. */

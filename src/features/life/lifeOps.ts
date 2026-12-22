@@ -23,7 +23,8 @@
  * - `lifeOracleOps.ts` consults the oracles and the world tick before it;
  * - `lifeApplyOps.ts` applies what the narrator proposed;
  * - `lifeTurnOps.ts` runs a turn and settles its checks, negotiations included;
- * - `lifeHookOps.ts` accepts, declines and pushes on an offer.
+ * - `lifeHookOps.ts` accepts, passes on and pushes on an offer;
+ * - `gm/gmTurnOps.ts` asks the GM, and says what its answer needs done.
  */
 export {
   climbFrom,
@@ -35,5 +36,5 @@ export {
   type TurnOptions,
 } from "./lifeBundleOps";
 export { sinceWords } from "./lifeContextOps";
-export { commitLifeCheck, endAgentCall, liveTurn } from "./lifeTurnOps";
-export { acceptHook, declineHook, pushHook } from "./lifeHookOps";
+export { commitLifeCheck, declineHook, endAgentCall, liveTurn } from "./lifeTurnOps";
+export { acceptHook, pushHook } from "./lifeHookOps";

@@ -1,5 +1,6 @@
 import { currentAgentCall } from "./lifeAgentCall";
 import { newestBrowse } from "./browseIntent";
+import { sceneBeforeTrip } from "./lifeArrival";
 import { neighborhoodContext, takeNeighborhoodAction } from "./neighborhoodOps";
 import { neighborhoodMoment } from "@/engine/neighborhood";
 import { readSceneCombatEnd } from "@/engine";
@@ -326,6 +327,7 @@ export function useLife(campaignId: string) {
                 ? data.title
                 : "Night City",
           text: aftermath?.summary ?? event.summary ?? "",
+          before: aftermath ? null : sceneBeforeTrip(bundle.events, event.seq),
           walkOns: readWalkOnsEventData(event.data),
           event,
         };

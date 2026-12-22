@@ -20,8 +20,9 @@
  *
  *  - WITHHELD, like the dossiers. The narrator is told `brief`, which is only
  *    what somebody standing there could see or hear. The truth behind a stage,
- *    `reveal`, is never sent to the model; it reaches the player only by their
- *    engaging with the stage, and then as something THEY have worked out.
+ *    `reveal`, reaches the player only by their engaging with the stage, and then
+ *    as something THEY have worked out. The GM is shown it on that turn alone, so
+ *    the scene and the fact agree.
  *  - ONE PERSON A DAY. An arc beat is the world tick's move for that day, never
  *    an extra one, so a campaign with six arcs running is exactly as busy as a
  *    campaign with none — it is just that the moves mean something now.
@@ -48,7 +49,8 @@ export type ArcBeat = {
   brief: string;
   /** What the person looks like while this is the latest thing, if you run into them. */
   tell: string;
-  /** The truth behind it, learned only by getting involved. Never sent to the model. */
+  /** The truth behind it, learned only by getting involved. The one narrator shown it is the
+   * GM, on a turn where the player could be doing exactly that (`arcTruthFor`). */
   reveal?: string;
   /** How the ending changes the way they feel about the character. Endings only. */
   disposition?: number;

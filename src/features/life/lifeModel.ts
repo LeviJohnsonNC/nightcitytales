@@ -396,6 +396,8 @@ export type TurnOutcome = {
   travelled?: {
     from: string;
     to: string;
+    /** They went home, wherever that is now. */
+    home?: true;
     minutes: number;
     direction?: string;
     stoppedAt?: "water" | "edge" | "arrived";
@@ -458,6 +460,26 @@ export function describeTravelOutcome(outcome: TurnOutcome): string | undefined 
         "is for sale is on the counter, and you have not seen it."
       : "")
   );
+}
+
+/** The same trip in one line, for the GM to bring them in from. */
+export function arrivalLine({ travelled: trip, browsing }: TurnOutcome): string | undefined {
+  if (!trip) return undefined;
+  const far = trip.blocks ? ` ${trip.blocks} block${trip.blocks === 1 ? "" : "s"}` : "";
+  const heading = trip.direction ? ` ${trip.direction}` : "";
+  const over = trip.bridges?.length ? `, over ${trip.bridges.join(" and ")}` : "";
+  const end =
+    trip.stoppedAt === "water"
+      ? ". That way ends at the waterfront: nothing but water past it"
+      : trip.stoppedAt === "edge"
+        ? ". That way ends here, at the edge of the city"
+        : "";
+  const then = trip.home
+    ? " They are home, inside their own door."
+    : browsing
+      ? ` ${browsing} is open to them: stop as the seller looks up.`
+      : "";
+  return `From ${trip.from} to ${trip.to},${far}${heading} ${trip.mode}, ${trip.minutes} minutes${over}${end}.${then}`;
 }
 
 /** The phase the campaign is in right now, defaulting to Life. */

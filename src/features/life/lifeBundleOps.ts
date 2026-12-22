@@ -22,6 +22,7 @@ import {
   jobTierFor,
   reputationFromLedger,
   type RecognitionRoll,
+  type Observation,
   type LifeSituation,
   DEFAULT_START,
   type PlaceState,
@@ -63,6 +64,7 @@ import { latestClosingFrame, type LatestFrame } from "@/features/campaign/previo
 import { localExpertIn } from "@/features/play/playModel";
 import type { LifeWireOffer } from "./lifeContext";
 import type { LifeActionCard } from "./lifeResponse";
+import type { GmAsk } from "./gm/schema";
 import {
   hookFromSituation,
   hookUpsert,
@@ -488,6 +490,16 @@ export async function onLiveState(bundle: LifeBundle): Promise<LifeBundle> {
   };
 }
 
+/** Everything a second answer is written from, once the dice have spoken. */
+export type SettledRoll = {
+  before: CampaignEvent[];
+  player: string;
+  sofar: string;
+  rolled: NonNullable<GmAsk["rolled"]>;
+  /** What the engine already told the city about it. */
+  heard: Observation | null;
+};
+
 /** What a single Life turn is: what the player did, and what already happened. */
 export type TurnOptions = {
   /** Stable across a retry and throughout this command's follow-ups. */
@@ -525,6 +537,10 @@ export type TurnOptions = {
    * the dice — so the rest of what they said still happens.
    */
   said?: string;
+  /** How they got here, when a trip has just ended. */
+  arrived?: string;
+  /** A roll the GM asked for, settled: the second half of the same turn. */
+  settled?: SettledRoll;
   /**
    * This turn finishes what an earlier one started: the trip is done and the
    * rest of the player's words are being carried out. It may spend, use kit

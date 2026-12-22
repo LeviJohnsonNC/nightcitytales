@@ -1,107 +1,195 @@
 /**
- * The one GM in ordinary Life, at the places written for it.
+ * The one GM in ordinary Life, wherever the character is standing.
  *
- * The player types in Life's own box and there is no mode to enter. The GM reads
- * it whole and answers with a scene, or says it is a job for the game's own hands
- * (travel, shops, rent) and ordinary Life takes the same words instead. When
- * something is at stake it says what winning and losing mean, the player rolls on
- * Life's own card, and a second answer writes what came of it.
+ * The player types in Life's own box and there is no mode to enter. The GM reads it
+ * whole, with what the engine has decided tonight is, and answers with a scene plus
+ * what that scene needs done. `gmTurn` puts the answer in the terms every Life turn
+ * is applied in (lifeApplyOps.ts), so a trip, a night's sleep or a job offer has one
+ * implementation whoever wrote the prose. When something is at stake it says what
+ * winning and losing mean, the player rolls on Life's own card, and `settleGmCheck`
+ * gathers what a second answer is written from.
  *
  * The engine owns every number here: prices, what a haul is worth, how long it
  * took, who is good at resisting. What the GM makes up about people is saved with
  * the scene and read back off the ledger (tonight.ts). No React in here.
  */
 import {
-  advanceClock,
   betCovered,
   cashFoundEventData,
-  clampActionMinutes,
-  clampDisposition,
   DEFAULT_START,
+  FACEDOWN_CHECK_ID,
   formatLifeClock,
   getPlace,
-  getSkill,
-  gmNotesEventData,
-  gmStakesEventData,
-  judgeAction,
   noticedWhenItFails,
+  openAsks,
+  readGadget,
   readGmStakes,
   resolvePosition,
   rollHaul,
-  turnProvenanceDataIfAny,
+  seenAsLine,
+  shopsAt,
+  type LifeSituation,
+  type Observation,
 } from "@/engine";
-import { hasEveningVenue } from "@/engine/hasEveningVenue";
 import {
   appendCampaignEvent,
   listCampaignEvents,
-  setNpcDisposition,
   updateCampaignVitals,
   type Json,
 } from "@/lib/backend";
 import { listSceneItems } from "@/lib/backend/chatInventory";
-import { appearsAsProp, markDealtWith } from "@/features/campaign/castSeeding";
-import { applyChatInventory, receiveItem } from "@/features/campaign/chatInventory";
+import { arcSituationKey, arcTruthFor } from "@/features/campaign/arcs";
+import { receiveItem } from "@/features/campaign/chatInventory";
+import { flavorSubjectLabel } from "@/features/cast/flavorArt";
+import { normalizeWalkOnMentions } from "@/features/cast/walkOnMention";
+import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import { buildCapabilitySnapshot } from "@/features/play/capabilityModel";
 import { kindOf, nameFor } from "@/features/play/carriedKit";
-import { dvBandName, type CheckRoll, type PendingCheck } from "@/features/play/checkPrompt";
+import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import { actorFor } from "@/features/play/playModel";
-import { currentAgentCall } from "../lifeAgentCall";
-import { cityNotices, moveClock } from "../lifeApplyOps";
+import { cityNotices } from "../lifeApplyOps";
+import { alsoHereAt } from "../alsoHere";
+import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
-import { castHere } from "../lifeContextOps";
-import { lifePeople } from "../lifeModel";
+import type { LifeContext } from "../lifeContext";
+import type { LifeProposedAction } from "../lifeResponse";
+import type { LifeTurnResult } from "../lifeTurn.server";
 import { gmLifeTurnFn } from "./gmTurn.server";
 import type { GmAnswer, GmAsk } from "./schema";
 import { aroundCheck, feelings, foundOn, remembered, tonightFrom, whereabouts } from "./tonight";
 
-/** VITE_LIFE_ONE_GM=0 and a rebuild puts evenings and their button back. */
+/** VITE_LIFE_ONE_GM=0 and a rebuild puts evenings and the old narrator back. */
 export const ONE_GM_ON = import.meta.env["VITE_LIFE_ONE_GM"] !== "0";
 
-/** Whether this is somewhere the GM has people, rooms and prices for. */
-export function gmPlace(bundle: Pick<LifeBundle, "campaign" | "phase" | "hook">): string | null {
-  const here = bundle.campaign.location_key ?? DEFAULT_START;
-  return ONE_GM_ON && hasEveningVenue(here) && bundle.phase === "life" && !bundle.hook
-    ? here
-    : null;
-}
+/** Everything in Life is the GM's. Only a request for options is not: nobody lived it. */
+export const gmTakes = (turn: TurnOptions): boolean => ONE_GM_ON && !turn.options;
 
-/** Whether what they just typed goes to the GM. Everything else is ordinary Life's. */
-export function gmTakes(bundle: LifeBundle, input: string, turn: TurnOptions): boolean {
-  if (!gmPlace(bundle) || turn.options || turn.fixedResult || currentAgentCall(bundle.events))
-    return false;
-  // Finishing what they said once they have got here, or something new they typed.
-  return turn.continuation ? !!turn.said?.trim() : !turn.resolved && !!input.trim();
-}
-
-type Asking = Pick<GmAsk, "player" | "arrived" | "paid" | "sofar" | "rolled">;
+const some = <T>(list: readonly T[] | undefined, max: number): T[] | undefined =>
+  list?.length ? withinBudget(list, max) : undefined;
+/** Drop what is not there, so the GM reads only what is. */
+const only = <T extends object>(o: T) =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
+    [K in keyof T]: Exclude<T[K], undefined>;
+  };
 
 /** What the campaign knows, for the GM. Facts and names only: no secrets reach here. */
 async function askFor(
   bundle: LifeBundle,
-  here: string,
-  asking: Asking,
-  before: Parameters<typeof tonightFrom>[0] = bundle.events,
+  context: LifeContext,
+  input: string,
+  turn: TurnOptions,
 ): Promise<GmAsk> {
   const { character, vitals, events, clock } = bundle;
-  const contacts = withinBudget(lifePeople(bundle.npcs, clock.day), PACKET_BUDGET.people);
-  const inTheRoom = castHere(bundle)?.key;
+  const here = bundle.campaign.location_key ?? DEFAULT_START;
+  const { place, wire, hookOnTable } = context;
+  // A job on the table is shown whole, as `offered`.
+  const live = (s: LifeSituation) => s.key !== bundle.hook?.situationKey;
+  const situation = context.situation && live(context.situation) ? context.situation : null;
+  const contacts = withinBudget(context.people, PACKET_BUDGET.people);
+  const met = place?.whoIsHere;
+  const familiar = place?.familiarity;
+  const kit = buildCapabilitySnapshot({
+    character,
+    vitals,
+    inventory: bundle.inventory,
+    cyberware: bundle.cyberware,
+    roleState: bundle.campaign.role_state,
+    encounter: null,
+    events,
+    beatId: null,
+  });
   const actor = actorFor(character, {
     vitals,
     inventory: bundle.inventory,
     districtKey: resolvePosition(here)?.districtKey ?? null,
   });
-  const appears = appearsAsProp(character);
+  const finds = kit.items.flatMap((i) => {
+    const find = i.quantity > 0 ? readGadget(i.itemId) : null;
+    return find ? [`${find.name}: ${find.contract}`] : [];
+  });
   const lying = await listSceneItems(bundle.campaign.id, here);
-  return {
+  const names = knownWalkOnNames(events, here);
+  // Trouble walks in once a day. After that it is on their mind, wherever they go.
+  const shown =
+    context.inScene ||
+    events.some((e) => {
+      const seen = e.type === "life_narration" ? (e.data as Record<string, unknown> | null) : null;
+      return !!seen && seen["situationKey"] === situation?.key && seen["day"] === clock.day;
+    });
+  const mind = [
+    ...(situation && shown ? [situation] : []),
+    ...withinBudget(context.otherSituations.filter(live), PACKET_BUDGET.otherSituations),
+  ].map((s) => `${s.title}: ${s.summary}`);
+  const { settled } = turn;
+  const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
+  // Dealing with somebody is what earns the truth of their story (`noteArcInvolvement`),
+  // so the scene that does it and the fact the player is then given have to agree.
+  const troubled = bundle.npcs.find(
+    (n) => bundle.current?.key === arcSituationKey(n.npc_id ?? n.name),
+  );
+
+  return only({
     location: here,
-    you: {
+    place: only({
+      name: getPlace(here)?.name ?? place?.where ?? here,
+      district: place ? `${place.district}, ${place.area}` : "Night City",
+      about: [place?.blurb, place?.dossier].filter(Boolean).join("\n") || undefined,
+      streetsAre: place?.character,
+      ifTheStreetNotices: place?.combatZone ? "Combat Zone. Nobody comes." : place?.response,
+      gangs: some(place?.gangs, 6),
+      visits: familiar?.visits ?? 0,
+      theirRegular: familiar?.regular ? (true as const) : undefined,
+      theyGrewUpAroundHere: familiar?.localExpert ? (true as const) : undefined,
+      theyKnow: some(familiar?.known, PACKET_BUDGET.placeKnown),
+      theyFound: some(place?.discovered, PACKET_BUDGET.placeKnown),
+      somethingToWorkOut: place?.deduction
+        ? `What they found here adds up to something nobody has told you. Thinking it through is a deduction roll at dv ${place.deduction.dv}.`
+        : undefined,
+    }),
+    staff: [
+      ...shopsAt(here).flatMap((shop) =>
+        shop.keeper
+          ? [
+              {
+                id: shop.id,
+                name: shop.keeper.name,
+                role: `runs ${shop.label}. ${shop.keeper.who}`,
+                looks:
+                  seenAsLine({
+                    ...shop.keeper,
+                    sex: shop.keeper.sex ?? null,
+                    age: shop.keeper.age ?? null,
+                  }) ?? undefined,
+              },
+            ]
+          : [],
+      ),
+      ...alsoHereAt(bundle.campaign.id, here).people.map((p) =>
+        only({
+          id: p.subject,
+          name: names.get(p.subject),
+          role: flavorSubjectLabel(p.subject),
+          looks: p.seenAs,
+        }),
+      ),
+    ],
+    sellers: place?.sellers ?? [],
+    around: {
+      nearest: withinBudget(place?.nearestByKind ?? [], PACKET_BUDGET.nearestByKind),
+      districts: withinBudget(place?.neighbours ?? [], PACKET_BUDGET.neighbours),
+      alsoClose: withinBudget(place?.nearby ?? [], PACKET_BUDGET.nearby),
+    },
+    you: only({
       name: character.character.handle ?? character.character.name,
       role: character.character.role,
-      ...("appearsAs" in appears && { readsAs: appears.appearsAs }),
-      ...(vitals.hp_current < vitals.hp_max && {
-        hurt: `${vitals.hp_current} of ${vitals.hp_max} HP`,
-      }),
+      readsAs: context.character.appearsAs,
+      reputation: context.character.reputation,
+      home: context.character.home,
+      hurt:
+        vitals.hp_current < vitals.hp_max
+          ? `${vitals.hp_current} of ${vitals.hp_max} HP`
+          : undefined,
       cash: vitals.eurobucks,
       skills: Object.fromEntries(actor.skills.map((s) => [s.skillId, s.level])),
       carrying: withinBudget(
@@ -113,21 +201,39 @@ async function askFor(
           ),
         PACKET_BUDGET.capabilities,
       ),
-    },
+      chrome: some(
+        kit.cyberware.map((c) => c.name),
+        PACKET_BUDGET.capabilities,
+      ),
+      ability: kit.roleAbility
+        ? `${kit.roleAbility.abilityName}, Rank ${kit.roleAbility.rank}`
+        : undefined,
+      vehicle: kit.vehicle?.name,
+      finds: some(finds, PACKET_BUDGET.gadgets),
+    }),
     time: `Day ${clock.day}, ${formatLifeClock(clock)}`,
-    visits: bundle.places[here]?.visits ?? 0,
-    where: whereabouts(events),
-    contacts: contacts.map((p) => ({
-      id: p.key,
-      name: p.name,
-      ...(p.role && { role: p.role }),
-      ...(p.seenAs && { readsAs: p.seenAs }),
-      ...(p.standing && { standing: p.standing }),
-      ...(p.tie && { tie: p.tie }),
-      ...(p.known?.length && { known: withinBudget(p.known, PACKET_BUDGET.npcKnown) }),
-      feelsAboutThem: p.disposition,
-      ...(p.key === inTheRoom && { hereTonight: true as const }),
-    })),
+    where: whereabouts(events) || undefined,
+    contacts: contacts.map((p) =>
+      only({
+        id: p.key,
+        name: p.name,
+        role: p.role?.replace(/_/g, " "),
+        readsAs: p.seenAs,
+        standing: p.standing,
+        tie: p.tie,
+        known: some(p.known, PACKET_BUDGET.npcKnown),
+        guarded: p.guarded ? (true as const) : undefined,
+        feelsAboutThem: p.disposition,
+        ...(p.key === met?.key && {
+          hereTonight: met.comingOver
+            ? ("coming over to them now" as const)
+            : met.cameOver
+              ? ("already came over" as const)
+              : ("yes" as const),
+          lately: met.tell,
+        }),
+      }),
+    ),
     lyingHere: lying
       .filter((row) => row.quantity > 0)
       .slice(0, 10)
@@ -141,178 +247,161 @@ async function askFor(
       here,
       contacts.map((p) => p.key),
     ),
-    tonight: tonightFrom(before, here, clock.day),
-    ...asking,
+    arriving:
+      situation && !shown
+        ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
+        : undefined,
+    onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
+    behindIt: (player && troubled && arcTruthFor(troubled, bundle.campaign.id)) || undefined,
+    tonightIs: context.street ?? undefined,
+    record: some(context.chronicle, PACKET_BUDGET.record),
+    atTheCounter: some(context.counter, PACKET_BUDGET.counter),
+    onTheLine: context.agentCall?.contactKey,
+    work: wire
+      ? only({
+          title: wire.title,
+          broker: wire.brokerName,
+          brokerId: wire.brokerKey,
+          pays: `${wire.payout}eb`,
+          asks: wire.ask,
+          pitch: `${wire.brokerLine}\n${wire.pitch}`,
+          where: wire.placeName ? `${wire.placeName}, ${wire.district}` : wire.district,
+          theyKnow: some(wire.familiar, PACKET_BUDGET.placeKnown),
+        })
+      : undefined,
+    offered: hookOnTable
+      ? only({
+          title: hookOnTable.title,
+          broker: hookOnTable.brokerName,
+          brokerId: hookOnTable.brokerKey,
+          pays: `${hookOnTable.payout}eb`,
+          asks: hookOnTable.ask,
+          answerBy:
+            hookOnTable.dueDay !== undefined
+              ? `midnight, as day ${hookOnTable.dueDay} begins`
+              : undefined,
+          learned: some(hookOnTable.learned, PACKET_BUDGET.placeKnown),
+          stillToPush: bundle.hook ? openAsks(bundle.hook.terms).map((a) => a.ask) : [],
+        })
+      : undefined,
+    tonight: tonightFrom(settled?.before ?? events, here, clock.day),
+    player,
+    arrived: turn.arrived,
+    happened: turn.arrived ? undefined : turn.resolved,
+    paid: turn.spend ? `${turn.spend.amount}eb for ${turn.spend.reason}` : undefined,
+    sofar: settled?.sofar,
+    rolled: settled?.rolled,
+  });
+}
+
+/** They picked up their Agent, rather than it ringing. */
+const PHONED = /\b(?:call|phone|ring|dial|buzz|text|message)/i;
+
+/** What the GM answered, in the terms a Life turn is applied in. */
+function asLifeTurn(
+  bundle: LifeBundle,
+  context: LifeContext,
+  ask: GmAsk,
+  answer: GmAnswer,
+  heard: Observation | null | undefined,
+): LifeTurnResult {
+  const { check, scene, call } = answer;
+  const rolls: LifeProposedAction[] = !check
+    ? []
+    : check.dv !== undefined
+      ? [{ kind: "skill_check", skillId: check.skillId, dv: check.dv, intent: answer.after }]
+      : check.skillId === FACEDOWN_CHECK_ID
+        ? [
+            {
+              kind: "facedown",
+              npcKey: check.opposition.npcKey,
+              npcName: check.opposition.npcName,
+              opposingCool: check.opposition.statValue,
+              opposingReputation: check.opposition.skillLevel,
+              intent: answer.after,
+            },
+          ]
+        : [
+            {
+              kind: "opposed_check",
+              skillId: check.skillId,
+              npcKey: check.opposition.npcKey,
+              npcName: check.opposition.npcName,
+              opposingSkillId: check.opposition.skillId,
+              opposingSkillLevel: check.opposition.skillLevel,
+              opposingStatValue: check.opposition.statValue,
+              intent: answer.after,
+            },
+          ];
+  const line = context.agentCall?.contactKey;
+  const rang =
+    (context.wire?.brokerKey === call || (!!ask.arriving && context.situation?.npcKey === call)) &&
+    !PHONED.test(ask.player);
+  const signal: AgentCallSignal | undefined = !call
+    ? line
+      ? { state: "ended" }
+      : undefined
+    : call === line
+      ? undefined
+      : { state: "connected", contact: call, direction: rang ? "incoming" : "outgoing" };
+  const contacts = new Set(bundle.npcs.map((n) => n.npc_id ?? n.name));
+  return {
+    situation: { title: ask.place.name, description: scene },
+    actions: [],
+    timeSpent: answer.minutes,
+    resolution: scene,
+    proposedActions: [
+      ...answer.costs.map(({ what, amount }) => ({ kind: "spend" as const, amount, reason: what })),
+      ...answer.does,
+      ...rolls,
+      ...(answer.offer === "made" ? [{ kind: "hook_offer" as const }] : []),
+    ],
+    deltas: answer.notes.warmer
+      .filter(({ who }) => contacts.has(who))
+      .map(({ who, by }) => ({ kind: "npc_disposition" as const, npcKey: who, delta: by })),
+    // What the engine already told the city about a roll is not news twice.
+    observations: answer.noticed.filter((n) => n.observation !== heard),
+    newSituation: null,
+    question: null,
+    walkOns: normalizeWalkOnMentions(answer.faces.map(({ id, ...f }) => ({ subject: id, ...f }))),
+    ...(signal && { agentCall: signal }),
+    provenance: answer.provenance,
   };
 }
 
-type Settling = {
-  requestId: string;
-  spend?: TurnOptions["spend"];
-  minutes?: number;
-  resolvedCheckId?: string;
-};
-
-/** Write the scene, then everything in it that the engine owns. */
-async function applyAnswer(
-  bundle: LifeBundle,
-  here: string,
-  answer: GmAnswer,
-  settling: Settling,
-): Promise<void> {
-  const campaignId = bundle.campaign.id;
-  const say = (type: string, summary: string, data: object = {}) =>
-    appendCampaignEvent({ campaign_id: campaignId, type, summary, data: data as unknown as Json });
-
-  await say("life_narration", answer.scene, {
-    at: here,
-    day: bundle.clock.day,
-    title: getPlace(here)?.name ?? here,
-    // An ordinary turn answers with no options, which is what clears old ones.
-    actions: [],
-    ...(settling.resolvedCheckId ? { resolvedCheckId: settling.resolvedCheckId } : {}),
-    ...gmNotesEventData(answer.notes),
-    ...turnProvenanceDataIfAny(answer.provenance),
-  });
-
-  // Money, one thing at a time, against what is left rather than what they began with.
-  let eurobucks = bundle.vitals.eurobucks;
-  const { character, vitals, inventory, cyberware, events } = bundle;
-  const capability = buildCapabilitySnapshot({
-    character,
-    vitals,
-    inventory,
-    cyberware,
-    roleState: bundle.campaign.role_state,
-    encounter: null,
-    events,
-    beatId: null,
-  });
-  const costs = [
-    ...(settling.spend ? [{ what: settling.spend.reason, amount: settling.spend.amount }] : []),
-    ...answer.costs,
-  ];
-  for (const { what, amount } of costs) {
-    if (amount <= 0) continue;
-    const legal = judgeAction(
-      { ...capability, eurobucks },
-      { kind: "spend", resource: "eurobucks", amount },
-    );
-    if (!legal.ok) {
-      await say("action_refused", legal.reason, { code: legal.code });
-      continue;
-    }
-    eurobucks -= amount;
-    await updateCampaignVitals(campaignId, { eurobucks });
-    await say("life_action", `Paid ${amount}eb — ${what}`, { amount });
-  }
-  if (answer.unsaid)
-    await say("action_refused", "No money changed hands. Say how much.", {
-      code: "resource_unavailable",
-    });
-
-  for (const { item, way, who } of answer.hands) {
-    if (way === "gave")
-      await applyChatInventory({
-        campaignId,
-        locationKey: here,
-        requestId: settling.requestId,
-        action: who
-          ? { kind: "remove_item", item, mode: "give", destination: who }
-          : { kind: "remove_item", item, mode: "drop" },
-        events,
-      });
-    else
-      await receiveItem({
-        campaignId,
-        locationKey: here,
-        requestId: settling.requestId,
-        item,
-        source: who || "here",
-        events,
-      });
-  }
-
-  // Somebody in the phone is a person of the campaign, with a row of their own.
-  const spokeTo = new Set([...answer.notes.remember, ...answer.notes.warmer].map((n) => n.who));
-  for (const npc of bundle.npcs) {
-    const key = npc.npc_id ?? npc.name;
-    if (!spokeTo.has(key)) continue;
-    await markDealtWith(campaignId, npc, bundle.clock.day);
-    const by = answer.notes.warmer.find((n) => n.who === key)?.by;
-    if (by) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
-  }
-
-  if (answer.check) {
-    const { skillId, stakes, dv, opposition } = answer.check;
-    const skillName = getSkill(skillId).name;
-    const band = dv === undefined ? null : dvBandName(dv);
-    await say(
-      "check_prompt",
-      opposition
-        ? `${skillName} check — opposed by ${opposition.npcName}`
-        : `${skillName} check — DV ${dv}${band ? ` (${band})` : ""}`,
-      {
-        skillId,
-        skillName,
-        intent: answer.after,
-        ...(opposition ? { opposition } : { dv }),
-        ...gmStakesEventData(stakes),
-      },
-    );
-  }
-
-  const minutes = clampActionMinutes(settling.minutes ?? answer.minutes);
-  await moveClock(bundle, advanceClock(bundle.clock, minutes));
-}
-
-/** One typed turn with the GM. False when it is ordinary Life's to answer. */
+/** One turn with the GM: what it wrote, and what that needs done. */
 export async function gmTurn(
   bundle: LifeBundle,
+  context: LifeContext,
   input: string,
-  turn: TurnOptions & { requestId: string },
-): Promise<boolean> {
-  const here = gmPlace(bundle);
-  if (!here) return false;
-  const trip = turn.continuation
-    ? bundle.events.filter((e) => e.type === "travelled").at(-1)?.summary
-    : undefined;
-  const answer = await gmLifeTurnFn({
-    data: await askFor(bundle, here, {
-      player: input.trim() || turn.said?.trim() || "",
-      ...(trip && { arrived: trip }),
-      ...(turn.spend && { paid: `${turn.spend.amount}eb for ${turn.spend.reason}` }),
-    }),
-  });
-  if (answer.elsewhere) return false;
-  await applyAnswer(await onLiveState(bundle), here, answer, {
-    requestId: turn.requestId,
-    ...(turn.spend && { spend: turn.spend }),
-    ...(turn.minutes !== undefined && { minutes: turn.minutes }),
-  });
-  return true;
+  turn: TurnOptions,
+): Promise<{ answer: GmAnswer; response: LifeTurnResult }> {
+  const ask = await askFor(bundle, context, input, turn);
+  const answer = await gmLifeTurnFn({ data: ask });
+  return { answer, response: asLifeTurn(bundle, context, ask, answer, turn.settled?.heard) };
 }
 
 /**
  * What came of a roll the GM asked for. The roll itself is already saved.
  *
- * What it won is settled before the GM is asked to write it, so the scene
- * describes the money and the thing that are really in their pocket.
+ * What it won is settled here, before the GM is asked to write it, so the scene
+ * describes the money and the thing that are really in their pocket. Hands back the
+ * turn that writes it.
  */
 export async function settleGmCheck(
   bundle: LifeBundle,
-  here: string,
   pending: PendingCheck,
   roll: CheckRoll,
   /** What the engine says they learned by it: a fact of the place, a tell. */
   also: string[],
-): Promise<void> {
+): Promise<{ bundle: LifeBundle; turn: TurnOptions }> {
   const campaignId = bundle.campaign.id;
+  const here = bundle.campaign.location_key ?? DEFAULT_START;
   const events = await listCampaignEvents(campaignId);
   const prompt = events.find((e) => e.id === pending.eventId);
   const stakes = readGmStakes(prompt?.data);
   if (!stakes) throw new Error("The roll could not be matched to its scene.");
-  let live: LifeBundle = { ...(await onLiveState(bundle)), events };
+  const live: LifeBundle = { ...(await onLiveState(bundle)), events };
   const worked = roll.result.success === true;
   const rolled: NonNullable<GmAsk["rolled"]> = {
     skill: pending.skillName,
@@ -367,19 +456,23 @@ export async function settleGmCheck(
   if (noticed) await cityNotices(live, [{ observation: noticed, factionId: null }], live.clock.day);
 
   const { before, player, sofar } = aroundCheck(events, pending.eventId);
-  live = { ...(await onLiveState(live)), events: await listCampaignEvents(campaignId) };
-  const answer = await gmLifeTurnFn({
-    data: await askFor(live, here, { player, sofar, rolled }, before),
-  });
-  await applyAnswer(live, here, answer, {
-    requestId: `${pending.eventId}:after`,
-    resolvedCheckId: pending.eventId,
-  });
+  return {
+    bundle: {
+      ...(await onLiveState(live)),
+      events: await listCampaignEvents(campaignId),
+      inScene: true,
+    },
+    turn: {
+      requestId: `${pending.eventId}:after`,
+      resolvedCheckId: pending.eventId,
+      said: player,
+      settled: { before, player, sofar, rolled, heard: noticed },
+      // Nothing is re-rolled for the second half of one thing they did.
+      oracle: {},
+    },
+  };
 }
 
-/** Where a pending roll belongs to the GM, if it does. */
-export function gmCheckAt(bundle: LifeBundle, promptId: string): string | null {
-  const prompt = bundle.events.find((e) => e.id === promptId);
-  const here = bundle.campaign.location_key ?? DEFAULT_START;
-  return readGmStakes(prompt?.data) && hasEveningVenue(here) ? here : null;
-}
+/** Whether a pending roll is one the GM put stakes on. */
+export const isGmCheck = (bundle: LifeBundle, promptId: string): boolean =>
+  !!readGmStakes(bundle.events.find((e) => e.id === promptId)?.data);

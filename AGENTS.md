@@ -120,16 +120,23 @@ not need telling. Anything not on that list is equipment — used, not spent —
 and ammunition is consumable as a class. Both turn loops go through
 `features/campaign/itemUse.ts` rather than each deciding for itself.
 
-At Xanadu, Club Atlantis and Woodland Park one GM answers what the player types in
-ordinary Life, with no button and no mode (`features/life/gm/`, [how it works](docs/one-gm.md)).
+One GM answers for all of Life, wherever the character stands, with no button and no
+mode (`features/life/gm/`, [how it works](docs/one-gm.md)). It is a narrator inside
+`liveTurn`, not a second turn loop: `gmTurn` turns its answer into a `LifeTurnResult`,
+and `applyResponse` settles a trip, a night's sleep, a shop or a job offer the way it
+always did. Never settle one of those in `gm/`. The older Life narrator writes only the
+list from "Suggest actions".
+
 It may invent strangers, opinions and plans, saved on the narration (`gmNotesEventData`)
 and read back by `tonight.ts`. It never sets an amount: prices come off the venue's menu,
-what the player pays is a figure they typed, and what a won roll turns up, who resists it
-and how long it took are `engine/lifeGm.ts` over `life-gm.json` (`houseRule: true`). A roll
-states what winning and losing mean (`gmStakesEventData`), is rolled on Life's own card, and
-its winnings are written before the second call describes them. What needs the game's own
-hands (`elsewhere`) falls through to the ordinary turn with nothing written. Evening mode is
-switched off behind `VITE_LIFE_ONE_GM=0`; what follows about evenings describes that code.
+or the everyday list elsewhere; what the player pays is a figure they typed; and what a
+won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` over
+`life-gm.json` (`houseRule: true`). A roll states what winning and losing mean
+(`gmStakesEventData`), is rolled on Life's own card, and its winnings are written before
+the second call describes them. A job is offered only when the engine put one on the wire,
+and starts only on the player's own yes: the button, or typed words that pass `saidYes` as
+well as the GM's reading of them. Evening mode is switched off behind `VITE_LIFE_ONE_GM=0`
+and is next to be deleted; what follows about evenings describes that code.
 
 An evening never asks the player to confirm anything. One message is read whole,
 settled act by act in `engine/evening.ts`, and answered with one written scene. The
@@ -295,8 +302,9 @@ and every district through the cast. `arcs.ts` gives each of the six a story of 
 from `src/data/cast/arcs.json` (`houseRule: true`): three stages of world-tick
 moves whose ending forks on whether the player got involved. Its state lives on
 the person's row (`campaign_npcs.data.arc`), a beat takes the world tick's one
-move for its day, and a stage's `reveal` is never sent to the model — it
-reaches the player only through involvement, beside their dossier facts.
+move for its day, and a stage's `reveal` reaches the player only through
+involvement, beside their dossier facts. The one narrator shown it is Life's GM, on
+a typed turn while that person's trouble is the current one (`arcTruthFor`).
 
 A face the player can see is a fact the narrator may not contradict, so it is told
 to the narrator BEFORE it writes, never chosen after. `cast-looks.json` records what

@@ -11,7 +11,7 @@ import { generateObject } from "ai";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import { resolvePosition, seededRng, type WoundStateCode } from "@/engine";
+import { dueArcBeat, resolvePosition, seededRng, type WoundStateCode } from "@/engine";
 import { advanceClock } from "@/engine/clock";
 import { eveningVenue } from "@/engine/eveningVenue";
 import { dossierForPrompt } from "@/features/atlas/placeDossiers";
@@ -33,6 +33,8 @@ const MODEL = "openai/gpt-5.6-sol";
 
 let db = nightOut("t10");
 let items: SceneItem[] = [];
+/** Whether there is a job about tonight. */
+let working = false;
 vi.mock("@/lib/backend", () => fakeBackend(() => db));
 vi.mock("@/lib/backend/campaigns", () => fakeBackend(() => db));
 vi.mock("@/lib/backend/life", () => fakeBackend(() => db));
@@ -79,7 +81,7 @@ vi.mock("@/features/life/lifeOracleOps", () => ({
   consultOracles: async () => {
     const { answerPendingQuestion } = await import("@/features/campaign/oracles");
     const answer = await answerPendingQuestion(CAMPAIGN_ID);
-    return answer ? { answer } : {};
+    return { ...(answer && { answer }), wireOffers: working };
   },
 }));
 vi.mock("@/features/life/lifeTurn.server", () => ({
@@ -134,7 +136,17 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
     const { rolled, prices } = JSON.parse(user) as { rolled?: object; prices: { id: string }[] };
     return {
       after: "a favour",
-      ...(shipped && { elsewhere: false, pays: [], hands: [] }),
+      ...(shipped && {
+        go: null,
+        does: [],
+        pays: [],
+        hands: [],
+        call: "",
+        offer: "none",
+        met: [],
+        faces: [],
+        noticed: [],
+      }),
       scene: rolled ? "It lands." : "You lean in.",
       roll: rolled
         ? null
@@ -244,6 +256,7 @@ const tick = (from: { day: number; minute: number }, to: { day: number; minute: 
   (to.day - from.day) * 1440 + to.minute - from.minute;
 
 const { liveTurn, loadLife, commitLifeCheck } = await import("@/features/life/lifeOps");
+const { arcPeopleFor, saveFiredBeat, situationForBeat } = await import("@/features/campaign/arcs");
 const { eveningModel } = await import("@/features/life/evening/model.server");
 const { answerChoice, eveningSession, resolveEvening } =
   await import("@/features/life/evening/session");
@@ -306,9 +319,24 @@ async function evening(visit: Visit): Promise<Played[]> {
   return out;
 }
 
+/** A beat of the friend's own story, the way the world tick would send it. */
+async function troubleFinds(stage: number) {
+  if (stage > 1) await troubleFinds(stage - 1);
+  const { npcs } = await loadLife(CAMPAIGN_ID);
+  const friends = npcs.filter((n) => (n.data as { role?: string }).role === "friend");
+  const fired = dueArcBeat(arcPeopleFor(friends, CAMPAIGN_ID), stage * 30)!;
+  await saveFiredBeat(CAMPAIGN_ID, friends[0]!, fired);
+  await fakeBackend(() => db).upsertSituation(
+    CAMPAIGN_ID,
+    situationForBeat(fired, db.campaign.day),
+  );
+}
+
 async function life(visit: Visit): Promise<Played[]> {
   db = nightOut(visit.location);
   items = [];
+  working = !!visit.work;
+  if (visit.trouble) await troubleFinds(visit.trouble);
   const out: Played[] = [];
   for (const [i, player] of visit.says.slice(0, TURNS).entries()) {
     const rng = fixDice(visit, i);
@@ -331,14 +359,9 @@ async function life(visit: Visit): Promise<Played[]> {
       await commitLifeCheck(b, pending, roll);
     }
     const now = db.events.slice(from);
-    const trip = now.map((e) => e.type).lastIndexOf("travelled");
     out.push({
       player,
-      // The passage written before a trip is replaced by the arrival, as on screen.
-      parts: now
-        .slice(trip + 1)
-        .filter((e) => e.type === "life_narration")
-        .map((e) => e.summary!),
+      parts: now.filter((e) => e.type === "life_narration").map((e) => e.summary!),
       rolls: now
         .filter((e) => e.type === "skill_check")
         .map((e) => {
