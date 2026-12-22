@@ -1,5 +1,6 @@
 import { rectsOverlap, type Arena, type Rect } from "@/engine";
 import type { PoolLight } from "./nightLighting";
+import { lampStrength, lightOf, mix, type PlaceLook } from "./placeLook";
 
 /** Presentation derives from saved connections; no new doors or movement rules. */
 export function interiorThresholds(arena: Arena) {
@@ -71,15 +72,16 @@ export function lightPassages<T extends PoolLight>(arena: Arena, fixtures: T[]):
 
 /** Light the exterior landing from the centre of the saved header. Two
  * rectangular clips (landing and room) keep spill off its solid jambs. */
-export function thresholdLights(arena: Arena) {
+export function thresholdLights(arena: Arena, look?: PlaceLook) {
   const env = arena.environment;
   return (env?.interior?.connections ?? []).flatMap((connection) => {
     if (!env || connection.to !== "outside") return [];
     const zone = env.zones.find((z) => z.id === connection.zoneId)!;
     const room = env.zones.find((z) => z.id === connection.from)!;
     const r = zone.rect;
-    const color =
-      room.kind === "reception"
+    const color = look
+      ? lightOf(room.kind === "reception" ? look.door : mix(look.door, look.light, 0.5))
+      : room.kind === "reception"
         ? ([0.14, 0.76, 1] as const)
         : env.recipe === "nightclub"
           ? ([1, 0.12, 0.56] as const)
@@ -91,7 +93,7 @@ export function thresholdLights(arena: Arena) {
       bounds,
       sourceZ,
       centre: { x: r.x + r.width / 2, y: r.y + r.height / 2 },
-      intensity: 0.51,
+      intensity: look ? 0.51 * lampStrength(look) : 0.51,
       color,
       radius: 3.8,
     }));

@@ -1,3 +1,7 @@
+import { mix, shade, type PlaceLook } from "./placeLook";
+import { paintRoomLamp } from "./roomLamps";
+import { signaturesFor, type SignatureArt } from "./roomSignatures";
+import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
 import { paintBounds } from "./paintBounds";
 /** World-building art from the same resolved parcels that constrain play. */
 import { paintSection, paintWallContact } from "./interiorFinish";
@@ -157,8 +161,14 @@ export function* createComposedEnvironment(
   /** The architectural pilot's art (`architecturePack.ts`). Without it, the drawn boxes and bays. */
   architectureArt?: ArchitectureArt,
   /** `false` builds no reflections at all, for measuring what they cost. */
-  options: { reflections?: boolean } = {},
+  options: {
+    reflections?: boolean;
+    /** The place's own finish (`placeLook.ts`), and the art of its signature. */
+    look?: PlaceLook | undefined;
+    signatureArt?: SignatureArt;
+  } = {},
 ): Generator<void, ComposedEnvironment> {
+  const { look } = options;
   // Ground must extend with saved continuation geometry, not stop at the old
   // 1100x700 art sheet while building sprites float beyond its edge.
   const groundRect = arena.environment!.interior
@@ -245,13 +255,13 @@ export function* createComposedEnvironment(
       entrances: env.entrances,
     };
   };
-  const night = nightFor(env);
+  const night = nightFor(env, look);
   const windows = night && materials ? streetWindows(env) : [];
-  const headers = thresholdLights(arena);
+  const headers = thresholdLights(arena, look);
   const fixtures = lightPassages(arena, [
     ...industrialLights(env),
     ...officeLights(env),
-    ...nightclubLights(env),
+    ...nightclubLights(env, look),
   ]);
   const roomLights = [...headers, ...fixtures];
   const lights = night
@@ -287,7 +297,7 @@ export function* createComposedEnvironment(
     const section = paintSurface(gw + marginX * 2, gh + marginY * 2)!;
     section.context.save();
     section.context.translate(marginX - gx, marginY - gy);
-    paintSection(section.context, arena, project);
+    paintSection(section.context, arena, project, look);
     section.context.restore();
     uploadSurface(scene, "floor-section", section.canvas);
     scene.add.image(gx + gw / 2, gy + gh / 2, "floor-section").setDepth(-1001);
@@ -300,7 +310,7 @@ export function* createComposedEnvironment(
   };
   ground.context.save();
   groundFrame(ground.context);
-  paintComposedGround(ground.context, arena, project, materials, night);
+  paintComposedGround(ground.context, arena, project, materials, night, look);
   // the street's wear, where its use puts it (`groundFinish.ts`); the shop's block
   // has its own wall feet and door wear, painted next
   if (materials)
@@ -490,7 +500,13 @@ export function* createComposedEnvironment(
   };
   for (const light of fixtures) {
     yield;
-    const paintFixture = env.recipe === "office" ? paintOfficeFixture : paintIndustrialFixture;
+    // A strip or a tube is the light the room already hangs; any other lamp is the place's.
+    const own = look && !["strip", "tube"].includes(look.lamp) ? look : undefined;
+    const paintFixture: typeof paintIndustrialFixture = own
+      ? (ctx, to, ppm, at, glow) => paintRoomLamp(ctx, to, ppm, at, own, glow)
+      : env.recipe === "office"
+        ? paintOfficeFixture
+        : paintIndustrialFixture;
     const p = project(light.centre);
     const lift = light.sourceZ! * metre;
     const fixture = add(
@@ -519,11 +535,31 @@ export function* createComposedEnvironment(
       })
       .setData("elevation", { bottom: light.sourceZ! - 0.1, top: light.sourceZ! + 0.48 });
   }
+  for (const s of signaturesFor(arena, look, project, metre, options.signatureArt)) {
+    yield;
+    add(
+      s.id,
+      (ctx) => s.paint(ctx, "albedo"),
+      project({ x: s.rect.x + s.rect.width / 2, y: s.rect.y + s.rect.height / 2 }).y,
+      s.bounds,
+      3,
+      (ctx, pass) => s.paint(ctx, pass),
+    )
+      ?.setData("sortRect", s.rect)
+      .setData("elevation", s.elevation)
+      .setData("ownerCover", s.owners);
+  }
   // Narrow jambs sit at opening boundaries. Each has its own depth so actors
   // remain correctly sorted; these are trim, not new collision objects.
+  const jamb = look ? shade(look.walls.lower, 0.6) : "#263439";
   for (const threshold of interiorThresholds(arena)) {
     yield;
     if (threshold.role === "passage") continue;
+    const edge = look
+      ? mix(look.metal, look.walls.color, 0.4)
+      : threshold.role === "primary"
+        ? "#c9b284"
+        : "#a5b1ac";
     const lamp = headers.find((h) => h.id === threshold.id);
     const frameHeight = (lamp?.sourceZ ?? 2.2) * metre;
     const ends = threshold.posts.map(project);
@@ -532,8 +568,8 @@ export function* createComposedEnvironment(
       `threshold-${threshold.id}-lintel`,
       (ctx) => {
         const { line } = painter(ctx, project);
-        line(cap[0]!, cap[1]!, "#263439", 7);
-        line(cap[0]!, cap[1]!, threshold.role === "primary" ? "#c9b284" : "#a5b1ac", 3);
+        line(cap[0]!, cap[1]!, jamb, 7);
+        line(cap[0]!, cap[1]!, edge, 3);
       },
       Math.max(...ends.map((p) => p.y)),
       {
@@ -574,13 +610,8 @@ export function* createComposedEnvironment(
         `threshold-${threshold.id}-${i}`,
         (ctx) => {
           const { line } = painter(ctx, project);
-          line(p, { x: p.x, y: p.y - height }, "#263439", 6);
-          line(
-            { x: p.x + 1, y: p.y },
-            { x: p.x + 1, y: p.y - height },
-            threshold.role === "primary" ? "#c9b284" : "#a5b1ac",
-            2.5,
-          );
+          line(p, { x: p.x, y: p.y - height }, jamb, 6);
+          line({ x: p.x + 1, y: p.y }, { x: p.x + 1, y: p.y - height }, edge, 2.5);
         },
         p.y,
         { x: p.x - 5, y: p.y - height - 4, width: 10, height: height + 8 },
@@ -650,8 +681,10 @@ export function* createComposedEnvironment(
       };
       // Only a building that takes a material is worth drawing at double size; the
       // finished storefront, whose sign and windows are read up close, at more.
-      const clad =
-        materials && (s.style === "shop" || buildingUse(s))
+      const room = look && s.style === "interior-wall" ? look : undefined;
+      const clad = room
+        ? 2
+        : materials && (s.style === "shop" || buildingUse(s))
           ? resolution * (storefrontOf(s) || returnsOf(s).length ? 1.5 : 1)
           : 1;
       const front = storefrontOf(s);
@@ -711,7 +744,8 @@ export function* createComposedEnvironment(
           : undefined;
       const building = add(
         `structure-${s.id}`,
-        (ctx) =>
+        (ctx) => {
+          if (room) return paintRoomWallPiece(ctx, s, project, metre, room, materials);
           paintBuilding(
             ctx,
             s,
@@ -723,7 +757,8 @@ export function* createComposedEnvironment(
             architecture,
             returns,
             env.recipe,
-          ),
+          );
+        },
         depth,
         bounds,
         clad,
@@ -749,7 +784,8 @@ export function* createComposedEnvironment(
                 paintWindowSurround(ctx, at, w, night!.window.color, 0.32);
             }
           : night &&
-              (reachesWall(s) ||
+              (room ||
+                reachesWall(s) ||
                 homes.length ||
                 composed.length ||
                 boards.length ||
@@ -760,6 +796,7 @@ export function* createComposedEnvironment(
             ? (ctx, pass) => {
                 if (pass === "light")
                   paintWallLights(ctx, s, project, metre, wallLights, env.structures);
+                if (room && pass === "glow") paintRoomWallLight(ctx, s, project, metre, room);
                 paintLitHomes(ctx, pass, homes);
                 for (const edge of ["north", "east"] as const)
                   paintFrontageIdentity(ctx, s, edge, env, project, metre, pass, architecture);

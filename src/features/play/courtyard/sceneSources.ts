@@ -8,6 +8,8 @@ import { scenePropKeys, streetPropFiles } from "./streetPropArt";
 import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials";
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
+import { lookFor } from "./placeLook";
+import { BEAR_ART, type SignatureArt } from "./roomSignatures";
 
 /** These images are inputs to 2D painters. Decode alongside the Phaser import,
  * without ever uploading the source sheets to WebGL. Only the finished
@@ -19,6 +21,8 @@ export async function loadSceneSources(live: LiveEncounter) {
   const composed = theme === "composed";
   const street = theme === "street" || composed;
   const env = arena.environment;
+  const look = lookFor(arena, live.origin);
+  const signatureArt: SignatureArt = {};
   const parked = (env?.props ?? []).filter((p) => p.art.startsWith("sedan-") && p.clusterId);
   const carPaints = sedanPaints(
     parked.map((p) => p.clusterId!),
@@ -91,6 +95,10 @@ export async function loadSceneSources(live: LiveEncounter) {
         sheets.set(file.key, image);
       });
   }
+  if (look?.signature === "bear")
+    optional(BEAR_ART, (image) => {
+      signatureArt.bear = image;
+    });
   await Promise.all(requests);
   return {
     arena,
@@ -105,6 +113,8 @@ export async function loadSceneSources(live: LiveEncounter) {
     tiles,
     storefrontArt,
     architectureArt,
+    look,
+    signatureArt,
   };
 }
 

@@ -10,7 +10,12 @@ import {
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 
-export function sceneReviewEncounter(scene: AuthoredScene, atEntrances = false): LiveEncounter {
+export function sceneReviewEncounter(
+  scene: AuthoredScene,
+  atEntrances = false,
+  /** The place on the map this scene stands in, where it is one. */
+  place: string | null = null,
+): LiveEncounter {
   const actors = [
     {
       id: "player",
@@ -28,6 +33,9 @@ export function sceneReviewEncounter(scene: AuthoredScene, atEntrances = false):
     id: "scene-review",
     arena: scene.layout.arena.key,
     layout: scene.layout,
+    ...(place
+      ? { origin: { version: 1, source: { manifest: { scene: { locationKey: place } } } } }
+      : {}),
     ...(scene.context ? { sceneContext: scene.context } : {}),
     version: 0,
     cover: {},

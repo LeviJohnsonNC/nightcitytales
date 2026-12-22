@@ -30,6 +30,8 @@ import { adventureSceneProof } from "./adventureSceneProof";
 import type { ReflectionMode } from "@/features/play/courtyard/groundReflection";
 import { isRoomPlan, PLAN_RECIPE, ROOM_PLANS } from "@/engine/roomPlans";
 import { composeRoomPlan } from "@/engine/sceneComposer";
+import { placeScene } from "@/engine/placeLayout";
+import { PLACE_LOOKS } from "@/features/play/courtyard/placeLook";
 
 const REVIEW_WEAPON = weaponProfile("very_heavy_pistol");
 const STORAGE = "nct-scene-review-v1";
@@ -40,6 +42,7 @@ export function SceneReview() {
   const [kind, setKind] = useState<SceneEnvironment["recipe"]>(initial.kind);
   const [manifest, setManifest] = useState(initial.manifest);
   const [plan, setPlan] = useState(initial.plan);
+  const [at, setAt] = useState(initial.at);
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);
@@ -79,12 +82,14 @@ export function SceneReview() {
         WAREHOUSE_MANIFEST_SEEDS.indexOf(seed),
       );
     if (plan) return composeRoomPlan(plan, seed);
+    if (at) return placeScene(at);
     return adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed);
-  }, [kind, seed, adventure, saved, manifest, plan]);
+  }, [kind, seed, adventure, saved, manifest, plan, at]);
   const scene = saved?.scene ?? generated;
   const query = reviewQuery({
     manifest,
     plan,
+    at,
     kind,
     seed,
     adventure,
@@ -110,7 +115,7 @@ export function SceneReview() {
   const reviewSeeds = manifest ? WAREHOUSE_MANIFEST_SEEDS : COMPOSITION_REVIEW_SEEDS[kind];
   const live = useMemo(() => {
     if (saved) return saved.live;
-    const fixture = sceneReviewEncounter(scene, entrances);
+    const fixture = sceneReviewEncounter(scene, entrances, at);
     // A capture can stand the review character anywhere open, e.g. under the shop's awning.
     const player = fixture.data["player"];
     if (initial.player && player) fixture.data["player"] = { ...player, position: initial.player };
@@ -130,7 +135,7 @@ export function SceneReview() {
       ]),
     );
     return fixture;
-  }, [scene, entrances, damage, saved, initial.player, initial.foe]);
+  }, [scene, entrances, damage, saved, at, initial.player, initial.foe]);
   const sceneryCamera =
     framing === "overview"
       ? battlefieldCameraPreset(scene.layout.arena, "overview")
@@ -196,6 +201,7 @@ export function SceneReview() {
               const room = isRoomPlan(e.target.value) ? e.target.value : null;
               setManifest(job);
               setPlan(room);
+              setAt(null);
               if (room) setAdventure(false);
               setKind(
                 job ? "warehouse" : room ? PLAN_RECIPE[room] : (e.target.value as typeof kind),
@@ -225,6 +231,25 @@ export function SceneReview() {
         </label>
         <label>
           Variation
+          <select
+            aria-label="Place"
+            value={at ?? ""}
+            onChange={(e) => {
+              reset();
+              setAt(e.target.value || null);
+              setManifest(false);
+              setPlan(null);
+              setAdventure(false);
+            }}
+          >
+            <option value="">No place in particular</option>
+            {at && !PLACE_LOOKS[at] && <option value={at}>{at}</option>}
+            {Object.entries(PLACE_LOOKS).map(([key, look]) => (
+              <option key={key} value={key}>
+                {look.name}
+              </option>
+            ))}
+          </select>
           <select
             value={reviewSeeds.includes(seed) ? seed : "custom"}
             onChange={(e) => {

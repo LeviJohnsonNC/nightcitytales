@@ -154,6 +154,8 @@ export function createCourtyard(
     tiles,
     storefrontArt,
     architectureArt,
+    look,
+    signatureArt,
   } = sources;
   let unitScale = street ? 0.65 : 1;
   let unitTop = street ? 58 : 88;
@@ -248,6 +250,7 @@ export function createCourtyard(
         arena.environment?.recipe === "office",
         arena.environment?.recipe === "nightclub",
         neededProps,
+        look,
       );
       const context = model.live.sceneContext;
       const uniforms = context?.evidence
@@ -283,7 +286,11 @@ export function createCourtyard(
           Object.keys(tiles).length ? tiles : undefined,
           Object.keys(storefrontArt).length ? storefrontArt : undefined,
           Object.keys(architectureArt).length ? architectureArt : undefined,
-          { reflections: (model.reflections ?? REFLECTION_MODE_DEFAULT) !== "skip" },
+          {
+            reflections: (model.reflections ?? REFLECTION_MODE_DEFAULT) !== "skip",
+            look,
+            signatureArt,
+          },
         );
         performance.measure("courtyard-environment", { start: environment.startTime });
         structures.push(...built.objects);
@@ -557,7 +564,7 @@ export function createCourtyard(
                       ? auto
                         ? retainForegroundSection(s!, prop.getData("sectionRect"), points)
                         : !reveal || !!prop.getData("revealOk")
-                      : true,
+                      : !prop.getData("ownerGone"),
             );
         }
       }
@@ -758,6 +765,10 @@ export function createCourtyard(
       );
     }
     for (const prop of scenery) {
+      (prop.getData("light") as Phaser.GameObjects.Image | undefined)
+        ?.setVisible(lights && prop.visible)
+        .setAlpha(prop.alpha)
+        .setDepth(prop.depth + 0.5);
       if (!on) prop.clearTint();
       else if (!lights) prop.setTint(tintFor(power.config.ambient));
       else
@@ -913,9 +924,20 @@ export function createCourtyard(
       return;
     renderedCover = damage;
     coverRevision++;
-    for (const object of [...scenery, ...contacts]) object.destroy();
+    for (const object of [...scenery, ...contacts]) {
+      (object.getData("light") as Phaser.GameObjects.Image | undefined)?.destroy();
+      object.destroy();
+    }
     scenery.length = 0;
     contacts.length = 0;
+    // What hangs over a counter goes with it.
+    const gone = destroyedCover();
+    for (const object of structures) {
+      const owners = object.getData("ownerCover") as string[] | undefined;
+      if (!owners) continue;
+      const lost = owners.every((id) => gone.has(id));
+      object.setData("ownerGone", lost).setVisible(!lost);
+    }
     for (const status of coverStatuses(arena, damage)) {
       const condition = propCondition(status);
       const binding = arena.environment?.props.find((p) => p.coverId === status.piece.id);
@@ -999,6 +1021,18 @@ export function createCourtyard(
         prop.setData("localTints", sample(night));
         if (emergency) prop.setData("emergencyTints", sample(emergency));
       }
+      // Light a counter gives off itself: its own picture, laid over the prop at night.
+      const glowing = `${texture}:glow`;
+      if (current.textures.exists(glowing))
+        prop.setData(
+          "light",
+          current.add
+            .image(prop.x, prop.y, glowing)
+            .setOrigin(prop.originX, prop.originY)
+            .setDisplaySize(width, height)
+            .setBlendMode("ADD")
+            .setVisible(false),
+        );
       scenery.push(prop);
       if (contactShading) {
         // the prop's contact with the ground, from this condition's own picture: a
