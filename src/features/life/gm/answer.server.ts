@@ -1,21 +1,37 @@
 /** One answer from the GM. Server only: it reads people's private profiles.
  *
- * The browser sends what the campaign knows. This adds the room, the people in it
- * and the prices, asks the model, and turns the reply into prose plus things the
+ * The browser sends what the campaign knows. This adds what is written about the
+ * place, its people and its prices, asks the model, and turns the reply into prose plus things the
  * engine can act on. Prices come off the menu and an amount only from the
  * player's own words, so nothing the model writes can decide what is spent. */
 import { generateObject } from "ai";
-import { getSkill, resolvePosition } from "@/engine";
+import {
+  FACEDOWN_CHECK_ID,
+  getSkill,
+  isObservation,
+  isPlaceTag,
+  resolveDestination,
+  resolveFactionId,
+  resolvePosition,
+  tagNamed,
+  tagsOf,
+} from "@/engine";
 import { OPPOSITION } from "@/engine/eveningCheck";
-import { eveningVenue, type EveningVenue } from "@/engine/eveningVenue";
-import { ORDINARY_PERSON, resistSkill, TIP_MOST, turnMinutes } from "@/engine/lifeGm";
+import { eveningVenue } from "@/engine/eveningVenue";
+import {
+  everydayPrices,
+  ORDINARY_PERSON,
+  resistSkill,
+  TIP_MOST,
+  turnMinutes,
+} from "@/engine/lifeGm";
 import type { TurnProvenance } from "@/engine/ledger";
-import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import { offers } from "../evening/faithful";
 import { tidy } from "../evening/scene";
+import type { LifeProposedAction } from "../lifeResponse";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
 
@@ -26,41 +42,65 @@ const PATIENCE_MS = 20_000;
 export type Reply = { turn: GmTurn; servedModel: string | null };
 export type AskModel = (packet: unknown) => Promise<Reply>;
 
+/** Who is here, what it charges and what is written about it. Three places have people
+ * and rooms of their own; everywhere else has its staff and the city's usual prices. */
+function room(ask: GmAsk) {
+  const at = resolvePosition(ask.location);
+  const written = eveningVenue(ask.location);
+  const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
+  return {
+    written,
+    people: written
+      ? written.people.map((p) => ({
+          id: p.id,
+          name: p.name,
+          role: p.role,
+          usually: written.areas.find((a) => a.id === p.area)?.name,
+          looks: p.appearance,
+          voice: p.voice,
+          wants: p.motive,
+          knows: p.knowledge,
+          likes: p.likes,
+          dislikes: p.dislikes,
+          ...feels(p.id),
+        }))
+      : ask.staff.map((p) => ({ ...p, ...feels(p.id) })),
+    prices: written
+      ? written.menu.map(({ id, name, price, server }) => ({ id, name, price, server }))
+      : everydayPrices(at?.placeKey ? tagsOf(at.placeKey) : []),
+  };
+}
+
 /** What the model is shown. */
-export function gmPacket(ask: GmAsk, venue: EveningVenue) {
-  const { location, feelings, visits, you, where, ...rest } = ask;
-  const at = resolvePosition(location);
-  const about = dossierForPrompt(at?.placeKey, at?.districtKey)?.text;
-  const { sofar, rolled, player, tonight, ...known } = rest;
+export function gmPacket(ask: GmAsk) {
+  const { written, people, prices } = room(ask);
+  const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
+  const { location: _, staff: __, feelings: ___, paid, sofar, rolled, ...city } = rest;
   return {
     you: {
       ...you,
       untrained: "Any other printed Cyberpunk RED Skill can still be tried, by its id.",
     },
     place: {
-      name: venue.name,
-      timesTheyHaveBeenHere: visits,
-      ...(about && { about }),
-      rooms: venue.areas.map(({ name, description, details }) => ({ name, description, details })),
+      ...place,
+      ...(written && {
+        rooms: written.areas.map(({ name, description, details }) => ({
+          name,
+          description,
+          details,
+        })),
+      }),
     },
-    where: where || venue.areas.find((a) => a.id === venue.start)!.name,
-    people: venue.people.map((p) => ({
-      id: p.id,
-      name: p.name,
-      role: p.role,
-      usually: venue.areas.find((a) => a.id === p.area)?.name,
-      looks: p.appearance,
-      voice: p.voice,
-      wants: p.motive,
-      knows: p.knowledge,
-      likes: p.likes,
-      dislikes: p.dislikes,
-      ...(feelings[p.id] && { feelsAboutThem: feelings[p.id] }),
-    })),
-    prices: venue.menu.map(({ id, name, price, server }) => ({ id, name, price, server })),
-    ...known,
+    where: where || written?.areas.find((a) => a.id === written.start)?.name || place.name,
+    people,
+    prices,
+    contacts,
+    ...city,
     tonight,
     player,
+    ...(arrived && { arrived }),
+    ...(happened && { happened }),
+    ...(paid && { paid }),
     ...(sofar && { sofar }),
     ...(rolled && { rolled }),
   };
@@ -82,19 +122,55 @@ function asCarried(carrying: readonly string[], item: string): string {
 
 const short = (text: string, max = 200) => text.trim().slice(0, max);
 
-/** The reply, held to what the engine owns. */
-export function readTurn(
-  ask: GmAsk,
-  venue: EveningVenue,
-  turn: GmTurn,
-  provenance: TurnProvenance,
-): GmAnswer {
-  const everybody = [...venue.people, ...ask.contacts];
-  /** One key per person, whichever way they were referred to. */
-  const find = (who: string) => {
-    const said = who.trim().toLowerCase();
-    return everybody.find((p) => p.id.toLowerCase() === said || p.name.toLowerCase() === said);
+const clamp = (n: number, from: number, to: number) => Math.max(from, Math.min(to, n));
+
+/** Where they set off for, as a trip the engine can price. Null when they stay put. */
+function tripFrom(go: GmTurn["go"]): LifeProposedAction | null {
+  if (!go) return null;
+  const place = short(go.to, 80);
+  // "Their home", "home, to bed": the engine knows which door that is.
+  const to = !resolveDestination(place) && /\bhome\b/i.test(place) ? "home" : place;
+  const kind = go.kind.trim().toLowerCase();
+  const tag = isPlaceTag(kind) ? kind : tagNamed(kind);
+  // A place the map knows wins over the kind of place it is.
+  const onTheMap = to === "home" || (!!to && !!resolveDestination(to));
+  const seek = onTheMap ? undefined : tag;
+  if (!to && !seek && !go.heading.trim()) return null;
+  return {
+    kind: "travel",
+    ...(to && { destination: to }),
+    ...(seek && { seek }),
+    ...(go.heading.trim() && { direction: short(go.heading, 20) }),
+    ...(go.blocks > 0 && { blocks: Math.min(200, go.blocks) }),
+    ...(go.how && { mode: go.how }),
+    minutes: 0,
   };
+}
+
+function choreFrom({ what, with: thing, much }: GmTurn["does"][number]): LifeProposedAction | null {
+  const item = short(thing, 80);
+  if (what === "sleep") return { kind: "rest", hours: clamp(much || 8, 1, 24) };
+  if (what === "shop") return { kind: "browse", ...(item && { seller: item }) };
+  if (what === "reload") return { kind: "reload", ...(item && { weapon: item }) };
+  if (what === "use") return item ? { kind: "use_item", item, quantity: clamp(much, 1, 99) } : null;
+  return { kind: what };
+}
+
+/** The reply, held to what the engine owns. */
+export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
+  const { written, people, prices } = room(ask);
+  const job = ask.work ?? ask.offered;
+  const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
+  const everybody: { id: string; name?: string | undefined }[] = [...people, ...known];
+  /** One key per person, whichever way they were referred to. */
+  const among = (list: typeof everybody, who: string) => {
+    const said = who.trim().toLowerCase();
+    return said
+      ? list.find((p) => p.id.toLowerCase() === said || p.name?.toLowerCase() === said)
+      : undefined;
+  };
+  const find = (who: string) => among(everybody, who);
+  const nameOf = (who: string) => find(who)?.name ?? short(who, 60);
   const settled = !!ask.rolled;
 
   /** Money leaves them only at a figure they typed, or a small one. */
@@ -102,8 +178,19 @@ export function readTurn(
   const theirs = (amount: number) => said.has(amount) || amount <= TIP_MOST;
   let unsaid = false;
 
+  // An answer to a job only counts when there is one, and pushing on it is the
+  // game's own roll rather than one of the GM's.
+  const pushing = ask.offered?.stillToPush.some((push) => push === turn.offer) ?? false;
+  const offer: GmAnswer["offer"] = settled
+    ? "none"
+    : pushing ||
+        (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
+        (ask.work && !turn.roll && turn.offer === "made")
+      ? turn.offer
+      : "none";
+
   let check: GmCheck | null = null;
-  if (turn.roll && !settled) {
+  if (turn.roll && !settled && !pushing) {
     const { against, win, lose, item, dv } = turn.roll;
     const wagered = Math.max(0, turn.roll.bet);
     const bet = theirs(wagered) ? wagered : 0;
@@ -111,8 +198,9 @@ export function readTurn(
     const cash = wagered ? "none" : turn.roll.cash;
     // An id that is not a printed Skill still gets its roll, on the nearest thing to instinct.
     let skillId = turn.roll.skill.trim();
+    const facedown = skillId === FACEDOWN_CHECK_ID && !!against.trim();
     try {
-      getSkill(skillId);
+      if (!facedown) getSkill(skillId);
     } catch {
       skillId = "perception";
     }
@@ -124,19 +212,18 @@ export function readTurn(
       item: short(item, 60),
     };
     if (against.trim()) {
-      const known = find(against);
-      const resist = resistSkill(skillId);
-      const [statValue, skillLevel] = (known &&
-        OPPOSITION[venue.location]?.[known.id]?.[resist]) ?? [
+      const them = find(against);
+      const resist = facedown ? FACEDOWN_CHECK_ID : resistSkill(skillId);
+      const [statValue, skillLevel] = (them && OPPOSITION[ask.location]?.[them.id]?.[resist]) ?? [
         ORDINARY_PERSON.stat,
-        ORDINARY_PERSON.level,
+        facedown ? ORDINARY_PERSON.reputation : ORDINARY_PERSON.level,
       ];
       check = {
         skillId,
         stakes,
         opposition: {
-          npcKey: known?.id ?? short(against, 60),
-          npcName: known?.name ?? short(against, 60),
+          npcKey: them?.id ?? short(against, 60),
+          npcName: nameOf(against),
           skillId: resist,
           skillLevel,
           statValue,
@@ -149,21 +236,28 @@ export function readTurn(
   if (!ask.paid) {
     for (const { item, quantity } of turn.buys) {
       const asked = item.trim().toLowerCase();
-      const it = venue.menu.find((i) => i.id === asked || i.name.toLowerCase() === asked);
-      const many = Math.max(1, Math.min(8, quantity));
+      const it = prices.find((i) => i.id === asked || i.name.toLowerCase() === asked);
+      const many = clamp(quantity, 1, 8);
       if (it)
         costs.push({ what: many > 1 ? `${many} × ${it.name}` : it.name, amount: it.price * many });
     }
     for (const { amount, to } of settled ? [] : turn.pays) {
       if (amount <= 0) continue;
-      if (theirs(amount))
-        costs.push({ what: short(find(to)?.name ?? to, 60) || "handed over", amount });
+      if (theirs(amount)) costs.push({ what: nameOf(to) || "handed over", amount });
       else unsaid = true;
     }
   }
 
+  // They have only just arrived, or are about to find out whether they get to leave.
+  const trip = check || pushing || ask.arrived || offer === "yes" ? null : tripFrom(turn.go);
+  const does = turn.does.flatMap((chore) => {
+    const last = chore.what === "sleep" || chore.what === "shop";
+    // What ends a turn waits for the dice, and for them to get there.
+    if (last ? !!check || !!trip : settled) return [];
+    return choreFrom(chore) ?? [];
+  });
+
   return {
-    elsewhere: turn.elsewhere && !settled,
     scene: tidy(turn.scene),
     after: short(turn.after, 120),
     check,
@@ -175,11 +269,20 @@ export function readTurn(
           .map((h) => ({
             ...h,
             item: h.way === "gave" ? asCarried(ask.you.carrying, h.item) : short(h.item, 60),
-            who: find(h.who)?.name ?? short(h.who, 60),
+            who: nameOf(h.who),
           }))
           .filter((h) => h.item),
+    does: trip ? [...does, trip] : does,
+    call: among(known, turn.call)?.id ?? "",
+    offer,
     // The roll is the end of the turn it settles, not another one.
     minutes: turnMinutes(settled ? "moments" : turn.time),
+    met: [...new Set(turn.met.flatMap((who) => among(ask.contacts, who)?.id ?? []))],
+    // The three written places have people the player already pictures.
+    faces: written ? [] : turn.faces.slice(0, 3),
+    noticed: turn.noticed.flatMap(({ what, by }) =>
+      isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
+    ),
     notes: {
       where: short(turn.where, 80),
       remember: turn.remember
@@ -188,8 +291,8 @@ export function readTurn(
         .slice(0, 6),
       warmer: turn.warmer
         .flatMap(({ who, by }) => {
-          const known = find(who);
-          return known && by ? [{ who: known.id, by: Math.sign(by) }] : [];
+          const them = find(who);
+          return them && by ? [{ who: them.id, by: Math.sign(by) }] : [];
         })
         .slice(0, 4),
     },
@@ -198,24 +301,20 @@ export function readTurn(
 }
 
 export async function answerGm(ask: GmAsk, model: string, askModel: AskModel): Promise<GmAnswer> {
-  const venue = eveningVenue(ask.location);
-  if (!venue) throw Error("The GM does not run this place yet.");
-  const packet = gmPacket(ask, venue);
+  const packet = gmPacket(ask);
   if (JSON.stringify(packet).length > MAX_TURN_PROMPT_CHARS)
     throw Error("This conversation is too long.");
   const began = Date.now();
   const usable = async () => {
     const reply = await askModel(packet);
-    // Handing a turn over writes nothing. Anything else has to be read by somebody.
-    if (!reply.turn.scene.trim() && (!reply.turn.elsewhere || ask.rolled))
-      throw Error("The GM could not finish the response. Try again.");
+    if (!reply.turn.scene.trim()) throw Error("The GM could not finish the response. Try again.");
     return reply;
   };
   const { turn, servedModel } = await usable().catch((e) => {
     if (Date.now() - began > PATIENCE_MS) throw e;
     return usable();
   });
-  return readTurn(ask, venue, turn, {
+  return readTurn(ask, turn, {
     narrator: "life",
     promptVersion: ONE_GM_VERSION,
     model,

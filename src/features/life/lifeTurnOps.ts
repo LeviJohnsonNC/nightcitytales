@@ -33,6 +33,7 @@ import {
   searchWith,
   truthsAt,
   resolvePosition,
+  TIME_COSTS,
 } from "@/engine";
 import {
   appendCampaignEvent,
@@ -52,21 +53,24 @@ import {
   type CheckRoll,
   type PendingCheck,
 } from "@/features/play/checkPrompt";
-import { renderLifeUserPrompt } from "./lifeContext";
+import { renderLifeUserPrompt, type LifeContext } from "./lifeContext";
 import { lifeTurnFn } from "./lifeTurn.server";
-import { askTagFrom, hookUpsert, type LifeHook } from "./hookOffer";
+import { askTagFrom, hookUpsert, saidYes, type LifeHook } from "./hookOffer";
 import { markDealtWith } from "@/features/campaign/castSeeding";
 import { applyInsight, insightLine } from "@/features/campaign/socialInsight";
 import { settleMoves } from "@/features/campaign/worldTick";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import { arcSituationKey, noteArcInvolvement } from "@/features/campaign/arcs";
 import { saidBefore } from "@/features/narration/narratorRules";
-import { describeTravelOutcome } from "./lifeModel";
+import { arrivalLine, describeTravelOutcome } from "./lifeModel";
 import { type LifeBundle, type TurnOptions, loadLife, onLiveState } from "./lifeBundleOps";
 import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
-import { gmCheckAt, gmTakes, gmTurn, settleGmCheck } from "./gm/gmTurnOps";
+import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
+import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
+import type { GmAnswer } from "./gm/schema";
+import type { LifeTurnResult } from "./lifeTurn.server";
 
 /** Commit the hang-up directly. Closing the line costs no narrative turn. */
 export async function endAgentCall(campaignId: string, contactKey: string): Promise<void> {
@@ -98,11 +102,6 @@ export async function liveTurn(
     });
     requestId ??= playerInput.id;
   }
-  // Somewhere the GM runs, it hears them first. It answers, or says this needs the
-  // game's own hands (a trip, a shop, the rent) and the turn below takes their words.
-  if (requestId && gmTakes(bundle, input, turn)) {
-    if (await gmTurn(bundle, input, { ...turn, requestId })) return;
-  }
   const oracle = turn.fixedResult
     ? undefined
     : (turn.oracle ?? (await consultOracles(bundle, input, turn)));
@@ -116,18 +115,11 @@ export async function liveTurn(
     ...(input.trim() && !turn.said ? { said: input.trim() } : {}),
   };
   const context = buildContext(bundle, asked);
-  const opening = turn.options
-    ? "(the player is asking what they could do here)"
-    : "(open the moment)";
-  const itemsHere =
-    !turn.fixedResult && !turn.options
-      ? await listSceneItems(bundle.campaign.id, inventoryLocation)
-      : [];
-  const answered = await lifeTurnFn({
-    data: {
-      userPrompt: renderLifeUserPrompt(context, input || opening) + sceneInventoryPrompt(itemsHere),
-    },
-  });
+  // The GM answers for all of Life. What it wants done is applied below exactly as the
+  // old narrator's proposals were: that one is left with the list of options, which is
+  // not something anybody lived.
+  const gm = gmTakes(turn) ? await gmTurn(bundle, context, input, asked) : null;
+  const answered = gm?.response ?? (await narrated(bundle, context, input, asked));
   // A continuation finishes what the player asked; it does not go anywhere
   // else. Dropped here, before anything is applied, so a second trip can
   // neither be taken nor charged for.
@@ -146,7 +138,12 @@ export async function liveTurn(
     const liveCall = currentAgentCall(await listCampaignEvents(bundle.campaign.id));
     if (liveCall?.contactKey !== agentCall.contactKey) agentCall = null;
   }
-  const outcome = await applyResponse(bundle, response, asked, agentCall);
+  const outcome = await applyResponse(bundle, response, asked, agentCall, gm?.answer);
+  if (gm && !turn.fixedResult) {
+    // Somebody walking up while they only looked round has not been dealt with yet.
+    if (asked.said) await dealtWith(bundle, gm.answer);
+    if (await answerOffer(bundle, gm.answer.offer, asked.said)) return;
+  }
 
   // Somebody came over, because the engine said so before the turn ran. It is
   // written down so it happens once an evening, not once a turn.
@@ -166,6 +163,7 @@ export async function liveTurn(
   // arrival. Without this the narration can walk you east while the pin, the
   // header and the ledger all say you went west.
   const correction = describeTravelOutcome(outcome);
+  const arrived = arrivalLine(outcome);
   if (correction && !turn.fixedResult && !turn.continuation) {
     if (outcome.travelled && asked.said) {
       // They got there, and there may be more to what they said: "walk to the
@@ -184,6 +182,7 @@ export async function liveTurn(
         said: asked.said,
         ...(requestId ? { requestId } : {}),
         continuation: true,
+        ...(arrived ? { arrived } : {}),
         // Nothing is re-rolled for the second half of one evening's errand.
         oracle: {},
       });
@@ -203,7 +202,7 @@ export async function liveTurn(
   // player actually typed counts: opening the moment, or asking what the
   // options are, is not the same as picking up the phone.
   const npcKey = bundle.current?.npcKey;
-  if (npcKey && input.trim() && !turn.options) {
+  if (!gm && npcKey && input.trim() && !turn.options) {
     const seen = bundle.npcs.find((n) => n.npc_id === npcKey);
     // The row as written: the arc write below replaces `data` whole, and
     // building it from the row read before would drop `lastSeenDay`.
@@ -224,6 +223,79 @@ export async function liveTurn(
   if (response.proposedActions.some((a) => a.kind === "skill_check" && a.stakes === "low")) {
     await rollWhatIsSmall(bundle, turn);
   }
+}
+
+/** The narrator Life had before the GM. It still writes the list of options. */
+async function narrated(
+  bundle: LifeBundle,
+  context: LifeContext,
+  input: string,
+  turn: TurnOptions,
+): Promise<LifeTurnResult> {
+  const opening = turn.options
+    ? "(the player is asking what they could do here)"
+    : "(open the moment)";
+  const itemsHere =
+    !turn.fixedResult && !turn.options
+      ? await listSceneItems(
+          bundle.campaign.id,
+          turn.inventoryLocation ?? bundle.campaign.location_key ?? DEFAULT_START,
+        )
+      : [];
+  return lifeTurnFn({
+    data: {
+      userPrompt: renderLifeUserPrompt(context, input || opening) + sceneInventoryPrompt(itemsHere),
+    },
+  });
+}
+
+/**
+ * The people the GM says they really dealt with. Seeing to somebody answers whatever
+ * that person had started: a move the world made, or a beat of their own story. Being
+ * in a scene while their trouble waits somewhere else does not.
+ */
+async function dealtWith(bundle: LifeBundle, { met, call, notes }: GmAnswer): Promise<void> {
+  const seen = new Set([...met, call, ...notes.warmer.map((w) => w.who)]);
+  const known = bundle.npcs.map((n) => n.npc_id ?? n.name).filter((key) => seen.has(key));
+  for (const key of known) {
+    // Read again: this same turn may have written down how well they stare back.
+    const row = await findCampaignNpc(bundle.campaign.id, key);
+    if (!row) continue;
+    const npc = await markDealtWith(bundle.campaign.id, row, bundle.clock.day);
+    if (bundle.current?.npcKey !== key) continue;
+    await settleMoves(bundle.campaign.id, key);
+    if (bundle.current.key === arcSituationKey(key))
+      await noteArcInvolvement(bundle.campaign.id, npc);
+  }
+}
+
+/** Their answer to the job on the table, said out loud. True when that ends the turn. */
+async function answerOffer(
+  bundle: LifeBundle,
+  offer: GmAnswer["offer"],
+  said: string | undefined,
+): Promise<boolean> {
+  if (!bundle.hook || !said || offer === "none" || offer === "made") return false;
+  if (offer === "no") {
+    await passOnHook(bundle, said);
+    return false;
+  }
+  if (offer === "yes") {
+    if (!saidYes(said)) return false;
+    await acceptHook(bundle);
+  } else await pushHook(bundle, offer);
+  return true;
+}
+
+/** Turn the offer down from its own button, and let the broker have their say. */
+export async function declineHook(bundle: LifeBundle, reason: string): Promise<void> {
+  const { hook } = bundle;
+  if (!hook || !(await passOnHook(bundle, reason))) return;
+  const events = await listCampaignEvents(bundle.campaign.id);
+  await liveTurn({ ...bundle, events, hook: null }, `I turn the work down. ${reason}`.trim(), {
+    minutes: TIME_COSTS.conversation,
+    resolved: `The player DECLINED the offer "${hook.mission.title}". Let ${hook.offer.brokerName} react in character and move on. That job is gone; do not offer it again.`,
+  });
 }
 
 /**
@@ -432,8 +504,7 @@ export async function commitLifeCheck(
     return;
   }
 
-  const gmAt = gmCheckAt(bundle, pending.eventId);
-  if (gmAt) {
+  if (isGmCheck(bundle, pending.eventId)) {
     const about = pending.opposition ?? pending.target;
     const read = about
       ? await applyInsight({
@@ -446,10 +517,13 @@ export async function commitLifeCheck(
         })
       : null;
     const found = await applySearch(bundle, pending, roll, true);
-    await settleGmCheck(bundle, gmAt, pending, roll, [
+    const backedDown = facedownOutcomeLine(pending, roll.result.success === true).trim();
+    const settled = await settleGmCheck(bundle, pending, roll, [
+      ...(backedDown ? [backedDown] : []),
       ...(found ? [found] : []),
       ...(read ? [read.text] : []),
     ]);
+    await liveTurn(settled.bundle, "", settled.turn);
     return;
   }
 

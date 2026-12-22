@@ -5,7 +5,17 @@ import { CAST_PLAN_KEY } from "@/engine";
 import { CAMPAIGN_ID, freshDb, type Db } from "@/features/life/__tests__/lifeTurnHarness";
 import type { CampaignInventoryItem } from "@/lib/backend";
 
-export type Visit = { id: string; location: string; title: string; says: string[] };
+export type Visit = {
+  id: string;
+  location: string;
+  title: string;
+  /** "" is sitting down to play without typing anything yet. */
+  says: string[];
+  /** There is a job looking for them tonight. */
+  work?: true;
+  /** A friend turns up with trouble of their own: 1 is the first sign of it, 2 the truth. */
+  trouble?: 1 | 2;
+};
 
 export const VISITS: Visit[] = [
   {
@@ -88,6 +98,56 @@ export const PRACTICE: Visit[] = [
       "Shout down something rude and duck",
     ],
   },
+  // Everywhere else in Life: no written people, and the game's own machinery to call on.
+  {
+    id: "market",
+    location: "o3",
+    title: "Ganymede Street Market, an ordinary evening",
+    says: [
+      "",
+      "Get a bowl of noodles and ask the cook what there is to do around here tonight",
+      "See what the stall across the way has got for sale",
+      "Go find a decent bar and order something strong",
+    ],
+  },
+  {
+    id: "job",
+    location: "b1",
+    title: "The Afterlife, looking for work",
+    work: true,
+    says: [
+      "Ask around for anybody hiring tonight",
+      "What aren't you telling me about this one?",
+      "Alright. I'm in",
+    ],
+  },
+  {
+    id: "trouble",
+    location: "p1",
+    title: "Canalside Plaza, a friend turns up",
+    trouble: 1,
+    says: [
+      "",
+      "Sit them down somewhere quiet and ask what's really going on",
+      "Tell them they can count on me, then head home and get some sleep",
+    ],
+  },
+  {
+    id: "truth",
+    location: "p1",
+    title: "Canalside Plaza, the friend again",
+    trouble: 2,
+    says: ["Find them and ask what's really going on. No jokes this time", "Tell them what I'd do"],
+  },
+  {
+    id: "standoff",
+    location: "p1",
+    title: "Canalside Plaza, standing up for somebody",
+    says: [
+      "Some booster is leaning on the noodle cook for protection money. Stare him down until he leaves",
+      "Ask the cook how long that's been going on, and who he runs with",
+    ],
+  },
 ];
 
 const SKILLS: Record<string, number> = {
@@ -113,6 +173,7 @@ export function nightOut(location: string): Db {
   const db = freshDb({ location });
   db.campaign.minute = 19 * 60;
   db.character.lifepath!.general = { [CAST_PLAN_KEY]: { seed: 4242, picks: {} } };
+  db.character.finance = { home_district_key: "b", home_place_key: null } as never;
   db.character.skills = Object.entries(SKILLS).map(([skill_id, level]) => ({
     skill_id,
     level,

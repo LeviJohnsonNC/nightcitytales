@@ -12,3 +12,18 @@ export function atArrival(events: readonly { type: string; data?: unknown }[]) {
   }
   return false;
 }
+
+/** The half of a turn written before its trip. They said goodbye and then went
+ * home, so the goodbye is read above the arrival and not lost behind it. */
+export function sceneBeforeTrip(
+  events: readonly { type: string; seq: number; summary?: string | null }[],
+  arrivalSeq: number,
+): string | null {
+  let tripped = false;
+  for (const { type, summary } of events.filter((e) => e.seq < arrivalSeq).reverse()) {
+    if (type === "travelled") tripped = true;
+    else if (type === "life_narration") return tripped ? (summary ?? null) : null;
+    else if (type === "player_input") return null;
+  }
+  return null;
+}

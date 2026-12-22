@@ -9,6 +9,7 @@
 import data from "@/data/rules/life-gm.json";
 import { isObservation, type Observation } from "./clocks";
 import { itemCost, type ItemKind } from "./catalog";
+import { PLACE_ACTION_TEMPLATES } from "./placeActions";
 import { getSkill } from "./rulesData";
 import type { RNG } from "./types";
 
@@ -34,6 +35,19 @@ export const betCovered = (bet: number, cash: number, foundToday: number): numbe
 /** The most the GM may hand over on its own when the player named no amount. */
 export const TIP_MOST: number = data.tip.most;
 
+export type Price = { id: string; name: string; price: number };
+const MENU = data.prices.menu.map(({ id, name, priceFrom, at }) => {
+  const price = PLACE_ACTION_TEMPLATES.find((a) => a.key === priceFrom)?.cost;
+  if (!price) throw new Error(`life-gm.json: ${id} borrows a price ${priceFrom} does not have`);
+  return { id, name, price, at };
+});
+
+/** What an ordinary place with these tags charges for ordinary things. */
+export const everydayPrices = (tags: readonly string[]): Price[] =>
+  MENU.filter(({ at }) => !at.length || at.some((tag) => tags.includes(tag))).map(
+    ({ id, name, price }) => ({ id, name, price }),
+  );
+
 /** Whether a won roll or a gift may put this printed item in the kit. Never anything to
  * fight with: that is bought, or found on a job. */
 export function fitsInAPocket(kind: ItemKind, itemId: string): boolean {
@@ -49,7 +63,8 @@ export const resistSkill = (skillId: string): string =>
   resistedBy.get(skillId) ?? data.resist.otherwise;
 
 /** Somebody nobody has written numbers for. */
-export const ORDINARY_PERSON: Readonly<{ stat: number; level: number }> = data.ordinary;
+export const ORDINARY_PERSON: Readonly<{ stat: number; level: number; reputation: number }> =
+  data.ordinary;
 
 /** What the city hears when this goes wrong in front of people, if anything. */
 export function noticedWhenItFails(skillId: string): Observation | null {

@@ -1,3 +1,26 @@
+# One GM everywhere in Life · 22 December 2026
+
+- claude/quirky-thompson-6irlym from main 2e08a55. The owner published and played
+  the three places: "I LOVE it. We can make tweaks of course after, but I'm ready
+  to commit to this. Didn't trip over anything obvious, and it always went just
+  far enough."
+- Built: [the same GM for every typed turn in Life](one-gm.md), wherever they stand.
+  Trips, sleep, shops, calls, job offers and arriving trouble included. No migration.
+- Changed on the way: saying yes out loud takes a job, and only if the player's own
+  words say it (PRODUCT.md, "The loop"). The scene before a trip stays on screen
+  above the arrival. Trouble walks in once a day.
+- Checked: full suite, types, lint, build. Live model through the shipping turn on five
+  ordinary practice visits, two of them twice, and `hands`. Only `truth` and `hands` ran
+  on the final prompt. Spend is now $4.48 of $5. Local browser
+  at desktop and phone with SCRIPTED replies, real dice, an in-memory save.
+- NOT checked: a signed-in game on the hosted site, answer speed there, whether it is
+  fun, and Xanadu or Woodland Park live on this prompt (one-2.0.0).
+- Next: owner plays about fifteen minutes in ordinary places. Then fights the GM can
+  start, then delete evening mode. `composeLifeConfrontation` and
+  `start_persisted_scene_encounter` look like enough, with no migration.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback
+  on the GM everywhere."
+
 # One GM in Life, first three places · 22 December 2026
 
 - claude/quirky-thompson-6irlym from main 42fafc2. Owner: "Yes I want to build it
@@ -99,26 +122,3 @@
   signed-in local browser play of all routes. Model replies were SCRIPTED and
   sign-in used a local stand-in. No provider call, no hosted access.
 - Raw evidence is in the owner's private package, not the repository.
-
-# M5E · Publication preparation · 21 December 2026 · 02:25 UTC
-
-- /dev-server · main, on top of 5f0eace2 (#510 merged). Not yet published.
-- Hosted database: original evenings verified (campaign_evenings with RLS,
-  read_evening 1f8796ae…, old writer 01bba42f…). Recovery was absent and is
-  now applied as Drizzle 0038. The migration tool refuses BEGIN/COMMIT, so
-  the statements between them ran unchanged inside the tool's transaction;
-  0038 equals the source minus those two lines.
-- Verified live: recover_evening 1323c65e…, public commit_evening
-  b53fe4ba…, old writer moved to evening_internal with the same body. All
-  invoker, search_path=public, service role only. evening_internal.retries
-  has RLS, no policies, no anon/authenticated access. The API exposes only
-  public and graphql_public (PGRST106 for evening_internal); anonymous
-  calls to both writers return 401. Counts unchanged: 124 campaigns,
-  124 vitals, 4,288 events, 4 evenings, 123 characters.
-- 131 focused tests passed (/tmp/m5e-tests.log). Production build exit 0,
-  source ID 81514e83b7f3ae54 on both halves, VITE_LIFE_EVENINGS=1 on both,
-  V2 unset, EVENING_PREVIEW_USER_ID named only in the server bundle, no
-  private key in client scripts.
-- EVENING_PREVIEW_USER_ID is no longer read. Remove the runtime secret.
-- Not done: fresh-database replay (no disposable connection), hosted
-  playtest, APPLIED.md (directory is edit-protected).

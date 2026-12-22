@@ -2,15 +2,29 @@
  * The one GM in ordinary Life, end to end over an in-memory campaign.
  *
  * Only the model is scripted. Its replies go through the server's own reading of
- * them, against the real people and prices of Club Atlantis, and everything the
- * browser does with the answer is the shipping code.
+ * them, against the real places and prices, and everything the browser does with
+ * the answer is the shipping code.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
-import { readGmStakes } from "@/engine";
+import {
+  arcFor,
+  freshArcState,
+  generateCast,
+  generateJob,
+  getSkill,
+  readArcState,
+  readGmStakes,
+  shopsAt,
+} from "@/engine";
+import { consultWire } from "@/features/campaign/oracles";
+import { saidYes } from "../../hookOffer";
+import { postHookOffer } from "../../postHookOffer";
+import { currentAgentCall } from "../../lifeAgentCall";
+import { sceneBeforeTrip } from "../../lifeArrival";
 import type { SceneItem } from "@/lib/backend/chatInventory";
-import { CAMPAIGN_ID, freshDb, reply, type Db } from "../../__tests__/lifeTurnHarness";
+import { CAMPAIGN_ID, fakeBackend, freshDb, reply, type Db } from "../../__tests__/lifeTurnHarness";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -101,19 +115,26 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
 }));
 
 const { liveTurn, loadLife, commitLifeCheck } = await import("../../lifeOps");
+const { lifepathTiesFrom } = await import("@/features/campaign/castSeeding");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   after: "a quiet drink",
-  elsewhere: false,
   scene: "Gio slides a glass across the bar.",
   roll: null,
+  go: null,
+  does: [],
   buys: [],
   pays: [],
   hands: [],
+  call: "",
+  offer: "none",
   time: "a while",
   where: "the downstairs bar",
+  met: [],
   remember: [],
   warmer: [],
+  faces: [],
+  noticed: [],
   ...over,
 });
 const lift = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
@@ -157,7 +178,7 @@ beforeEach(() => {
   packets = [];
 });
 
-describe("typing in Life where the GM runs", () => {
+describe("typing in Life", () => {
   it("answers in Life's own log, at the menu's price, with no question asked", async () => {
     turns = [
       said({
@@ -328,37 +349,270 @@ describe("a roll", () => {
   });
 });
 
-describe("what is not the GM's", () => {
-  it("goes to ordinary Life in the same breath", async () => {
-    turns = [said({ elsewhere: true, scene: "" })];
-    db.replies = [reply({ resolution: "You find a corner and shut your eyes." })];
-    await say("Sleep it off in the corner for a few hours");
-    expect(types()).toEqual(["player_input", "life_narration"]);
-    expect(db.prompts).toHaveLength(1);
-  });
+const go = (over: Partial<NonNullable<GmTurn["go"]>>) => ({
+  to: "",
+  kind: "",
+  heading: "",
+  blocks: 0,
+  how: "" as const,
+  ...over,
+});
+/** Somebody the campaign knows, with whatever they are carrying about. */
+function knows(key: string, name: string, role: string, data: object = {}) {
+  db.npcs.push({
+    id: `npc-${key}`,
+    campaign_id: CAMPAIGN_ID,
+    npc_id: key,
+    name,
+    disposition: 0,
+    status: "alive",
+    data: { role, known: [], lastSeenDay: 0, ...data },
+  } as never);
+}
+const dataOf = (key: string) =>
+  db.npcs.find((n) => n.npc_id === key)!.data as Record<string, unknown>;
 
-  it("is never asked outside its three places, or for options", async () => {
-    db.replies = [reply(), reply(), reply()];
-    await liveTurn(await loadLife(CAMPAIGN_ID), "", { options: true, minutes: 0 });
+describe("what the game does with its answer", () => {
+  it("takes them there, then finishes what they asked for through the new door", async () => {
     db.campaign.location_key = "o3";
-    await say("Look around");
-    expect(packets).toEqual([]);
-  });
-
-  it("writes them in through the door when they came here by asking", async () => {
-    db.campaign.location_key = "o3";
-    db.replies = [
-      reply({
-        proposedActions: [{ kind: "travel", destination: "Club Atlantis", minutes: 0 }] as never,
-      }),
+    turns = [
+      said({ scene: "You leave the market to its rain.", go: go({ to: "Club Atlantis" }) }),
+      said({ buys: [{ item: "beer", quantity: 1 }], go: go({ to: "Xanadu" }) }),
     ];
-    turns = [said({ buys: [{ item: "beer", quantity: 1 }] })];
     await say("Go to Club Atlantis and get a beer");
     expect(db.campaign.location_key).toBe("g6");
-    expect(packets[0]).toMatchObject({
+    expect(types()).toEqual([
+      "player_input",
+      "life_narration",
+      "travelled",
+      "life_narration",
+      "life_action",
+    ]);
+    expect(packets[1]).toMatchObject({
       player: "Go to Club Atlantis and get a beer",
-      arrived: expect.stringContaining("Club Atlantis"),
+      arrived: expect.stringMatching(/^From .* to .*Atlantis.*, \d+ minutes/),
+      place: { name: "Club Atlantis" },
     });
+    expect(packets[1]).not.toHaveProperty("happened");
     expect(db.events.at(-1)!.summary).toContain("Amber beer");
+    // What they did on the way out is still there to read above the arrival.
+    const [left, arrived] = db.events.filter((e) => e.type === "life_narration");
+    expect(sceneBeforeTrip(db.events, arrived!.seq)).toBe("You leave the market to its rain.");
+    expect(sceneBeforeTrip(db.events, left!.seq)).toBeNull();
+    expect(db.prompts).toEqual([]);
+  });
+
+  it("says so when there is no way there, and moves nobody", async () => {
+    turns = [
+      said({ scene: "You head for the door.", go: go({ to: "the Moon" }) }),
+      said({ scene: "Nobody has heard of it." }),
+    ];
+    await say("Go to the Moon");
+    expect(db.campaign.location_key).toBe("g6");
+    expect(types()).toContain("action_refused");
+    expect(packets[1]).toMatchObject({ player: "", happened: expect.any(String) });
+  });
+
+  it("sleeps the night at home, after the walk there", async () => {
+    db.character.finance = { home_district_key: "b", home_place_key: null } as never;
+    turns = [
+      said({ go: go({ to: "home" }), does: [{ what: "sleep", with: "", much: 8 }] }),
+      said({ scene: "Morning.", does: [{ what: "sleep", with: "", much: 8 }] }),
+    ];
+    await say("Head home and sleep");
+    expect(packets[1]).toMatchObject({ arrived: expect.stringContaining("They are home") });
+    expect(db.campaign.location_key).not.toBe("g6");
+    expect(db.campaign.day).toBe(4);
+    expect(db.campaign.minute).toBeGreaterThanOrEqual(2 * 60);
+    expect(db.campaign.minute).toBeLessThan(5 * 60);
+  });
+
+  it("opens the counter of whoever sells here", async () => {
+    const shop = shopsAt("o3")[0]!;
+    db.campaign.location_key = "o3";
+    turns = [said({ does: [{ what: "shop", with: "", much: 0 }] })];
+    await say("What have you got?");
+    expect(types()).toEqual(["player_input", "life_narration", "shop_browsed"]);
+    expect(packets[0]!["people"]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: shop.keeper!.name })]),
+    );
+  });
+
+  it("is not asked for options, which nobody lived", async () => {
+    db.replies = [reply()];
+    await liveTurn(await loadLife(CAMPAIGN_ID), "", { options: true, minutes: 0 });
+    expect(packets).toEqual([]);
+    expect(types()).toEqual(["life_options"]);
+  });
+
+  it("shows a walk-on's face, and knows them by name the next time", async () => {
+    db.campaign.location_key = "b1";
+    const face = { id: "dive-bar-tender", gender: "" as const, name: "Rusk" };
+    turns = [said({ scene: "“Rusk,” says the bartender.", faces: [face] }), said()];
+    await say("What do they call you?");
+    expect(db.events.at(-1)!.data).toMatchObject({
+      walkOns: [expect.objectContaining({ subject: "dive-bar-tender", name: "Rusk" })],
+    });
+    await say("Thanks, Rusk");
+    expect(packets[1]!["people"]).toEqual([
+      expect.objectContaining({ id: "dive-bar-tender", name: "Rusk", looks: "woman, young" }),
+    ]);
+  });
+});
+
+describe("people the campaign knows", () => {
+  /** Their own trouble, turned up at the door. */
+  function trouble(key: string) {
+    const arc = arcFor("friend", `${CAMPAIGN_ID}:${key}`)!;
+    const { dossier } = generateCast({ seed: 1, ties: lifepathTiesFrom(db.character) })[0]!;
+    knows(key, "Mara Voss", "friend", {
+      dossier,
+      arc: { ...freshArcState(arc), stage: 2, lastDay: 2 },
+    });
+    db.situations.push({
+      id: "sit-arc",
+      campaign_id: CAMPAIGN_ID,
+      situation_key: `arc_${key}`,
+      category: "person",
+      title: "Mara needs a word",
+      summary: "They have been calling.",
+      npc_key: key,
+      status: "live",
+      severity: 5,
+      due_day: null,
+      last_shown_day: null,
+      data: { arcId: arc.id, stage: 2 },
+      created_at: "",
+      updated_at: "",
+    } as never);
+  }
+  const open = async () => {
+    const b = await loadLife(CAMPAIGN_ID);
+    return { ...b, current: b.situations.find((x) => x.key === "arc_mara")!, inScene: false };
+  };
+
+  it("walk in with their trouble, which waits until somebody deals with it", async () => {
+    trouble("mara");
+    turns = [said({ met: ["mara"] }), said(), said({ met: ["mara"], call: "mara" })];
+    await liveTurn(await open(), "");
+    expect(packets[0]).toMatchObject({ player: "", arriving: expect.stringContaining("Mara") });
+    expect(dataOf("mara")["lastSeenDay"]).toBe(0);
+    // Ordering a drink with it hanging over them is not dealing with it.
+    await liveTurn(await open(), "Order a drink");
+    // It walks in once. After that it is on their mind, even through a new door.
+    expect(packets[1]).not.toHaveProperty("arriving");
+    expect(packets[1]).toMatchObject({
+      onTheirMind: expect.arrayContaining([expect.stringContaining("Mara")]),
+    });
+    expect(db.situations[0]!.status).toBe("live");
+    await liveTurn(await open(), "Call Mara back");
+    expect(db.situations[0]!.status).toBe("resolved");
+    // What the scene could tell them is what they now know.
+    expect(packets[0]).not.toHaveProperty("behindIt");
+    expect(readArcState(dataOf("mara")["arc"])!.learned).toEqual([packets[2]!["behindIt"]]);
+    expect(dataOf("mara")["lastSeenDay"]).toBe(3);
+    expect(readArcState(dataOf("mara")["arc"])!.involved).toBe(true);
+    expect(currentAgentCall(db.events)).toMatchObject({
+      contactKey: "mara",
+      direction: "outgoing",
+    });
+  });
+
+  it("stay on the line until somebody hangs up", async () => {
+    knows("mara", "Mara Voss", "friend");
+    turns = [said({ call: "mara" }), said({ call: "mara" }), said()];
+    await say("Phone Mara");
+    await say("So how is the leg?");
+    expect(packets[1]).toMatchObject({ onTheLine: "mara" });
+    expect(currentAgentCall(db.events)).toMatchObject({ contactKey: "mara" });
+    await say("Bye");
+    expect(currentAgentCall(db.events)).toBeNull();
+  });
+
+  it("warm to them on their own row, and stare back as themselves next time", async () => {
+    knows("mara", "Mara Voss", "enemy");
+    turns = [
+      said({
+        warmer: [{ who: "mara", by: -1 }],
+        met: ["mara"],
+        roll: lift({ skill: "facedown", against: "Mara Voss", item: "", cash: "none" }),
+      }),
+      said(),
+    ];
+    await say("Stare Mara down");
+    expect(db.npcs[0]!.disposition).toBe(-1);
+    expect(dataOf("mara")).toMatchObject({ lastSeenDay: 3, opposition: expect.anything() });
+    const pending = await press(9);
+    expect(pending.skillId).toBe("facedown");
+    expect(packets[1]).toMatchObject({ rolled: { worked: true } });
+  });
+});
+
+describe("work", () => {
+  const tonight = () =>
+    vi
+      .mocked(consultWire)
+      .mockResolvedValueOnce({ offered: true, key: "offer", rolled: false } as never);
+  const onTheTable = async () => {
+    await postHookOffer(CAMPAIGN_ID, "life", generateJob(144));
+    db.events = [];
+  };
+
+  it("goes on the table when the broker makes the offer, at the terms already set", async () => {
+    tonight();
+    turns = [said({ offer: "made" })];
+    await say("Anybody need anything doing?");
+    const { work } = packets[0] as { work: { title: string; pays: string } };
+    expect(db.campaign.phase).toBe("hook");
+    expect(db.events.at(-1)!.summary).toContain(`${work.title} (${work.pays})`);
+  });
+
+  it("is never made on a quiet night", async () => {
+    turns = [said({ offer: "made" })];
+    await say("Anybody need anything doing?");
+    expect(packets[0]).not.toHaveProperty("work");
+    expect(db.campaign.phase).toBe("life");
+  });
+
+  it("starts when they say yes, and goes away when they say no", async () => {
+    await onTheTable();
+    turns = [said({ offer: "no" })];
+    await say("Not for that money. Find somebody else");
+    expect(packets[0]).toMatchObject({ offered: { stillToPush: ["pay", "patron", "risk"] } });
+    expect(db.campaign.phase).toBe("life");
+    // The scene they refused it in is the only one there is.
+    expect(types().filter((t) => t === "life_narration")).toHaveLength(1);
+
+    await onTheTable();
+    turns = [said({ offer: "yes" })];
+    await say("Fine. I'm in");
+    expect(db.campaign.phase).toBe("job");
+    expect(types()).toContain("mission_started");
+  });
+
+  it("never starts because the GM says so, only because they did", async () => {
+    await onTheTable();
+    turns = [said({ offer: "yes" })];
+    await say("Ask who else turned it down");
+    expect(db.campaign.phase).not.toBe("job");
+    expect(types()).not.toContain("mission_started");
+    expect((await loadLife(CAMPAIGN_ID)).hook).not.toBeNull();
+    for (const yes of ["Alright. I’m in", "Tell them they've got a deal", "I'll take the work"])
+      expect(saidYes(yes), yes).toBe(true);
+    for (const no of ["What does it pay?", "Order a drink and sleep on it"])
+      expect(saidYes(no), no).toBe(false);
+  });
+
+  it("rolls the game's own dice when they push on it", async () => {
+    await onTheTable();
+    turns = [said({ offer: "pay", roll: lift() }), said({ scene: "“Fine. More.”" })];
+    await say("Double it");
+    const prompt = db.events.at(-1)!;
+    expect(prompt.type).toBe("check_prompt");
+    expect(prompt.data).toMatchObject({ negotiation: { ask: "pay" } });
+    expect(readGmStakes(prompt.data)).toBeNull();
+    const pending = await press(9);
+    expect(getSkill(pending.skillId)).toBeTruthy();
+    expect(packets[1]).toMatchObject({ happened: expect.any(String) });
   });
 });

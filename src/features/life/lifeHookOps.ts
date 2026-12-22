@@ -1,7 +1,8 @@
 /**
- * The offer on the table: accepting it (the only door into a Job), declining
+ * The offer on the table: accepting it (the only door into a Job), passing on
  * it and pushing on its terms. What a push bought is settled with the other
- * checks, in lifeTurnOps.ts. Split out of lifeOps.ts, which re-exports these.
+ * checks, in lifeTurnOps.ts, which also narrates a refusal. Split out of
+ * lifeOps.ts, which re-exports these.
  * No React and no TanStack Query in here.
  */
 
@@ -16,7 +17,6 @@ import {
   startMission,
   BROKER_DEFAULT_SKILL_LEVEL,
   BROKER_DEFAULT_STAT,
-  TIME_COSTS,
   type HookAsk,
   type Opposition,
   canTravel,
@@ -25,7 +25,6 @@ import { NIGHT_AT_THE_OPERA, OPERA_OPENING_BEAT } from "@/engine/missions/nightA
 import {
   appendCampaignEvent,
   findCampaignNpc,
-  listCampaignEvents,
   resolveTimedHook,
   setCampaignPhase,
   setCampaignFlag,
@@ -46,12 +45,11 @@ import { rememberDeclined } from "@/features/campaign/worldTick";
 import { rollComplicationFor } from "@/features/campaign/oracles";
 import { addToTally } from "@/features/campaign/tally";
 import type { LifeBundle } from "./lifeBundleOps";
-import { liveTurn } from "./lifeTurnOps";
 
 /**
- * The ONLY door into a job. Pressed by the player, never by a turn: the hook is
- * marked taken, a mission is started, and the phase moves to `job`, at which
- * point the existing play machinery owns the screen.
+ * The ONLY door into a job. The player's, never the narrator's: they press it, or say
+ * yes in so many words. The hook is marked taken, a mission is started, and the phase
+ * moves to `job`, at which point the existing play machinery owns the screen.
  */
 export async function acceptHook(bundle: LifeBundle): Promise<void> {
   const hook = bundle.hook;
@@ -129,19 +127,22 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   await setCampaignPhase(campaignId, to);
 }
 
-/** Turn the offer down (or let it go cold). The campaign goes back to living. */
-export async function declineHook(bundle: LifeBundle, reason: string): Promise<void> {
-  if (!bundle.hook) return;
+/**
+ * Turn the offer down (or let it go cold). The campaign goes back to living. False
+ * when there was nothing left to turn down. Writes only: who says what about it is
+ * the turn's (`declineHook`, or the scene the player refused it in).
+ */
+export async function passOnHook(bundle: LifeBundle, reason: string): Promise<boolean> {
+  if (!bundle.hook) return false;
   const hook = bundle.hook;
   const campaignId = bundle.campaign.id;
   const title = hook.mission.title;
-  const broker = hook.offer.brokerName;
   if (hook.dueDay !== undefined) {
     const result = await resolveTimedHook(campaignId, hook.situationKey, {
       command: "decline",
       reason,
     });
-    if (result !== "declined") return;
+    if (result !== "declined") return false;
   } else {
     await setSituationStatus(campaignId, hook.situationKey, "expired");
     await appendCampaignEvent({
@@ -165,11 +166,7 @@ export async function declineHook(bundle: LifeBundle, reason: string): Promise<v
   // Written down rather than left to be re-derived: the world tick used to scan
   // the whole campaign for declines on every day that passed.
   await rememberDeclined(campaignId, { title, day: bundle.clock.day });
-  const fresh = { ...bundle, events: await listCampaignEvents(campaignId), hook: null };
-  await liveTurn(fresh, `I turn the work down. ${reason}`.trim(), {
-    minutes: TIME_COSTS.conversation,
-    resolved: `The player DECLINED the offer "${title}". Let ${broker} react in character and move on. That job is gone; do not offer it again.`,
-  });
+  return true;
 }
 
 /**

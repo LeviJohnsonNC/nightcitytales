@@ -485,6 +485,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.life-passage > .life-passage-before {
+  margin-bottom: 1.1rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid #434047;
+}
 .life-turn-area {
   border-block: 1px solid #434047;
   background: #191a20;

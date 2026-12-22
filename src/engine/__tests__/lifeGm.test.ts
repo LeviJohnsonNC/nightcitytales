@@ -3,11 +3,13 @@ import data from "@/data/rules/life-gm.json";
 import {
   betCovered,
   cashFoundEventData,
+  everydayPrices,
   fitsInAPocket,
   getSkill,
   gmNotesEventData,
   gmStakesEventData,
   noticedWhenItFails,
+  PLACE_ACTION_TEMPLATES,
   readCashFound,
   readGmNotes,
   readGmStakes,
@@ -90,5 +92,17 @@ describe("what a turn leaves on the ledger", () => {
     });
     for (const read of [readGmNotes, readGmStakes, readCashFound])
       for (const other of [null, {}, [], "x", { amount: 40 }]) expect(read(other)).toBeNull();
+  });
+});
+
+describe("what an ordinary place charges", () => {
+  it("is what the same thing costs on a card there", () => {
+    const priced = (key: string) => PLACE_ACTION_TEMPLATES.find((a) => a.key === key)!.cost;
+    const at = (...tags: string[]) => new Map(everydayPrices(tags).map((p) => [p.id, p.price]));
+    expect(at("bar").get("beer")).toBe(priced("drink"));
+    expect(at("hotel").get("room")).toBe(priced("a_room"));
+    expect(at("bar").has("room")).toBe(false);
+    // There is a vendit on every corner, including this one.
+    expect([...at().keys()]).toEqual(["vendit"]);
   });
 });

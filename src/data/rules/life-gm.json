@@ -12,6 +12,78 @@
     "note": "The most the GM may hand over when the player did not say how much.",
     "most": 10
   },
+  "prices": {
+    "note": "What ordinary places charge for ordinary things. Each borrows the price of a place action (place-actions.json), so a drink costs the same on a card and across a bar. at is the kinds of place that sell it. An empty at is a vendit, and those are everywhere.",
+    "menu": [
+      {
+        "id": "beer",
+        "name": "Beer",
+        "priceFrom": "drink",
+        "at": ["bar", "club", "restaurant", "food", "hotel", "leisure", "stadium"]
+      },
+      {
+        "id": "strong_drink",
+        "name": "Something stronger",
+        "priceFrom": "drink",
+        "at": ["bar", "club", "restaurant", "hotel", "leisure"]
+      },
+      {
+        "id": "coffee",
+        "name": "Coffee or tea",
+        "priceFrom": "drink",
+        "at": ["bar", "restaurant", "food", "market", "hotel"]
+      },
+      {
+        "id": "plate",
+        "name": "Bar snack or street food",
+        "priceFrom": "eat_cheap",
+        "at": ["bar", "club", "food", "market", "crowd", "leisure", "stadium"]
+      },
+      {
+        "id": "meal",
+        "name": "Sit-down meal",
+        "priceFrom": "eat_sitting",
+        "at": ["restaurant", "hotel"]
+      },
+      {
+        "id": "ticket",
+        "name": "Ticket to what is on",
+        "priceFrom": "watch_whats_on",
+        "at": ["studio", "stadium"]
+      },
+      {
+        "id": "pleasure",
+        "name": "An hour or two of what this place sells",
+        "priceFrom": "spend_the_evening",
+        "at": ["leisure"]
+      },
+      { "id": "room", "name": "Room for the night", "priceFrom": "a_room", "at": ["hotel"] },
+      {
+        "id": "bunk",
+        "name": "Bunk for the night",
+        "priceFrom": "take_a_bunk",
+        "at": ["flophouse"]
+      },
+      {
+        "id": "clean_water",
+        "name": "Bottles filled with clean water",
+        "priceFrom": "water",
+        "at": ["water"]
+      },
+      {
+        "id": "vegetables",
+        "name": "Bag of vegetables",
+        "priceFrom": "vegetables",
+        "at": ["farm"]
+      },
+      {
+        "id": "vendit",
+        "name": "Soda, coffee or a snack from a vendit",
+        "priceFrom": "eat_cheap",
+        "at": []
+      }
+    ]
+  },
   "pocket": {
     "note": "The dearest printed item a won roll or a gift can put in the kit. Anything better is bought, or found on a job.",
     "most": 50
@@ -29,7 +101,7 @@
     "evasion": ["brawling", "martial_arts", "melee_weapon", "athletics"],
     "otherwise": "perception"
   },
-  "ordinary": { "stat": 5, "level": 3 },
+  "ordinary": { "stat": 5, "level": 3, "reputation": 1 },
   "noticed": {
     "note": "What the city hears when one of these goes wrong in front of people. Observations are priced by engine/clocks.ts and engine/placeState.ts.",
     "pick_pocket": "seen",

@@ -77,11 +77,11 @@ export function snapDv(value: number | undefined | null): number {
 }
 
 /** Built from the engine's own vocabulary, so the two can never drift apart. */
-const OBSERVATION_LIST = OBSERVATIONS.map((o) => `  - "${o}" — ${OBSERVATION_MEANINGS[o]}`).join(
-  "\n",
-);
+export const OBSERVATION_LIST = OBSERVATIONS.map(
+  (o) => `  - "${o}" — ${OBSERVATION_MEANINGS[o]}`,
+).join("\n");
 
-const FACTION_LIST = FACTIONS.map((f) => `"${f.id}" (${f.name})`).join(", ");
+export const FACTION_LIST = FACTIONS.map((f) => `"${f.id}" (${f.name})`).join(", ");
 
 /** Built from the flavor-art catalog, so a new batch of portraits needs no prompt edit. */
 const WALK_ON_LIST = FLAVOR_SUBJECTS.map((s) => `"${s}" (${flavorSubjectLabel(s)})`).join(", ");

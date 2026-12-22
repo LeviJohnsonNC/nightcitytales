@@ -4,72 +4,139 @@
  * the campaign knows, and gets prose plus things the engine can act on. */
 import { z } from "zod";
 import type { GmNotes, GmStakes, TurnProvenance } from "@/engine/ledger";
+import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
+import type { LifeProposedAction } from "../lifeResponse";
+
+/** Things only the game's own hands can do, wherever they are standing. */
+export const CHORES = ["sleep", "shop", "use", "reload", "repair_armor", "pay_bills"] as const;
+/** What a turn did about work: put tonight's job in front of them, or their answer to it. */
+export const OFFERS = ["none", "made", "yes", "no", "pay", "patron", "risk"] as const;
+
+const text = z.string();
+const int = z.number().int();
 
 /** The model's own reply. Every field is required: the schema is strict. */
 export const turnSchema = z
   .object({
-    after: z.string(),
-    elsewhere: z.boolean(),
-    scene: z.string(),
+    after: text,
+    scene: text,
     roll: z
       .object({
-        skill: z.string(),
-        against: z.string(),
-        dv: z.number().int(),
-        win: z.string(),
-        lose: z.string(),
+        skill: text,
+        against: text,
+        dv: int,
+        win: text,
+        lose: text,
         cash: z.enum(HAULS),
-        bet: z.number().int(),
-        item: z.string(),
+        bet: int,
+        item: text,
       })
       .strict()
       .nullable(),
-    buys: z.array(z.object({ item: z.string(), quantity: z.number().int() }).strict()),
-    pays: z.array(z.object({ amount: z.number().int(), to: z.string() }).strict()),
-    hands: z.array(
-      z.object({ item: z.string(), way: z.enum(["got", "gave"]), who: z.string() }).strict(),
-    ),
+    go: z
+      .object({
+        to: text,
+        kind: text,
+        heading: text,
+        blocks: int,
+        how: z.enum(["", "foot", "cab"]),
+      })
+      .strict()
+      .nullable(),
+    does: z.array(z.object({ what: z.enum(CHORES), with: text, much: int }).strict()),
+    buys: z.array(z.object({ item: text, quantity: int }).strict()),
+    pays: z.array(z.object({ amount: int, to: text }).strict()),
+    hands: z.array(z.object({ item: text, way: z.enum(["got", "gave"]), who: text }).strict()),
+    call: text,
+    offer: z.enum(OFFERS),
     time: z.enum(TURN_LENGTHS),
-    where: z.string(),
-    remember: z.array(z.object({ who: z.string(), fact: z.string() }).strict()),
-    warmer: z.array(z.object({ who: z.string(), by: z.number().int() }).strict()),
+    where: text,
+    met: z.array(text),
+    remember: z.array(z.object({ who: text, fact: text }).strict()),
+    warmer: z.array(z.object({ who: text, by: int }).strict()),
+    faces: z.array(
+      z.object({ id: text, gender: z.enum(["", "male", "female"]), name: text }).strict(),
+    ),
+    noticed: z.array(z.object({ what: text, by: text }).strict()),
   })
   .strict();
 export type GmTurn = z.infer<typeof turnSchema>;
 
-const line = z.string().max(400);
+/** Cut to size rather than refused: a long note must never cost the player a turn. */
+const upTo = (max: number) => z.string().transform((s) => s.slice(0, max));
+const key = z.string().max(120);
+const line = upTo(500);
 const lines = z.array(line).max(40);
+const passage = upTo(6000);
 
 /** One thing the player typed and everything that came of it. */
 const exchange = z
   .object({
     at: line.optional(),
-    player: z.string().max(4000),
-    scene: z.string().max(6000),
+    player: passage,
+    scene: passage,
     then: lines.optional(),
   })
   .strict();
 export type Exchange = z.infer<typeof exchange>;
 
-/** What the browser sends. The venue's own people and prices are added on the server. */
+/** Somebody who is part of the place: a keeper, or a walk-on with a face of their own. */
+const staff = z
+  .object({ id: line, name: line.optional(), role: line, looks: line.optional() })
+  .strict();
+
+const job = {
+  title: line,
+  broker: line,
+  brokerId: line,
+  pays: line,
+  asks: passage,
+};
+
+/** What the browser sends. A place's written people and prices are added on the server. */
 export const askSchema = z
   .object({
-    location: z.string().max(40),
+    location: key,
+    place: z
+      .object({
+        name: line,
+        district: line,
+        about: passage.optional(),
+        streetsAre: line.optional(),
+        ifTheStreetNotices: line.optional(),
+        gangs: lines.optional(),
+        visits: int,
+        theirRegular: z.literal(true).optional(),
+        theyGrewUpAroundHere: z.literal(true).optional(),
+        theyKnow: lines.optional(),
+        theyFound: lines.optional(),
+        somethingToWorkOut: line.optional(),
+      })
+      .strict(),
+    staff: z.array(staff).max(12),
+    sellers: lines,
+    around: z.object({ nearest: lines, districts: lines, alsoClose: lines }).strict(),
     you: z
       .object({
         name: line,
         role: line,
         readsAs: line.optional(),
+        reputation: line.optional(),
+        home: line.optional(),
         hurt: line.optional(),
-        cash: z.number().int(),
+        cash: int,
         skills: z.record(z.string().max(60), z.number()),
         carrying: lines,
+        chrome: lines.optional(),
+        ability: line.optional(),
+        vehicle: line.optional(),
+        finds: lines.optional(),
       })
       .strict(),
     time: line,
-    visits: z.number().int(),
-    where: line,
+    /** Where in the place they were last standing, once they have been here a while. */
+    where: line.optional(),
     contacts: z
       .array(
         z
@@ -81,29 +148,55 @@ export const askSchema = z
             standing: line.optional(),
             tie: line.optional(),
             known: lines.optional(),
+            guarded: z.literal(true).optional(),
             feelsAboutThem: z.number(),
-            hereTonight: z.literal(true).optional(),
+            hereTonight: z.enum(["coming over to them now", "already came over", "yes"]).optional(),
+            lately: line.optional(),
           })
           .strict(),
       )
       .max(40),
     lyingHere: lines,
-    feelings: z.record(line, z.number()),
-    remembered: z.record(line, z.array(line).max(20)),
+    feelings: z.record(key, z.number()),
+    remembered: z.record(key, z.array(line).max(20)),
+    /** What the campaign has going on, all of it the engine's. */
+    arriving: line.optional(),
+    onTheirMind: lines.optional(),
+    /** What is really going on with whoever is in trouble, on a turn that could bring it out. */
+    behindIt: line.optional(),
+    tonightIs: line.optional(),
+    record: lines.optional(),
+    atTheCounter: lines.optional(),
+    onTheLine: line.optional(),
+    work: z
+      .object({ ...job, where: line, pitch: passage, theyKnow: lines.optional() })
+      .strict()
+      .optional(),
+    offered: z
+      .object({
+        ...job,
+        answerBy: line.optional(),
+        learned: lines.optional(),
+        stillToPush: z.array(z.enum(["pay", "patron", "risk"])),
+      })
+      .strict()
+      .optional(),
     tonight: z.array(exchange).max(20),
     player: z.string().max(4000),
-    /** They have only just walked in, and how. */
+    /** They have only just got here, and how. */
     arrived: line.optional(),
+    /** Something the engine has already settled, for the GM to write. */
+    happened: passage.optional(),
     /** Already charged by the engine for what they typed. */
     paid: line.optional(),
     /** The first half of this turn, when the dice have since settled it. */
-    sofar: z.string().max(6000).optional(),
+    sofar: passage.optional(),
     rolled: z
       .object({
         skill: line,
         worked: z.boolean(),
-        win: z.string().max(1000).optional(),
-        lose: z.string().max(1000).optional(),
+        win: upTo(1000).optional(),
+        lose: upTo(1000).optional(),
         found: line.optional(),
         bet: line.optional(),
         got: line.optional(),
@@ -116,10 +209,7 @@ export const askSchema = z
   .strict();
 export type GmAsk = z.infer<typeof askSchema>;
 
-export type GmCheck = {
-  skillId: string;
-  stakes: GmStakes;
-} & (
+export type GmCheck = { skillId: string; stakes: GmStakes } & (
   | { dv: number; opposition?: never }
   | {
       dv?: never;
@@ -135,8 +225,6 @@ export type GmCheck = {
 
 /** What the browser gets back: prose, and things the engine can act on. */
 export type GmAnswer = {
-  /** Something ordinary Life has hands for. Nothing else here is set. */
-  elsewhere: boolean;
   scene: string;
   after: string;
   check: GmCheck | null;
@@ -145,7 +233,16 @@ export type GmAnswer = {
   /** Money they tried to hand over without saying how much. */
   unsaid: boolean;
   hands: GmTurn["hands"];
+  /** A trip, a night's sleep, a shop's counter: what ordinary Life already does. */
+  does: LifeProposedAction[];
+  /** The id of whoever is on the line as the scene ends, or "". */
+  call: string;
+  offer: GmTurn["offer"];
   minutes: number;
+  /** Contacts they really dealt with, by id. */
+  met: string[];
+  faces: GmTurn["faces"];
+  noticed: { observation: Observation; factionId: string | null }[];
   notes: GmNotes;
   provenance: TurnProvenance;
 };

@@ -1169,6 +1169,7 @@ function CampaignLife({
         ? {
             title: (setup.data as { title?: string } | null)?.title ?? "",
             text: setup.summary ?? "",
+            before: null,
           }
         : null
       : life.narration;
@@ -1560,6 +1561,11 @@ function CampaignLife({
                               passage.title &&
                               passage.title.trim().toLowerCase() !==
                                 sceneTitle.trim().toLowerCase() && <h2>{passage.title}</h2>}
+                            {passage.before && (
+                              <div className="life-passage-before">
+                                <NpcText text={passage.before} />
+                              </div>
+                            )}
                             <div>
                               <NpcText text={passage.text} />
                             </div>
