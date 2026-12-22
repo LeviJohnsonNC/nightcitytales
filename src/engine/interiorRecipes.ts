@@ -4,6 +4,7 @@ import { type Arena, type Rect, type Point } from "./battlefield";
 import { industrialPlan, industrialArrangements } from "./industrialRecipes";
 import { nightclubArrangements } from "./nightclubRecipes";
 import { isRoomPlan, planSlots, roomPlan, type RoomPlanKey } from "./roomPlans";
+import type { Furnish } from "./roomPlanParts";
 import { snapshotBattlefield } from "./battlefieldSnapshot";
 import type { AuthoredScene } from "./authoredScene";
 import { threatFor } from "./threats";
@@ -195,15 +196,18 @@ function walls(spaces: SceneZone[], extent: Arena["extent"]): SceneEnvironment["
   return result;
 }
 type InteriorFeature = "warehouse-shutter" | "office-rendezvous" | RoomPlanKey;
+/** Things somebody said were in one room of an ordinary plan, besides what it has. */
+export type SaidThings = { room: string; clusters: readonly string[] };
 
 export function composeInterior(
   kind: "office" | "nightclub" | "warehouse" | "garage",
   seed: number,
   feature?: InteriorFeature,
+  said?: SaidThings,
 ): AuthoredScene {
   const selection = compositionSelection(kind, seed);
   try {
-    return composeInteriorCandidate(kind, seed, selection, feature);
+    return composeInteriorCandidate(kind, seed, selection, feature, said);
   } catch (error) {
     // Only a known spatial-fit failure permits fallback; programming/snapshot errors surface.
     if (!(error instanceof CompositionFitError) || selection.program !== "parallel-pods")
@@ -226,12 +230,23 @@ function composeInteriorCandidate(
   seed: number,
   selection: CompositionSelection | undefined,
   feature: InteriorFeature | undefined,
+  said?: SaidThings,
 ): AuthoredScene {
   const refined = !(seed >= 1 && seed <= 3);
   const revision = refined ? 6 : 5;
   const variant = selection?.family ?? (seed + 2) % 3;
   /** An ordinary room drawn in this kind's finish, with its own walls and furniture. */
   const ordinary = isRoomPlan(feature) ? roomPlan(feature, variant) : undefined;
+  // What was said about it goes in straight after the one thing the room has to have, so it
+  // is the usual furniture that finds itself short of room.
+  if (ordinary && said) {
+    const [first, ...rest] = ordinary.furniture[said.room] ?? [];
+    ordinary.furniture[said.room] = [
+      ...(first ? [first] : []),
+      ...said.clusters.map((kind): Furnish => [kind, 1]),
+      ...rest,
+    ];
+  }
   const plan: InteriorPlan = ordinary
     ? ordinary
     : kind === "office"

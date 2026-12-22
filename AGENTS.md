@@ -227,6 +227,19 @@ shadow height (`CASTER_HEIGHT`) and a row in the data file. Every light has a dr
 (`backFittings.ts`, `outdoorLight.ts`). `/scene-review?at=g2&outside=alley&light=neon&things=fire`
 draws one.
 
+The GM may make up an ordinary room by where the player is (somebody's flat, a cellar, the noodle
+counter next door), never anywhere the city would know by name. It picks from closed lists again
+(`life-rooms.json`, `houseRule: true`): kind, light, walls, colour, state, things. `room` on the
+narration (`gm_notes.room`) says which one it ended in, and a `room_made_up` row keeps each for good,
+because a turn reads only the newest 200 rows. `roomsMadeUp` folds both back out, `sameRoom` keeps
+walls and furniture whatever it is called next time, and `roomNow` is which one they are in.
+`roomFrom` (`gm/answer.server.ts`) refuses the place itself, one of its own rooms and anything on
+the map. `engine/indoorScene.ts` (`composeIndoors`) draws it from an ordinary floor plan
+(`smallRoomPlans.ts` has the small ones) and saves the look as `environment.indoors`, which
+`madeUpLook.ts` paints; `lookFor` asks it before any place's own look. It has prices for what such a
+room would sell and never a shop counter. A new kind needs a plan, its price tags and a row in
+`madeUpLook.ts`. `/scene-review?at=g2&inside=flat&light=dark&color=green&things=books` draws one.
+
 Composed fixtures use `sceneComposer.ts` and battlefield snapshot v2. Semantic
 zones, clusters, static structures and art bindings are frozen inside the arena;
 render them from `arena.environment`, never infer them from a fixture key. Use

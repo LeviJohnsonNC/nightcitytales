@@ -107,6 +107,8 @@ export type LifeBundle = {
   cyberware: CampaignCyberware[];
   npcs: CampaignNpc[];
   events: CampaignEvent[];
+  /** The rows that keep the rooms the GM made up, however long ago. */
+  rooms: CampaignEvent[];
   phase: GamePhase;
   clock: GameClock;
   situations: LifeSituation[];
@@ -214,6 +216,8 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       LEDGER_EVENTS.placeChanged,
       LEDGER_EVENTS.lifeFightSettled,
       "mission_started",
+      // And every room the GM has made up, which the Screamsheet has no use for.
+      LEDGER_EVENTS.roomMadeUp,
     ]),
   ]);
 
@@ -333,6 +337,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     neighborhood: readNeighborhood(full.flags),
     tally: tallyFrom(full.flags),
     places,
+    rooms: newsRows.filter((row) => row.type === LEDGER_EVENTS.roomMadeUp),
     dead: readTheDead(full.flags),
     discoveredTruths: truths.rows.map((row) => row.truth_key),
     truthsAvailable: truths.available,

@@ -100,6 +100,10 @@ export {
   roomAt,
   roomNames,
   spotOf,
+  madeUpNames,
+  madeUpRooms,
+  madeUpScene,
+  partAt,
 } from "./placeLayout";
 export * from "./placeBeats";
 export * from "./placeSignals";
@@ -130,6 +134,7 @@ export * from "./bystanders";
 export * from "./lifeFight";
 export * from "./outdoors";
 export { composeOutdoors } from "./outdoorScene";
+export * from "./indoors";
 export * from "./lifeFightScene";
 export * from "./fightMarks";
 export * from "./evidenceObjective";

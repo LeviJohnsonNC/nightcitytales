@@ -6,7 +6,8 @@ import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileOf } from "./gri
 import { crowdSize, fighterProfile, listed, type LifeFight, type LifeFighter } from "./lifeFight";
 import { groundName, type OutdoorHour } from "./outdoors";
 import { readSceneManifest } from "./persistentScene";
-import { groundScene, roomAt, spotOf } from "./placeLayout";
+import { roomKindSpec, type MadeUpRoom } from "./indoors";
+import { groundScene, madeUpNames, madeUpScene, partAt, roomAt, spotOf } from "./placeLayout";
 import type { SceneZone } from "./sceneEnvironment";
 import { threatFor } from "./threats";
 
@@ -43,6 +44,8 @@ export function composeLifeFight(input: {
   /** Where in the place they were, in whoever's words. */
   where: string;
   fight: LifeFight;
+  /** The room the Game Master made up that they were in, when it was not the place itself. */
+  room?: MadeUpRoom | null;
   /** Whoever has taken the player's side (`stepsIn`). */
   beside?: LifeFighter | null;
   /** Pieces an earlier fight here smashed, hauled out and not replaced yet. */
@@ -52,7 +55,11 @@ export function composeLifeFight(input: {
 }): AuthoredScene {
   const { fight, locationKey } = input;
   const at = spotOf(locationKey, fight.ground?.at ?? "here");
-  const scene = groundScene(locationKey, fight.ground, input.hour);
+  // Out in the alley is out in the alley, whoever's flat they came down from.
+  const room = at === "here" ? input.room : null;
+  const scene = room
+    ? madeUpScene(locationKey, room)
+    : groundScene(locationKey, fight.ground, input.hour);
   const { arena } = scene.layout;
   const { gone = [] } = input;
   if (gone.length && arena.cover) {
@@ -72,22 +79,28 @@ export function composeLifeFight(input: {
     .filter((p) => !zones.some((z) => z.kind === "doorway" && within(p, z)))
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
-  const said = at === "here" ? roomAt(locationKey, input.where) : null;
+  const said = room
+    ? partAt(zones, madeUpNames(room), input.where)
+    : at === "here"
+      ? roomAt(locationKey, input.where)
+      : null;
   const inside = !!arena.environment?.interior;
   const roomy = (z: SceneZone) => floor.filter((p) => within(p, z)).length;
-  const room = inside
+  const main = room && zones.find((z) => z.id === roomKindSpec(room.kind).main);
+  const part = inside
     ? (zones.find((z) => z.id === said) ??
+      main ??
       zones
         .filter((z) => !["reception", "service", "corridor", "aisle", "doorway"].includes(z.kind))
         .sort((a, b) => roomy(b) - roomy(a))[0])
     : undefined;
-  const hub = room
-    ? { x: room.rect.x + room.rect.width / 2, y: room.rect.y + room.rect.height / 2 }
+  const hub = part
+    ? { x: part.rect.x + part.rect.width / 2, y: part.rect.y + part.rect.height / 2 }
     : start;
   const near = (list: Point[], to: Point) =>
     [...list].sort((a, b) => rangeMetres(a, to) - rangeMetres(b, to));
   const here = near(
-    floor.filter((p) => (room ? within(p, room) : rangeMetres(p, start) <= 16)),
+    floor.filter((p) => (part ? within(p, part) : rangeMetres(p, start) <= 16)),
     hub,
   );
   const clear = (a: Point, b: Point) => shotObstacles(arena, a, b, {}).length === 0;
@@ -172,7 +185,7 @@ export function composeLifeFight(input: {
 
   arena.playerStart = player;
   arena.hostileSlots = foes;
-  arena.label = groundName(input.name, at);
+  if (!room) arena.label = groundName(input.name, at);
   const { context: _, ...rest } = scene;
   return readSceneManifest({
     version: 1,

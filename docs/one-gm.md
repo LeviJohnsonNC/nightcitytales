@@ -28,6 +28,34 @@ ready to commit to this."
 6. **What was won is settled first,** then a second call writes what came of it from
    what is really in their pocket. If that call fails, the roll and winnings are kept.
 
+## Rooms it makes up
+
+The owner, 22 December 2026: "For a lot of not-named locations I'm guessing we'll have to
+generate the location on the fly, depending on how the GM has created and described it."
+
+The map has 203 places and no flats, cellars or noodle counters between them. The GM may add
+an ordinary room right by where the player is, when they ask for one or say yes to it. Streets,
+districts and anywhere the city would know by name still come off the map.
+
+- **It names the room and picks what it is like** from closed lists in
+  `src/data/rules/life-rooms.json` (`houseRule: true`): sixteen kinds of room, the light, the
+  walls and their colour, the state of it, and up to four things that stand in it.
+- **It stays the way it was first described.** Lights can go on and things can turn up; walls and
+  furniture do not change because the GM forgot. Every narration says which room it ended in
+  (`gm_notes.room`), and a room that is new, or has something new in it, also gets a ledger row of
+  its own (`room_made_up`): a turn reads only the newest 200 rows, and a friend's flat has to
+  outlive those. There is no table and no migration.
+- **`roomFrom` checks it** (`answer.server.ts`). The place itself, one of its own rooms and
+  anywhere on the map are never replaced by an invention. If the GM leaves the room out while the
+  scene is plainly still in it, they are still in it.
+- **The GM is told its floor plan** as `inside` while they are there, and the other rooms by this
+  place in a line each (`madeUp`, four at most). A room by another place can be gone back to: the
+  trip is to that place.
+- **It has ordinary prices**, the city's own for a room like that (a bed in a hostel, a bowl in a
+  diner), and never a shop counter.
+- **A fight there is on its own map**, in its own colours. What was smashed is smashed in that
+  room and not in the bar downstairs. [How it is drawn](place-looks.md), "Rooms the GM makes up".
+
 ## When it turns violent
 
 1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that
@@ -105,6 +133,7 @@ writes it. The prose decides none of it.
 | How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
 | "moments", "a while", "an hour"            | Minutes                                                                 |
 | Which room they are in                     | Which rooms there are, and the doors between them                       |
+| An ordinary room by here, and its look     | Its map, what fits in it, what it charges, that it stays the same       |
 | Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
 | The minute after a fight                   | Who won, who died, what broke, what losing costs, where they wake up    |
 | How people treat the player after it       | Who is dead for good, who holds a grudge, what the police heard         |
@@ -125,7 +154,11 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 
 - Nobody has played a fight that started this way, and no live model has written one. The
   replies in its tests and browser check are scripted.
-- Things made up on the spot are not on the map, and there is one floor.
+- No live model has made up a room yet. How often it should, and whether it sticks to rooms
+  close by, only play will show.
+- A made-up room has one floor and an ordinary plan. Anything it describes that is not on the
+  lists is not on the map.
+- What was said and done in a room fades the way everything else does. The room does not.
 - Police are on their way in the telling only. Nothing sends them into the room by itself.
 - What people remember of a fight fades with the ledger window, the way `remember` does. Who
   is dead does not.
@@ -151,7 +184,7 @@ job offered and taken, a friend's trouble, and staring somebody down.
 
 A fight's rows are checked against a real Postgres by `tools/scenes/life-fight-sql.ts`, which
 CI runs: one fight for every kind of ground, at its smallest and its fullest, and another in
-the same room afterwards.
+the same room afterwards. Three made-up rooms go through it too.
 
 There is no switch back. The older Life narrator (`lifeSystemPrompt.ts`) still writes the
 "Suggest actions" list and nothing else.

@@ -133,6 +133,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   met: [],
   remember: [],
   warmer: [],
+  room: null,
   faces: [],
   noticed: [],
   threat: null,

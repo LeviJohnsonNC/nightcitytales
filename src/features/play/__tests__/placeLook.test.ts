@@ -1,7 +1,18 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type Phaser from "phaser";
-import { arenaForPlace, composeScene, getPlace, type Arena } from "@/engine";
+import {
+  arenaForPlace,
+  composeScene,
+  getPlace,
+  madeUpScene,
+  ROOM_COLORS,
+  ROOM_KINDS,
+  ROOM_LIGHTS,
+  ROOM_STATES,
+  ROOM_WALLS,
+  type Arena,
+} from "@/engine";
 import { placeScene } from "@/engine/placeLayout";
 import { roomPlanForArena } from "@/engine/roomPlans";
 import atlas from "@/data/atlas/night-city.json";
@@ -13,6 +24,7 @@ import { isInteriorProp } from "../courtyard/interiorPropArt";
 import { fittedGlows, indoorGlows, isFitted } from "../courtyard/indoorPropArt";
 import { CASTER_HEIGHT } from "../courtyard/lampShadow";
 import { nightclubLights } from "../courtyard/nightclubFinish";
+import { madeUpLook } from "../courtyard/madeUpLook";
 import { nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
 import { thingLights } from "../courtyard/outdoorLight";
@@ -187,6 +199,71 @@ describe("the look of a place", () => {
     ])
       expect(lookFor(bar, origin)).toBeUndefined();
     expect(fightPlace({ source: { manifest: { scene: { locationKey: 7 } } } })).toBeNull();
+  });
+});
+
+describe("the look of a made-up room", () => {
+  const looks = ROOM_KINDS.flatMap((kind) =>
+    ROOM_COLORS.flatMap((color, c) =>
+      ROOM_LIGHTS.flatMap((light) =>
+        ROOM_STATES.map((state) => ({
+          kind,
+          color,
+          light,
+          state,
+          walls: ROOM_WALLS[c % ROOM_WALLS.length]!,
+        })),
+      ),
+    ),
+  );
+
+  it("can be drawn and played on, whatever words were picked", () => {
+    const hex = /^#[0-9a-f]{6}$/;
+    for (const said of looks) {
+      const look = madeUpLook(said);
+      const name = Object.values(said).join(" ");
+      expect(WALL_FINISHES, name).toContain(look.walls.finish);
+      expect(TABLE_FINISHES, name).toContain(look.table);
+      expect(COUNTER_FINISHES, name).toContain(look.counter);
+      expect(LAMPS, name).toContain(look.lamp);
+      for (const d of look.walls.decor) expect(WALL_DECOR, name).toContain(d);
+      expect(brightness(look.ambient), name).toBeGreaterThan(0.26);
+      expect(brightness(look.ambient), name).toBeLessThan(0.62);
+      for (const floor of Object.values(look.floor)) {
+        expect(FLOOR_FINISHES, name).toContain(floor.finish);
+        expect(floor.color, name).toMatch(hex);
+        expect(brightness(floor.color) * lampStrength(look), name).toBeLessThan(0.45);
+      }
+      for (const color of [look.walls.color, look.seat, look.light, look.door, look.linen])
+        expect(color, name).toMatch(hex);
+    }
+  });
+
+  it("changes with every word", () => {
+    const said = {
+      kind: "flat",
+      color: "green",
+      light: "lamps",
+      state: "worn",
+      walls: "plaster",
+    } as const;
+    const print = (over: object) =>
+      JSON.stringify({ ...madeUpLook({ ...said, ...over }), name: "" });
+    for (const over of [
+      { kind: "den" },
+      { color: "red" },
+      { light: "neon" },
+      { state: "filthy" },
+      { walls: "brick" },
+    ])
+      expect(print(over), JSON.stringify(over)).not.toBe(print({}));
+  });
+
+  it("is that room's own, wherever it is, and never the place's next door", () => {
+    const room = { name: "The flat", kind: "flat", color: "green", things: [] } as const;
+    const { arena } = madeUpScene("g2", { ...room, things: [] }).layout;
+    expect(lookFor(arena, at("g2"))).toEqual(madeUpLook(arena.environment!.indoors!));
+    expect(lookFor(arena, at("g2"))!.name).not.toBe("Air");
   });
 });
 

@@ -27,6 +27,7 @@ import { backLights, paintFittingGlow, paintFittings } from "./backFittings";
 import { fires, isWet, thingLights, unlit } from "./outdoorLight";
 import { paintBackCut, paintBackFace, paintBackGround, paintLitter } from "./backLane";
 import { paintBags } from "./outdoorPropArt";
+import { paintRoomWear } from "./roomFloors";
 import { fixtureLights, paintCityFixture, streetDirection } from "./cityFixtures";
 import { commercialUpperWindows, COMMERCIAL_BASE } from "./commercialUpper";
 import { commercialTerrace } from "./commercialTerrace";
@@ -389,7 +390,9 @@ export function* createComposedEnvironment(
     ground.context.drawImage(wet, gx, gy, gw, gh);
   }
   if (env.interior && materials) paintWallContact(ground.context, arena, project);
-  if (materials && env.outdoors) paintLitter(ground.context, env, project);
+  if (materials && env.indoors)
+    paintRoomWear(ground.context, project, env.zones, env.indoors.state, env.seed % 997);
+  if (materials && (env.outdoors || env.indoors)) paintLitter(ground.context, env, project);
   ground.context.restore();
   uploadSurface(scene, "composed-ground", ground.canvas);
   const groundImage = scene.add

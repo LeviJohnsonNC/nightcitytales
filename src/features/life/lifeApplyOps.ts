@@ -37,12 +37,14 @@ import {
   LEDGER_EVENTS,
   gmNotesEventData,
   gmStakesEventData,
+  roomMadeUpEventData,
   shopBrowsedEventData,
   FACEDOWN_CHECK_ID,
 } from "@/engine";
 import { resolveWalkOns } from "@/features/cast/walkOnMention";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { alsoHereAt } from "./alsoHere";
+import { roomToKeep } from "./gm/tonight";
 import {
   appendCampaignEvent,
   getCampaign,
@@ -229,6 +231,17 @@ export async function applyResponse(
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
+
+  // Somewhere the GM made up is there for good, on a row that outlives this one.
+  const at = bundle.campaign.location_key ?? DEFAULT_START;
+  const kept = gm?.notes.room && roomToKeep(bundle.rooms, at, gm.notes.room);
+  if (kept)
+    await appendCampaignEvent({
+      campaign_id: campaignId,
+      type: LEDGER_EVENTS.roomMadeUp,
+      summary: kept.name,
+      data: roomMadeUpEventData(kept) as unknown as Json,
+    });
 
   // The transaction already committed every consequence. The narrator gets
   // prose and nothing else: no question, time, pressure, delta, spend, or phase

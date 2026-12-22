@@ -35,6 +35,7 @@ import {
   type LifeFight,
   type LifeFightResult,
   type LifeLoss,
+  type MadeUpRoom,
 } from "@/engine";
 import {
   lifeFightSettledEventData,
@@ -65,10 +66,17 @@ import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
-import { spotBefore, wreckedHere } from "./tonight";
+import { findRoom, spotBefore, wreckedHere } from "./tonight";
 
 type Row = Pick<CampaignEvent, "id" | "type" | "data">;
-type Started = { id: string; at: string; where: string; fight: LifeFight };
+type Started = {
+  id: string;
+  at: string;
+  where: string;
+  fight: LifeFight;
+  /** The made-up room it broke out in, as it was described. */
+  room: MadeUpRoom | null;
+};
 export type PendingFight =
   | ({ stage: "start" } & Started)
   | { stage: "settle"; fight: Started; encounterId: string; status: string; result: unknown }
@@ -83,6 +91,7 @@ function startedBy(event: Row | undefined): Started | null {
     at: typeof at === "string" ? at : DEFAULT_START,
     where: notes.where,
     fight: notes.fight,
+    room: notes.room ?? null,
   };
 }
 
@@ -130,6 +139,8 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     ...pending.fight,
     ...(ground && { ground: sameSpot(ground, spotBefore(before, at, ground.at)) }),
   };
+  // And a made-up room is the one it has been all along.
+  const room = pending.room && (findRoom(events, at, pending.room.name) ?? pending.room);
   const beside = stepsIn(fight, feelingsOf(await listCampaignNpcs(campaignId)));
   const { day, minute } = (await getCampaign(campaignId))!.campaign;
   const saved = await stageScene(
@@ -140,8 +151,9 @@ export async function startLifeFight(campaignId: string): Promise<void> {
       name: getPlace(at)?.name ?? describePosition(at),
       where,
       fight,
+      room,
       beside,
-      gone: wreckedHere(events, at, day, ground?.at)?.pieces ?? [],
+      gone: wreckedHere(events, at, day, ground?.at, room?.name)?.pieces ?? [],
       hour: hourAt(minute),
     }),
   );
@@ -244,7 +256,8 @@ async function settle(
   const { fight } = pending;
   const { vitals } = bundle;
   const result = lifeFightResult(pending.status, recap);
-  const outside = (fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at);
+  const outside =
+    !fight.room && ((fight.fight.ground?.at ?? "here") !== "here" || !!ownGround(fight.at));
   const loss = result.ending === "lost" ? lifeLoss(fight.fight, vitals.eurobucks, outside) : null;
   const to = loss?.to ? nearestWithTag(fight.at, loss.to, { limit: 1 })[0]?.key : undefined;
   const wokeAt = to ?? fight.at;
@@ -256,6 +269,7 @@ async function settle(
     events: bundle.events.slice(Math.max(0, from)),
     playerName: recap.actors.find((a) => a.isPlayer)?.name ?? "",
     at: fight.at,
+    room: fight.room?.name,
     day: bundle.clock.day,
     response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
   });

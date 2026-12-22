@@ -8,14 +8,18 @@ import {
   GROUNDS,
   listed,
   REPAIR_DAYS,
+  roomKey,
+  sameRoom,
   type FightGround,
   type GroundAt,
+  type MadeUpRoom,
 } from "@/engine";
 import {
   isEveningAction,
   readCashFound,
   readGmNotes,
   readGmStakes,
+  readRoomMadeUp,
   readLifeFightMarks,
   type GmStakes,
 } from "@/engine/ledger";
@@ -123,6 +127,62 @@ export function whereabouts(events: readonly Row[]): string {
   return "";
 }
 
+export type KnownRoom = MadeUpRoom & { at: string };
+const placeOf = (e: Row) => {
+  const at = (e.data as { at?: unknown } | null)?.at;
+  return typeof at === "string" ? at : null;
+};
+
+/** The room a row has them in, and the place it is by. */
+function roomIn(e: Row): KnownRoom | null {
+  if (e.type === "room_made_up") return readRoomMadeUp(e.data);
+  const room = e.type === "life_narration" ? readGmNotes(e.data)?.room : null;
+  const at = placeOf(e);
+  return room && at ? { ...room, at } : null;
+}
+
+/** Every room the GM has made up and the place it is by, last visited first. */
+export function roomsMadeUp(events: readonly Row[]): KnownRoom[] {
+  const out = new Map<string, KnownRoom>();
+  for (const e of events) {
+    const room = roomIn(e);
+    if (!room) continue;
+    const { at } = room;
+    const id = `${at}/${roomKey(room.name)}`;
+    const known = out.get(id);
+    out.delete(id);
+    out.set(id, { ...sameRoom(room, known), at });
+  }
+  return [...out.values()].reverse();
+}
+
+/** The row that keeps a room for good, or null when the ones it has already say as much.
+ * The light is not worth one: it is whatever it is when they walk in. */
+export function roomToKeep(rows: readonly Row[], at: string, room: MadeUpRoom): KnownRoom | null {
+  const known = findRoom(rows, at, room.name);
+  if (!known) return { ...room, at };
+  const now = { ...sameRoom(room, known), at };
+  return now.things.length > known.things.length ? now : null;
+}
+
+/** The made-up room they are in now, or null when they are somewhere on the map. */
+export function roomNow(events: readonly Row[], here: string): KnownRoom | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type === "travelled") return null;
+    // Whoever won a fight is still standing in the middle of it.
+    if (e.type === "life_fight_settled" && !readLifeFightMarks(e.data)?.stayed) return null;
+    if (e.type !== "life_narration") continue;
+    const room = placeOf(e) === here ? readGmNotes(e.data)?.room : null;
+    return room ? findRoom(events, here, room.name) : null;
+  }
+  return null;
+}
+
+/** One of them, as it has come to be. */
+export const findRoom = (events: readonly Row[], at: string, name: string): KnownRoom | null =>
+  roomsMadeUp(events).find((r) => r.at === at && roomKey(r.name) === roomKey(name)) ?? null;
+
 /** Who has made it plain, out loud, what happens if the player goes on with something
  * here. It holds until they leave, or until it has come to blows. */
 export function warnedHere(events: readonly Row[]): { who: string; over: string }[] {
@@ -199,6 +259,7 @@ export function wreckedHere(
   here: string,
   today: number,
   at: GroundAt = "here",
+  room = "",
 ): { line: string; pieces: string[] } | null {
   const fights = events.flatMap((e) => {
     const marks = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
@@ -207,14 +268,27 @@ export function wreckedHere(
   });
   const last = fights.at(-1);
   if (!last) return null;
-  const broken = GROUNDS.flatMap((spot) => {
-    const things = new Set(fights.filter((f) => f.ground === spot).flatMap((f) => f.broken));
-    const where = spot === "here" ? "" : ` out in the ${spot}`;
+  const isAt = (spot: GroundAt, name: string) => (f: (typeof fights)[number]) =>
+    f.ground === spot && roomKey(f.room ?? "") === roomKey(name);
+  const spots: [GroundAt, string, string][] = [
+    ...GROUNDS.map((spot): [GroundAt, string, string] => [
+      spot,
+      "",
+      spot === "here" ? "" : ` out in the ${spot}`,
+    ]),
+    ...[...new Set(fights.flatMap((f) => f.room ?? []))].map((name): [GroundAt, string, string] => [
+      "here",
+      name,
+      ` in ${name}`,
+    ]),
+  ];
+  const broken = spots.flatMap(([spot, name, where]) => {
+    const things = new Set(fights.filter(isAt(spot, name)).flatMap((f) => f.broken));
     return things.size ? [`${listed([...things].slice(0, 6))}${where}`] : [];
   });
   return {
     line: `${broken.join("; ")}, smashed in the player’s fight on day ${last.day} and not replaced yet`,
-    pieces: [...new Set(fights.filter((f) => f.ground === at).flatMap((f) => f.wrecked))],
+    pieces: [...new Set(fights.filter(isAt(at, room)).flatMap((f) => f.wrecked))],
   };
 }
 

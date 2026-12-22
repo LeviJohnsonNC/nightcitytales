@@ -1,6 +1,7 @@
 import type { ExtractionLayout } from "./officeExtraction";
 import type { GarageHoldoutLayout } from "./garageHoldout";
 import type { ManifestLayout } from "./warehouseManifest";
+import { readRoomLook, type RoomLook } from "./indoors";
 import { readOutdoorLook, type OutdoorLook } from "./outdoors";
 import { readCompositionSelection, type CompositionSelection } from "./sceneComposition";
 /** Resolved, saved composition. Rendering and mechanics read these same footprints. */
@@ -174,6 +175,8 @@ export type SceneEnvironment = {
   composition?: CompositionSelection;
   /** What an outdoor spot in Life was like, in the Game Master's words (`outdoors.ts`). Paint only. */
   outdoors?: OutdoorLook;
+  /** What a room the Game Master made up was like (`indoors.ts`). Paint only. */
+  indoors?: RoomLook;
   manifest?: ManifestLayout;
   garageHoldout?: GarageHoldoutLayout;
   extraction?: ExtractionLayout;
@@ -490,6 +493,9 @@ export function readSceneEnvironment(value: unknown, arena: Arena): SceneEnviron
     ...(r["outdoors"] === undefined || interiorRecipe
       ? {}
       : { outdoors: readOutdoorLook(r["outdoors"]) }),
+    ...(r["indoors"] === undefined || !interiorRecipe
+      ? {}
+      : { indoors: readRoomLook(r["indoors"]) }),
     ...(entrances ? { entrances } : {}),
     seed,
     zones,

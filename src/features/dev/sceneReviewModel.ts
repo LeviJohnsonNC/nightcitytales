@@ -21,7 +21,8 @@ export function sceneReviewEncounter(
   // A real fight in Life is headed with the place's own name, and so is this.
   const ground = scene.layout.arena.environment?.outdoors?.ground ?? "here";
   const name = place && getPlace(place)?.name;
-  const named = name && groundName(name, ground);
+  // A made-up room has a name of its own.
+  const named = name && !scene.layout.arena.environment?.indoors && groundName(name, ground);
   const actors = [
     {
       id: "player",

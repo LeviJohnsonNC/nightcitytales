@@ -30,7 +30,7 @@ import { adventureSceneProof } from "./adventureSceneProof";
 import type { ReflectionMode } from "@/features/play/courtyard/groundReflection";
 import { isRoomPlan, PLAN_RECIPE, ROOM_PLANS } from "@/engine/roomPlans";
 import { composeRoomPlan } from "@/engine/sceneComposer";
-import { groundScene, placeScene } from "@/engine/placeLayout";
+import { groundScene, madeUpScene, placeScene } from "@/engine/placeLayout";
 import { PLACE_LOOKS } from "@/features/play/courtyard/placeLook";
 
 const REVIEW_WEAPON = weaponProfile("very_heavy_pistol");
@@ -44,6 +44,7 @@ export function SceneReview() {
   const [plan, setPlan] = useState(initial.plan);
   const [at, setAt] = useState(initial.at);
   const outside = at ? initial.outside : null;
+  const inside = at ? initial.inside : null;
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);
@@ -83,15 +84,17 @@ export function SceneReview() {
         WAREHOUSE_MANIFEST_SEEDS.indexOf(seed),
       );
     if (plan) return composeRoomPlan(plan, seed);
+    if (at && inside) return madeUpScene(at, inside);
     if (at) return outside ? groundScene(at, outside, outside.hour) : placeScene(at);
     return adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed);
-  }, [kind, seed, adventure, saved, manifest, plan, at, outside]);
+  }, [kind, seed, adventure, saved, manifest, plan, at, outside, inside]);
   const scene = saved?.scene ?? generated;
   const query = reviewQuery({
     manifest,
     plan,
     at,
     outside,
+    inside,
     kind,
     seed,
     adventure,

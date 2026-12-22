@@ -10,6 +10,7 @@ import {
   startEncounter,
   type Combatant,
   type LifeFight,
+  type MadeUpRoom,
 } from "@/engine";
 import { centreOf, reachableTiles, tileOf } from "@/engine/grid";
 import { sceneCombatants, startEncounterPayload } from "@/features/play/encounterModel";
@@ -51,13 +52,20 @@ const full: LifeFight = {
   wants: "kill",
 };
 
-function composed(at: string, id: string, fight: LifeFight, gone: string[] = []) {
+function composed(
+  at: string,
+  id: string,
+  fight: LifeFight,
+  gone: string[] = [],
+  room: MadeUpRoom | null = null,
+) {
   const scene = composeLifeFight({
     id,
     locationKey: at,
     name: "Somewhere",
     where: "the bar",
     fight,
+    room,
     beside: fight.others[0] ? { ...fight.others[0], kind: "pistol" } : null,
     gone,
   });
@@ -94,9 +102,20 @@ for (const at of Object.keys(gameplay.places)) {
   const ground = String(arenaForPlace(at));
   if (!grounds.has(ground)) grounds.set(ground, at);
 }
-for (const at of grounds.values())
+// And rooms the Game Master made up by one of them: a flat, a bar, and one left in ruins.
+const by = "g6";
+const made: [string, MadeUpRoom][] = [
+  [by, { name: "Ines’s flat", kind: "flat", color: "green", things: ["books", "arcade"] }],
+  [by, { name: "The Anchor", kind: "bar", light: "neon", things: ["speakers"] }],
+  [by, { name: "The old chapel", kind: "chapel", state: "ruined", things: ["fire"] }],
+];
+const spots: [string, MadeUpRoom | null][] = [
+  ...[...grounds.values()].map((at): [string, null] => [at, null]),
+  ...made,
+];
+for (const [at, room] of spots)
   for (const fight of [small, full]) {
-    const first = composed(at, "narration-1", fight);
+    const first = composed(at, "narration-1", fight, [], room);
     const { arena } = first.scene.layout;
     const taken = [arena.playerStart, ...first.scene.actors.map((a) => a.position)];
     const moved = [
@@ -112,7 +131,7 @@ for (const at of grounds.values())
       .find((p) => !taken.some((t) => t.x === p.x && t.y === p.y))!;
     const piece = arena.cover?.[0];
     // The next night, in the same room, with that piece still in bits.
-    const again = composed(at, "narration-2", fight, piece ? [piece.id] : []);
+    const again = composed(at, "narration-2", fight, piece ? [piece.id] : [], room);
     process.stdout.write(
       template
         .replaceAll("__AT__", () => at)

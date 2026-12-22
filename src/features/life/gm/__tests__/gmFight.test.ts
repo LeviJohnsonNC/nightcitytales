@@ -98,6 +98,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   met: [],
   remember: [],
   warmer: [],
+  room: null,
   faces: [],
   noticed: [],
   threat: null,
@@ -373,6 +374,130 @@ describe("one that starts outside", () => {
     turns = [said()];
     await settleLifeFight(CAMPAIGN_ID);
     expect(packets.at(-1)!["happened"]).toContain("came round where they fell");
+  });
+});
+
+describe("one in a room the GM made up", () => {
+  const flat: NonNullable<GmTurn["room"]> = {
+    name: "Ines’s flat",
+    kind: "flat",
+    light: "dark",
+    walls: "plaster",
+    color: "green",
+    state: "filthy",
+    things: ["books", "arcade"],
+  };
+  const down = { hp: 5, defeated: true, data: { exitReason: "withdrawn" } };
+  const arena = () => ground.scene!.manifest.scene.layout.arena;
+  const fightIn = async (room: GmTurn["room"], where = "Ines’s flat, the living room") => {
+    turns = [said({ where, room, fight: swing({ others: [] }) })];
+    await say("punch the bouncer");
+    await startLifeFight(CAMPAIGN_ID);
+    return arena();
+  };
+  const win = async () => {
+    await end("friendlies_won", { "The bouncer": down, "The second bouncer": down });
+    turns = [said({ where: "Ines’s flat, the living room" })];
+    await settleLifeFight(CAMPAIGN_ID);
+  };
+
+  it("is fought in that room, looking the way it was described", async () => {
+    const drawn = await fightIn(flat);
+    expect(drawn.label).toBe("Ines’s flat");
+    expect(drawn.environment!.indoors).toEqual({
+      kind: "flat",
+      light: "dark",
+      walls: "plaster",
+      color: "green",
+      state: "filthy",
+    });
+    const art = drawn.environment!.props.map((p) => p.art);
+    expect(art).toEqual(expect.arrayContaining(["arcade"]));
+    const club = { version: 1, source: { manifest: { scene: { locationKey: "g6" } } } };
+    expect(lookFor(drawn, club as never)!.name).toBe("flat");
+    // Inside with a roof on: nothing is put on outside by mistake.
+    expect(drawn.environment!.outdoors).toBeUndefined();
+  });
+
+  it("is the same flat hours later, when all the GM says is its name", async () => {
+    turns = [said({ where: "Ines’s flat, the living room", room: flat })];
+    await say("Go up to Ines’s flat");
+    turns = [said({ where: "the bar" })];
+    await say("Go back down to the bar");
+    // Its colours are gone from the conversation by now, and the GM guesses.
+    const guess = { ...flat, walls: "brick", color: "red", state: "kept", things: [] } as const;
+    const drawn = await fightIn({ ...guess, things: [] });
+    expect(drawn.environment!.indoors).toMatchObject({ walls: "plaster", color: "green" });
+    expect(drawn.environment!.props.map((p) => p.art)).toContain("arcade");
+  });
+
+  it("is still there weeks later, when every line about it is long gone", async () => {
+    const kept = () => db.events.filter((e) => e.type === "room_made_up");
+    turns = [said({ where: "Ines’s flat, the living room", room: flat })];
+    await say("Go up to Ines’s flat");
+    turns = [said({ where: "Ines’s flat, the living room", room: { ...flat, light: "white" } })];
+    await say("Put the big light on");
+    // One row for the flat, not one for every line said in it.
+    expect(kept()).toHaveLength(1);
+    turns = [said({ where: "Ines’s flat", room: { ...flat, things: ["sofa"] } })];
+    await say("Help her carry the new sofa in");
+    expect(kept()).toHaveLength(2);
+
+    db.events = kept();
+    db.campaign.day += 30;
+    turns = [said()];
+    await say("Look around");
+    const { place } = packets.at(-1)! as { place: { madeUp: string[] } };
+    expect(place.madeUp).toEqual([expect.stringMatching(/^Ines’s flat: .*green.*a sofa/)]);
+    const drawn = await fightIn({ ...flat, walls: "brick", color: "red", things: [] });
+    expect(drawn.environment!.indoors).toMatchObject({ walls: "plaster", color: "green" });
+  });
+
+  it("is still where they are afterwards, and what broke there broke there", async () => {
+    const whole = (await fightIn(flat)).cover!;
+    const piece = whole[0]!;
+    ground.fight!.encounter.cover = { [piece.id]: 999 };
+    await win();
+    turns = [said({ where: "Ines’s flat, the living room" })];
+    await say("Look around");
+    const packet = packets.at(-1)! as { inside: { name: string }; place: { wrecked: string } };
+    expect(packet.inside.name).toBe("Ines’s flat");
+    expect(packet.place.wrecked).toContain("in Ines’s flat");
+
+    expect((await fightIn(flat)).cover!.map((c) => c.id)).not.toContain(piece.id);
+    await win();
+    // The club downstairs never had a mark on it.
+    const club = (await fightIn(null, "the dance floor")).cover!;
+    expect(arena().environment!.indoors).toBeUndefined();
+    db = freshDb({ location: "g6" });
+    ground = { scene: null, fight: null };
+    expect(club).toEqual((await fightIn(null, "the dance floor")).cover);
+  });
+
+  it("has a loser wake up somewhere else, out of that room", async () => {
+    await fightIn(flat);
+    await end("friendlies_lost", { player: { hp: 0, defeated: true } });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+    turns = [said()];
+    await say("Look around");
+    expect(packets.at(-1)!).not.toHaveProperty("inside");
+  });
+
+  it("does not follow anybody out of the door", async () => {
+    turns = [said({ where: "Ines’s flat, the living room", room: flat })];
+    await say("Go up to Ines’s flat");
+    turns = [said({ where: "the kitchen" })];
+    await say("Make some coffee");
+    expect(packets.at(-1)!["inside"]).toMatchObject({ name: "Ines’s flat" });
+    const go = { to: "The Afterlife", kind: "", heading: "", blocks: 0, how: "" as const };
+    turns = [said({ where: "the street", go }), said()];
+    await say("Go to the Afterlife");
+    turns = [said()];
+    await say("Look around");
+    const packet = packets.at(-1)! as { around: { madeUp: string[] } };
+    expect(packet).not.toHaveProperty("inside");
+    expect(packet.around.madeUp).toEqual(["Ines’s flat, by Club Atlantis"]);
   });
 });
 

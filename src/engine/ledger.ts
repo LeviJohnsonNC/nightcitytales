@@ -1,4 +1,5 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
+import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -72,6 +73,7 @@ export const LEDGER_EVENTS = {
   goalsPinned: "goals_pinned",
   jobSettled: "job_settled",
   lifeFightSettled: "life_fight_settled",
+  roomMadeUp: "room_made_up",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2003,7 +2005,18 @@ export type GmNotes = {
   threat?: { who: string; over: string };
   /** This narration ended on the first blow. The fight itself is a battlefield. */
   fight?: LifeFight;
+  /** The room nobody had written down that it ended in, when it ended in one. */
+  room?: MadeUpRoom;
 };
+
+/** A made-up room on a row of its own, written when it is new or something in it is. A
+ * turn reads only the newest rows of the ledger, and somebody's flat outlives those. */
+export const roomMadeUpEventData = (room: MadeUpRoom & { at: string }) => ({ room });
+export function readRoomMadeUp(data: unknown): (MadeUpRoom & { at: string }) | null {
+  const bag = payloadOf({ data })["room"];
+  const [room, at] = [readRoom(bag), str(payloadOf({ data: bag })["at"])];
+  return room && at ? { ...room, at } : null;
+}
 
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
 const AIMS: readonly string[] = FIGHT_AIMS;
@@ -2050,9 +2063,11 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const threat = (d["threat"] ?? {}) as RawPayload;
   const [who, over] = [str(threat["who"]), str(threat["over"])];
   const fight = readLifeFight(d["fight"]);
+  const room = readRoom(d["room"]);
   return {
     ...(who && over && { threat: { who, over } }),
     ...(fight && { fight }),
+    ...(room && { room }),
     where: str(d["where"]) ?? "",
     remember: rowsOf(d["remember"]).flatMap((r) => {
       const [who, fact] = [str(r["who"]), str(r["fact"])];
@@ -2115,6 +2130,10 @@ export type LifeFightMarks = {
   wrecked: string[];
   /** Which map those pieces are off: the place itself, or the alley or street by it. */
   ground?: GroundAt;
+  /** Or the made-up room by it, by name. */
+  room?: string;
+  /** They won, and are still standing where it happened. */
+  stayed?: boolean;
 };
 
 export function lifeFightSettledEventData(
@@ -2148,6 +2167,8 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
     broken: texts(bag["broken"]),
     wrecked: texts(bag["wrecked"]),
     ground: GROUNDS.find((g) => g === bag["ground"]) ?? "here",
+    ...(str(bag["room"]) && { room: str(bag["room"])! }),
+    ...(bag["stayed"] === true && { stayed: true }),
   };
 }
 

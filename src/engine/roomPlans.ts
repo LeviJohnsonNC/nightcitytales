@@ -30,6 +30,17 @@ import {
   VILLAS,
 } from "./publicRoomPlans";
 import { room, type RoomPlan } from "./roomPlanParts";
+import {
+  AGENCIES,
+  BEDSITS,
+  CHAPELS,
+  CORNER_SHOPS,
+  DENS,
+  DIVES,
+  LANDINGS,
+  LOCKUPS,
+  SNACKBARS,
+} from "./smallRoomPlans";
 
 export const ROOM_PLANS = [
   "bar",
@@ -58,6 +69,15 @@ export const ROOM_PLANS = [
   "villa",
   "kennels",
   "depot",
+  "bedsit",
+  "landing",
+  "den",
+  "lockup",
+  "agency",
+  "dive",
+  "snackbar",
+  "cornershop",
+  "chapel",
 ] as const;
 export type RoomPlanKey = (typeof ROOM_PLANS)[number];
 export const isRoomPlan = (value: unknown): value is RoomPlanKey =>
@@ -636,11 +656,21 @@ const PLANS: Record<RoomPlanKey, RoomPlan[]> = {
   villa: VILLAS,
   kennels: KENNELS,
   depot: DEPOTS,
+  bedsit: BEDSITS,
+  landing: LANDINGS,
+  den: DENS,
+  lockup: LOCKUPS,
+  agency: AGENCIES,
+  dive: DIVES,
+  snackbar: SNACKBARS,
+  cornershop: CORNER_SHOPS,
+  chapel: CHAPELS,
 };
 
 /** Which finish a plan is drawn in where the place has none of its own. */
+const WITH_A_BAR: readonly string[] = ["bar", "restaurant", "dive", "snackbar"];
 export const PLAN_RECIPE = Object.fromEntries(
-  ROOM_PLANS.map((key) => [key, key === "bar" || key === "restaurant" ? "nightclub" : "office"]),
+  ROOM_PLANS.map((key) => [key, WITH_A_BAR.includes(key) ? "nightclub" : "office"]),
 ) as Record<RoomPlanKey, "nightclub" | "office">;
 
 export function roomPlan(key: RoomPlanKey, variant: number): RoomPlan {

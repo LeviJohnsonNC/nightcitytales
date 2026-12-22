@@ -1,7 +1,9 @@
 import {
   getPlace,
   readGround,
+  readRoom,
   type FightGround,
+  type MadeUpRoom,
   type OutdoorHour,
   type SceneEnvironment,
 } from "@/engine";
@@ -49,6 +51,16 @@ function readOutside(p: URLSearchParams): ReviewOutside | null {
   });
   return ground && { ...ground, hour: p.get("hour") === "day" ? "day" : "night" };
 }
+/** A made-up room by a place: `inside=flat&light=dark&walls=plaster&color=green&state=filthy&
+ * things=sofa,books&called=Ines`. */
+const INSIDE = ["light", "walls", "color", "state"] as const;
+const readInside = (p: URLSearchParams): MadeUpRoom | null =>
+  readRoom({
+    name: p.get("called") ?? "The room upstairs",
+    kind: p.get("inside"),
+    ...Object.fromEntries(INSIDE.map((k) => [k, p.get(k)])),
+    things: p.get("things")?.split(",") ?? [],
+  });
 export function readReviewQuery(search: string) {
   const p = new URLSearchParams(search);
   const manifest = p.get("job") === "manifest";
@@ -59,12 +71,14 @@ export function readReviewQuery(search: string) {
   /** One place on the map, as a fight there is drawn: its own fixed plan and finish. */
   const at = !manifest && !plan && getPlace(p.get("at") ?? "") ? p.get("at") : null;
   const outside = at ? readOutside(p) : null;
+  const inside = at && !outside ? readInside(p) : null;
   return {
     manifest,
     timings: p.get("timings") === "1",
     plan,
     at,
     outside,
+    inside,
     kind: (manifest
       ? "warehouse"
       : plan
@@ -118,6 +132,11 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
   if (value.outside) {
     const { at, things, hour, ...said } = value.outside;
     for (const [k, v] of Object.entries({ outside: at, hour, ...said })) query.set(k, v);
+    if (things.length) query.set("things", things.join(","));
+  }
+  if (value.inside) {
+    const { name, kind, things, ...said } = value.inside;
+    for (const [k, v] of Object.entries({ inside: kind, called: name, ...said })) query.set(k, v);
     if (things.length) query.set("things", things.join(","));
   }
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
