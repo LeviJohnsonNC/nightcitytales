@@ -63,10 +63,13 @@ export function readFighters(against: readonly LifeFighter[]): LifeFighter[] {
     });
 }
 
-export const listed = (names: readonly string[]): string =>
-  names.length < 2
-    ? (names[0] ?? "nobody")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+/** People and things in a sentence, where a name like "The bouncer" loses its capital. */
+export function listed(names: readonly string[]): string {
+  const said = names.map((name) => name.replace(/^(The|A|An|Your) /, (word) => word.toLowerCase()));
+  return said.length < 2
+    ? (said[0] ?? "nobody")
+    : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+}
 
 /** As much of a battlefield's receipt as says how it came out (`readBattlefieldRecap`). */
 type Recap = {

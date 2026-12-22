@@ -2,8 +2,9 @@
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
-import { centreOf, reachableTiles, tileOf } from "./grid";
+import { centreOf, reachableTiles, TILE_METRES, tileOf } from "./grid";
 import { crowdSize, fighterProfile, listed, type LifeFight } from "./lifeFight";
+import { confrontationExit } from "./lifeConfrontation";
 import { readSceneManifest } from "./persistentScene";
 import { placeScene, roomAt } from "./placeLayout";
 import type { SceneZone } from "./sceneEnvironment";
@@ -162,26 +163,43 @@ export function composeLifeFight(input: {
   });
 }
 
-/** The nearest way out of a fight in Life: a street door, or the edge of the street. */
+/** The way out of any fight that began in Life, or null where there is none to offer. */
+export const wayOut = (
+  arena: Arena,
+  context: Parameters<typeof confrontationExit>[1],
+  origin: unknown,
+  at: Point,
+) =>
+  lifeFightId(origin) ? lifeFightExit(arena, at) : confrontationExit(arena, context, origin, at);
+
+/** The nearest way out of a fight in Life, on foot: a street door, or the edge of the street. */
 export function lifeFightExit(
   arena: Arena,
   at: Point,
 ): { label: string; reached: boolean; metres: number } {
   const { width, height } = arena.extent;
   const environment = arena.environment;
+  const steps = [
+    ...reachableTiles({ arena, cover: {}, from: tileOf(arena, at), allowance: 1000 }).values(),
+  ];
   const doors = (environment?.interior?.connections ?? [])
     .filter((c) => c.to === "outside")
     .flatMap((c) => {
       const zone = environment!.zones.find((z) => z.id === c.zoneId);
       if (!zone) return [];
-      const { rect } = zone;
-      const dx = Math.max(rect.x - at.x, 0, at.x - rect.x - rect.width);
-      const dy = Math.max(rect.y - at.y, 0, at.y - rect.y - rect.height);
-      return [{ label: c.from === "reception" ? "Street door" : "Back door", away: dx + dy }];
+      const { x, y, width: w, height: h } = zone.rect;
+      const beside = Math.max(x - at.x, 0, at.x - x - w) + Math.max(y - at.y, 0, at.y - y - h);
+      const walk = steps.filter(({ tile }) => within(centreOf(tile), zone)).map((s) => s.cost);
+      return [
+        {
+          label: c.from === "reception" ? "Street door" : "Back door",
+          away: beside > 1 && walk.length ? Math.max(2, Math.min(...walk) * TILE_METRES) : beside,
+        },
+      ];
     });
   const exits = doors.length
     ? doors
-    : [{ label: "Out of here", away: Math.min(at.x, at.y, width - at.x, height - at.y) - 1 }];
+    : [{ label: "Nearest way out", away: Math.min(at.x, at.y, width - at.x, height - at.y) - 1 }];
   const { label, away } = exits.sort((a, b) => a.away - b.away)[0]!;
   return { label, reached: away <= 1, metres: Math.max(0, Math.round(away)) };
 }

@@ -75,6 +75,7 @@ import { castHere } from "./lifeContextOps";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
+import { FightStart } from "./FightStart";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -516,7 +517,7 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
   const raised = terms.payout !== terms.basePayout;
   const learned = knownTerms(terms, offer);
   const asks = openAsks(terms);
-  const blocked = life.busy || !!life.pendingCheck;
+  const blocked = life.busy || life.held;
   const expanded = isOpen && !isClosing && !passed;
 
   if (passed) {
@@ -909,7 +910,7 @@ function CampaignLife({
     standing !== null &&
     life.phase === "life" &&
     !life.hook &&
-    !life.pendingCheck &&
+    !life.held &&
     !call &&
     !shopOpen &&
     hasEveningVenue(standing);
@@ -1064,13 +1065,28 @@ function CampaignLife({
   const opened = useRef<string | null>(null);
   useEffect(() => {
     if (!bundle || lucyHook || eveningOpen || life.busy || life.actionError) return;
-    if (life.narration || life.pendingCheck) return;
+    if (life.narration || life.held) return;
     if (life.atNeighborhoodScene || atArrival(bundle.events)) return;
     const key = `${bundle.campaign.id}:${bundle.clock.day}`;
     if (opened.current === key) return;
     opened.current = key;
     life.openMoment();
   }, [bundle, life, lucyHook, eveningOpen]);
+
+  // A fight that is over is paid for and told without being asked, once a visit. After
+  // that there is a button, so a dropped connection never strands anybody.
+  const told = useRef<string | null>(null);
+  const over = life.fight && life.fight.stage !== "start" ? bundle?.events.at(-1)?.id : null;
+  useEffect(() => {
+    if (!over || life.busy || life.fightError || told.current === over) return;
+    told.current = over;
+    life.settleFight();
+  }, [over, life]);
+  // Trouble across a counter is trouble in the scene.
+  const trouble = !!life.fight;
+  useEffect(() => {
+    if (trouble) setShopOpen(false);
+  }, [trouble]);
 
   if (life.isPending) {
     return <p className="p-8 text-sm text-muted-foreground">Loading your life…</p>;
@@ -1294,7 +1310,7 @@ function CampaignLife({
           context={neighborhoodContext(bundle)}
           location={locationKey}
           travelMode={life.vehicleRule}
-          busy={life.busy || !!life.pendingCheck}
+          busy={life.busy || life.held}
           act={life.takeNeighborhoodAction}
           travel={(to) => {
             close();
@@ -1366,7 +1382,7 @@ function CampaignLife({
         e.seq > (offeredAt ?? -1) &&
         e.seq < (life.narration?.event.seq ?? -1),
     );
-  const showComposer = !canRoll && !life.checkBusy && !unresolved;
+  const showComposer = !canRoll && !life.checkBusy && !unresolved && !life.fight;
   const composer = (
     <LifeComposer
       draft={draft}
@@ -1406,7 +1422,7 @@ function CampaignLife({
                   locationKey={bundle.campaign.location_key ?? DEFAULT_START}
                   knownPlaces={knownPlaces}
                   onTravel={life.travelTo}
-                  travelBusy={life.busy || !!life.pendingCheck || eveningActivity !== "idle"}
+                  travelBusy={life.busy || life.held || eveningActivity !== "idle"}
                   {...(life.vehicleRule ? { travelMode: life.vehicleRule } : {})}
                   signals={signals}
                   placeHere={placeHere}
@@ -1496,7 +1512,7 @@ function CampaignLife({
                         <LucyOffer
                           hook={lucyHook}
                           location={sceneTitle + " · " + formatLifeClock(bundle.clock)}
-                          busy={waiting || !!life.pendingCheck}
+                          busy={waiting || life.held}
                           onAccept={life.acceptHook}
                           onPass={life.declineHook}
                           onAsk={life.pushHook}
@@ -1593,7 +1609,7 @@ function CampaignLife({
                       location={locationKey}
                       receipt={lastEvent?.type === "neighborhood_action" ? lastEvent.summary : null}
                       travelMode={life.vehicleRule}
-                      busy={life.busy || !!life.pendingCheck}
+                      busy={life.busy || life.held}
                       act={life.takeNeighborhoodAction}
                       travel={life.travelTo}
                     />
@@ -1684,6 +1700,18 @@ function CampaignLife({
                         busy={waiting}
                         luckRemaining={luckLeft}
                       />
+                    )}
+                    {life.fight?.stage === "start" && (
+                      <FightStart fight={life.fight} busy={waiting} onStart={life.startFight} />
+                    )}
+                    {life.fight && life.fight.stage !== "start" && !waiting && (
+                      <button
+                        type="button"
+                        className="life-check-button"
+                        onClick={life.settleFight}
+                      >
+                        See what comes of it
+                      </button>
                     )}
                     {inventoryRefusals.length > 0 && (
                       <div role="status" className="space-y-1">

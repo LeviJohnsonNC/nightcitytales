@@ -160,8 +160,8 @@ describe("how it ends", () => {
         actor("gone", { disposition: "withdrawn" }),
       ],
       objects: [
-        { id: "a", name: "bar", hp: 0, hpMax: 20, destroyed: true },
-        { id: "b", name: "table", hp: 5, hpMax: 20, destroyed: false },
+        { name: "bar", destroyed: true },
+        { name: "table", destroyed: false },
       ],
     });
     expect(result).toEqual({

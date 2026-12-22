@@ -54,6 +54,7 @@ import {
 import type { IpTally, Playstyles } from "@/features/campaign/ipAward";
 import { commitMove } from "@/features/campaign/moving";
 import { askTagFrom } from "./hookOffer";
+import { pendingFight, settleLifeFight, startLifeFight } from "./gm/gmFightOps";
 
 export function useLife(campaignId: string) {
   const queryClient = useQueryClient();
@@ -76,6 +77,15 @@ export function useLife(campaignId: string) {
       return liveTurn(bundle, input, rest);
     },
     onMutate: () => hangUp.reset(),
+    onSettled: invalidate,
+  });
+
+  const startFight = useMutation({
+    mutationFn: () => startLifeFight(campaignId),
+    onSettled: invalidate,
+  });
+  const settleFight = useMutation({
+    mutationFn: () => settleLifeFight(campaignId),
     onSettled: invalidate,
   });
 
@@ -251,6 +261,9 @@ export function useLife(campaignId: string) {
       }) ?? null)
     : null;
 
+  /** A fight in Life that is about to start, or that has ended and not been told yet. */
+  const fight = bundle ? pendingFight(bundle.events) : null;
+
   const atNeighborhoodScene =
     bundle?.phase === "life" &&
     !!neighborhoodMoment(bundle.neighborhood, neighborhoodContext(bundle));
@@ -357,11 +370,19 @@ export function useLife(campaignId: string) {
     atNeighborhoodScene,
     actions,
     pendingCheck,
+    fight,
+    startFight: () => startFight.mutate(),
+    settleFight: () => settleFight.mutate(),
+    fightError: settleFight.isError,
+    /** Something has to be answered before anything else can be done. */
+    held: !!pendingCheck || !!fight,
     takeNeighborhoodAction: (id: string) =>
       neighborhood.mutate({ id, requestId: crypto.randomUUID() }),
     busy:
       neighborhood.isPending ||
       turn.isPending ||
+      startFight.isPending ||
+      settleFight.isPending ||
       hangUp.isPending ||
       check.isPending ||
       accept.isPending ||
@@ -372,6 +393,8 @@ export function useLife(campaignId: string) {
     actionError:
       ((neighborhood.error ??
         turn.error ??
+        startFight.error ??
+        settleFight.error ??
         hangUp.error ??
         accept.error ??
         decline.error ??

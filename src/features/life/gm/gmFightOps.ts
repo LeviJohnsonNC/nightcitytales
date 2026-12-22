@@ -206,7 +206,8 @@ async function settle(
 export async function settleLifeFight(campaignId: string): Promise<void> {
   const bundle = await loadLife(campaignId);
   const pending = pendingFight(bundle.events);
-  if (!pending || pending.stage === "start") return;
+  // Dead is settled in the fight itself, and nobody here brings them back.
+  if (!pending || pending.stage === "start" || bundle.campaign.status !== "active") return;
   const report = pending.stage === "tell" ? pending.report : await settle(bundle, pending);
   await liveTurn({ ...(await loadLife(campaignId)), inScene: true }, "", {
     minutes: 0,

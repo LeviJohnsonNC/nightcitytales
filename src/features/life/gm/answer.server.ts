@@ -176,9 +176,13 @@ function fightFrom(ask: GmAsk, turn: GmTurn, { find, nameOf }: Named): LifeFight
     ),
   );
   if (!against.length) return null;
-  const typed = ` ${words(ask.player).join(" ")} `;
-  const did = words(fight.words).join(" ");
-  const swung = fight.because === "attacked" && !!did && typed.includes(` ${did} `);
+  // Its copy need not be letter perfect, but it may not be of something they never said.
+  const typed = words(ask.player);
+  const did = words(fight.words).filter((w) => w.length > 2 && w !== "the" && w !== "you");
+  const swung =
+    fight.because === "attacked" &&
+    did.length > 0 &&
+    did.every((w) => typed.some((t) => t.startsWith(w.slice(0, 4))));
   const warned = (ask.warned ?? []).length > 0;
   if (!swung && !(fight.because === "defied" && warned)) return null;
   return {
@@ -230,12 +234,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const pushing = ask.offered?.stillToPush.some((push) => push === turn.offer) ?? false;
   const offer: GmAnswer["offer"] =
     settled || turn.fight
-    ? "none"
-    : pushing ||
-        (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
-        (ask.work && !turn.roll && turn.offer === "made")
-      ? turn.offer
-      : "none";
+      ? "none"
+      : pushing ||
+          (ask.offered && !turn.roll && (turn.offer === "yes" || turn.offer === "no")) ||
+          (ask.work && !turn.roll && turn.offer === "made")
+        ? turn.offer
+        : "none";
 
   const fight = fightFrom(ask, turn, { find, nameOf });
 
