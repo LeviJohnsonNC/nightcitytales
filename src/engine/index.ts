@@ -118,7 +118,6 @@ export * from "./sceneEnvironment";
 export * from "./sceneComposer";
 
 export * from "./sceneFacts";
-export { confrontationExit } from "./lifeConfrontation";
 export * from "./bystanders";
 export * from "./lifeFight";
 export * from "./lifeFightScene";

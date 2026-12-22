@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eveningVenue } from "@/engine/eveningVenue";
+import { venueProfile } from "@/engine/venueProfile";
 import { ONE_GM } from "../prompt";
 import { answerGm, type Reply } from "../answer.server";
 import { askSchema, type GmAsk, type GmTurn } from "../schema";
@@ -65,8 +65,8 @@ describe("reading the GM's reply", () => {
         { item: "Sesame dumplings", quantity: 1 },
       ],
     });
-    const beer = eveningVenue("g6")!.menu.find((i) => i.id === "beer")!;
-    const food = eveningVenue("g6")!.menu.find((i) => i.name === "Sesame dumplings")!;
+    const beer = venueProfile("g6")!.menu.find((i) => i.id === "beer")!;
+    const food = venueProfile("g6")!.menu.find((i) => i.name === "Sesame dumplings")!;
     expect(costs).toEqual([
       { what: `2 × ${beer.name}`, amount: beer.price * 2 },
       { what: food.name, amount: food.price },
@@ -159,7 +159,7 @@ describe("asking", () => {
   it("names nobody from the three places in its own instructions", () => {
     // An example that is also in the game is an answer the GM will hand back.
     for (const at of ["t10", "g6", "t9"])
-      for (const { name } of eveningVenue(at)!.people) {
+      for (const { name } of venueProfile(at)!.people) {
         if (name.startsWith("Olin")) continue; // the owner's own sample line
         expect(ONE_GM, name).not.toContain(name.split(" ")[0]!);
       }

@@ -1,5 +1,9 @@
 # A living Night City campaign
 
+> Superseded on 21 December 2026, when the owner chose [one GM for all of Life](one-gm.md)
+> over a separate evening mode. Kept as a record. The evening documents it refers to were
+> deleted with that mode.
+
 ## Assignment for Claude
 
 Deliver a solo campaign in which the player can follow a curiosity, meet someone worth remembering, change the situation through words or action, and discover later what came of it. The owner chose **one complete sequence from ordinary Life through possible tactical combat and back to Life** as the first delivery. Start there. Give the owner something to play at every milestone. They decide when to merge and publish. Codex will independently evaluate the resulting campaign.
@@ -8,7 +12,7 @@ Start a clean branch from current main. Read the latest [handoff](AI_HANDOFF.md)
 
 ### What you inherit
 
-- M5E added an account-authorized, per-campaign evening preview at Xanadu, Club Atlantis and Woodland Park. Six targeted live examples completed, covering revised private speech, performed purchases and observations. Signed-in browser tests covered recovery, witnesses and combat preempting a pending evening response. The proof still needed is a player provoking or defusing trouble from free text and meeting its consequences in ordinary Life. [How evenings work now](life-evenings.md)
+- M5E added an account-authorized, per-campaign evening preview at Xanadu, Club Atlantis and Woodland Park. Six targeted live examples completed, covering revised private speech, performed purchases and observations. Signed-in browser tests covered recovery, witnesses and combat preempting a pending evening response. The proof still needed is a player provoking or defusing trouble from free text and meeting its consequences in ordinary Life.
 - Independent M5C.1 visits achieved 5/9 player goals and recovered 1/5 misses. Earlier controlled combat examples scored well while unfamiliar players repeatedly got the wrong playable action. Keep the concrete successes, including a keeper's distinctive taste, an honest limit on knowledge, and a close look at a sampler that stayed with its owner. Count what the player experienced and what actually happened on the next turn.
 - Main at `4fcbbef8` records the recovery migration as Drizzle 0038 and a successful M5E build. Check the latest deployment handoff before hosted play. Local implementation can proceed while the owner finishes publication.
 

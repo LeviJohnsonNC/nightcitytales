@@ -24,10 +24,17 @@
 - Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM, and
   a killing to the next day, in a local browser at desktop and phone, with SCRIPTED replies
   and an in-memory save.
+- Built, the end of step 2 (claude/evenings-go, contains everything above): evening mode is
+  deleted, with its switch, docs, evals and database tests. Three hand-written places live on
+  in `engine/venueProfile.ts`. No migration; the unused table is ROADMAP debt 29.
 - Also checked: a fight at every place, smallest and fullest, staged, entered, saved and ended
   in a real local Postgres, then another in the same room. CI runs a sample of it.
 - NOT checked: a live GM using any of it (prompt one-3.1.0), a signed-in
   game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
+- Next: the owner merges, plays about fifteen minutes and picks a fight. Fix what they hit
+  first. Then ROADMAP item 6, or whatever they ask for.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on fights
+  in Life."
 
 # One GM everywhere in Life · 22 December 2026
 
@@ -57,8 +64,7 @@
 - claude/quirky-thompson-6irlym from main 42fafc2. Owner: "Yes I want to build it
   in". Agreed: the three evening places first, everywhere soon after.
 - Built: [how it works, who owns what, what is missing](one-gm.md). No button, no
-  mode, no migration. VITE_LIFE_ONE_GM=0 and a rebuild brings evenings back.
-  Also fixed: asking for "the Club Atlantis bar" inside Club Atlantis took a cab
+  mode, no migration. Also fixed: asking for "the Club Atlantis bar" inside Club Atlantis took a cab
   to a shop.
 - Checked: 6,290 tests, types, lint, build. Live model on four practice visits
   through the shipping turn, about 4 seconds a reply. Spend is now $3.46 of $5.
@@ -85,49 +91,6 @@
   [Results, lessons and two live Life bugs](../evals/oneGm/RESULTS.md).
 - Next, once the owner says go: the single GM in ordinary Life at the three
   evening places, no button, no mode. Then everywhere. Milestone 2 waits.
-
-# Skill checks in evenings · 21 December 2026
-
-- claude/evening-skill-checks from main a4aa729. Owner, after playing #516:
-  "I did try to persuade the bartender to give me something for free, and was
-  hoping to at least get a chance to use one of my skills to roll on it."
-  They approved the plan, and chose: "roll automatically by default, but stop
-  for a button when the stakes are high, like money changing hands or a tense
-  situation."
-- Built: [leaning on somebody](life-evenings.md#leaning-on-somebody).
-  Persuade, deceive, bribe, intimidate. No migration. Prompt evening-6.1.0.
-- Checked: 6,260 tests, types, lint, build. Signed-in local browser at desktop
-  and phone with SCRIPTED replies and real dice: the owner's message, a free
-  beer, no second try, a bribe's Roll button through a reload, reload after.
-- NOT checked: the live AI choosing these approaches. No paid calls.
-- Next: owner plays. Milestone 2 still waits.
-
-# An evening just happens · 21 December 2026
-
-- claude/evening-just-happens from main db5bf57. The owner played milestone 1.
-  In their words: "It's asking for confirmation on everything", "I want this to
-  just work, no confirmation, just combine everything into one response", "Just
-  say it! Don't make me confirm", "this is a roleplaying game, I want flavor, I
-  want style, I want interesting prose. This was a terrible response."
-- Cause: fourteen separate approvals were written into the evening rules, a turn
-  held one line of speech, one bad step refused the whole message, and fixed
-  receipts were shown where nobody wrote a scene. The switch didn't change that.
-- Built: [how an evening works now](life-evenings.md). Whole message, in order,
-  no confirmations, one written scene. The Experimental GM, its secret, signed
-  drafts and the old reader's scripts are gone. All three venues. No migration.
-  Old saves load.
-- Owner approved the tone sample in scene.ts and the three times play may stop.
-- Checked: 6,235 tests, types, lint, build, fresh replay and the three evening
-  SQL regressions. Signed-in local browser at desktop and phone with SCRIPTED
-  replies: the owner's own messages, all three venues, reload, double click,
-  resend, stale tab, a failed read, a failed scene, interruption, and a fight
-  fought out and returned from. Real saves from the first build load.
-- NOT checked: the live GM. No paid call was made, by agreement. How well it
-  reads, writes and how fast it answers are for the owner to judge in play. The
-  aim is a typical reply under 6 seconds. Two calls for most turns.
-- STOP HERE. Milestone 2 waits for the owner's next feedback. Record it first.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/life-evenings.md. Here is my
-  feedback on the new evenings."
 
 # Creator on wide screens · 21 December 2026 · 16:35 UTC
 

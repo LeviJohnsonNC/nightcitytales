@@ -71,11 +71,8 @@ import {
   whereabouts,
 } from "./tonight";
 
-/** VITE_LIFE_ONE_GM=0 and a rebuild puts evenings and the old narrator back. */
-export const ONE_GM_ON = import.meta.env["VITE_LIFE_ONE_GM"] !== "0";
-
 /** Everything in Life is the GM's. Only a request for options is not: nobody lived it. */
-export const gmTakes = (turn: TurnOptions): boolean => ONE_GM_ON && !turn.options;
+export const gmTakes = (turn: TurnOptions): boolean => !turn.options;
 
 const some = <T>(list: readonly T[] | undefined, max: number): T[] | undefined =>
   list?.length ? withinBudget(list, max) : undefined;

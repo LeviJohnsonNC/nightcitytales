@@ -50,7 +50,10 @@ import { runWorldTick, WORLD_TICK_FLAG } from "@/features/campaign/worldTick";
 import type { CastRole } from "@/engine/cast";
 
 // How a turn is applied, whoever wrote it. The GM's own turns are gm/__tests__.
-vi.hoisted(() => vi.stubEnv("VITE_LIFE_ONE_GM", "0"));
+vi.mock("../gm/gmTurnOps", async (original) => ({
+  ...(await original<object>()),
+  gmTakes: () => false,
+}));
 
 let db: Db = freshDb();
 let sceneItems: SceneItem[] = [];

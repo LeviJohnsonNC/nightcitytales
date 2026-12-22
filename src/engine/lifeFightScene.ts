@@ -4,7 +4,6 @@ import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { centreOf, reachableTiles, TILE_METRES, tileOf } from "./grid";
 import { crowdSize, fighterProfile, listed, type LifeFight, type LifeFighter } from "./lifeFight";
-import { confrontationExit } from "./lifeConfrontation";
 import { readSceneManifest } from "./persistentScene";
 import { placeScene, roomAt } from "./placeLayout";
 import type { SceneZone } from "./sceneEnvironment";
@@ -14,16 +13,16 @@ type Person = { id: string; name: string };
 export const LIFE_FIGHT = "life-fight";
 const anchorOf = (id: string) => `${LIFE_FIGHT}:${id}`;
 
+const anchored = (origin: unknown): string => {
+  const from = origin as { source?: { manifest?: { scene?: { anchor?: unknown } } } } | null;
+  return String(from?.source?.manifest?.scene?.anchor ?? "");
+};
+
 /** Which narration a saved fight came out of, or null when it is some other fight. */
-export function lifeFightId(origin: unknown): string | null {
-  const from = origin as {
-    source?: { manifest?: { scene?: { anchor?: unknown } } };
-  } | null;
-  const anchor = from?.source?.manifest?.scene?.anchor;
-  return typeof anchor === "string" && anchor.startsWith(`${LIFE_FIGHT}:`)
-    ? anchor.slice(LIFE_FIGHT.length + 1)
+export const lifeFightId = (origin: unknown): string | null =>
+  anchored(origin).startsWith(`${LIFE_FIGHT}:`)
+    ? anchored(origin).slice(LIFE_FIGHT.length + 1)
     : null;
-}
 
 const within = (p: Point, { rect }: SceneZone) =>
   p.x > rect.x && p.x < rect.x + rect.width && p.y > rect.y && p.y < rect.y + rect.height;
@@ -185,14 +184,11 @@ export function composeLifeFight(input: {
   });
 }
 
-/** The way out of any fight that began in Life, or null where there is none to offer. */
-export const wayOut = (
-  arena: Arena,
-  context: Parameters<typeof confrontationExit>[1],
-  origin: unknown,
-  at: Point,
-) =>
-  lifeFightId(origin) ? lifeFightExit(arena, at) : confrontationExit(arena, context, origin, at);
+/** The way out of any fight that began in Life, or null where there is none to offer.
+ * `life-v1` is a fight from the separate evening mode Life used to have: a save can still
+ * be in the middle of one. */
+export const wayOut = (arena: Arena, origin: unknown, at: Point) =>
+  lifeFightId(origin) || anchored(origin).startsWith("life-v1:") ? lifeFightExit(arena, at) : null;
 
 /** The nearest way out of a fight in Life, on foot: a street door, or the edge of the street. */
 export function lifeFightExit(

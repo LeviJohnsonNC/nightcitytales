@@ -54,12 +54,6 @@ for (const [key, value] of Object.entries(PUBLIC_BACKEND_ENV)) {
   if (!process.env[key]) process.env[key] = value;
 }
 
-// Life evenings (M5C), switched on at build time for the browser and the
-// server alike: both read import.meta.env. Public, not a secret. Needs
-// 20261219010000_life_evenings.sql (Drizzle 0037). A value already in the
-// environment wins, so VITE_LIFE_EVENINGS=0 and a rebuild withdraws it.
-if (!process.env["VITE_LIFE_EVENINGS"]) process.env["VITE_LIFE_EVENINGS"] = "1";
-
 // The server half reads the unprefixed names. In the deployed worker these
 // come from the host's runtime environment; during a build (SSR prerender,
 // for instance) the URL and publishable key are the same public pair.

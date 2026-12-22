@@ -126,7 +126,8 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 - Police are on their way in the telling only. Nothing sends them into the room by itself.
 - What people remember of a fight fades with the ledger window, the way `remember` does. Who
   is dead does not.
-- It does not know what happened in evenings played before it.
+- It does not know what happened in evenings played before it. That mode is gone, and its
+  rows in an old save are left alone.
 - People do not yet act on what they remember between visits.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).
 
@@ -136,7 +137,7 @@ The rules it writes by are in `life/gm/prompt.ts`; raise `ONE_GM_VERSION` with t
 Check with practice material and never with the three scored nights:
 
 ```sh
-OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice GMS=life \
+OUT=$PWD/evals/results/oneGm ONE_GM=live VISIT=practice \
   bunx vitest run --config vitest.evals.config.ts oneGm
 ```
 
@@ -149,5 +150,5 @@ A fight's rows are checked against a real Postgres by `tools/scenes/life-fight-s
 CI runs: one fight for every kind of ground, at its smallest and its fullest, and another in
 the same room afterwards.
 
-`VITE_LIFE_ONE_GM=0` and a rebuild puts evenings and the old narrator back. That is next
-to go.
+There is no switch back. The older Life narrator (`lifeSystemPrompt.ts`) still writes the
+"Suggest actions" list and nothing else.

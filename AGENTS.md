@@ -135,8 +135,10 @@ won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` ov
 (`gmStakesEventData`), is rolled on Life's own card, and its winnings are written before
 the second call describes them. A job is offered only when the engine put one on the wire,
 and starts only on the player's own yes: the button, or typed words that pass `saidYes` as
-well as the GM's reading of them. Evening mode is switched off behind `VITE_LIFE_ONE_GM=0`
-and is next to be deleted; what follows about evenings describes that code.
+well as the GM's reading of them. Three places have rooms, people and a counter written by
+hand (`engine/venueProfile.ts`, `venue-profiles.json`, `houseRule: true`, SERVER ONLY); everywhere
+else has its staff and the city's usual prices. There is no evening mode. Don't build one: a night
+out is ordinary Life, and nothing there asks the player to confirm what they typed.
 
 A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
 says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
@@ -154,24 +156,6 @@ fixer's, ripperdoc's or landlord's chair (`castSuccessor`), `keeperOf` is who ru
 the facts and feelings ride on `life_fight_settled` (`readLifeFightMarks`), which `tonight.ts`
 and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored data.
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
-
-An evening never asks the player to confirm anything. One message is read whole,
-settled act by act in `engine/evening.ts`, and answered with one written scene. The
-reader proposes, `faithful.ts` holds it to what they typed, and prose that fails is
-replaced, never the turn. Don't add a review step, a proposal or a switch.
-Leaning on somebody is an opposed check owned by `engine/eveningCheck.ts`: the
-engine decides what it can win and the dice decide whether it does. See
-[how evenings work](docs/life-evenings.md).
-
-A fight can begin in an evening, and only one way. `engine/eveningTension.ts`
-(data `evening-tensions.json`, `houseRule: true`, SERVER ONLY like the venue
-profiles) says which moves somebody may make right now. The GM picks one and
-supplies a line, and the engine writes what happens. A drawn gun needs a threat
-the player heard and then openly defied. `engine/lifeConfrontation.ts` puts the
-people who were there on a battlefield, and `commit_evening_fight` commits the
-turn, scene and initiative together. Never stage such a scene in a separate
-request: a player could walk away between the two, and generic staging moves
-them. The way back is the scene's receipt, read by the evening when it next opens.
 
 An arena is furnished from a library rather than from scratch.
 `battlefieldProps.ts` holds thirty-seven named objects — a sedan, a bus, a bar

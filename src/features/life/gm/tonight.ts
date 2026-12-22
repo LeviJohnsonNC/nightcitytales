@@ -4,8 +4,8 @@
  * rides on the narration that made it true, and is folded back out here. */
 import { getPlace, listed, REPAIR_DAYS } from "@/engine";
 import {
+  isEveningAction,
   readCashFound,
-  readEveningAction,
   readGmNotes,
   readGmStakes,
   readLifeFightMarks,
@@ -56,7 +56,7 @@ function lived(events: readonly Row[], here: string): Lived[] {
     }
     if (e.type !== "life_narration" && !HAPPENED.has(e.type) && e.type !== "check_prompt") continue;
     // An evening kept its own account of itself, in words nobody typed here.
-    if (e.type === "life_action" && readEveningAction(e.data)) continue;
+    if (e.type === "life_action" && isEveningAction(e.data)) continue;
     const row = out.at(-1) ?? open("");
     if (e.type === "check_prompt") stakes = readGmStakes(e.data);
     if (e.type === "check_prompt" || !e.summary) continue;

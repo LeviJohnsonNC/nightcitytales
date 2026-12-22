@@ -13,7 +13,7 @@ export function lifeExit(live: LiveEncounter, canAct: boolean) {
   const data = player && live.data[player.id];
   if (!player || !data) return null;
   const arena = battlefieldFor(live);
-  const exit = wayOut(arena, live.sceneContext, live.origin, data.position);
+  const exit = wayOut(arena, live.origin, data.position);
   if (!exit) return null;
   const refusal =
     live.state.status !== "active"

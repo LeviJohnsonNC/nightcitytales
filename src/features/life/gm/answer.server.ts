@@ -18,8 +18,7 @@ import {
   tagsOf,
 } from "@/engine";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
-import { OPPOSITION } from "@/engine/eveningCheck";
-import { eveningVenue } from "@/engine/eveningVenue";
+import { venueProfile } from "@/engine/venueProfile";
 import {
   everydayPrices,
   ORDINARY_PERSON,
@@ -32,11 +31,10 @@ import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
-import { offers } from "../evening/faithful";
-import { tidy } from "../evening/scene";
 import type { LifeProposedAction } from "../lifeResponse";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
+import { offers, tidy } from "./words";
 
 const TIMEOUT_MS = 30_000;
 /** A reply that failed this late gets no second try. */
@@ -49,7 +47,7 @@ export type AskModel = (packet: unknown) => Promise<Reply>;
  * and rooms of their own; everywhere else has its staff and the city's usual prices. */
 function room(ask: GmAsk) {
   const at = resolvePosition(ask.location);
-  const written = eveningVenue(ask.location);
+  const written = venueProfile(ask.location);
   const alive = ({ id }: { id: string }) => !ask.dead?.some((d) => d.id === id);
   const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
   return {
@@ -272,7 +270,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     if (against.trim()) {
       const them = find(against);
       const resist = facedown ? FACEDOWN_CHECK_ID : resistSkill(skillId);
-      const [statValue, skillLevel] = (them && OPPOSITION[ask.location]?.[them.id]?.[resist]) ?? [
+      const written = venueProfile(ask.location)?.people.find((p) => p.id === them?.id);
+      const [statValue, skillLevel] = written?.resists[resist] ?? [
         ORDINARY_PERSON.stat,
         facedown ? ORDINARY_PERSON.reputation : ORDINARY_PERSON.level,
       ];

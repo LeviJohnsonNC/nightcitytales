@@ -1981,29 +1981,10 @@ export function readAppealEventData(raw: unknown): AppealReceipt | null {
   return d;
 }
 
-/** A public receipt written by commit_evening, never an unsent proposal. */
-export function readEveningAction(data: unknown) {
-  if (!data || typeof data !== "object") return null;
-  const row = data as Record<string, unknown>;
-  const at = row["at"],
-    eveningRevision = row["eveningRevision"],
-    minutes = row["minutes"],
-    cost = row["cost"];
-  const valid = (n: unknown): n is number =>
-    typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-  if (
-    typeof row["eveningRequestId"] !== "string" ||
-    !row["eveningRequestId"] ||
-    typeof at !== "string" ||
-    !at ||
-    !valid(eveningRevision) ||
-    !eveningRevision ||
-    !valid(minutes) ||
-    !valid(cost)
-  )
-    return null;
-  return { at, eveningRevision, minutes, cost };
-}
+/** Life used to have a separate evening mode, which kept its own account of itself. Saves
+ * still hold its rows, and nothing should mistake one for something that just happened. */
+export const isEveningAction = (data: unknown): boolean =>
+  typeof (data as Record<string, unknown> | null)?.["eveningRequestId"] === "string";
 
 // ---------------------------------------------------------------------------
 // The GM in Life (features/life/gm). Nothing it makes up has a table of its
