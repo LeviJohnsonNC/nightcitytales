@@ -1,22 +1,30 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type Phaser from "phaser";
-import { composeScene, getPlace, type Arena } from "@/engine";
+import { arenaForPlace, composeScene, getPlace, type Arena } from "@/engine";
 import { placeScene } from "@/engine/placeLayout";
+import { roomPlanForArena } from "@/engine/roomPlans";
 import atlas from "@/data/atlas/night-city.json";
 import ours from "@/data/atlas/places.houserule.json";
 import { battlefieldProjection } from "../battlefieldProjection";
+import { boundedTextures } from "./boundedTextures";
 import { createInteriorPropTextures } from "../courtyard/interiorPropArt";
 import { isInteriorProp } from "../courtyard/interiorPropArt";
+import { fittedGlows, indoorGlows, isFitted } from "../courtyard/indoorPropArt";
 import { CASTER_HEIGHT } from "../courtyard/lampShadow";
 import { nightclubLights } from "../courtyard/nightclubFinish";
 import { nightFor } from "../courtyard/nightLighting";
+import { officeLights } from "../courtyard/officeFinish";
+import { thingLights } from "../courtyard/outdoorLight";
+import { givesLight } from "../courtyard/outdoorPropArt";
 import { interiorThresholds, thresholdLights } from "../courtyard/interiorThresholds";
 import {
   brightness,
   COUNTER_FINISHES,
+  EXHIBITS,
   fightPlace,
   FLOOR_FINISHES,
+  GOODS,
   LAMPS,
   lampStrength,
   lookFor,
@@ -48,9 +56,12 @@ const at = (key: string) => ({
   source: { manifest: { scene: { locationKey: key } } },
 });
 const LOOKS = Object.entries(PLACE_LOOKS);
+type Look = (typeof PLACE_LOOKS)[string];
+const lampsOf = (env: NonNullable<Arena["environment"]>, look?: Look) =>
+  env.recipe === "nightclub" ? nightclubLights(env, look) : officeLights(env, look);
 
 /** Every call a painter makes, and nothing drawn. */
-function recorder(check?: (x: number, y: number) => void) {
+function recorder() {
   const calls: unknown[][] = [];
   const gradient = { addColorStop: () => {} };
   const ctx = new Proxy(
@@ -60,8 +71,6 @@ function recorder(check?: (x: number, y: number) => void) {
         if (/^create.*Gradient$/.test(name)) return () => gradient;
         return (...args: unknown[]) => {
           calls.push([name, ...args]);
-          if (check && ["moveTo", "lineTo"].includes(name))
-            check(args[0] as number, args[1] as number);
         };
       },
       set(_t, name: string, value) {
@@ -74,13 +83,16 @@ function recorder(check?: (x: number, y: number) => void) {
 }
 
 describe("the look of a place", () => {
-  it("is written for every bar, club and restaurant, and for nothing else", () => {
+  it("is written for every place that has rooms, and for nothing else", () => {
+    // A plan of rooms, or one of the clubs and offices composed before there were plans.
     const rooms = placeKeys.filter((key) => {
-      const env = arenaOf(key).environment;
-      return env?.recipe === "nightclub" && env.interior;
+      const ground = arenaForPlace(key);
+      return roomPlanForArena(ground) || ["club_interior", "office_interior"].includes(ground);
     });
-    expect(rooms.length).toBe(44);
+    expect(rooms.length).toBe(151);
     expect(LOOKS.map(([key]) => key).sort()).toEqual([...rooms].sort());
+    // Each is really used where the place is, and not only written down.
+    for (const key of rooms) expect(lookFor(arenaOf(key), at(key)), key).toBe(PLACE_LOOKS[key]);
     expect(PLACE_LOOKS_ARE_HOUSE_RULE).toBe(true);
     for (const [key, look] of LOOKS) {
       expect(look.name, key).toBe(getPlace(key)!.name);
@@ -103,6 +115,8 @@ describe("the look of a place", () => {
       expect(LAMPS, key).toContain(look.lamp);
       expect(LAMP_HEIGHT[look.lamp], key).toBeGreaterThan(2);
       if (look.signature) expect(SIGNATURES, key).toContain(look.signature);
+      if (look.goods) expect(GOODS, key).toContain(look.goods);
+      if (look.exhibit) expect(EXHIBITS, key).toContain(look.exhibit);
       for (const color of [
         look.walls.color,
         look.walls.lower,
@@ -117,9 +131,20 @@ describe("the look of a place", () => {
         ...(look.stage ?? []),
         ...(look.glow ? [look.glow] : []),
         ...(look.rug ? [look.rug] : []),
+        ...(look.linen ? [look.linen] : []),
+        ...(look.workLight ? [look.workLight] : []),
       ])
         expect(color, key).toMatch(hex);
     }
+  });
+
+  it("hangs every kind of thing it can somewhere, and stocks every kind of goods", () => {
+    const hung = new Set(LOOKS.flatMap(([, look]) => look.walls.decor));
+    expect(WALL_DECOR.filter((d) => !hung.has(d))).toEqual([]);
+    const sold = new Set(LOOKS.map(([, look]) => look.goods));
+    expect(GOODS.filter((g) => !sold.has(g))).toEqual([]);
+    const shown = new Set(LOOKS.map(([, look]) => look.exhibit));
+    expect(EXHIBITS.filter((e) => !shown.has(e))).toEqual([]);
   });
 
   it("gives no two places the same room", () => {
@@ -146,6 +171,8 @@ describe("the look of a place", () => {
   it("is decided by where the fight is, and only in the rooms it was written for", () => {
     const bar = arenaOf("g2");
     expect(lookFor(bar, at("g2"))).toBe(PLACE_LOOKS["g2"]);
+    // A clinic drawn as a clinic, and never as the office next door to one.
+    expect(lookFor(arenaOf("g5"), at("g5"))).toBe(PLACE_LOOKS["g5"]);
     // An office job at the same address, or the street outside, keeps its own finish.
     expect(lookFor(composeScene("office", 4).layout.arena, at("g2"))).toBeUndefined();
     expect(lookFor(composeScene("intersection", 4).layout.arena, at("g2"))).toBeUndefined();
@@ -178,10 +205,14 @@ describe("a look changes how a room is painted and nothing about the room", () =
     for (const [key, look] of LOOKS) {
       const arena = arenaOf(key);
       const env = arena.environment!;
-      const plain = nightclubLights(env),
-        own = nightclubLights(env, look);
-      const place = (l: (typeof plain)[number]) => [l.id, l.centre, l.bounds, l.radius];
-      expect(own.map(place), key).toEqual(plain.map(place));
+      const plain = lampsOf(env),
+        own = lampsOf(env, look);
+      const place = (l: (typeof plain)[number]) => [l.centre, l.bounds, l.radius];
+      // A described engine bay or studio is lit too, where the plain office left it dark.
+      const rest = own.filter((l) =>
+        plain.some((p) => p.centre.x === l.centre.x && p.centre.y === l.centre.y),
+      );
+      expect(rest.map(place), key).toEqual(plain.map(place));
       const doors = thresholdLights(arena, look);
       expect(doors.map((l) => [l.id, l.centre, l.sourceZ])).toEqual(
         thresholdLights(arena).map((l) => [l.id, l.centre, l.sourceZ]),
@@ -202,10 +233,11 @@ describe("a look changes how a room is painted and nothing about the room", () =
         paintRoomWallPiece(ctx, s, project, pixelsPerMetre, look);
         paintRoomWallLight(ctx, s, project, pixelsPerMetre, look);
       }
-      for (const light of nightclubLights(arena.environment!, look))
+      for (const light of lampsOf(arena.environment!, look))
         for (const glow of [false, true])
           paintRoomLamp(ctx, project, pixelsPerMetre, light, look, glow);
       for (const z of arena.environment!.zones) floorFor(look, z);
+      thingLights(arena);
       signaturesFor(arena, look, project, pixelsPerMetre);
       interiorThresholds(arena);
       expect(JSON.stringify(arena), key).toBe(before);
@@ -243,40 +275,61 @@ describe("a look changes how a room is painted and nothing about the room", () =
           .filter((p) => isInteriorProp(p.art))
           .map((p) => [`${p.art}/${p.rotation}`, p] as const),
       );
+      const club = env.recipe === "nightclub";
       for (const { art, rotation } of wanted.values()) {
-        const made: string[] = [];
-        const scene = {
-          textures: {
-            createCanvas(name: string, width: number, height: number) {
-              made.push(name);
-              // A panel's own unit square is drawn in its own space, so only whole
-              // canvas points are held to the canvas.
-              const { ctx } = recorder((x, y) => {
-                if (Math.abs(x) <= 1.5 && Math.abs(y) <= 1.5) return;
-                expect(x, `${key} ${name}: x`).toBeGreaterThanOrEqual(1);
-                expect(x, `${key} ${name}: x`).toBeLessThanOrEqual(width - 1);
-                expect(y, `${key} ${name}: y`).toBeGreaterThanOrEqual(1);
-                expect(y, `${key} ${name}: y`).toBeLessThanOrEqual(height - 1);
-              });
-              return { refresh() {}, context: ctx };
-            },
-          },
-        } as unknown as Phaser.Scene;
+        const { scene, made } = boundedTextures(key);
         createInteriorPropTextures(
           scene,
           art,
           rotation === 90 ? 90 : 0,
           true,
           undefined as MaterialSet | undefined,
-          false,
-          true,
+          !club,
+          club,
           undefined,
           look,
         );
-        const lit = look.glow && (art === "bar" || art === "backbar") ? 2 : 0;
+        const lit =
+          givesLight(art) || indoorGlows(art)
+            ? 3
+            : // A counter that is lit goes out when it is wrecked.
+              (!club && isFitted(art) && fittedGlows(art, look)) ||
+                (look.glow && (art === "bar" || art === "backbar"))
+              ? 2
+              : 0;
         expect(made.length, `${key} ${art}`).toBe(3 + lit);
       }
     });
+});
+
+describe("the light things give in a room", () => {
+  it("falls in the room they stand in, from a thing that is there", () => {
+    let lit = 0;
+    for (const key of placeKeys.filter((k) => arenaOf(k).environment?.interior)) {
+      const arena = arenaOf(key);
+      for (const light of thingLights(arena)) {
+        lit++;
+        expect(light.kind, key).toBe("pool");
+        if (light.kind !== "pool") continue;
+        const { bounds: b, centre } = light;
+        expect(b, key).toBeTruthy();
+        expect(centre.x, key).toBeGreaterThanOrEqual(b!.x);
+        expect(centre.x, key).toBeLessThanOrEqual(b!.x + b!.width);
+        expect(centre.y, key).toBeGreaterThanOrEqual(b!.y);
+        expect(centre.y, key).toBeLessThanOrEqual(b!.y + b!.height);
+      }
+    }
+    expect(lit).toBeGreaterThan(50);
+  });
+
+  it("is only ever from a thing drawn lit", () => {
+    for (const key of placeKeys) {
+      const env = arenaOf(key).environment!;
+      if (!env.interior) continue;
+      const shining = env.props.filter((p) => givesLight(p.art) || indoorGlows(p.art)).length;
+      expect(thingLights(arenaOf(key)).length, key).toBeLessThanOrEqual(shining);
+    }
+  });
 });
 
 describe("what is left when a thing is shot to pieces", () => {

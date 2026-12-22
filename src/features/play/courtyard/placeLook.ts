@@ -3,6 +3,7 @@
  * The saved map keeps its rooms, cover and doors, and a place with no look of its own
  * is painted in the ordinary nightclub finish. */
 import type { Arena } from "@/engine";
+import { sceneRecipeForArena } from "@/engine/adventureScene";
 import { arenaForPlace } from "@/engine/places";
 import { PLAN_RECIPE, roomPlanForArena } from "@/engine/roomPlans";
 import data from "@/data/atlas/place-looks.json";
@@ -186,8 +187,10 @@ export function lookFor(arena: Arena, origin: unknown): PlaceLook | undefined {
   const env = arena.environment;
   const place = fightPlace(origin);
   if (!place || !env?.interior || !Object.hasOwn(PLACE_LOOKS, place)) return undefined;
-  const plan = roomPlanForArena(arenaForPlace(place));
-  return plan && PLAN_RECIPE[plan] === env.recipe ? PLACE_LOOKS[place] : undefined;
+  const ground = arenaForPlace(place);
+  const plan = roomPlanForArena(ground);
+  const recipe = plan ? PLAN_RECIPE[plan] : sceneRecipeForArena(ground);
+  return recipe === env.recipe ? PLACE_LOOKS[place] : undefined;
 }
 
 type Rgb = [number, number, number];

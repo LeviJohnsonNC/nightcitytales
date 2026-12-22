@@ -584,7 +584,7 @@ const paint: Record<Kind, Painter> = {
   },
   bookcase(t, c, look, lit) {
     if (lit) return;
-    t.shadow(1, 1.6, 1, 0.4);
+    t.shadow(1, 1.55, 0.96, 0.4);
     t.solid([0.06, 1.94], [1.36, 1.92], [0, 2.02], c.wood, "wood");
     t.sheet(1.36, () => {
       t.fill(0.12, 0.1, 1.76, 1.84, shade(c.wood, 0.34));
@@ -759,7 +759,8 @@ const paint: Record<Kind, Painter> = {
       t.line([t.at(0.93, 0.14, 0.24 + i * 0.28), t.at(1.07, 0.14, 0.24 + i * 0.28)], "#cfd6d3", 3);
   },
   tub(t, c, look, lit) {
-    const water = look?.glow ?? "#4fc0c4";
+    // Water is water, whatever colour the lamps under it are.
+    const water = mix(look?.glow ?? "#4fc0c4", "#58ccd6", 0.55);
     const stone = mix(c.wall, "#b9b1a4", 0.45);
     const pool = [
       t.at(0.34, 0.34, 0.5),
@@ -1272,7 +1273,6 @@ const paint: Record<Kind, Painter> = {
       for (let i = 0; i < 6; i++)
         t.disc(0.8 + (i % 3) * 0.2, 1.2 + Math.floor(i / 3) * 0.3, 0.024, c.trim);
     });
-    t.disc(0, 0, 0, "#00000000");
     t.solid([0, 2], [0.5, 1.12], [0.18, 1.2], c.wood, "wood");
     t.sheet(0.5, () => {
       for (let i = 0; i < 3; i++) {
@@ -1584,6 +1584,7 @@ function vehicle(
   }
 }
 
+const ROOM_FOR = { plants: 0.2, guns: 0.15, clothes: 0.22, pledges: 0.18 };
 /** Rows of whatever is on the shelves, drawn on an upright face. */
 export function goodsRow(
   t: Pick<Tools, "fill" | "disc" | "ctx">,
@@ -1594,6 +1595,8 @@ export function goodsRow(
   tall: number,
   c: Colours,
   salt = 0,
+  /** How big each thing is. A shop's shelf shows a few big things a player can make out. */
+  size = 1,
 ) {
   for (const [row, z] of shelves.entries()) {
     let from = x + 0.01;
@@ -1601,8 +1604,10 @@ export function goodsRow(
       const n = seeded(row * 13 + i * 3 + salt);
       const m = seeded(row * 7 + i * 5 + salt + 40);
       const left = x + width - from;
+      // A round thing is not cut down to fit, so the last one is left out.
+      if (left < ROOM_FOR[goods as keyof typeof ROOM_FOR]) break;
       const item = (w: number, h: number, color: string, cap?: string) => {
-        const wide = Math.min(w, left - 0.01);
+        const wide = Math.min(w * size, left - 0.01);
         t.fill(from, z, wide, h, color);
         t.fill(from, z, wide * 0.22, h, veil("#ffffff", 0.16));
         t.fill(from + wide * 0.8, z, wide * 0.2, h, veil("#000000", 0.24));
@@ -1635,17 +1640,17 @@ export function goodsRow(
         );
       else if (goods === "food")
         item(
-          0.08 + m * 0.07,
-          tall * (0.45 + n * 0.45),
+          0.1 + m * 0.1,
+          tall * (0.32 + n * 0.42),
           pick(["#c94f34", "#d8a02e", "#5f9450", "#e4dcc0", "#3d78a8", "#b84f7c"]),
         );
       else if (goods === "plants") {
         t.fill(from + 0.03, z, 0.12, tall * 0.34, pick(["#a4653f", "#8d8577", "#b9b1a0"]));
-        for (let k = 0; k < 7; k++)
+        for (let k = 0; k < 9; k++)
           t.disc(
             from + 0.02 + seeded(k + i * 9 + row) * 0.16,
             z + tall * (0.38 + seeded(k * 3 + i) * 0.5),
-            0.035,
+            0.035 * size,
             ["#4f7d3f", "#6f9e4c", "#3b6338"][k % 3]!,
           );
         from += 0.2;
@@ -1655,14 +1660,22 @@ export function goodsRow(
           tall * (0.4 + n * 0.4),
           pick(["#5f6e74", "#8a6b3a", "#3f4a50", "#91999a", "#54606b"]),
         );
-        t.disc(from - 0.07, z + tall * 0.25, 0.025, pick(["#d08a35", "#66b7ae", "#c4ccc8"]));
+        t.disc(
+          from - 0.07 * size,
+          z + tall * 0.25,
+          0.025 * size,
+          pick(["#d08a35", "#66b7ae", "#c4ccc8"]),
+        );
       } else if (goods === "guns") {
         // Upright in a rack: a stock, a receiver and a barrel.
-        t.fill(from + 0.02, z, 0.06, tall * 0.4, "#7c5636");
-        t.fill(from + 0.01, z + tall * 0.36, 0.08, tall * 0.28, "#434d52");
-        t.fill(from + 0.01, z + tall * 0.36, 0.022, tall * 0.28, "#8b979b");
-        t.fill(from + 0.038, z + tall * 0.6, 0.024, tall * 0.4, "#93a0a4");
-        from += 0.15;
+        const g = (dx: number, dz: number, w: number, h: number, color: string) =>
+          t.fill(from + dx * size, z + tall * dz, w * size, tall * h, color);
+        g(0.02, 0, 0.065, 0.36, n > 0.4 ? "#8a5f3a" : "#2c3336");
+        g(0.01, 0.32, 0.085, 0.3, "#465257");
+        g(0.01, 0.32, 0.022, 0.3, "#94a1a5");
+        g(0.085, 0.36, 0.03, 0.16, "#262d30");
+        g(0.038, 0.6, 0.026, 0.38, "#9caaae");
+        from += 0.15 * size;
       } else if (goods === "clothes") {
         const color = pick(["#2d3440", "#5c4637", "#7e858a", "#8a6f4c", "#6b2f33", "#d6cfbd"]);
         for (let k = 0; k < 3; k++)
@@ -1785,6 +1798,15 @@ const faced = (c: Colours, look: PlaceLook): Hex =>
   })[look.counter];
 const JOINED = ["books", "clothes", "food", "pledges", "medicine", "plants"];
 
+/** Small things stand on four shelves and long guns in two tall racks. Everything else is
+ * on three, bigger, so a grocer's shelf is not mistaken for a bookcase. */
+const STOCKED: Partial<
+  Record<NonNullable<PlaceLook["goods"]>, { shelves: number[]; tall: number; size: number }>
+> = {
+  books: { shelves: [0.14, 0.58, 1.02, 1.46], tall: 0.36, size: 1.25 },
+  files: { shelves: [0.14, 0.58, 1.02, 1.46], tall: 0.36, size: 1.3 },
+  guns: { shelves: [0.16, 1.02], tall: 0.76, size: 1.55 },
+};
 /** The furniture kit's own pieces, refitted for a place that has a look: what is on its
  * shelves, what its counter is faced in, what is on its beds. */
 const fitted: Partial<
@@ -1796,10 +1818,15 @@ const fitted: Partial<
     const frame = JOINED.includes(goods) ? c.wood : c.metal;
     t.shadow(1, 1.2, 1.02, 0.42);
     t.solid([0.02, 1.98], [0.7, 1.86], [0, 1.9], frame, JOINED.includes(goods) ? "wood" : "plain");
-    const shelves = [0.14, 0.58, 1.02, 1.46];
+    const { shelves, tall, size } = STOCKED[goods] ?? {
+      shelves: [0.14, 0.72, 1.3],
+      tall: 0.48,
+      size: 1.55,
+    };
     t.sheet(0.7, () => {
-      t.fill(0.06, 0.1, 1.88, 1.76, shade(frame, 0.26));
-      goodsRow(t, goods, 0.08, 1.84, shelves, 0.36, c);
+      // A gun rack is lined with felt, so what stands in it can be made out.
+      t.fill(0.06, 0.1, 1.88, 1.76, goods === "guns" ? "#6b665a" : shade(frame, 0.26));
+      goodsRow(t, goods, 0.08, 1.84, shelves, tall, c, 0, size);
       for (const z of shelves) {
         t.fill(0.04, z - 0.045, 1.92, 0.045, shade(frame, 1.24));
         t.fill(0.04, z - 0.008, 1.92, 0.008, veil("#ffffff", 0.4));
@@ -1809,13 +1836,21 @@ const fitted: Partial<
       t.fill(0.98, 0.1, 0.035, 1.76, shade(frame, 1.05));
     });
     if (goods === "plants")
-      for (let i = 0; i < 9; i++) {
-        const p = t.at(0.2 + i * 0.2, 0.85 + (i % 2) * 0.4, 2.0 + (i % 3) * 0.05);
-        t.oval(p, 13, 8, ["#4f7d3f", "#6f9e4c", "#3b6338"][i % 3]!);
+      for (let i = 0; i < 30; i++) {
+        const clump = i % 3;
+        const p = t.at(
+          0.3 + clump * 0.65 + (seeded(i) - 0.5) * 0.46,
+          1.3 - (i / 30) * 0.5,
+          1.94 + seeded(i * 3) * 0.24,
+        );
+        t.oval(p, 7, 5, ["#3b6338", "#4f7d3f", "#6f9e4c", "#83b058"][Math.floor(i / 8)]!);
       }
-    else {
-      t.solid([0.16, 0.7], [0.95, 1.5], [1.9, 2.12], "#97804f");
-      t.solid([1.12, 1.6], [0.9, 1.4], [1.9, 2.04], shade(c.trim, 0.7));
+    else if (goods === "guns") {
+      t.solid([0.2, 0.84], [0.95, 1.4], [1.9, 2.1], "#56603f");
+      t.solid([1.1, 1.74], [0.95, 1.4], [1.9, 2.1], "#4b5538");
+    } else if (goods === "boxes" || goods === "parts" || goods === "food") {
+      t.solid([0.16, 0.8], [0.95, 1.55], [1.9, 2.18], "#97804f");
+      if (goods !== "food") t.solid([1.12, 1.6], [0.9, 1.4], [1.9, 2.04], shade(c.trim, 0.6));
     }
   },
   "display-case"(t, c, look, lit) {

@@ -784,11 +784,11 @@ export const LABS: RoomPlan[] = [
           "server",
           2,
           [
-            [2, 4],
-            [6, 0],
+            [4, 4],
+            [6, 4],
           ],
         ],
-        ["shelving", 1, [[4, 4]]],
+        ["bookcase", 1, [[2, 4]]],
       ],
     },
   },
@@ -851,7 +851,7 @@ export const STUDIOS: RoomPlan[] = [
       ],
       service: [
         ["shelving", 1, [[2, 4]]],
-        ["server", 1, [[6, 2]]],
+        ["server", 1, [[0, 0]], "x"],
       ],
     },
   },
@@ -1170,13 +1170,54 @@ export const COUNTERS: RoomPlan[] = [
             [10, 10],
           ],
         ],
-        ["bench_seats", 1, [[6, 0]]],
+        ["bench_seats", 1, [[0, 4]], "x"],
         ["bookcase", 1, [[0, 10]]],
       ],
       service: [["shelving", 1, [[4, 4]]]],
       workshop: [
         ["work_bench", 1, [[4, 4]]],
         ["cabinet", 1, [[2, 4]]],
+      ],
+    },
+  },
+  {
+    label: "Counter across the front, workroom at the side",
+    extent: { width: 28, height: 20 },
+    rooms: [
+      room("reception", "reception", 2, 2, 14, 16),
+      room("service", "service", 18, 2, 8, 6),
+      room("workshop", "workspace", 18, 10, 8, 8),
+    ],
+    doors: [
+      ["reception", "service", 16, 4],
+      ["reception", "workshop", 16, 12],
+    ],
+    furniture: {
+      reception: [
+        [
+          "cage_counter",
+          3,
+          [
+            [0, 8],
+            [4, 8],
+            [8, 8],
+          ],
+        ],
+        [
+          "shelving",
+          2,
+          [
+            [2, 14],
+            [6, 14],
+          ],
+        ],
+        ["bookcase", 1, [[10, 14]]],
+        ["bench_seats", 1, [[0, 4]], "x"],
+      ],
+      service: [["shelving", 1, [[2, 4]]]],
+      workshop: [
+        ["work_bench", 1, [[2, 6]]],
+        ["cabinet", 1, [[6, 6]]],
       ],
     },
   },
@@ -1243,6 +1284,122 @@ export const COMMONS: RoomPlan[] = [
         ["wardrobe", 1, [[4, 14]]],
         ["kitchen_unit", 1, [[6, 0]]],
         ["sofa", 1, [[4, 6]]],
+      ],
+    },
+  },
+  {
+    label: "Long lobby with the lounge behind it",
+    extent: { width: 24, height: 34 },
+    rooms: [
+      room("reception", "reception", 2, 2, 20, 6),
+      room("service", "service", 2, 10, 8, 8),
+      room("bedroom", "workspace", 2, 20, 8, 12),
+      room("seating", "seating", 12, 10, 10, 22),
+    ],
+    doors: [
+      ["reception", "seating", 14, 8, 4, 2],
+      ["reception", "service", 4, 8],
+      ["service", "bedroom", 4, 18],
+      ["seating", "bedroom", 10, 24],
+    ],
+    furniture: {
+      reception: [
+        ["vending", 1, [[6, 4]]],
+        ["sofa", 1, [[10, 4]]],
+        ["garden", 1, [[18, 4]]],
+      ],
+      service: [
+        [
+          "kitchen_unit",
+          2,
+          [
+            [4, 6],
+            [6, 6],
+          ],
+        ],
+        ["lockers", 1, [[0, 4]], "x"],
+      ],
+      seating: [
+        ["sofa_set", 1, [[2, 8]]],
+        ["television", 1, [[0, 6]], "x"],
+        [
+          "dining_table",
+          2,
+          [
+            [6, 4],
+            [6, 14],
+          ],
+        ],
+        [
+          "arcade",
+          2,
+          [
+            [2, 20],
+            [4, 20],
+          ],
+        ],
+        ["garden", 1, [[8, 20]]],
+      ],
+      bedroom: [
+        ["bed", 1, [[2, 10]]],
+        ["wardrobe", 1, [[4, 10]]],
+        ["kitchen_unit", 1, [[0, 4]], "x"],
+      ],
+    },
+  },
+  {
+    label: "Lounge at the front, flats behind",
+    extent: { width: 32, height: 26 },
+    rooms: [
+      room("reception", "reception", 2, 2, 10, 8),
+      room("seating", "seating", 14, 2, 16, 12),
+      room("service", "service", 2, 12, 10, 12),
+      room("bedroom", "workspace", 14, 16, 16, 8),
+    ],
+    doors: [
+      ["reception", "seating", 12, 4, 2, 4],
+      ["reception", "service", 4, 10],
+      ["seating", "bedroom", 20, 14],
+      ["service", "bedroom", 12, 18],
+    ],
+    furniture: {
+      reception: [
+        ["vending", 1, [[4, 6]]],
+        ["garden", 1, [[6, 0]]],
+      ],
+      seating: [
+        ["sofa_set", 1, [[2, 8]]],
+        ["television", 1, [[0, 8]], "x"],
+        [
+          "dining_table",
+          2,
+          [
+            [10, 2],
+            [12, 6],
+          ],
+        ],
+        ["bar_run", 1, [[8, 10]]],
+        ["arcade", 1, [[12, 10]]],
+        ["garden", 1, [[14, 0]]],
+      ],
+      service: [
+        [
+          "kitchen_unit",
+          2,
+          [
+            [2, 10],
+            [4, 10],
+          ],
+        ],
+        ["lockers", 1, [[6, 10]]],
+        ["bench_seats", 1, [[0, 4]], "x"],
+      ],
+      bedroom: [
+        ["bed", 1, [[2, 6]]],
+        ["wardrobe", 1, [[4, 6]]],
+        ["sofa", 1, [[10, 6]]],
+        ["kitchen_unit", 1, [[14, 6]]],
+        ["plain_table", 1, [[10, 2]]],
       ],
     },
   },
@@ -1362,6 +1519,68 @@ export const BACKROOMS: RoomPlan[] = [
       service: [
         ["cabinet", 1, [[2, 8]]],
         ["lockers", 1, [[2, 0]]],
+      ],
+    },
+  },
+  {
+    label: "Shop in front, surgery off the side",
+    extent: { width: 28, height: 18 },
+    rooms: [
+      room("reception", "reception", 2, 2, 10, 14),
+      room("surgery", "workspace", 14, 2, 12, 8),
+      room("service", "service", 14, 12, 12, 4),
+    ],
+    doors: [
+      ["reception", "surgery", 12, 4],
+      ["reception", "service", 12, 12],
+      ["surgery", "service", 18, 10],
+    ],
+    furniture: {
+      reception: [
+        ["shop_counter", 1, [[2, 6]]],
+        ["bench_seats", 1, [[0, 4]], "x"],
+        ["shelving", 1, [[2, 12]]],
+      ],
+      surgery: [
+        ["operating", 1, [[6, 2]]],
+        ["bed", 1, [[8, 6]]],
+        ["cabinet", 1, [[10, 6]]],
+        ["cold_case", 1, [[2, 6]]],
+      ],
+      service: [
+        ["cabinet", 1, [[6, 2]]],
+        ["lockers", 1, [[8, 2]]],
+      ],
+    },
+  },
+  {
+    label: "Shop, then the surgery behind it",
+    extent: { width: 18, height: 32 },
+    rooms: [
+      room("reception", "reception", 2, 2, 14, 8),
+      room("surgery", "workspace", 2, 12, 14, 10),
+      room("service", "service", 2, 24, 14, 6),
+    ],
+    doors: [
+      ["reception", "surgery", 4, 10],
+      ["surgery", "service", 12, 22],
+    ],
+    furniture: {
+      reception: [
+        ["shop_counter", 1, [[6, 2]]],
+        ["shelving", 1, [[8, 6]]],
+        ["bench_seats", 1, [[0, 6]]],
+      ],
+      surgery: [
+        ["operating", 1, [[6, 4]]],
+        ["bed", 1, [[2, 8]]],
+        ["cabinet", 1, [[4, 8]]],
+        ["cold_case", 1, [[6, 8]]],
+      ],
+      service: [
+        ["cabinet", 1, [[2, 4]]],
+        ["lockers", 1, [[4, 4]]],
+        ["shelving", 1, [[6, 4]]],
       ],
     },
   },

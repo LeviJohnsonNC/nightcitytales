@@ -284,7 +284,7 @@ export const HANGINGS: Record<(typeof WALL_HANGINGS)[number], Hung> = {
   guns(_ctx, fill, look, lit, seed) {
     if (lit) return;
     frame(fill, 0.14, 0.46, 1.72, 0.82, look.wood);
-    fill(0.14, 0.46, 1.72, 0.82, shade(look.wood, 0.42));
+    fill(0.14, 0.46, 1.72, 0.82, "#6b665a");
     for (let i = 0; i < 4; i++) {
       const z = 0.55 + i * 0.19,
         x = 0.26 + pick(seed + i) * 0.16;

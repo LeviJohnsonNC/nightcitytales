@@ -5,7 +5,8 @@
  * rooms there are, what joins them and what stands in each. The solver decides
  * whether a piece fits, so a plan can ask for one table too many and stay legal. */
 import type { Point } from "./battlefield";
-import type { Slot } from "./sceneClusters";
+import { CLUSTERS, type Slot } from "./sceneClusters";
+import type { EnvironmentArt } from "./sceneEnvironment";
 import {
   BACKROOMS,
   BANKS,
@@ -648,7 +649,32 @@ export function roomPlan(key: RoomPlanKey, variant: number): RoomPlan {
   return structuredClone(plan);
 }
 
-/** Every piece is tried where the plan wants it, then along the walls, then anywhere. */
+/** Furniture with a front and a back. Both walls nearest the board's eye are behind
+ * whoever looks at it, so against those it would stand with its face to the wall. */
+const HAS_A_FRONT = new Set<EnvironmentArt>([
+  "arcade",
+  "bench",
+  "bookcase",
+  "cabinet",
+  "capsule",
+  "console",
+  "cooler",
+  "gear-rack",
+  "locker",
+  "seat",
+  "server",
+  "shelf",
+  "stove",
+  "tv",
+  "vending",
+  "wardrobe",
+]);
+const hasAFront = (kind: string) =>
+  CLUSTERS[kind]!.members.every((m) => !m.rotation && m.art.every((a) => HAS_A_FRONT.has(a)));
+
+/** Every piece is tried where the plan wants it, then along the walls, then anywhere. One
+ * with a front is moved off the near wall to the far one, as close as it can be to where
+ * the plan had it. */
 export function planSlots(plan: RoomPlan): Slot[] {
   return plan.rooms.flatMap(({ id, rect: r }) => {
     const walls: Point[] = [];
@@ -669,6 +695,19 @@ export function planSlots(plan: RoomPlan): Slot[] {
           kind === "bar_service"
             ? [{ x: r.x + 2, y: r.y + 4 }]
             : [...at.map(([x, y]) => ({ x: r.x + x, y: r.y + y })), ...walls, ...middle];
+        if (axis === "y" && hasAFront(kind)) {
+          const wanted = (at[i] ?? at[0])?.[0] ?? 0;
+          const far = r.y + r.height - 2;
+          const rank = (p: Point) => (p.y === r.y ? 3 : p.y === far ? 1 : 2);
+          const own = candidates.slice(0, at.length).filter((p) => p.y !== r.y);
+          const rest = candidates
+            .slice(at.length)
+            .sort(
+              (a, b) =>
+                rank(a) - rank(b) || Math.abs(a.x - r.x - wanted) - Math.abs(b.x - r.x - wanted),
+            );
+          candidates.splice(0, candidates.length, ...own, ...rest);
+        }
         return {
           id: `${id}_${kind}${again ? `_${again}` : ""}_${i}`,
           kind,
