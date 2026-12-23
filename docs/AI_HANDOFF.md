@@ -1,7 +1,7 @@
 # The same GM on Jobs, one kind first · 23 December 2026
 
-- claude/quirky-thompson-6irlym-jobs, on top of claude/quirky-thompson-6irlym (#533). Merge that
-  one first. The owner chose this together with people who remember.
+- claude/quirky-thompson-6irlym from main 0349976. The owner chose this together with people who
+  remember, which is merged as #533.
 - Built: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
   out of a place and bring it back. Prompt one-3.7.0. No migration, no paid call.
 - Checked: the suite, types, lint, build; every kind of ground fought on in phase `job` through a
