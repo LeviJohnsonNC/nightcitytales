@@ -47,6 +47,12 @@ const bundle = {
   ...db,
   clock,
   current: null,
+  memories: [],
+  dead: [],
+  rooms: [],
+  job: null,
+  wire: null,
+  wireMissionId: null,
   phase: "life",
   neighborhood: {},
   places: {},
@@ -149,6 +155,16 @@ export async function liveTurn(
       event("life_narration", "You send Yuri a message on your Agent.", { title: "On the Agent" });
     return;
   }
+  if (!turn.options && input.includes("Mama Ishii")) {
+    event("player_input", input, {});
+    bundle.clock.minute += 5;
+    event(
+      "life_narration",
+      "Mama Ishii replies, “Depends. You buying for yourself or for somebody you hate?”\n\nShe keeps one finger on the cracked glass, right above a braindance viewer.",
+      { title, walkOns: [], at: "o3" },
+    );
+    return;
+  }
   if (turn.options) {
     event("life_options", "", {
       actions: [
@@ -169,6 +185,7 @@ export async function liveTurn(
       ],
     });
   } else if (input.includes("Inspect the parts")) {
+    event("player_input", input, {});
     bundle.clock.minute += turn.minutes ?? 0;
     bundle.vitals.eurobucks -= turn.spend?.amount ?? 0;
     event("life_narration", "The connector has been filed down. You lean in for a closer look.", {

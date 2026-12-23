@@ -964,3 +964,689 @@
     flex: 1;
   }
 }
+
+/* Illustrated Life. The art has a dedicated column on wide screens; the
+ * narrative flows naturally when a roll, job, or longer reply needs room. */
+.life-illustrated {
+  --scene-top: 4.375rem;
+  --scene-surface: #0d1015;
+  --scene-line: #373d46;
+  --scene-type: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", var(--font-display);
+  max-width: none;
+  padding: 0;
+  min-height: 100dvh;
+  background: var(--scene-surface);
+}
+.life-illustrated .life-mast {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: var(--scene-top);
+  padding: 0 clamp(1rem, 2.2vw, 2rem);
+  gap: clamp(0.5rem, 1.4vw, 1.2rem);
+  background: #0c0f14;
+  border-color: #303740;
+}
+.life-illustrated .life-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  letter-spacing: -0.045em;
+}
+.life-illustrated .life-brand b {
+  margin: 0;
+  color: #ff4885;
+  font: 900 1.65rem/1 var(--font-display);
+  letter-spacing: -0.075em;
+  padding-right: 0.28rem;
+}
+.life-illustrated .life-utilities {
+  margin-inline-start: 0;
+  border-inline-start: 1px solid var(--scene-line);
+  padding-inline-start: 0.4rem;
+  gap: 0.25rem;
+}
+.life-header-nav {
+  display: flex;
+  gap: 0.35rem;
+}
+.life-header-nav [data-dock-tile] {
+  min-height: 44px;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  background: transparent;
+  color: #d5d7df;
+  font-weight: 600;
+  box-shadow: none;
+}
+.life-header-nav [data-dock-tile] > span:first-child {
+  display: none;
+}
+.life-header-status {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.625rem, 2vw, 1.75rem);
+  min-width: 0;
+}
+.life-header-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem clamp(0.5rem, 1.5vw, 1.25rem);
+}
+.life-header-stats > span {
+  white-space: nowrap;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.life-header-stats > span > span {
+  color: #aab0b9;
+  font: 0.69rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.life-header-stats strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.life-header-stats .life-hp-wounded,
+.life-header-stats .life-hp-wounded > span {
+  color: #f9b577;
+}
+.life-status-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 44px;
+  border-inline-start: 1px solid var(--scene-line);
+  padding-inline-start: clamp(0.65rem, 1.5vw, 1.4rem);
+}
+.life-status-name {
+  max-width: 12ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.life-header-role {
+  font-size: 0.8rem;
+  color: #aab0b9;
+  text-transform: capitalize;
+}
+.life-status-trigger svg {
+  flex: none;
+  color: #85e2dc;
+}
+.life-header-portrait {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #515863;
+}
+.life-status-sheet {
+  background: #14181f;
+  color: #f7f1e5;
+}
+.life-counter-layout {
+  max-width: 74rem;
+  margin: auto;
+  padding: clamp(0.8rem, 3vw, 2rem);
+}
+.life-spread {
+  margin: 0;
+  grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+  gap: 0;
+  align-items: start;
+  min-height: calc(100dvh - var(--scene-top));
+}
+.life-spread > .life-hero {
+  position: sticky;
+  top: var(--scene-top);
+  min-height: calc(100dvh - var(--scene-top));
+  height: calc(100dvh - var(--scene-top));
+  border-inline-end: 1px solid #303740;
+}
+.life-spread > .life-hero[data-portrait="true"] > img {
+  object-position: 50% 28%;
+}
+.life-spread > .life-hero::after {
+  background: linear-gradient(0deg, #0d1015ed, #0d101550 25%, transparent 48%);
+}
+.life-spread .life-location {
+  width: 100%;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+.life-spread .life-location :is(h1, h2) {
+  font-family: var(--scene-type);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 4.5vw, 4.1rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: #f7f1e5;
+}
+.life-spread .life-hero-kicker {
+  margin-block: 0 0.85rem;
+  color: #a2e2df;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.life-spread .life-location p:last-child {
+  font: 400 1.05rem/1.4 var(--font-sans);
+  margin-top: 0.65rem;
+}
+.life-spread .life-expand {
+  inset: 1.25rem 1.25rem auto auto;
+  border: 1px solid #aab0b966;
+  background: #0d1015b3;
+}
+.life-spread > .life-main {
+  width: 100%;
+  min-height: calc(100dvh - var(--scene-top));
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: clamp(1.05rem, 3.1vw, 2.9rem) clamp(1.5rem, 3.7vw, 3.5rem) 1rem;
+  gap: 0.55rem;
+}
+.life-scene-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.7rem;
+  padding-bottom: 0.95rem;
+  border-bottom: 1px solid var(--scene-line);
+  font: 0.8rem/1.5 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a3dfdc;
+}
+.life-scene-heading .life-scene-clock {
+  color: #d1d1cb;
+}
+.life-spread .life-scene {
+  flex: 1;
+  gap: 0.5rem;
+}
+.life-spread .life-passage {
+  padding: 0.9rem 0 0.5rem;
+  font-size: clamp(1.0625rem, 1.45vw, 1.3rem);
+  line-height: 1.52;
+  color: #e0dfda;
+  max-width: 70ch;
+}
+.life-spread .life-passage h2 {
+  font: 600 clamp(1.25rem, 2.15vw, 1.7rem)/1.15 var(--font-display);
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.02em;
+}
+.life-prose {
+  display: grid;
+  gap: clamp(0.85rem, 2vh, 1.5rem);
+}
+.life-prose p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.life-spread .life-dialogue {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+  line-height: 1.4;
+  color: #f7f1e5;
+}
+.life-player-line {
+  padding-top: 0.7rem;
+  padding-bottom: 0.6rem;
+  color: #d7d7d3;
+  border-bottom: 1px solid #373d4666;
+}
+.life-player-line span,
+.life-earlier-player span,
+.life-speaker {
+  display: block;
+  color: #a9afb8;
+  font: 0.78rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.life-player-line p {
+  margin-top: 0.5rem;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.life-passage .life-speaker {
+  color: #a3dfdc;
+  margin-bottom: 0.75rem;
+}
+.life-scene-footer {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.25rem 0.8rem;
+}
+.life-scene-footer:empty {
+  display: none;
+}
+.life-spread .life-presence {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.life-spread .life-faces > p {
+  display: none;
+}
+.life-spread .life-faces li button > :first-child {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.life-earlier {
+  font-size: 0.95rem;
+  color: #a3dfdc;
+  max-width: 100%;
+}
+.life-earlier summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.life-earlier[open] {
+  flex-basis: 100%;
+}
+.life-earlier > div {
+  border-inline-start: 1px solid var(--scene-line);
+  margin-block: 0.25rem 0.75rem;
+  padding-inline-start: 1rem;
+  color: #c4c8cf;
+  display: grid;
+  gap: 0.65rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.life-earlier-player span {
+  margin-bottom: 0.3rem;
+}
+.life-spread .life-turn-area {
+  margin-top: auto;
+  border: 0;
+  border-top: 1px solid var(--scene-line);
+  padding: 0.75rem 0 0;
+  background: transparent;
+}
+.life-spread .life-composer-heading {
+  margin-bottom: 0.45rem;
+  gap: 0.5rem;
+}
+.life-spread .life-composer-heading label {
+  font: 700 clamp(1.08rem, 1.5vw, 1.3rem)/1.25 var(--font-sans);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.life-spread .life-entry {
+  display: grid;
+  min-width: 0;
+  border: 1px solid #545c65;
+  background: #181e25;
+  border-radius: 3px;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem 0.75rem;
+}
+.life-spread .life-entry:focus-within {
+  border-color: #85e2dc;
+}
+.life-spread .life-entry textarea {
+  border: 0;
+  border-radius: 0;
+  padding: 0.25rem 0.35rem;
+  background: transparent;
+  min-height: 2.65rem;
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  resize: vertical;
+  box-shadow: none;
+}
+.life-spread .life-entry-actions {
+  justify-content: end;
+}
+.life-spread .life-act {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  background: #ff4885;
+}
+.life-spread .life-act:disabled {
+  background: #793d55;
+  color: #f8e3ec;
+}
+.life-act-arrow,
+.life-composer-keys {
+  display: none;
+}
+.life-spread .life-act-arrow {
+  display: block;
+}
+.life-spread .life-composer-keys {
+  display: block;
+  margin-top: 0.75rem;
+  font: 0.7rem/1.5 var(--font-mono);
+  color: #aab0b9;
+}
+.life-composer-keys span {
+  margin: 0 0.45rem;
+}
+.life-spread .life-agent-call {
+  grid-template-columns: minmax(0, 1fr);
+  background: transparent;
+  border-block: 0;
+  justify-items: start;
+  padding: 0.4rem 0 0.8rem;
+  gap: 0.5rem;
+}
+.life-spread .life-agent-person:first-child {
+  /* The player has their own portrait in the header. Keep their name in the accessible call. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.life-spread .life-agent-line {
+  grid-row: 2;
+}
+.life-spread .life-agent-line::before,
+.life-spread .life-agent-line::after,
+.life-spread .life-agent-icons {
+  display: none;
+}
+.life-spread .life-agent-connection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  justify-items: start;
+  max-inline-size: none;
+  color: #a3dfdc;
+}
+.life-spread .life-agent-channel {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.life-spread .life-agent-connected {
+  font-size: 0.78rem;
+}
+.life-spread .life-agent-contact {
+  grid-row: 1;
+  flex-direction: row;
+  text-align: start;
+  gap: 1rem;
+}
+.life-spread .life-agent-contact strong {
+  font-size: 1.5rem;
+  max-width: none;
+}
+.life-spread .life-agent-face {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 0;
+  border-color: #545c65;
+}
+@media (min-width: 64rem) {
+  .life-spread .life-presence .life-local-actions {
+    margin-inline-start: auto;
+  }
+  .life-portrait-clock {
+    display: none;
+  }
+  .life-spread .life-location p:last-child {
+    /* The header beside the painting already carries place and clock. */
+    display: none;
+  }
+  .life-spread > .life-hero[data-portrait="true"] .life-location p:last-child {
+    display: block;
+  }
+}
+@media (max-width: 75rem) {
+  .life-header-role {
+    display: none;
+  }
+  .life-illustrated .life-mast {
+    gap: 0.75rem;
+  }
+}
+@media (max-width: 63.99rem) {
+  .life-illustrated {
+    --scene-top: 3.25rem;
+  }
+  .life-illustrated .life-mast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.1rem 0.5rem;
+    padding-inline: max(0.75rem, env(safe-area-inset-left));
+    padding-top: env(safe-area-inset-top);
+    min-height: var(--scene-top);
+  }
+  .life-illustrated .life-brand {
+    font-size: clamp(0.78rem, 3.5vw, 1.15rem);
+    white-space: normal;
+    gap: 0.3rem;
+  }
+  .life-illustrated .life-brand b {
+    font-size: 1.35rem;
+  }
+  .life-illustrated .life-utilities {
+    border: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .life-illustrated .life-utilities > button,
+  .life-illustrated .life-radio {
+    gap: 0.25rem;
+    padding-inline: 0.35rem;
+    font-size: 0.84rem;
+  }
+  .life-header-nav {
+    display: none;
+  }
+  .life-header-status {
+    display: contents;
+  }
+  .life-status-trigger {
+    grid-column: 3;
+    grid-row: 1;
+    padding-inline-start: 0.4rem;
+    gap: 0.25rem;
+  }
+  .life-status-name {
+    max-width: 10ch;
+    font-size: 0.85rem;
+  }
+  .life-header-portrait {
+    display: none;
+  }
+  .life-header-stats {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    border-top: 1px solid #303740;
+    padding: 0.3rem 0 0.4rem;
+    gap: 0.3rem 1.2rem;
+  }
+  .life-header-stats strong {
+    font-size: 0.78rem;
+  }
+  .life-header-stats > span > span {
+    font-size: 0.64rem;
+  }
+  .life-spread {
+    display: block;
+    min-height: auto;
+  }
+  .life-spread > .life-hero {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: clamp(9.2rem, 19svh, 13rem);
+    border-inline-end: 0;
+  }
+  .life-spread > .life-hero[data-portrait="true"] > img {
+    object-position: 50% 12%;
+  }
+  .life-spread > .life-hero[data-portrait="true"] {
+    min-height: clamp(10.5rem, 21svh, 15rem);
+  }
+  .life-spread .life-location {
+    padding: 0.8rem max(1rem, env(safe-area-inset-left)) 0.85rem;
+    padding-right: 3.25rem;
+  }
+  .life-spread .life-location :is(h1, h2) {
+    font-size: clamp(1.85rem, 7.5vw, 3rem);
+  }
+  .life-spread .life-hero-kicker {
+    display: none;
+  }
+  .life-spread [data-portrait="true"] .life-hero-kicker {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+  .life-spread .life-location p:last-child {
+    font: 0.75rem/1.4 var(--font-mono);
+    margin-top: 0.4rem;
+  }
+  .life-spread .life-expand {
+    inset: 0.6rem 0.55rem auto auto;
+  }
+  .life-spread > .life-main {
+    min-height: initial;
+    padding: 0.8rem max(1rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-bottom));
+    gap: 0.55rem;
+  }
+  .life-scene-heading {
+    display: none;
+  }
+  .life-spread .life-passage {
+    padding: 0.35rem 0 0.4rem;
+    font-size: 1.0625rem;
+    line-height: 1.53;
+  }
+  .life-spread .life-dialogue {
+    font-size: 1.3rem;
+  }
+  .life-player-line {
+    padding-top: 0.55rem;
+    padding-bottom: 0.7rem;
+  }
+  .life-spread .life-scene {
+    gap: 0.5rem;
+  }
+  .life-spread .life-turn-area {
+    margin-top: 0.2rem;
+  }
+  .life-spread .life-composer-keys {
+    display: none;
+  }
+  .life-spread .life-entry {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+  .life-spread .life-prose {
+    gap: 0.65rem;
+  }
+  .life-spread .life-entry textarea {
+    border: 1px solid #616c77;
+    background: #181e25;
+    border-radius: 2px;
+    padding: 0.65rem;
+    min-height: 4rem;
+    font-size: 1rem;
+  }
+  .life-spread .life-entry-actions {
+    gap: 0.75rem;
+    flex-direction: row-reverse;
+  }
+  .life-spread .life-act {
+    flex: 1;
+  }
+  .life-spread .life-hang-up {
+    min-width: 6rem;
+    text-align: center;
+  }
+  .life-spread .life-agent-call {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0 1rem;
+  }
+  .life-spread .life-agent-contact {
+    display: contents;
+  }
+  .life-spread .life-agent-contact > .life-agent-face {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .life-spread .life-agent-contact > div {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .life-spread .life-agent-line {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    align-self: end;
+    margin-bottom: 0.45rem;
+  }
+  .life-spread .life-agent-contact strong {
+    font-size: 1.35rem;
+  }
+  .life-spread .life-agent-contact > div > span {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 25rem) {
+  .life-illustrated .life-mast {
+    padding-inline: 0.6rem;
+    column-gap: 0.25rem;
+  }
+  .life-illustrated .life-utilities > button svg,
+  .life-illustrated .life-radio svg {
+    display: none;
+  }
+  .life-header-stats {
+    gap: 0.3rem 0.9rem;
+  }
+  .life-status-name {
+    max-width: 7ch;
+  }
+}
+@media (max-width: 63.99rem) and (max-height: 38rem) {
+  .life-spread:has(.life-entry textarea:focus) > .life-hero {
+    min-height: 4.5rem;
+  }
+  .life-spread:has(.life-entry textarea:focus) .life-location :is(h1, h2) {
+    font-size: 1.4rem;
+  }
+  .life-spread:has(.life-entry textarea:focus) .life-entry textarea {
+    min-height: 2.8rem;
+  }
+  .life-spread:has(.life-entry textarea:focus) .life-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .life-spread:has(.life-entry textarea:focus) .life-entry-actions {
+    flex-wrap: wrap;
+    flex-direction: column;
+  }
+}
+
+.life-spread .life-prose p .life-dialogue {
+  overflow-wrap: anywhere;
+}

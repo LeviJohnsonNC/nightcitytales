@@ -112,7 +112,7 @@ export async function captureRoll(browser, url, out) {
     { query: "failure&faces=2", verdict: "Failed by 1" },
     { query: "fast&faces=10,4", verdict: "Success by 13", critical: "Critical +4" },
     { query: "fast&faces=1,3", verdict: "Failed by 3", critical: "Fumble −3" },
-    { query: "exact&faces=3", verdict: "Success · Met DV" },
+    { query: "exact&faces=3", verdict: "Failed · Matched DV" },
     { query: "empty&faces=2", verdict: "Success by 1", empty: true },
     { query: "opposed&faces=3,2", verdict: "Success by 1", opposed: true },
     { query: "opposed&faces=2,2", verdict: "Tie · Defender holds", opposed: true },
@@ -135,10 +135,7 @@ export async function captureRoll(browser, url, out) {
     if (scenario.luck) {
       await result(page).locator("summary").click();
       assert.match(await result(page).locator("details").innerText(), /Luck\s+\+1/);
-      assert.match(
-        await page.getByRole("complementary", { name: "Character status" }).innerText(),
-        /Luck\s+4\/5/,
-      );
+      assert.match(await page.locator(".life-header-stats").innerText(), /Luck\s+4\/5/i);
     }
     await compose(page).waitFor();
     await page.close();
@@ -162,10 +159,7 @@ export async function captureRoll(browser, url, out) {
     }
     assert.equal(await result(page).count(), 1);
     assert.equal(await roll(page).count(), 0);
-    assert.match(
-      await page.getByRole("complementary", { name: "Character status" }).innerText(),
-      /Luck\s+4\/5/,
-    );
+    assert.match(await page.locator(".life-header-stats").innerText(), /Luck\s+4\/5/i);
     await page.close();
   }
   console.log("Life roll browser assertions passed.");

@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -66,7 +67,8 @@ export function LifeComposer({
         />
         <div className="life-entry-actions">
           <button type="submit" className="life-act" disabled={busy || !draft.trim()}>
-            {onHangUp ? "Reply" : "Act"}
+            {onHangUp ? "Reply" : "Act"}{" "}
+            <ArrowRight size={18} aria-hidden="true" className="life-act-arrow" />
           </button>
           {onHangUp && (
             <button
@@ -80,6 +82,10 @@ export function LifeComposer({
           )}
         </div>
       </div>
+      <p className="life-composer-keys">
+        Enter to {onHangUp ? "reply" : "act"} <span aria-hidden="true">/</span> Shift + Enter for a
+        new line
+      </p>
     </form>
   );
 }

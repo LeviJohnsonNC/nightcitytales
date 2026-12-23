@@ -1,8 +1,12 @@
 import { LucyOffer } from "./LucyOffer";
-import { atArrival } from "./lifeArrival";
+import { atArrival, sceneBeforeTrip } from "./lifeArrival";
 import { NeighborhoodCard } from "./NeighborhoodCard";
 import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
+import { LifeStatus } from "./LifeStatus";
+import { lifeExchange, playerWords } from "./lifeExchange";
+import { portraitOfFace, portraitOfKeeper, speakingPortrait } from "./scenePortrait";
+import { keeperOf } from "@/features/campaign/theDead";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
@@ -14,6 +18,7 @@ import {
   FIXER_VENDOR,
   readAgentCallEventData,
   readSceneCombatEnd,
+  readGmNotes,
   shopsAt,
 } from "@/engine";
 /**
@@ -163,7 +168,8 @@ function LifeEvent({
   here?: string | null;
   onBrowse?: ((vendorId: string) => void) | undefined;
 }) {
-  const text = lifeEventText(event);
+  const text =
+    event.type === "player_input" ? playerWords(lifeEventText(event)) : lifeEventText(event);
   if (!text) return null;
   // An arrival somewhere that sells, or a look at a counter, offers the counter
   // again while they are still standing there.
@@ -659,9 +665,8 @@ function HookCard({ life }: { life: ReturnType<typeof useLife> }) {
 }
 
 /**
- * The status rail. Rendered once as a desktop sidebar and once inside the
- * mobile status sheet, so a phone never has to scroll past the whole log to
- * find out how much HP is left.
+ * The full status sheet for illustrated Life and the rail for the authored
+ * opera offer. Both use the same character, resources, journal and tools.
  */
 function LifeRail({
   life,
@@ -1150,7 +1155,8 @@ function CampaignLife({
         ? {
             title: (setup.data as { title?: string } | null)?.title ?? "",
             text: setup.summary ?? "",
-            before: null,
+            before: sceneBeforeTrip(bundle.events, setup.seq),
+            event: setup,
           }
         : null
       : life.narration;
@@ -1180,6 +1186,12 @@ function CampaignLife({
   const chips = [
     { label: "HP", value: `${bundle.vitals.hp_current}/${bundle.vitals.hp_max}` },
     { label: "Cash", value: formatMoney(bundle.vitals.eurobucks) },
+    { label: "Luck", value: `${luckLeft}/${luckMax}` },
+    ...(status.commitments.overdue
+      ? [{ label: "Overdue", value: String(status.commitments.overdue) }]
+      : status.commitments.dueToday
+        ? [{ label: "Due today", value: String(status.commitments.dueToday) }]
+        : []),
   ];
   /** The engine rolls; the card only animates toward what it rolled. */
   const rollCheck = (pending: PendingCheck, luckSpend: number): CheckRoll =>
@@ -1347,6 +1359,56 @@ function CampaignLife({
         e.seq > (offeredAt ?? -1) &&
         e.seq < (life.narration?.event.seq ?? -1),
     );
+  const illustrated = !lucyHook;
+  const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
+  const portraits = faces.flatMap((face) => {
+    const art = portraitOfFace(face);
+    return art ? [art] : [];
+  });
+  // A room the GM made up beside a venue is not that venue's counter.
+  const room = readGmNotes(passage?.event.data)?.room;
+  const keeper = !room && sellerHere && keeperOf(sellerHere, bundle.dead);
+  const keeperPortrait = keeper && sellerHere && portraitOfKeeper(sellerHere.id, keeper.name);
+  if (keeperPortrait && !portraits.some((portrait) => portrait.name === keeperPortrait.name))
+    portraits.push(keeperPortrait);
+  const passageAt = (passage?.event.data as { at?: unknown } | undefined)?.at;
+  const featured =
+    illustrated &&
+    !call &&
+    !passage?.before &&
+    !life.fight &&
+    !checkResult &&
+    !canRoll &&
+    (typeof passageAt !== "string" || passageAt === locationKey)
+      ? speakingPortrait(
+          portraits,
+          exchange.player?.summary ? playerWords(exchange.player.summary) : null,
+          passage?.text ?? "",
+        )
+      : null;
+  const scene = sceneArt(locationKey);
+  const localActions = (faces.length > 0 ||
+    sellerHere ||
+    (atHome && bundle.character.character.role === "tech")) && (
+    <div className="life-presence">
+      <SceneFaces faces={faces} compact />
+      <div className="life-local-actions">
+        {sellerHere && (
+          <button
+            type="button"
+            id="life-browse"
+            className="life-link"
+            onClick={() => openShop(sellerHere.id)}
+          >
+            Browse the counter
+          </button>
+        )}
+        {atHome && bundle.character.character.role === "tech" && (
+          <WorkshopSheet bundle={bundle} contextual />
+        )}
+      </div>
+    </div>
+  );
   const showComposer = !canRoll && !life.checkBusy && !unresolved && !life.fight;
   const composer = (
     <LifeComposer
@@ -1374,12 +1436,13 @@ function CampaignLife({
   return (
     <TooltipProvider delayDuration={150}>
       <div className="life-play">
-        <div className={lucyHook ? "life-shell lucy-shell" : "life-shell"}>
+        <div className={lucyHook ? "life-shell lucy-shell" : "life-shell life-illustrated"}>
           <header className="life-mast">
             <div className="life-brand">
-              Night City Tales <b aria-hidden="true">//</b>
+              {illustrated && <b aria-hidden="true">//</b>}
+              Night City Tales {!illustrated && <b aria-hidden="true">//</b>}
             </div>
-            <span className="life-campaign">{bundle.campaign.name}</span>
+            {!illustrated && <span className="life-campaign">{bundle.campaign.name}</span>}
             <div className="life-utilities">
               <MapButton
                 compact
@@ -1393,19 +1456,55 @@ function CampaignLife({
                 clinicOpen={!!bundle.neighborhood.lease}
               />
               <NCAmp compact />
+              {illustrated && (
+                <nav className="life-header-nav" aria-label="Campaign">
+                  <RecordSheet bundle={bundle} journal={journal} />
+                  <PeopleStrip people={life.people} standings={life.standings} />
+                </nav>
+              )}
             </div>
+            {illustrated && (
+              <LifeStatus
+                character={bundle.character.character}
+                chips={chips}
+                wound={bundle.vitals.wound_state}
+                open={statusOpen}
+                onOpenChange={setStatusOpen}
+              >
+                {rail()}
+              </LifeStatus>
+            )}
           </header>
-          <MobileStatusBar
-            title={bundle.character.character.name}
-            chips={chips}
-            open={statusOpen}
-            onOpenChange={setStatusOpen}
-            showRadio={false}
-            wideDesktop={!!lucyHook}
+          {!illustrated && (
+            <MobileStatusBar
+              title={bundle.character.character.name}
+              chips={chips}
+              open={statusOpen}
+              onOpenChange={setStatusOpen}
+              showRadio={false}
+              wideDesktop={!!lucyHook}
+            >
+              {rail()}
+            </MobileStatusBar>
+          )}
+          <div
+            className={
+              lucyHook
+                ? "life-layout lucy-layout"
+                : shopOpen
+                  ? "life-counter-layout"
+                  : "life-layout life-spread"
+            }
           >
-            {rail()}
-          </MobileStatusBar>
-          <div className={lucyHook ? "life-layout lucy-layout" : "life-layout"}>
+            {illustrated && !shopOpen && (
+              <SceneHero
+                key={locationKey}
+                locationKey={locationKey}
+                clock={bundle.clock}
+                illustrated
+                portrait={featured}
+              />
+            )}
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
               {shopOpen ? (
                 // The Counter, in place of the scene. The input is hidden: a
@@ -1429,6 +1528,12 @@ function CampaignLife({
                 />
               ) : (
                 <>
+                  {illustrated && (
+                    <div className="life-scene-heading">
+                      <span>{scene.subtitle || scene.title}</span>
+                      <span className="life-scene-clock">{formatLifeClock(bundle.clock)}</span>
+                    </div>
+                  )}
                   {/* What happened on the job they just finished: the peak, and what it left open. */}
                   {previously && bundle.lastFrame && (
                     <PreviouslyCard
@@ -1466,37 +1571,7 @@ function CampaignLife({
                           onAsk={life.pushHook}
                           composer={showComposer && !call ? composer : null}
                         />
-                      ) : (
-                        <>
-                          <SceneHero
-                            key={locationKey}
-                            locationKey={locationKey}
-                            clock={bundle.clock}
-                          />
-                          {(faces.length > 0 ||
-                            sellerHere ||
-                            (atHome && bundle.character.character.role === "tech")) && (
-                            <div className="life-presence">
-                              <SceneFaces faces={faces} compact />
-                              <div className="life-local-actions">
-                                {sellerHere && (
-                                  <button
-                                    type="button"
-                                    id="life-browse"
-                                    className="life-link"
-                                    onClick={() => openShop(sellerHere.id)}
-                                  >
-                                    Browse the counter
-                                  </button>
-                                )}
-                                {atHome && bundle.character.character.role === "tech" && (
-                                  <WorkshopSheet bundle={bundle} contextual />
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      )
+                      ) : null
                     }
                     narration={
                       <>
@@ -1505,9 +1580,26 @@ function CampaignLife({
                             ? `${call.direction === "incoming" ? "Incoming" : "Outgoing"} voice call connected with ${call.name}.`
                             : callEnded}
                         </p>
-                        {call && <AgentCallStrip player={bundle.character.character} call={call} />}
+                        {call && (
+                          <AgentCallStrip
+                            player={bundle.character.character}
+                            call={call}
+                            contactFace={
+                              life.people.find((person) => person.key === call.contactKey)?.face
+                            }
+                          />
+                        )}
+                        {illustrated && exchange.player?.summary && showPassage && (
+                          <div className="life-player-line">
+                            <span>You</span>
+                            <p>{playerWords(exchange.player.summary)}</p>
+                          </div>
+                        )}
                         {showPassage && passage ? (
-                          <article className="life-passage">
+                          <article
+                            className="life-passage"
+                            aria-live={illustrated ? "polite" : undefined}
+                          >
                             {!lucyHook &&
                               passage.title &&
                               passage.title.trim().toLowerCase() !==
@@ -1517,9 +1609,40 @@ function CampaignLife({
                                 <NpcText text={passage.before} />
                               </div>
                             )}
-                            <div>
-                              <NpcText text={passage.text} />
-                            </div>
+                            {illustrated && featured && (
+                              <p className="life-speaker">{featured.name}</p>
+                            )}
+                            {illustrated ? (
+                              <div className="life-prose">
+                                {passage.text.split(/\n\s*\n/).map((paragraph, i, paragraphs) => {
+                                  const parts = paragraph.split(
+                                    /(\u201c[^\u201d]+\u201d|"[^"\n]+")/u,
+                                  );
+                                  const emphasis =
+                                    !exchange.player &&
+                                    paragraphs.length === 2 &&
+                                    i === 1 &&
+                                    paragraph.length < 240;
+                                  return (
+                                    <p key={i} className={emphasis ? "life-dialogue" : undefined}>
+                                      {parts.map((part, j) =>
+                                        j % 2 === 1 ? (
+                                          <span key={j} className="life-dialogue">
+                                            <NpcText text={part} />
+                                          </span>
+                                        ) : (
+                                          <NpcText key={j} text={part} />
+                                        ),
+                                      )}
+                                    </p>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div>
+                                <NpcText text={passage.text} />
+                              </div>
+                            )}
                           </article>
                         ) : !lucyHook &&
                           !checkResult &&
@@ -1535,7 +1658,44 @@ function CampaignLife({
                     outcome={
                       !outcome && !life.checkBusy ? <ReceiptBar receipts={receipts} /> : null
                     }
-                    controls={sceneControls}
+                    controls={
+                      <>
+                        {illustrated && (
+                          <div className="life-scene-footer">
+                            {exchange.earlier.length > 0 && (
+                              <details key={exchange.player?.id} className="life-earlier">
+                                <summary>Earlier this scene</summary>
+                                <div>
+                                  {exchange.earlier.map((event) => (
+                                    <div
+                                      key={event.id}
+                                      className={
+                                        event.type === "player_input"
+                                          ? "life-earlier-player"
+                                          : undefined
+                                      }
+                                    >
+                                      {event.type === "player_input" && <span>You</span>}
+                                      <p>
+                                        <NpcText
+                                          text={
+                                            event.type === "player_input"
+                                              ? playerWords(event.summary ?? "")
+                                              : (event.summary ?? "")
+                                          }
+                                        />
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </details>
+                            )}
+                            {localActions}
+                          </div>
+                        )}
+                        {sceneControls}
+                      </>
+                    }
                   />
                   {life.phase === "life" && (
                     <NeighborhoodCard
@@ -1589,7 +1749,13 @@ function CampaignLife({
                           ? "Resolving your turn."
                           : undefined
                       }
-                      action={submitted}
+                      action={
+                        submitted &&
+                        (!exchange.player?.summary ||
+                          !playerWords(exchange.player.summary).startsWith(submitted))
+                          ? submitted
+                          : ""
+                      }
                     />
                     <p role="status" className="sr-only">
                       {activeAttempt && checkResult
@@ -1678,9 +1844,11 @@ function CampaignLife({
                 </>
               )}
             </div>
-            <aside className="life-desktop-status" aria-label="Character status">
-              {rail(!!lucyHook)}
-            </aside>
+            {!illustrated && (
+              <aside className="life-desktop-status" aria-label="Character status">
+                {rail(!!lucyHook)}
+              </aside>
+            )}
           </div>
         </div>
       </div>
