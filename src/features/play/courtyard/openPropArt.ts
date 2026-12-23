@@ -169,8 +169,20 @@ const tree: Painter = (kit, condition, lit) => {
   }
   // Somebody's sensor collar, because nothing here grows without being counted.
   const c = at(1, 1, 1.5);
-  oval({ x: c.x, y: c.y + 4 }, 21, 10, "#23282a");
-  round(kit, [1, 1], [1.44, 1.56], [0.225, 0.225], "#3b4446", shade(BARK, 0.9));
+  for (const [z, w, color] of [
+    [0.02, 12, "#14181a"],
+    [0, 9, "#3b4446"],
+    [-0.03, 2, "#6d7779"],
+  ] as const)
+    line(
+      Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * Math.PI;
+        const q = at(1, 1, 1.5 - z);
+        return { x: q.x + Math.cos(a) * 0.215 * ROUND.x, y: q.y + Math.sin(a) * 0.215 * ROUND.y };
+      }),
+      color,
+      w,
+    );
   oval({ x: c.x - 6, y: c.y + 9 }, 2.6, 2.4, "#6dffb0");
   if (condition === "damaged") {
     for (const [dx, z] of [
@@ -692,7 +704,9 @@ const campfire: Painter = (kit, condition, lit) => {
       for (const e of [a, b]) oval(e, 6.6, 8, "#b89366");
     };
     shadow(1, 1.7, 0.6, 0.4);
+    shadow(0.3, 1, 0.4, 0.4);
     log(at(0.4, 1.74, 0.15), at(1.6, 1.8, 0.15));
+    log(at(0.24, 1.42, 0.15), at(0.2, 0.42, 0.15));
     for (let i = 0; i < 12; i++) {
       const a = Math.PI + (i / 11) * Math.PI;
       oval(

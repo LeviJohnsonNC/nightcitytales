@@ -28,6 +28,8 @@ export function outdoorNight(base: NightLighting, look: OutdoorLook): NightLight
   return {
     ...base,
     ambient: day ? DAY[look.weather] : sky,
+    // Paving, planks and dirt are all paler than the road a street lamp was set for.
+    ...(more > 1 && { streetLamp: { ...base.streetLamp, intensity: 0.56, radius: 6 } }),
     // Somebody's windows may still be lit: it is the street's own lamps that are out.
     ...(look.light === "dark" && {
       lamp: { ...base.lamp, intensity: 0 },

@@ -167,48 +167,38 @@ export function paintCanopy(
   }
   if (kind === "bare") return;
   const base = kind === "blossom" ? PINKS[seed % 3]! : GREENS[seed % 4]!;
-  // Clumps of it: the dark underneath first, then up toward the light.
-  const clumps = Array.from({ length: 34 }, (_, i) => {
+  // Clumps of it, wide and flat on top: dark underneath, lighter toward the sky.
+  const clumps = Array.from({ length: 46 }, (_, i) => {
     const a = n(i, 21) * Math.PI * 2,
       r = Math.sqrt(n(i, 22));
-    const z = (n(i, 23) - 0.42) * 1.5;
-    const wide = 1.55 * Math.sqrt(Math.max(0.12, 1 - (z / 1.35) ** 2));
+    const z = n(i, 23);
+    const wide = 1.95 * (0.62 + 0.38 * Math.sin(0.5 + z * 2.4));
     return {
       x: Math.cos(a) * r * wide,
       y: Math.sin(a) * r * wide * 0.5,
-      z: 4.1 + z,
-      s: 0.46 + n(i, 24) * 0.3,
+      z: 3.35 + z * 1.35,
+      s: 0.34 + n(i, 24) * 0.22,
       v: n(i, 25),
     };
   }).sort((p, q) => p.z - p.y - (q.z - q.y));
   for (const c of clumps)
-    oval(ctx, at(c.x, c.z + c.y - 0.13), c.s * m * 1.08, c.s * m * 0.92, shade(base, 0.36));
+    oval(ctx, at(c.x, c.z + c.y - 0.05), c.s * m, c.s * m * 0.86, shade(base, 0.4));
+  // Then the leaves themselves, a spray to a clump, so nothing in it is a ball.
   for (const [i, c] of clumps.entries()) {
-    const up = (c.z - 3) / 2.4;
+    const up = (c.z - 3.35) / 1.35;
     const p = at(c.x, c.z + c.y);
-    const tone = shade(base, 0.5 + up * 0.5 + c.v * 0.12);
-    oval(ctx, p, c.s * m, c.s * m * 0.84, tone);
-    oval(
-      ctx,
-      { x: p.x - c.s * m * 0.22, y: p.y - c.s * m * 0.24 },
-      c.s * m * 0.68,
-      c.s * m * 0.52,
-      shade(tone, 1.17),
-    );
-    // Leaves at the edge of each, so it is not a ball.
-    for (let k = 0; k < 15; k++) {
+    const tone = shade(base, 0.5 + up * 0.42 + c.v * 0.16);
+    oval(ctx, { x: p.x, y: p.y - c.s * m * 0.1 }, c.s * m * 0.82, c.s * m * 0.62, tone);
+    for (let k = 0; k < 44; k++) {
       const a = n(i, k, 26) * Math.PI * 2,
-        r = c.s * m * (0.55 + n(i, k, 27) * 0.52);
-      const q = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r * 0.86 };
-      const lift = 0.84 + (1 - Math.sin(a)) * 0.24;
-      oval(
-        ctx,
-        q,
-        m * 0.1,
-        m * 0.062,
-        kind === "blossom" && n(i, k, 28) < 0.3 ? mix(tone, "#ffe9ee", 0.6) : shade(tone, lift),
-        a + 0.6,
-      );
+        r = Math.sqrt(n(i, k, 27)) * c.s * m * 1.24;
+      const high = -Math.sin(a) * (r / (c.s * m));
+      const q = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r * 0.84 };
+      const color =
+        kind === "blossom" && n(i, k, 28) < 0.24
+          ? mix(tone, "#ffe9ee", 0.55)
+          : shade(tone, 0.86 + high * 0.3 + n(i, k, 29) * 0.24);
+      oval(ctx, q, m * (0.05 + n(i, k, 30) * 0.05), m * 0.042, color, a * 0.5 + n(i, k, 31) * 2);
     }
   }
 }
