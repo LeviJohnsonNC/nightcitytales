@@ -40,6 +40,11 @@ export async function captureCall(browser, url, out) {
   await capture(desktop, out, "agent-outgoing-1366.png");
   await dialogue(desktop).press("Enter");
   await desktop.getByText("Ask at the hardware counter.", { exact: false }).waitFor();
+  await desktop
+    .locator(".life-player-line")
+    .getByText("Who at the market pays a fair rate?", { exact: true })
+    .waitFor();
+  await capture(desktop, out, "agent-reply-1366.png");
   await desktop.evaluate(() => window.fixtureRefresh());
   assert.ok(await strip(desktop).isVisible());
   assert.equal(await dialogue(desktop).inputValue(), "");

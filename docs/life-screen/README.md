@@ -1,5 +1,7 @@
 # Life play screen review
 
+See [Illustrated Life — Phase 1](phase-one.md) for the December 23 redesign. The captures below document the earlier layout.
+
 The location, the current passage and the next decision now share the main reading column. Ganymede uses the crowd and hanging lights from its catalog painting. Evergreen uses the walkway and apartment sign from its own painting. The market cook and the motel clerk come from the walk-ons recorded on their respective turns. Mama Ishii being named in the prose does not turn the cook's portrait into hers.
 
 ## Matched captures

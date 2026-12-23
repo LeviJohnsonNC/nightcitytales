@@ -5,6 +5,7 @@ import { join, resolve, extname, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "esbuild";
 import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
 
 const root = process.cwd();
 const rollMode = process.argv.includes("--roll");
@@ -33,6 +34,7 @@ const bundle = await build({
   loader: { ".css": "empty", ".png": "empty", ".webp": "empty", ".svg": "empty", ".mp3": "empty" },
   define: {
     "import.meta.glob": "emptyCatalog",
+    "import.meta.env.VITE_GAME_REVISION": '"fixture"',
     "process.env.NODE_ENV": '"development"',
     "import.meta.env.VITE_SUPABASE_URL": '"https://fixture.invalid"',
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": '"fixture"',
@@ -57,6 +59,11 @@ const bundle = await build({
             ? { path: "roll-engine", namespace: "fixture" }
             : null,
         );
+        builder.onResolve({ filter: /^@\/features\/campaign\/shopping$/ }, (args) =>
+          args.importer.endsWith("/life/useShop.ts")
+            ? { path: "shop", namespace: "fixture" }
+            : null,
+        );
         builder.onResolve({ filter: /\/usePortraitUrl$/ }, () => ({
           path: "portrait",
           namespace: "fixture",
@@ -72,7 +79,7 @@ const bundle = await build({
               loader: "ts",
               contents:
                 seed +
-                '\nconst unsupported=()=>{throw Error("Outside the capture fixture")}; export {unsupported as acceptHook,unsupported as declineHook,unsupported as pushHook,unsupported as setPinnedGoals,unsupported as settleLifeIp};',
+                '\nconst unsupported=()=>{throw Error("Outside the capture fixture")}; export {unsupported as acceptHook,unsupported as declineHook,unsupported as pushHook,unsupported as setPinnedGoals,unsupported as settleLifeIp,unsupported as goToTheJob,unsupported as settleOpenJob,unsupported as takeTheJob};',
             };
           if (path === "roll-backend") {
             return {
@@ -98,6 +105,13 @@ export function rollPendingCheck(input) {
 `,
             };
           }
+          if (path === "shop")
+            return {
+              resolveDir: root,
+              loader: "ts",
+              contents:
+                'export * from "@/features/campaign/shopping"; export const loadShopContext = async () => ({events: [], flags: [], history: []}); export const recordShopSeen = async () => {};',
+            };
           if (path === "portrait")
             return {
               contents:
@@ -125,14 +139,14 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   if (path === "/")
     return res.end(
-      '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><div id="root"></div><script src="/app.js"></script></html>',
+      '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"><div id="root"></div><script src="/app.js"></script></html>',
     );
   if (path === "/style.css") {
     res.setHeader("Content-Type", "text/css");
     return res.end(css);
   }
   if (path === "/app.js") {
-    res.setHeader("Content-Type", "text/javascript");
+    res.setHeader("Content-Type", "text/javascript; charset=utf-8");
     return res.end(bundle.outputFiles[0].contents);
   }
   const file = resolve(publicDir, "." + path);
@@ -172,6 +186,12 @@ try {
           new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
         );
         await page.goto(url + "/?place=" + place);
+        await page
+          .getByRole("heading", {
+            name: place === "o3" ? "Ganymede Street Market" : "Evergreen Apartments",
+            exact: true,
+          })
+          .waitFor();
         const input = page.locator("textarea:visible").first();
         await input.fill(draft);
         await input.blur();
@@ -180,6 +200,62 @@ try {
           await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
         });
         await page.screenshot({ path: join(out, slug + "-" + width + ".png") });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.ok(
+          (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
+        );
+        if (place === "o3") {
+          await input.press("Enter");
+          await page.locator(".life-player-line").getByText(draft, { exact: true }).waitFor();
+          await page.getByRole("heading", { name: "Mama Ishii", exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          await input.fill("That depends on what you charge your friends.");
+          await input.blur();
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: join(out, "conversation-" + width + ".png") });
+          assert.ok(
+            (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
+          );
+          const prior = page.getByText("Earlier this scene", { exact: true });
+          await prior.click();
+          await page
+            .getByText("Mama Ishii sets down a greasy rag. Her eyes find yours.", { exact: false })
+            .waitFor();
+          await prior.click();
+          await page.getByRole("button", { name: "Expand image of Mama Ishii" }).click();
+          await page.getByRole("dialog").getByRole("img", { name: "Mama Ishii" }).waitFor();
+          await page.keyboard.press("Escape");
+          await page.getByRole("dialog").waitFor({ state: "hidden" });
+          await page.getByRole("button", { name: /open full status/ }).click();
+          await page.getByRole("complementary", { name: "Character status" }).waitFor();
+          for (const label of ["Character", "Contacts", "Journal", "Screamsheet"])
+            assert.ok(
+              await page
+                .getByRole("complementary", { name: "Character status" })
+                .getByRole("button", { name: label, exact: true })
+                .isVisible(),
+            );
+          await page
+            .getByRole("dialog")
+            .getByRole("button", { name: "Close", exact: true })
+            .click();
+          await page.getByRole("dialog").waitFor({ state: "hidden" });
+          assert.equal(await input.inputValue(), "That depends on what you charge your friends.");
+          await page.getByRole("button", { name: "Browse the counter", exact: true }).click();
+          await page.getByText("Check stock · Free", { exact: true }).waitFor();
+          await page
+            .getByRole("button", { name: /Back to scene|Talk to them/ })
+            .first()
+            .click();
+          await input.waitFor();
+          assert.equal(await input.inputValue(), "That depends on what you charge your friends.");
+          await input.press("Enter");
+          await page
+            .getByRole("alert")
+            .getByText("The capture fixture has no reply for this turn.")
+            .waitFor();
+          assert.equal(await input.inputValue(), "That depends on what you charge your friends.");
+        }
         const suggest = page.getByRole("button", { name: "Suggest actions", exact: true });
         if (place === "o3" && width === 390 && (await suggest.count())) {
           await input.fill("I ask who brought in the parts.");
@@ -189,6 +265,7 @@ try {
           await page.getByRole("button", { name: "Act", exact: true }).scrollIntoViewIfNeeded();
           await page.screenshot({ path: join(out, "suggestions.png") });
           await option.click();
+          assert.ok(!(await page.locator(".life-player-line").innerText()).includes("(ENGINE:"));
           await page
             .getByRole("button", { name: /^Roll (d10$|1d10 for)/ })
             .scrollIntoViewIfNeeded();
@@ -197,6 +274,28 @@ try {
         await page.close();
       }
     }
+    for (const [width, height] of [
+      [320, 640],
+      [390, 480],
+      [1024, 768],
+      [768, 1024],
+    ]) {
+      const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
+      );
+      await page.goto(url + "/?place=o3");
+      const input = page.getByRole("textbox", { name: "What do you do?" });
+      await input.fill("I ask Mama Ishii what came in today.");
+      await input.scrollIntoViewIfNeeded();
+      const act = page.getByRole("button", { name: "Act", exact: true });
+      await act.scrollIntoViewIfNeeded();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const bounds = await act.boundingBox();
+      assert.ok(bounds.y + bounds.height <= height + 1);
+      await page.close();
+    }
+    console.log("Life scene, navigation, counter and layout assertions passed.");
   }
 } finally {
   await browser?.close();

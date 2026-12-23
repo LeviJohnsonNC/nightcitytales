@@ -9,9 +9,11 @@ import type { FullCharacter } from "@/lib/backend";
 export function AgentCallStrip({
   player,
   call,
+  contactFace,
 }: {
   player: FullCharacter["character"];
   call: AgentCall;
+  contactFace?: string | undefined;
 }) {
   const generated = usePortraitUrl(player.portrait_path);
   const preset = player.portrait_id ? portraitById(player.portrait_id) : undefined;
@@ -43,9 +45,9 @@ export function AgentCallStrip({
       <div className="life-agent-person life-agent-contact">
         <FacePlate
           key={call.contactKey}
-          src={other?.src}
+          src={other?.src ?? contactFace}
           srcSet={other?.srcSet}
-          sizes="64px"
+          sizes="96px"
           name={call.name}
           className="life-agent-face"
         />

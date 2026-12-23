@@ -91,10 +91,14 @@ runs visible on the roster.
 
 ## Life play screen
 
-The Life redesign puts the current place, prose and decision in the main column.
-Ganymede and Evergreen have matched laptop and phone captures. Suggestions,
-required rolls, vendor detours and authored choices have a seeded browser
-walkthrough. The next gate is the owner's visual review. [Comparisons and device checks](docs/life-screen/README.md).
+Illustrated Life gives the city's paintings a dedicated desktop column and a
+compact phone view. The player's saved line appears with the reply, and a
+clearly attributed response from a present named person can bring an existing
+portrait forward. The compact status header opens the original character,
+contacts, Journal, resources and tools. The next gate is the owner's visual
+review of both devices, followed by the scene and artwork selection pilot.
+[Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
+[Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot
 
