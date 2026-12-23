@@ -51,6 +51,11 @@ demonstrate portrait focus. No new assets were generated.
 - Call and roll fixtures passed, including connected calls, reply, hang up,
   reload, Luck, opposed and fixed checks, ties, critical rolls and recovery.
   The fixture was updated for GitHub main's data model and fixed-DV tie rule.
+- The public counter and Life combat browser regression run passed five of six
+  scenarios. Desktop alley combat timed out waiting for Skip playback on the
+  branch and its isolated retry. The same timeout reproduced on unchanged
+  `147045fd`. The other desktop and phone combat scenarios and both public
+  counter scenarios passed.
 - The next gate is a hosted campaign session, including a physical phone with
   the software keyboard. Art for particular rooms, richer speaker attribution,
   and new illustration production belong to the next phase.
