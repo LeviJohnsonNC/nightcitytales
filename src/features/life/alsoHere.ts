@@ -5,6 +5,7 @@
  * answer. They share a seed (`campaign:location`) so they cannot disagree.
  */
 import { shopsAt } from "@/engine";
+import { acquaintanceOf } from "@/features/campaign/people";
 import { deadHere, keeperOf, type Dead } from "@/features/campaign/theDead";
 import {
   alsoHereLines,
@@ -12,6 +13,8 @@ import {
   ambientSubjectsAt,
   type AmbientPerson,
 } from "@/features/cast/ambientPeople";
+import { flavorArt } from "@/features/cast/flavorArt";
+import type { CampaignNpc } from "@/lib/backend";
 
 export type AlsoHere = {
   /** Also the seed `resolveWalkOns` is given, so a face is never re-picked on a later render. */
@@ -20,6 +23,13 @@ export type AlsoHere = {
   subjects: string[];
   lines: string[];
 };
+
+/** The face a contact had when the player met them, if they were one of the walk-ons there. */
+export function faceOfContact(campaignId: string, npc: CampaignNpc): string | undefined {
+  const was = acquaintanceOf(npc)?.was;
+  const one = was && alsoHereAt(campaignId, was.at).people.find((p) => p.subject === was.who);
+  return one && flavorArt(one.subject, one.gender, one.face)?.faceSrc;
+}
 
 export function alsoHereAt(
   campaignId: string,

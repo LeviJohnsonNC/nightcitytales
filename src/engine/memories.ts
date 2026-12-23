@@ -100,8 +100,9 @@ export function asDeed(fact: string, name = ""): string {
   return text.replace(start, "") || text;
 }
 
+type Between = Pick<Matter, "kind" | "fact" | "name" | "lent">;
 /** What is between the two of them, said to the player. The Game Master reads the same. */
-export function matterLine(m: Pick<Matter, "kind" | "fact" | "name">): string {
+export function matterLine(m: Between): string {
   const deed = asDeed(m.fact, m.name);
   switch (m.kind) {
     case "promise":
@@ -111,7 +112,7 @@ export function matterLine(m: Pick<Matter, "kind" | "fact" | "name">): string {
     case "you_owe":
       return `You owe ${m.name}: ${deed}`;
     case "owes_you":
-      return `${m.name} owes you: ${deed}`;
+      return m.lent ? `${m.name} owes you ${m.lent}eb` : `${m.name} owes you: ${deed}`;
   }
 }
 
@@ -120,12 +121,13 @@ const ENDED: Record<MatterEnd, [yours: string, theirs: string]> = {
   broken: ["you never did", "they never did"],
   let_go: ["the two of you let it go", "you let it go"],
 };
-const endedLine = (m: Pick<Matter, "kind" | "fact" | "name">, how: MatterEnd) =>
+const endedLine = (m: Between, how: MatterEnd) =>
   `${matterLine(m)}. In the end ${ENDED[how][isPlayersWord(m.kind) ? 0 : 1]}`;
 
 const isEnd = (how: string): how is MatterEnd => (MATTER_ENDS as readonly string[]).includes(how);
+/** Given up on in the night and then done the same day after all: the last word is what counts. */
 const endOf = (id: string, changes: readonly MatterChange[]): MatterEnd | undefined =>
-  changes.flatMap((c) => (c.id === id && isEnd(c.how) ? [c.how] : []))[0];
+  changes.flatMap((c) => (c.id === id && isEnd(c.how) ? [c.how] : [])).at(-1);
 
 /** Every promise, plan and debt there has been, and how the finished ones finished. */
 export const everyMatter = ({
@@ -429,7 +431,7 @@ export function matterNews(
 } {
   const { name, disposition } = who;
   const about = isMatterKind(memory.kind)
-    ? `${matterLine({ kind: memory.kind, fact: memory.fact, name })}.`
+    ? `${matterLine({ ...memory, kind: memory.kind, name })}.`
     : `${name} has not forgotten this: ${memory.fact}.`;
   const people = (title: string, then: string, severity = 3, dueDay?: number) => ({
     title,

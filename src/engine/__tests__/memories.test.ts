@@ -52,6 +52,8 @@ describe("the words for it", () => {
     expect(said("plan")).toBe("You and Ines have a plan: fix the sign");
     expect(said("you_owe")).toBe("You owe Ines: fix the sign");
     expect(said("owes_you")).toBe("Ines owes you: fix the sign");
+    const loan = { kind: "owes_you" as const, fact: "pay it back", name: "Ines", lent: 80 };
+    expect(matterLine(loan)).toBe("Ines owes you 80eb");
   });
 
   it("puts a day the way a person would", () => {

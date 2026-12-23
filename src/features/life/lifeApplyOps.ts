@@ -252,7 +252,6 @@ export async function applyResponse(
     ({ repaid } = await rememberScene({
       campaignId,
       npcs: bundle.npcs,
-      situations: bundle.situations,
       before: peopleRemember(bundle),
       said: turn.fixedResult
         ? { remember: gm.people.remember, settled: [], warmer: [], numbers: [] }

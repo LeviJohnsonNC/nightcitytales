@@ -53,6 +53,12 @@ describe("the people strip", () => {
     expect(withDossier).not.toContain('aria-label="Open dossier for Nobody Known"');
   });
 
+  it("shows the face they had in the scene, for somebody met by chance", () => {
+    const ines = { ...person("met_ines", "Ines", 1, 9), face: "/images/flavor/a-face.webp" };
+    const html = renderToStaticMarkup(<PeopleStrip people={[ines]} standings={[]} />);
+    expect(html).toContain('src="/images/flavor/a-face.webp"');
+  });
+
   it("says what is between them, above what has been learned", () => {
     const ines = {
       ...person("met_ines", "Ines", 1, 9),

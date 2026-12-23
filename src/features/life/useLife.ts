@@ -13,6 +13,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
  */
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { faceOfContact } from "./alsoHere";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -366,14 +367,14 @@ export function useLife(campaignId: string) {
     situations: bundle?.situations.filter((s) => s.status === "live") ?? [],
     /** The people this character actually knows, as the player may see them. */
     people: bundle
-      ? lifePeople(bundle.npcs, bundle.clock.day).map((person) => ({
-          ...person,
-          between: betweenYou(
-            open,
-            bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key),
-            bundle.clock.day,
-          ),
-        }))
+      ? lifePeople(bundle.npcs, bundle.clock.day).map((person) => {
+          const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
+          return {
+            ...person,
+            face: npc && faceOfContact(campaignId, npc),
+            between: betweenYou(open, npc, bundle.clock.day),
+          };
+        })
       : [],
     /** Every promise, plan and debt so far, and the ones nothing has come of yet. */
     matters: { every: remembers ? everyMatter(remembers) : [], open },

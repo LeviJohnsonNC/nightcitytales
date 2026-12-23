@@ -202,11 +202,7 @@ export type WorldTickInput = {
   day: number;
   minute: number;
   npcs: CampaignNpc[];
-  situations: (Parameters<typeof grudgeIsDue>[1][number] & {
-    key: string;
-    status: string;
-    data?: Record<string, unknown> | undefined;
-  })[];
+  situations: Parameters<typeof grudgeIsDue>[1];
   /** What everybody is holding on to, and what the player has on them if one of them pays up. */
   people: PeopleMemory;
   eurobucks: number;
@@ -248,7 +244,6 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   const matter = await rememberDay({
     campaignId: input.campaignId,
     npcs: input.npcs,
-    situations: input.situations,
     people: input.people,
     eurobucks: input.eurobucks,
     day: input.day,

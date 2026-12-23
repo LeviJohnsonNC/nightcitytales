@@ -9,7 +9,7 @@ import { everyMatter, openMatters } from "@/engine";
 import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
 import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
 import { runWorldTick } from "@/features/campaign/worldTick";
-import { alsoHereAt } from "@/features/life/alsoHere";
+import { alsoHereAt, faceOfContact } from "@/features/life/alsoHere";
 import { hauntPeople, lifePeople } from "../../lifeModel";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
 import type { GmAsk, GmTurn } from "../schema";
@@ -246,6 +246,7 @@ describe("a stranger who becomes somebody", () => {
     expect(people.some((p) => p.id === TENDER)).toBe(false);
     expect(contacts[0]).toMatchObject({ id: "met_ines", hereTonight: "yes" });
     expect(contacts[0]!.readsAs).toBeTruthy();
+    expect(faceOfContact(CAMPAIGN_ID, row("met_ines"))).toMatch(/dive-bar-tender.*-face\.webp$/);
     // The GM is told one name for one person, and the player still sees the face.
     expect(contacts[0]!.alsoId).toBeUndefined();
     expect(db.events.at(-1)!.data).toMatchObject({ walkOns: [{ subject: TENDER, name: "Ines" }] });
@@ -304,6 +305,15 @@ describe("money lent", () => {
     expect(db.vitals.eurobucks).toBe(500);
   });
 
+  it("is still in their pocket when they buy a drink the turn it lands", async () => {
+    await lend(100, "Lend Ines 100");
+    tomorrow(2);
+    vi.mocked(Math.random).mockReturnValue(0.95);
+    await say("A beer, please", { buys: [{ item: "beer", quantity: 1 }] });
+    const beer = db.events.find((e) => /Amber beer/.test(e.summary ?? ""))!;
+    expect(db.vitals.eurobucks).toBe(500 - (beer.data as { amount: number }).amount);
+  });
+
   it("comes back when she hands it over in the scene, beside what the round cost", async () => {
     await lend(100, "Lend Ines 100");
     const { between } = await say("So, about that hundred?");
@@ -358,6 +368,33 @@ describe("the day it is due", () => {
     expect((await tick()).personName).toBe("Ines");
     expect(live()[0]!.title).toBe("You let Ines down");
     expect(row("met_ines").disposition).toBe(0);
+  });
+
+  it("still counts when they turn up with it the morning after", async () => {
+    await say("Promise Ines", {
+      numbers: [{ who: "Ines", is: "mends amps" }],
+      ...promise("Ines", 1),
+      warmer: [{ who: "Ines", by: 1 }],
+    });
+    tomorrow(3);
+    const { id } = everyMatter(peopleRemember(await load()))[0]!;
+    // Given up on in the night, before the player says a word.
+    await say("Sorry I'm late. Here's your amp", { settled: [{ id, how: "kept" }] });
+    expect(everyMatter(peopleRemember(await load()))[0]!.how).toBe("kept");
+    expect(row("met_ines").disposition).toBe(1);
+    expect(live()).toEqual([]);
+  });
+
+  it("does not forget the let-down when the scene goes well", async () => {
+    await say("Promise Ines", {
+      numbers: [{ who: "Ines", is: "mends amps" }],
+      ...promise("Ines", 1),
+      warmer: [{ who: "Ines", by: 1 }],
+    });
+    tomorrow(3);
+    // Broken in the night, and then a good evening on top of it.
+    await say("Buy Ines a drink", { warmer: [{ who: "Ines", by: 1 }] });
+    expect(row("met_ines").disposition).toBe(1);
   });
 
   it("leaves the board as soon as it is done", async () => {

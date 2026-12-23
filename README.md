@@ -180,7 +180,7 @@ those places playable sits beside it as house rules, each flagged
 | `placeSignals.ts` | What a pin on the map is allowed to say                      |
 | `placeState.ts`   | What a place has become, in this campaign                    |
 | `placeIntel.ts`   | What knowing it buys you — information, never a die modifier |
-| `haunts.ts`       | Where the recurring cast are, and when                       |
+| `haunts.ts`       | Where the recurring cast and people you met are, and when    |
 
 Two rules hold this together. Most of it is **derived, not stored**: beats,
 haunts and signals are pure functions of campaign, day and part of day, so

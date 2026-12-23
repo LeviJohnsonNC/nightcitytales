@@ -43,6 +43,7 @@ import {
   appendCampaignEvent,
   saveCampaignNpc,
   setNpcDisposition,
+  listSituations,
   setSituationStatus,
   updateCampaignVitals,
   type CampaignEvent,
@@ -223,16 +224,8 @@ const joined = (a: PeopleMemory, b: PeopleMemory): PeopleMemory => ({
   warmer: [...a.warmer, ...b.warmer],
 });
 
-type Waiting = { key: string; status: string; data?: Record<string, unknown> | undefined };
-
 /** Write a row of it, and take whoever was in touch about something finished off the board. */
-async function write(input: {
-  campaignId: string;
-  people: PeopleMemory;
-  summary: string;
-  situations: readonly Waiting[];
-}): Promise<void> {
-  const { campaignId, people, summary, situations } = input;
+async function write(campaignId: string, people: PeopleMemory, summary: string): Promise<void> {
   if (!people.memories.length && !people.changes.length && !people.warmer.length) return;
   await appendCampaignEvent({
     campaign_id: campaignId,
@@ -241,16 +234,19 @@ async function write(input: {
     data: peopleRememberEventData(people) as unknown as Json,
   });
   const over = new Set(people.changes.filter((c) => c.how !== "raised").map((c) => c.id));
-  for (const { key, status, data } of situations)
-    if (status === "live" && typeof data?.["matter"] === "string" && over.has(data["matter"]))
-      await setSituationStatus(campaignId, key, "resolved");
+  if (!over.size) return;
+  // Read now: they may have got in touch while this turn was being written.
+  for (const { situation_key, status, data } of await listSituations(campaignId)) {
+    const about = (data as { matter?: unknown } | null)?.matter;
+    if (status === "live" && typeof about === "string" && over.has(about))
+      await setSituationStatus(campaignId, situation_key, "resolved");
+  }
 }
 
 /** What a scene left in people's heads, and who it left in the player's phone. */
 export async function rememberScene(input: {
   campaignId: string;
   npcs: readonly CampaignNpc[];
-  situations: readonly Waiting[];
   before: PeopleMemory;
   said: PeopleSaid & { numbers: NewContact[] };
   at: string;
@@ -258,7 +254,7 @@ export async function rememberScene(input: {
   spoke: boolean;
   names: ReadonlyMap<string, string>;
 }): Promise<{ repaid: number }> {
-  const { campaignId, npcs, situations, before, said, at, day, spoke, names } = input;
+  const { campaignId, npcs, before, said, at, day, spoke, names } = input;
   const { deltas, ...after } = peopleAfter({
     before,
     said,
@@ -268,7 +264,7 @@ export async function rememberScene(input: {
     spoke,
   });
   const who = [...new Set(after.memories.map((m) => m.name))].join(", ");
-  await write({ campaignId, people: after, summary: who, situations });
+  await write(campaignId, after, who);
   for (const { who, by } of deltas) {
     const npc = npcs.find((n) => keyOf(n) === who);
     if (npc) await setNpcDisposition(npc.id, clampDisposition(npc.disposition + by));
@@ -307,14 +303,13 @@ async function sayPaidBack(
 export async function rememberDay(input: {
   campaignId: string;
   npcs: readonly CampaignNpc[];
-  situations: readonly Waiting[];
   people: PeopleMemory;
   eurobucks: number;
   day: number;
   stirring: boolean;
   busy: boolean;
 }): Promise<{ turn: MatterTurn; news: ReturnType<typeof matterNews> } | null> {
-  const { campaignId, npcs, situations, people, eurobucks, day, stirring, busy } = input;
+  const { campaignId, npcs, people, eurobucks, day, stirring, busy } = input;
   const alive = npcs.filter((n) => n.status !== "dead");
   const { changes, warmer, turn } = matterDay({
     people,
@@ -325,12 +320,7 @@ export async function rememberDay(input: {
     rng: Math.random,
   });
   const contact = (w: { who: string; at: string }) => alive.find((n) => isAbout(w, knownAs(n)));
-  await write({
-    campaignId,
-    people: { memories: [], changes, warmer: warmer.filter((w) => !contact(w)) },
-    summary: "",
-    situations,
-  });
+  await write(campaignId, { memories: [], changes, warmer: warmer.filter((w) => !contact(w)) }, "");
   const repaid = await sayPaidBack(campaignId, people, changes);
   if (repaid) await updateCampaignVitals(campaignId, { eurobucks: eurobucks + repaid });
   const colder = new Map<string, number>();
