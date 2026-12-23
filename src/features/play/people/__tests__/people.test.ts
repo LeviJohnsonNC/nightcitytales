@@ -147,26 +147,27 @@ describe("who everybody in a fight is drawn as", () => {
     expect(later.size).toBe(before.size);
   });
   it("has somebody for every look and every head of hair on the lists", () => {
-    for (const as of LOOK_IDS)
-      for (const hair of [undefined, ...HAIR_IDS])
-        for (const gender of ["male", "female"] as const) {
-          const live = fight({
-            against: [
-              {
-                id: "x",
-                name: "Somebody",
-                kind: "fists",
-                look: { as, gender, ...(hair && { hair }) },
-              },
-            ],
-            others: [],
-            crowd: "empty",
-          });
-          const who = [...appearances(live)].find(([id]) => live.data[id]!.key === "x")![1];
-          expect(who.build).toBe(gender === "female" ? "w" : "m");
-          for (const part of partsOf(who, "pistol")) expect(part).toMatch(/^\w+\/[\w-]+$/);
-          expect(HEADS).toContain(who.head);
-        }
+    const everybody = LOOK_IDS.flatMap((as) =>
+      [undefined, ...HAIR_IDS].flatMap((hair) =>
+        (["male", "female"] as const).map((gender) => ({ as, gender, ...(hair && { hair }) })),
+      ),
+    );
+    // Four to a fight: a scene of its own for each of them takes seconds.
+    for (let i = 0; i < everybody.length; i += 4) {
+      const some = everybody.slice(i, i + 4);
+      const live = fight({
+        against: some.map((look, n) => ({ id: `x${n}`, name: "Somebody", kind: "fists", look })),
+        others: [],
+        crowd: "empty",
+      });
+      const drawnAs = [...appearances(live)];
+      for (const [n, { gender }] of some.entries()) {
+        const who = drawnAs.find(([id]) => live.data[id]!.key === `x${n}`)![1];
+        expect(who.build).toBe(gender === "female" ? "w" : "m");
+        for (const part of partsOf(who, "pistol")) expect(part).toMatch(/^\w+\/[\w-]+$/);
+        expect(HEADS).toContain(who.head);
+      }
+    }
   });
 });
 
