@@ -2,6 +2,7 @@ import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
+import { isJobPart, JOB_ENDINGS, type JobEnding, type JobMove } from "./jobMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -77,6 +78,7 @@ export const LEDGER_EVENTS = {
   lifeFightSettled: "life_fight_settled",
   roomMadeUp: "room_made_up",
   peopleRemember: "people_remember",
+  jobMoved: "job_moved",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2049,6 +2051,37 @@ export function readPeopleRemember(data: unknown): PeopleMemory | null {
       const [who, at, by, day] = [str(r["who"]), str(r["at"]), num(r["by"]), num(r["day"])];
       return who && at !== null && by && day !== null ? [{ who, at, by: Math.sign(by), day }] : [];
     }),
+  };
+}
+
+/** One step of a job the GM runs. The rows are the whole of where it stands (`foldJob`). */
+export const jobMovedEventData = (move: JobMove) => ({ job: move });
+export function readJobMoved(data: unknown): JobMove | null {
+  const bag = payloadOf({ data })["job"];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
+  const d = bag as RawPayload;
+  const [missionId, day, alarm, ended] = [
+    str(d["missionId"]),
+    num(d["day"]),
+    num(d["alarm"]),
+    str(d["ended"]) as JobEnding | null,
+  ];
+  if (!missionId || day === null) return null;
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  const past = list(d["past"]).filter(isJobPart);
+  const learned = list(d["learned"]).filter(isJobPart);
+  const out = list(d["out"]).filter((id): id is string => typeof id === "string");
+  return {
+    missionId,
+    day,
+    ...(past.length && { past }),
+    ...(learned.length && { learned }),
+    ...(alarm && { alarm }),
+    ...(out.length && { out }),
+    ...(d["taken"] === true && { taken: true as const }),
+    ...(d["lost"] === true && { lost: true as const }),
+    ...(d["settled"] === true && { settled: true as const }),
+    ...(ended && JOB_ENDINGS.includes(ended) && { ended }),
   };
 }
 
