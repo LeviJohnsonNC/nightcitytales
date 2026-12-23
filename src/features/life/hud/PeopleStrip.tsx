@@ -23,6 +23,8 @@ export type HudPerson = {
   disposition: number;
   standing?: string | undefined;
   known?: readonly string[] | undefined;
+  /** What each of them has told the other they would do. */
+  between?: readonly string[] | undefined;
   lastSeenDay?: number | undefined;
 };
 
@@ -75,6 +77,11 @@ function Detail({ person }: { person: HudPerson }) {
         </span>
       </div>
       {person.standing && <p className="text-xs text-muted-foreground">{person.standing}</p>}
+      {(person.between ?? []).map((line) => (
+        <p key={line} className="text-xs text-foreground">
+          {line}
+        </p>
+      ))}
       {(person.known ?? []).map((fact) => (
         <p key={fact} className="text-xs text-neon-pink">
           {fact}
@@ -93,6 +100,11 @@ function Relation({ person }: { person: HudPerson }) {
         {band.label} ({person.disposition})
       </p>
       {person.standing && <p className="text-sm text-muted-foreground">{person.standing}</p>}
+      {(person.between ?? []).map((line) => (
+        <p key={line} className="text-sm text-foreground">
+          {line}
+        </p>
+      ))}
       {(person.known ?? []).map((fact) => (
         <p key={fact} className="text-sm text-neon-pink">
           {fact}

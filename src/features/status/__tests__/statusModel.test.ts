@@ -251,6 +251,33 @@ describe("commitments hold what the player caused, and nothing else", () => {
     expect(commitments.commitments).toEqual([]);
   });
 
+  it("lists what the character said they would do, once, and never what is owed to them", () => {
+    const promise = {
+      id: "a",
+      who: "met_ines",
+      name: "Ines",
+      at: "g6",
+      day: 3,
+      fact: "bring her amp back",
+      kind: "promise" as const,
+      due: 11,
+    };
+    const promised = [promise, { ...promise, id: "b", kind: "owes_you" as const }];
+    const input = { day: 10, clocks: [], situations: [], promised };
+    expect(commitmentsStatus(input).commitments).toEqual([
+      expect.objectContaining({
+        key: "matter:a",
+        title: "You told Ines you would bring her amp back",
+        dueInDays: 1,
+      }),
+    ]);
+    // Ines in touch about it is the same promise, not a second one.
+    const inTouch = situation({ key: "moved_met_ines", category: "people", data: { matter: "a" } });
+    expect(
+      commitmentsStatus({ ...input, situations: [inTouch] }).commitments.map((c) => c.key),
+    ).toEqual(["situation:moved_met_ines"]);
+  });
+
   it("excludes opportunities and hooks, which are the world dangling something", () => {
     // The quest-board line. A lead is not a commitment however loud it is.
     expect(COMMITTED_CATEGORIES).toEqual(["need", "people", "pressure"]);

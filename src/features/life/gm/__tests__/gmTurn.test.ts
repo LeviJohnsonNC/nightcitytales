@@ -132,6 +132,8 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   where: "the downstairs bar",
   met: [],
   remember: [],
+  settled: [],
+  numbers: [],
   warmer: [],
   room: null,
   faces: [],
@@ -186,14 +188,14 @@ describe("typing in Life", () => {
     turns = [
       said({
         buys: [{ item: "beer", quantity: 2 }],
-        remember: [{ who: "Gio", fact: "Is learning the accordion." }],
+        remember: [{ who: "Gio", what: "fact", fact: "Is learning the accordion.", days: -1 }],
         warmer: [{ who: "gio", by: 1 }],
       }),
     ];
     await say("Hey Gio, two beers");
-    expect(types()).toEqual(["player_input", "life_narration", "life_action"]);
+    expect(types()).toEqual(["player_input", "life_narration", "people_remember", "life_action"]);
     expect(db.vitals.eurobucks).toBeLessThan(500);
-    expect(db.events[2]!.summary).toMatch(/^Paid \d+eb — 2 × Amber beer$/);
+    expect(db.events[3]!.summary).toMatch(/^Paid \d+eb — 2 × Amber beer$/);
     expect(db.campaign.minute).toBe(18 * 60 + 20);
     expect(db.prompts).toEqual([]);
 

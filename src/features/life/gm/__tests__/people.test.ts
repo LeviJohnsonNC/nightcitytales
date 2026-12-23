@@ -1,0 +1,376 @@
+/**
+ * People who remember the player, end to end over an in-memory campaign.
+ *
+ * Only the model is scripted. What it says was said goes through the server's own
+ * reading, the ledger and the real world tick, and comes back in the next packet.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { everyMatter, openMatters } from "@/engine";
+import { acquaintanceOf, peopleRemember } from "@/features/campaign/people";
+import { buryTheDead, readTheDead } from "@/features/campaign/theDead";
+import { runWorldTick } from "@/features/campaign/worldTick";
+import { alsoHereAt } from "@/features/life/alsoHere";
+import { hauntPeople, lifePeople } from "../../lifeModel";
+import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
+import type { GmAsk, GmTurn } from "../schema";
+
+let db: Db = freshDb();
+let turns: GmTurn[] = [];
+type Packet = {
+  people: { id: string; name?: string; feelsAboutThem?: number }[];
+  contacts: {
+    id: string;
+    name: string;
+    standing?: string;
+    hereTonight?: string;
+    alsoId?: string;
+    readsAs?: string;
+  }[];
+  remembered: Record<string, string[]>;
+  between?: { id: string; who: string; what: string; when: string }[];
+  arriving?: string;
+};
+let packets: Packet[] = [];
+
+vi.mock("@/lib/backend", async () => {
+  const { fakeBackend } = await import("../../__tests__/lifeTurnHarness");
+  return fakeBackend(() => db);
+});
+vi.mock("@/lib/backend/campaigns", async () => {
+  const { fakeBackend } = await import("../../__tests__/lifeTurnHarness");
+  return fakeBackend(() => db);
+});
+vi.mock("@/lib/backend/life", async () => {
+  const { fakeBackend } = await import("../../__tests__/lifeTurnHarness");
+  return fakeBackend(() => db);
+});
+vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("../gmTurn.server", async () => {
+  const { answerGm } = await import("../answer.server");
+  const { askSchema } = await import("../schema");
+  return {
+    gmLifeTurnFn: ({ data }: { data: GmAsk }) =>
+      answerGm(askSchema.parse(data), "test-model", async (packet) => {
+        packets.push(packet as Packet);
+        const turn = turns.shift();
+        if (!turn) throw new Error("The GM was asked for a turn the test did not script.");
+        return { turn, servedModel: "served" };
+      }),
+  };
+});
+vi.mock("@/features/campaign/oracles", async (original) => ({
+  ...(await original<object>()),
+  askOracle: vi.fn(async () => {}),
+  answerPendingQuestion: vi.fn(async () => null),
+  consultWire: vi.fn(async () => ({ offered: false })),
+  consultStreet: vi.fn(async () => null),
+  spendWire: vi.fn(async () => {}),
+}));
+
+const { liveTurn, loadLife } = await import("../../lifeOps");
+
+const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  after: "a chat",
+  scene: "A glass slides across the bar.",
+  roll: null,
+  go: null,
+  does: [],
+  buys: [],
+  pays: [],
+  hands: [],
+  call: "",
+  offer: "none",
+  time: "moments",
+  where: "the bar",
+  met: [],
+  remember: [],
+  settled: [],
+  numbers: [],
+  warmer: [],
+  room: null,
+  faces: [],
+  noticed: [],
+  threat: null,
+  fight: null,
+  ...over,
+});
+const load = () => loadLife(CAMPAIGN_ID);
+/** The player says something, the GM answers with this, and here is what it was shown. */
+async function say(text: string, over: Partial<GmTurn> = {}): Promise<Packet> {
+  turns = [said(over)];
+  await liveTurn(await load(), text);
+  return packets.at(-1)!;
+}
+const promise = (who: string, days = -1) => ({
+  remember: [{ who, what: "promise" as const, fact: "bring her amp back", days }],
+});
+const tomorrow = (days = 1) => {
+  db.campaign.day += days;
+};
+const row = (key: string) => db.npcs.find((n) => n.npc_id === key)!;
+/** Everybody in the phone who is not one of the six. */
+const met = () => db.npcs.filter((n) => n.npc_id!.startsWith("met_"));
+
+// Club Atlantis has people of its own. This one has only the staff any bar has.
+const BAR = "g2";
+const TENDER = "dive-bar-tender";
+
+beforeEach(() => {
+  db = freshDb({ location: "g6" });
+  turns = [];
+  packets = [];
+  // Nobody stirs in the night, and nobody comes through, unless a test says so.
+  vi.spyOn(Math, "random").mockReturnValue(0);
+});
+afterEach(() => void vi.restoreAllMocks());
+
+describe("a promise", () => {
+  it("is brought up next time, and keeping it is worth something", async () => {
+    await say("Tell Gio I'll bring the amp back tomorrow", promise("gio", 1));
+    tomorrow();
+    const { between, people } = await say("Hey Gio, here's the amp");
+    expect(people.find((p) => p.id === "gio")!.feelsAboutThem).toBeUndefined();
+    expect(between).toEqual([
+      expect.objectContaining({
+        who: "gio",
+        what: expect.stringContaining("bring her amp back"),
+        when: "today",
+      }),
+    ]);
+    const next = await say("There you go", { settled: [{ id: between![0]!.id, how: "kept" }] });
+    expect(next.between).toHaveLength(1);
+    const after = await say("How's it sound?");
+    expect(after.between).toBeUndefined();
+    expect(after.people.find((p) => p.id === "gio")!.feelsAboutThem).toBe(1);
+    expect(after.remembered["gio"]![0]).toMatch(/In the end you did$/);
+  });
+
+  it("does not follow the player to another bar, unless the person can", async () => {
+    await say("I'll bring it back, Gio", promise("gio", 1));
+    db.campaign.location_key = BAR;
+    expect((await say("Evening")).between).toBeUndefined();
+  });
+
+  it("is only ever the player's own", async () => {
+    turns = [said(promise("gio", 1))];
+    await liveTurn(await load(), "", { minutes: 0 });
+    expect(everyMatter(peopleRemember(await load()))).toEqual([]);
+  });
+
+  it("cannot be settled by an id the player was never shown", async () => {
+    await say("I'll bring it back, Gio", promise("gio", 1));
+    const { id } = everyMatter(peopleRemember(await load()))[0]!;
+    db.campaign.location_key = BAR;
+    await say("Evening", { settled: [{ id, how: "kept" }] });
+    expect(openMatters(peopleRemember(await load()), 3)).toHaveLength(1);
+  });
+});
+
+describe("a stranger who becomes somebody", () => {
+  const swap = () =>
+    say("Ask Ines for her number", {
+      numbers: [{ who: "Ines", is: "mends amps over the laundry, shaved head, red overalls" }],
+      ...promise("Ines", 1),
+      warmer: [{ who: "Ines", by: 1 }],
+    });
+
+  it("is in the player's phone, with their own face and what was said", async () => {
+    await swap();
+    const ines = row("met_ines");
+    expect(ines).toMatchObject({ name: "Ines", disposition: 1 });
+    expect(acquaintanceOf(ines)).toMatchObject({
+      was: { who: "Ines", at: "g6" },
+      look: { hair: "bald" },
+    });
+    // Across town, she is on the phone and what is between them came along.
+    db.campaign.location_key = BAR;
+    const { contacts, between } = await say("Call Ines about the amp");
+    const phoned = contacts.find((c) => c.id === "met_ines")!;
+    expect(phoned).toMatchObject({ name: "Ines", feelsAboutThem: 1 });
+    expect(phoned.standing).toBe(
+      "Mends amps over the laundry, shaved head, red overalls. You met at Club Atlantis on day 3.",
+    );
+    expect(between).toEqual([expect.objectContaining({ who: "met_ines", when: "tomorrow" })]);
+  });
+
+  it("is only ever one person", async () => {
+    await swap();
+    await swap();
+    await say("Text ines", { warmer: [{ who: "ines", by: 1 }], met: ["Ines"] });
+    expect(met()).toHaveLength(1);
+    expect(row("met_ines").disposition).toBe(3);
+    expect(everyMatter(peopleRemember(await load()))).toHaveLength(1);
+  });
+
+  it("needs a name before anybody can call them", async () => {
+    await say("Get the bouncer's number", { numbers: [{ who: "the bouncer", is: "huge" }] });
+    expect(met()).toEqual([]);
+  });
+
+  it("can be run into again, and nags nobody by going quiet", async () => {
+    await swap();
+    const bundle = await load();
+    const ines = hauntPeople(bundle.npcs, bundle.campaign).find((p) => p.key === "met_ines");
+    expect(ines).toMatchObject({ role: "met" });
+    expect(ines!.haunts).toContain("g6");
+    db.campaign.day += 40;
+    const later = await load();
+    expect(lifePeople(later.npcs, 43).some((p) => p.key === "met_ines")).toBe(true);
+    expect(later.situations.some((s) => s.key === "person_met_ines")).toBe(false);
+    expect(later.situations.some((s) => s.key.startsWith("person_"))).toBe(true);
+  });
+
+  it("happens by itself, to somebody they keep coming back to", async () => {
+    const warm = {
+      warmer: [{ who: "Dex", by: 1 }],
+      remember: [{ who: "Dex", what: "fact" as const, fact: "Drives nights.", days: -1 }],
+    };
+    await say("Buy Dex a drink", warm);
+    expect(met()).toEqual([]);
+    tomorrow();
+    await say("Dex! Another one?", warm);
+    expect(row("met_dex")).toMatchObject({ name: "Dex", disposition: 2 });
+    expect(acquaintanceOf(row("met_dex"))!.is).toBe("Drives nights.");
+  });
+
+  it("is still behind the bar when they are the bartender", async () => {
+    db.campaign.location_key = BAR;
+    const here = alsoHereAt(CAMPAIGN_ID, BAR).people.map((p) => p.subject);
+    expect(here).toContain(TENDER);
+    await say("Swap numbers with the bartender", {
+      scene: "“Ines,” she says.",
+      faces: [{ id: TENDER, gender: "", name: "Ines" }],
+      numbers: [{ who: TENDER, is: "tends bar, never smiles" }],
+    });
+    const { people, contacts } = await say("Hi Ines", { met: ["Ines"] });
+    expect(people.some((p) => p.id === TENDER)).toBe(false);
+    expect(contacts[0]).toMatchObject({ id: "met_ines", hereTonight: "yes" });
+    expect(contacts[0]!.readsAs).toBeTruthy();
+    // The GM is told one name for one person, and the player still sees the face.
+    expect(contacts[0]!.alsoId).toBeUndefined();
+    expect(db.events.at(-1)!.data).toMatchObject({ walkOns: [{ subject: TENDER, name: "Ines" }] });
+    db.campaign.location_key = "g6";
+    expect((await say("Evening")).contacts[0]!.hereTonight).toBeUndefined();
+  });
+
+  it("stays dead under both names", async () => {
+    db.campaign.location_key = BAR;
+    await say("Swap numbers with the bartender", {
+      faces: [{ id: TENDER, gender: "", name: "Ines" }],
+      scene: "“Ines,” she says.",
+      numbers: [{ who: TENDER, is: "tends bar" }],
+      ...promise(TENDER, 1),
+    });
+    const bundle = await load();
+    expect(openMatters(peopleRemember(bundle), 3)).toHaveLength(1);
+    await buryTheDead({
+      campaignId: CAMPAIGN_ID,
+      npcs: bundle.npcs,
+      people: [{ id: "met_ines", name: "Ines" }],
+      at: "o3",
+      day: 3,
+    });
+    expect(readTheDead(db.flags).map((d) => d.id)).toEqual(["met_ines", TENDER]);
+    const { people, contacts, between } = await say("Where's Ines?");
+    expect(people.some((p) => p.id === TENDER)).toBe(false);
+    expect(contacts.some((c) => c.id === "met_ines")).toBe(false);
+    // Nobody is waiting on a promise to her any more.
+    expect(between).toBeUndefined();
+    expect(openMatters(peopleRemember(await load()), 3)).toEqual([]);
+  });
+});
+
+describe("money lent", () => {
+  const lend = (amount: number, text: string) =>
+    say(text, {
+      numbers: [{ who: "Ines", is: "mends amps" }],
+      pays: [{ amount, to: "Ines" }],
+      remember: [{ who: "Ines", what: "owes_you", fact: "pay it back", days: 2 }],
+    });
+
+  it("comes back in full when they come through", async () => {
+    await lend(100, "Lend Ines 100, she can pay me back in two days");
+    expect(db.vitals.eurobucks).toBe(400);
+    tomorrow(2);
+    vi.mocked(Math.random).mockReturnValue(0.95);
+    await say("Morning");
+    expect(db.vitals.eurobucks).toBe(500);
+    expect(db.events.some((e) => e.summary === "Ines paid you back 100eb")).toBe(true);
+    const told = await say("Check my messages");
+    expect(JSON.stringify(told)).toContain("paid back all 100eb");
+    // Once.
+    tomorrow();
+    await say("Morning");
+    expect(db.vitals.eurobucks).toBe(500);
+  });
+
+  it("comes back when she hands it over in the scene, beside what the round cost", async () => {
+    await lend(100, "Lend Ines 100");
+    const { between } = await say("So, about that hundred?");
+    await say("Cheers. Beer to celebrate", {
+      settled: [{ id: between![0]!.id, how: "kept" }],
+      buys: [{ item: "beer", quantity: 1 }],
+    });
+    const beer = db.events.find((e) => /Amber beer/.test(e.summary ?? ""))!;
+    const { amount } = beer.data as { amount: number };
+    expect(db.vitals.eurobucks).toBe(500 - amount);
+  });
+
+  it("is never money they did not have to lend", async () => {
+    db.vitals.eurobucks = 30;
+    await lend(1000, "Lend Ines 1000");
+    expect(db.vitals.eurobucks).toBe(30);
+    expect(everyMatter(peopleRemember(await load()))[0]!.lent).toBeUndefined();
+  });
+});
+
+describe("the day it is due", () => {
+  const tick = async () => {
+    const bundle = await load();
+    return runWorldTick({
+      campaignId: CAMPAIGN_ID,
+      day: bundle.clock.day,
+      minute: bundle.clock.minute,
+      npcs: bundle.npcs,
+      situations: bundle.situations,
+      people: peopleRemember(bundle),
+      eurobucks: bundle.vitals.eurobucks,
+    });
+  };
+  const live = () =>
+    db.situations.filter((s) => s.status === "live" && s.situation_key.startsWith("moved_"));
+
+  it("has them in touch once, and colder when it goes by", async () => {
+    await say("Promise Ines", {
+      numbers: [{ who: "Ines", is: "mends amps" }],
+      ...promise("Ines", 1),
+      warmer: [{ who: "Ines", by: 1 }],
+    });
+    tomorrow();
+    expect((await tick()).personName).toBe("Ines");
+    expect(live()[0]).toMatchObject({
+      title: "Ines is counting on you today",
+      npc_key: "met_ines",
+    });
+    tomorrow();
+    expect((await tick()).personName).toBeNull();
+    tomorrow();
+    expect((await tick()).personName).toBe("Ines");
+    expect(live()[0]!.title).toBe("You let Ines down");
+    expect(row("met_ines").disposition).toBe(0);
+  });
+
+  it("leaves the board as soon as it is done", async () => {
+    await say("Promise Ines", {
+      numbers: [{ who: "Ines", is: "mends amps" }],
+      ...promise("Ines", 1),
+    });
+    tomorrow();
+    await tick();
+    expect(live()).toHaveLength(1);
+    const { between, arriving } = await say("Hand her the amp");
+    expect(arriving).toContain("Ines is counting on you today");
+    await say("Here", { settled: [{ id: between![0]!.id, how: "kept" }] });
+    expect(live()).toEqual([]);
+  });
+});

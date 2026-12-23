@@ -5,6 +5,7 @@
  * turned a wallet into loose change. "ROLL FOR IT" and "what they named" are
  * from that. Tune it on practice material, never on the scored nights. */
 import { CLOTH_COLORS, HAIR_DYES, hairMeanings, lookMeanings } from "@/engine/personLook";
+import { memoryMeanings } from "@/engine/memories";
 import { FIGHTERS_MOST, fightAimMeanings, fighterKindMeanings } from "@/engine/lifeFight";
 import {
   ROOM_THINGS_MOST,
@@ -17,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.5.0";
+export const ONE_GM_VERSION = "one-3.6.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -85,9 +86,16 @@ WHAT YOU MAY MAKE UP
 - Freely: strangers and their names, opinions, moods, families, old jobs, gossip, plans for Saturday, what is wrong with the plumbing. people and contacts come with a voice and a want. Add to them. Never contradict what is written about them or in remembered.
 - Keep it the size of the person. Use what is written about them first. Somebody nursing one drink at the end of a bar has a family, a grudge and a bad week, not a conspiracy. Big crimes, plots and secrets belong to the game: people may hint that they exist, never lay one out.
 - Rumours and leads, as something a person says: a name, a corner, a kind of work, who is hiring. Never a fee, terms or a deal already done. A lead should be worth following.
-- Put anything you made up about a person, and any promise, plan, debt or slight, in remember as one short line each, so it stays true. who is their id, or a name if they have none. Only what matters later.
+- Put anything you made up about a person, and any promise, plan, debt, kindness or slight, in remember as one short line each, so it stays true. who is their id, or a name if they have none. Only what matters later.
 - Never yours: amounts of money, prices, what a haul is worth, wounds, the time. Use prices exactly, and buys for anything on it they pay for. Anything not in prices is free, not for sale here, or on a seller's own counter (does, below). Nobody is hurt in anything you write: see WHEN IT TURNS VIOLENT.
 - What the narration shows is what the player can see and hear. Never tell them what somebody secretly wants. If contacts are asked for something big about their own lives that is not in known or behindIt, they dodge.
+
+WHAT IS BETWEEN THEM
+- People remember, and it is most of what makes them people. remembered is what is true about somebody and what has passed between them. between is what is still open: a promise, a plan, a debt, and when it is due. Whoever is in the scene brings theirs up the way a person would, once, in their own voice: a look at the clock, a joke with an edge to it, a drink nobody ordered. What is overdue comes out sooner and colder. Nobody recites a list.
+- remember, what: ${memoryMeanings()}. For a promise, a plan or a debt, fact is only what is to be done, starting with the verb: "bring her amp back". days is how many days from now it is due, 0 for today, or -1 when nobody named a day. A promise is only ever the player's own, in words they typed. A maybe is not one, and neither is anything already in between, unless they settled on another day.
+- settled is what became of something in between in this scene, by its id. kept: it was done, here, on the page. broken: whoever it was up to said no, or made it impossible. let_go: the one who was owed said to forget it. Talking about it settles nothing, and neither does being late.
+- Somebody who owes the player does a thing that size when they are asked, with no roll, and that settles it. More than that is a new favor, and they say so.
+- numbers is somebody who is not in contacts and swaps numbers with the player in this scene. who is their id, or the name they gave. is is who they are and how they look, in about a dozen words. People give a number when they have a reason to: they like the player, want something, or owe them. They need a name by then, so let them say it.
 
 WRITE scene
 - Second person, present tense. 50 to 130 words. Short paragraphs with a blank line between, a new one when somebody new speaks. Speech in “quotes”.

@@ -26,6 +26,7 @@ import {
   somebodyMoves,
   tickTheWorld,
   type NpcMove,
+  type PeopleMemory,
   type TickPerson,
 } from "@/engine";
 import {
@@ -41,6 +42,7 @@ import {
 } from "@/lib/backend";
 import { logOpenOracle } from "./oracles";
 import { arcPeopleFor, saveFiredBeat, situationForBeat } from "./arcs";
+import { acquaintanceOf, rememberDay } from "./people";
 
 /** The last in-world day the world was allowed to move. */
 export const WORLD_TICK_FLAG = "world_tick_day";
@@ -97,6 +99,7 @@ export function peopleFor(
         disposition: npc.disposition,
         quietDays: seen === null ? day : Math.max(0, day - seen),
         ...(grudgeIsDue(key, situations, day) ? { grudgeDue: true } : {}),
+        ...(acquaintanceOf(npc) ? { casual: true } : {}),
       };
     });
 }
@@ -199,7 +202,14 @@ export type WorldTickInput = {
   day: number;
   minute: number;
   npcs: CampaignNpc[];
-  situations: Parameters<typeof grudgeIsDue>[1];
+  situations: (Parameters<typeof grudgeIsDue>[1][number] & {
+    key: string;
+    status: string;
+    data?: Record<string, unknown> | undefined;
+  })[];
+  /** What everybody is holding on to, and what the player has on them if one of them pays up. */
+  people: PeopleMemory;
+  eurobucks: number;
 };
 
 /**
@@ -228,10 +238,48 @@ export async function runWorldTick(input: WorldTickInput): Promise<WorldTickResu
   // On a day somebody moves, a story that is due moves instead of a one-off —
   // unless a grudge has come due, which is somebody coming for you and outranks
   // anybody's subplot. Still one person: an arc beat IS the day's move.
+  const busy = !!decision.person?.grudgeDue;
   const fired =
-    somebodyMoves(decision.roll) && !decision.person?.grudgeDue
+    somebodyMoves(decision.roll) && !busy
       ? dueArcBeat(arcPeopleFor(input.npcs, input.campaignId), input.day)
       : null;
+  // A day the player named with somebody is that day, whatever the roll said, and the one
+  // person in touch is them. A favour nobody put a day on waits behind a story.
+  const matter = await rememberDay({
+    campaignId: input.campaignId,
+    npcs: input.npcs,
+    situations: input.situations,
+    people: input.people,
+    eurobucks: input.eurobucks,
+    day: input.day,
+    stirring: somebodyMoves(decision.roll) && !fired,
+    busy,
+  });
+  if (matter) {
+    const { who, memory, why } = matter.turn;
+    const { title, summary, severity, category, dueDay } = matter.news;
+    await upsertSituations(input.campaignId, [
+      {
+        situationKey: `moved_${who.key}`,
+        category,
+        title,
+        summary,
+        npcKey: who.key,
+        status: "live",
+        severity,
+        dueDay: dueDay ?? (category === "opportunity" ? input.day + MOVE_DUE_DAYS : null),
+        data: { matter: memory.id, why, movedOnDay: input.day } as unknown as Json,
+      },
+    ]);
+    await appendCampaignEvent({
+      campaign_id: input.campaignId,
+      type: MOVED_EVENT,
+      summary: title,
+      data: { npcKey: who.key, matter: memory.id, why, day: input.day } as unknown as Json,
+    });
+    return { ran: true, personName: who.name, move: null, gigTaken: null };
+  }
+
   if (fired) {
     const npc = input.npcs.find((n) => (n.npc_id ?? n.name) === fired.person.key);
     if (npc) await saveFiredBeat(input.campaignId, npc, fired);

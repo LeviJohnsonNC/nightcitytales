@@ -86,6 +86,8 @@ export const PACKET_BUDGET = {
   /** The campaign's long memory, one line apiece. */
   record: 14,
   remembered: 12,
+  /** Promises, plans and debts still open with whoever is here or in their phone. */
+  between: 10,
   rememberedEach: 8,
   /** Who has died, among the people here or the people they knew. */
   dead: 8,

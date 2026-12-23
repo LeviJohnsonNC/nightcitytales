@@ -2,6 +2,7 @@ import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
+import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
@@ -75,6 +76,7 @@ export const LEDGER_EVENTS = {
   jobSettled: "job_settled",
   lifeFightSettled: "life_fight_settled",
   roomMadeUp: "room_made_up",
+  peopleRemember: "people_remember",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -1992,16 +1994,14 @@ export const isEveningAction = (data: unknown): boolean =>
 
 // ---------------------------------------------------------------------------
 // The GM in Life (features/life/gm). Nothing it makes up has a table of its
-// own: a fact about somebody rides on the narration that made it true, and what
-// a roll is for rides on the prompt that asked for it. Read back off the ledger.
+// own: a room or a memory has a row on the ledger, and what a roll is for rides
+// on the prompt that asked for it. Read back from there.
 // ---------------------------------------------------------------------------
 
 /** What one narration made true, beside its prose. */
 export type GmNotes = {
   /** Where in the place the character is now, in a few words. */
   where: string;
-  remember: { who: string; fact: string }[];
-  warmer: { who: string; by: number }[];
   /** Somebody said out loud what happens if the player goes on with it. */
   threat?: { who: string; over: string };
   /** This narration ended on the first blow. The fight itself is a battlefield. */
@@ -2017,6 +2017,39 @@ export function readRoomMadeUp(data: unknown): (MadeUpRoom & { at: string }) | n
   const bag = payloadOf({ data })["room"];
   const [room, at] = [readRoom(bag), str(payloadOf({ data: bag })["at"])];
   return room && at ? { ...room, at } : null;
+}
+
+/** What one scene, or one night passing, left in people's heads. A row of its own for the
+ * reason a room has one: a turn reads only the newest rows, and people remember longer. */
+export const peopleRememberEventData = ({ memories, changes, warmer }: PeopleMemory) => ({
+  people: { memories, changes, warmer },
+});
+
+export function readPeopleRemember(data: unknown): PeopleMemory | null {
+  const bag = payloadOf({ data })["people"];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
+  const d = bag as RawPayload;
+  return {
+    memories: rowsOf(d["memories"]).flatMap((r) => {
+      const [id, who, fact, at] = [str(r["id"]), str(r["who"]), str(r["fact"]), str(r["at"])];
+      const [day, due, kind] = [num(r["day"]), num(r["due"]), str(r["kind"]) ?? ""];
+      const lent = num(r["lent"]) ?? 0;
+      if (!id || !who || !fact || at === null || day === null || !isMemoryKind(kind)) return [];
+      const made = { id, who, name: str(r["name"]) || who, at, day, kind, fact };
+      return [{ ...made, ...(due !== null && { due }), ...(lent > 0 && { lent }) }];
+    }),
+    changes: rowsOf(d["changes"]).flatMap((r) => {
+      const [id, how] = [str(r["id"]), str(r["how"]) ?? ""];
+      const [day, due] = [num(r["day"]), num(r["due"])];
+      return id && day !== null && MATTER_HOWS.includes(how)
+        ? [{ id, how: how as MatterChange["how"], day, ...(due !== null && { due }) }]
+        : [];
+    }),
+    warmer: rowsOf(d["warmer"]).flatMap((r) => {
+      const [who, at, by, day] = [str(r["who"]), str(r["at"]), num(r["by"]), num(r["day"])];
+      return who && at !== null && by && day !== null ? [{ who, at, by: Math.sign(by), day }] : [];
+    }),
+  };
 }
 
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
@@ -2072,15 +2105,24 @@ export function readGmNotes(data: unknown): GmNotes | null {
     ...(fight && { fight }),
     ...(room && { room }),
     where: str(d["where"]) ?? "",
-    remember: rowsOf(d["remember"]).flatMap((r) => {
-      const [who, fact] = [str(r["who"]), str(r["fact"])];
-      return who && fact ? [{ who, fact }] : [];
-    }),
-    warmer: rowsOf(d["warmer"]).flatMap((r) => {
-      const [who, by] = [str(r["who"]), num(r["by"])];
-      return who && by ? [{ who, by: Math.sign(by) }] : [];
-    }),
   };
+}
+
+const remembersIn = (bag: RawPayload) =>
+  rowsOf(bag["remember"]).flatMap((r) => {
+    const [who, fact] = [str(r["who"]), str(r["fact"])];
+    return who && fact ? [{ who, fact }] : [];
+  });
+const warmerIn = (bag: RawPayload) =>
+  rowsOf(bag["warmer"]).flatMap((r) => {
+    const [who, by] = [str(r["who"]), num(r["by"])];
+    return who && by ? [{ who, by: Math.max(-3, Math.min(3, Math.trunc(by))) }] : [];
+  });
+
+/** What a narration made true about people, back when it rode on the narration itself. */
+export function readOldMemories(data: unknown): Pick<LifeFightMarks, "remember" | "warmer"> {
+  const bag = payloadOf({ data: payloadOf({ data })["gm_notes"] });
+  return { remember: remembersIn(bag), warmer: warmerIn(bag) };
 }
 
 /** What a roll the GM asked for is about, settled before the dice are thrown. */
@@ -2156,14 +2198,8 @@ export function readLifeFightMarks(data: unknown): (LifeFightMarks & { day: numb
   return {
     at,
     day,
-    remember: rowsOf(bag["remember"]).flatMap((r) => {
-      const [who, fact] = [str(r["who"]), str(r["fact"])];
-      return who && fact ? [{ who, fact }] : [];
-    }),
-    warmer: rowsOf(bag["warmer"]).flatMap((r) => {
-      const [who, by] = [str(r["who"]), num(r["by"])];
-      return who && by ? [{ who, by: Math.max(-3, Math.min(3, Math.trunc(by))) }] : [];
-    }),
+    remember: remembersIn(bag),
+    warmer: warmerIn(bag),
     killed: Math.max(0, num(bag["killed"]) ?? 0),
     loud: bag["loud"] === true,
     seen: bag["seen"] === true,

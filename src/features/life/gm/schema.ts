@@ -21,6 +21,7 @@ import {
   ROOM_THINGS,
   ROOM_WALLS,
 } from "@/engine/indoors";
+import { MATTER_ENDS, MEMORY_KINDS, type PeopleSaid } from "@/engine/memories";
 import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
@@ -119,7 +120,11 @@ export const turnSchema = z
       .strict()
       .nullable(),
     met: z.array(text),
-    remember: z.array(z.object({ who: text, fact: text }).strict()),
+    remember: z.array(
+      z.object({ who: text, what: z.enum(MEMORY_KINDS), fact: text, days: int }).strict(),
+    ),
+    settled: z.array(z.object({ id: text, how: z.enum(MATTER_ENDS) }).strict()),
+    numbers: z.array(z.object({ who: text, is: text }).strict()),
     warmer: z.array(z.object({ who: text, by: int }).strict()),
     faces: z.array(
       z.object({ id: text, gender: z.enum(["", "male", "female"]), name: text }).strict(),
@@ -239,6 +244,8 @@ export const askSchema = z
             known: lines.optional(),
             guarded: z.literal(true).optional(),
             feelsAboutThem: z.number(),
+            /** What they went by here before the player knew them. */
+            alsoId: line.optional(),
             hereTonight: z.enum(["coming over to them now", "already came over", "yes"]).optional(),
             lately: line.optional(),
           })
@@ -258,6 +265,11 @@ export const askSchema = z
     lyingHere: lines,
     feelings: z.record(key, z.number()),
     remembered: z.record(key, z.array(line).max(20)),
+    /** Promises, plans and debts that nothing has come of yet, and when each is due. */
+    between: z
+      .array(z.object({ id: key, who: line, what: line, when: line }).strict())
+      .max(20)
+      .optional(),
     /** What the campaign has going on, all of it the engine's. */
     arriving: line.optional(),
     onTheirMind: lines.optional(),
@@ -343,5 +355,7 @@ export type GmAnswer = {
   faces: GmTurn["faces"];
   noticed: { observation: Observation; factionId: string | null }[];
   notes: GmNotes;
+  /** What it left in people's heads, and whoever gave them a number. */
+  people: PeopleSaid & { numbers: { who: string; name: string; is: string }[] };
   provenance: TurnProvenance;
 };

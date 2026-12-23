@@ -35,6 +35,8 @@ const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   where: "the bar",
   met: [],
   remember: [],
+  settled: [],
+  numbers: [],
   warmer: [],
   room: null,
   faces: [],

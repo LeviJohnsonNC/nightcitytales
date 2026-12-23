@@ -69,6 +69,7 @@ import {
 import { NpcText } from "@/features/cast/NpcText";
 import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
 import { castHere } from "./lifeContextOps";
+import { acquaintanceOf } from "@/features/campaign/people";
 import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
@@ -962,7 +963,8 @@ function CampaignLife({
               quantity: line.quantity,
             })),
           ),
-          npcs: bundle.npcs,
+          npcs: bundle.npcs.map((n) => ({ ...n, met: !!acquaintanceOf(n) })),
+          matters: life.matters.every,
           pressure: bundle.pressure,
           goals: life.pinned,
           climb: {
@@ -1071,6 +1073,7 @@ function CampaignLife({
     character: bundle.character,
     situations: life.situations,
     clocks: life.clocks,
+    promised: life.matters.open,
     currentKey: life.situation?.key ?? null,
     pinned: life.pinned,
   });

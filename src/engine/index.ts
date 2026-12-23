@@ -140,6 +140,7 @@ export { composeOutdoors } from "./outdoorScene";
 export * from "./indoors";
 export * from "./lifeFightScene";
 export * from "./fightMarks";
+export * from "./memories";
 export * from "./evidenceObjective";
 export * from "./adventureScene";
 

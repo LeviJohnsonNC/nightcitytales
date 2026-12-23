@@ -1,0 +1,34 @@
+{
+  "houseRule": true,
+  "note": "What people hold on to between visits (engine/memories.ts). The Game Master says what was said and by when; everything it leads to is decided here. No printed values, and none has been playtested yet.",
+  "kinds": {
+    "fact": "something true about them that matters later",
+    "promise": "the player gave their word to do something for them",
+    "plan": "the player and they agreed to meet or do something together",
+    "you_owe": "they did something real for the player, who owes them one",
+    "owes_you": "they gave the player their word to do something, or owe them one",
+    "kindness": "the player went out of their way for them",
+    "slight": "the player wronged, cheated or embarrassed them"
+  },
+  "matters": {
+    "note": "mostPerTurn is how many new promises, plans and debts one scene may make, and daysMost how far off one can be. graceDays is how long somebody waits past the day before they take it as broken. askAfterDays is how long a promise with no day on it is left alone before they ask, and answerDays how long the player then has. dropAfterDays is when something nobody ever brought up stops being owed.",
+    "mostPerTurn": 2,
+    "daysMost": 30,
+    "graceDays": { "promise": 1, "plan": 0, "you_owe": 2 },
+    "askAfterDays": 4,
+    "answerDays": 2,
+    "dropAfterDays": 60
+  },
+  "theirWord": {
+    "note": "Whether somebody does what they told the player they would, rolled on the day: a d10, plus perFeeling for each point of how they feel about the player, against needs.",
+    "needs": 4,
+    "perFeeling": 2
+  },
+  "known": {
+    "note": "When a stranger becomes somebody in the player's phone without anybody swapping numbers: this warm, over at least this many different days. most is how many people from chance meetings one campaign keeps. inTonight is how likely they are to be where the player met them, by part of day.",
+    "warmth": 2,
+    "days": 2,
+    "most": 30,
+    "inTonight": { "morning": 0.2, "afternoon": 0.35, "evening": 0.5, "night": 0.35 }
+  }
+}

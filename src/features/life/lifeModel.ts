@@ -34,6 +34,7 @@ import type { LifeActionCard } from "./lifeResponse";
 import { downtimeView } from "@/features/downtime/downtimeModel";
 import { castMemberFrom, guardednessOf, knownFactsOf } from "@/features/campaign/castSeeding";
 import { arcLearnedOf } from "@/features/campaign/arcs";
+import { acquaintanceOf, hauntsOfContact, introduced } from "@/features/campaign/people";
 import type { HauntPerson, PlaceState } from "@/engine";
 import type {
   Campaign,
@@ -120,6 +121,7 @@ export function lifePeople(npcs: CampaignNpc[], today: number): LifePersonSummar
       // What getting involved in their own story has taught the character.
       const learned = arcLearnedOf(n);
       const known = [...(view?.known ?? []), ...learned];
+      const met = acquaintanceOf(n);
       return {
         key: n.npc_id ?? n.name,
         name: n.name,
@@ -136,7 +138,9 @@ export function lifePeople(npcs: CampaignNpc[], today: number): LifePersonSummar
               ...(view.tie ? { tie: view.tie } : {}),
               ...(known.length ? { known } : {}),
             }
-          : {}),
+          : met
+            ? { standing: introduced(met) }
+            : {}),
       };
     });
 }
@@ -215,7 +219,9 @@ export function buildLifeState(input: LifeBundleInput): Omit<LifeStateInput, "pe
  */
 export function derivedSituations(input: LifeBundleInput): LifeSituation[] {
   const state = buildLifeState(input);
-  const needs = deriveNeeds({ ...state, people: lifePeople(input.npcs, input.campaign.day) });
+  // Going quiet on one of the six is something. Not calling the man from the bar is not.
+  const cast = input.npcs.filter((n) => !acquaintanceOf(n));
+  const needs = deriveNeeds({ ...state, people: lifePeople(cast, input.campaign.day) });
   const position = resolvePosition(input.campaign.location_key ?? DEFAULT_START);
   if (!position) return needs;
   return [
@@ -526,9 +532,14 @@ export function hauntPeople(
   for (const npc of npcs) {
     if (npc.status === "dead") continue;
     const member = castMemberFrom(npc);
-    if (!member) continue;
     const key = npc.npc_id ?? npc.name;
     if (seen.has(key)) continue;
+    if (!member) {
+      const haunts = hauntsOfContact(npc, campaign.id);
+      if (haunts.length) out.push({ key, name: npc.name, role: "met", haunts });
+      seen.add(key);
+      continue;
+    }
     seen.add(key);
     out.push({
       key,

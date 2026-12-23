@@ -137,7 +137,9 @@ function canned(body: { messages: { role: string; content: string }[] }): unknow
       buys: rolled ? [] : [{ item: prices[0]!.id, quantity: 1 }],
       time: "a while",
       where: "the bar",
-      remember: [{ who: "stranger", fact: "Likes noodles." }],
+      remember: [{ who: "stranger", what: "fact", fact: "Likes noodles.", days: -1 }],
+      settled: [],
+      numbers: [],
       warmer: [],
     };
   }

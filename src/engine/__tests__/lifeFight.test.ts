@@ -127,8 +127,6 @@ describe("who may come at them", () => {
   it("comes back off the ledger as it went in, and as nothing when it is broken", () => {
     const notes = {
       where: "the bar",
-      remember: [],
-      warmer: [],
       threat: { who: "Dex", over: "the back door" },
       fight: fight(),
     };

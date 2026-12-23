@@ -49,6 +49,7 @@ import {
 } from "@/engine/indoors";
 import { groundIn, readGround, THINGS_MOST, thingsIn } from "@/engine/outdoors";
 import { lookFromWords, readPersonLook } from "@/engine/personLook";
+import { isAName, isMatterKind } from "@/engine/memories";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
@@ -122,6 +123,10 @@ export function gmPacket(ask: GmAsk) {
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, madeUp: _____, inRoom: ____, ...others } = rest;
   const { paid, sofar, rolled, around, ...city } = others;
+  // Somebody at their own counter is one of the people here, not a voice on the phone.
+  const away = contacts
+    .filter(({ id }) => !people.some((p) => p.id === id))
+    .map(({ alsoId: _______, ...c }) => c);
   const { here, now, elsewhere } = madeUpHere(ask);
   const rooms =
     written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
@@ -155,7 +160,7 @@ export function gmPacket(ask: GmAsk) {
     people,
     prices,
     usualPrices: usualPrices(prices),
-    contacts,
+    contacts: away,
     ...city,
     tonight,
     player,
@@ -347,16 +352,21 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
   const { written, people, prices } = whoAndWhat(ask);
   const job = ask.work ?? ask.offered;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
-  const everybody: { id: string; name?: string | undefined }[] = [...people, ...known];
+  type Somebody = { id: string; name?: string | undefined; alsoId?: string | undefined };
+  const everybody: Somebody[] = [...people, ...known];
   /** One key per person, whichever way they were referred to. */
   const among = (list: typeof everybody, who: string) => {
     const said = who.trim().toLowerCase();
-    return said
-      ? list.find((p) => p.id.toLowerCase() === said || p.name?.toLowerCase() === said)
-      : undefined;
+    const goesBy = (p: Somebody) =>
+      [p.id, p.name, p.alsoId].some((name) => name?.toLowerCase() === said);
+    // "Ines", for Ines Okafor, as long as there is only one of them.
+    const first = list.filter((p) => p.name?.toLowerCase().split(" ")[0] === said);
+    return said ? (list.find(goesBy) ?? (first.length === 1 ? first[0] : undefined)) : undefined;
   };
   const find = (who: string) => among(everybody, who);
   const nameOf = (who: string) => find(who)?.name ?? short(who, 60);
+  /** A walk-on with no name yet, who has just said what it is. */
+  const calledNow = (id: string) => turn.faces.find((f) => f.id === id)?.name.trim();
   const settled = !!ask.rolled;
 
   /** Money leaves them only at a figure they typed, or a small one. */
@@ -440,6 +450,13 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     }
   }
 
+  /** Money they handed somebody, if they have it to hand. A loan comes back at the same figure. */
+  const lentTo = (who: string) => {
+    if (costs.reduce((sum, c) => sum + c.amount, 0) > ask.you.cash) return 0;
+    const to = nameOf(who);
+    return costs.filter((c) => to && c.what === to).reduce((sum, c) => sum + c.amount, 0);
+  };
+
   // They have only just arrived, or are about to find out whether they get to leave.
   const trip =
     check || pushing || fight || ask.arrived || offer === "yes" ? null : tripFrom(ask, turn.go);
@@ -451,6 +468,12 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     if (chore.what === "shop" && room) return [];
     return choreFrom(chore) ?? [];
   });
+
+  const met = [...new Set(turn.met.flatMap((who) => among(ask.contacts, who)?.id ?? []))];
+  // The bartender still has the bartender's face once they are a friend.
+  const friendly = ask.contacts.flatMap(({ id, name, alsoId }) =>
+    alsoId && met.includes(id) ? [{ id: alsoId, gender: "" as const, name }] : [],
+  );
 
   return {
     scene: tidy(turn.scene),
@@ -472,9 +495,9 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     offer,
     // The roll is the end of the turn it settles, not another one.
     minutes: turnMinutes(settled ? "moments" : turn.time),
-    met: [...new Set(turn.met.flatMap((who) => among(ask.contacts, who)?.id ?? []))],
+    met,
     // The three written places have people the player already pictures.
-    faces: written && !room ? [] : turn.faces.slice(0, 3),
+    faces: written && !room ? [] : [...friendly, ...turn.faces].slice(0, 3),
     noticed: turn.noticed.flatMap(({ what, by }) =>
       isObservation(what) ? [{ observation: what, factionId: resolveFactionId(by) }] : [],
     ),
@@ -483,16 +506,32 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       ...(fight && { fight }),
       ...(room && { room }),
       where: short(turn.where, 80),
+    },
+    people: {
       remember: turn.remember
-        .map(({ who, fact }) => ({ who: find(who)?.id ?? short(who, 60), fact: short(fact) }))
+        .map(({ who, what, fact, days }) => ({
+          who: find(who)?.id ?? short(who, 60),
+          name: nameOf(who),
+          kind: what,
+          fact: short(fact),
+          days: isMatterKind(what) ? days : -1,
+          ...(what === "owes_you" && lentTo(who) && { lent: lentTo(who) }),
+        }))
         .filter((r) => r.who && r.fact)
         .slice(0, 6),
+      settled: turn.settled.filter(({ id }) => ask.between?.some((b) => b.id === id)),
       warmer: turn.warmer
-        .flatMap(({ who, by }) => {
-          const them = find(who);
-          return them && by ? [{ who: them.id, by: Math.sign(by) }] : [];
-        })
+        .map(({ who, by }) => ({ who: find(who)?.id ?? short(who, 60), by: Math.sign(by) }))
+        .filter(({ who, by }) => who && by)
         .slice(0, 4),
+      numbers: turn.numbers
+        .flatMap(({ who, is }) => {
+          const them = find(who);
+          if (them && known.some((c) => c.id === them.id)) return [];
+          const name = them ? (them.name ?? calledNow(them.id) ?? "") : short(who, 60);
+          return isAName(name) ? [{ who: them?.id ?? name, name, is: short(is, 160) }] : [];
+        })
+        .slice(0, 2),
     },
     provenance,
   };
