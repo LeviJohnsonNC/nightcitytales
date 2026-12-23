@@ -59,11 +59,14 @@ export const hourAt = (minute: number): OutdoorHour =>
   ["morning", "afternoon"].includes(partOfDay(minute)) ? "day" : "night";
 
 /** What the board calls it: the Game Master's own few words for a spot outside, because
- * "the alley, three blocks from Air" is not the alley by Air. "The alley" is. */
+ * "the alley, three blocks from Air" is not the alley by Air. "The alley" is, and so is
+ * anywhere that does not sound like the open air: a fight that spilled out of a kitchen. */
+const OPEN_AIR =
+  /\b(alley|street|road|lane|yard|lot|dock|corner|block|blocks|outside|behind|pavement|sidewalk|curb|kerb|crossing|gutter|steps|back door|loading bay|underpass|bridge)\b/i;
 export function groundName(place: string, at: GroundAt, where = ""): string {
   if (at === "here") return place;
   const said = where.trim().replace(/[.\s]+$/, "");
-  if (said.length <= 60 && said.split(/\s+/).length > 3)
+  if (said.length <= 60 && said.split(/\s+/).length > 3 && OPEN_AIR.test(said))
     return said.replace(/^./u, (c) => c.toUpperCase());
   return `${at === "alley" ? "Alley by" : "Street outside"} ${place}`;
 }

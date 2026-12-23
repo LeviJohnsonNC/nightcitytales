@@ -7,6 +7,7 @@ import placeShops from "@/data/atlas/place-shops.json";
 import { composeLifeFight, HAIR_IDS, LOOK_IDS, type LifeFight } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
 import { appearances, isStaged, partsOf, weaponIn, type WeaponKind } from "../appearance";
+import { framedActors } from "../../combatBoard/boardGeometry";
 import { headIn } from "../faces";
 import { inkIn, layOver } from "../peopleAtlas";
 import { colorIn, colorTable } from "../peoplePaint";
@@ -306,5 +307,22 @@ describe("the faces in the turn order", () => {
     };
     expect(of("A ganger with green hair")).toBe(looks.dyes.green);
     expect(of("A ganger with a pink mohawk")).toBe(looks.dyes.pink);
+  });
+});
+
+describe("who the picture is of", () => {
+  const framed = (ground?: LifeFight["ground"]) => {
+    const live = fight(ground ? { ground } : {});
+    return { shown: framedActors(live).length, all: live.state.order.length, live };
+  };
+  it("is everybody in a room, and outside the fight and whoever is close to it", () => {
+    const inside = framed();
+    expect(inside.shown).toBe(inside.all);
+    const street = framed({ at: "street", things: [] });
+    expect(street.shown).toBeLessThan(street.all);
+    const fighters = Object.values(street.live.state.combatants).filter(
+      (c) => c.side !== "neutral",
+    );
+    expect(street.shown).toBeGreaterThanOrEqual(fighters.length);
   });
 });

@@ -34,6 +34,7 @@ import { isRoomPlan, PLAN_RECIPE, ROOM_PLANS } from "@/engine/roomPlans";
 import { composeRoomPlan } from "@/engine/sceneComposer";
 import { groundScene, madeUpScene, placeScene } from "@/engine/placeLayout";
 import { PLACE_LOOKS } from "@/features/play/courtyard/placeLook";
+import { framedActors } from "@/features/play/combatBoard/boardGeometry";
 
 const REVIEW_WEAPON = weaponProfile("very_heavy_pistol");
 const STORAGE = "nct-scene-review-v1";
@@ -158,13 +159,7 @@ export function SceneReview() {
   const sceneryCamera =
     framing === "overview"
       ? battlefieldCameraPreset(scene.layout.arena, "overview")
-      : battlefieldActionCamera(
-          scene.layout.arena,
-          Object.values(live.state.combatants).flatMap((actor) =>
-            !actor.defeated && live.data[actor.id] ? [live.data[actor.id]!.position] : [],
-          ),
-          scenerySize,
-        );
+      : battlefieldActionCamera(scene.layout.arena, framedActors(live), scenerySize);
   const empty = useMemo(
     () => ({ ...live, state: { ...live.state, order: [], combatants: {} }, data: {} }),
     [live],

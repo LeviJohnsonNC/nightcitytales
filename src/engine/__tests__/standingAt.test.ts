@@ -91,6 +91,7 @@ describe("the board's name for it", () => {
   it("is the Game Master's when it said where, and the place's when it did not", () => {
     expect(label("the alley, three blocks from Air")).toBe("The alley, three blocks from Air");
     expect(label("the alley")).toBe("Alley by Somewhere");
+    expect(label("the kitchen at the back of the flat")).toBe("Alley by Somewhere");
     expect(label(`the alley ${"behind the shops and ".repeat(5)}`)).toBe("Alley by Somewhere");
   });
 });

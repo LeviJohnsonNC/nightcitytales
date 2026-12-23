@@ -135,7 +135,10 @@ export function battlefieldActionCamera(
       ? 2.7
       : 2.15
     : outdoors
-      ? 2.2
+      ? // On a phone the picture is as wide as the fight, not as wide as the block.
+        width < 600
+        ? 3.2
+        : 2.2
       : 1.96;
   const zoom = Math.min(limit, fit / baseScale);
   if (!wideMargin) {

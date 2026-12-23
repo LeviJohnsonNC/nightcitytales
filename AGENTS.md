@@ -158,7 +158,7 @@ and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored 
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds sixty-five named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds sixty-six named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182

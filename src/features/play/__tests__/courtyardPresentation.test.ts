@@ -154,7 +154,7 @@ describe("intersection action composition", () => {
     ] as const) {
       const camera = battlefieldActionCamera(arena, at, { width, height });
       expect(camera.zoom).toBeGreaterThan(battlefieldCameraPreset(arena).zoom);
-      expect(camera.zoom).toBeLessThanOrEqual(2.2);
+      expect(camera.zoom).toBeLessThanOrEqual(width < 600 ? 3.2 : 2.2);
       const view = courtyardCamera(width, height, camera);
       for (const point of at) {
         const p = project(point);
