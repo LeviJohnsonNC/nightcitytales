@@ -21,6 +21,10 @@ export const floorOf = (look: OutdoorLook): OutdoorFloor =>
 export const gleams = (look: OutdoorLook | undefined) =>
   look?.weather !== "dry" && !(look && openAt(look) && ["grass", "dirt"].includes(floorOf(look)));
 
+/** What runs off a supply nobody has paid for: in a ruin the water and the strip lights are off. */
+export const isDead = (look: OutdoorLook | undefined, art: string) =>
+  look?.state === "ruined" && ["fountain", "park-bench", "fuel-pump", "garden-bed"].includes(art);
+
 /** The same answer to the same question every time, and nothing in it to see a pattern in. */
 export function roll(...of: number[]): number {
   let h = 0x9e3779b9;

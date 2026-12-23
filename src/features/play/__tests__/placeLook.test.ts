@@ -13,7 +13,7 @@ import {
   ROOM_WALLS,
   type Arena,
 } from "@/engine";
-import { placeScene } from "@/engine/placeLayout";
+import { ownGround, placeScene } from "@/engine/placeLayout";
 import { roomPlanForArena } from "@/engine/roomPlans";
 import atlas from "@/data/atlas/night-city.json";
 import ours from "@/data/atlas/places.houserule.json";
@@ -29,6 +29,7 @@ import { nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
 import { thingLights } from "../courtyard/outdoorLight";
 import { givesLight } from "../courtyard/outdoorPropArt";
+import { industrialLights } from "../courtyard/industrialFinish";
 import { interiorThresholds, thresholdLights } from "../courtyard/interiorThresholds";
 import {
   brightness,
@@ -69,8 +70,11 @@ const at = (key: string) => ({
 });
 const LOOKS = Object.entries(PLACE_LOOKS);
 type Look = (typeof PLACE_LOOKS)[string];
-const lampsOf = (env: NonNullable<Arena["environment"]>, look?: Look) =>
-  env.recipe === "nightclub" ? nightclubLights(env, look) : officeLights(env, look);
+const lampsOf = (env: NonNullable<Arena["environment"]>, look?: Look) => [
+  ...nightclubLights(env, look),
+  ...officeLights(env, look),
+  ...industrialLights(env, look),
+];
 
 /** Every call a painter makes, and nothing drawn. */
 function recorder() {
@@ -96,12 +100,16 @@ function recorder() {
 
 describe("the look of a place", () => {
   it("is written for every place that has rooms, and for nothing else", () => {
-    // A plan of rooms, or one of the clubs and offices composed before there were plans.
+    // A plan of rooms, or a club, an office, a warehouse or a garage from before there were plans.
     const rooms = placeKeys.filter((key) => {
       const ground = arenaForPlace(key);
-      return roomPlanForArena(ground) || ["club_interior", "office_interior"].includes(ground);
+      return (
+        !ownGround(key) &&
+        (roomPlanForArena(ground) ||
+          ["club_interior", "office_interior", "warehouse", "parking_structure"].includes(ground))
+      );
     });
-    expect(rooms.length).toBe(151);
+    expect(rooms.length).toBe(157);
     expect(LOOKS.map(([key]) => key).sort()).toEqual([...rooms].sort());
     // Each is really used where the place is, and not only written down.
     for (const key of rooms) expect(lookFor(arenaOf(key), at(key)), key).toBe(PLACE_LOOKS[key]);

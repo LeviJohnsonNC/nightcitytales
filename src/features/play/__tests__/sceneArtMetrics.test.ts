@@ -10,6 +10,7 @@ import {
 } from "../courtyard/courtyardPresentation";
 import { createInteriorPropTextures, INTERIOR_PROP_KINDS } from "../courtyard/interiorPropArt";
 import { indoorGlows } from "../courtyard/indoorPropArt";
+import { openGlows } from "../courtyard/openPropArt";
 import { givesLight } from "../courtyard/outdoorPropArt";
 import { PERSON_CELL } from "../people/peopleSheet";
 import { boundedTextures } from "./boundedTextures";
@@ -42,7 +43,8 @@ describe("physical scenic scale", () => {
         const { scene, made } = boundedTextures();
         createInteriorPropTextures(scene, kind, rotation);
         // One for each condition, and as many again for what a thing that shines gives off.
-        expect(made.length).toBe(givesLight(kind) || indoorGlows(kind) ? 6 : 3);
+        const shines = givesLight(kind) || indoorGlows(kind) || openGlows(kind);
+        expect(made.length).toBe(shines ? 6 : 3);
       }
     });
 

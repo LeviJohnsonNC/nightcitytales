@@ -217,6 +217,20 @@ export function outdoorLook(
   };
 }
 
+/** Where a spot is, after "smashed" or "standing": what comes before the full stop. */
+export const OUT_THERE: Readonly<Record<GroundAt, string>> = {
+  here: "",
+  alley: "out in the alley",
+  street: "out in the street",
+  park: "out in the park",
+  market: "out among the stalls",
+  camp: "out in the camp",
+  containers: "out among the containers",
+  waterfront: "down at the water",
+  rooftop: "up on the roof",
+  lot: "out in the lot",
+};
+
 const ALLEY =
   /\b(?:alley(?:way)?|back lot|loading (?:dock|bay)|(?:out|round|around) (?:the )?back)\b/i;
 const STREET =
@@ -225,7 +239,7 @@ const STREET =
 const OPEN: [OpenGround, RegExp][] = [
   [
     "rooftop",
-    /\b(?:up |out )?on (?:the |a |its )?(?:roof|rooftop)\b|^(?:the |a )?(?:roof|rooftop)\b/i,
+    /\b(?:up |out )?on (?:the |a |its )?(?:roof|rooftop)\b(?! (?:garden|bar|terrace))|^(?:the |a )?(?:roof|rooftop)(?=$|[,.]| (?:by|near|above|over|of)\b)/i,
   ],
   ["waterfront", /\b(?:on|at|down at|along) the (?:docks?|pier|quay|wharf|waterfront|jetty)\b/i],
   ["park", /\bin the (?:park|gardens?|plaza|cemetery|graveyard)\b/i],

@@ -3647,7 +3647,7 @@
       "light": "#ff7a54",
       "workLight": "#ffd9b0",
       "door": "#ff2e2a",
-      "ambient": "#523c4c",
+      "ambient": "#584254",
       "glow": "#ff3630",
       "stage": ["#fff0d8", "#ff3630"],
       "goods": "bottles"

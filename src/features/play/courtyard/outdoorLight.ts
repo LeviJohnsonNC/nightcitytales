@@ -2,7 +2,7 @@
  * board already paints with. Nothing here changes what anybody can see or hit. */
 import { rectInside, type Arena, type EnvironmentArt, type OutdoorLook } from "@/engine";
 import type { GroundLight, NightLighting, Rgb } from "./nightLighting";
-import { gleams, openAt } from "./openFloor";
+import { gleams, isDead, openAt } from "./openFloor";
 
 /** What the sky alone gives, by the lamps the place has: a lit street is never quite dark. */
 const NIGHT: Record<OutdoorLook["light"], Rgb> = {
@@ -126,7 +126,7 @@ export function thingLights(arena: Arena): GroundLight[] {
       return prop.rotation === 90 ? { x: c.x + out, y: c.y } : { x: c.x, y: c.y - out };
     };
     const given = OUTDOOR_THINGS[prop.art];
-    if (!given) return [];
+    if (!given || isDead(env.outdoors, prop.art)) return [];
     const tint = prop.art === "tree" ? treeLight(env.outdoors!, env.seed % 9973) : given.color;
     if (!tint) return [];
     return [

@@ -1,4 +1,4 @@
-/** What an alley and a street are painted with, worked out from the map and what was said. */
+/** What an alley, a street and open ground are painted with, worked out from the map and what was said. */
 import { describe, expect, it } from "vitest";
 import {
   composeOutdoors,
@@ -10,8 +10,12 @@ import {
   type OutdoorHour,
   type OutdoorLook,
 } from "@/engine";
+import { battlefieldProjection } from "../battlefieldProjection";
 import { backLights } from "../courtyard/backFittings";
 import { backFaces } from "../courtyard/backWalls";
+import { gleams, isDead } from "../courtyard/openFloor";
+import { massOf } from "../courtyard/openMasses";
+import { CANOPY, topsFor } from "../courtyard/openTops";
 import { nightFor } from "../courtyard/nightLighting";
 import { isWet, thingLights, unlit } from "../courtyard/outdoorLight";
 
@@ -107,5 +111,94 @@ describe("the light out there", () => {
     expect(isWet(alley(1, { weather: "rain" }).environment!.outdoors)).toBe(true);
     // Every street drawn before anybody could say is as wet as it was.
     expect(isWet(undefined)).toBe(true);
+  });
+});
+
+describe("open ground", () => {
+  const OPEN = ["park", "market", "camp", "containers", "waterfront", "rooftop", "lot"] as const;
+  const open = (at: (typeof OPEN)[number], n = 1, said: Partial<FightGround> = {}) =>
+    composeOutdoors(at, 7919 * n, { things: [], ...said }).layout.arena;
+  const tops = (arena: ReturnType<typeof open>) => {
+    const { project, pixelsPerMetre } = battlefieldProjection(
+      arena.extent.width,
+      arena.extent.height,
+    );
+    return topsFor(arena, project, pixelsPerMetre);
+  };
+
+  it.each(OPEN)("keeps everything on the walls round a %s, and no door the map lacks", (at) => {
+    for (const n of MANY.slice(0, 15))
+      for (const light of OUTDOOR_LIGHTS) {
+        const arena = open(at, n, { light });
+        const saved = new Set(arena.environment!.entrances!.map((e) => e.structureId));
+        for (const f of backFaces(arena)) {
+          if (f.door !== undefined) expect(saved).toContain(f.structure.id);
+          for (const w of [
+            ...f.windows,
+            ...(f.screens ?? []).map((p) => ({
+              s0: p.s - p.w / 2,
+              s1: p.s + p.w / 2,
+              z1: p.z + p.h,
+            })),
+          ]) {
+            expect(w.s0).toBeGreaterThanOrEqual(0);
+            expect(w.s1).toBeLessThanOrEqual(f.length);
+            expect(w.z1).toBeLessThanOrEqual(f.height);
+          }
+          if (light === "dark") expect(f.screens ?? []).toEqual([]);
+        }
+      }
+  });
+
+  it("knows a home from a building", () => {
+    const kinds = (at: (typeof OPEN)[number]) =>
+      new Set(open(at).environment!.structures.map(massOf));
+    expect(kinds("containers")).toEqual(new Set(["box"]));
+    expect(kinds("camp")).toEqual(new Set(["rig"]));
+    expect(kinds("park")).toEqual(new Set([undefined]));
+  });
+
+  it("gives every tree a top that stands and falls with it, over anybody's head", () => {
+    const arena = open("park", 3);
+    const trees = arena.environment!.props.filter((p) => p.art === "tree");
+    const over = tops(arena).filter((t) => t.id.startsWith("tree-top-"));
+    expect(over.map((t) => t.owners[0]).sort()).toEqual(trees.map((p) => p.coverId).sort());
+    for (const t of over) expect(t.elevation).toEqual(CANOPY);
+    expect(CANOPY.bottom).toBeGreaterThan(2);
+    // The ones past the edge are only ever past the edge.
+    const { width, height } = arena.extent;
+    for (const { id, rect: r } of tops(arena))
+      if (id.startsWith("tree-behind-"))
+        expect(r.x + r.width / 2 < 0 || r.y + r.height / 2 > height, id).toBe(true);
+    expect(width).toBeGreaterThan(20);
+  });
+
+  it("hangs bulbs from one stall to another and nowhere else", () => {
+    const arena = open("market", 2);
+    const cover = new Set(arena.cover!.map((c) => c.id));
+    const strings = tops(arena).filter((t) => t.id.startsWith("bulbs-"));
+    expect(strings.length).toBeGreaterThan(2);
+    for (const s of strings) {
+      expect(s.owners).toHaveLength(2);
+      for (const id of s.owners) expect(cover).toContain(id);
+      expect(s.thin).toBe(true);
+    }
+    expect(tops(open("lot")).filter((t) => t.id.startsWith("bulbs-"))).toEqual([]);
+  });
+
+  it("turns the water off in a ruin, and gives no lamp back off grass", () => {
+    const park = (state: OutdoorLook["state"]) => open("park", 1, { state, light: "lamps" });
+    const cyan = (arena: ReturnType<typeof open>) => {
+      const f = arena.environment!.props.find((p) => p.art === "fountain")!;
+      const r = arena.cover!.find((c) => c.id === f.coverId)!.rect;
+      return thingLights(arena).some(
+        (l) => l.kind === "pool" && l.centre.x === r.x + 1 && l.centre.y === r.y + 1,
+      );
+    };
+    expect(cyan(park("kept"))).toBe(true);
+    expect(cyan(park("ruined"))).toBe(false);
+    expect(isDead(park("ruined").environment!.outdoors, "campfire")).toBe(false);
+    expect(gleams(park("kept").environment!.outdoors)).toBe(false);
+    expect(gleams(open("lot").environment!.outdoors)).toBe(true);
   });
 });

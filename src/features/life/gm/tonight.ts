@@ -6,6 +6,7 @@ import {
   getPlace,
   groundLine,
   GROUNDS,
+  OUT_THERE,
   listed,
   REPAIR_DAYS,
   roomKey,
@@ -274,7 +275,7 @@ export function wreckedHere(
     ...GROUNDS.map((spot): [GroundAt, string, string] => [
       spot,
       "",
-      spot === "here" ? "" : ` out in the ${spot}`,
+      OUT_THERE[spot] && ` ${OUT_THERE[spot]}`,
     ]),
     ...[...new Set(fights.flatMap((f) => f.room ?? []))].map((name): [GroundAt, string, string] => [
       "here",

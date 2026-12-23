@@ -71,8 +71,9 @@ function round(
   ctx.fill();
   pens(kit).oval(head, w1, r1 * ROUND.y, top);
 }
-/** A soft light hanging in the air. */
-function glow({ ctx }: OutdoorKit, p: Point, r: number, rgb: string, power: number) {
+/** A soft light hanging in the air, gone before the edge of its own picture. */
+function glow({ ctx }: OutdoorKit, p: Point, reach: number, rgb: string, power: number) {
+  const r = Math.min(reach, p.x - 1, 255 - p.x, p.y - 1, 319 - p.y);
   const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
   g.addColorStop(0, `rgba(${rgb},${power})`);
   g.addColorStop(0.35, `rgba(${rgb},${power * 0.42})`);
@@ -96,7 +97,8 @@ function debris(kit: OutdoorKit, colors: readonly string[], n = 14, size = 0.2) 
   shadow(1, 1, 0.95, 0.5);
   for (let i = 0; i < n; i++) {
     const [x, y] = [0.15 + spin(i + 3) * 1.6, 1.8 - (i / n) * 1.6];
-    const [w, d] = [size * (0.5 + spin(i + 21)), size * (0.3 + spin(i + 41) * 0.8)];
+    const w = Math.min(size * (0.5 + spin(i + 21)), 1.92 - x);
+    const d = Math.min(size * (0.3 + spin(i + 41) * 0.8), 1.96 - y);
     const z = 0.02 + spin(i + 61) * 0.12;
     const c = colors[i % colors.length]!;
     poly([kit.at(x, y), kit.at(x + w, y), kit.at(x + w, y, z), kit.at(x, y, z)], shade(c, 0.6));
@@ -854,7 +856,7 @@ const stall =
         oval(p, 3.4, 3.8, "#fffbe8");
       }
       poly(
-        [at(0.06, 0.1, 2.12), at(1.94, 0.1, 2.12), at(1.94, B, 2.46), at(0.06, B, 2.46)],
+        [at(0.06, 0.1, 2.12), at(1.94, 0.1, 2.12), at(1.94, B, 2.36), at(0.06, B, 2.36)],
         `rgba(${s.light},.13)`,
       );
       if (!broken) glow(kit, at(1, 0.9, 1.15), 78, s.light, 0.4);
@@ -952,12 +954,12 @@ const stall =
         }
     // The front poles and the sheet over all of it.
     const tarp = (x0: number, x1: number, c: string) =>
-      poly([at(x0, 0.1, 2.12), at(x1, 0.1, 2.12), at(x1, B, 2.46), at(x0, B, 2.46)], c);
+      poly([at(x0, 0.1, 2.12), at(x1, 0.1, 2.12), at(x1, B, 2.36), at(x0, B, 2.36)], c);
     for (const x of [0.08, 1.86]) line([at(x, 0.22, 0), at(x, 0.22, 2.12)], "#8a9391", 3.6);
     tarp(0, 2, s.tarp);
     for (let i = 0; i < 4; i++)
       tarp(i * 0.5, i * 0.5 + 0.25, shade(s.tarp, sells === "greens" ? 1.5 : 1.24));
-    if (rotation === 90) line([at(0, 0.1, 2.12), at(0, B, 2.46)], shade(s.tarp, 0.6), 4);
+    if (rotation === 90) line([at(0, 0.1, 2.12), at(0, B, 2.36)], shade(s.tarp, 0.6), 4);
     // Its skirt, scalloped.
     for (let i = 0; i < 8; i++)
       poly(
@@ -992,9 +994,9 @@ const container =
     const { at, rotation, ctx } = kit;
     const { box, sheet, fill, shadow, line, poly } = pens(kit);
     if (lit) return;
-    const F = 0.02,
+    const F = 0.03,
       B = 1.98,
-      H = 2.36;
+      H = 2.28;
     const [x0, x1] = [part === "a" ? 0.03 : 0, part === "c" ? 1.97 : 2];
     if (condition === "wrecked") {
       for (const x of [0.5, 1.5]) shadow(x, 1, 0.95, 0.5);
@@ -1015,7 +1017,7 @@ const container =
     box([x0, x1], [F, F + 0.06], [0.02, 0.18], shade(BOX_COLOR, 0.7));
     // Folded steel, all along the side and over the top.
     sheet(F, () => {
-      for (let x = x0; x < x1; x += 0.2) {
+      for (let x = x0; x < x1 - 0.1; x += 0.2) {
         fill(x, 0.2, 0.08, H - 0.34, "#ffffff1c");
         fill(x + 0.1, 0.2, 0.07, H - 0.34, "#00000040");
       }
