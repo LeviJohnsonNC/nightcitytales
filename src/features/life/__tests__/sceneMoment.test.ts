@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { gmNotesEventData, readGmNotes, type GmNotes } from "@/engine";
-import type { CampaignEvent, Json } from "@/lib/backend";
+import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { lifeSceneMoment, roomScene } from "../sceneMoment";
+import { faceOfContact } from "../alsoHere";
+import { portraitOfContact } from "../scenePortrait";
 
 const event = (seq: number, type: string, data: Json, summary = ""): CampaignEvent => ({
   seq,
@@ -78,7 +80,7 @@ describe("saved scene illustration", () => {
     ).toBeNull();
   });
 
-  it("labels a known area with the real venue view and rejects another location", () => {
+  it("uses the exact new area painting and rejects another location", () => {
     const row = narration(
       { where: "the rink rail", view: { at: "t10", area: { id: "rail", name: "Rink rail" } } },
       2,
@@ -86,9 +88,169 @@ describe("saved scene illustration", () => {
     );
     const scene = roomScene("t10", row);
     expect(scene.title).toBe("Rink rail");
-    expect(scene.viewCaption).toMatch(/^View of .*Xanadu/);
-    expect(scene.artwork).toEqual(roomScene("t10", undefined).artwork);
+    expect(scene.viewCaption).toBeUndefined();
+    expect(scene.artwork?.src).toBe("/images/life-pilot-v1/xanadu-rink-rail.webp");
     expect(roomScene("o3", row).title).not.toBe("Rink rail");
+  });
+
+  it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {
+    const room = {
+      name: "Workroom",
+      kind: "workshop" as const,
+      things: [],
+      light: "white" as const,
+      state: "kept" as const,
+    };
+    const row = narration({ where: "Workroom", room });
+    expect(roomScene("o3", row)).toMatchObject({
+      title: "Workroom",
+      viewCaption: "Room illustration",
+      artwork: { src: "/images/life-pilot-v1/workshop-white-kept.webp" },
+    });
+    const ruined = narration({ where: "Workroom", room: { ...room, state: "ruined" } });
+    expect(roomScene("o3", ruined).viewCaption).toMatch(/^View of /);
+  });
+
+  it("keeps unknown venue speakers anonymous, and changes framing on later days", () => {
+    const row = narration(
+      { where: "bar", view: { at: "g6", speaker: { id: "gio", kind: "person" } } },
+      2,
+      "g6",
+    );
+    const scene = { ...input(row), location: "g6" };
+    expect(lifeSceneMoment(scene).portrait?.name).toBe("Bartender");
+    const named = { ...row, summary: "Gio says hello." };
+    const known = { ...scene, narration: named, events: [named] };
+    expect(lifeSceneMoment(known).portrait?.name).toBe("Gio Katz");
+    expect(lifeSceneMoment(known).portrait?.artwork.src).toBe(
+      "/images/life-pilot-v1/gio-katz.webp",
+    );
+    expect(lifeSceneMoment({ ...known, day: 2 }).portrait?.artwork.src).toBe(
+      "/images/life-pilot-v1/gio-katz-alternate.webp",
+    );
+    expect(lifeSceneMoment({ ...known, blocked: true }).portrait).toBeNull();
+  });
+
+  it("keeps an authored venue identity on the contact sheet and a later visit", () => {
+    const contact = {
+      npc_id: "gio",
+      name: "Gio Katz",
+      status: "alive",
+      data: { met: { is: "Bartender", was: { at: "g6", who: "gio" }, day: 1 } },
+    } as unknown as CampaignNpc;
+    expect(faceOfContact("fixture", contact)).toBe("/images/life-pilot-v1/gio-katz-512.webp");
+    expect(portraitOfContact("fixture", contact, 2)?.artwork.src).toBe(
+      "/images/life-pilot-v1/gio-katz-alternate.webp",
+    );
+    expect(faceOfContact("fixture", { ...contact, name: "Different Person" })).toBeUndefined();
+    expect(portraitOfContact("fixture", { ...contact, status: "dead" })).toBeNull();
+  });
+
+  it("only illustrates a completed receipt in the active exchange, never a pending or later one", () => {
+    const row = narration({ where: "counter" });
+    const player = event(1, "player_input", { requestId: "repair" });
+    const receipt = event(3, "downtime_repair", { restoredSp: 3, itemId: "light_armorjack" });
+    const events = [player, row, receipt];
+    expect(lifeSceneMoment(input(row, events)).scene).toMatchObject({
+      title: "Armor repaired",
+      viewCaption: "Moment illustration",
+      artwork: { src: "/images/life-pilot-v1/repair-1.webp" },
+    });
+    expect(lifeSceneMoment({ ...input(row, events), checking: true }).scene.title).not.toBe(
+      "Armor repaired",
+    );
+    expect(
+      lifeSceneMoment(input(row, [...events, event(4, "player_input", {})])).scene.title,
+    ).not.toBe("Armor repaired");
+    expect(
+      lifeSceneMoment(input(row, [player, row, event(3, "action_refused", {})])).scene.title,
+    ).not.toBe("Armor repaired");
+  });
+
+  it("recognizes debt, a saved promise and a delivered job, and ignores a bare promise", () => {
+    const row = narration({ where: "counter" }, 4);
+    const player = event(3, "player_input", { requestId: "turn" });
+    const prior = event(1, "people_remember", {
+      people: {
+        memories: [
+          {
+            id: "promise",
+            who: "friend",
+            name: "Friend",
+            at: "o3",
+            day: 1,
+            kind: "promise",
+            fact: "Bring the item back",
+          },
+        ],
+        changes: [],
+        warmer: [],
+      },
+    });
+    const kept = event(5, "people_remember", {
+      people: { memories: [], changes: [{ id: "promise", how: "kept", day: 1 }], warmer: [] },
+    });
+    expect(lifeSceneMoment(input(row, [prior, player, row, kept])).scene.title).toBe(
+      "Promise kept",
+    );
+    expect(lifeSceneMoment(input(row, [prior, player, row])).scene.title).not.toBe("Promise kept");
+    expect(
+      lifeSceneMoment(input(row, [player, row, event(5, "life_action", { repaid: 25 })])).scene
+        .title,
+    ).toBe("Debt repaid");
+    expect(
+      lifeSceneMoment(
+        input(row, [
+          player,
+          row,
+          event(5, "job_moved", { job: { missionId: "job", day: 1, ended: "delivered" } }),
+        ]),
+      ).scene.title,
+    ).toBe("Handoff completed");
+    expect(
+      lifeSceneMoment(
+        input(row, [
+          player,
+          row,
+          event(5, "inventory_changed", {
+            request_id: "old",
+            item_id: "not_catalogued",
+            mode: "give",
+            quantity: 1,
+          }),
+        ]),
+      ).scene.title,
+    ).not.toBe("Handoff completed");
+  });
+
+  it("uses different moment images within an evening and retires them after three", () => {
+    const row = narration({ where: "counter" }, 7);
+    const player = event(6, "player_input", {});
+    const receipts = [1, 2, 3, 8].map((seq) => event(seq, "life_action", { repaid: 5 }));
+    const recent = [receipts[0]!, receipts[1]!, player, row, receipts[3]!];
+    expect(lifeSceneMoment(input(row, recent)).scene.artwork?.src).toBe(
+      "/images/life-pilot-v1/debt-repaid-3.webp",
+    );
+    expect(
+      lifeSceneMoment(
+        input(row, [receipts[0]!, receipts[1]!, receipts[2]!, player, row, receipts[3]!]),
+      ).scene.title,
+    ).not.toBe("Debt repaid");
+  });
+
+  it("never depicts the home workbench without a confirmed home location", () => {
+    const row = narration(
+      {
+        where: "workbench",
+        view: { at: "p4", area: { id: "home-workbench", name: "Workbench at home" } },
+      },
+      2,
+      "p4",
+    );
+    expect(roomScene("p4", row).title).not.toBe("Workbench at home");
+    expect(roomScene("p4", row, true).artwork?.src).toBe(
+      "/images/life-pilot-v1/evergreen-home-workbench.webp",
+    );
   });
 
   it("only illustrates saved single-item transfers tied to the active request", () => {

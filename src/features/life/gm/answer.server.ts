@@ -17,6 +17,7 @@ import {
   madeUpScene,
   ownGround,
   partAt,
+  placeKeyOf,
   placeRooms,
   plannedRooms,
   resolveDestination,
@@ -454,6 +455,29 @@ function sceneView(
       return named && (where === named || where.startsWith(named + " "));
     });
     if (matches.length === 1) view.area = { id: matches[0]!.id, name: matches[0]!.name };
+  }
+  // These three visual anchors are not new rooms or exits. They are narrowly
+  // matched to the GM's confirmed where description at the exact atlas place.
+  const place = placeKeyOf(ask.location);
+  const where = roomKey(turn.where);
+  const starts = (names: readonly string[]) =>
+    names.some((name) => where === name || where.startsWith(name + " "));
+  if (
+    place === "o3" &&
+    !room &&
+    people.some((person) => person.id === "street@o3") &&
+    starts(["mama ishii stall", "mama stall", "hardware counter", "mama ishii counter"])
+  ) {
+    view.area = { id: "mamas-stall", name: "Mama’s stall" };
+  } else if (place === "p4" && !room && starts(["landing", "apartment landing"])) {
+    view.area = { id: "landing", name: "Evergreen landing" };
+  } else if (
+    place === "p4" &&
+    (!room ||
+      (["flat", "bedsit", "workshop"].includes(room.kind) && room.things.includes("bench"))) &&
+    starts(["workbench", "my workbench", "home workbench"])
+  ) {
+    view.area = { id: "home-workbench", name: "Workbench at home" };
   }
   const id = turn.speaker?.trim();
   if (!id || turn.call || ask.onTheLine || !/["“]/.test(turn.scene)) return view;

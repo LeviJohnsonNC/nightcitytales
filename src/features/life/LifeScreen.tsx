@@ -1369,6 +1369,7 @@ function CampaignLife({
     contacts: bundle.npcs,
     dead: bundle.dead,
     localPerson,
+    atHome: !!atHome,
     player: exchange.player?.summary ? playerWords(exchange.player.summary) : null,
     blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
