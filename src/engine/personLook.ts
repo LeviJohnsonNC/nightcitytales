@@ -81,10 +81,18 @@ export function lookFromWords(words: string): PersonLook {
   const has = (pattern: string) => new RegExp(`\\b(?:${pattern})\\b`, "i").test(text);
   const as = LOOK_IDS.find((id) => said(text, data.looks[id].words));
   const color = CLOTH_COLORS.find((c) => has(`${c === "gray" ? "gr[ae]y" : c}(?! hair)`));
+  // "boiler suit" is not a suit: the longest thing said is the one that was meant.
+  const worn = Object.entries(data.garments)
+    .flatMap(([wear, names]) => (Array.isArray(names) ? names.map((name) => ({ wear, name })) : []))
+    .sort((a, b) => b.name.length - a.name.length)
+    .find(({ name }) => said(text, [name]));
+  const hair = HAIR_IDS.find((id) => said(text, data.hairs[id].words));
   return {
     ...(as && { as }),
+    ...(worn && { wear: worn.wear }),
+    ...(hair && { hair }),
     ...(has(WOMAN) ? { gender: "female" as const } : has(MAN) ? { gender: "male" as const } : {}),
-    ...(color && has("coat|jacket|vest|shirt|dress|suit|coveralls?|hoodie|scrubs|robes?|apron")
+    ...(color && (worn || has("coat|jacket|vest|shirt|dress|top|skirt|sweater|sleeves|uniform"))
       ? { color }
       : {}),
     ...(has(OLD) && { old: true as const }),

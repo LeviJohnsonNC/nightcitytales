@@ -23,6 +23,7 @@ const cols = Math.min(across, people.length * views.length);
 const rows = Math.ceil((people.length * views.length) / across);
 const out = Buffer.alloc(cols * cut.w * rows * cut.h * 3, 0);
 const wardrobe = looks.outfits as unknown as Record<string, { colors: Colors[] }>;
+const hats = looks.heads.hats as Record<string, string[]>;
 const pick = <T>(list: readonly T[], n: number) => list[n % list.length]!;
 let n = 0;
 for (const [i, [[clothes, hair, held], woman]] of people.entries())
@@ -36,7 +37,7 @@ for (const [i, [[clothes, hair, held], woman]] of people.entries())
       hair: pick([...looks.hair.natural, ...looks.hair.dyed], i * 5),
       top: look.top ?? "#555555",
       extra: pick(["#33404f", "#c4702c", "#8d3a34", "#5a6b5a"], i >> 1),
-      ...((looks.heads.hats as Record<string, Colors[]>)[hair!]?.[0] ?? {}),
+      ...(hats[hair!] && { extra: pick(hats[hair!]!, i >> 1) }),
     });
     const layers: [Group[], Group[], Uint8ClampedArray][] = [
       [body(outfit(clothes as keyof typeof OUTFITS, woman), pose), slightHead(pose), table],

@@ -127,7 +127,7 @@ export function composeLifeFight(input: {
   const names = room ? madeUpNames(room) : at === "here" ? roomNames(locationKey) : {};
   /** Where somebody was, when anybody said: beside a thing, or in one of the rooms. */
   const placeOf = ({ by }: Pick<FightPerson, "by">): Point[] => {
-    const beside = squaresAt(arena, by, floor);
+    const beside = squaresAt(arena, by, floor, player);
     const zone = by && !beside.length ? partAt(zones, names, by) : null;
     return zone
       ? near(floor, player).filter((p) =>
@@ -147,7 +147,7 @@ export function composeLifeFight(input: {
     });
   const spots = here.length ? here : near(floor, hub);
   // Whoever it started with stays at what they were doing, and the player is across from it.
-  const working = squaresAt(arena, fight.against[0]?.by, here);
+  const working = squaresAt(arena, fight.against[0]?.by, here, hub);
   const player: Point = take(
     (working.length
       ? spots.find((p) => {

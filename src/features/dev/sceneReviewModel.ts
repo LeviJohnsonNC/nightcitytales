@@ -5,6 +5,7 @@ import {
   coverDamageFrom,
   getPlace,
   groundName,
+  LIFE_FIGHT,
   readBattlefieldPositions,
   readSceneManifest,
   type AuthoredScene,
@@ -22,7 +23,11 @@ export function sceneReviewEncounter(
   const ground = scene.layout.arena.environment?.outdoors?.ground ?? "here";
   const name = place && getPlace(place)?.name;
   // A made-up room has a name of its own.
-  const named = name && !scene.layout.arena.environment?.indoors && groundName(name, ground);
+  const named =
+    name &&
+    scene.template !== LIFE_FIGHT &&
+    !scene.layout.arena.environment?.indoors &&
+    groundName(name, ground);
   const actors = [
     {
       id: "player",

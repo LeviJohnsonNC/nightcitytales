@@ -12,8 +12,10 @@ import {
 } from "@/features/play/courtyard/courtyardPresentation";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
+  composeLifeFight,
   composeScene,
   composeWarehouseManifest,
+  getPlace,
   WAREHOUSE_MANIFEST_SEEDS,
   weaponProfile,
   coverMaxHp,
@@ -45,6 +47,7 @@ export function SceneReview() {
   const [at, setAt] = useState(initial.at);
   const outside = at ? initial.outside : null;
   const inside = at ? initial.inside : null;
+  const fight = at ? initial.fight : null;
   const [seed, setSeed] = useState(initial.seed);
   const [adventure, setAdventure] = useState(initial.adventure);
   const [actors, setActors] = useState(initial.actors);
@@ -84,10 +87,20 @@ export function SceneReview() {
         WAREHOUSE_MANIFEST_SEEDS.indexOf(seed),
       );
     if (plan) return composeRoomPlan(plan, seed);
+    if (at && fight)
+      return composeLifeFight({
+        id: "review",
+        locationKey: at,
+        name: getPlace(at)?.name ?? "",
+        where: fight.where,
+        fight: { ...fight.fight, ...(outside && { ground: outside }) },
+        room: inside,
+        hour: outside?.hour ?? "night",
+      });
     if (at && inside) return madeUpScene(at, inside);
     if (at) return outside ? groundScene(at, outside, outside.hour) : placeScene(at);
     return adventure ? adventureSceneProof(kind, seed) : composeScene(kind, seed);
-  }, [kind, seed, adventure, saved, manifest, plan, at, outside, inside]);
+  }, [kind, seed, adventure, saved, manifest, plan, at, outside, inside, fight]);
   const scene = saved?.scene ?? generated;
   const query = reviewQuery({
     manifest,
@@ -95,6 +108,7 @@ export function SceneReview() {
     at,
     outside,
     inside,
+    fight,
     kind,
     seed,
     adventure,

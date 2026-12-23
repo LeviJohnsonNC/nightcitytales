@@ -509,44 +509,80 @@
   "hairs": {
     "bald": {
       "says": "bald or shaved",
+      "words": ["bald", "shaved head"],
       "man": ["bald", "baldbeard", "baldshades"],
       "woman": ["bald", "buzz"]
     },
     "short": {
       "says": "short",
+      "words": ["short hair", "short haired", "crew cut", "buzz cut"],
       "man": ["short", "swept", "buzz", "fade", "messy", "shortbeard", "sweptstubble"],
       "woman": ["swept", "short", "messy", "bob", "buzz"]
     },
     "long": {
       "says": "long and loose",
+      "words": ["long hair", "long haired"],
       "man": ["long", "longbeard", "locs"],
       "woman": ["long", "bob", "locs"]
     },
     "tied": {
       "says": "tied up or braided",
+      "words": ["ponytail", "braid", "braided", "bun", "topknot", "pigtail"],
       "man": ["ponytail", "bun", "braid"],
       "woman": ["ponytail", "bun", "braid"]
     },
     "big": {
       "says": "big and curly",
+      "words": ["curly", "afro", "big hair", "wild hair"],
       "man": ["afro", "messybeard"],
       "woman": ["afro", "messy"]
     },
     "mohawk": {
       "says": "a mohawk or shaved sides",
+      "words": ["mohawk", "undercut"],
       "man": ["mohawk", "undercut"],
       "woman": ["mohawk", "undercut"]
     },
     "hat": {
       "says": "under a hat or a cap",
+      "words": ["hat", "cap", "beanie", "headscarf"],
       "man": ["cap", "beanie", "brim"],
       "woman": ["cap", "beanie", "brim"]
     },
     "hood": {
       "says": "under a hood or a scarf",
+      "words": ["hood", "hooded", "masked", "mask", "balaclava"],
       "man": ["hood", "hoodmask"],
       "woman": ["hood", "headscarf"]
     }
+  },
+  "garments": {
+    "_note": "What somebody was said to be wearing, by the outfit nearest to it. It wins over what they do.",
+    "longcoat": [
+      "trench coat",
+      "trenchcoat",
+      "long coat",
+      "overcoat",
+      "duster",
+      "raincoat",
+      "greatcoat"
+    ],
+    "hoodie": ["hoodie", "sweatshirt"],
+    "doctor": ["lab coat", "white coat"],
+    "furcoat": ["fur", "fur coat"],
+    "poncho": ["poncho", "shawl", "blanket"],
+    "tank": ["tank top", "vest top", "undershirt"],
+    "nurse": ["scrubs"],
+    "suit": ["suit", "blazer", "tuxedo", "necktie"],
+    "evening": ["gown", "cocktail dress", "evening dress", "silk dress"],
+    "robe": ["robe", "habit"],
+    "merc": ["body armor", "plate armor", "combat armor", "flak"],
+    "tee": ["t shirt", "tee"],
+    "worker": ["coverall", "jumpsuit", "overalls", "boiler suit", "dungarees"],
+    "nomad": ["leathers", "bandolier"],
+    "rocker": ["leather jacket", "biker jacket", "studded jacket"],
+    "hivis": ["hi vis", "high vis", "reflective vest"],
+    "shopkeeper": ["cardigan"]
   },
   "colors": {
     "black": "#41444f",

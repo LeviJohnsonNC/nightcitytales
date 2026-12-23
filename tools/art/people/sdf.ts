@@ -349,7 +349,9 @@ export function render(
               x = 0,
               y = 0,
               z = 0;
-            for (let i = 0; i < 90 && t < 4.8; i++) {
+            // Nobody sees the hem of a coat that has gone through the floor.
+            const floor = Math.min(4.8, (o[2] + 0.02) / to[2]);
+            for (let i = 0; i < 90 && t < floor; i++) {
               x = o[0] - to[0] * t;
               y = o[1] - to[1] * t;
               z = o[2] - to[2] * t;

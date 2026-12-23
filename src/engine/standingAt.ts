@@ -16,8 +16,9 @@ const same = (a: string, b: string) => a.replace(/e?s$/, "") === b.replace(/e?s$
 export const awayFrom = (p: Point, { x, y, width, height }: Rect) =>
   Math.hypot(Math.max(x - p.x, 0, p.x - x - width), Math.max(y - p.y, 0, p.y - y - height));
 
-/** What on this map the words come nearest to, best first. Nothing when they name nothing. */
-export function namedOn(arena: Arena, by: string): Rect[] {
+/** What on this map the words come nearest to: the best first, and of two alike the one
+ * nearer `to`. Nothing when they name nothing. */
+export function namedOn(arena: Arena, by: string, to: Point): Rect[] {
   const said = wordsOf(by);
   if (!said.length) return [];
   const env = arena.environment;
@@ -38,16 +39,21 @@ export function namedOn(arena: Arena, by: string): Rect[] {
     })),
   ]
     .filter(({ n }) => n > 0)
-    .sort((a, b) => b.n - a.n)
+    .sort((a, b) => b.n - a.n || awayFrom(to, a.rect) - awayFrom(to, b.rect))
     .map(({ rect }) => rect);
 }
 
 /** The free squares next to it, the first named thing's before the next one's. */
-export const squaresAt = (arena: Arena, by: string | undefined, floor: readonly Point[]) =>
+export const squaresAt = (
+  arena: Arena,
+  by: string | undefined,
+  floor: readonly Point[],
+  to: Point,
+) =>
   by
     ? [
         ...new Set(
-          namedOn(arena, by).flatMap((rect) => {
+          namedOn(arena, by, to).flatMap((rect) => {
             const beside = floor.map((p) => ({ p, d: awayFrom(p, rect) })).filter((s) => s.d < 1.5);
             return beside.sort((a, b) => a.d - b.d).map((s) => s.p);
           }),
