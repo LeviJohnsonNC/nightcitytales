@@ -1317,6 +1317,264 @@
           "dy": 0
         }
       ]
+    },
+    {
+      "key": "street_tree",
+      "label": "a tree",
+      "category": "street",
+      "art": "tree",
+      "why": "The trunk is what counts, and a grown one is as deep as anything the table calls Thick Wood. The leaves hide you from nobody who is trying.",
+      "sections": [
+        {
+          "key": "trunk",
+          "label": "a tree trunk",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "park_bench",
+      "label": "a bench",
+      "category": "street",
+      "art": "park-bench",
+      "why": "Slats on a cast frame: Thin Wood, and low enough to go straight over.",
+      "sections": [
+        {
+          "key": "bench",
+          "label": "a bench",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0,
+          "blocksMovement": false
+        }
+      ]
+    },
+    {
+      "key": "stone_fountain",
+      "label": "a fountain",
+      "category": "street",
+      "art": "fountain",
+      "why": "A stone basin with something standing in the middle of it. The printed Thin Stone example is a statue, and this is one with plumbing.",
+      "sections": [
+        {
+          "key": "basin",
+          "label": "a stone fountain",
+          "material": "stone",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "garden_bed",
+      "label": "a raised garden bed",
+      "category": "street",
+      "art": "garden-bed",
+      "why": "Scavenged boards holding back half a metre of earth. It is the boards that are read, Thick Wood with that much soil behind them, and it is low enough to climb across.",
+      "sections": [
+        {
+          "key": "bed",
+          "label": "a raised garden bed",
+          "material": "wood",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0,
+          "blocksMovement": false
+        }
+      ]
+    },
+    {
+      "key": "gravestones",
+      "label": "gravestones",
+      "category": "street",
+      "art": "graves",
+      "why": "A few old headstones close together. Thin Stone, the same as the printed statue.",
+      "sections": [
+        {
+          "key": "stones",
+          "label": "gravestones",
+          "material": "stone",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "canvas_tent",
+      "label": "a tent",
+      "category": "street",
+      "art": "tent",
+      "why": "Canvas stops nothing at all. What is inside one is somebody’s bed, boxes and water cans, and those are read as Thin Wood, like the shelter.",
+      "sections": [
+        {
+          "key": "tent",
+          "label": "a tent",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "camper",
+      "label": "a camper",
+      "category": "vehicle",
+      "art": "camper",
+      "why": "A van somebody lives in: an engine block at one end, and a sheet steel box with a bed in it behind.",
+      "sections": [
+        {
+          "key": "cab",
+          "label": "the camper’s cab and engine",
+          "material": "steel",
+          "thickness": "thick",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "box",
+          "label": "the camper’s living box",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 2,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "campfire",
+      "label": "a campfire",
+      "category": "street",
+      "art": "campfire",
+      "why": "A ring of stones with logs round it to sit on. The logs are the cover, Thin Wood and knee high. The fire is light and nothing else: burning is not a rule here.",
+      "sections": [
+        {
+          "key": "ring",
+          "label": "a campfire and the logs round it",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0,
+          "blocksMovement": false
+        }
+      ]
+    },
+    {
+      "key": "water_tank",
+      "label": "a water tank",
+      "category": "industrial",
+      "art": "water-tank",
+      "why": "A plastic tank in a steel frame, full. The frame and the plate it stands on are Thin Steel, and nobody counts the water.",
+      "sections": [
+        {
+          "key": "tank",
+          "label": "a water tank",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "market_stall",
+      "label": "a market stall",
+      "category": "street",
+      "art": "market-stall",
+      "why": "A plywood counter with stock under it and a tarpaulin over it. Thin Wood: the stock is the part you hope for.",
+      "sections": [
+        {
+          "key": "counter",
+          "label": "a market stall",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "scrap_heap",
+      "label": "a heap of scrap",
+      "category": "industrial",
+      "art": "scrap",
+      "why": "Doors, panels and half an engine, thrown on top of each other. All of it was a car once, so it is read as one: Thin Steel.",
+      "sections": [
+        {
+          "key": "heap",
+          "label": "a heap of scrap",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "beached_boat",
+      "label": "a boat up on blocks",
+      "category": "vehicle",
+      "art": "boat",
+      "why": "A small working boat out of the water, plank on frame. Thin Wood at the bow, and the engine is at the other end.",
+      "sections": [
+        {
+          "key": "bow",
+          "label": "the boat’s bow",
+          "material": "wood",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "key": "stern",
+          "label": "the boat’s stern and engine",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 2,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "fuel_pump",
+      "label": "a fuel pump",
+      "category": "street",
+      "art": "fuel-pump",
+      "why": "A steel cabinet on a kerb, Thin Steel like the vending machines. It does not go up: the explosives rule is not implemented.",
+      "sections": [
+        {
+          "key": "pump",
+          "label": "a fuel pump",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "key": "roof_skylight",
+      "label": "a skylight",
+      "category": "street",
+      "art": "skylight",
+      "why": "The glass is nothing. The curb it stands on is poured concrete, a hand deep: Thin Concrete, and you can go over it if you mind the glass.",
+      "sections": [
+        {
+          "key": "curb",
+          "label": "a skylight’s concrete curb",
+          "material": "concrete",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0,
+          "blocksMovement": false
+        }
+      ]
     }
   ]
 }

@@ -11,6 +11,10 @@ const keysOf = <K extends string>(table: Record<K, unknown>) => Object.keys(tabl
 
 export type GroundAt = keyof typeof data.ground;
 export const GROUNDS = keysOf<GroundAt>(data.ground);
+/** Somewhere outside with a plan of its own (`openGround.ts`). */
+export type OpenGround = Exclude<GroundAt, "here" | "alley" | "street">;
+export type OutdoorFloor = (typeof OUTDOOR_FLOORS)[number];
+export const OUTDOOR_FLOORS = ["grass", "dirt", "concrete", "paving", "planks", "asphalt"] as const;
 export type OutdoorLight = keyof typeof data.light;
 export const OUTDOOR_LIGHTS = keysOf<OutdoorLight>(data.light);
 export type OutdoorWalls = keyof typeof data.walls;
@@ -27,6 +31,11 @@ export const OUTDOORS_ARE_HOUSE_RULE: boolean = data.houseRule;
 export const THINGS_MOST: number = data.mostThings;
 export const COVER_USUAL: number = data.usual.cover;
 export const PLAIN_THINGS = data.usual.plain as OutdoorThing[];
+/** What each kind of open ground is topped up with, and to how many pieces of cover. */
+export const USUAL_GROUNDS = data.usual.grounds as unknown as Record<
+  OpenGround,
+  { cover: number; plain: OutdoorThing[] }
+>;
 
 /** The lists in words, for the prompt: "alley: the alley, yard or loading dock…". */
 export const outdoorMeanings = (list: "ground" | "light" | "walls" | "state" | "weather"): string =>
@@ -62,13 +71,25 @@ export const hourAt = (minute: number): OutdoorHour =>
  * "the alley, three blocks from Air" is not the alley by Air. "The alley" is, and so is
  * anywhere that does not sound like the open air: a fight that spilled out of a kitchen. */
 const OPEN_AIR =
-  /\b(alley|street|road|lane|yard|lot|dock|corner|block|blocks|outside|behind|pavement|sidewalk|curb|kerb|crossing|gutter|steps|back door|loading bay|underpass|bridge)\b/i;
+  /\b(alley|street|road|lane|yard|lot|dock|docks|pier|quay|wharf|waterfront|corner|block|blocks|outside|behind|pavement|sidewalk|curb|kerb|crossing|gutter|steps|back door|loading bay|underpass|bridge|park|garden|gardens|plaza|cemetery|market|stalls|camp|tents|containers|roof|rooftop|junkyard)\b/i;
+/** What to call a kind of ground by a place, when nobody called it anything. */
+const BY: Record<Exclude<GroundAt, "here">, string> = {
+  alley: "Alley by",
+  street: "Street outside",
+  park: "Park by",
+  market: "Market by",
+  camp: "Camp by",
+  containers: "Container homes by",
+  waterfront: "Waterfront by",
+  rooftop: "Roof of",
+  lot: "Lot by",
+};
 export function groundName(place: string, at: GroundAt, where = ""): string {
   if (at === "here") return place;
   const said = where.trim().replace(/[.\s]+$/, "");
   if (said.length <= 60 && said.split(/\s+/).length > 3 && OPEN_AIR.test(said))
     return said.replace(/^./u, (c) => c.toUpperCase());
-  return `${at === "alley" ? "Alley by" : "Street outside"} ${place}`;
+  return `${BY[at]} ${place}`;
 }
 
 /** Where a fight is, and what the Game Master said it was like there. Anything it did not
@@ -84,12 +105,14 @@ export type FightGround = {
 
 /** How an outdoor map is painted, saved with the map. */
 export type OutdoorLook = {
-  ground: "alley" | "street";
+  ground: Exclude<GroundAt, "here">;
   light: OutdoorLight;
   walls: OutdoorWalls;
   state: OutdoorState;
   weather: OutdoorWeather;
   hour: OutdoorHour;
+  /** What it is laid with, when that is not what such ground usually is. */
+  floor?: OutdoorFloor;
 };
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
@@ -118,6 +141,22 @@ export function readGround(value: unknown): FightGround | null {
   };
 }
 
+/** What a place with no roof on it is like, by its own description. */
+export type OwnGround = FightGround & {
+  at: Exclude<GroundAt, "here">;
+  floor?: OutdoorFloor;
+  /** For somewhere the sun never gets to. */
+  hour?: OutdoorHour;
+};
+export function readOwnGround(value: unknown): OwnGround {
+  const ground = readGround(value);
+  if (!ground || ground.at === "here") throw new Error("A place outside needs a kind of ground.");
+  const d = value as Record<string, unknown>;
+  const floor = oneOf(OUTDOOR_FLOORS, d["floor"]);
+  const hour = oneOf(OUTDOOR_HOURS, d["hour"]);
+  return { ...ground, at: ground.at, ...(floor && { floor }), ...(hour && { hour }) };
+}
+
 /** What a spot was like, for somebody describing it again. "" when nothing was ever said. */
 export function groundLine({ at, walls, state, things }: FightGround): string {
   const looks = [walls && data.walls[walls], state && data.state[state]].filter(Boolean);
@@ -135,6 +174,7 @@ export function sameSpot(now: FightGround, before: FightGround | null): FightGro
   return { ...now, ...(walls && { walls }), ...(state && { state }), things };
 }
 
+const OUTSIDE = GROUNDS.filter((g): g is OutdoorLook["ground"] => g !== "here");
 /** A saved look, or an error: a map is never repaired by guessing. */
 export function readOutdoorLook(value: unknown): OutdoorLook {
   const d = (value ?? {}) as Record<string, unknown>;
@@ -143,13 +183,15 @@ export function readOutdoorLook(value: unknown): OutdoorLook {
     if (!found) throw new Error("Invalid saved scene composition.");
     return found;
   };
+  const floor = d["floor"] === undefined ? undefined : need(OUTDOOR_FLOORS, "floor");
   return {
-    ground: need(["alley", "street"] as const, "ground"),
+    ground: need(OUTSIDE, "ground"),
     light: need(OUTDOOR_LIGHTS, "light"),
     walls: need(OUTDOOR_WALLS, "walls"),
     state: need(OUTDOOR_STATES, "state"),
     weather: need(OUTDOOR_WEATHERS, "weather"),
     hour: need(OUTDOOR_HOURS, "hour"),
+    ...(floor && { floor }),
   };
 }
 
@@ -159,6 +201,7 @@ export function outdoorLook(
   said: Partial<FightGround>,
   hour: OutdoorHour,
   seed: number,
+  floor?: OutdoorFloor,
 ): OutdoorLook {
   const { usual } = data;
   // Smooth corporate panels are for somebody who said so.
@@ -170,6 +213,7 @@ export function outdoorLook(
     state: said.state ?? (usual.state as OutdoorState),
     weather: said.weather ?? (usual.weather as OutdoorWeather),
     hour,
+    ...(floor && { floor }),
   };
 }
 
@@ -178,7 +222,19 @@ const ALLEY =
 const STREET =
   /\b(?:(?:on|in|into|across|out on) the (?:street|pavement|sidewalk|road|kerb|curb)|parking lot|car park)\b|^(?:just |right )?outside\b/i;
 
+const OPEN: [OpenGround, RegExp][] = [
+  [
+    "rooftop",
+    /\b(?:up |out )?on (?:the |a |its )?(?:roof|rooftop)\b|^(?:the |a )?(?:roof|rooftop)\b/i,
+  ],
+  ["waterfront", /\b(?:on|at|down at|along) the (?:docks?|pier|quay|wharf|waterfront|jetty)\b/i],
+  ["park", /\bin the (?:park|gardens?|plaza|cemetery|graveyard)\b/i],
+  ["market", /\b(?:in|among|between) the (?:open[- ]air market|street market|market stalls)\b/i],
+  ["containers", /\b(?:among|between) the containers\b/i],
+  ["lot", /\b(?:junkyard|scrapyard|parking lot|car park)\b/i],
+];
 /** Where somebody's own words put them, when those words are plain about being outside.
  * Only a second opinion on "here": "behind the bar" and "by the street door" are indoors. */
 export const groundIn = (where: string): GroundAt =>
-  ALLEY.test(where) ? "alley" : STREET.test(where) ? "street" : "here";
+  OPEN.find(([, said]) => said.test(where))?.[0] ??
+  (ALLEY.test(where) ? "alley" : STREET.test(where) ? "street" : "here");

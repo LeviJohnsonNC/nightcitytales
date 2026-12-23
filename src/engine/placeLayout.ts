@@ -10,7 +10,14 @@ import { sceneRecipeForArena } from "./adventureScene";
 import { composeIndoors } from "./indoorScene";
 import { roomKey, roomKindSpec, type MadeUpRoom } from "./indoors";
 import { composeOutdoors } from "./outdoorScene";
-import { outdoorLook, type FightGround, type GroundAt, type OutdoorHour } from "./outdoors";
+import {
+  outdoorLook,
+  readOwnGround,
+  type FightGround,
+  type GroundAt,
+  type OutdoorHour,
+  type OwnGround,
+} from "./outdoors";
 import { arenaForPlace } from "./places";
 import { composeRoomPlan, composeScene } from "./sceneComposer";
 import type { SceneZone } from "./sceneEnvironment";
@@ -20,6 +27,7 @@ const DATA = data as {
   houseRule: boolean;
   note: string;
   ground: Record<string, string>;
+  outside: Record<string, unknown>;
   told: string[];
   rooms: Record<string, Record<string, string>>;
   things: Record<string, string>;
@@ -43,8 +51,14 @@ const plans = new Map<string, AuthoredScene>();
  * map of its own is the nearest street. */
 const recipeOf = (key: string) => sceneRecipeForArena(arenaForPlace(key)) ?? "intersection";
 
+const outside: Record<string, OwnGround> = Object.fromEntries(
+  Object.entries(DATA.outside).map(([key, said]) => [key, readOwnGround(said)]),
+);
+
 /** What a place itself is when it has no roof on it, or null when it is somewhere inside. */
-export function ownGround(key: string): "alley" | "street" | null {
+export function ownGround(key: string): OwnGround["at"] | null {
+  const own = outside[key];
+  if (own) return own.at;
   if (roomPlanForArena(arenaForPlace(key))) return null;
   const recipe = recipeOf(key);
   return recipe === "alley"
@@ -70,6 +84,12 @@ export function groundScene(
   if (at !== "here") return composeOutdoors(at, seedOf(`${key}/${at}`), said, hour);
   if (!own) return placeScene(key);
   const seed = seedOf(key);
+  const as = outside[key];
+  if (as) {
+    // What its description says is there is always there. The night goes on top of that.
+    const things = [...new Set([...as.things, ...said.things])];
+    return composeOutdoors(own, seed, { ...as, ...said, things }, as.hour ?? hour, as.floor);
+  }
   if (recipeOf(key) !== "residential") return composeOutdoors(own, seed, said, hour);
   const scene = composeScene("residential", seed);
   scene.layout.arena.environment!.outdoors = outdoorLook("street", said, hour, seed);

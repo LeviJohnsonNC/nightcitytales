@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "What the inside of a place is laid out like. The atlas prints where a place is and what it is for, never its rooms, so all of this is ours. `ground` overrides the tag table in places.gameplay.json where a tag gives the wrong idea. `told` lists the places whose floor plan really agrees with their description: only there is the Game Master given the rooms. Everywhere else the plan is the nearest one we have, for a fight, and nobody is told it is what the place looks like.",
+  "note": "What the inside of a place is laid out like. The atlas prints where a place is and what it is for, never its rooms, so all of this is ours. `ground` overrides the tag table in places.gameplay.json where a tag gives the wrong idea. `told` lists the places whose floor plan really agrees with their description: only there is the Game Master given the rooms. Everywhere else the plan is the nearest one we have, for a fight, and nobody is told it is what the place looks like. `outside` is what a place with no roof on it is like: which kind of ground, off the lists in life-outdoors.json, and what its description says is there. Whatever the Game Master says about it on the night goes on top.",
   "ground": {
     "a1": "commons_interior",
     "a3": "commons_interior",
@@ -112,6 +112,329 @@
     "w9": "backroom_interior",
     "x2": "home_interior",
     "x5": "street"
+  },
+  "outside": {
+    "e1": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "concrete",
+      "state": "worn",
+      "things": ["campfire", "tank"]
+    },
+    "h5": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "dirt",
+      "things": ["tank", "barriers"]
+    },
+    "i6": {
+      "at": "containers",
+      "light": "flood",
+      "walls": "brick",
+      "state": "worn",
+      "things": ["drums", "barriers"]
+    },
+    "i8": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "brick",
+      "state": "worn",
+      "things": ["bench", "bike"]
+    },
+    "j3": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "things": ["crates", "tank"]
+    },
+    "p8": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "asphalt",
+      "things": ["tank", "shelter"]
+    },
+    "u5": {
+      "at": "containers",
+      "light": "neon",
+      "walls": "panel",
+      "state": "kept",
+      "weather": "dry",
+      "floor": "paving",
+      "things": ["tree", "bench", "planters"]
+    },
+    "v3": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "weather": "dry",
+      "floor": "dirt",
+      "things": ["camper", "tank"]
+    },
+    "x3": {
+      "at": "containers",
+      "light": "flood",
+      "walls": "concrete",
+      "state": "worn",
+      "floor": "grass",
+      "things": ["campfire", "tank", "beds"]
+    },
+    "l3": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "concrete",
+      "state": "ruined",
+      "weather": "dry",
+      "floor": "concrete",
+      "things": ["scrap", "drums"]
+    },
+    "n2": {
+      "at": "camp",
+      "light": "lamps",
+      "walls": "concrete",
+      "state": "filthy",
+      "things": ["campfire", "shelter", "generator", "tank"]
+    },
+    "i1": {
+      "at": "camp",
+      "light": "lamps",
+      "walls": "brick",
+      "state": "ruined",
+      "floor": "grass",
+      "things": ["graves", "beds", "tent"]
+    },
+    "r6": {
+      "at": "camp",
+      "light": "lamps",
+      "walls": "panel",
+      "state": "filthy",
+      "things": ["campfire", "shelter", "tank", "container"]
+    },
+    "k4": {
+      "at": "camp",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "kept",
+      "weather": "dry",
+      "things": ["campfire", "camper", "bench"]
+    },
+    "v1": {
+      "at": "camp",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "weather": "dry",
+      "things": ["campfire", "camper", "stand", "generator"]
+    },
+    "o3": {
+      "at": "market",
+      "light": "neon",
+      "walls": "plaster",
+      "state": "worn",
+      "things": ["stall", "stand", "crates"]
+    },
+    "k3": {
+      "at": "market",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "dirt",
+      "things": ["stand", "scrap", "crates"]
+    },
+    "m6": {
+      "at": "market",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "dirt",
+      "weather": "dry",
+      "things": ["crates", "stand", "pallets"]
+    },
+    "i9": {
+      "at": "market",
+      "light": "lamps",
+      "walls": "brick",
+      "state": "filthy",
+      "things": ["stall", "campfire", "drums"]
+    },
+    "v5": {
+      "at": "market",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "asphalt",
+      "weather": "dry",
+      "things": ["stall", "bench", "car"]
+    },
+    "w5": {
+      "at": "market",
+      "light": "neon",
+      "walls": "panel",
+      "state": "kept",
+      "weather": "dry",
+      "floor": "paving",
+      "things": ["stand", "fountain", "bench"]
+    },
+    "f6": {
+      "at": "market",
+      "light": "neon",
+      "walls": "plaster",
+      "state": "ruined",
+      "floor": "asphalt",
+      "things": ["scrap", "stand", "tent"]
+    },
+    "p1": {
+      "at": "market",
+      "light": "neon",
+      "walls": "plaster",
+      "state": "worn",
+      "things": ["stall", "vending", "car"]
+    },
+    "g11": {
+      "at": "park",
+      "light": "lamps",
+      "walls": "panel",
+      "state": "kept",
+      "weather": "dry",
+      "things": ["fountain", "bench", "tree"]
+    },
+    "q4": {
+      "at": "park",
+      "light": "neon",
+      "walls": "panel",
+      "state": "kept",
+      "weather": "dry",
+      "hour": "night",
+      "things": ["tree", "bench", "fountain"]
+    },
+    "t3": {
+      "at": "park",
+      "light": "flood",
+      "walls": "panel",
+      "state": "kept",
+      "weather": "dry",
+      "things": ["tree", "planters"]
+    },
+    "f7": {
+      "at": "park",
+      "light": "lamps",
+      "walls": "brick",
+      "state": "worn",
+      "weather": "dry",
+      "things": ["beds", "tree", "crates"]
+    },
+    "x4": {
+      "at": "park",
+      "light": "lamps",
+      "walls": "brick",
+      "state": "worn",
+      "weather": "dry",
+      "things": ["beds", "tree", "scrap"]
+    },
+    "x5": {
+      "at": "park",
+      "light": "lamps",
+      "walls": "concrete",
+      "state": "ruined",
+      "weather": "dry",
+      "things": ["beds", "planters", "tent"]
+    },
+    "x6": {
+      "at": "park",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "ruined",
+      "weather": "dry",
+      "things": ["beds", "tank", "crates"]
+    },
+    "j4": {
+      "at": "waterfront",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "planks",
+      "things": ["boat", "crates", "tank"]
+    },
+    "s2": {
+      "at": "waterfront",
+      "light": "flood",
+      "walls": "metal",
+      "state": "worn",
+      "things": ["container", "crates", "pallets"]
+    },
+    "r1": {
+      "at": "rooftop",
+      "light": "lamps",
+      "walls": "panel",
+      "state": "kept",
+      "floor": "paving",
+      "things": ["bench", "vending"]
+    },
+    "l4": {
+      "at": "alley",
+      "light": "lamps",
+      "walls": "concrete",
+      "state": "worn",
+      "weather": "dry",
+      "hour": "night",
+      "things": ["beds", "tent", "tank"]
+    },
+    "m3": {
+      "at": "street",
+      "light": "flood",
+      "walls": "concrete",
+      "state": "kept",
+      "weather": "dry",
+      "things": ["barriers", "container"]
+    },
+    "i10": {
+      "at": "alley",
+      "light": "flood",
+      "walls": "brick",
+      "state": "worn",
+      "things": ["crates", "pallets"]
+    },
+    "h3": {
+      "at": "lot",
+      "light": "neon",
+      "walls": "brick",
+      "state": "worn",
+      "things": ["car", "camper", "barriers"]
+    },
+    "k2": {
+      "at": "lot",
+      "light": "flood",
+      "walls": "metal",
+      "state": "worn",
+      "things": ["camper", "scrap", "drums"]
+    },
+    "m4": {
+      "at": "lot",
+      "light": "flood",
+      "walls": "concrete",
+      "state": "kept",
+      "weather": "dry",
+      "things": ["camper", "crates", "pump"]
+    },
+    "x1": {
+      "at": "lot",
+      "light": "neon",
+      "walls": "plaster",
+      "state": "ruined",
+      "things": ["car", "scrap", "drums"]
+    },
+    "b9": {
+      "at": "lot",
+      "light": "flood",
+      "walls": "concrete",
+      "state": "worn",
+      "things": ["car", "barriers", "stall"]
+    }
   },
   "told": [
     "a2",

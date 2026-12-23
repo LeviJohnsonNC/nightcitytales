@@ -4,7 +4,14 @@
   "ground": {
     "here": "in this place itself",
     "alley": "the alley, yard or loading dock beside or behind it",
-    "street": "out on the street in front of it"
+    "street": "out on the street in front of it",
+    "park": "a park, garden or plaza with trees in it",
+    "market": "an open-air market, rows of stalls",
+    "camp": "a camp of tents, trailers and cooking fires",
+    "containers": "among homes made out of shipping containers",
+    "waterfront": "a dock, a pier or the water’s edge",
+    "rooftop": "up on a roof",
+    "lot": "a parking lot, a vehicle yard or a junkyard"
   },
   "light": {
     "lamps": "ordinary yellow lamps",
@@ -129,6 +136,123 @@
       "label": "a food stall",
       "called": ["stall", "cart", "stand", "grill"]
     },
+    "tree": {
+      "means": "a tree",
+      "prop": "street_tree",
+      "art": ["tree"],
+      "label": "a tree",
+      "called": ["tree", "palm", "trunk"]
+    },
+    "bench": {
+      "means": "a bench",
+      "prop": "park_bench",
+      "art": ["park-bench"],
+      "label": "a bench",
+      "called": ["bench"]
+    },
+    "fountain": {
+      "means": "a fountain or a statue",
+      "prop": "stone_fountain",
+      "art": ["fountain"],
+      "label": "a fountain",
+      "called": ["fountain", "statue", "monument", "memorial"]
+    },
+    "planters": {
+      "means": "concrete planters",
+      "prop": "planter",
+      "art": ["planter"],
+      "label": "a concrete planter",
+      "called": ["planter", "hedge", "shrub"]
+    },
+    "beds": {
+      "means": "raised garden beds",
+      "prop": "garden_bed",
+      "art": ["garden-bed"],
+      "label": "a raised garden bed",
+      "called": ["bed", "vegetable", "crop"]
+    },
+    "graves": {
+      "means": "gravestones",
+      "prop": "gravestones",
+      "art": ["graves"],
+      "label": "gravestones",
+      "called": ["grave", "gravestone", "headstone", "tombstone"]
+    },
+    "tent": {
+      "means": "a tent",
+      "prop": "canvas_tent",
+      "art": ["tent"],
+      "label": "a tent",
+      "faces": true,
+      "called": ["tent"]
+    },
+    "camper": {
+      "means": "a camper van or a trailer",
+      "prop": "camper",
+      "art": ["camper-a", "camper-b"],
+      "label": "a camper",
+      "faces": true,
+      "called": ["camper", "trailer", "caravan", "van", "truck"]
+    },
+    "campfire": {
+      "means": "an open campfire",
+      "prop": "campfire",
+      "art": ["campfire"],
+      "label": "a campfire",
+      "called": ["campfire", "firepit", "cookfire"]
+    },
+    "tank": {
+      "means": "a water tank on legs",
+      "prop": "water_tank",
+      "art": ["water-tank"],
+      "label": "a water tank",
+      "called": ["tank", "cistern"]
+    },
+    "stand": {
+      "means": "a market stall under an awning, with goods on it",
+      "prop": "market_stall",
+      "art": ["stall-tech"],
+      "label": "a market stall",
+      "faces": true,
+      "called": ["booth", "awning", "table"]
+    },
+    "container": {
+      "means": "a shipping container",
+      "prop": "shipping_container",
+      "art": ["container-a", "container-b", "container-c"],
+      "label": "a shipping container",
+      "faces": true,
+      "called": ["container"]
+    },
+    "scrap": {
+      "means": "a heap of scrap or a stripped wreck",
+      "prop": "scrap_heap",
+      "art": ["scrap"],
+      "label": "a heap of scrap",
+      "called": ["scrap", "wreck", "junk", "wreckage"]
+    },
+    "boat": {
+      "means": "a small boat up on blocks",
+      "prop": "beached_boat",
+      "art": ["boat-a", "boat-b"],
+      "label": "a boat up on blocks",
+      "called": ["boat", "hull", "dinghy"]
+    },
+    "pump": {
+      "means": "a fuel pump",
+      "prop": "fuel_pump",
+      "art": ["fuel-pump"],
+      "label": "a fuel pump",
+      "faces": true,
+      "called": ["pump"]
+    },
+    "skylight": {
+      "means": "a skylight or a hatch",
+      "prop": "roof_skylight",
+      "art": ["skylight"],
+      "label": "a skylight",
+      "called": ["skylight", "hatch"]
+    },
     "bags": {
       "means": "a heap of rubbish bags",
       "label": "a heap of rubbish bags",
@@ -142,6 +266,37 @@
     "state": "worn",
     "weather": "wet",
     "cover": 5,
-    "plain": ["dumpster", "crates", "pallets", "generator", "drums"]
+    "plain": ["dumpster", "crates", "pallets", "generator", "drums"],
+    "grounds": {
+      "note": "What each kind of open ground is topped up with when nobody said, and to how many pieces. What makes it that kind of ground, the stalls of a market or the first cars of a lot, is put down first.",
+      "park": {
+        "cover": 11,
+        "plain": ["tree", "tree", "tree", "bench", "tree", "planters", "tree", "bench"]
+      },
+      "market": {
+        "cover": 15,
+        "plain": ["crates", "stall", "pallets", "generator", "drums"]
+      },
+      "camp": {
+        "cover": 12,
+        "plain": ["tent", "drums", "crates", "tent", "tank", "generator", "bench", "tent"]
+      },
+      "containers": {
+        "cover": 8,
+        "plain": ["drums", "crates", "shelter", "generator", "tank", "pallets", "bike"]
+      },
+      "waterfront": {
+        "cover": 10,
+        "plain": ["crates", "container", "pallets", "boat", "barriers", "drums", "crates"]
+      },
+      "rooftop": {
+        "cover": 7,
+        "plain": ["generator", "skylight", "tank", "generator", "crates", "skylight"]
+      },
+      "lot": {
+        "cover": 12,
+        "plain": ["scrap", "barriers", "drums", "bike", "generator", "scrap"]
+      }
+    }
   }
 }
