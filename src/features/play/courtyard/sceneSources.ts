@@ -9,12 +9,17 @@ import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
 import { lookFor } from "./placeLook";
+import type { WeaponKind } from "../people/appearance";
+import { paintPeople } from "../people/peopleAtlas";
 import { BEAR_ART, type SignatureArt } from "./roomSignatures";
 
 /** These images are inputs to 2D painters. Decode alongside the Phaser import,
  * without ever uploading the source sheets to WebGL. Only the finished
  * textures are drawn. The same file may supply several damage states. */
-export async function loadSceneSources(live: LiveEncounter) {
+export async function loadSceneSources(
+  live: LiveEncounter,
+  playerWeapon: WeaponKind | null = null,
+) {
   const arena = live.layout?.arena ?? battlefieldFor(live);
   const theme = scenicTheme(arena);
   if (!theme) throw new Error("No scenic art for this layout");
@@ -36,9 +41,7 @@ export async function loadSceneSources(live: LiveEncounter) {
         ? PROP_KINDS
         : ["cargo" as const];
   const assets = [
-    ...(street ? ["workers"] : ["ground"]),
-    "mercenary-animation",
-    "hostile-animation",
+    ...(street ? [] : ["ground"]),
     ...new Set(kinds.map(propSource).filter((source) => source !== "procedural-interior")),
   ];
   const contactShading =
@@ -67,7 +70,7 @@ export async function loadSceneSources(live: LiveEncounter) {
   const storefrontArt: StorefrontArt = {};
   const architectureArt: ArchitectureArt = {};
   const requests = assets.map(async (key) => {
-    const folder = key === "street-props" || key === "workers" ? "north-heywood" : "night-shift";
+    const folder = key === "street-props" ? "north-heywood" : "night-shift";
     const name = key === "cargo-states" ? "cargo-states-v2" : key;
     sheets.set(key, await decode(`/images/combat/${folder}/${name}.webp`));
   });
@@ -99,8 +102,10 @@ export async function loadSceneSources(live: LiveEncounter) {
     optional(BEAR_ART, (image) => {
       signatureArt.bear = image;
     });
-  await Promise.all(requests);
+  const people = paintPeople(live, playerWeapon);
+  await Promise.all([...requests, people]);
   return {
+    people: await people,
     arena,
     composed,
     street,

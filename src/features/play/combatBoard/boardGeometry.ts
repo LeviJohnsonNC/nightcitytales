@@ -15,11 +15,28 @@ export const squareCorners = (tile: Tile): Point[] => {
   ];
 };
 
+/** How near somebody with no part in it has to be, out on a street, to be in the picture. */
+const NEARBY = 8;
+/** Where everybody worth framing is. Out in the open a crowd is scattered down the block,
+ * and stepping back for all of it left the fight itself too small to follow. */
+export function framedActors(encounter: LiveEncounter): Point[] {
+  const here = Object.values(encounter.state.combatants).flatMap((actor) => {
+    const at = encounter.data[actor.id]?.position;
+    return !actor.defeated && at ? [{ actor, at }] : [];
+  });
+  const player = here.find(({ actor }) => actor.isPlayer);
+  if (!player || !battlefieldFor(encounter).environment?.outdoors) return here.map(({ at }) => at);
+  return here
+    .filter(
+      ({ actor, at }) =>
+        actor.side !== "neutral" || Math.hypot(at.x - player.at.x, at.y - player.at.y) < NEARBY,
+    )
+    .map(({ at }) => at);
+}
+
 export function framingPoints(encounter: LiveEncounter | null) {
   if (!encounter) return [];
-  const points = Object.values(encounter.state.combatants).flatMap((actor) =>
-    !actor.defeated && encounter.data[actor.id] ? [encounter.data[actor.id]!.position] : [],
-  );
+  const points = framedActors(encounter);
   const arena = battlefieldFor(encounter);
   const evacuation = encounter.sceneContext?.evacuation;
   const office = encounter.sceneContext?.evidence;

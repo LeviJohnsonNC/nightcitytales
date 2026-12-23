@@ -1,40 +1,23 @@
-# Rooms the GM makes up, step 3 of 5 · 22 December 2026
+# People, and fixes from the owner's playtest · 23 December 2026
 
-- claude/quirky-thompson-6irlym from main 7ac1da4. The owner: "Start step 3", agreeing that its
-  PR stays an UNMERGED DRAFT until they have played steps 1 and 2 (#528, #529, both merged).
-  Steps 4 and 5 are NOT approved; offer, do not start.
-- Built: [an ordinary room by where the player is, made up, remembered and fought in](one-gm.md),
-  "Rooms it makes up", [drawn from the same kit](place-looks.md). Prompt one-3.3.0. No migration.
-- Checked with scripted replies only: made up, kept, gone back to, fought in, wrecked. All 203
-  maps identical to main, nine scenes pixel-identical. Suite, types, lint, build, browser tests,
-  three made-up rooms through a real local Postgres. No paid AI call.
-- NOT checked: a live GM making one up. The risk to watch is it going too far: rooms nobody
-  asked for, or grander than a flat. The bullets are in `gm/prompt.ts`, "THE CITY AROUND THEM".
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on fights and
-  on the rooms the GM makes up."
+- claude/quirky-thompson-6irlym from main a85afb6. The owner played an alley fight and a
+  hospital fight, was "pretty happy overall", and asked for varied, cyberpunk people who are
+  easy to tell apart, the fixes below, and then step 4 (outdoors) while away.
+- Built: [everybody drawn as they were written](people.md), faces in the turn order, people
+  beside what they were using, an open utility cabinet, furnished rooms in the cut-down
+  building, a closer picture outside, the GM's own words as the map's title, lamps clear of
+  tall shelves, "hospital" as somewhere to go. Prompt one-3.4.0. No migration, no paid call.
+- NOT checked: a live GM filling in the new fields, or a signed-in hosted game.
+- Next: step 4, in its own PR. Later: the player's own likeness.
 
-# Everywhere indoors, step 2 of 5 · 22 December 2026
+# Where a fight is, steps 1 to 3 of 5 · 22 December 2026
 
-- Merged as #529, not yet played. The five steps are ROADMAP "Current priority" item 7.
-- Built: [nineteen kinds of building, and 107 more places with their own look](place-looks.md),
-  "Everywhere else indoors". New maps for 95 places; saved fights keep theirs. No migration,
-  no prompt change, no paid AI call. The GM is told the rooms of 71 places, up from 57.
-- Checked: every place rendered and looked at; the 44 have the same maps and the six compared,
-  with generated offices, clubs, warehouses, garages and streets, are pixel-identical to main.
-  Full suite, types, lint, build, 85 browser tests on desktop.
-- NOT checked: a signed-in fight on the hosted site.
-
-# Fights outside, step 1 of 5 · 22 December 2026
-
-- Merged as #528. [Alleys and streets made to the GM's description](place-looks.md), "Outside",
-  a better bear and sofas. The owner has not said they have played it. A live GM has not been
-  seen choosing these words (prompt one-3.2.0): evals cost money, so ask first.
+- Merged: #527 [own look](place-looks.md) for the 44 bars, clubs and restaurants, #528 alleys and
+  streets, #529 everywhere else indoors, #530 [rooms the GM makes up](one-gm.md). The five
+  steps are ROADMAP "Now", item 7. Checked with scripted replies only.
+- Not yet seen: a live GM making a room up. The risk to watch is it going too far: rooms nobody
+  asked for, or grander than a flat ("THE CITY AROUND THEM" in `gm/prompt.ts`).
 - Waiting on: a bear painted for this angle (prompt in art-style.md).
-
-# Fight maps that look like the place · 22 December 2026
-
-- Merged as #527. [Own look](place-looks.md) for the 44 bars, clubs and restaurants, and special
-  objects at Air and Bear's. Played: the owner is "really happy with this".
 
 # From Life to a fight and back · started 22 December 2026
 

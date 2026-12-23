@@ -1,7 +1,9 @@
 /** What the light in a named place comes out of. Every lamp hangs where the room's
  * light already is and is the colour of that light; only its shape is the place's. */
-import type { Point } from "@/engine";
+import type { Arena, Point } from "@/engine";
+import type { Project } from "./composedPainter";
 import type { IndustrialLight } from "./industrialFinish";
+import { CASTER_HEIGHT } from "./lampShadow";
 import { mix, shade, tones, veil, type PlaceLook } from "./placeLook";
 
 type Context = CanvasRenderingContext2D;
@@ -247,4 +249,57 @@ export function paintRoomLamp(
       break;
   }
   ctx.restore();
+}
+
+const inRect = (p: Point, r: { x: number; y: number; width: number; height: number }) =>
+  p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height;
+
+/** Hang each lamp where nobody has to look past it at a tall shelf. A lamp is drawn high
+ * over the spot it lights, so one a little in front of a bookcase was drawn across it. */
+export function clearOfTall<
+  T extends { centre: Point; sourceZ?: number; bounds?: Parameters<typeof inRect>[1] },
+>(arena: Arena, lamps: T[], project: Project): T[] {
+  const tall = (arena.environment?.props ?? []).flatMap((p) => {
+    const height = CASTER_HEIGHT[p.art]?.height ?? 0;
+    const rect = arena.cover?.find((c) => c.id === p.coverId)?.rect;
+    return rect && height >= 1.4 ? [{ rect, height }] : [];
+  });
+  if (!tall.length) return lamps;
+  // How far toward whoever is looking a metre down the picture is, on the ground.
+  const [o, x] = [project({ x: 0, y: 0 }), project({ x: 1, y: 0 })];
+  const down = Math.hypot(x.x - o.x, x.y - o.y) / (2 * Math.abs(x.y - o.y));
+  /** Whether a lamp hung over this spot is drawn over any of them. */
+  const over = (c: Point, z: number) =>
+    tall.some(({ rect, height }) =>
+      [-0.6, 0, 0.6].some((side) =>
+        [z - 0.15, z + 0.3].some((lamp) => {
+          for (let up = 0; up <= height; up += 0.2) {
+            const back = (lamp - up) * down;
+            if (inRect({ x: c.x + side - back, y: c.y + back }, rect)) return true;
+          }
+          return false;
+        }),
+      ),
+    );
+  const steps = [-3, -2, -1, 0, 1, 2, 3]
+    .flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => ({ dx, dy })))
+    .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+  return lamps.map((lamp) => {
+    const z = lamp.sourceZ ?? 2.2;
+    const { bounds, centre } = lamp;
+    const free = steps
+      .map(({ dx, dy }) => ({ x: centre.x + dx, y: centre.y + dy }))
+      .find(
+        (c) =>
+          !over(c, z) &&
+          (!bounds ||
+            inRect(c, {
+              x: bounds.x + 0.8,
+              y: bounds.y + 0.8,
+              width: bounds.width - 1.6,
+              height: bounds.height - 1.6,
+            })),
+      );
+    return free ? { ...lamp, centre: free } : lamp;
+  });
 }

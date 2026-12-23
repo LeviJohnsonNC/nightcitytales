@@ -412,9 +412,9 @@ export function figureTints(
   const fill = (v: number) =>
     tintFor([ambient[0] + v + 0.07, ambient[1] + v + 0.04, ambient[2] + v], light, under);
   return [
-    fill(0.4 + side),
-    fill(0.4 - side),
-    fill(0.11 + side * 0.4),
-    fill(0.11 - side * 0.4),
+    fill(0.52 + side),
+    fill(0.52 - side),
+    fill(0.26 + side * 0.5),
+    fill(0.26 - side * 0.5),
   ] as const;
 }

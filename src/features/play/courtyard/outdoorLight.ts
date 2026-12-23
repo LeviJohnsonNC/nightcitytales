@@ -108,6 +108,17 @@ export function thingLights(arena: Arena): GroundLight[] {
           sourceZ: 1.2,
         },
       ];
+    if (prop.art === "junction-box")
+      return [
+        {
+          kind: "pool",
+          centre: front(0.8),
+          radius: 2.9,
+          color: [1, 0.8, 0.5],
+          intensity: 0.6,
+          sourceZ: 1.35,
+        },
+      ];
     if (prop.art === "shelter")
       return [
         {

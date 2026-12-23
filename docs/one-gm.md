@@ -71,6 +71,8 @@ districts and anywhere the city would know by name still come off the map.
    floor plan the GM was told, starting in the room they were in, with the people they were
    talking to at talking distance. Nothing about it can fail for lack of room; a test
    composes the fullest possible fight in all 203 places.
+   **Everybody is drawn as they were written:** the GM also says whose clothes come nearest,
+   the color, the hair, and what they were standing at. [How](people.md).
    **Taken outside, it is fought outside:** in the alley behind or the street in front, with
    the light, the weather and the clutter the GM described, picked from closed lists. It is
    the same alley next time. [How](place-looks.md), "Outside".

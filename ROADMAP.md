@@ -30,14 +30,15 @@ ready to commit to this." In order:
    this." [How, and what is not done](docs/place-looks.md).
 7. Most places at that quality, and unnamed ones made on the fly from what the GM says, never
    pre-modelled. The owner plays after each step.
-   1. ~~Alleys and streets, with the GM's light, weather and clutter.~~ Built, not yet played.
+   1. ~~Alleys and streets, with the GM's light, weather and clutter.~~ Built and played.
    2. ~~An indoor kit: police stations, fire halls, hospitals, homes, hotels, shops, offices,
-      churches. Used for 107 more named places.~~ Built, not yet played.
+      churches. Used for 107 more named places.~~ Built and played at one: "pretty happy overall".
    3. ~~The GM may invent ordinary unnamed rooms, remember them and have them drawn from the
-      same kit.~~ Built, a draft until the owner has played steps 1 and 2.
+      same kit.~~ Built, not yet played.
       [How](docs/one-gm.md), "Rooms it makes up".
    4. Outdoors: parks, markets, container villages, waterfront, camps, rooftops.
-   5. Bystanders who do not all wear the same overalls.
+   5. ~~Everybody dressed as they were written, and easy to tell apart.~~ Built, not yet
+      played. [How](docs/people.md). Later: the player's own likeness.
 8. People remember promises, favours and insults between visits.
 
 Typed plans in fights are paused. This replaces the

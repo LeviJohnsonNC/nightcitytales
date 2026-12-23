@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { composeScene, arenaFor, rectContains, coverStatuses, placeHostiles } from "@/engine";
+import {
+  composeLifeFight,
+  composeScene,
+  arenaFor,
+  rectContains,
+  coverStatuses,
+  placeHostiles,
+} from "@/engine";
 import { battlefieldProjection } from "../battlefieldProjection";
 import {
   battlefieldCameraPreset,
@@ -123,6 +130,37 @@ describe("intersection action composition", () => {
       }
       expect(camera.zoom).toBeLessThanOrEqual(2.15);
       expect(JSON.stringify({ arena, positions })).toBe(before);
+    }
+  });
+  it("stands closer to a fight outside than to a whole crossing, with everybody in view", () => {
+    const { arena } = composeLifeFight({
+      id: "n",
+      locationKey: "g2",
+      name: "Air",
+      where: "the alley",
+      fight: {
+        against: [{ id: "x", name: "A woman", kind: "fists" }],
+        others: [],
+        crowd: "empty",
+        wants: "beat",
+        ground: { at: "alley", things: ["cabinet"] },
+      },
+    }).layout;
+    const at = [arena.playerStart, arena.hostileSlots[0]!];
+    const { project } = battlefieldProjection(arena.extent.width, arena.extent.height);
+    for (const [width, height] of [
+      [1200, 680],
+      [390, 500],
+    ] as const) {
+      const camera = battlefieldActionCamera(arena, at, { width, height });
+      expect(camera.zoom).toBeGreaterThan(battlefieldCameraPreset(arena).zoom);
+      expect(camera.zoom).toBeLessThanOrEqual(width < 600 ? 3.2 : 2.2);
+      const view = courtyardCamera(width, height, camera);
+      for (const point of at) {
+        const p = project(point);
+        expect(Math.abs((p.x - view.x) * view.zoom)).toBeLessThan(width / 2);
+        expect(Math.abs((p.y - view.y) * view.zoom)).toBeLessThan(height / 2);
+      }
     }
   });
   it("fits widely separated participants rather than cropping to reach a preferred zoom", () => {

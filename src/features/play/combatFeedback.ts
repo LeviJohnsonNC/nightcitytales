@@ -1,7 +1,8 @@
 import { battlefieldFor } from "@/engine";
 import { coverStatuses } from "@/engine";
-import { frameDuration, leadIn, type PlaybackFrame } from "./combatPlayback";
-import { SHOT_TIMING, WALK_FRAME_MS } from "./courtyard/characterAnimation";
+import { frameDuration, furthest, leadIn, type PlaybackFrame } from "./combatPlayback";
+import { SHOT_TIMING } from "./courtyard/characterAnimation";
+import { STRIDE } from "./people/peoplePose";
 
 export type CombatSound =
   | "pistol"
@@ -55,8 +56,11 @@ export function feedbackCues(frame: PlaybackFrame): FeedbackCue[] {
     ];
   if (frame.kind === "move") {
     const cues = radio;
-    for (let at = leadIn(frame) + 120; at < frameDuration(frame) - 80; at += WALK_FRAME_MS * 2)
-      cues.push({ at, sound: "step" });
+    // A foot comes down twice in every stride, which is where the drawing has one down too.
+    const [from, to] = [leadIn(frame), frameDuration(frame)];
+    const steps = Math.max(1, Math.round(furthest(frame) / (STRIDE / 2)));
+    for (let i = 0; i < steps; i++)
+      cues.push({ at: from + ((i + 0.5) / steps) * (to - from), sound: "step" });
     return cues;
   }
   if (frame.kind !== "attack" && frame.kind !== "cover") return [];

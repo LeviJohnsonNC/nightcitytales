@@ -74,6 +74,7 @@ export const ENVIRONMENT_ART = [
   "vending",
   "shelter",
   "motorcycle",
+  "junction-box",
   // What public buildings, shops and homes are furnished with (`roomClusters.ts`).
   "bunk",
   "locker",

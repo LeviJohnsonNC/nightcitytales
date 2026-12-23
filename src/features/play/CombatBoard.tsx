@@ -120,6 +120,7 @@ import { acting } from "./combatBeat";
 import { reactionCamera } from "./combatBoard/reactionCamera";
 import { ReactionShot, ReactionTrail } from "./combatBoard/ReactionShot";
 import { fieldLook } from "./lastCallAppearance";
+import { raisedKind } from "./people/appearance";
 import { useMovementOverlay } from "./combatBoard/useMovementOverlay";
 import { pitchPosition, type DispatchPlan } from "@/engine/dispatch";
 import { dispatchOfficeState } from "./dispatchCombat";
@@ -294,6 +295,7 @@ export function CombatBoard({
     null;
   const weapon = raisedWeapon(capability, weaponId);
   const weaponForField = weapon?.itemId ?? null;
+  const playerWeapon = weapon ? raisedKind(weapon) : null;
   const boardRef = useRef<SVGSVGElement | null>(null);
   const calloutPoint = useRef<Point | null>(null);
   const calloutAnchor = useBoardAnchor(boardRef, calloutPoint);
@@ -1514,6 +1516,7 @@ export function CombatBoard({
             onMovement={movement?.draw}
             displayCamera={displayCamera}
             aimed={aimed}
+            playerWeapon={playerWeapon}
             scenic={scenic}
             showSquares={showSquares}
             litSquares={litSquares}

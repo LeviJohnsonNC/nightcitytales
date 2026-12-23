@@ -1,8 +1,12 @@
 import {
+  CROWDS,
+  FIGHTER_KINDS,
   getPlace,
+  lookFromWords,
   readGround,
   readRoom,
   type FightGround,
+  type LifeFight,
   type MadeUpRoom,
   type OutdoorHour,
   type SceneEnvironment,
@@ -61,6 +65,33 @@ const readInside = (p: URLSearchParams): MadeUpRoom | null =>
     ...Object.fromEntries(INSIDE.map((k) => [k, p.get(k)])),
     things: p.get("things")?.split(",") ?? [],
   });
+/** A fight in Life at that place: `fight=The young nurse:fists@the desk,A guard:pistol&
+ * also=An old man in a green coat@the beds&crowd=packed&where=the ward`. Everybody is dressed
+ * from the words they are given, as they are when the Game Master says no more than that. */
+function readFight(p: URLSearchParams) {
+  const people = (list: string | null) =>
+    (list?.split(",").filter(Boolean) ?? []).map((one, i) => {
+      const [, name = one, kind = "", by = ""] =
+        /^([^:@]*)(?::([^@]*))?(?:@(.*))?$/.exec(one) ?? [];
+      return { id: `${name.toLowerCase().replace(/\W+/g, "_")}_${i}`, name, kind, by };
+    });
+  const against = people(p.get("fight")).flatMap((f) => {
+    const kind = FIGHTER_KINDS.find((k) => k === (f.kind || "fists"));
+    return kind ? [{ ...f, kind, look: lookFromWords(f.name) }] : [];
+  });
+  if (!against.length) return null;
+  const others = people(p.get("also")).map(({ kind: _, ...o }) => ({
+    ...o,
+    look: lookFromWords(o.name),
+  }));
+  const crowd = CROWDS.find((c) => c === p.get("crowd")) ?? "empty";
+  const { fight, also } = { fight: p.get("fight")!, also: p.get("also") };
+  return {
+    where: p.get("where") ?? "",
+    said: { fight, also, crowd, where: p.get("where") },
+    fight: { against, others, crowd, wants: "beat" } satisfies LifeFight,
+  };
+}
 export function readReviewQuery(search: string) {
   const p = new URLSearchParams(search);
   const manifest = p.get("job") === "manifest";
@@ -79,6 +110,7 @@ export function readReviewQuery(search: string) {
     at,
     outside,
     inside,
+    fight: at ? readFight(p) : null,
     kind: (manifest
       ? "warehouse"
       : plan
@@ -88,7 +120,7 @@ export function readReviewQuery(search: string) {
     seed:
       manifest && !WAREHOUSE_MANIFEST_SEEDS.includes(seed) ? WAREHOUSE_MANIFEST_SEEDS[0]! : seed,
     adventure: !manifest && !plan && !at && p.get("adventure") === "1",
-    actors: p.get("actors") === "1" || (manifest && !p.has("actors")),
+    actors: p.get("actors") === "1" || !!p.get("fight") || (manifest && !p.has("actors")),
     entrances: p.get("access") === "1",
     structureOnly: p.get("view") === "structure",
     revealActivity: p.get("reveal") !== "0",
@@ -139,6 +171,7 @@ export function reviewQuery(value: ReturnType<typeof readReviewQuery>): string {
     for (const [k, v] of Object.entries({ inside: kind, called: name, ...said })) query.set(k, v);
     if (things.length) query.set("things", things.join(","));
   }
+  for (const [k, v] of Object.entries(value.fight?.said ?? {})) if (v) query.set(k, v);
   if (value.camera) query.set("cam", [value.camera.x, value.camera.y, value.camera.zoom].join(","));
   if (value.player) query.set("player", [value.player.x, value.player.y].join(","));
   if (value.foe) query.set("foe", [value.foe.x, value.foe.y].join(","));

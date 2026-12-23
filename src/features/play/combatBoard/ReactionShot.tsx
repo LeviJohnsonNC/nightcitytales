@@ -46,6 +46,7 @@ export function ReactionShot({
     >
       <div className="reaction-strip">
         <CombatPortrait
+          of={actor.id}
           name={actor.name}
           hostile={actor.side === "hostile"}
           look={look}
@@ -54,7 +55,12 @@ export function ReactionShot({
         {returnFile && (
           <div className="reaction-exchange">
             <FileCheck2 size={18} />
-            <CombatPortrait name={player.actor.name} look={player.look} src={portrait} />
+            <CombatPortrait
+              of={player.actor.id}
+              name={player.actor.name}
+              look={player.look}
+              src={portrait}
+            />
           </div>
         )}
         <div className="reaction-copy">

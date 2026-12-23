@@ -1,6 +1,7 @@
 import { battlefieldProjection } from "../battlefieldProjection";
 import type { Point, Arena } from "@/engine";
-import { CHARACTER_FRAME, SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
+import { PERSON_CELL } from "../people/peopleSheet";
+import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 
 /** Shared scenic framing: focus on playable space, with an explicit overview. */
 export function battlefieldCameraPreset(arena: Arena, view: "play" | "overview" = "play") {
@@ -51,7 +52,7 @@ export function composedUnitMetrics(arena: Arena, screenScale = Infinity) {
   const ppm = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
   const natural = SCENE_PERSON_HEIGHT * ppm;
   const top = Math.min(natural * 1.65, Math.max(natural, 43 / screenScale));
-  return { scale: top / CHARACTER_FRAME.height, top };
+  return { scale: top / PERSON_CELL.tall, top };
 }
 
 /** Match SVG's xMidYMid meet exactly, including letterboxing and camera offsets. */
@@ -98,10 +99,12 @@ export function battlefieldActionCamera(
   // The dedicated street, retrieval and holdout compositions keep their
   // established margin. Other rooms used to show virtually the same view
   // for both Play and Overview, regardless of how close the actors were.
+  const outdoors = !!arena.environment.outdoors;
   const wideMargin =
-    arena.environment.recipe === "intersection" ||
-    !!arena.environment.manifest ||
-    !!arena.environment.garageHoldout;
+    !outdoors &&
+    (arena.environment.recipe === "intersection" ||
+      !!arena.environment.manifest ||
+      !!arena.environment.garageHoldout);
   if (!wideMargin && positions.length === 1) return fallback;
   const { width, height } = viewport;
   if (width <= 48 || height <= 0) return fallback;
@@ -127,7 +130,16 @@ export function battlefieldActionCamera(
     (width - 48) / (right - left),
     (height - topInset - bottomInset) / (bottom - top),
   );
-  const limit = wideMargin ? (arena.environment.manifest && width < 600 ? 2.7 : 2.15) : 1.96;
+  const limit = wideMargin
+    ? arena.environment.manifest && width < 600
+      ? 2.7
+      : 2.15
+    : outdoors
+      ? // On a phone the picture is as wide as the fight, not as wide as the block.
+        width < 600
+        ? 3.2
+        : 2.2
+      : 1.96;
   const zoom = Math.min(limit, fit / baseScale);
   if (!wideMargin) {
     // If the group is in one corner, spend spare space on the rest of the
@@ -135,6 +147,19 @@ export function battlefieldActionCamera(
     // within the range that still fits every foot, head and objective.
     const scale = baseScale * zoom;
     const nearestZero = (lo: number, hi: number) => Math.max(lo, Math.min(hi, 0));
+    if (outdoors) {
+      // Outside, what is worth looking at stands behind the fight and what is in front of
+      // it is the building cut down to see past: people go low in the picture.
+      const middle = (left + right) / 2 - 550,
+        give = (width * 0.1) / scale;
+      const highest = bottom - (height / 2 - bottomInset) / scale - 340,
+        centred = (top + bottom) / 2 - 340 - (topInset - bottomInset) / (2 * scale);
+      return {
+        x: nearestZero(middle - give, middle + give),
+        y: centred + (Math.min(centred, highest) - centred) * 0.7,
+        zoom,
+      };
+    }
     return {
       x: nearestZero(right - (width / 2 - 24) / scale - 550, left + (width / 2 - 24) / scale - 550),
       y: nearestZero(

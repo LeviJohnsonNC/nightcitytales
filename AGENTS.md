@@ -157,8 +157,17 @@ the facts and feelings ride on `life_fight_settled` (`readLifeFightMarks`), whic
 and the Screamsheet read. Ask `bundle.dead` before naming anybody from authored data.
 `features/life/__tests__/fightHarness.ts` is the in-memory campaign that can be fought in.
 
+Everybody in a fight is drawn as they were written ([docs/people.md](docs/people.md)). The GM picks
+off closed lists (`people-looks.json`, `houseRule: true`), `engine/personLook.ts` reads them and
+fills the rest from a person's name, and `features/play/people/` dresses the room and draws it from
+parts made by `tools/art/people`. Every look needs its files in `public/images/people`
+(`people.test.ts`). A look is a picture: no rule, roll or prompt reads it. `by` is what they stood
+at, and `engine/standingAt.ts` puts them beside it. The faces in the turn order are cut from the same
+drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the desk&also=An old
+man&crowd=few` draws a whole fight.
+
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds sixty-five named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds sixty-six named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -1429,6 +1438,7 @@ with the zoom. The rules:
   planning, firing squares while aiming, only the edge while a target is the point. The edge is
   `squaresOutline` of the engine's move field, never a drawn shape.
 - **The cutaway footprint** is a cut solid (`paintCutawayFloor`), never a dark floor that reads as a room.
+  A fight made to the GM's description outside is the exception: `cutRooms.ts` puts furnished rooms in it.
 
 - **The board's outline** (`boardOutline`) is left out wherever it would cross a building or run behind one. A
   building cut away for the reveal hides only its own footprint. An overlay line is never printed across a

@@ -64,6 +64,8 @@ export * from "./mission";
 export * from "./negotiation";
 export * from "./cast";
 export * from "./identity";
+export * from "./personLook";
+export * from "./standingAt";
 export * from "./socialRead";
 export * from "./factions";
 export * from "./goals";

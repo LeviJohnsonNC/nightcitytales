@@ -1,6 +1,5 @@
 import { reactionCamera } from "../combatBoard/reactionCamera";
 import { departureLabel } from "../combatDisposition";
-import { strideCell, actingCell } from "../courtyard/actingPoses";
 import { recoveryFrame, courierBeat } from "../combatBeat";
 import {
   frameDuration,
@@ -32,7 +31,6 @@ import { movementOverlay } from "../combatBoard/useMovementOverlay";
 import { dispatchLighting } from "../courtyard/dispatchLighting";
 import { nightFor } from "../courtyard/nightLighting";
 import { officeLights } from "../courtyard/officeFinish";
-import { crewFrame, shiftFrame, STEP_MS } from "../courtyard/shiftAnimation";
 import { dispatchGuards } from "../dispatchAppearance";
 import { dispatchCues, dispatchReply } from "../dispatchCues";
 import { fieldLook, shiftLook } from "../lastCallAppearance";
@@ -210,21 +208,6 @@ it("routes the signed file pin away from a blocker, door and courier on top of t
     ).toBe(true);
 });
 
-it("packs a six-frame dispatcher stride and up to three guard uniforms without disturbing ordinary actors", () => {
-  const frames = new Set<number>();
-  for (const look of [...dispatchGuards, undefined]) {
-    for (let base = 16; base < 32; base++) {
-      const cell = shiftFrame(base, look);
-      expect(cell % 8).toBe(base % 8);
-      frames.add(cell);
-    }
-  }
-  expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 64 }, (_, i) => i));
-  for (let i = 0; i < 6; i++) expect(crewFrame(0, "walk", true, i * STEP_MS, 1)).toBe(9 + i);
-  expect(crewFrame(0, "aim", true, 0, 1)).toBe(6);
-  expect(crewFrame(0, "dead", true, 0, 1)).toBe(8);
-});
-
 it("carries a single real file separately from a decoy, and retires each diversion with its last observer", () => {
   const { live, player, attempt, guards, render } = office();
   player.dispatch = {
@@ -390,18 +373,10 @@ it("holds the foot during the reply and restores the ordinary camera for skip or
   expect(moveProgress(frame, 410)).toBe(0);
   expect(moveProgress(frame, 650)).toBeGreaterThan(0);
   expect(moveProgress(frame, frameDuration(frame))).toBe(1);
-  expect(actingCell(frame.beat, 50)).not.toBe(actingCell(frame.beat, 300));
   expect(reactionCamera(frame, project, board)?.zoom).toBeGreaterThan(1);
   expect(reactionCamera({ ...frame, animate: false }, project, board)).toBeNull();
   expect(reactionCamera({ ...frame, beat: undefined }, project, board)).toBeNull();
   expect(reactionCamera(frame, project, { width: 844, height: 120 })).toBeNull();
-});
-
-it("keeps four distinct stride cells separate from speech and planted stances", () => {
-  const steps = [0, 150, 300, 450].map(strideCell);
-  expect(new Set(steps).size).toBe(4);
-  expect(steps).not.toContain(actingCell(undefined, 0));
-  expect(strideCell(600)).toBe(steps[0]);
 });
 
 it("keeps ordinary combat uniforms stable across initiative and distinguishes rank and allegiance", () => {

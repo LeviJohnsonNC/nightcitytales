@@ -43,6 +43,14 @@ export const thingSpec = (
   thing: OutdoorThing,
 ): { label: string; prop?: string; art?: string[]; faces?: boolean } => data.things[thing];
 
+/** The things a few words name: "crouched at the open cabinet". */
+export const thingsIn = (words: string): OutdoorThing[] => {
+  const said = words.toLowerCase().match(/[a-z]+/g) ?? [];
+  return OUTDOOR_THINGS.filter((id) =>
+    data.things[id].called.some((name) => said.some((w) => w === name || w === `${name}s`)),
+  );
+};
+
 const listed = (names: readonly string[]) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
@@ -50,9 +58,18 @@ const listed = (names: readonly string[]) =>
 export const hourAt = (minute: number): OutdoorHour =>
   ["morning", "afternoon"].includes(partOfDay(minute)) ? "day" : "night";
 
-/** What the board calls it. */
-export const groundName = (place: string, at: GroundAt): string =>
-  at === "here" ? place : `${at === "alley" ? "Alley by" : "Street outside"} ${place}`;
+/** What the board calls it: the Game Master's own few words for a spot outside, because
+ * "the alley, three blocks from Air" is not the alley by Air. "The alley" is, and so is
+ * anywhere that does not sound like the open air: a fight that spilled out of a kitchen. */
+const OPEN_AIR =
+  /\b(alley|street|road|lane|yard|lot|dock|corner|block|blocks|outside|behind|pavement|sidewalk|curb|kerb|crossing|gutter|steps|back door|loading bay|underpass|bridge)\b/i;
+export function groundName(place: string, at: GroundAt, where = ""): string {
+  if (at === "here") return place;
+  const said = where.trim().replace(/[.\s]+$/, "");
+  if (said.length <= 60 && said.split(/\s+/).length > 3 && OPEN_AIR.test(said))
+    return said.replace(/^./u, (c) => c.toUpperCase());
+  return `${at === "alley" ? "Alley by" : "Street outside"} ${place}`;
+}
 
 /** Where a fight is, and what the Game Master said it was like there. Anything it did not
  * say is left out, and the game decides. */

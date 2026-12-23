@@ -86,6 +86,11 @@ export const CASTER_HEIGHT: Record<string, { height: number; wreck: number; inse
   "fire-drum": { height: 0.9, wreck: 0.2, inset: { x: 0.7, y: 0.7, width: 0.6, height: 0.6 } },
   vending: { height: 1.86, wreck: 0.25, inset: { x: 0.05, y: 0.95, width: 1.9, height: 0.85 } },
   shelter: { height: 1.3, wreck: 0.25, inset: { x: 0.1, y: 0.4, width: 1.8, height: 1.4 } },
+  "junction-box": {
+    height: 1.55,
+    wreck: 0.22,
+    inset: { x: 0.32, y: 1, width: 1.36, height: 0.66 },
+  },
   motorcycle: { height: 0.95, wreck: 0.2, inset: { x: 0.1, y: 0.82, width: 1.85, height: 0.36 } },
   bunk: { height: 1.4, wreck: 0.2, inset: { x: 0.36, y: 0.1, width: 1.28, height: 1.8 } },
   locker: { height: 1.9, wreck: 0.25, inset: { x: 0.06, y: 1.15, width: 1.88, height: 0.75 } },

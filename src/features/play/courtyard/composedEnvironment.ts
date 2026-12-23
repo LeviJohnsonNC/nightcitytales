@@ -1,5 +1,5 @@
 import { mix, shade, type PlaceLook } from "./placeLook";
-import { paintRoomLamp } from "./roomLamps";
+import { clearOfTall, paintRoomLamp } from "./roomLamps";
 import { signaturesFor, type SignatureArt } from "./roomSignatures";
 import { paintRoomWallLight, paintRoomWallPiece } from "./roomWalls";
 import { paintBounds } from "./paintBounds";
@@ -87,6 +87,7 @@ import { type MirrorSource } from "./groundReflection";
 import { painter, type Project } from "./composedPainter";
 import { paintComposedGround, dressingLights } from "./composedGround";
 import { paintCutawayFloor, paintCutawayWall, sectionBounds } from "./composedCutaway";
+import { cutRooms, lightCutRooms, paintCutRooms, roomsFootprint } from "./cutRooms";
 import { frontagePilot, paintBuilding, type Returns } from "./composedBuilding";
 import {
   bladeMirror,
@@ -277,11 +278,12 @@ export function* createComposedEnvironment(
   const things = thingLights(arena);
   const windows = night && materials && !env.outdoors ? streetWindows(env) : [];
   const headers = thresholdLights(arena, look);
-  const fixtures = lightPassages(arena, [
+  const hung = [
     ...industrialLights(env),
     ...officeLights(env, look),
     ...nightclubLights(env, look),
-  ]);
+  ];
+  const fixtures = lightPassages(arena, look ? clearOfTall(arena, hung, project) : hung);
   const roomLights = [...headers, ...fixtures];
   const lights = night
     ? [
@@ -942,10 +944,27 @@ export function* createComposedEnvironment(
         .setData("foregroundRole", "building")
         .setData("sortRect", s.rect);
       if (occluders.has(structure.id)) {
-        add(`cutaway-${s.id}-ground`, (ctx) => paintCutawayFloor(ctx, s, project), -950, bounds)
+        const rooms = env.outdoors ? cutRooms(s, arena.extent) : [];
+        add(
+          `cutaway-${s.id}-ground`,
+          (ctx) =>
+            rooms.length
+              ? paintCutRooms(ctx, s, rooms, project, metre, arena.extent)
+              : paintCutawayFloor(ctx, s, project),
+          // Rooms stand between the walls behind them and the ones in front.
+          rooms.length
+            ? project({ x: s.rect.x + s.rect.width / 2, y: s.rect.y + s.rect.height / 2 }).y
+            : -950,
+          bounds,
+          rooms.length ? clad : 1,
+          rooms.some((r) => r.lit)
+            ? (ctx, pass) => lightCutRooms(ctx, s, rooms, project, metre, pass)
+            : undefined,
+        )
           ?.setData("activityLayer", "cutaway")
           .setData("foregroundStructure", materialised ? s : undefined)
           .setData("foregroundRole", "floor")
+          .setData("sortRect", rooms.length ? roomsFootprint(s) : undefined)
           .setVisible(false);
         for (const [index, part] of cutawayWalls(
           s,

@@ -162,6 +162,23 @@
       ]
     },
     {
+      "key": "utility_cabinet",
+      "label": "a street utility cabinet",
+      "category": "street",
+      "art": "junction-box",
+      "why": "The gray steel box on the pavement that runs the lights on a block, with its doors open. A steel cabinet is Thin Steel, the same as the vending machines. Only the cabinet counts: an open door stops nothing.",
+      "sections": [
+        {
+          "key": "cabinet",
+          "label": "the utility cabinet",
+          "material": "steel",
+          "thickness": "thin",
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
       "key": "data_term",
       "label": "a public data terminal",
       "category": "street",

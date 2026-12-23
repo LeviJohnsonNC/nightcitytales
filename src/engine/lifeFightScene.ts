@@ -3,15 +3,30 @@ import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
 import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileOf } from "./grid";
-import { crowdSize, fighterProfile, listed, type LifeFight, type LifeFighter } from "./lifeFight";
+import {
+  crowdSize,
+  fighterProfile,
+  listed,
+  type FightPerson,
+  type LifeFight,
+  type LifeFighter,
+} from "./lifeFight";
 import { groundName, type OutdoorHour } from "./outdoors";
 import { readSceneManifest } from "./persistentScene";
 import { roomKindSpec, type MadeUpRoom } from "./indoors";
-import { groundScene, madeUpNames, madeUpScene, partAt, roomAt, spotOf } from "./placeLayout";
+import {
+  groundScene,
+  madeUpNames,
+  madeUpScene,
+  partAt,
+  roomAt,
+  roomNames,
+  spotOf,
+} from "./placeLayout";
 import type { SceneZone } from "./sceneEnvironment";
+import { squaresAt } from "./standingAt";
 import { threatFor } from "./threats";
 
-type Person = { id: string; name: string };
 export const LIFE_FIGHT = "life-fight";
 const anchorOf = (id: string) => `${LIFE_FIGHT}:${id}`;
 
@@ -109,6 +124,21 @@ export function composeLifeFight(input: {
   const free = (p: Point) => !taken.some((o) => o.x === p.x && o.y === p.y);
   const take = (p: Point): Point => (taken.push(p), p);
 
+  const names = room ? madeUpNames(room) : at === "here" ? roomNames(locationKey) : {};
+  /** Where somebody was, when anybody said: beside a thing, or in one of the rooms. */
+  const placeOf = ({ by }: Pick<FightPerson, "by">): Point[] => {
+    const beside = squaresAt(arena, by, floor, player);
+    const zone = by && !beside.length ? partAt(zones, names, by) : null;
+    return zone
+      ? near(floor, player).filter((p) =>
+          within(
+            p,
+            zones.find((z) => z.id === zone)!,
+          ),
+        )
+      : beside;
+  };
+
   // The player and the first of them are face to face, wherever there is room to be.
   const fits = (p: Point) =>
     here.filter((q) => {
@@ -116,25 +146,35 @@ export function composeLifeFight(input: {
       return metres >= TALKING.min && metres <= TALKING.max && clear(p, q);
     });
   const spots = here.length ? here : near(floor, hub);
-  const player = take(
-    spots.find((p) => fits(p).length >= fight.against.length) ??
+  // Whoever it started with stays at what they were doing, and the player is across from it.
+  const working = squaresAt(arena, fight.against[0]?.by, here, hub);
+  const player: Point = take(
+    (working.length
+      ? spots.find((p) => {
+          const facing = fits(p);
+          return facing.length >= fight.against.length && facing.some((q) => working.includes(q));
+        })
+      : undefined) ??
+      spots.find((p) => fits(p).length >= fight.against.length) ??
       [...spots].sort((a, b) => fits(b).length - fits(a).length)[0] ??
       start,
   );
   const face = near(fits(player), player);
-  const placeFoe = () =>
+  const placeFoe = (foe: FightPerson) =>
     take(
-      face.find(free) ??
+      placeOf(foe).find((p) => free(p) && face.includes(p)) ??
+        face.find(free) ??
         near(floor, player).find((p) => free(p) && rangeMetres(p, player) >= TALKING.min) ??
         near(floor, player).find(free) ??
         player,
     );
-  const actors: SceneActor[] = fight.against.map(({ id, name, kind }) => ({
-    id,
-    name,
+  const actors: SceneActor[] = fight.against.map((foe) => ({
+    id: foe.id,
+    name: foe.name,
+    ...(foe.look && { look: foe.look }),
     side: "hostile",
-    position: placeFoe(),
-    profile: { ...threatFor(fighterProfile(kind)) },
+    position: placeFoe(foe),
+    profile: { ...threatFor(fighterProfile(foe.kind)) },
   }));
   const foes = actors.map((a) => a.position);
 
@@ -144,13 +184,22 @@ export function composeLifeFight(input: {
       (f) => rangeMetres(p, player) + rangeMetres(p, f) < rangeMetres(player, f) + 2 && free(p),
     );
   const spaced = (p: Point, metres: number) => taken.every((o) => rangeMetres(p, o) >= metres);
-  const bystander = (person: Person, among: Point[]) => {
+  const bystander = ({ id, name, look, by }: FightPerson, among: Point[]) => {
     const spot =
+      placeOf({ ...(by && { by }) }).find((p) => free(p) && !between(p)) ??
       among.find((p) => spaced(p, 4) && !between(p)) ??
       near(floor, player).find((p) => spaced(p, 4) && !between(p)) ??
       near(floor, player).find((p) => free(p) && !between(p)) ??
       floor.find(free);
-    if (spot) actors.push({ ...person, side: "neutral", position: take(spot), profile: null });
+    if (spot)
+      actors.push({
+        id,
+        name,
+        ...(look && { look }),
+        side: "neutral",
+        position: take(spot),
+        profile: null,
+      });
   };
   const { beside } = input;
   if (beside) {
@@ -159,6 +208,7 @@ export function composeLifeFight(input: {
       actors.push({
         id: beside.id,
         name: beside.name,
+        ...(beside.look && { look: beside.look }),
         side: "friendly",
         position: take(spot),
         profile: { ...threatFor(fighterProfile(beside.kind)) },
@@ -185,7 +235,7 @@ export function composeLifeFight(input: {
 
   arena.playerStart = player;
   arena.hostileSlots = foes;
-  if (!room) arena.label = groundName(input.name, at);
+  if (!room) arena.label = groundName(input.name, at, input.where);
   const { context: _, ...rest } = scene;
   return readSceneManifest({
     version: 1,

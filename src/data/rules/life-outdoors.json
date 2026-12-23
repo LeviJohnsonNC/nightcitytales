@@ -39,79 +39,100 @@
       "means": "a big bin",
       "prop": "service_dumpster",
       "art": ["dumpster"],
-      "label": "a dumpster"
+      "label": "a dumpster",
+      "called": ["dumpster", "bin", "skip", "trash"]
     },
     "crates": {
       "means": "crates",
       "prop": "freight_crate",
       "art": ["cargo"],
-      "label": "a stack of crates"
+      "label": "a stack of crates",
+      "called": ["crate", "box"]
     },
     "pallets": {
       "means": "stacked pallets",
       "prop": "freight_pallet",
       "art": ["pallet"],
-      "label": "a stack of pallets"
+      "label": "a stack of pallets",
+      "called": ["pallet"]
     },
     "drums": {
       "means": "oil drums",
       "prop": "fuel_drums",
       "art": ["drums"],
-      "label": "oil drums"
+      "label": "oil drums",
+      "called": ["drum", "barrel"]
     },
     "fire": {
       "means": "a drum with a fire going in it",
       "prop": "fire_drum",
       "art": ["fire-drum"],
-      "label": "a burning drum"
+      "label": "a burning drum",
+      "called": ["fire", "brazier", "firebarrel"]
     },
     "generator": {
       "means": "a humming generator or an air unit",
       "prop": "service_generator",
       "art": ["generator"],
-      "label": "a generator"
+      "label": "a generator",
+      "called": ["generator", "compressor"]
+    },
+    "cabinet": {
+      "means": "an open utility cabinet, a junction box or a breaker panel",
+      "prop": "utility_cabinet",
+      "art": ["junction-box"],
+      "label": "an open utility cabinet",
+      "faces": true,
+      "called": ["cabinet", "junction", "breaker", "panel", "fuse", "wiring", "switchgear"]
     },
     "barriers": {
       "means": "concrete barriers",
       "prop": "jersey_barrier",
       "art": ["barrier"],
-      "label": "a concrete barrier"
+      "label": "a concrete barrier",
+      "called": ["barrier", "bollard"]
     },
     "vending": {
       "means": "vending machines",
       "prop": "vending_bank",
       "art": ["vending", "vending"],
       "label": "vending machines",
-      "faces": true
+      "faces": true,
+      "called": ["vending", "machine"]
     },
     "shelter": {
       "means": "somebody’s shelter of tarpaulin and pallets",
       "prop": "tarp_shelter",
       "art": ["shelter"],
       "label": "somebody’s shelter",
-      "faces": true
+      "faces": true,
+      "called": ["shelter", "tarp", "tarpaulin", "lean"]
     },
     "bike": {
       "means": "a parked motorbike",
       "prop": "motorcycle",
       "art": ["motorcycle"],
-      "label": "a parked motorbike"
+      "label": "a parked motorbike",
+      "called": ["bike", "motorbike", "motorcycle", "scooter"]
     },
     "car": {
       "means": "a parked car",
       "prop": "sedan",
       "art": ["sedan-engine", "sedan-cabin"],
-      "label": "a parked car"
+      "label": "a parked car",
+      "called": ["car", "sedan", "taxi"]
     },
     "stall": {
       "means": "a food stall",
       "prop": "food_cart",
       "art": ["food-cart"],
-      "label": "a food stall"
+      "label": "a food stall",
+      "called": ["stall", "cart", "stand", "grill"]
     },
     "bags": {
       "means": "a heap of rubbish bags",
-      "label": "a heap of rubbish bags"
+      "label": "a heap of rubbish bags",
+      "called": ["bag", "rubbish", "garbage"]
     }
   },
   "mostThings": 5,

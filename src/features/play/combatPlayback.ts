@@ -73,16 +73,21 @@ export function moveProgress(frame: CombatFrame, elapsed: number) {
   return Math.max(0, Math.min(1, (elapsed - delay) / (frameDuration(frame) - delay)));
 }
 
+/** How far a path goes, in metres. */
+export const pathLength = (path: readonly Point[]) =>
+  path
+    .slice(1)
+    .reduce((sum, point, i) => sum + Math.hypot(point.x - path[i]!.x, point.y - path[i]!.y), 0);
+/** The longest way anybody goes in this frame. */
+export const furthest = (frame: Pick<CombatFrame, "path" | "crowd">) =>
+  Math.max(...[frame.path ?? [], ...Object.values(frame.crowd ?? {})].map(pathLength));
+
 export function frameDuration(frame: CombatFrame) {
   if (frame.timing) return frame.timing.duration;
   if (frame.beat?.kind === "recover") return 1950;
   if (frame.beat && frame.kind !== "move") return frame.beat.speech ? 1650 : 1100;
   if (frame.kind !== "move") return frame.kind === "turn" ? 450 : 850;
-  const length = (path: Point[]) =>
-    path
-      .slice(1)
-      .reduce((sum, point, i) => sum + Math.hypot(point.x - path[i]!.x, point.y - path[i]!.y), 0);
-  const metres = Math.max(...[frame.path ?? [], ...Object.values(frame.crowd ?? {})].map(length));
+  const metres = furthest(frame);
   // Short steps remain readable; long routes no longer zip across the whole map.
   return (
     leadIn(frame) +

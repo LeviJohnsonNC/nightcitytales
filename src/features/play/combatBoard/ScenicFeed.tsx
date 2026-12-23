@@ -4,6 +4,7 @@ import type { Interaction } from "../combatInteraction";
 import { CourtyardLayer } from "../courtyard/CourtyardLayer";
 import { REFLECTION_MODE_DEFAULT, type ReflectionMode } from "../courtyard/groundReflection";
 import { overlayMode } from "../overlayModel";
+import type { WeaponKind } from "../people/appearance";
 import type { Point, Tile } from "@/engine";
 import type {
   BoardActor,
@@ -32,6 +33,7 @@ export function ScenicFeed({
   onMovement,
   displayCamera,
   aimed,
+  playerWeapon,
   scenic,
   showSquares,
   litSquares,
@@ -55,6 +57,7 @@ export function ScenicFeed({
   onMovement: ((foot: Point) => void) | undefined;
   displayCamera: CameraView;
   aimed: BoardActor | undefined;
+  playerWeapon: WeaponKind | null;
   scenic: boolean;
   showSquares: boolean;
   litSquares: LitSquare[];
@@ -80,6 +83,7 @@ export function ScenicFeed({
           onMovement={onMovement}
           camera={displayCamera}
           aimTargetId={aimed?.actor.id ?? null}
+          playerWeapon={playerWeapon}
           // Over the art the squares belong ON the floor, under everything
           // standing on it, so the scene draws them rather than the SVG.
           grid={

@@ -96,6 +96,7 @@ export function CombatCommand({
     <footer className="combat-command">
       <div className="combat-operator">
         <CombatPortrait
+          of={player?.actor.id}
           name={player?.actor.name ?? "Player"}
           src={playerPortrait ?? null}
           look={player?.look}
