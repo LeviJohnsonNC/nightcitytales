@@ -73,9 +73,10 @@ districts and anywhere the city would know by name still come off the map.
    composes the fullest possible fight in all 203 places.
    **Everybody is drawn as they were written:** the GM also says whose clothes come nearest,
    the color, the hair, and what they were standing at. [How](people.md).
-   **Taken outside, it is fought outside:** in the alley behind or the street in front, with
-   the light, the weather and the clutter the GM described, picked from closed lists. It is
-   the same alley next time. [How](place-looks.md), "Outside".
+   **Taken outside, it is fought outside:** in the alley behind, the street in front, up on
+   the roof, or in the park, market, camp or dock it was in, with the light, the weather and
+   the clutter the GM described, picked from closed lists. It is the same spot next time.
+   [How](place-looks.md), "Outside" and "Open ground".
 5. **Everybody else looks after themselves** (`engine/bystanders.ts`). Five in ten run for
    the nearest door, three get down where nobody armed can see them, two freeze for a round
    and then run. Who does which is decided by who they are, so it is the same if the fight

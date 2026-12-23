@@ -4,8 +4,9 @@ The owner, fighting at Air on 22 December 2026: "it correctly gave me the locati
 however, I was in a fancy bar called 'Air' and the graphics didn't match." Every bar,
 club and restaurant was drawn in one purple nightclub finish, whatever its description said.
 
-Each of the 151 named places with rooms now has its own walls, floors, furniture, lamps and
-light: the 44 bars, clubs and restaurants first, then 107 more (see "Everywhere else indoors").
+Each of the 157 named places with rooms now has its own walls, floors, furniture, lamps and
+light: the 44 bars, clubs and restaurants first, then 107 more (see "Everywhere else indoors"), then
+the last six, which are warehouses, a garage and two places that had the wrong kind of room.
 Air and Bear's are finished in full: the masks hang over Air's bar, and the bear is over the
 back bar at Bear's.
 
@@ -105,6 +106,32 @@ What it leaves out, the game decides from the place.
 `/scene-review?at=g2&outside=alley&light=neon&walls=brick&state=filthy&weather=rain&things=fire,bags`
 draws one. `outside=street` and `hour=day` work too; the words are the ones in the data file.
 
+## Open ground
+
+A park is not an alley with trees in it. Seven more kinds of ground come out of the same
+`composeOutdoors`, the same closed lists and the same rule that nothing is pre-drawn:
+**park, market, camp, containers, waterfront, rooftop, lot**. "Up on the roof" or "among the
+stalls" in the player's own words is heard too, and `OUT_THERE` is how the GM is told of it later.
+
+- `engine/openGround.ts` has a plan for each, worked out from a seed: what the ground is, what
+  closes in the two far sides, and the few things that make it that place (rows of stalls, cars
+  in their bays, a fire with tents round it). Those go down first, then what the GM said.
+- **42 named places have no roof on them** and are drawn this way on every visit. Each has a row in
+  `place-layouts.json`, `outside`, read from its dossier: ground, light, walls, state, floor, things.
+- **Fourteen more things to stand behind** (`battlefield-props.json`): tree, bench, fountain,
+  garden bed, graves, tent, camper, campfire, water tank, market stall, scrap, boat, fuel pump,
+  skylight. `openPropArt.ts` draws each whole, damaged and wrecked.
+- `openFloor.ts` and `openGroundArt.ts` lay the ground: grass, dirt, sand, planks, paving, roof
+  felt, tarmac, water past the edge of a dock, and the city far below the edge of a roof.
+- `openMasses.ts` draws what stands round it that is not a building: stacked containers people
+  live in, parked rigs, and lit advertising screens, which are pictures and never words.
+- `openTops.ts` hangs what is overhead: tree crowns and strings of bulbs. They are over people's
+  heads, give no cover, thin out over anybody under them, and go with what holds them up.
+- Dead things give no light: a ruined park's fountain is dry and dark.
+
+`/scene-review?at=g2&outside=park&light=lamps&state=ruined&things=campfire,graves` draws one, and
+`?at=g11` a named one.
+
 ## Rooms the GM makes up
 
 A flat up the stairs, a cellar with a card game in it, the noodle counter next door: nobody
@@ -132,4 +159,5 @@ draws one. The words are the ones in `life-rooms.json`; `called=` names it.
 - Room shapes. The walls still stand where the plans put them, so Air has no curved bar,
   Delirium has one floor, not three, and a tower is one storey of itself.
 - A big room is the size of an ordinary one: a fire hall's bay holds two engines and no more.
-- Outdoor places that are not an alley or a street, and the named warehouses and garages.
+- Open ground is flat: no steps, hills or upper decks, and nobody can swim or fall off a roof.
+- Water, crowds and traffic do not move.

@@ -1,14 +1,20 @@
+# Step 4, outdoors · 23 December 2026
+
+- claude/quirky-thompson-6irlym-outdoors from main 18cc67f. Asked for by the owner while away.
+- Built: seven kinds of [open ground](place-looks.md), the 42 named places with no roof on them,
+  fourteen more pieces of cover, and looks for the last six named places. Prompt one-3.5.0 (only
+  its closed lists grew). No migration, no paid call.
+- Checked: the suite, types, lint and build; the smallest and fullest fight on every ground through
+  a real Postgres; every ground and the named places by eye; browser specs, SCRIPTED replies only.
+- NOT checked: a live GM choosing one of the new grounds, or a signed-in hosted game.
+- `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
+- Next: the owner plays an alley, a roof and a park. Then ROADMAP "Now", item 8.
+
 # People, and fixes from the owner's playtest · 23 December 2026
 
-- claude/quirky-thompson-6irlym from main a85afb6. The owner played an alley fight and a
-  hospital fight, was "pretty happy overall", and asked for varied, cyberpunk people who are
-  easy to tell apart, the fixes below, and then step 4 (outdoors) while away.
-- Built: [everybody drawn as they were written](people.md), faces in the turn order, people
-  beside what they were using, an open utility cabinet, furnished rooms in the cut-down
-  building, a closer picture outside, the GM's own words as the map's title, lamps clear of
-  tall shelves, "hospital" as somewhere to go. Prompt one-3.4.0. No migration, no paid call.
-- NOT checked: a live GM filling in the new fields, or a signed-in hosted game.
-- Next: step 4, in its own PR. Later: the player's own likeness.
+- Merged as #531: [everybody drawn as they were written](people.md), faces in the turn order,
+  people beside what they were using, furnished rooms in the cut-down building, a closer picture
+  outside. Prompt one-3.4.0. NOT checked with a live GM. Later: the player's own likeness.
 
 # Where a fight is, steps 1 to 3 of 5 · 22 December 2026
 

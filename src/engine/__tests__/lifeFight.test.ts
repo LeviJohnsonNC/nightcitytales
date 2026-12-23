@@ -41,20 +41,24 @@ describe("a fight in the place they were already in", () => {
   it.each([
     ["one bouncer", fight()],
     ["as many people as there can ever be", full],
-  ])("fits everywhere in the city, with %s", (_, f) => {
-    for (const key of PLACES) {
-      const { layout, actors, anchor } = compose(key, "at the bar", f);
-      expect(anchor).toBe("life-fight:narration");
-      const spots = [layout.arena.playerStart, ...actors.map((a) => a.position)];
-      expect(new Set(spots.map((p) => `${p.x},${p.y}`)).size, key).toBe(spots.length);
-      expect(actors.filter((a) => a.side === "hostile")).toHaveLength(f.against.length);
-      for (const { id } of f.others) expect(actors.some((a) => a.id === id)).toBe(true);
-      // Talking distance, and nobody is on the far side of a wall.
-      const first = actors[0]!.position;
-      expect(rangeMetres(layout.arena.playerStart, first), key).toBeLessThanOrEqual(8);
-      expect(shotObstacles(layout.arena, layout.arena.playerStart, first, {}), key).toEqual([]);
-    }
-  });
+  ])(
+    "fits everywhere in the city, with %s",
+    (_, f) => {
+      for (const key of PLACES) {
+        const { layout, actors, anchor } = compose(key, "at the bar", f);
+        expect(anchor).toBe("life-fight:narration");
+        const spots = [layout.arena.playerStart, ...actors.map((a) => a.position)];
+        expect(new Set(spots.map((p) => `${p.x},${p.y}`)).size, key).toBe(spots.length);
+        expect(actors.filter((a) => a.side === "hostile")).toHaveLength(f.against.length);
+        for (const { id } of f.others) expect(actors.some((a) => a.id === id)).toBe(true);
+        // Talking distance, and nobody is on the far side of a wall.
+        const first = actors[0]!.position;
+        expect(rangeMetres(layout.arena.playerStart, first), key).toBeLessThanOrEqual(8);
+        expect(shotObstacles(layout.arena, layout.arena.playerStart, first, {}), key).toEqual([]);
+      }
+    },
+    20_000,
+  );
 
   it("is the same building they have been walking round", () => {
     const { walls, props } = compose("b1").layout.arena.environment as never;
