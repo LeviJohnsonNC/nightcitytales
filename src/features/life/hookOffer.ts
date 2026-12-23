@@ -127,10 +127,7 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
     missionId,
     ...(situation.dueDay !== undefined ? { dueDay: situation.dueDay } : {}),
     mission,
-    offer:
-      stored && !legacyCredit
-        ? { ...offer, brokerKey: stored.key, brokerName: stored.name, brokerLine: stored.standing }
-        : offer,
+    offer: offerThrough(offer, legacyCredit ? null : stored),
     terms: {
       basePayout,
       payout: int(data.payout, basePayout),
@@ -205,13 +202,18 @@ export function nextJobSeedFrom(flags: CampaignFlag[]): number | null {
  * and their history. That person brings the work instead, so jobs arrive from
  * someone the player knows rather than from a new name every time.
  *
- * Only the voice on the phone changes. The job, the client and what is waiting
- * are the mission's, untouched.
+ * Only the voice on the phone changes, and its name in the pitch. The job, the client
+ * and what is waiting are the mission's, untouched.
  */
-export function offerThrough(offer: MissionOffer, broker: CastMember | null): MissionOffer {
+export function offerThrough(
+  offer: MissionOffer,
+  broker: Pick<CastMember, "key" | "name" | "standing"> | null,
+): MissionOffer {
   if (!broker) return offer;
   return {
     ...offer,
+    // Whoever the content had in mind is nobody this campaign has met.
+    pitch: offer.pitch.replaceAll(offer.brokerName, broker.name),
     brokerName: broker.name,
     brokerKey: broker.key,
     brokerLine: broker.standing,

@@ -17,6 +17,7 @@
 import { dispatchOffice, investigationEndings } from "./investigation";
 import content from "@/data/missions/job-content.json";
 import { seededRng } from "../dice";
+import openJobs from "@/data/missions/open-jobs.json";
 import { arenaForPlace, tagsOf } from "../places";
 import { getDistrict, getPlace } from "../geography";
 import { DIFFICULTY_VALUES } from "../checkDV";
@@ -334,6 +335,9 @@ export function generateJob(seed: number): Mission {
     fixerLine: fixer.line,
   };
   const fill = (template: string) => fillSlots(template, slots);
+  /** What the offer of a job run in Life says: where it is, and for how long it is any use. */
+  const pitched = (template: string, place = placeName ?? district.name) =>
+    fillSlots(template, { ...slots, place, days: String(openJobs.days) });
 
   const [first, second] = archetype.approaches;
   if (!first || !second) {
@@ -566,7 +570,9 @@ export function generateJob(seed: number): Mission {
     id: jobIdForSeed(seed),
     ...(extraction ? { extraction } : {}),
     ...(retrieval ? { retrieval } : {}),
-    title: fill(archetype.title),
+    title: retrieval?.open
+      ? pitched(openJobs.title, placeName?.replace(/^The /, ""))
+      : fill(archetype.title),
     subtitle: `${patron.name} — ${district.name}`,
     ...(investigation ? { investigation } : {}),
     source: "Procedurally generated job",
@@ -592,7 +598,8 @@ export function generateJob(seed: number): Mission {
           : retrieval
             ? "One guard is watching the pickup point."
             : `${opposition.name} — ${opposition.flavour}`,
-      pitch: extractionBrief ?? fill(archetype.background),
+      pitch:
+        extractionBrief ?? (retrieval?.open ? pitched(openJobs.pitch) : fill(archetype.background)),
       ask: extraction ? `Get ${extraction.contact} outside alive` : fill(archetype.objective),
     },
     reward: {

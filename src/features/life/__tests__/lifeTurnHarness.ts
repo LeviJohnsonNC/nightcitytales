@@ -239,6 +239,10 @@ export function fakeBackend(db: () => Db) {
       db().campaign.phase = "aftermath";
       return { eventId: row.id, receipt, alreadySettled: false };
     },
+    closeAftermath: async (_id: string, luck: number) => {
+      Object.assign(db().campaign, { phase: "life", current_mission_id: null });
+      db().vitals.luck_current = luck;
+    },
     listCurrentJobEvents: async () =>
       clone(
         db().events.slice(

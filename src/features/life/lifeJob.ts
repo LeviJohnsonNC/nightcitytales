@@ -187,7 +187,8 @@ export function jobCard({
   job,
   campaign,
   vehicle,
-}: At & { vehicle?: TravelModeRule | null | undefined }) {
+  fighting = false,
+}: At & { vehicle?: TravelModeRule | null | undefined; fighting?: boolean }) {
   if (!job) return null;
   const { file, broker, payout, mission, moves } = job;
   const now = jobNow(file, moves, campaign.day);
@@ -231,6 +232,21 @@ export function jobCard({
           },
     told: toldLines(job),
     inTheWay,
-    mood: here && !now.inHand ? now.mood : null,
+    // With somebody swinging at them, whether anybody has noticed is not a question.
+    mood: here && !now.inHand && !fighting ? now.mood : null,
   };
+}
+
+/** The same again for whoever suggests what to do next: only what the card already says. */
+export function jobInWords(at: At): string[] {
+  const card = jobCard(at);
+  if (!card) return [];
+  return [
+    [card.goal, card.by && `${card.by}.`].filter(Boolean).join(" "),
+    ...card.told,
+    ...card.inTheWay.map(
+      ({ what, knack }) => `In the way: ${what}${knack ? ` A way past it: ${knack}` : ""}`,
+    ),
+    ...(card.mood ? [card.mood] : []),
+  ];
 }

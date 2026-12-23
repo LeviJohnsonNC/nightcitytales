@@ -1,12 +1,15 @@
 -- Template: bun tools/scenes/life-fight-sql.ts | psql "$PGURL" -v ON_ERROR_STOP=1
 -- A fight in Life at __AT__, and another there the next night. Every write is rolled back.
+-- Half of them are on a job the Game Master of Life runs, which is the same fight.
 BEGIN;
 INSERT INTO auth.users(id) VALUES ('00000000-0000-0000-0000-000000000001');
 INSERT INTO public.characters(id,user_id,name,role,creation_method) VALUES
   ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','V','solo','streetrat');
-INSERT INTO public.campaigns(id,user_id,character_id,name,phase,location_key) VALUES
+INSERT INTO public.campaigns(id,user_id,character_id,name,phase,current_mission_id,location_key) VALUES
   ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',
-   '00000000-0000-0000-0000-000000000002','V','life','__AT__');
+   '00000000-0000-0000-0000-000000000002','V','__PHASE__',CASE '__PHASE__' WHEN 'job' THEN 'job-0000002a' END,'__AT__');
+INSERT INTO public.mission_progress(campaign_id,mission_id,status,current_beat_id)
+  SELECT id,current_mission_id,'active','open' FROM public.campaigns WHERE phase='job';
 INSERT INTO public.campaign_vitals(campaign_id,hp_current,hp_max,seriously_wounded_threshold,humanity_current,humanity_max) VALUES
   ('00000000-0000-0000-0000-000000000003',40,40,20,40,40);
 SET LOCAL ROLE authenticated;
@@ -53,9 +56,9 @@ BEGIN
     'completion',jsonb_build_object('summary','Out through the door.','data',jsonb_build_object(
       'encounterId',enc,'status','resolved','sceneResult',jsonb_build_object('version',1)))));
   SET CONSTRAINTS ALL IMMEDIATE;
-  IF (SELECT phase FROM public.campaigns WHERE id=cid) <> 'life'
+  IF (SELECT phase FROM public.campaigns WHERE id=cid) <> '__PHASE__'
     OR (SELECT count(*) FROM public.campaign_events WHERE campaign_id=cid AND type='encounter_ended') <> 1
-    THEN RAISE EXCEPTION 'it did not end once, in Life'; END IF;
+    THEN RAISE EXCEPTION 'it did not end once, where it began'; END IF;
   SET CONSTRAINTS ALL DEFERRED;
 
   staged := public.stage_authored_scene(jsonb_build_object('campaign_id',cid,'manifest',again_manifest));
@@ -67,4 +70,4 @@ BEGIN
     THEN RAISE EXCEPTION 'the second fight never started'; END IF;
 END $$;
 ROLLBACK;
-\echo 'ok life fights at __AT__'
+\echo 'ok __PHASE__ fights at __AT__'

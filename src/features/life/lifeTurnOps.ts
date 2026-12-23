@@ -14,6 +14,7 @@ import {
   sceneInventoryPrompt,
 } from "@/features/campaign/chatInventory";
 import { isInventoryAction } from "@/features/narration/chatInventory";
+import { travelTo } from "@/features/atlas/travel";
 import { trySceneAttack } from "@/features/scenes/sceneOps";
 import { currentAgentCall, resolveAgentCall } from "./lifeAgentCall";
 import { checkResolvedLine } from "./checkResult";
@@ -21,6 +22,7 @@ import {
   AGENT_CALL_ENDED,
   agentCallEventData,
   clampDisposition,
+  describePosition,
   hookAskSpec,
   isOpenJob,
   settleHookAsk,
@@ -309,6 +311,30 @@ export async function takeTheJob(bundle: LifeBundle): Promise<void> {
   } catch {
     // The job is taken and its card says all of this. A Game Master who could not be
     // reached just now is no reason to tell the player that saying yes did not work.
+  }
+}
+
+/** A trip to where the job is, by a button. Pressing it says so, and walking up to the
+ * place is a scene: the Game Master writes it, which no other trip by a button gets. */
+export async function goToTheJob(trip: Parameters<typeof travelTo>[0]): Promise<void> {
+  const { id, location_key: from } = trip.campaign;
+  await appendCampaignEvent({
+    campaign_id: id,
+    type: "player_input",
+    summary: `Go to ${describePosition(trip.to)}`,
+    data: {} as Json,
+  });
+  const { minutes } = await travelTo(trip);
+  const bundle = await loadLife(id);
+  const line = `From ${describePosition(from ?? DEFAULT_START)} to ${describePosition(trip.to)}, ${minutes} minutes.`;
+  try {
+    await liveTurn({ ...bundle, inScene: true }, "", {
+      resolved: line,
+      arrived: `${line} They have only just got there, and nobody there has seen them yet.`,
+      fixedResult: true,
+    });
+  } catch {
+    // They are there, and the card says what they can see. It can be asked about.
   }
 }
 

@@ -12,6 +12,7 @@ import {
   generateJob,
   isOpenJob,
   JOB_DAYS,
+  missionOffer,
   jobFile,
   jobIdForSeed,
   type Mission,
@@ -20,8 +21,9 @@ import { pendingChecksFrom } from "@/features/play/checkPrompt";
 import { rollPendingCheck } from "@/features/play/rollCheck";
 import type { Ground } from "../../__tests__/fightHarness";
 import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
-import { NEXT_JOB_SEED_FLAG, OPEN_JOB_OFFERED } from "../../hookOffer";
-import { isOpenRun, jobCard } from "../../lifeJob";
+import { NEXT_JOB_SEED_FLAG, offerThrough, OPEN_JOB_OFFERED } from "../../hookOffer";
+import { sceneBeforeTrip } from "../../lifeArrival";
+import { isOpenRun, jobCard, jobInWords } from "../../lifeJob";
 import type { GmAsk, GmTurn } from "../schema";
 
 let db: Db = freshDb();
@@ -68,7 +70,7 @@ vi.mock("@/features/campaign/worldTick", async (original) => ({
   runWorldTick: vi.fn(async () => {}),
 }));
 
-const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
+const { commitLifeCheck, goToTheJob, liveTurn, loadLife, settleOpenJob, takeTheJob } =
   await import("../../lifeOps");
 const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
@@ -193,6 +195,21 @@ describe("taking it", () => {
     });
   });
 
+  it("is offered by somebody they know, by name, from start to finish", async () => {
+    await say("I call my fixer and ask what's going", said({ offer: "made" }));
+    const { hook } = await loadLife(CAMPAIGN_ID);
+    const { brokerName, pitch, placeName } = hook!.offer;
+    expect(hook!.mission.title).toContain(placeName!.replace(/^The /, ""));
+    expect(pitch).toContain(`${JOB_DAYS} days`);
+    const content = missionOffer(hook!.mission);
+    expect(brokerName).not.toBe(content.brokerName);
+    expect(pitch).not.toContain(content.brokerName);
+    const other = { ...content, pitch: `${content.brokerName} has work.` };
+    expect(offerThrough(other, { key: "a", name: "Ada", standing: "" }).pitch).toBe(
+      "Ada has work.",
+    );
+  });
+
   it("is theirs even when the GM cannot be reached, and by saying so out loud", async () => {
     db.flags.push({ id: "f", campaign_id: CAMPAIGN_ID, flag: NEXT_JOB_SEED_FLAG, value: seed });
     await say("I call my fixer and ask what's going", said({ offer: "made" }));
@@ -222,6 +239,39 @@ const seedOnTheWire = () => db.flags.find((f) => f.flag === NEXT_JOB_SEED_FLAG)!
 
 describe("getting to it", () => {
   beforeEach(onIt);
+
+  it("is a scene when they go by the button, and still a trip when nobody can write one", async () => {
+    const go = () =>
+      goToTheJob({
+        campaign: db.campaign,
+        clock: { day: db.campaign.day, minute: db.campaign.minute },
+        to: file.placeKey,
+      });
+    turns = [said({ scene: "A light is on where it should not be." })];
+    await go();
+    expect(db.campaign.location_key).toBe(file.placeKey);
+    expect(packets.at(-1)).toMatchObject({
+      arrived: expect.stringContaining("only just got there"),
+      job: { here: true },
+    });
+    // What was said across town is not read above it.
+    const at = db.events.at(-1)!;
+    expect(at).toMatchObject({ type: "life_narration", summary: expect.stringContaining("light") });
+    expect(sceneBeforeTrip(db.events, at.seq)).toBeNull();
+
+    goTo("g6");
+    turns = [new Error("down"), new Error("down")];
+    await go();
+    expect(db.campaign.location_key).toBe(file.placeKey);
+  });
+
+  it("tells whoever suggests what to do next what the card says, and no more", async () => {
+    goTo(file.placeKey);
+    const lines = jobInWords(await loadLife(CAMPAIGN_ID)).join(" ");
+    expect(lines).toContain(file.parts.way.what);
+    for (const { knack } of Object.values(file.parts)) expect(lines).not.toContain(knack);
+    expect(lines).not.toContain(file.wrinkle.says);
+  });
 
   it("shows what is in the way from the door, with who is keeping it among the people", async () => {
     goTo(file.placeKey);

@@ -5,8 +5,11 @@
     "what": "What anybody at the site can see. The Game Master is told it once the player is there.",
     "knack": "The way past it that needs no roll, once the player has found it out. Nobody is told it before then.",
     "dv": "How hard it is to get past any other way, on the printed ladder. One rung up when the crew is heavy, and one more once they are looking.",
+    "pitch": "What the offer says. {place} is where it is, {target} what it is and {why} why anybody would want it, from job-content.json.",
     "slots": "{room} is the room it is kept in, {the} is the thing, {lead} is whoever is in charge of keeping it."
   },
+  "title": "The {place} Job",
+  "pitch": "A client who would sooner not be named wants {target} out of {place} and in their hands inside {days} days. {why} How you do it is your own business.",
   "days": 4,
   "most": 2,
   "learn": 13,

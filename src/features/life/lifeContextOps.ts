@@ -39,7 +39,7 @@ import { buildCapabilitySnapshot, renderCapabilityLines } from "@/features/play/
 import { dossierForPrompt } from "@/features/atlas/placeDossiers";
 import { PACKET_BUDGET, withinBudget } from "@/features/narration/packetBudget";
 import type { LifeContext } from "./lifeContext";
-import { onTheJob } from "./lifeJob";
+import { onTheJob, jobInWords } from "./lifeJob";
 import { currentAgentCall } from "./lifeAgentCall";
 import { counterNews } from "./counterNews";
 import { keeperNamed } from "@/features/cast/npcLooks";
@@ -419,6 +419,7 @@ export function buildContext(bundle: LifeBundle, turn: TurnOptions = {}): LifeCo
     ...(agentCall ? { agentCall } : {}),
     recentEvents: recentLifeLines(bundle.events),
     counter: counterNews(bundle.events, bundle.dead),
+    ...(onTheJob(bundle) ? { job: jobInWords(bundle) } : {}),
     capabilities: renderCapabilityLines(capability),
     ...(turn.resolved ? { resolved: turn.resolved } : {}),
     ...(turn.resolved && turn.said ? { said: turn.said } : {}),
