@@ -99,6 +99,7 @@ export * from "./places";
 export {
   ownGround,
   placeRooms,
+  plannedRooms,
   placeScene,
   groundScene,
   roomAt,

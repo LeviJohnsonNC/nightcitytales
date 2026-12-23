@@ -15,6 +15,7 @@ import {
   type MissionRuntime,
 } from "../mission";
 import { TIME_COSTS } from "../clock";
+import { OPEN_BEAT } from "./generator";
 
 const patron = "George Edward Rhinemeyer (Rocklin Augmentics) — hiring through a representative";
 const OPERA_ID = "night-at-the-opera";
@@ -132,7 +133,8 @@ export function isOperaInvestigationScene(mission: Mission, beat: Beat): boolean
 
 /** Backward-compatible with rooms reached before routes were recorded. */
 export function jobSceneExits(mission: Mission, runtime: MissionRuntime) {
-  const exits = availableExits(mission, runtime);
+  // The way into Life's own kind of job is not a door on this screen (`openJob.ts`).
+  const exits = availableExits(mission, runtime).filter((exit) => exit.to !== OPEN_BEAT);
   const route = operaEntryRoute(runtime);
   if (runtime.currentBeatId !== "getting_tickets" || !route) return exits;
   return exits.map((exit) =>

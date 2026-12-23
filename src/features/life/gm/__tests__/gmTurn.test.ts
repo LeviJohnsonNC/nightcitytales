@@ -128,6 +128,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   hands: [],
   call: "",
   offer: "none",
+  job: null,
   time: "a while",
   where: "the downstairs bar",
   met: [],
@@ -151,6 +152,8 @@ const lift = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
   cash: "decent" as const,
   bet: 0,
   item: "their wallet",
+  past: [],
+  learns: false,
   ...over,
 });
 const types = () => db.events.map((e) => e.type);

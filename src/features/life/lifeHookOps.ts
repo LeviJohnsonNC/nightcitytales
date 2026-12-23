@@ -11,8 +11,14 @@ import {
   canAsk,
   getSkill,
   hookAskSpec,
+  isOpenJob,
+  JOB_DAYS,
+  JOB_TOLD,
+  jobMovedEventData,
+  LEDGER_EVENTS,
   luckPoolMax,
   nextPhase,
+  openTheJob,
   resolveSkillId,
   startMission,
   BROKER_DEFAULT_SKILL_LEVEL,
@@ -35,7 +41,7 @@ import {
 } from "@/lib/backend";
 import { runtimeToUpsert, saveMissionRuntime } from "@/features/campaign/missionState";
 import { statsRecord } from "@/features/play/playModel";
-import { JOB_PAYOUT_FLAG } from "./hookOffer";
+import { JOB_PAYOUT_FLAG, type LifeHook } from "./hookOffer";
 import {
   oppositionProfileOf,
   reconcileOpposition,
@@ -64,7 +70,9 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   const started = startMission(mission);
   // Accepting the offer has already answered "Take the job" in the background beat.
   const runtime =
-    mission.id === NIGHT_AT_THE_OPERA.id ? advance(mission, started, OPERA_OPENING_BEAT) : started;
+    mission.id === NIGHT_AT_THE_OPERA.id
+      ? advance(mission, started, OPERA_OPENING_BEAT)
+      : openTheJob(mission, started);
   if (hook.dueDay !== undefined) {
     const result = await resolveTimedHook(campaignId, hook.situationKey, {
       command: "accept",
@@ -72,6 +80,7 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
       expected_payout: hook.terms.payout,
     });
     if (result !== "accepted") throw new Error("This offer is no longer available.");
+    await startTheClock(bundle, hook);
     return;
   }
   await saveMissionRuntime(campaignId, runtime);
@@ -124,7 +133,25 @@ export async function acceptHook(bundle: LifeBundle): Promise<void> {
   // Counted rather than re-derived: the record has to remember fifty sessions
   // and a turn only reads the last 200 rows.
   await addToTally(campaignId, { jobsTaken: 1 });
+  await startTheClock(bundle, hook);
   await setCampaignPhase(campaignId, to);
+}
+
+/** The first row of a job Life's own Game Master runs: the day it was taken, which is what
+ * the client's patience is counted from, and what the player got out of the broker. */
+async function startTheClock({ campaign, clock }: LifeBundle, hook: LifeHook): Promise<void> {
+  if (!isOpenJob(hook.mission)) return;
+  const told = JOB_TOLD.filter((ask) => hook.terms.learned.includes(ask));
+  await appendCampaignEvent({
+    campaign_id: campaign.id,
+    type: LEDGER_EVENTS.jobMoved,
+    summary: `The client wants it by the end of day ${clock.day + JOB_DAYS}.`,
+    data: jobMovedEventData({
+      missionId: hook.missionId,
+      day: clock.day,
+      ...(told.length && { told }),
+    }) as unknown as Json,
+  });
 }
 
 /**

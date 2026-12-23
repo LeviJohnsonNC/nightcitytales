@@ -31,6 +31,7 @@ import {
   tickClock,
   type ClosingFrame,
   type FactionId,
+  type JobClosing,
   type ThreadInput,
   type JobMechanicalCost,
   type PaymentOutcome,
@@ -63,6 +64,9 @@ export type AftermathInput = {
   retrievalItem?: string;
   extractionContact?: string;
   evidence?: { ending: EvidenceEnding; inquiry: Investigation };
+  /** Set on a job that was played out in Life, where every fight and every slip was paid
+   * for as it happened: this tells it again and charges for none of it. */
+  lived?: JobClosing;
   factionId: FactionId | null;
   completion: { summary: string; beatId: string | null; data: Json };
 };
@@ -204,13 +208,22 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
                       : `${contact} did not make it out with you.`,
                   }
                 : {}),
+          ...(input.lived
+            ? {
+                brokerStanding: input.lived.brokerStanding,
+                ...(input.lived.payment ? { text: input.lived.payment } : {}),
+              }
+            : {}),
         }
       : evidence
         ? investigationPayment(input.agreed, evidence.ending)
         : rollPayment({ agreed: input.agreed, messy: input.messy });
-  const survivors = survivorsFrom({ events: live, playerName: input.playerName }).map(
-    (s) => s.name,
-  );
+  // Somebody with a score to settle after a fight in Life has it already.
+  const survivors = input.lived
+    ? []
+    : survivorsFrom({ events: live, playerName: input.playerName }).map((s) => s.name);
+  // Nobody ever hears about a clean job until it is over, so that is the one thing left.
+  const unpriced = input.lived ? findings.filter((f) => f.observation === "clean") : findings;
   const brokerKey = brokerKeyFor(live);
 
   const npcPlans = new Map<string, SettleJobPayload["npcs"][number]>();
@@ -259,7 +272,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   const frameClocks: ThreadInput["clocks"] = [];
   const clocks: SettleJobPayload["clocks"] = [];
   const factions: SettleJobPayload["factions"] = [];
-  const pressureChange = applyObservations(reportsFrom(findings, input.factionId));
+  const pressureChange = applyObservations(reportsFrom(unpriced, input.factionId));
   for (const change of pressureChange.ticks) {
     const row = clockRows.find((clock) => clock.clock_key === change.definition.key);
     const before = row?.filled ?? 0;
@@ -346,7 +359,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
   }
   const tally = nextTally(
     tallyFrom(full.flags),
-    findings.find((finding) => finding.observation === "killed")?.count ?? 0,
+    unpriced.find((finding) => finding.observation === "killed")?.count ?? 0,
   );
   const receipt: AftermathReport = {
     ...jobApproachData(jobApproach(live, input.playerName)),
@@ -410,7 +423,7 @@ export async function settleAftermath(input: AftermathInput): Promise<AftermathR
     await applyPlaceObservations({
       campaignId: input.campaignId,
       placeKey: jobPlace,
-      observations: findings.map((finding) => finding.observation),
+      observations: unpriced.map((finding) => finding.observation),
       day: full.campaign.day,
     });
   }

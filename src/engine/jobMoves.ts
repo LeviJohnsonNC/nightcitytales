@@ -17,9 +17,14 @@ export type JobEnding = (typeof JOB_ENDINGS)[number];
 export const JOB_THINGS = ["none", "taken", "handed_over", "sold", "gone"] as const;
 export type JobThing = (typeof JOB_THINGS)[number];
 
+/** What they got out of whoever offered it, before they took it. */
+export const JOB_TOLD = ["patron", "risk"] as const;
+export type JobTold = (typeof JOB_TOLD)[number];
+
 export type JobMove = {
   missionId: string;
   day: number;
+  told?: JobTold[];
   /** What they are past now, and what they have found the easy way by. */
   past?: JobPart[];
   learned?: JobPart[];

@@ -22,6 +22,7 @@ import {
   agentCallEventData,
   clampDisposition,
   hookAskSpec,
+  isOpenJob,
   settleHookAsk,
   type HookAsk,
   recognitionRoll,
@@ -38,12 +39,15 @@ import {
 import {
   appendCampaignEvent,
   findCampaignNpc,
+  findSavedLifeCheck,
   listCampaignEvents,
   recordTruthDiscovery,
   recordLifeCheck,
   resolveTimedHook,
   setNpcDisposition,
+  updateCampaignVitals,
   upsertSituations,
+  type CampaignEventInsert,
   type Json,
 } from "@/lib/backend";
 import { opposedCheckEvent, skillCheckEvent } from "@/features/campaign/skillCheckLog";
@@ -68,6 +72,7 @@ import { buildContext } from "./lifeContextOps";
 import { applyResponse } from "./lifeApplyOps";
 import { consultOracles } from "./lifeOracleOps";
 import { acceptHook, passOnHook, pushHook } from "./lifeHookOps";
+import { applyJobScene } from "./lifeJobOps";
 import { gmTakes, gmTurn, isGmCheck, settleGmCheck } from "./gm/gmTurnOps";
 import type { GmAnswer } from "./gm/schema";
 import type { LifeTurnResult } from "./lifeTurn.server";
@@ -139,6 +144,7 @@ export async function liveTurn(
     if (liveCall?.contactKey !== agentCall.contactKey) agentCall = null;
   }
   const outcome = await applyResponse(bundle, response, asked, agentCall, gm?.answer);
+  if (gm?.answer.job) await applyJobScene(bundle, gm.answer.job);
   if (gm && !turn.fixedResult) {
     // Somebody walking up while they only looked round has not been dealt with yet.
     if (asked.said) await dealtWith(bundle, gm.answer);
@@ -285,6 +291,25 @@ async function answerOffer(
     await acceptHook(bundle);
   } else await pushHook(bundle, offer);
   return true;
+}
+
+/** Take the offer from its own button. A job Life's own Game Master runs starts with the
+ * broker saying what it is; any other one opens on its own first scene. */
+export async function takeTheJob(bundle: LifeBundle): Promise<void> {
+  const { hook } = bundle;
+  await acceptHook(bundle);
+  if (!hook || !isOpenJob(hook.mission)) return;
+  const { brokerName } = hook.offer;
+  try {
+    await liveTurn({ ...(await loadLife(bundle.campaign.id)), inScene: true }, "", {
+      minutes: TIME_COSTS.quick,
+      resolved: `The player has just said yes to ${brokerName}. The job is theirs. ${brokerName} tells them what they need: what to bring back, where it is, by when, and that it comes to ${brokerName}. How they do it is up to them.`,
+      fixedResult: true,
+    });
+  } catch {
+    // The job is taken and its card says all of this. A Game Master who could not be
+    // reached just now is no reason to tell the player that saying yes did not work.
+  }
 }
 
 /** Turn the offer down from its own button, and let the broker have their say. */
@@ -455,6 +480,23 @@ async function applySearch(
         "beside it and do not enlarge on what it means.";
 }
 
+/** A roll made on a job. The transaction that saves one in Life refuses it, because the
+ * campaign is on a job, so this keeps the same promise the way the Job screen does: once
+ * per prompt, looked up first, and the Luck it cost straight after. */
+async function recordCheckOnJob(event: CampaignEventInsert, luck: number | null): Promise<boolean> {
+  const { prompt_event_id: prompt, luck_spent: spent } = event.data as {
+    prompt_event_id: string;
+    luck_spent?: number;
+  };
+  if (await findSavedLifeCheck(event.campaign_id, prompt)) return false;
+  await appendCampaignEvent(event);
+  if (spent)
+    await updateCampaignVitals(event.campaign_id, {
+      luck_current: Math.max(0, (luck ?? 0) - spent),
+    });
+  return true;
+}
+
 /** Roll a Life check the player pressed, then let the world answer it. */
 export async function commitLifeCheck(
   bundle: LifeBundle,
@@ -495,8 +537,8 @@ export async function commitLifeCheck(
   if (opts.auto) {
     await appendCampaignEvent(event);
   } else {
-    const saved = await recordLifeCheck(event, bundle.vitals.luck_current);
-    if (!saved) return;
+    const save = bundle.job ? recordCheckOnJob : recordLifeCheck;
+    if (!(await save(event, bundle.vitals.luck_current))) return;
   }
 
   if (tag && hook) {

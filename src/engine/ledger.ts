@@ -2,7 +2,15 @@ import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
-import { isJobPart, JOB_ENDINGS, type JobEnding, type JobMove } from "./jobMoves";
+import {
+  isJobPart,
+  JOB_ENDINGS,
+  JOB_TOLD,
+  type JobEnding,
+  type JobMove,
+  type JobPart,
+  type JobTold,
+} from "./jobMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -2071,9 +2079,11 @@ export function readJobMoved(data: unknown): JobMove | null {
   const past = list(d["past"]).filter(isJobPart);
   const learned = list(d["learned"]).filter(isJobPart);
   const out = list(d["out"]).filter((id): id is string => typeof id === "string");
+  const told = list(d["told"]).filter((t): t is JobTold => JOB_TOLD.includes(t as JobTold));
   return {
     missionId,
     day,
+    ...(told.length && { told }),
     ...(past.length && { past }),
     ...(learned.length && { learned }),
     ...(alarm && { alarm }),
@@ -2167,6 +2177,9 @@ export type GmStakes = {
   bet: number;
   /** The thing success puts in their hands, or "". */
   item: string;
+  /** What success gets them past on a job, and whether it finds something out about it. */
+  past?: JobPart[];
+  learns?: true;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2180,7 +2193,10 @@ export function readGmStakes(data: unknown): GmStakes | null {
   const [win, lose] = [str(d["win"]), str(d["lose"])];
   if (win === null || lose === null) return null;
   const cash = d["cash"];
+  const past = Array.isArray(d["past"]) ? d["past"].filter(isJobPart) : [];
   return {
+    ...(past.length && { past }),
+    ...(d["learns"] === true && { learns: true as const }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

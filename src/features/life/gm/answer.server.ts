@@ -18,6 +18,7 @@ import {
   ownGround,
   partAt,
   placeRooms,
+  plannedRooms,
   resolveDestination,
   resolveFactionId,
   resolvePosition,
@@ -51,6 +52,9 @@ import { groundIn, readGround, THINGS_MOST, thingsIn } from "@/engine/outdoors";
 import { lookFromWords, readPersonLook } from "@/engine/personLook";
 import { isAName, isMatterKind } from "@/engine/memories";
 import type { TurnProvenance } from "@/engine/ledger";
+import type { JobPart, JobThing } from "@/engine/jobMoves";
+import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
+import { droppedIt } from "../hookOffer";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
@@ -88,23 +92,31 @@ function whoAndWhat(ask: GmAsk) {
   const inside = madeUpHere(ask).now;
   const alive = ({ id }: { id: string }) => !ask.dead?.some((d) => d.id === id);
   const feels = (id: string) => ask.feelings[id] && { feelsAboutThem: ask.feelings[id] };
+  // Whoever is keeping what a job is after is at work here, beside everybody else.
+  const guards = (ask.job?.guards ?? []).map(({ id, name, is, looks }) => ({
+    id,
+    name,
+    role: `there to keep ${ask.job!.the} where it is. ${is}`,
+    looks,
+  }));
+  const usual = written
+    ? written.people.filter(alive).map((p) => ({
+        id: p.id,
+        name: p.name,
+        role: p.role,
+        usually: written.areas.find((a) => a.id === p.area)?.name,
+        looks: p.appearance,
+        voice: p.voice,
+        wants: p.motive,
+        knows: p.knowledge,
+        likes: p.likes,
+        dislikes: p.dislikes,
+        ...feels(p.id),
+      }))
+    : ask.staff.map((p) => ({ ...p, ...feels(p.id) }));
   return {
     written,
-    people: written
-      ? written.people.filter(alive).map((p) => ({
-          id: p.id,
-          name: p.name,
-          role: p.role,
-          usually: written.areas.find((a) => a.id === p.area)?.name,
-          looks: p.appearance,
-          voice: p.voice,
-          wants: p.motive,
-          knows: p.knowledge,
-          likes: p.likes,
-          dislikes: p.dislikes,
-          ...feels(p.id),
-        }))
-      : ask.staff.map((p) => ({ ...p, ...feels(p.id) })),
+    people: [...guards, ...usual],
     prices: inside
       ? everydayPrices(roomKindSpec(inside.kind).prices)
       : written
@@ -117,12 +129,17 @@ function whoAndWhat(ask: GmAsk) {
 const usualPrices = (shown: readonly { id: string }[]) =>
   everydayPrices(ROOM_PRICE_TAGS).filter(({ id }) => !shown.some((p) => p.id === id));
 
+/** The job, without what only the engine reads. Its guards are among the people here. */
+function jobShown({ guards: _, resist: __, ...job }: NonNullable<GmAsk["job"]>) {
+  return job;
+}
+
 /** What the model is shown. */
 export function gmPacket(ask: GmAsk) {
   const { written, people, prices } = whoAndWhat(ask);
   const { place, you, where, contacts, tonight, player, arrived, happened, ...rest } = ask;
   const { location: _, staff: __, feelings: ___, madeUp: _____, inRoom: ____, ...others } = rest;
-  const { paid, sofar, rolled, around, ...city } = others;
+  const { paid, sofar, rolled, around, job, ...city } = others;
   // Somebody at their own counter is one of the people here, not a voice on the phone.
   const away = contacts
     .filter(({ id }) => !people.some((p) => p.id === id))
@@ -130,7 +147,9 @@ export function gmPacket(ask: GmAsk) {
   const { here, now, elsewhere } = madeUpHere(ask);
   const rooms =
     written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
-    placeRooms(ask.location);
+    placeRooms(ask.location) ??
+    // Somebody casing a building needs its floor plan, whoever drew it.
+    (job?.here ? plannedRooms(ask.location) : null);
   return {
     you: {
       ...you,
@@ -161,6 +180,7 @@ export function gmPacket(ask: GmAsk) {
     prices,
     usualPrices: usualPrices(prices),
     contacts: away,
+    ...(job && { job: jobShown(job) }),
     ...city,
     tonight,
     player,
@@ -298,11 +318,22 @@ function fightFrom(
       ...(short(by, 60) && { by: short(by, 60) }),
     };
   };
-  const against = readFighters(
-    fight.against
-      .filter(({ who }) => idOf(who))
-      .map(({ kind, ...seen }) => ({ ...person(seen), kind })),
-  );
+  const named = fight.against
+    .filter(({ who }) => idOf(who))
+    .map(({ kind, ...seen }) => ({ ...person(seen), kind }));
+  // Whoever is keeping the thing they came for is in it together, with what they carry.
+  // "The one by the door", swinging a pistol, is one of them.
+  const guards = ask.job?.guards ?? [];
+  const isGuard = (f: (typeof named)[number]) =>
+    guards.length > 0 && (guards.some((g) => g.id === f.id) || (!find(f.id) && f.kind !== "fists"));
+  const all = named.some(isGuard);
+  const against = readFighters([
+    ...(all ? guards : []).map(({ id, name, kind, look }) => {
+      const at = named.find((f) => f.id === id)?.by;
+      return { id, name, kind, look: readPersonLook(look) ?? {}, ...(at && { by: at }) };
+    }),
+    ...named.filter((f) => !(all && isGuard(f))),
+  ]);
   if (!against.length) return null;
   // Its copy need not be letter perfect, but it may not be of something they never said.
   const typed = words(ask.player);
@@ -347,10 +378,64 @@ function threatFrom(turn: GmTurn, fight: LifeFight | null, nameOf: Named["nameOf
   return who && nameOf(who) ? { threat: { who: nameOf(who), over: "what they just did" } } : {};
 }
 
+type OnJob = NonNullable<GmAsk["job"]>;
+const isIt = (job: OnJob, said: string) => isTheThing(job.after, said);
+
+/** What a roll is for on a job: what it gets them past, and how hard that is. The GM says
+ * which, and the difficulty belongs to the thing in the way. */
+function jobStakes(
+  { job }: GmAsk,
+  roll: NonNullable<GmTurn["roll"]>,
+): { past: JobPart[]; learns: boolean; dv?: number } {
+  if (!job || job.inHand) return { past: [], learns: false };
+  const left = job.here ? (job.inTheWay ?? []) : [];
+  // Reaching for the thing itself takes in the little that is left between them and it.
+  const all = isIt(job, roll.item) && left.length <= PAST_MOST;
+  const past = left.filter((o) => all || roll.past.includes(o.id)).slice(0, PAST_MOST);
+  const learns = roll.learns && !past.length;
+  // Something they know the easy way by is no harder than not being noticed doing it.
+  const hard = past.filter((o) => !o.easyWay).map((o) => o.dv);
+  const dv = learns
+    ? Math.max(LEARN_DV, snapDv(roll.dv))
+    : past.length
+      ? Math.max(LEARN_DV, ...hard)
+      : undefined;
+  return { past: past.map((o) => o.id), learns, ...(dv !== undefined && { dv }) };
+}
+
+/** What the scene itself did to the job, held to what they could do from where they are. */
+function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
+  const { job } = ask;
+  const did = turn.job;
+  if (!job || !did) return null;
+  const typed = ask.player.trim();
+  const left = job.here ? (job.inTheWay ?? []) : [];
+  const past = left.filter((o) => o.easyWay && did.past.includes(o.id)).map((o) => o.id);
+  const could: Record<JobThing, boolean> = {
+    none: true,
+    taken: !!job.here && !job.inHand && left.every((o) => past.includes(o.id)),
+    handed_over: !!job.inHand && !job.here,
+    sold: !!job.inHand,
+    gone: !!job.inHand,
+  };
+  const quits = did.quits && droppedIt(typed);
+  const done = {
+    past: typed ? past : [],
+    heard: did.heard && !!job.word && !!typed,
+    thing: typed && could[did.thing] ? did.thing : ("none" as const),
+    fixed: did.fixed && !!job.wrong && !!typed,
+    // Walking off with it is not the same as leaving it there.
+    quits: quits ? (job.inHand ? ("gone" as const) : ("quit" as const)) : null,
+  };
+  return done.past.length || done.heard || done.thing !== "none" || done.fixed || done.quits
+    ? done
+    : null;
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
-  const job = ask.work ?? ask.offered;
+  const job = ask.work ?? ask.offered ?? ask.job;
   const known = [...ask.contacts, ...(job ? [{ id: job.brokerId, name: job.broker }] : [])];
   type Somebody = { id: string; name?: string | undefined; alsoId?: string | undefined };
   const everybody: Somebody[] = [...people, ...known];
@@ -404,20 +489,24 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     } catch {
       skillId = "perception";
     }
+    const onJob = jobStakes(ask, turn.roll);
     const stakes = {
       win: short(win, 600),
       lose: short(lose, 600),
       cash,
       bet,
       item: short(item, 60),
+      ...(onJob.past.length && { past: onJob.past }),
+      ...(onJob.learns && { learns: true as const }),
     };
     if (against.trim()) {
       const them = find(against);
       const resist = facedown ? FACEDOWN_CHECK_ID : resistSkill(skillId);
       const written = venueProfile(ask.location)?.people.find((p) => p.id === them?.id);
+      const paid = ask.job?.guards?.some((g) => g.id === them?.id) ? ask.job.resist : undefined;
       const [statValue, skillLevel] = written?.resists[resist] ?? [
-        ORDINARY_PERSON.stat,
-        facedown ? ORDINARY_PERSON.reputation : ORDINARY_PERSON.level,
+        paid?.stat ?? ORDINARY_PERSON.stat,
+        facedown ? ORDINARY_PERSON.reputation : (paid?.level ?? ORDINARY_PERSON.level),
       ];
       check = {
         skillId,
@@ -430,7 +519,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
           statValue,
         },
       };
-    } else check = { skillId, stakes, dv: snapDv(dv) };
+    } else check = { skillId, stakes, dv: onJob.dv ?? snapDv(dv) };
   }
 
   const costs: GmAnswer["costs"] = [];
@@ -493,6 +582,8 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
     does: trip ? [...does, trip] : does,
     call: among(known, turn.call)?.id ?? "",
     offer,
+    // What a roll or a fight is still deciding has not happened yet.
+    job: check || pushing || fight ? null : jobDone(ask, turn),
     // The roll is the end of the turn it settles, not another one.
     minutes: turnMinutes(settled ? "moments" : turn.time),
     met,

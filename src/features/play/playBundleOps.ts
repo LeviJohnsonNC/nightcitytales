@@ -1,4 +1,4 @@
-import { isAuthoredCombatJob, isSiteCombatBriefing, isSiteCombatClimax } from "@/engine";
+import { isAuthoredCombatJob, isRunOpen, isSiteCombatBriefing, isSiteCombatClimax } from "@/engine";
 /**
  * Loading a Job's bundle: the campaign, the mission and its beat, the fight in
  * progress, what has been found out, the climb and the pressure. Split out of
@@ -226,6 +226,7 @@ export function needsOpeningScene(bundle: PlayBundle): boolean {
   if (
     !bundle.mission ||
     battlefieldDebrief(bundle) ||
+    isRunOpen(bundle.runtime?.currentBeatId, []) ||
     isAuthoredCombatJob(bundle.mission.id) ||
     !bundle.beat ||
     hasAuthoredOpening(bundle.mission, bundle.beat) ||

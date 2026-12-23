@@ -129,7 +129,11 @@ const capital = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1)
 /** The rooms of a place, for whoever is describing it. Null where the plan is only the
  * nearest one we have, because then the written description knows better. */
 export const placeRooms = (key: string): PlaceRoom[] | null =>
-  DATA.told.includes(key) ? planInWords(placeScene(key), roomNames(key)) : null;
+  DATA.told.includes(key) ? plannedRooms(key) : null;
+
+/** The same whatever its description says, for somebody who has come to look the building over. */
+export const plannedRooms = (key: string): PlaceRoom[] =>
+  planInWords(placeScene(key), roomNames(key));
 
 /** The same for a room the Game Master made up, which has no other description to disagree. */
 export const madeUpRooms = (key: string, room: MadeUpRoom): PlaceRoom[] =>

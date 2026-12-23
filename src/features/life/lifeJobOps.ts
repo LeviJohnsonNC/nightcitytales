@@ -1,0 +1,215 @@
+/** What happens on a job Life's own Game Master runs, written down.
+ *
+ * Every step is a `job_moved` row (`engine/jobMoves.ts`), put there by what the player did:
+ * a roll that got them past something, a word somebody let slip, a fight with whoever was
+ * keeping it, the thing changing hands. The engine says what each step may do. The end of
+ * it goes through the one settlement every job has. No React in here. */
+import {
+  ALARM,
+  finishOpenJob,
+  isTheThing,
+  jobClosing,
+  jobMovedEventData,
+  jobNow,
+  LEDGER_EVENTS,
+  nextToLearn,
+  type JobEnding,
+  type JobMove,
+  type JobPart,
+  type LifeFightResult,
+} from "@/engine";
+import type { GmStakes } from "@/engine/ledger";
+import { saveMissionRuntime } from "@/features/campaign/missionState";
+import { settleMission } from "@/features/play/playSettleOps";
+import { appendCampaignEvent, getCampaign, updateCampaignVitals, type Json } from "@/lib/backend";
+import { loadLife, type LifeBundle } from "./lifeBundleOps";
+import type { GmAnswer } from "./gm/schema";
+import { onTheJob, type LifeJob } from "./lifeJob";
+
+type Step = Omit<JobMove, "missionId" | "day">;
+const listed = (parts: readonly JobPart[]) =>
+  parts.map((p) => ({ way: "the way in", eyes: "whoever is watching", hold: "what holds it" })[p]);
+
+/** What a step reads as in the player's own log. */
+function inWords(job: LifeJob, step: Step): string {
+  const { the } = job.file;
+  const said = [
+    step.past?.length && `Past ${listed(step.past).join(" and ")}.`,
+    step.learned?.length && "Found out something useful for the job.",
+    step.taken && `You have ${the}.`,
+    step.lost && `They have ${the} back.`,
+    step.settled && "That is dealt with.",
+    step.alarm && "Somebody there has noticed something.",
+    step.ended === "delivered" && `You handed over ${the}.`,
+    step.ended === "sold" && `You sold ${the}.`,
+    step.ended === "gone" && `Nobody will be getting ${the} now.`,
+    step.ended === "quit" && "You dropped the job.",
+  ].filter(Boolean);
+  return said.join(" ") || "Something changed on the job.";
+}
+
+/** Write one step down, and hand back the job as it stands after it. */
+async function step(bundle: LifeBundle, job: LifeJob, what: Step): Promise<LifeJob> {
+  const move: JobMove = { missionId: job.file.missionId, day: bundle.clock.day, ...what };
+  await appendCampaignEvent({
+    campaign_id: bundle.campaign.id,
+    type: LEDGER_EVENTS.jobMoved,
+    summary: inWords(job, what),
+    data: jobMovedEventData(move) as unknown as Json,
+  });
+  return { ...job, moves: [...job.moves, move] };
+}
+
+/** What a settled roll did to the job. */
+export type RolledOnJob = {
+  job: LifeJob;
+  /** The thing, now in their hands, or still out of them. */
+  got?: string;
+  kept?: string;
+  also: string[];
+};
+
+/**
+ * A roll the Game Master asked for on a job, once the dice have spoken.
+ *
+ * Getting past something is what the stakes said it was. The thing itself comes away only
+ * when nothing is left between them and it, whatever the win was going to be.
+ */
+export async function settleJobRoll(
+  bundle: LifeBundle,
+  stakes: GmStakes,
+  worked: boolean,
+): Promise<RolledOnJob | null> {
+  const { job } = bundle;
+  const on = onTheJob(bundle);
+  if (!job || !on) return null;
+  const { now, here } = on;
+  const reaching =
+    here && !now.inHand && isTheThing(job.mission.retrieval!.open!.target, stakes.item);
+  if (!worked) {
+    // Somebody going about it badly is somebody they notice, while there is anybody to.
+    if (!here || now.inHand || !now.guards.length || now.alarm >= ALARM.most)
+      return { job, also: [], ...(reaching && { kept: job.file.the }) };
+    const after = await step(bundle, job, { alarm: ALARM.found });
+    const { mood } = jobNow(job.file, after.moves, bundle.clock.day);
+    return { job: after, also: [mood], ...(reaching && { kept: job.file.the }) };
+  }
+  const past = here ? (stakes.past ?? []).filter((p) => !now.past.includes(p)) : [];
+  const left = now.left.filter((o) => !past.includes(o.part));
+  const learnt = stakes.learns ? nextToLearn({ ...now, left }, here) : null;
+  const taken = reaching && !left.length;
+  const what: Step = {
+    ...(past.length && { past }),
+    ...(learnt && { learned: [learnt.part] }),
+    ...(taken && { taken: true as const }),
+  };
+  const after = Object.keys(what).length ? await step(bundle, job, what) : job;
+  return {
+    job: after,
+    also: [
+      ...(learnt ? [learnt.knack] : []),
+      ...(stakes.learns && !learnt
+        ? ["There is nothing more to find out about this job. They have it all."]
+        : []),
+      ...(reaching && !taken ? left.map((o) => `Still in the way: ${o.what}`) : []),
+    ],
+    ...(taken && { got: job.file.the }),
+    ...(reaching && !taken && { kept: job.file.the }),
+  };
+}
+
+/** What a scene did to the job with no roll in it (`GmAnswer.job`, already held to what
+ * they could do). */
+export async function applyJobScene(
+  bundle: LifeBundle,
+  did: NonNullable<GmAnswer["job"]>,
+): Promise<void> {
+  const { job } = bundle;
+  if (!job || !onTheJob(bundle)) return;
+  const { past, heard, thing, fixed, quits } = did;
+  const ended: JobEnding | undefined = quits
+    ? quits
+    : thing === "handed_over"
+      ? "delivered"
+      : thing === "sold" || thing === "gone"
+        ? thing
+        : undefined;
+  const what: Step = {
+    ...(past.length && { past }),
+    ...(heard && { learned: ["eyes" as const] }),
+    ...(thing === "taken" && { taken: true as const }),
+    ...(fixed && { settled: true as const }),
+    ...(ended && { ended }),
+  };
+  if (!Object.keys(what).length) return;
+  const { worth } = onTheJob(bundle)!.now;
+  await step(bundle, job, what);
+  if (ended !== "sold") return;
+  const live = await getCampaign(bundle.campaign.id);
+  const cash = live?.vitals?.eurobucks ?? bundle.vitals.eurobucks;
+  await updateCampaignVitals(bundle.campaign.id, { eurobucks: cash + worth });
+  await appendCampaignEvent({
+    campaign_id: bundle.campaign.id,
+    type: "life_action",
+    summary: `Sold ${job.file.the} for ${worth}eb`,
+    data: { amount: worth } as unknown as Json,
+  });
+}
+
+/** What a fight did to the job, and what the Game Master is told of it. Only one with the
+ * people keeping the thing counts, or one the player lost with it in their pocket. */
+export async function fightOnJob(
+  bundle: LifeBundle,
+  at: string,
+  against: readonly { id: string }[],
+  result: LifeFightResult,
+): Promise<string | null> {
+  const { job } = bundle;
+  const on = onTheJob(bundle);
+  if (!job || !on) return null;
+  const { now } = on;
+  const theirs = against.filter((a) => job.file.guards.some((g) => g.id === a.id));
+  const chased = now.wrinkle?.id === "tag";
+  const lost = result.ending === "lost" && now.inHand && (theirs.length > 0 || chased);
+  if (!lost && !(theirs.length && at === job.file.placeKey)) return null;
+  const gone = [...result.dead, ...result.down, ...result.ran].map((p) => p.id);
+  const out = theirs.map((g) => g.id).filter((id) => result.ending === "won" || gone.includes(id));
+  const after = await step(bundle, job, {
+    ...(at === job.file.placeKey && { alarm: ALARM.fought }),
+    ...(out.length && { out }),
+    ...(lost && { lost: true as const }),
+  });
+  const { mood } = jobNow(job.file, after.moves, bundle.clock.day);
+  return [
+    lost && `They took ${job.file.the} back, and it is where it was, at the site.`,
+    !lost && now.inHand && `The player still has ${job.file.the}.`,
+    !now.inHand && `${job.file.the} is still where it was.`.replace(/^./, (c) => c.toUpperCase()),
+    at === job.file.placeKey && mood,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The job is over: the wrap-up every job has.
+ *
+ * What the city noticed was priced as it happened, the way everything in Life is, so the
+ * settlement tells it and charges for none of it again. Asked for twice, it settles once.
+ */
+export async function settleOpenJob(campaignId: string): Promise<void> {
+  const bundle = await loadLife(campaignId);
+  const { job } = bundle;
+  if (!job || bundle.campaign.status !== "active") return;
+  const { over } = jobNow(job.file, job.moves, bundle.clock.day);
+  if (!over) throw new Error("This job is not finished yet.");
+  const delivered = over === "delivered";
+  const next = finishOpenJob(job.mission, job.runtime, delivered);
+  if (next !== job.runtime) await saveMissionRuntime(campaignId, next);
+  await settleMission(
+    { campaign: bundle.campaign, character: bundle.character, agreedPayout: job.payout },
+    next,
+    job.mission,
+    delivered ? "delivered" : "withdrew",
+    jobClosing(job.file, over, job.broker.name),
+  );
+}

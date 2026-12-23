@@ -65,6 +65,7 @@ import {
 } from "@/lib/backend";
 import { loadLife, type LifeBundle } from "../lifeBundleOps";
 import { cityNotices, moveClock } from "../lifeApplyOps";
+import { fightOnJob } from "../lifeJobOps";
 import { passOnHook } from "../lifeHookOps";
 import { liveTurn } from "../lifeTurnOps";
 import { findRoom, spotBefore, wreckedHere } from "./tonight";
@@ -292,15 +293,19 @@ async function settle(
     day: bundle.clock.day,
     response: districtProfile(resolvePosition(fight.at)?.districtKey ?? "")?.response,
   });
-  const report = fightReport({
-    fight,
-    result,
-    hp: { now: hp, max: vitals.hp_max },
-    loss,
-    wokeAt: describePosition(wokeAt),
-    outside,
-    police: after.police,
-  });
+  const onJob = await fightOnJob(bundle, fight.at, fight.fight.against, result);
+  const report = [
+    fightReport({
+      fight,
+      result,
+      hp: { now: hp, max: vitals.hp_max },
+      loss,
+      wokeAt: describePosition(wokeAt),
+      outside,
+      police: after.police,
+    }),
+    ...(onJob ? [onJob] : []),
+  ].join(" ");
   // On their feet first, so a failure past here can never leave them on the floor. Then
   // the receipt, before the costs it names: whatever fails after it is in their favour.
   if (hp !== vitals.hp_current)

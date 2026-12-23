@@ -9,6 +9,7 @@ import {
   lastCallSite,
   readRescueCombatEnd,
   isAuthoredCombatJob,
+  isRunOpen,
   isSiteCombatBriefing,
   isSiteCombatClimax,
   RETRIEVAL_BEAT,
@@ -1169,7 +1170,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         }
         cancelReview={play.cancelReview}
         improvisation={
-          bundle.mission ? (
+          // On a job Life's own Game Master runs, a fight is a fight in Life.
+          bundle.mission && !isRunOpen(bundle.runtime?.currentBeatId, []) ? (
             <>
               {bundle.encounter && (
                 <CombatComposer

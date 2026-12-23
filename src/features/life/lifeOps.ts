@@ -24,6 +24,7 @@
  * - `lifeApplyOps.ts` applies what the narrator proposed;
  * - `lifeTurnOps.ts` runs a turn and settles its checks, negotiations included;
  * - `lifeHookOps.ts` accepts, passes on and pushes on an offer;
+ * - `lifeJobOps.ts` writes down what happens on a job played in Life, and settles it;
  * - `gm/gmTurnOps.ts` asks the GM, and says what its answer needs done.
  */
 export {
@@ -36,5 +37,12 @@ export {
   type TurnOptions,
 } from "./lifeBundleOps";
 export { sinceWords } from "./lifeContextOps";
-export { commitLifeCheck, declineHook, endAgentCall, liveTurn } from "./lifeTurnOps";
+export {
+  commitLifeCheck,
+  declineHook,
+  endAgentCall,
+  liveTurn,
+  takeTheJob,
+} from "./lifeTurnOps";
 export { acceptHook, pushHook } from "./lifeHookOps";
+export { settleOpenJob } from "./lifeJobOps";

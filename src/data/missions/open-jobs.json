@@ -15,16 +15,7 @@
     "standard": { "stat": 6, "level": 4 },
     "heavy": { "stat": 6, "level": 6 }
   },
-  "rooms": [
-    "private",
-    "service",
-    "workshop",
-    "surgery",
-    "recovery",
-    "fitting",
-    "cubes",
-    "work"
-  ],
+  "rooms": ["private", "service", "workshop", "surgery", "recovery", "fitting", "cubes", "work"],
   "alarm": {
     "found": 1,
     "fought": 3,
@@ -79,18 +70,85 @@
     "6th Street": "of Sixth Street"
   },
   "people": [
-    { "name": "Dobrev", "gender": "male", "hair": "bald", "is": "enormous, bad knee, eats the whole time" },
-    { "name": "Marisol", "gender": "female", "hair": "tied", "is": "small, quick, laughs at her own jokes first" },
-    { "name": "Hutch", "gender": "male", "hair": "short", "dye": "gray", "is": "near retirement and counting the shifts" },
-    { "name": "Ottoline", "gender": "female", "hair": "mohawk", "dye": "blue", "is": "new, and following every rule there is" },
-    { "name": "Pascal", "gender": "male", "hair": "long", "dye": "brown", "is": "vain about his hair, writes songs nobody asked for" },
-    { "name": "Yejide", "gender": "female", "hair": "big", "is": "reads paperbacks on shift and hates being interrupted" },
-    { "name": "Cormac", "gender": "male", "hair": "hat", "is": "talks about his daughter to anybody who stands still" },
-    { "name": "Sunniva", "gender": "female", "hair": "short", "dye": "blond", "is": "never raises her voice and never blinks" },
-    { "name": "Raul", "gender": "male", "hair": "tied", "dye": "black", "is": "two nights without sleep, and it shows" },
-    { "name": "Mei", "gender": "female", "hair": "hood", "is": "bets on everything, including how long this will take" },
-    { "name": "Tolliver", "gender": "male", "hair": "mohawk", "dye": "red", "is": "polite in a way that makes people nervous" },
-    { "name": "Ibolya", "gender": "female", "hair": "long", "dye": "gray", "is": "somebody’s grandmother, and nobody’s fool" }
+    {
+      "name": "Dobrev",
+      "gender": "male",
+      "hair": "bald",
+      "is": "enormous, bad knee, eats the whole time"
+    },
+    {
+      "name": "Marisol",
+      "gender": "female",
+      "hair": "tied",
+      "is": "small, quick, laughs at her own jokes first"
+    },
+    {
+      "name": "Hutch",
+      "gender": "male",
+      "hair": "short",
+      "dye": "gray",
+      "is": "near retirement and counting the shifts"
+    },
+    {
+      "name": "Ottoline",
+      "gender": "female",
+      "hair": "mohawk",
+      "dye": "blue",
+      "is": "new, and following every rule there is"
+    },
+    {
+      "name": "Pascal",
+      "gender": "male",
+      "hair": "long",
+      "dye": "brown",
+      "is": "vain about his hair, writes songs nobody asked for"
+    },
+    {
+      "name": "Yejide",
+      "gender": "female",
+      "hair": "big",
+      "is": "reads paperbacks on shift and hates being interrupted"
+    },
+    {
+      "name": "Cormac",
+      "gender": "male",
+      "hair": "hat",
+      "is": "talks about his daughter to anybody who stands still"
+    },
+    {
+      "name": "Sunniva",
+      "gender": "female",
+      "hair": "short",
+      "dye": "blond",
+      "is": "never raises her voice and never blinks"
+    },
+    {
+      "name": "Raul",
+      "gender": "male",
+      "hair": "tied",
+      "dye": "black",
+      "is": "two nights without sleep, and it shows"
+    },
+    {
+      "name": "Mei",
+      "gender": "female",
+      "hair": "hood",
+      "is": "bets on everything, including how long this will take"
+    },
+    {
+      "name": "Tolliver",
+      "gender": "male",
+      "hair": "mohawk",
+      "dye": "red",
+      "is": "polite in a way that makes people nervous"
+    },
+    {
+      "name": "Ibolya",
+      "gender": "female",
+      "hair": "long",
+      "dye": "gray",
+      "is": "somebody’s grandmother, and nobody’s fool"
+    }
   ],
   "way": [
     {
@@ -250,6 +308,7 @@
   ],
   "buyer": {
     "share": 1.5,
+    "fence": 0.5,
     "step": 50,
     "who": [
       "Lucasta Marsh, who buys for a collector she will not name,",

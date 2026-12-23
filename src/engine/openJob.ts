@@ -25,7 +25,7 @@ export type JobGuard = LifeFighter & {
   is: string;
 };
 export type JobObstacle = { part: JobPart; what: string; dv: number; knack: string };
-export type JobWrinkle = { id: string; says: string; sum?: number };
+export type JobWrinkle = { id: string; says: string };
 
 /** Everything about one job that was true before the player ever heard of it. */
 export type JobFile = {
@@ -41,6 +41,8 @@ export type JobFile = {
   parts: Record<JobPart, JobObstacle>;
   wrinkle: JobWrinkle;
   resist: { stat: number; level: number };
+  /** What anybody but the client would give for it, and what the one who wants it most would. */
+  worth: { fence: number; buyer: number };
 };
 
 type Sized = Record<Exclude<ForceSize, "overwhelming">, unknown>;
@@ -130,17 +132,16 @@ export function jobFile(mission: Mission | null | undefined): JobFile | null {
     hold: obstacle("hold", pick(thing.hold)),
   };
 
-  const { share, step, who } = data.buyer;
-  const sum = Math.round((open.fee * share) / step) * step;
+  const { share, fence, step, who } = data.buyer;
+  const worth = (of: number) => Math.max(step, Math.round((open.fee * of) / step) * step);
   const chosen = pick(data.wrinkles);
-  const more = { ...slots, buyer: pick(who), owner: pick(data.owners), sum: String(sum) };
+  const more = { ...slots, buyer: pick(who), owner: pick(data.owners), sum: String(worth(share)) };
   const wrinkle: JobWrinkle =
     "says" in chosen && chosen.says
       ? {
           id: chosen.id,
           // The broker is the campaign's own, who is only known once somebody has rung.
           says: fill(chosen.says, { ...more, broker: "{broker}" }),
-          ...(chosen.id === "buyer" && { sum }),
         }
       : { id: "truth", says: fill(thing.truth, slots) };
 
@@ -155,6 +156,7 @@ export function jobFile(mission: Mission | null | undefined): JobFile | null {
     parts,
     wrinkle,
     resist: data.resist[how],
+    worth: { fence: worth(fence), buyer: worth(share) },
   };
   files.set(mission.id, file);
   return file;
@@ -179,6 +181,8 @@ export type JobNow = {
   inHand: boolean;
   /** What went wrong once they had it, for as long as it still does. */
   wrinkle: JobWrinkle | null;
+  /** What it would fetch tonight from somebody who is not the client. */
+  worth: number;
   /** The last day it is any use to the client. */
   due: number;
   over: JobEnding | "late" | null;
@@ -191,6 +195,7 @@ export function jobNow(file: JobFile, moves: readonly JobMove[], today: number):
   // With nobody left to keep it, the way in is only a door.
   const past = guards.length ? state.past : [...new Set([...state.past, "way", "eyes"] as const)];
   const due = state.startedOn + JOB_DAYS;
+  const wrinkle = state.inHand && !state.settled ? file.wrinkle : null;
   return {
     left: JOB_PARTS.filter((part) => !past.includes(part)).map((part) => ({
       ...file.parts[part],
@@ -202,7 +207,8 @@ export function jobNow(file: JobFile, moves: readonly JobMove[], today: number):
     alarm: state.alarm,
     mood: guards.length ? ALARM.moods[state.alarm]! : "Nobody is left there to notice anything.",
     inHand: state.inHand && !state.ended,
-    wrinkle: state.inHand && !state.settled ? file.wrinkle : null,
+    wrinkle,
+    worth: wrinkle?.id === "buyer" ? file.worth.buyer : file.worth.fence,
     due,
     // A client who can be handed the thing does not send it back for being late.
     over: state.ended ?? (today > due && !state.inHand ? "late" : null),
@@ -214,7 +220,10 @@ export function jobNow(file: JobFile, moves: readonly JobMove[], today: number):
 export function nextToLearn(now: JobNow, there: boolean): JobObstacle | null {
   const order: JobPart[] = there ? ["way", "hold", "eyes"] : ["eyes", "way", "hold"];
   const open = order.filter((part) => !now.learned.includes(part));
-  return now.left.find((o) => o.part === open.find((part) => now.left.some((l) => l.part === part))) ?? null;
+  return (
+    now.left.find((o) => o.part === open.find((part) => now.left.some((l) => l.part === part))) ??
+    null
+  );
 }
 
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];

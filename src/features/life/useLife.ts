@@ -14,6 +14,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
+import { jobCard } from "./lifeJob";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -44,7 +45,8 @@ import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import {
   type TurnOptions,
-  acceptHook,
+  settleOpenJob,
+  takeTheJob,
   commitLifeCheck,
   declineHook,
   endAgentCall,
@@ -154,8 +156,13 @@ export function useLife(campaignId: string) {
   const accept = useMutation({
     mutationFn: () => {
       if (!bundle) throw new Error("Still loading.");
-      return acceptHook(bundle);
+      return takeTheJob(bundle);
     },
+    onSettled: invalidate,
+  });
+
+  const closeJob = useMutation({
+    mutationFn: () => settleOpenJob(campaignId),
     onSettled: invalidate,
   });
 
@@ -382,6 +389,9 @@ export function useLife(campaignId: string) {
     /** Organisations with an opinion, for the Standing panel. */
     standings: bundle?.standings ?? [],
     hook: bundle?.hook ?? null,
+    /** The job they are on, when it is played here. */
+    job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule }) : null,
+    closeJob: () => closeJob.mutate(),
     narration: latestNarration,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,
     endingCall: hangUp.isPending,
@@ -406,6 +416,7 @@ export function useLife(campaignId: string) {
       hangUp.isPending ||
       check.isPending ||
       accept.isPending ||
+      closeJob.isPending ||
       decline.isPending ||
       push.isPending ||
       travel.isPending ||
@@ -417,6 +428,7 @@ export function useLife(campaignId: string) {
         settleFight.error ??
         hangUp.error ??
         accept.error ??
+        closeJob.error ??
         decline.error ??
         push.error ??
         travel.error ??

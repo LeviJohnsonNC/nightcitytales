@@ -25,6 +25,7 @@ import { MATTER_ENDS, MEMORY_KINDS, type PeopleSaid } from "@/engine/memories";
 import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
+import { JOB_PARTS, JOB_THINGS, type JobPart, type JobThing } from "@/engine/jobMoves";
 import type { LifeProposedAction } from "../lifeResponse";
 
 /** Things only the game's own hands can do, wherever they are standing. */
@@ -64,6 +65,8 @@ export const turnSchema = z
         cash: z.enum(HAULS),
         bet: int,
         item: text,
+        past: z.array(z.enum(JOB_PARTS)),
+        learns: z.boolean(),
       })
       .strict()
       .nullable(),
@@ -105,6 +108,16 @@ export const turnSchema = z
       .nullable(),
     call: text,
     offer: z.enum(OFFERS),
+    job: z
+      .object({
+        past: z.array(z.enum(JOB_PARTS)),
+        heard: z.boolean(),
+        thing: z.enum(JOB_THINGS),
+        fixed: z.boolean(),
+        quits: z.boolean(),
+      })
+      .strict()
+      .nullable(),
     time: z.enum(TURN_LENGTHS),
     where: text,
     room: z
@@ -168,6 +181,51 @@ const madeUp = z
     color: z.enum(ROOM_COLORS).optional(),
     state: z.enum(ROOM_STATES).optional(),
     things: z.array(z.enum(ROOM_THINGS)).max(12),
+  })
+  .strict();
+
+/** Work they have taken, as the engine has it. The guards and what they resist with are
+ * for reading the answer: the GM is shown them as people (`gmPacket`). */
+const onAJob = z
+  .object({
+    after: line,
+    the: line,
+    from: line,
+    broker: line,
+    brokerId: line,
+    pays: line,
+    by: line.optional(),
+    told: lines.optional(),
+    here: z.literal(true).optional(),
+    keptIn: line.optional(),
+    inTheWay: z
+      .array(
+        z.object({ id: z.enum(JOB_PARTS), what: line, dv: int, easyWay: line.optional() }).strict(),
+      )
+      .max(3)
+      .optional(),
+    guards: z
+      .array(
+        z
+          .object({
+            id: key,
+            name: line,
+            kind: z.enum(FIGHTER_KINDS),
+            look: z.record(z.string(), z.unknown()),
+            is: line,
+            looks: line,
+          })
+          .strict(),
+      )
+      .max(4)
+      .optional(),
+    resist: z.object({ stat: int, level: int }).strict().optional(),
+    mood: line.optional(),
+    /** The one thing somebody who would know may simply tell them. */
+    word: line.optional(),
+    inHand: z.literal(true).optional(),
+    worth: int.optional(),
+    wrong: line.optional(),
   })
   .strict();
 
@@ -283,6 +341,8 @@ export const askSchema = z
       .object({ ...job, where: line, pitch: passage, theyKnow: lines.optional() })
       .strict()
       .optional(),
+    /** The job they are on. */
+    job: onAJob.optional(),
     offered: z
       .object({
         ...job,
@@ -349,6 +409,14 @@ export type GmAnswer = {
   /** The id of whoever is on the line as the scene ends, or "". */
   call: string;
   offer: GmTurn["offer"];
+  /** What this scene did to the job they are on, with no roll in it. */
+  job: {
+    past: JobPart[];
+    heard: boolean;
+    thing: JobThing;
+    fixed: boolean;
+    quits: "quit" | "gone" | null;
+  } | null;
   minutes: number;
   /** Contacts they really dealt with, by id. */
   met: string[];
