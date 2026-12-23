@@ -23,6 +23,10 @@ const FLOOR: Record<RoomKind, [string, number]> = {
   office: ["#4d5865", 0.8],
   laundry: ["#66717a", 0.5],
 };
+/** How thick the walls left round it are: the rooms stand inside them. */
+const WALL = 0.24;
+/** Nothing in here is taller than this, so nobody stood behind the building is hidden. */
+const TALL = 1.1;
 export type CutRoom = { rect: Rect; kind: RoomKind; lit: boolean; seed: number };
 
 /** How far past the map anybody bothers to look into a building. */
@@ -33,8 +37,20 @@ const inside = (r: Rect, by: number): Rect => ({
   width: r.width - by * 2,
   height: r.height - by * 2,
 });
+const overlap = (a: Rect, b: Rect): Rect => {
+  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  return {
+    x,
+    y,
+    width: Math.min(a.x + a.width, b.x + b.width) - x,
+    height: Math.min(a.y + a.height, b.y + b.height) - y,
+  };
+};
 const shade = (hex: string, by: number) =>
   `rgb(${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * by))).join(",")})`;
+
+/** Where the rooms stand, for whatever is drawn before and after them. */
+export const roomsFootprint = (s: SceneStructure): Rect => inside(s.rect, WALL);
 
 /** The rooms of a building, worked out from it alone, so they are there every time. */
 export function cutRooms(s: SceneStructure, extent: { width: number; height: number }): CutRoom[] {
@@ -85,6 +101,11 @@ export function cutRooms(s: SceneStructure, extent: { width: number; height: num
         seed: seed + i * 101 + j * 1009,
       });
     }
+  // Somebody is always in: a third at least of the rooms anybody is looking at have a lamp on.
+  const near = rooms
+    .filter((r) => r.rect.x < extent.width + 4 && r.rect.y + r.rect.height > -4)
+    .sort((a, b) => chance(a.seed, "lit") - chance(b.seed, "lit"));
+  for (const room of near.slice(0, Math.ceil(near.length / 3))) room.lit = true;
   // Furthest first, which is the order they are painted over each other in.
   return rooms.sort((a, b) => a.rect.x - a.rect.y - (b.rect.x - b.rect.y));
 }
@@ -118,7 +139,7 @@ function furnish({ rect, kind, seed }: CutRoom, { box, flat }: Kit) {
     );
   if (kind === "store") {
     for (const side of [south(1.2, r.width - 1.4, 0.6), west(0, r.height - 1.2, 0.6)])
-      for (const z of [0.1, 0.65, 1.2]) {
+      for (const z of [0.05, 0.6]) {
         box(side, z, z + 0.06, "#4d565b");
         const long = side.width > side.height;
         const n = Math.floor((long ? side.width : side.height) / 0.55);
@@ -129,7 +150,7 @@ function furnish({ rect, kind, seed }: CutRoom, { box, flat }: Kit) {
               side.y + (long ? 0.08 : i * 0.55),
               0.42,
               z + 0.06,
-              i + (z > 1 ? 1 : 0),
+              i + (z > 0.5 ? 1 : 0),
             );
       }
     for (let i = 0; i < 3; i++)
@@ -183,7 +204,7 @@ function furnish({ rect, kind, seed }: CutRoom, { box, flat }: Kit) {
         1 + roll(`h${i}`) * 0.25,
         ["#9a3d30", "#59707a", "#9a8748"][i % 3]!,
       );
-    box(west(1, 1.3, 0.6), 0, 1.3, "#7d352d");
+    box(west(1, 1.3, 0.6), 0, 1.05, "#7d352d");
     for (const z of [0.3, 0.6, 0.9]) box(west(1, 1.3, 0.62), z, z + 0.03, "#2f1b18");
     for (let i = 0; i < 2; i++)
       box(
@@ -201,7 +222,7 @@ function furnish({ rect, kind, seed }: CutRoom, { box, flat }: Kit) {
       box({ x: desk.x + 0.6, y: y + 0.45, width: 0.7, height: 0.1 }, 0.8, 1.2, "#20272d");
       box({ x: desk.x + 0.65, y: y - 0.7, width: 0.5, height: 0.5 }, 0, 0.5, "#39444d");
     }
-    box({ x: r.x + r.width - 1, y: y1 - 0.6, width: 0.9, height: 0.5 }, 0, 1.25, "#69747a");
+    box({ x: r.x + r.width - 1, y: y1 - 0.6, width: 0.9, height: 0.5 }, 0, 1.05, "#69747a");
   } else {
     for (const [i, side] of [
       south(1, r.width - 1.6, 0.75),
@@ -253,17 +274,18 @@ export function paintCutRooms(
 ) {
   const { rect, corners, line } = painter(ctx, project);
   const kit = kitFor(ctx, project, metre);
-  const outline = () => {
-    ctx.beginPath();
-    corners(s.rect).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-    ctx.closePath();
-  };
+  const inner = inside(s.rect, WALL);
   ctx.save();
-  outline();
+  // The floor, and as far over the walls behind it as the furniture against them reaches.
+  const [low, high] = [corners(inner), corners(inner, TALL * 1.35 * metre)];
+  ctx.beginPath();
+  for (const [i, p] of [low[0]!, low[1]!, low[2]!, high[2]!, high[3]!, high[0]!].entries())
+    ctx[i ? "lineTo" : "moveTo"](p.x, p.y);
+  ctx.closePath();
   ctx.clip();
-  rect(s.rect, "#23282c");
+  rect(inner, "#23282c");
   for (const room of rooms) {
-    const r = room.rect;
+    const r = overlap(room.rect, inner);
     const [floor, lay] = FLOOR[room.kind];
     rect(r, floor);
     for (let x = r.x + lay; x < r.x + r.width; x += lay)
@@ -313,9 +335,9 @@ export function paintCutRooms(
       kit.box({ x: r.x, y: r.y - T / 2, width: r.width, height: T }, 0, 0.65, "#77726a");
   }
   // Out of the way of the fight, and further out of it the further off it gets.
-  ctx.fillStyle = "rgba(9,12,17,.3)";
-  outline();
-  ctx.fill();
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = "rgba(9,12,17,.26)";
+  ctx.fillRect(-1e4, -1e4, 2e4, 2e4);
   const middle = project({ x: extent.width / 2, y: extent.height / 2 });
   const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
   fade.addColorStop(0.3, "rgba(9,12,17,0)");
@@ -342,13 +364,15 @@ export function lightCutRooms(
     const lamp = { x: at.x, y: at.y - 1.18 * metre };
     ctx.save();
     ctx.beginPath();
-    // It lights its own four walls and nothing past them.
-    for (const [i, p] of corners(room.rect).entries()) ctx[i ? "lineTo" : "moveTo"](p.x, p.y);
+    // It lights its own four walls, what stands against them, and nothing past them.
+    const [low, high] = [corners(room.rect), corners(room.rect, TALL * metre)];
+    for (const [i, p] of [low[0]!, low[1]!, low[2]!, high[2]!, high[3]!, high[0]!].entries())
+      ctx[i ? "lineTo" : "moveTo"](p.x, p.y);
     ctx.closePath();
     if (pass === "light") ctx.clip();
     const reach = (pass === "light" ? 5.2 : 0.9) * metre;
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    const [color, power] = pass === "light" ? ["255,190,112", 0.6] : ["255,214,150", 0.7];
+    const [color, power] = pass === "light" ? ["255,190,112", 0.8] : ["255,214,150", 0.7];
     g.addColorStop(0, `rgba(${color},${power})`);
     g.addColorStop(0.35, `rgba(${color},${power * 0.42})`);
     g.addColorStop(1, `rgba(${color},0)`);

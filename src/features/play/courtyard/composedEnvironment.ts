@@ -87,7 +87,7 @@ import { type MirrorSource } from "./groundReflection";
 import { painter, type Project } from "./composedPainter";
 import { paintComposedGround, dressingLights } from "./composedGround";
 import { paintCutawayFloor, paintCutawayWall, sectionBounds } from "./composedCutaway";
-import { cutRooms, lightCutRooms, paintCutRooms } from "./cutRooms";
+import { cutRooms, lightCutRooms, paintCutRooms, roomsFootprint } from "./cutRooms";
 import { frontagePilot, paintBuilding, type Returns } from "./composedBuilding";
 import {
   bladeMirror,
@@ -951,7 +951,10 @@ export function* createComposedEnvironment(
             rooms.length
               ? paintCutRooms(ctx, s, rooms, project, metre, arena.extent)
               : paintCutawayFloor(ctx, s, project),
-          -950,
+          // Rooms stand between the walls behind them and the ones in front.
+          rooms.length
+            ? project({ x: s.rect.x + s.rect.width / 2, y: s.rect.y + s.rect.height / 2 }).y
+            : -950,
           bounds,
           rooms.length ? clad : 1,
           rooms.some((r) => r.lit)
@@ -961,6 +964,7 @@ export function* createComposedEnvironment(
           ?.setData("activityLayer", "cutaway")
           .setData("foregroundStructure", materialised ? s : undefined)
           .setData("foregroundRole", "floor")
+          .setData("sortRect", rooms.length ? roomsFootprint(s) : undefined)
           .setVisible(false);
         for (const [index, part] of cutawayWalls(
           s,
