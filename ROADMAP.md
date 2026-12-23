@@ -97,9 +97,13 @@ clearly attributed response from a present named person can bring an existing
 portrait forward. The compact status header opens the original character,
 contacts, Journal, resources and tools. Phase 2 adds saved area and speaker references, consistent contact portraits,
 illustrated item receipts, and truthful location fallbacks. Existing artwork is
-selected locally. Next is the pre-generated room and encounter artwork pilot.
+selected locally. Phase 3 adds a 48-illustration pilot: 12 exact place views, 12
+condition-matched room paintings, six named people in two framings each, and 12
+illustrations of saved turning points. Next is the comparative player trial
+before expanding the catalog.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
+[Phase 3 artwork pilot](docs/life-screen/phase-three.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot

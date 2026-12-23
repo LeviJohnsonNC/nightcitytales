@@ -97,6 +97,31 @@ describe("reading the GM's reply", () => {
     ).toBeUndefined();
   });
 
+  it("recognizes visual anchors only at their own confirmed location", async () => {
+    const staff = [{ id: "street@o3", name: "Mama Ishii", role: "Shopkeeper" }];
+    const market = await answer(
+      { where: "Mama’s stall, behind the glass" },
+      {
+        location: "o3",
+        place: { name: "Ganymede Street Market", district: "Kabuki", visits: 1 },
+        staff,
+      },
+    );
+    expect(market.notes.view?.area).toEqual({ id: "mamas-stall", name: "Mama’s stall" });
+    expect((await answer({ where: "Mama’s stall" })).notes.view?.area).toBeUndefined();
+    expect(
+      (
+        await answer(
+          { where: "Landing" },
+          {
+            location: "p4",
+            place: { name: "Evergreen Apartments", district: "Kabuki", visits: 1 },
+          },
+        )
+      ).notes.view?.area,
+    ).toEqual({ id: "landing", name: "Evergreen landing" });
+  });
+
   it("prices only what is on the menu", async () => {
     const { costs } = await answer({
       buys: [

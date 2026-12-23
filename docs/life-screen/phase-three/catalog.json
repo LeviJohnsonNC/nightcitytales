@@ -1,0 +1,1597 @@
+{
+  "version": "life-pilot-v1",
+  "generator": "Built-in image generation",
+  "images": [
+    {
+      "id": "atlantis-velvet-alcove",
+      "slot": "life.area.g6.alcove",
+      "alt": "Velvet crescent seat beside a city-facing window",
+      "brief": "A discreet velvet-curtained side alcove of an elegant futuristic nightclub. Crescent upholstered seat, little worn glossy table, a city window looking out on stacked compact hotel units across the street, subdued cool blue light edged with plum violet, intimate semi-private lounge. No main people.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-ddf90f7e-c792-4771-8b75-aca55e21529e.png",
+      "masterSha256": "38d60e720eb958520a1b3c6eb43a9afc3128a1cc25b9058ff789f52177dfffd4",
+      "asset": "/images/life-pilot-v1/atlantis-velvet-alcove.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 150740,
+        "512": 44252
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "g6",
+        "area": "alcove"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-92b5a584-7b1f-44da-8de8-447f86b5f2f2.png",
+      "compositionMasterSha256": "8e0ad247a8bc669673b8bbd738e423264b04755260c3f36397242361ed29a58e",
+      "styleReference": "public/images/places/club-atlantis.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "atlantis-downstairs-bar",
+      "slot": "life.area.g6.bar",
+      "alt": "Frosted glass nightclub bar with blue lighting",
+      "brief": "An elegant but lived-in futuristic nightclub downstairs bar, blue light through translucent frosted glass, brushed steel taps, citrus and glassware, a dark violet velvet curtain toward an alcove and moving mirror strips catching the dance floor. Blue and violet club glow with realistic reflections; perspective from a guest standing at bar.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-869e7add-b45e-4d21-b0fa-3e6c5a6d2e8b.png",
+      "masterSha256": "8cb0a9c6080e0f74406e8a0fece95f27a72d482008ddacf23416dbc613bfaace",
+      "asset": "/images/life-pilot-v1/atlantis-downstairs-bar.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 204740,
+        "512": 56732
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "g6",
+        "area": "bar"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-8a21fa07-a842-4663-9703-78f7a53f1b1d.png",
+      "compositionMasterSha256": "26800af85511b991a19a155fcbd7f6974c6bec5497fa1cf12607172879fc9153",
+      "styleReference": "public/images/places/club-atlantis.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "atlantis-dance-floor",
+      "slot": "life.area.g6.floor",
+      "alt": "Dance floor beneath the illuminated suspended stage",
+      "brief": "A cyberpunk nightclub dance floor, holographic-looking but physical stage suspended overhead, futuristic robotic dancers with long silver sleeves, moving mirror panels, luminous deep blue shafts and silver reflections, a diverse crowd softly blurred in background, seen from eye level from across the dance floor.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-ab219fb3-b005-405f-bcd7-ef40474ebc0c.png",
+      "masterSha256": "9f6e106408b31423ad6bd805c823c3e27c007003392019d955eb34e638f01333",
+      "asset": "/images/life-pilot-v1/atlantis-dance-floor.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 185198,
+        "512": 53710
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "g6",
+        "area": "floor"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-6373837c-eba3-4acb-8d00-f7783b2b81a4.png",
+      "compositionMasterSha256": "1ecae3c6a9a844d63d807bcf3b0691c452af4ac263ca274787394e28e0ceb372",
+      "styleReference": "public/images/places/club-atlantis.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "ganymede-mamas-stall",
+      "slot": "life.area.o3.mamas-stall",
+      "alt": "Hardware stall with a wire-mesh counter in a night market",
+      "brief": "Near the hardware stall at Ganymede Street Market. Eye level beside a scarred plexiglass and wire-mesh hardware counter with neatly sorted salvaged electronics and industrial parts. Steam and warm lights from food stands, layered neon city market beyond. No portrait or readable signs.",
+      "subject": "named-place",
+      "focalPoint": [0.65, 0.48],
+      "sourceMaster": "exec-d55da62c-d13c-42fe-b666-3f3edbf4f913.png",
+      "masterSha256": "1c7d78014351fd0b9aaac10213902b1701afdaa9bf5f6f91a542f7bb23fa187f",
+      "asset": "/images/life-pilot-v1/ganymede-mamas-stall.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 209058,
+        "512": 59274
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "o3",
+        "area": "mamas-stall"
+      },
+      "sourceReference": "Approved Life illustration pilot plan and authored location context",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-15061154-8257-47b8-a8f6-d67635745e80.png",
+      "compositionMasterSha256": "8fcb17ae3322f073eb221d022d88025b1b749b1c243308dc92c71f050110d2da",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "evergreen-home-workbench",
+      "slot": "life.area.p4.home-workbench",
+      "alt": "A small container-apartment workbench with a desk lamp",
+      "brief": "A modest workbench in a small private container apartment at Evergreen. Worn metal tabletop with neutral hand tools and generic electronic parts, a small practical desk lamp, battered storage drawers, tiny window with distant night city glow. No character, specific inventory, or identifiable personal possessions.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-b990f60e-981e-432c-8fe4-ec3d1ed566df.png",
+      "masterSha256": "49a71b55cac2cc769bb0fb42723d7df4a213b5224a70660198efde9b62435546",
+      "asset": "/images/life-pilot-v1/evergreen-home-workbench.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 142476,
+        "512": 40288
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "p4",
+        "area": "home-workbench",
+        "requiresHome": true
+      },
+      "sourceReference": "Approved Life illustration pilot plan and authored location context",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-7b84c829-a9fc-4027-8265-629fab142340.png",
+      "compositionMasterSha256": "f8ce2e67f25494e1c8da168bbc22b57b519bbfeee7be02a8378dc9a8d2486151",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "evergreen-landing",
+      "slot": "life.area.p4.landing",
+      "alt": "Shared container apartment landing at blue hour",
+      "brief": "Evergreen Apartments, a container housing complex. The shared external landing at blue hour, corrugated steel apartment units around a cramped airy stairwell, weathered rail and warm windows, utility pipes and practical lights, looking toward the residential walkway. No visible door numbers.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-0f66e518-f40f-4414-a173-41881fc43496.png",
+      "masterSha256": "ae93698d3837b937f2d59ce28e6b902e2fa8c1d4c05089adad17eebc93f9557e",
+      "asset": "/images/life-pilot-v1/evergreen-landing.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 202952,
+        "512": 55404
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "p4",
+        "area": "landing"
+      },
+      "sourceReference": "Approved Life illustration pilot plan and authored location context",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-22721bb9-a19d-4450-bcd2-3270446739e1.png",
+      "compositionMasterSha256": "5f290abf4ae36d4c02c5cdcc1fd284956c65f74006428b504ed9e0bdf060fcac",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "xanadu-rinkside-bar",
+      "slot": "life.area.t10.bar",
+      "alt": "Worn steel rinkside bar beside the yellow safety stripe",
+      "brief": "Xanadu, a neon roller derby nightclub. From the rinkside bar, a worn steel counter under electronic scoreboards, yellow safety stripe leading toward the padded rink rail, beer taps and battered sampler on the counter, rink glow visible beyond. Warm tungsten from bar, streaks of magenta and teal reflected off steel, a few indistinct patrons.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-ba47e7f7-0ac1-4b3a-9a2d-9e001c44ba74.png",
+      "masterSha256": "0637c931af40e15e60e9118fd5816dddd1744fd2121e1c88732f9bfab9ba21ec",
+      "asset": "/images/life-pilot-v1/xanadu-rinkside-bar.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 213306,
+        "512": 59742
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t10",
+        "area": "bar"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-88bff220-a31b-4935-a3b8-98a0de501cb7.png",
+      "compositionMasterSha256": "4a6638f3e25379ca16c89d628e9f7377a0bbfbab4bf6969831083842b69100c4",
+      "styleReference": "public/images/places/xanadu.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "xanadu-padded-booth",
+      "slot": "life.area.t10.booth",
+      "alt": "Padded booth overlooking the rink through a narrow opening",
+      "brief": "A quiet padded booth in a roller derby nightclub behind a towering black speaker stack. Old repurposed crash mats upholstered along a deep booth, scratched tabletop with discreet sketched curves and bottle caps, a narrow view through padding onto the glowing track, warm intimate burgundy amber light spilling from teal and pink arena.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-5746cfd2-bce3-4b5f-8eaf-ee8e6dcfcc12.png",
+      "masterSha256": "66d7a1e41f21bc55c24807da21dd37f4aa3710d3db75be05e4fbc6ba8f6d0f16",
+      "asset": "/images/life-pilot-v1/xanadu-padded-booth.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 194442,
+        "512": 54816
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t10",
+        "area": "booth"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-37d6f1b0-c468-40f2-a996-d7aa5ec0bac8.png",
+      "compositionMasterSha256": "01657e4dce1e2d0c7eadc0fc1d105b95029cec93cce33e8989d2ed6944ce6f1e",
+      "styleReference": "public/images/places/xanadu.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "xanadu-rink-rail",
+      "slot": "life.area.t10.rail",
+      "alt": "Padded rail beside the illuminated roller derby track",
+      "brief": "Xanadu roller derby nightclub, seen from beside the padded rink rail at the bend, low at spectator eye level. A sweep of hard-worn track, white tape on the curve, skaters in helmets in the mid-distance, spectators with subtly gold-painted lashes, warm amber and purple disco lights, the industrial beams overhead.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-970cc784-0b7c-45cd-a58e-724f9438701c.png",
+      "masterSha256": "4680fbad74f7dda172f19a1ebad4c951c20608ea7b86a8372a84fb70cf3278b7",
+      "asset": "/images/life-pilot-v1/xanadu-rink-rail.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 224562,
+        "512": 60076
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t10",
+        "area": "rail"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "venue-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-bf6631d3-c3f3-476b-881d-9a2e5aa11292.png",
+      "compositionMasterSha256": "12e93993316f25738b26d49ca80d62eb1b362ee07739bb19da95eb34bd34c2ca",
+      "styleReference": "public/images/places/xanadu.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "woodland-bodega",
+      "slot": "life.area.t9.bodega",
+      "alt": "Warm bodega counter and shelves opening toward a stoop",
+      "brief": "Burning Bright Bodega, a little neighborhood corner store in a container-heavy urban district. View beside a coffee and fryer counter, shelves of everyday supplies, warm amber lamps, slightly worn screen door to concrete stoop, a glimpse of the alley gate. Community warmth amid modest, working-class futurism.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-f2ee80d4-821a-4736-8e18-2a1e7dd6d99a.png",
+      "masterSha256": "dbcb2bbb7cc31fc5921354c5e475e1fe342ab8abe2bf0847d4b572d635f24aab",
+      "asset": "/images/life-pilot-v1/woodland-bodega.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 209374,
+        "512": 59248
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t9",
+        "area": "bodega"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "woodland",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-8120731b-0075-4ada-851d-8aba9fd8d0e6.png",
+      "compositionMasterSha256": "6089df11657385f0dd4da1ed775dadbef5094d848b421c67b1371166febc6b76",
+      "styleReference": "public/images/places/woodland-park.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "woodland-palms-courtyard",
+      "slot": "life.area.t9.courtyard",
+      "alt": "Container courtyard with tin planters and a salvaged bench",
+      "brief": "A sheltered pocket courtyard nestled between repurposed cargo containers, mint growing in reused coffee tins, bench made of an old truck tailgate, strings of small bulbs, softly glowing windows, worn concrete and planters, community garden quiet at blue hour, warm human atmosphere.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-273a6eb2-694e-4e7b-a9cf-a91582112398.png",
+      "masterSha256": "4309048869d28d5eca87f0126fb61b42e03761f5df9c5ca3c46bddbfd7b4c13a",
+      "asset": "/images/life-pilot-v1/woodland-palms-courtyard.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 231830,
+        "512": 66760
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t9",
+        "area": "courtyard"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "woodland",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-2c75f447-9d83-4153-b3cf-0b5c4006e0b5.png",
+      "compositionMasterSha256": "f547b4a5d75d72a312825a40a8b5902d7904738d3957bd3e97747346f3d5a9cc",
+      "styleReference": "public/images/places/woodland-park.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "woodland-front-stoop",
+      "slot": "life.area.t9.stoop",
+      "alt": "Concrete stoop with a cargo bike and neighborhood street",
+      "brief": "The warm concrete front stoop outside a modest neighborhood bodega in a futuristic working-class district, sturdy cargo bicycle propped on handrail, small green pharmacy cross across the street, dusk light on dusty steps, overhead wiring, weathered painted walls, street seen from the stoop.",
+      "subject": "named-place",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-fb6304d6-3468-41af-83ee-d7d603c22377.png",
+      "masterSha256": "598fb6497d5200546aec4169c718fb8ba26e78c5e09030ece8cb770983734e81",
+      "asset": "/images/life-pilot-v1/woodland-front-stoop.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 237118,
+        "512": 64658
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "place": "t9",
+        "area": "stoop"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public area description",
+      "promptProfile": "woodland",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-ff46c268-6a34-476e-bc1c-7389e1970e60.png",
+      "compositionMasterSha256": "67e198721e01b86a3a9fe90e5bf0d940a658d90c4732c29454cd73983f978ce7",
+      "styleReference": "public/images/places/woodland-park.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "den-dark-worn",
+      "slot": "life.room.den.dark.worn",
+      "alt": "Worn den under dim light",
+      "brief": "A bare cellar or back room with plain table and a few chairs, unobtrusive low-key meeting space. Worn and serviceable, mostly dark with very low diffuse practical ambient light, the room still readable, dark cool blue-brown tones. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-63aad1a6-8295-43e9-be35-7271f0fb2a38.png",
+      "masterSha256": "b9fbc21eedb8b9a848a620afd2ee634868eb026bedcac8e01f6e6ae42d3b69ff",
+      "asset": "/images/life-pilot-v1/den-dark-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 134940,
+        "512": 34888
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "den",
+        "light": "dark",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-e60e4e13-4090-4f31-8023-a91ccfbeebf1.png",
+      "compositionMasterSha256": "87978648973bc7c228178a369fc55b84860a3ef7f0c7f5a3175019318af09a8b",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "den-lamps-worn",
+      "slot": "life.room.den.lamps.worn",
+      "alt": "Worn den under warm lamplight",
+      "brief": "A bare cellar or back room with plain table and a few chairs, unobtrusive low-key meeting space. Worn and much-used but serviceable surfaces, warm ordinary practical lamps, subdued amber pools with cool shadow. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-13d22536-ea56-4dc1-b9f1-94200c329b45.png",
+      "masterSha256": "fb825539d5b5d453918c938a77b93bd9eac73c48c9a23b9197f0d0bad7e51e19",
+      "asset": "/images/life-pilot-v1/den-lamps-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 145766,
+        "512": 40822
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "den",
+        "light": "lamps",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-98b80d8a-6e27-4785-9a51-93d55cc4b2f9.png",
+      "compositionMasterSha256": "092babe7dc2efd1fa7186258a368ecea53f500989f03f2dcaa048608c1bf666e",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "den-white-kept",
+      "slot": "life.room.den.white.kept",
+      "alt": "Kept den under white lighting",
+      "brief": "A bare cellar or back room with plain table and a few chairs, unobtrusive low-key meeting space. Tidily kept, well maintained but modest, clean practical overhead white work lighting, soft neutral daylight tonal balance. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-26edf551-6079-46b8-b394-2a4506e5249c.png",
+      "masterSha256": "33a50ffe7b273af1129f3ac6f790a263fd9d791d666cd41ae3b9c07e8867764d",
+      "asset": "/images/life-pilot-v1/den-white-kept.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 152954,
+        "512": 39836
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "den",
+        "light": "white",
+        "state": "kept"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-3e21c164-56ce-4334-89e6-7b116d27b177.png",
+      "compositionMasterSha256": "5e4d910f4ada5da4e5feb47c14d42a9517bdbdfb33e2a6de53d5c59d3aaec099",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "diner-dark-worn",
+      "slot": "life.room.diner.dark.worn",
+      "alt": "Worn diner under dim light",
+      "brief": "A small neighborhood diner from the seating side, practical counter with a few stools and tables, unbranded kitchen equipment. Worn and serviceable, mostly dark with very low diffuse practical ambient light, the room still readable, dark cool blue-brown tones. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-226338bb-918a-47b3-9b8c-eff64823951f.png",
+      "masterSha256": "64a05625cb58583cebd2ed174d8569c99f95de3d74cb9f92a20a7d864a5bee90",
+      "asset": "/images/life-pilot-v1/diner-dark-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 172308,
+        "512": 48560
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "diner",
+        "light": "dark",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-4eac0479-5f43-46a4-b678-9020397efb05.png",
+      "compositionMasterSha256": "e3176a3e85130d7ef96d546cd8df00976dbbfc12fcf550ad38b8fe0a9b20238a",
+      "styleReference": "public/images/places/rustys-dive-shack.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "diner-lamps-worn",
+      "slot": "life.room.diner.lamps.worn",
+      "alt": "Worn diner under warm lamplight",
+      "brief": "A small neighborhood diner from the seating side, practical counter with a few stools and tables, unbranded kitchen equipment. Worn and much-used but serviceable surfaces, warm ordinary practical lamps, subdued amber pools with cool shadow. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-2a093d86-5b46-445c-abe0-fea609ea3a42.png",
+      "masterSha256": "5c08d11f3e83775dc6fec9c2bfd1c26c15d0629a69ab364834a1212dea228837",
+      "asset": "/images/life-pilot-v1/diner-lamps-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 161138,
+        "512": 47216
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "diner",
+        "light": "lamps",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-34e29ff7-468b-45ef-b97b-4dd39c1c1cfb.png",
+      "compositionMasterSha256": "a4079ed20c6aa294f9637a86e6a60cebb48e8904307209525631ec5811258ab1",
+      "styleReference": "public/images/places/rustys-dive-shack.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "diner-white-kept",
+      "slot": "life.room.diner.white.kept",
+      "alt": "Kept diner under white lighting",
+      "brief": "A small neighborhood diner from the seating side, practical counter with a few stools and tables, unbranded kitchen equipment. Tidily kept, well maintained but modest, clean practical overhead white work lighting, soft neutral daylight tonal balance. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-67758c05-50bd-4f3e-acbc-5d0e5358a3dc.png",
+      "masterSha256": "2f39580fe0e33cfaed8b7319feaabd16c14bc0d7ec829300573501fe699aa086",
+      "asset": "/images/life-pilot-v1/diner-white-kept.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 197522,
+        "512": 53286
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "diner",
+        "light": "white",
+        "state": "kept"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-ab30e18c-3f87-4a83-90b0-1290f1853728.png",
+      "compositionMasterSha256": "3414ce456ef074b748fc26edd85d1ea869d2f44cb8f63cf8ddbae3ffc8aa007f",
+      "styleReference": "public/images/places/rustys-dive-shack.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "flat-dark-worn",
+      "slot": "life.room.flat.dark.worn",
+      "alt": "Worn flat under dim light",
+      "brief": "A modest private flat living room connected to a compact kitchenette; ordinary sofa, small table and practical domestic furnishings. Worn and serviceable, mostly dark with very low diffuse practical ambient light, the room still readable, dark cool blue-brown tones. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-31dd6fc5-4369-4f01-9c82-3ea12073241e.png",
+      "masterSha256": "1c7e2d6a16023f0ef7859eab1384a254975bf3a564f0041dd020d9264d3b3197",
+      "asset": "/images/life-pilot-v1/flat-dark-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 148024,
+        "512": 44312
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "flat",
+        "light": "dark",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-4ee68996-74c6-4ae9-83a6-d22dfad06bf8.png",
+      "compositionMasterSha256": "37e8c4cb46ac2c451b9bdb02815820d8285676185142665ac106681a24ff8a54",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "flat-lamps-worn",
+      "slot": "life.room.flat.lamps.worn",
+      "alt": "Worn flat under warm lamplight",
+      "brief": "A modest private flat living room connected to a compact kitchenette; ordinary sofa, small table and practical domestic furnishings. Worn and much-used but serviceable surfaces, warm ordinary practical lamps, subdued amber pools with cool shadow. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-72f8a0a7-9414-460e-97d7-8edba1f26123.png",
+      "masterSha256": "43677269424bb84b631710c2088bff7c26fca7fd9e4b38825feda77750f7e654",
+      "asset": "/images/life-pilot-v1/flat-lamps-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 164864,
+        "512": 48256
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "flat",
+        "light": "lamps",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-9d8bee27-4eba-4448-af33-6810cfa0e413.png",
+      "compositionMasterSha256": "e1e1e44d10e8ed7010cc0c66ee3289907b000a0e66700a967b768b6108d3ed00",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "flat-white-kept",
+      "slot": "life.room.flat.white.kept",
+      "alt": "Kept flat under white lighting",
+      "brief": "A modest private flat living room connected to a compact kitchenette; ordinary sofa, small table and practical domestic furnishings. Tidily kept, well maintained but modest, clean practical overhead white work lighting, soft neutral daylight tonal balance. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-fc37b880-eb43-4d4f-af0e-79a067c52fd7.png",
+      "masterSha256": "fd42564930ca3c50969401d2e51d6c08af945bdadddac8be15de0e1746486ccb",
+      "asset": "/images/life-pilot-v1/flat-white-kept.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 164858,
+        "512": 47838
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "flat",
+        "light": "white",
+        "state": "kept"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-f2dafb32-6026-49d9-9e06-add399ddf1ab.png",
+      "compositionMasterSha256": "902a09c2c64918981af9d669f4cafc7cd99909c643f80a894e0f672d766fc41a",
+      "styleReference": "public/images/places/evergreen-apartments.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "workshop-dark-worn",
+      "slot": "life.room.workshop.dark.worn",
+      "alt": "Worn workshop under dim light",
+      "brief": "An empty worn but serviceable small electronics and general repair workshop inside a modest urban lockup. Simple workbench against a wall, neutral drawers, stool, dull steel shelving with anonymous boxes. Mostly dark with very low diffuse practical light, still readable. No vehicles, cars, bicycles, weapons, distinctive tools, products, valuables, visible escape route, or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "revision": true,
+      "sourceMaster": "exec-d39b458d-4512-4a02-b551-7606cb2a1b74.png",
+      "masterSha256": "2785fb44940f756011dcdafa5cc30dd01855a2c2636beb33207cc8e4f7652016",
+      "asset": "/images/life-pilot-v1/workshop-dark-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 149226,
+        "512": 43332
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "workshop",
+        "light": "dark",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "revised-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-8ee42119-6b40-459d-9ec1-8ddb72d0201c.png",
+      "compositionMasterSha256": "3bb85bcae4a1c7b7e451bde95eab3c796d4d04b29aafb59b609dd1c23d0b1727",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "workshop-lamps-worn",
+      "slot": "life.room.workshop.lamps.worn",
+      "alt": "Worn workshop under warm lamplight",
+      "brief": "A small garage or repair workshop, neutral workbench and basic tool storage, no specific tools or valuable items identifiable. Worn and much-used but serviceable surfaces, warm ordinary practical lamps, subdued amber pools with cool shadow. Close enough for the player to feel present; no visible doors suggesting an escape route, no identifiable people, no narrative event, no conspicuous valuable items or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-6963c661-62fb-4488-955e-4dde583f5cc5.png",
+      "masterSha256": "6b2f515bca4b31638e1fe75af0656717724a7b0e486cd4c883297bdecbe9d578",
+      "asset": "/images/life-pilot-v1/workshop-lamps-worn.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 150162,
+        "512": 43128
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "workshop",
+        "light": "lamps",
+        "state": "worn"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "area-and-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-b9ebd509-be99-4462-be88-41ba392af9de.png",
+      "compositionMasterSha256": "e1b01239d99367c6408d7a7d35dc8734189bec93a89f71054fa1277ca14f7894",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "workshop-white-kept",
+      "slot": "life.room.workshop.white.kept",
+      "alt": "Kept workshop under practical white light",
+      "brief": "An empty, neatly kept small electronics and general repair workshop inside a modest urban lockup. Only a simple generic workbench against a wall, neutral drawers, simple stool, dull steel shelving with anonymous boxes. Bright practical white overhead lighting, neutral cool daylight. No vehicles, cars, bicycles, weapons, distinctive tools, products, valuables, visible escape route or clues.",
+      "subject": "reusable-room",
+      "focalPoint": [0.5, 0.45],
+      "revision": true,
+      "sourceMaster": "exec-bff87326-5a85-4939-9527-fbaf2b5540d5.png",
+      "masterSha256": "2251371291cad3d1f87ddb6b1d3ed984cda86f5a1c65a3ec481e70a0dff89ce9",
+      "asset": "/images/life-pilot-v1/workshop-white-kept.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 186590,
+        "512": 51200
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "kind": "workshop",
+        "light": "white",
+        "state": "kept"
+      },
+      "sourceReference": "src/data/rules/life-rooms.json",
+      "promptProfile": "revised-room",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No conflicting saved light or condition"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-c6a85c20-8be1-4edd-8b98-bc9900a04cfe.png",
+      "compositionMasterSha256": "b573fe8fe102886a6b3239eb594c48ddc3796cf37394a2ca67ef22fee5f2960b",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "gio-katz-alternate",
+      "slot": "life.person.g6.gio.alternate",
+      "alt": "Bartender in white cuffs at a blue-lit bar",
+      "brief": "Gio is at the same blue-lit bar, pausing to listen, hands relaxed and no cocktail in view. A slightly more side-on medium-close framing.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-b23b06b9-2ec1-4651-9ccf-b696f5c0944c.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-fb13faff-28b6-475b-9d7e-b709268e7bea.png",
+      "masterSha256": "fdadba8700af6c9fd98e0f5a0d9a1a7379988357f4953cc794bec40fb162d5b2",
+      "asset": "/images/life-pilot-v1/gio-katz-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 176868,
+        "512": 51002
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "g6",
+        "personId": "gio",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-21d14c0e-5bf2-4242-859f-017edfb26afd.png",
+      "compositionMasterSha256": "9de74d725ef1fe9ac149397f2a23795120b6bace0ee40f9dcea5d0d89cb1a71e",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "gio-katz",
+      "slot": "life.person.g6.gio.primary",
+      "alt": "Bartender in white cuffs at a blue-lit bar",
+      "brief": "Gio Katz, slim adult man, immaculate white cuffs under a charcoal bartender vest, holding a curl of citrus over a small steel cocktail pick, at an elegant frosted glass nightclub bar washed with blue light. Self-possessed, observant gaze.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-45ff4d12-7d76-4b3a-8a82-25818c491549.png",
+      "masterSha256": "276fad76dafcf28ed8d30a54cbd193ce3c84189b14818c584844eb8dd4e62a89",
+      "asset": "/images/life-pilot-v1/gio-katz.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 179636,
+        "512": 54822
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "g6",
+        "personId": "gio",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-b23b06b9-2ec1-4651-9ccf-b696f5c0944c.png",
+      "compositionMasterSha256": "3b0adee72342254afc5c55f7c9653656db60d29638877f4c50702f59732cb241",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "tavi-yoo-alternate",
+      "slot": "life.person.g6.tavi.alternate",
+      "alt": "Dance technician with a tool roll beside the blue stage",
+      "brief": "Tavi stands or leans beside the same blue-lit stage-side equipment, looking attentively over with a slight smile. A more straightforward medium-close portrait.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-5ecfc7cb-79da-415c-a86d-e4002fc2aa6e.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-9f96f129-0edc-4fb9-83df-9c2770b84218.png",
+      "masterSha256": "ca6a0335425219c2d8e9e07e688167e262b46505f5e13a935ea5aff7a07d8f20",
+      "asset": "/images/life-pilot-v1/tavi-yoo-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 138840,
+        "512": 40598
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "g6",
+        "personId": "tavi",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-8dc88b03-43b6-4f00-b3da-64dfa6dca8ba.png",
+      "compositionMasterSha256": "b15fe75e9cae9e696f6b2e0e76f3c16e20a67c0fbbf8c7f5c1e064ad001c00d9",
+      "styleReference": "public/images/flavor/dive-bar-tender-female.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "tavi-yoo",
+      "slot": "life.person.g6.tavi.primary",
+      "alt": "Dance technician with a tool roll beside the blue stage",
+      "brief": "Tavi Yoo, androgynous adult nonbinary dance tech with a tool roll worn like a sash over comfortable dark clothing, tousled cropped hair, expressive amused eyes, at the edge of a nightclub's blue stage light, a practical technician with a dancer's poise.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-c8e9e707-3138-4f36-8463-f88cb7364270.png",
+      "masterSha256": "573232616e3b566df6bd64aa2942f829ee8861b4548114d7b5567374bcab20f7",
+      "asset": "/images/life-pilot-v1/tavi-yoo.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 135210,
+        "512": 39106
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "g6",
+        "personId": "tavi",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-5ecfc7cb-79da-415c-a86d-e4002fc2aa6e.png",
+      "compositionMasterSha256": "ce60d130b4c954a30d82ebc247971d180c5da3a0c33ccbd1274c72859d168a26",
+      "styleReference": "public/images/flavor/dive-bar-tender-female.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "merle-cade-alternate",
+      "slot": "life.person.t10.merle.alternate",
+      "alt": "Older bouncer with a silver braid beside the rink rail",
+      "brief": "At the same roller derby rink's safety stripe, Merle listens with her arms loosely folded, subtly raised eyebrow. Shift angle to a modest three-quarter view, close enough for her face and braid.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-668520d0-7d27-4ce4-8267-08656091a491.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-4a725858-a328-4953-a97d-bd86f75a063f.png",
+      "masterSha256": "e0dd3a4615e7c44ac7e9d113de544f6906788f5b2349b3e79f9a468d9f65f8fc",
+      "asset": "/images/life-pilot-v1/merle-cade-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 141270,
+        "512": 43528
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t10",
+        "personId": "merle",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-second",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-a5f417a5-f824-49fe-97f0-2d20df5a4a1f.png",
+      "compositionMasterSha256": "833082b13ae225082d9a6d8a051b131ad10368fa3521fe9a75f88856bb67dd87",
+      "styleReference": "public/images/keepers/street-o3.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "merle-cade",
+      "slot": "life.person.t10.merle.primary",
+      "alt": "Older bouncer with a silver braid beside the rink rail",
+      "brief": "Merle Cade, older woman, dignified silver braid, sturdy build, practical dark club-security jacket, visible hinged knee brace if frame permits, beside a yellow safety stripe near a roller derby rink. Dry patient expression; subtle warmth and amber/pink club light.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-2667bab3-0c3e-4540-82f8-0b34e98a4625.png",
+      "masterSha256": "d8746ecedd1eae1b5c072d785c25e9156156d4d5553b77600194eab32567b53a",
+      "asset": "/images/life-pilot-v1/merle-cade.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 133470,
+        "512": 41638
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t10",
+        "personId": "merle",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-668520d0-7d27-4ce4-8267-08656091a491.png",
+      "compositionMasterSha256": "20d73a2e49b9ff62aa5b60a33c38dac6d05ff3ca76e32e76edb0a36cdf07b431",
+      "styleReference": "public/images/keepers/street-o3.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "olin-soto-alternate",
+      "slot": "life.person.t10.olin.alternate",
+      "alt": "Wiry bartender in a cut-off bowling shirt beside the rink",
+      "brief": "At the same rinkside bar, Olin leans slightly closer, listening, neutral attentive expression. Rotate camera angle about 20 degrees, keep sampler and taps blurred.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-9c75a1aa-5818-4179-85d7-5c871a08f942.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-ecf5ce0b-321d-4822-b911-061d170eb477.png",
+      "masterSha256": "c2893f95a54c15bfe54eb847a6cd75e2ce151b8aa33032b17f35ce0daa8f33da",
+      "asset": "/images/life-pilot-v1/olin-soto-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 143150,
+        "512": 43500
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t10",
+        "personId": "olin",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-first",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-5c87fa4d-e1a7-4f5b-8c48-b9b8afbd5e5e.png",
+      "compositionMasterSha256": "cb44bce997560b479aa74f8d4e7df08f024e6550683caae7bd834089d91ef519",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "olin-soto",
+      "slot": "life.person.t10.olin.primary",
+      "alt": "Wiry bartender in a cut-off bowling shirt beside the rink",
+      "brief": "Olin Soto, wiry adult man, bartender at a roller derby club, a cut-off vintage bowling shirt, relaxed hands near worn steel beer taps and a battered electronic sampler; quick friendly expression and warm amber and magenta rink lighting.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-bd461394-974f-409c-a110-4a4d663ff96e.png",
+      "masterSha256": "9a0bdd6c2a4333bb7d86ee5907ae29909eda17993e46ed252191e64359e5d71f",
+      "asset": "/images/life-pilot-v1/olin-soto.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 177462,
+        "512": 53798
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t10",
+        "personId": "olin",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-9c75a1aa-5818-4179-85d7-5c871a08f942.png",
+      "compositionMasterSha256": "70c5df60505bcd61aa8f8817886a2a8165c53b4af3b2faffd27d3cb8db74c456",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "harlan-poe-alternate",
+      "slot": "life.person.t9.harlan.alternate",
+      "alt": "Bike courier in a rain cape beside a cargo bike",
+      "brief": "Outside the same neighborhood bodega, Harlan stands near his same cargo bike, face and shoulders a little closer to camera, looking to the side then toward the viewer, relaxed neutral expression.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-e7e801f4-50ef-4347-aed4-fdb635e7e104.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-6c922b4c-d5f3-4ae0-a5ef-8c90f44396ae.png",
+      "masterSha256": "1ef6bedca9462aeef57b2e393aac18c6200d76aa98376efe677c08a18c08e86a",
+      "asset": "/images/life-pilot-v1/harlan-poe-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 150540,
+        "512": 47290
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t9",
+        "personId": "harlan",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-second",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-fdda676c-29c3-4319-8771-696ecdfeadb4.png",
+      "compositionMasterSha256": "e899d4df5507f93f8dd766355a4bfd0ab6111a00eb3d11b532580b7e15f86c27",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "harlan-poe",
+      "slot": "life.person.t9.harlan.primary",
+      "alt": "Bike courier in a rain cape beside a cargo bike",
+      "brief": "Harlan Poe, lanky adult male bicycle courier in a faded practical rain cape, subtle chrome prosthetic thumb, leaning by a cargo bike at a worn neighborhood stoop, small bells on the handlebars. Curious open expression, blue dusk and orange shop light.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-4c0c3e5c-a3f7-4108-9cac-0e58494999f3.png",
+      "masterSha256": "ff5ee84068fde86c826d9100fd1d07252468104568c04866ceb2de0294767c30",
+      "asset": "/images/life-pilot-v1/harlan-poe.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 166354,
+        "512": 51486
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t9",
+        "personId": "harlan",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-e7e801f4-50ef-4347-aed4-fdb635e7e104.png",
+      "compositionMasterSha256": "b8f5497ced9fdf92e56563d4d2725aa649ae629921dfebb86bee7896eb83b038",
+      "styleReference": "public/images/flavor/dive-bar-tender-male.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "inez-solano-alternate",
+      "slot": "life.person.t9.inez.alternate",
+      "alt": "Bodega cook wearing purple glasses and a flour-dusted apron",
+      "brief": "At the same bodega counter, Inez leans forward a little as if listening, one elbow near the counter, keeps the same purple glasses and pencil, expression practical and warmly attentive.",
+      "subject": "recurring-person",
+      "referenceMaster": "exec-1a6e0308-49e5-400b-870e-2070c9a0f7a2.png",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-b1737a08-f4e6-4ed4-b6ae-9feded24f34c.png",
+      "masterSha256": "661365a34ed9662ab34b33263f7d64df365048f955c905c2875373633df266bb",
+      "asset": "/images/life-pilot-v1/inez-solano-alternate.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 169920,
+        "512": 49058
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t9",
+        "personId": "inez",
+        "framing": "alternate"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "alternate-second",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-5e017f44-55d2-4dbb-862c-b4181d655e51.png",
+      "compositionMasterSha256": "5c42316a413c3bcf1120ac58eaf5e2161f13a50edf4b8ad079c8f8fc25426288",
+      "styleReference": "public/images/keepers/street-o3.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "inez-solano",
+      "slot": "life.person.t9.inez.primary",
+      "alt": "Bodega cook wearing purple glasses and a flour-dusted apron",
+      "brief": "Inez Solano, adult woman bodega cook in a dusting of flour on an apron, purple reading glasses, pencil stub behind her ear, in a tiny neighborhood bodega by a coffee and fryer counter. Warm but direct expression, amber lamp and blue hour through the window.",
+      "subject": "recurring-person",
+      "focalPoint": [0.5, 0.3],
+      "sourceMaster": "exec-3504e2f1-725c-4e8e-9db2-e7f66a822441.png",
+      "masterSha256": "9d9fb2e40202cec0361f8357c0f580088395dec43cf972a236455a9bf201a524",
+      "asset": "/images/life-pilot-v1/inez-solano.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 174852,
+        "512": 52942
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "originPlace": "t9",
+        "personId": "inez",
+        "framing": "primary"
+      },
+      "sourceReference": "src/data/atlas/venue-profiles.json public appearance and role",
+      "promptProfile": "primary-person",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No other identity or remote-contact substitution"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-1a6e0308-49e5-400b-870e-2070c9a0f7a2.png",
+      "compositionMasterSha256": "9320acf0f15e6e96ae47b72d8f10e750cdf21dd01b697a844a4f432d4aac133b",
+      "styleReference": "public/images/keepers/street-o3.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "debt-repaid-1",
+      "slot": "life.moment.debt-repaid.1",
+      "alt": "A payment terminal with a lit completion mark",
+      "brief": "An expressive visual metaphor of a financial debt settled: a macro still life of a small anonymous payment terminal with a simple illuminated completion circle, beside an indistinct everyday credit token on a worn dark surface. No numerical values or readable writing. Amber practical light.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-62adbf7f-9196-464b-a6e5-f03ff51e7548.png",
+      "masterSha256": "b45b11073e46b454f20254d086646e47ef63f69e0432f99c6f35ada8ee684e31",
+      "asset": "/images/life-pilot-v1/debt-repaid-1.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 136570,
+        "512": 38296
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "debt-repaid",
+        "variant": 1,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-ded76360-e928-44ce-b01a-17ebf35967c8.png",
+      "compositionMasterSha256": "08d066f265ac5bee62d50a374f5550afd95917851182bb1ea8453788d3551289",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "debt-repaid-2",
+      "slot": "life.moment.debt-repaid.2",
+      "alt": "A closed electronic ledger with a green indicator",
+      "brief": "An editorial concept-art still life about repayment and relief: a compact generic electronic ledger closed on a dark tabletop, a single tiny muted green indicator and reflection, no amount or readable words. Warm street light contrasted with cool shadows.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-c582a2f7-660d-496b-9ec6-24ee321c2586.png",
+      "masterSha256": "e094cd774bde1d3b6bf81fe637e205da7604ff3db2066af02749e68f05021f4e",
+      "asset": "/images/life-pilot-v1/debt-repaid-2.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 139404,
+        "512": 39714
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "debt-repaid",
+        "variant": 2,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-e1161751-e8b4-437c-93ff-553c0b5ddbe0.png",
+      "compositionMasterSha256": "7208d6ab1f8ab96b0808e6f8fb629962b37ed820955900b916273cf6fe1ec53d",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "debt-repaid-3",
+      "slot": "life.moment.debt-repaid.3",
+      "alt": "A payment device displaying a completion checkmark",
+      "brief": "A restrained cinematic macro detail representing a completed repayment: softly glowing simple checkmark in a generic unbranded payment device, no amounts, on a dark textured workaday surface. Rain-blue reflected light and subtle amber highlight.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-4fc88312-062a-441b-9eb0-5587173d52cf.png",
+      "masterSha256": "2654283970252bbf62267d15f32179ea7e70f67df13b833fb0871d7ffadb2867",
+      "asset": "/images/life-pilot-v1/debt-repaid-3.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 154908,
+        "512": 40188
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "debt-repaid",
+        "variant": 3,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-4d482eb4-1ab3-4ca3-a261-3e355250aa11.png",
+      "compositionMasterSha256": "b046308177b49cf37ec47a952274f3b2543ca3dca8b6e66bf96dccf55bae812a",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "handoff-1",
+      "slot": "life.moment.handoff.1",
+      "alt": "Two anonymous hands clasped in amber light",
+      "brief": "Cinematic detail of an exchange completed, two anonymous adult hands reaching together with the transferred object entirely occluded between their palms, the hands enter from opposite frame edges, shallow focus, ambiguous location, no identifiable clothing, no weapon or visible item. Warm tungsten.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-03c43b87-7849-44a1-855a-1260e4420397.png",
+      "masterSha256": "9e5aecdf1f4a6de12f397ba4589b8d215c18d96e6fbdbb8d6e6ddd3ae577753e",
+      "asset": "/images/life-pilot-v1/handoff-1.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 139310,
+        "512": 35368
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "handoff",
+        "variant": 1,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-b2ed69e1-e518-4b0a-a749-a1b2403670b9.png",
+      "compositionMasterSha256": "42bd0f0ec67a527b81800fdc8295e3165ff9bc37803cc2c09a20fe7f160a49b2",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "handoff-2",
+      "slot": "life.moment.handoff.2",
+      "alt": "Two overlapping hands in blue light",
+      "brief": "Editorial illustration of a handoff completed: a close crop of two anonymous adult hands simultaneously supporting something concealed by the overlap of fingers, focus on touch, no object identifiable, neutral shadowy background, hazy cyan evening lighting.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-70bb0334-8b96-42f6-b637-35acd4528038.png",
+      "masterSha256": "ddb6b64c1f1a5809feb8bb3ebf6fa9951a4ac892d4188e826fee222a6e974fb7",
+      "asset": "/images/life-pilot-v1/handoff-2.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 130186,
+        "512": 31380
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "handoff",
+        "variant": 2,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-685ebf09-5a99-4a9f-a5e3-1306ba402fca.png",
+      "compositionMasterSha256": "8f2757e6cf330171339191dc30b4f52ff4fdc885b6741d782a80e838b2ac2cb4",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "handoff-3",
+      "slot": "life.moment.handoff.3",
+      "alt": "Two empty hands in warm and cool light",
+      "brief": "Two anonymous adult hands at opposite edges of frame in a visual metaphor for a completed handoff, photographed immediately after the exchange, reaching past one another with open empty hands. Any exchanged object is entirely outside the shot. No object, coin, package, paper, money or weapon anywhere in frame. Restrained plum and amber lighting, vague backdrop.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "revision": true,
+      "sourceMaster": "exec-78a7061d-3d38-4f08-b9af-a5d7d872163d.png",
+      "masterSha256": "bcca73d9d86eec17ded190df9fd0cce9078ea365dbd9d361de05679af41bfaf8",
+      "asset": "/images/life-pilot-v1/handoff-3.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 102872,
+        "512": 26652
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "handoff",
+        "variant": 3,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "revised-moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-8b7bdf1a-926f-4107-819d-ea3c41c5a0e0.png",
+      "compositionMasterSha256": "5e8bbd876990b0744157654d0f5ded6f91395412341be3f7a24aeae309ea41a1",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "promise-kept-1",
+      "slot": "life.moment.promise-kept.1",
+      "alt": "Two connected industrial steel links",
+      "brief": "A nonliteral editorial illustration representing a word kept, featuring two plain industrial steel interlocking links, visibly connected, on a dark weathered surface with soft amber light. The links are industrial chain links, never jewelry. No hands, people, text, lettering or narrative clues.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "revision": true,
+      "sourceMaster": "exec-0fc4ac7e-edcd-43c0-aa30-ef539f602837.png",
+      "masterSha256": "b2d404d9936283aa5f422e9bbde0b32a8aedfc0322807ae49a846a03ded12e2c",
+      "asset": "/images/life-pilot-v1/promise-kept-1.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 142166,
+        "512": 37234
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "promise-kept",
+        "variant": 1,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "revised-moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-1fa82484-743b-461d-aebc-107527c6ed11.png",
+      "compositionMasterSha256": "bf96628a78ef57641f466b96ce857027b61a053d3f8c131c99671c023a570633",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "promise-kept-2",
+      "slot": "life.moment.promise-kept.2",
+      "alt": "A cord tied into a finished knot",
+      "brief": "A quiet nonliteral visual metaphor for a promise fulfilled: a simple loose cord tied neatly into a small finished knot, cropped against a worn tabletop, a warm shaft of light in blue shadow. No writing, faces or items that resemble clues.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-b6aebb25-6165-4362-be5a-84cf71accb4d.png",
+      "masterSha256": "ce01dfb83f38e14afd2323e8a6121873a55db606690cfe1087018c01e0601029",
+      "asset": "/images/life-pilot-v1/promise-kept-2.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 138298,
+        "512": 34042
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "promise-kept",
+        "variant": 2,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-6c686301-ecef-429d-8713-6a2662e9dd8c.png",
+      "compositionMasterSha256": "ad602e215396e8bac9207cf53cadc02578d384fe3d98883ecc787c78db441379",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "promise-kept-3",
+      "slot": "life.moment.promise-kept.3",
+      "alt": "Two pools of warm light joining on a dark surface",
+      "brief": "A subtle nonliteral visual metaphor for keeping one's word: two intersecting small pools of warm practical light on a dark textured surface, joining into one gentle bright area. Cinematic abstract material detail, calm and restrained, no people or writing.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-3ed9ab8c-615f-4845-bd9f-a61e7bd7c58f.png",
+      "masterSha256": "bb71dd2429a67ebf78dabd050ce158cacb49b26c62161a39ccf2c34f3933cd6c",
+      "asset": "/images/life-pilot-v1/promise-kept-3.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 142966,
+        "512": 35226
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "promise-kept",
+        "variant": 3,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-9c4d01c4-be1e-4e12-8f7c-7d68dadcdc4d.png",
+      "compositionMasterSha256": "b9c2abe8b34a1de028649101dc5acd07a8320cf7e4a94c703df33477f4b6ff5e",
+      "styleReference": "public/images/places/ganymede-street-market.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "repair-1",
+      "slot": "life.moment.repair.1",
+      "alt": "Fresh stitching in worn protective fabric",
+      "brief": "Macro still life of a generic repaired protective garment, tightly cropped on a freshly stitched dark armored textile seam and scuffed durable fabric, unbranded, no particular armor model shown, warm workshop light, tangible tactile texture.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-166e9c20-a27d-48f1-8c5e-bdfd36f57409.png",
+      "masterSha256": "dff68bbf6e618b81e92649bb1fa4f0c7f4fe742ce286d9f755f94c0d0b490383",
+      "asset": "/images/life-pilot-v1/repair-1.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 180066,
+        "512": 48972
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "repair",
+        "variant": 1,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-7c050eb3-92bc-40bc-b4f0-a200cd71a494.png",
+      "compositionMasterSha256": "dfcadff566130a9f838c20941baee920cf1e1bb9ff263b0a63cf3efd338ace8d",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "repair-2",
+      "slot": "life.moment.repair.2",
+      "alt": "A reinforced patch in protective fabric",
+      "brief": "Macro still life of a repaired protective garment showing a discreet reinforced fabric patch and neat new stitching, unbranded and no specific armor model, close tactile detail under practical white lamp.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-c72fb653-a4be-408c-beb3-d16130c39e80.png",
+      "masterSha256": "6be633cc08c88bcff94443fe69403793472f7529044d6d18277f17f5e3c2bbe0",
+      "asset": "/images/life-pilot-v1/repair-2.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 159388,
+        "512": 44704
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "repair",
+        "variant": 2,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-42eee8c9-2f7c-4c34-8166-1711ab21d953.png",
+      "compositionMasterSha256": "30501da11f13e02c532b725c7f12f2efbca3f3f3d7ab1839ba443ff55eb8a3a4",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    },
+    {
+      "id": "repair-3",
+      "slot": "life.moment.repair.3",
+      "alt": "A repaired fastener on layered protective fabric",
+      "brief": "An almost abstract cinematic close-up of re-secured neutral protective garment fastener and repaired abrasion on dark layered ballistic fabric, no particular armor model, dim cool light and amber highlights, no tools or person.",
+      "subject": "turning-point",
+      "focalPoint": [0.5, 0.45],
+      "sourceMaster": "exec-029dcf45-6c42-4924-a27e-d3e4f139390a.png",
+      "masterSha256": "3d8344766a0adf6dac114a2a68e2e63f9fa24e713dc1e7882785e7098de6f356",
+      "asset": "/images/life-pilot-v1/repair-3.webp",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 163586,
+        "512": 45528
+      },
+      "usage": "Original generated project artwork; no external image license used",
+      "allowed": {
+        "completedReceipt": "repair",
+        "variant": 3,
+        "activeExchangeOnly": true
+      },
+      "sourceReference": "Saved Life campaign ledger receipts",
+      "promptProfile": "moment",
+      "exclusions": [
+        "No spoilers, actionable clues, rules information, player identity, text overlays or logos",
+        "No pending, rejected, or stale outcome"
+      ],
+      "review": "Selected after composition, reference-style and identity inspection",
+      "compositionMaster": "exec-491b9e1f-7824-43f3-907e-4c541a45f8ee.png",
+      "compositionMasterSha256": "fc3c2ab777c2545d99f18cd3839c3854712329b40afda6834a3959ce3c683616",
+      "styleReference": "public/images/places/woodchippers-garage.webp",
+      "stylePromptProfile": "direct-style-reference"
+    }
+  ],
+  "attempts": {
+    "generated": 104,
+    "selected": 48,
+    "unusedPortraitCandidates": 4,
+    "rejectedAndRegenerated": 4,
+    "directReferenceStylePass": 48
+  },
+  "promptProfiles": {
+    "venue-first": "Use case: stylized-concept. Asset type: in-game scene painting for Night City Tales, a grounded near-future dystopian city solo RPG. Cinematic semi-realistic digital concept art, hand-painted atmospheric depth, highly detailed textures, readable warm-cool lighting, realistic materials, film still composition. Landscape 3:2 frame. Important focal details in central 55% so portrait crop also works; reserve lower area as darker for location label. No UI, logos, legible writing, captions, watermarks, overlaid text or identifiable player character. Produce a single full scene, no panels. Setting:",
+    "woodland": "Use case: stylized-concept. Asset type: in-game landscape scene painting for a grounded near-future dystopian city solo RPG. Cinematic semi-realistic digital concept art, hand-painted atmospheric depth, detailed realistic textures and materials, readable warm-cool lighting and film still composition. Landscape 3:2, key details in middle 55% for a portrait crop, darker lower portion for overlay. One scene only, no UI, logos, legible writing, labels, watermark, identifiable player character.",
+    "primary-person": "Use case: stylized-concept. Asset type: recurring NPC portrait in a grounded near-future city solo RPG. Cinematic semi-realistic painted digital concept art, detailed believable human face, natural age and skin texture, tactile clothing, grounded futuristic design. Landscape 3:2, medium close-up from waist/chest, face clearly visible, central horizontal center and at about upper third so a narrow mobile crop and square face tile work. Atmospheric environment behind but one primary person. No text, UI, logo, watermark, or other distinct faces.",
+    "area-and-room": "Use case: stylized-concept. Asset type: wide in-game scene painting for Night City Tales, a realistic grounded near-future dystopian city solo RPG. Painterly cinematic oils/digital matte painting, fine material textures, authentic lived-in details, human-scale composition, practical lighting. Landscape 3:2. Important details in center 50% to allow portrait crop; lower part relatively darker for labels. No UI, logo, legible writing, watermark or graphic framing.",
+    "moment": "Use case: stylized-concept. Asset type: occasional in-game turning point illustration for a grounded near-future dystopian roleplaying game. Painterly semi-realistic digital oils, genuine materials, restrained practical light, evocative but subtle. Landscape 3:2 with central key detail readable on narrow portrait crop, lower dark area for label. No UI overlay, logo, readable text, watermark or obvious player identity. An illustrative detail, no specific character or named location.",
+    "alternate-first": "Create one alternate in-game portrait framing using the attached already approved image as the exact character identity reference. Retain the same face, age, skin tone, eye shape, hairstyle, body type, visible tattoos/chrome, clothes and identifying details. Same cinematic painterly semi-realistic visual language and venue lighting. Change viewpoint and expression only as specified. Landscape 3:2, face central in upper third for mobile crop. No text, UI, watermark, other distinct faces.",
+    "alternate-second": "Create an alternate in-game portrait using the attached already approved image as the exact character identity reference. Retain same face, age, eye shape, skin tone, hairstyle, physique, visible tattoos/chrome, clothing and identifying details. Same grounded semi-realistic cinematic painterly aesthetic and location lighting. Change only framing and subtle expression, landscape 3:2, central face in upper third for phone crop. No UI, text, watermark or other distinct faces.",
+    "revised-moment": "Use case: stylized-concept. One cinematic painterly semi-realistic landscape 3:2 image for a grounded near-future roleplaying game, tactile realistic materials, subdued light, central detail, no UI or watermark.",
+    "revised-room": "Use case: stylized-concept. Asset type: in-game landscape scene painting for a grounded near-future city RPG. Cinematic painterly semi-realistic oils/digital matte, fine realistic material textures, warm cool balance. Landscape 3:2, center the basic bench and leave room for portrait crop. No text, UI, watermark, logo.",
+    "direct-style-reference": "Use case: style-transfer. Image 1 is the exact target scene or portrait; Image 2 is the project’s established illustration STYLE reference only. Re-render image 1 with the visible rough, textured painterly oil brushwork of image 2: coarse impasto and broken-color strokes, charcoal-like dark edges, layered impressionistic scumbling, visible canvas-like grain, atmospheric bloom and gritty tactile materials. The original game images have bold contrast, scattered tiny practical light flecks and loose painterly details; make the new painting feel from that same artist and catalog. Keep Image 1’s exact composition, viewpoint, identity, face, age, expression, clothing, objects, venue spatial details, aspect ratio, and lighting mood. Image 2 contributes only its brush texture and art treatment; do not copy objects, person, writing, logos or layout. Do not merely add film grain to a photo; visibly paint surfaces and faces with expressive imperfect brushwork. No text overlays, watermark, UI or new clues. Landscape 3:2."
+  },
+  "encodedBytes": 10195146
+}

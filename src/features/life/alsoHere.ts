@@ -14,6 +14,7 @@ import {
   type AmbientPerson,
 } from "@/features/cast/ambientPeople";
 import { keeperImage } from "./shop/keeperArt";
+import { pilotContact } from "./scenePilot";
 import { flavorArt } from "@/features/cast/flavorArt";
 import type { CampaignNpc } from "@/lib/backend";
 
@@ -46,7 +47,12 @@ export function keeperOfContact(npc: CampaignNpc) {
 }
 
 export function faceOfContact(campaignId: string, npc: CampaignNpc): string | undefined {
-  return artOfContact(campaignId, npc)?.faceSrc ?? keeperOfContact(npc) ?? undefined;
+  return (
+    pilotContact(npc)?.artwork.src.replace(".webp", "-512.webp") ??
+    artOfContact(campaignId, npc)?.faceSrc ??
+    keeperOfContact(npc) ??
+    undefined
+  );
 }
 
 export function alsoHereAt(

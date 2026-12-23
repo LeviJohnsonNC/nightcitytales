@@ -13,6 +13,7 @@ import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
 import { sceneArt, type SceneArt } from "./sceneArt";
+import { pilotKnownName, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
 import {
   portraitOfCastName,
   portraitOfContact,
@@ -41,7 +42,11 @@ const boundaries = new Set([
 
 /** Room slots are additive entries in the existing art manifest. A missing slot
  * retains the actual venue/district art, with a caption naming the view. */
-export function roomScene(location: string, event: CampaignEvent | undefined): SceneArt {
+export function roomScene(
+  location: string,
+  event: CampaignEvent | undefined,
+  atHome = false,
+): SceneArt {
   const base = sceneArt(location);
   const notes = readGmNotes(event?.data);
   if (
@@ -52,13 +57,14 @@ export function roomScene(location: string, event: CampaignEvent | undefined): S
   )
     return base;
   const room = notes.room;
-  const area = notes.view?.area;
+  const savedArea = notes.view?.area;
+  const area = savedArea?.id === "home-workbench" && !atHome ? undefined : savedArea;
   if (!room && !area) return base;
-  const name = room?.name ?? area!.name;
-  const key = room
-    ? `life.room.${room.kind}`
-    : `life.area.${placeKeyOf(location) ?? location}.${area!.id}`;
-  const picture = catalogArt(key, name);
+  const exactArea = area && (!room || area.id === "home-workbench");
+  const name = exactArea ? area.name : room!.name;
+  const picture = exactArea
+    ? catalogArt(`life.area.${placeKeyOf(location) ?? location}.${area.id}`, name)
+    : (pilotRoomArt(room!) ?? catalogArt(`life.room.${room!.kind}`, name));
   return {
     ...base,
     title: name,
@@ -68,7 +74,7 @@ export function roomScene(location: string, event: CampaignEvent | undefined): S
           artwork: { src: picture.src, srcSet: picture.srcSet ?? "" },
           alt: picture.alt,
           focalPoint: picture.focalPoint,
-          viewCaption: room ? "Room illustration" : undefined,
+          viewCaption: exactArea ? undefined : "Room illustration",
           fallback: base,
         }
       : {
@@ -148,6 +154,7 @@ export function lifeSceneMoment(input: {
   dead: readonly Dead[];
   localPerson?: { key: string; name: string } | null;
   player: string | null;
+  atHome?: boolean;
   blocked: boolean;
   checking: boolean;
 }): { scene: SceneArt; portrait: ScenePortrait | null; item: ItemMoment | null } {
@@ -159,12 +166,17 @@ export function lifeSceneMoment(input: {
       ? narration
       : undefined;
   const notes = readGmNotes(current?.data);
-  const scene = roomScene(location, current);
+  const scene = roomScene(location, current, input.atHome);
   const plain = { scene, portrait: null, item: null };
   if (blocked) return plain;
   const item = itemMoment(events, location, input.day, current);
   if (item && !checking) return { ...plain, item };
   if (!current || checking) return plain;
+  const start = [...events]
+    .reverse()
+    .find((event) => boundaries.has(event.type) || event.type === "player_input");
+  const result = pilotOutcome({ events, start, narration: current, scene });
+  if (result) return { ...plain, scene: result };
 
   const keepers = notes?.room
     ? []
@@ -178,12 +190,22 @@ export function lifeSceneMoment(input: {
     if (!speaker) return plain;
     if (speaker.kind === "contact") {
       const contact = contacts.find((npc) => (npc.npc_id ?? npc.name) === speaker.id);
-      if (contact) return { ...plain, portrait: portraitOfContact(input.campaignId, contact) };
+      if (contact)
+        return { ...plain, portrait: portraitOfContact(input.campaignId, contact, input.day) };
       const local = input.localPerson?.key === speaker.id ? input.localPerson : null;
       return { ...plain, portrait: local ? portraitOfCastName(local.name) : null };
     }
     const keeper = speaker.kind === "person" && keepers.find((person) => person.id === speaker.id);
     if (keeper) return { ...plain, portrait: keeper.portrait };
+    if (speaker.kind === "person" && !notes.room) {
+      const portrait = pilotPerson(
+        location,
+        speaker.id,
+        input.day,
+        pilotKnownName(location, speaker.id, events, contacts),
+      );
+      if (portrait) return { ...plain, portrait };
+    }
     const walkon = faces.find((face) => face.kind === "walkon" && face.subject === speaker.id);
     return { ...plain, portrait: walkon ? portraitOfFace(walkon, true) : null };
   }

@@ -173,6 +173,7 @@ try {
     for (const [place, slug, draft] of [
       ["o3", "market", "I ask Mama Ishii what came in today."],
       ["p4", "apartment", "I check the tools on my bench."],
+      ["g6", "pilot-atlantis", "Ask Gio how the night is going."],
     ]) {
       for (const [width, height] of [
         [1366, 768],
@@ -188,7 +189,12 @@ try {
         await page.goto(url + "/?place=" + place);
         await page
           .getByRole("heading", {
-            name: place === "o3" ? "Ganymede Street Market" : "Evergreen Apartments",
+            name:
+              place === "o3"
+                ? "Ganymede Street Market"
+                : place === "g6"
+                  ? "Dance floor"
+                  : "Evergreen Apartments",
             exact: true,
           })
           .waitFor();
@@ -204,6 +210,18 @@ try {
         assert.ok(
           (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
         );
+        if (place === "g6") {
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /atlantis-dance-floor/,
+          );
+          await input.press("Enter");
+          await page.getByRole("heading", { name: "Gio Katz", exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          assert.match(await page.locator(".life-hero img").getAttribute("src"), /gio-katz/);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: join(out, "pilot-gio-" + width + ".png") });
+        }
         if (place === "o3") {
           await input.press("Enter");
           await page.locator(".life-player-line").getByText(draft, { exact: true }).waitFor();
@@ -258,6 +276,9 @@ try {
           for (const [action, heading, filename] of [
             ["What is your best price?", "Mama Ishii", "speaker-followup"],
             ["I take the viewer.", "Braindance Viewer", "item-moment"],
+            ["I look at Mama’s stall.", "Mama’s stall", "pilot-stall"],
+            ["I enter the tidy workshop.", "Workshop", "pilot-workshop"],
+            ["She repays me.", "Debt repaid", "pilot-repayment"],
             ["I step into the back room.", "Back room", "room-fallback"],
           ]) {
             await input.fill(action);

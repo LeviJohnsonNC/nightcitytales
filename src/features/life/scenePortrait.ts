@@ -6,6 +6,7 @@ import { acquaintanceOf } from "@/features/campaign/people";
 import type { CampaignNpc } from "@/lib/backend";
 import { artOfContact, keeperOfContact } from "./alsoHere";
 import { keeperImage } from "./shop/keeperArt";
+import { pilotContact } from "./scenePilot";
 
 export type ScenePortrait = {
   name: string;
@@ -34,8 +35,14 @@ export function portraitOfCastName(name: string): ScenePortrait | null {
   return npc && isPerson(npc) ? { name: npc.name, role: npc.role, artwork: npcArtwork(npc) } : null;
 }
 
-export function portraitOfContact(campaignId: string, contact: CampaignNpc): ScenePortrait | null {
+export function portraitOfContact(
+  campaignId: string,
+  contact: CampaignNpc,
+  day = 1,
+): ScenePortrait | null {
   if (contact.status === "dead") return null;
+  const illustrated = pilotContact(contact, day);
+  if (illustrated) return illustrated;
   const met = acquaintanceOf(contact);
   const art = artOfContact(campaignId, contact);
   if (art) return { name: contact.name, role: met?.is ?? "Contact", artwork: art };

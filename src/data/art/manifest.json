@@ -76,6 +76,246 @@
       "src": "/images/scenes/role-alley.webp",
       "alt": "A guarded loading dock behind a chainlink fence, a delivery van backing toward the gate, Night City's towers lit up beyond the wall",
       "focalPoint": [0.55, 0.72]
+    },
+    "life.area.t10.bar": {
+      "src": "/images/life-pilot-v1/xanadu-rinkside-bar.webp",
+      "alt": "Worn steel rinkside bar beside the yellow safety stripe",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t10.rail": {
+      "src": "/images/life-pilot-v1/xanadu-rink-rail.webp",
+      "alt": "Padded rail beside the illuminated roller derby track",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t10.booth": {
+      "src": "/images/life-pilot-v1/xanadu-padded-booth.webp",
+      "alt": "Padded booth overlooking the rink through a narrow opening",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g6.bar": {
+      "src": "/images/life-pilot-v1/atlantis-downstairs-bar.webp",
+      "alt": "Frosted glass nightclub bar with blue lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g6.floor": {
+      "src": "/images/life-pilot-v1/atlantis-dance-floor.webp",
+      "alt": "Dance floor beneath the illuminated suspended stage",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g6.alcove": {
+      "src": "/images/life-pilot-v1/atlantis-velvet-alcove.webp",
+      "alt": "Velvet crescent seat beside a city-facing window",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.bodega": {
+      "src": "/images/life-pilot-v1/woodland-bodega.webp",
+      "alt": "Warm bodega counter and shelves opening toward a stoop",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.stoop": {
+      "src": "/images/life-pilot-v1/woodland-front-stoop.webp",
+      "alt": "Concrete stoop with a cargo bike and neighborhood street",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.courtyard": {
+      "src": "/images/life-pilot-v1/woodland-palms-courtyard.webp",
+      "alt": "Container courtyard with tin planters and a salvaged bench",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.person.t10.olin.primary": {
+      "src": "/images/life-pilot-v1/olin-soto.webp",
+      "alt": "Wiry bartender in a cut-off bowling shirt beside the rink",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t10.merle.primary": {
+      "src": "/images/life-pilot-v1/merle-cade.webp",
+      "alt": "Older bouncer with a silver braid beside the rink rail",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.gio.primary": {
+      "src": "/images/life-pilot-v1/gio-katz.webp",
+      "alt": "Bartender in white cuffs at a blue-lit bar",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.tavi.primary": {
+      "src": "/images/life-pilot-v1/tavi-yoo.webp",
+      "alt": "Dance technician with a tool roll beside the blue stage",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.inez.primary": {
+      "src": "/images/life-pilot-v1/inez-solano.webp",
+      "alt": "Bodega cook wearing purple glasses and a flour-dusted apron",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.harlan.primary": {
+      "src": "/images/life-pilot-v1/harlan-poe.webp",
+      "alt": "Bike courier in a rain cape beside a cargo bike",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.moment.debt-repaid.1": {
+      "src": "/images/life-pilot-v1/debt-repaid-1.webp",
+      "alt": "A payment terminal with a lit completion mark",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-repaid.2": {
+      "src": "/images/life-pilot-v1/debt-repaid-2.webp",
+      "alt": "A closed electronic ledger with a green indicator",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.1": {
+      "src": "/images/life-pilot-v1/handoff-1.webp",
+      "alt": "Two anonymous hands clasped in amber light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.2": {
+      "src": "/images/life-pilot-v1/handoff-2.webp",
+      "alt": "Two overlapping hands in blue light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.3": {
+      "src": "/images/life-pilot-v1/handoff-3.webp",
+      "alt": "Two empty hands in warm and cool light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.1": {
+      "src": "/images/life-pilot-v1/repair-1.webp",
+      "alt": "Fresh stitching in worn protective fabric",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.2": {
+      "src": "/images/life-pilot-v1/repair-2.webp",
+      "alt": "A reinforced patch in protective fabric",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.3": {
+      "src": "/images/life-pilot-v1/repair-3.webp",
+      "alt": "A repaired fastener on layered protective fabric",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-kept.2": {
+      "src": "/images/life-pilot-v1/promise-kept-2.webp",
+      "alt": "A cord tied into a finished knot",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-kept.3": {
+      "src": "/images/life-pilot-v1/promise-kept-3.webp",
+      "alt": "Two pools of warm light joining on a dark surface",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-repaid.3": {
+      "src": "/images/life-pilot-v1/debt-repaid-3.webp",
+      "alt": "A payment device displaying a completion checkmark",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.o3.mamas-stall": {
+      "src": "/images/life-pilot-v1/ganymede-mamas-stall.webp",
+      "alt": "Hardware stall with a wire-mesh counter in a night market",
+      "focalPoint": [0.65, 0.48]
+    },
+    "life.area.p4.landing": {
+      "src": "/images/life-pilot-v1/evergreen-landing.webp",
+      "alt": "Shared container apartment landing at blue hour",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p4.home-workbench": {
+      "src": "/images/life-pilot-v1/evergreen-home-workbench.webp",
+      "alt": "A small container-apartment workbench with a desk lamp",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.lamps.worn": {
+      "src": "/images/life-pilot-v1/flat-lamps-worn.webp",
+      "alt": "Worn flat under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.white.kept": {
+      "src": "/images/life-pilot-v1/flat-white-kept.webp",
+      "alt": "Kept flat under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.dark.worn": {
+      "src": "/images/life-pilot-v1/flat-dark-worn.webp",
+      "alt": "Worn flat under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.lamps.worn": {
+      "src": "/images/life-pilot-v1/diner-lamps-worn.webp",
+      "alt": "Worn diner under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.white.kept": {
+      "src": "/images/life-pilot-v1/diner-white-kept.webp",
+      "alt": "Kept diner under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.dark.worn": {
+      "src": "/images/life-pilot-v1/diner-dark-worn.webp",
+      "alt": "Worn diner under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.lamps.worn": {
+      "src": "/images/life-pilot-v1/workshop-lamps-worn.webp",
+      "alt": "Worn workshop under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.lamps.worn": {
+      "src": "/images/life-pilot-v1/den-lamps-worn.webp",
+      "alt": "Worn den under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.white.kept": {
+      "src": "/images/life-pilot-v1/den-white-kept.webp",
+      "alt": "Kept den under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.dark.worn": {
+      "src": "/images/life-pilot-v1/den-dark-worn.webp",
+      "alt": "Worn den under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.person.t10.olin.alternate": {
+      "src": "/images/life-pilot-v1/olin-soto-alternate.webp",
+      "alt": "Wiry bartender in a cut-off bowling shirt beside the rink",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.gio.alternate": {
+      "src": "/images/life-pilot-v1/gio-katz-alternate.webp",
+      "alt": "Bartender in white cuffs at a blue-lit bar",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.tavi.alternate": {
+      "src": "/images/life-pilot-v1/tavi-yoo-alternate.webp",
+      "alt": "Dance technician with a tool roll beside the blue stage",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.moment.promise-kept.1": {
+      "src": "/images/life-pilot-v1/promise-kept-1.webp",
+      "alt": "Two connected industrial steel links",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.person.t10.merle.alternate": {
+      "src": "/images/life-pilot-v1/merle-cade-alternate.webp",
+      "alt": "Older bouncer with a silver braid beside the rink rail",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.inez.alternate": {
+      "src": "/images/life-pilot-v1/inez-solano-alternate.webp",
+      "alt": "Bodega cook wearing purple glasses and a flour-dusted apron",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.harlan.alternate": {
+      "src": "/images/life-pilot-v1/harlan-poe-alternate.webp",
+      "alt": "Bike courier in a rain cape beside a cargo bike",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.room.workshop.white.kept": {
+      "src": "/images/life-pilot-v1/workshop-white-kept.webp",
+      "alt": "Kept workshop under practical white light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.dark.worn": {
+      "src": "/images/life-pilot-v1/workshop-dark-worn.webp",
+      "alt": "Worn workshop under dim light",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

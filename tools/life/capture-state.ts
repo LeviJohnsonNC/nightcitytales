@@ -8,14 +8,15 @@ import { freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 
 const params = new URLSearchParams(location.search);
 const apartment = params.get("place") === "p4";
+const atlantis = params.get("place") === "g6";
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
-const db = freshDb({ location: apartment ? "p4" : "o3", day: 1 });
+const db = freshDb({ location: apartment ? "p4" : atlantis ? "g6" : "o3", day: 1 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
   minute: 1092,
-  known_places: ["o3", "p4", "h8"],
+  known_places: ["o3", "p4", "h8", "g6"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -84,8 +85,21 @@ function event(type: string, summary: string, data: Json, roll: Json | null = nu
 }
 event(
   "life_narration",
-  rollFixture ? "A scrap alternator lies on the workbench, its copper winding exposed." : passage,
-  { title, walkOns },
+  rollFixture
+    ? "A scrap alternator lies on the workbench, its copper winding exposed."
+    : atlantis
+      ? "Blue light shifts over the dance floor. Gio sets a glass on the bar."
+      : passage,
+  atlantis
+    ? {
+        title: "Club Atlantis",
+        at: "g6",
+        ...gmNotesEventData({
+          where: "Dance floor",
+          view: { at: "g6", area: { id: "floor", name: "Dance floor" } },
+        }),
+      }
+    : { title, walkOns },
 );
 if (callFixture === "incoming") writeCall("incoming");
 
@@ -145,6 +159,22 @@ export async function liveTurn(
   input: string,
   turn: { options?: boolean; minutes?: number; spend?: { amount: number } },
 ) {
+  if (atlantis && !turn.options) {
+    event("player_input", input, {});
+    event("life_narration", "Gio Katz looks up. “Slow until the next set.”", {
+      title: "Club Atlantis",
+      at: "g6",
+      ...gmNotesEventData({
+        where: "Downstairs bar",
+        view: {
+          at: "g6",
+          area: { id: "bar", name: "Downstairs bar" },
+          speaker: { id: "gio", kind: "person" },
+        },
+      }),
+    });
+    return;
+  }
   if (callFixture && !turn.options) {
     const connected = currentAgentCall(bundle.events);
     event("player_input", input, {});
@@ -182,6 +212,41 @@ export async function liveTurn(
     });
     return;
   }
+  if (!turn.options && input === "I look at Mama’s stall.") {
+    event("player_input", input, {});
+    event("life_narration", "A warm light runs across the hardware counter.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({
+        where: "hardware counter",
+        view: { at: "o3", area: { id: "mamas-stall", name: "Mama’s stall" } },
+      }),
+    });
+    return;
+  }
+  if (!turn.options && input === "I enter the tidy workshop.") {
+    event("player_input", input, {});
+    event("life_narration", "A white light illuminates the clean bench.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({
+        where: "Workshop",
+        room: { name: "Workshop", kind: "workshop", state: "kept", light: "white", things: [] },
+        view: { at: "o3" },
+      }),
+    });
+    return;
+  }
+  if (!turn.options && input === "She repays me.") {
+    event("player_input", input, {});
+    event("life_narration", "She checks the amount and settles her debt.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({ where: "Workshop", view: { at: "o3" } }),
+    });
+    event("life_action", "Paid you back 20eb", { repaid: 20 });
+    return;
+  }
   if (!turn.options && input === "I step into the back room.") {
     event("player_input", input, {});
     event("life_narration", "The little room smells of rain and solder.", {
@@ -189,7 +254,7 @@ export async function liveTurn(
       at: "o3",
       gm_notes: {
         where: "The back room",
-        room: { name: "Back room", kind: "workshop", things: [] },
+        room: { name: "Back room", kind: "workshop", state: "ruined", things: [] },
         view: { at: "o3" },
       },
     });
