@@ -619,7 +619,11 @@ function SettlementReport({
       )}
 
       {view.lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing the city noticed.</p>
+        <p className="text-sm text-muted-foreground">
+          {view.fought
+            ? "Whatever the city noticed, it noticed at the time."
+            : "Nothing the city noticed."}
+        </p>
       ) : (
         <ul className="space-y-1">
           {view.lines.map((line) => (

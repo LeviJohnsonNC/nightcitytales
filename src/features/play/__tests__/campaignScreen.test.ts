@@ -13,6 +13,12 @@ describe("combat over the adventure", () => {
       expect(state.phase).toBe(phase);
     },
   );
+  it("keeps a job Life runs in Life until it is time to be paid", () => {
+    const state = { status: "active", opening: false, combat: false, openJob: true };
+    expect(campaignScreen({ ...state, phase: "job" })).toBe("life");
+    expect(campaignScreen({ ...state, phase: "job", combat: true })).toBe("play");
+    expect(campaignScreen({ ...state, phase: "aftermath" })).toBe("play");
+  });
   it("never sends a dead character back into Life or a cold opening", () => {
     expect(campaignScreen({ phase: "life", status: "lost", opening: true, combat: false })).toBe(
       "play",

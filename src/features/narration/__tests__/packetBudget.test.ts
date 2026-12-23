@@ -152,6 +152,12 @@ function worstCaseLifePacket(): string {
         "Torrell and Chiang's (deals in armor, gear), run by Torrell and Chiang (a man and a woman, both older): He measures, she decides.",
       ],
     },
+    // The job they are on, as whoever suggests what to do next is told it.
+    job: Array.from(
+      { length: 12 },
+      (_, i) =>
+        `Something in the way of the crate of unlogged medical stock in the equipment room, ${i}.`,
+    ),
     // A follow-up that carries the player's words: the largest shape a Life
     // turn takes, since the carry-through instruction rides on the result.
     resolved: "The character has ARRIVED. They travelled from one place to another on foot.",
@@ -193,9 +199,12 @@ describe("the packet has a ceiling", () => {
    * two lines carry a name at the longest the wire accepts (40 characters is the
    * cap, these are 26 each), 56 characters each: Job 13,709 to 13,821 and Life
    * 10,190 to 10,302, inside both ceilings without moving them.
+   *
+   * A job Life runs is told to whoever writes "Suggest actions", six lines of it at
+   * most: Life 10,302 to 10,857, only while they are on one.
    */
   const GM_CEILING = 14_300;
-  const LIFE_CEILING = 10_600;
+  const LIFE_CEILING = 11_200;
 
   it("holds for a Job turn with every list past its cap", () => {
     const packet = worstCaseGmPacket();

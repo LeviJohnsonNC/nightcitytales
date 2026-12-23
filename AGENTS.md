@@ -145,6 +145,17 @@ hand (`engine/venueProfile.ts`, `venue-profiles.json`, `houseRule: true`, SERVER
 else has its staff and the city's usual prices. There is no evening mode. Don't build one: a night
 out is ordinary Life, and nothing there asks the player to confirm what they typed.
 
+One kind of job is played in Life too, by the same GM (`docs/one-gm.md`, "When they are on a
+job"): a generated retrieval with `retrieval.open`. The campaign's phase is still `job` and
+Aftermath is the usual one; only the screen and the GM differ (`campaignScreen`, `isOpenRun`).
+`engine/openJob.ts` over `open-jobs.json` (`houseRule: true`) draws the whole job from its id,
+`engine/jobMoves.ts` folds `job_moved` rows into where it stands, and neither is stored anywhere
+else. `lifeJob.ts` decides what the GM is told (`jobForGm`) and what the player sees (`jobCard`);
+an easy way (`knack`) or what is wrong with the thing (`wrinkle`) reaches the GM only once it is
+found out or in hand. `answer.server.ts` holds what the GM says happened to where the player
+stands and what they typed, and `lifeJobOps.ts` writes it. Never add a step to a job that the
+GM can take alone. Every other kind of job still runs on `features/play` and `features/gm`.
+
 A fight can break out anywhere in Life (`docs/one-gm.md`, "When it turns violent"). The GM
 says who and with what, off the closed kinds in `life-fight.json` (`houseRule: true`), and
 `fightFrom` (`gm/answer.server.ts`) decides whether it may start: the player's own typed words
@@ -596,12 +607,12 @@ not in the JSON, or the next run will drop them. Re-running it should leave
   the Job-specific consequence of death; active encounters can overlay Life/Hook without changing their phase.
 - `src/features/life/` owns the Life phase: its screen, its own system prompt and
   response schema, the situation funnel, and the shop, ripperdoc and record
-  sheets. Life's schema deliberately cannot express a job transition. Split the
+  sheets. Life's schema deliberately cannot start a job: only the player's yes does. Split the
   same way as play: `lifeOps.ts` is the turn, `useLife.ts` binds it to React.
   `lifeOps.ts` re-exports the `life*Ops.ts` modules beside it (bundle, context,
   oracle, apply, turn, hook), which hold the code.
 - `src/features/gm/` owns the AI GM prompt, context, response schema, and model
-  call for Jobs. Life and Job run from separate prompts on purpose.
+  call for the kinds of Job Life's GM does not run yet. Those run from a separate prompt.
 - `src/features/narration/` owns the prompt text those two prompts SHARE.
   Separate prompts is the design; five sections of the same rule written twice,
   no two copies saying the same thing, was the accident. Life told the narrator

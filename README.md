@@ -37,7 +37,10 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   is at stake.
 - **Hook** is an offer. `accept_hook` is the only door into a job, and only the
   player opens it: with the button, or by saying yes out loud.
-- **Job** runs a mission as a beat graph, with combat as a mode inside it rather
+- **Job** is played one of two ways. Bringing something back from somewhere is played
+  [in Life, with the same Game Master](docs/one-gm.md): case the place, talk your way in,
+  break in or fight for it, over as many days as the client will wait. Every other kind
+  runs a mission as a beat graph, with combat as a mode inside it rather
   than a phase of its own. Combat fills the screen with an angled battlefield on
   RED's 2 m battlemat grid — every square a Move Action reaches is lit, with the
   route into the one under the cursor — plus targeting previews and a persistent
@@ -160,9 +163,9 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and what one more point of Luck is worth — made of the modifiers the roll will
   use.
 
-Life and Job run from separate system prompts, and the Life response schema
-cannot express a job transition. The narrator is not asked to stay in its lane;
-it is not given the words to leave it.
+The Life response schema cannot express a job transition: only the player's own yes
+starts one. The narrator is not asked to stay in its lane; it is not given the words to
+leave it. Jobs that are not yet played in Life have a system prompt of their own.
 
 ## The city is a system, not scenery
 
