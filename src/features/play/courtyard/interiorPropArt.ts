@@ -2,6 +2,7 @@ import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { paintSofa } from "./sofaArt";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
+import { isOpenProp, OPEN_PROP_KINDS, openGlows, paintOpenProp } from "./openPropArt";
 import { givesLight, isOutdoorProp, OUTDOOR_PROP_KINDS, paintOutdoorProp } from "./outdoorPropArt";
 import {
   fittedGlows,
@@ -56,6 +57,7 @@ export const INTERIOR_PROP_KINDS = [
   "surgery-chair",
   "display-case",
   ...OUTDOOR_PROP_KINDS,
+  ...OPEN_PROP_KINDS,
   ...INDOOR_PROP_KINDS,
 ] as const;
 export function isInteriorProp(kind: PropKind) {
@@ -190,6 +192,17 @@ export function createInteriorPropTextures(
     const room = { ctx, point, poly, slab, rotation, wood, metal, seat: velvet };
     // Outside the clubs, a place with a look has its counter, shelves and beds refitted too.
     const refit = !!look && !nightclub && isFitted(kind) && condition !== "wrecked";
+    if (isOpenProp(kind)) {
+      const kit = { at: (x: number, y: number, z = 0) => point(x, y, z * 50), rotation };
+      paintOpenProp({ ...kit, ctx }, kind, condition);
+      finish();
+      if (openGlows(kind)) {
+        const glow = scene.textures.createCanvas(`${key}:glow`, 256, height)!;
+        paintOpenProp({ ...kit, ctx: glow.context }, kind, condition, true);
+        glow.refresh();
+      }
+      continue;
+    }
     if (isOutdoorProp(kind) || isIndoorProp(kind) || refit) {
       const at = (x: number, y: number, z = 0) => point(x, y, z * 50);
       const draw = isOutdoorProp(kind) ? paintOutdoorProp : paintIndoorProp;
