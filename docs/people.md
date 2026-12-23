@@ -45,7 +45,7 @@ stall, a fire), it is put on the map even when the GM forgot to list it.
 There is no image model in this. `tools/art/people` holds a small sculptor: bodies, heads and
 weapons as solid shapes, posed and lit from the board's own angle.
 
-- 36 outfits and about 45 heads for each of two builds, 10 weapons, 23 poses, front and back.
+- 36 outfits and about 45 heads for each of two builds, 10 weapons, 25 poses, front and back.
 - Each part is two small files in `public/images/people`: how the light falls, and what each
   pixel is made of (skin, cloth, trim, hair, glow). The board colors them (`peoplePaint.ts`),
   so one drawing gives any number of people.
