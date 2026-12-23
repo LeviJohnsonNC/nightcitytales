@@ -45,6 +45,7 @@ place". It needs no account and writes nothing. Add `&actors=1` for people and
   same file), then aged, sewn up and hung on a shield between two posts by `roomSignatures.ts`.
   Without the picture a plain bear is drawn. A bear painted for this angle would be better:
   its prompt is in [`art-style.md`](art-style.md), "The bear at Bear's".
+- A lamp is hung where nobody has to look past it at a tall shelf (`clearOfTall`).
 - Sofas are `sofaArt.ts`: padded parts sorted back to front, in the place's own seat colour.
 
 ## Everywhere else indoors
@@ -94,6 +95,12 @@ What it leaves out, the game decides from the place.
   the lamps, `outdoorPropArt.ts` draws the new things and `fallingRain.ts` the rain.
 - Every light comes from something drawn: a lamp, a sign, a fire, a machine. "The streetlights
   are out" puts them out. No door is drawn that the map does not have.
+- The nearest building is cut down to see past it, and has rooms in it: somebody's store, a
+  kitchen, a flat with the lamp on (`courtyard/cutRooms.ts`). They are paint, on ground nobody
+  can stand on, and fade out away from the fight. No room there matters to anybody.
+- The picture is of the fight. Out here a crowd is scattered down the block, so only the people
+  fighting, and whoever is close to them, decide how far back it stands (`framedActors`).
+- The board is headed with the GM's own words for the spot ("The alley, three blocks from Air").
 
 `/scene-review?at=g2&outside=alley&light=neon&walls=brick&state=filthy&weather=rain&things=fire,bags`
 draws one. `outside=street` and `hour=day` work too; the words are the ones in the data file.
@@ -125,5 +132,4 @@ draws one. The words are the ones in `life-rooms.json`; `called=` names it.
 - Room shapes. The walls still stand where the plans put them, so Air has no curved bar,
   Delirium has one floor, not three, and a tower is one storey of itself.
 - A big room is the size of an ordinary one: a fire hall's bay holds two engines and no more.
-- The people: bystanders are the same few stock figures everywhere.
 - Outdoor places that are not an alley or a street, and the named warehouses and garages.
