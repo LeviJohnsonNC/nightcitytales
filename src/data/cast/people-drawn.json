@@ -1,0 +1,1796 @@
+{
+  "houseRule": true,
+  "_note": "How everybody in a fight is colored in. The shapes are tools/art/people/wardrobe.ts and the pictures public/images/people. `cast` is read off the portraits, by the id each person has in play; a seller's is their shop's. `main` is what a color the Game Master named goes on, when that is not the top. Read by features/play/people/appearance.ts.",
+  "heads": {
+    "man": [
+      "short",
+      "swept",
+      "buzz",
+      "fade",
+      "messy",
+      "shortbeard",
+      "sweptstubble",
+      "fadebeard",
+      "bald",
+      "baldbeard",
+      "undercut",
+      "locs",
+      "afro",
+      "glasses",
+      "shades",
+      "jaw",
+      "thinning",
+      "buzzbeard",
+      "messybeard",
+      "longbeard",
+      "ponytail"
+    ],
+    "woman": [
+      "bob",
+      "long",
+      "ponytail",
+      "bun",
+      "braid",
+      "undercut",
+      "afro",
+      "locs",
+      "swept",
+      "short",
+      "messy",
+      "shades",
+      "glasses",
+      "buzz",
+      "visor"
+    ],
+    "hats": {
+      "hardhat": ["#e8b820", "#e8e4d8", "#d8541c"],
+      "firehat": ["#c8322a", "#d8b020"],
+      "cap": ["#46536e", "#a33c36", "#5b6a4a", "#6b6f7a", "#b8862c"],
+      "beanie": ["#6d4a3a", "#4c5a70", "#7a3a46", "#5c6a58"],
+      "brim": ["#6b4f38", "#4c4a50", "#8a6e4c"],
+      "bandana": ["#b8322e", "#3c6ca8", "#d0a030", "#4a4c58"],
+      "headscarf": ["#b04a3a", "#3f7a7a", "#8a5aa0", "#c89a4a"],
+      "peaked": ["#3f4c70", "#4a4e5c"],
+      "helmet": ["#5a6470", "#6a6650", "#4c5058"],
+      "riot": ["#5a6470", "#6a6650", "#4c5058"],
+      "scrubcap": ["#449a9a", "#6281b8", "#a86181"]
+    }
+  },
+  "skin": ["#f2ceb5", "#e6b896", "#d8a37d", "#c99468", "#b37c55", "#966546", "#7b513a", "#644331"],
+  "hair": {
+    "natural": ["#241c1a", "#3a2820", "#5a3a26", "#7a4e2c", "#a8743c", "#c9a266", "#8c3f24"],
+    "gray": ["#8d9096", "#b9bcc0", "#6d6f75"],
+    "dyed": ["#e0357f", "#2fb7d6", "#7d4be0", "#46c078", "#e8622c", "#d8dde6", "#c92f3c"]
+  },
+  "glows": ["#59f0ff", "#ffb347", "#ff5fb0", "#8dff6a", "#b18cff", "#ff6a55", "#6aa8ff", "#f4f06a"],
+  "cast": {
+    "ilsa-braun": {
+      "wear": "longcoat",
+      "head": "swept",
+      "skin": 0,
+      "hair": "#d8d6d0",
+      "color": "#454854"
+    },
+    "marcus-tally-oyelaran": {
+      "wear": "casual",
+      "head": "fadebeard",
+      "skin": 5,
+      "hair": "#26201f",
+      "color": "#6b4a3a"
+    },
+    "dinh-bao-tran": {
+      "wear": "casual",
+      "head": "glasses",
+      "skin": 2,
+      "hair": "#b9bcc0",
+      "color": "#6a6846"
+    },
+    "rosalind-achebe": {
+      "wear": "runner",
+      "head": "braid",
+      "skin": 6,
+      "hair": "#26201f",
+      "color": "#6b3a5a"
+    },
+    "yuri-pastrana": {
+      "wear": "rocker",
+      "head": "undercut",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#4a4650"
+    },
+    "kit-mwangi": {
+      "wear": "hoodie",
+      "head": "undercut",
+      "skin": 5,
+      "hair": "#3a2820",
+      "color": "#b8652a"
+    },
+    "dr-ana-srenson": {
+      "wear": "doctor",
+      "head": "bob",
+      "skin": 1,
+      "hair": "#c9c0ae",
+      "color": "#5a7aa0"
+    },
+    "boro-two-thumbs-kalinic": {
+      "wear": "bouncer",
+      "head": "baldbeard",
+      "skin": 3,
+      "hair": "#4a4644",
+      "color": "#4c4e58"
+    },
+    "meiling-zhou": {
+      "wear": "evening",
+      "head": "bob",
+      "skin": 1,
+      "hair": "#26201f",
+      "color": "#54406a"
+    },
+    "reg-amankwah": {
+      "wear": "casual",
+      "head": "buzzbeard",
+      "skin": 6,
+      "hair": "#26201f",
+      "color": "#4c5668"
+    },
+    "dr-halvor-ness": {
+      "wear": "suit",
+      "head": "shades",
+      "skin": 0,
+      "hair": "#c9cbd0",
+      "color": "#cfc8ba"
+    },
+    "priya-raghunathan": {
+      "wear": "casual",
+      "head": "bun",
+      "skin": 4,
+      "hair": "#26201f",
+      "color": "#4a6e78"
+    },
+    "odalys-kimura": {
+      "wear": "longcoat",
+      "head": "bob",
+      "skin": 1,
+      "hair": "#5a5c62",
+      "color": "#8c2c38"
+    },
+    "bern-halloran": {
+      "wear": "nomad",
+      "head": "thinning",
+      "skin": 1,
+      "hair": "#9a7a58",
+      "color": "#7a5c3e"
+    },
+    "ma-tsatsu": {
+      "wear": "shopkeeper",
+      "head": "bun",
+      "skin": 1,
+      "hair": "#d0d0d0",
+      "color": "#4a5a86"
+    },
+    "emeka-duarte": {
+      "wear": "suit",
+      "head": "fadebeard",
+      "skin": 5,
+      "hair": "#26201f",
+      "color": "#3c50b0"
+    },
+    "verity-nakashima": {
+      "wear": "suit",
+      "head": "bob",
+      "skin": 1,
+      "hair": "#26201f",
+      "color": "#484a54"
+    },
+    "sal-ozturk": {
+      "wear": "casual",
+      "head": "shortbeard",
+      "skin": 2,
+      "hair": "#26201f",
+      "color": "#a87a2c"
+    },
+    "teodora-teo-vasquez": {
+      "wear": "casual",
+      "head": "undercut",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#4a5e7c"
+    },
+    "nnamdi-cole": {
+      "wear": "hoodie",
+      "head": "fadebeard",
+      "skin": 6,
+      "hair": "#26201f",
+      "color": "#8a4a34"
+    },
+    "sasha-bright-ito": {
+      "wear": "clubber",
+      "head": "messy",
+      "skin": 2,
+      "hair": "#26201f",
+      "color": "#a4aac0"
+    },
+    "wren-kovalenko": {
+      "wear": "hoodie",
+      "head": "messy",
+      "skin": 0,
+      "hair": "#4a3226",
+      "color": "#4a4e5e"
+    },
+    "beniamino-benny-sarto": {
+      "wear": "casual",
+      "head": "swept",
+      "skin": 2,
+      "hair": "#26201f",
+      "color": "#7a3140"
+    },
+    "halima-osei": {
+      "wear": "runner",
+      "head": "locs",
+      "skin": 6,
+      "hair": "#26201f",
+      "color": "#5e6646"
+    },
+    "corrado-razor-villanueva": {
+      "wear": "longcoat",
+      "head": "shades",
+      "skin": 2,
+      "hair": "#26201f",
+      "color": "#45465a"
+    },
+    "song-ha-eun": {
+      "wear": "suit",
+      "head": "bob",
+      "skin": 0,
+      "hair": "#1f1c28",
+      "color": "#7476a0"
+    },
+    "deacon-ferris": {
+      "wear": "longcoat",
+      "head": "bald",
+      "skin": 1,
+      "hair": "#6d6f75",
+      "color": "#44506e"
+    },
+    "mirela-ionescu": {
+      "wear": "longcoat",
+      "head": "long",
+      "skin": 0,
+      "hair": "#8c2f3a",
+      "color": "#454150"
+    },
+    "tobias-kanu": {
+      "wear": "hoodie",
+      "head": "locs",
+      "skin": 7,
+      "hair": "#26201f",
+      "color": "#3e5484"
+    },
+    "lark-ferreira": {
+      "wear": "rocker",
+      "head": "undercut",
+      "skin": 6,
+      "hair": "#e4e4ea",
+      "color": "#7c7884"
+    },
+    "juno-adeyemi": {
+      "wear": "runner",
+      "head": "locs",
+      "skin": 6,
+      "hair": "#5a2a26",
+      "color": "#5f4a50"
+    },
+    "kasimir-wolde": {
+      "wear": "longcoat",
+      "head": "shortbeard",
+      "skin": 6,
+      "hair": "#4a4848",
+      "color": "#4c4458"
+    },
+    "nadia-sirko": {
+      "wear": "runner",
+      "head": "messy",
+      "skin": 1,
+      "hair": "#8a6c4a",
+      "color": "#5c6266"
+    },
+    "emil-onobrakpeya": {
+      "wear": "runner",
+      "head": "buzzbeard",
+      "skin": 7,
+      "hair": "#26201f",
+      "color": "#7a3a34"
+    },
+    "sunny-okafor": {
+      "wear": "courier",
+      "head": "afro",
+      "skin": 6,
+      "hair": "#e0622a",
+      "color": "#d8a018"
+    },
+    "vero-lindqvist": {
+      "wear": "longcoat",
+      "head": "swept",
+      "skin": 1,
+      "hair": "#d8c08a",
+      "color": "#454c62"
+    },
+    "rogue-amendiares": {
+      "wear": "rocker",
+      "head": "swept",
+      "skin": 1,
+      "hair": "#d0d2da",
+      "color": "#4a4650"
+    },
+    "wakako-okada": {
+      "wear": "robe",
+      "head": "bun",
+      "skin": 1,
+      "hair": "#dcdce0",
+      "color": "#8e3038"
+    },
+    "sebastian-padre-ibarra": {
+      "wear": "longcoat",
+      "head": "thinning",
+      "skin": 2,
+      "hair": "#a8a8a8",
+      "color": "#45454e"
+    },
+    "dakota-smith": {
+      "wear": "nomad",
+      "head": "braid",
+      "skin": 2,
+      "hair": "#b0aca6",
+      "color": "#7c6244"
+    },
+    "regina-jones": {
+      "wear": "longcoat",
+      "head": "patch",
+      "skin": 1,
+      "hair": "#3a2820",
+      "color": "#4a4c54"
+    },
+    "guadalupe-mama-welles": {
+      "wear": "shopkeeper",
+      "head": "bun",
+      "skin": 3,
+      "hair": "#8d8a8a",
+      "color": "#8a3a3c"
+    },
+    "adele-voss": {
+      "wear": "suit",
+      "head": "bob",
+      "skin": 0,
+      "hair": "#e6d6a6",
+      "color": "#e0dfdc"
+    },
+    "emil-kovac": {
+      "wear": "tech",
+      "head": "goggles",
+      "skin": 2,
+      "hair": "#6a5a4c",
+      "color": "#5a6a5c"
+    },
+    "dr-priya-raman": {
+      "wear": "doctor",
+      "head": "glasses",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#a8cfc9"
+    },
+    "the-quartermaster": {
+      "wear": "longcoat",
+      "head": "hoodmask",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#7a7a62",
+      "body": "m"
+    },
+    "odalys-ferrer": {
+      "wear": "suit",
+      "head": "long",
+      "skin": 2,
+      "hair": "#5a3626",
+      "color": "#46507a"
+    },
+    "toshiro-bell": {
+      "wear": "doctor",
+      "head": "messybeard",
+      "skin": 2,
+      "hair": "#8d8a86",
+      "color": "#8494a6"
+    },
+    "cira-nwosu": {
+      "wear": "runner",
+      "head": "bun",
+      "skin": 5,
+      "hair": "#26201f",
+      "color": "#4a6066"
+    },
+    "street@o3": {
+      "wear": "shopkeeper",
+      "head": "bob",
+      "skin": 1,
+      "hair": "#b0aeac",
+      "color": "#8a2f34"
+    },
+    "street@j1": {
+      "wear": "worker",
+      "head": "bald",
+      "skin": 2,
+      "hair": "#26201f",
+      "color": "#7b6a4a"
+    },
+    "street@v7": {
+      "wear": "nomad",
+      "head": "buzz",
+      "skin": 2,
+      "hair": "#dedede",
+      "color": "#7a5c3a"
+    },
+    "street@h4": {
+      "wear": "shopkeeper",
+      "head": "bun",
+      "skin": 1,
+      "hair": "#c4c2c0",
+      "color": "#8c5560"
+    },
+    "street@w1": {
+      "wear": "tech",
+      "head": "messy",
+      "skin": 1,
+      "hair": "#26201f",
+      "color": "#5e6468"
+    },
+    "gun_shop@w1": {
+      "wear": "casual",
+      "head": "shortbeard",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#6a4a34"
+    },
+    "street@x5": {
+      "wear": "longcoat",
+      "head": "bun",
+      "skin": 4,
+      "hair": "#26201f",
+      "color": "#6c5140"
+    },
+    "street@k3": {
+      "wear": "rough",
+      "head": "hood",
+      "skin": 2,
+      "hair": "#4a4440",
+      "color": "#55544c"
+    },
+    "gun_shop@t2": {
+      "wear": "casual",
+      "head": "short",
+      "skin": 1,
+      "hair": "#9a9a98",
+      "color": "#5f6a4a"
+    },
+    "armorer@t2": {
+      "wear": "worker",
+      "head": "bun",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#6a7050"
+    },
+    "gun_shop@d3": {
+      "wear": "worker",
+      "head": "shortbeard",
+      "skin": 2,
+      "hair": "#7a7470",
+      "color": "#565e6a"
+    },
+    "gun_shop@s4": {
+      "wear": "casual",
+      "head": "ponytail",
+      "skin": 2,
+      "hair": "#a8a6a2",
+      "color": "#66664a"
+    },
+    "armorer@a13": {
+      "wear": "bartender",
+      "head": "shortbeard",
+      "skin": 2,
+      "hair": "#a4a09a",
+      "color": "#dcd4c4",
+      "body": "m"
+    },
+    "street@c2": {
+      "wear": "shopkeeper",
+      "head": "bun",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#b03038"
+    },
+    "street@r2": {
+      "wear": "suit",
+      "head": "swept",
+      "skin": 0,
+      "hair": "#e8dfc8",
+      "color": "#e2ddd0",
+      "body": "w"
+    },
+    "street@p1": {
+      "wear": "runner",
+      "head": "bun",
+      "skin": 3,
+      "hair": "#26201f",
+      "color": "#4c4a58"
+    },
+    "street@b14": {
+      "wear": "shopkeeper",
+      "head": "shortbeard",
+      "skin": 1,
+      "hair": "#c0bcb6",
+      "color": "#50607a"
+    },
+    "gun_shop@e7": {
+      "wear": "bartender",
+      "head": "thinning",
+      "skin": 2,
+      "hair": "#c8c8c8",
+      "color": "#d8d4c8"
+    },
+    "street@f11": {
+      "wear": "doctor",
+      "head": "messy",
+      "skin": 1,
+      "hair": "#26201f",
+      "color": "#dfe0d9"
+    },
+    "armorer@g15": {
+      "wear": "suit",
+      "head": "swept",
+      "skin": 1,
+      "hair": "#b8b8b8",
+      "color": "#60646f"
+    },
+    "gun_shop@i10": {
+      "wear": "rocker",
+      "head": "undercut",
+      "skin": 1,
+      "hair": "#26201f",
+      "color": "#4e5658"
+    },
+    "gun_shop@l5": {
+      "wear": "casual",
+      "head": "bun",
+      "skin": 2,
+      "hair": "#8a6a50",
+      "color": "#6a5a4c"
+    },
+    "armorer@m6": {
+      "wear": "longcoat",
+      "head": "beanie",
+      "skin": 7,
+      "hair": "#26201f",
+      "color": "#6c6848"
+    },
+    "gun_shop@n14": {
+      "wear": "office",
+      "head": "glasses",
+      "skin": 1,
+      "hair": "#8d9096",
+      "color": "#e4e6ea"
+    },
+    "armorer@q5": {
+      "wear": "casual",
+      "head": "bun",
+      "skin": 1,
+      "hair": "#3a2820",
+      "color": "#c0602a"
+    },
+    "street@u8": {
+      "wear": "hivis",
+      "head": "goggles",
+      "skin": 2,
+      "hair": "#5a3a26",
+      "color": "#b7c422"
+    }
+  },
+  "outfits": {
+    "casual": {
+      "colors": [
+        {
+          "top": "#795d45",
+          "inner": "#c9c1af",
+          "bottom": "#455c88",
+          "shoes": "#d8d3c6",
+          "leather": "#624532",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#4b725e",
+          "inner": "#d9ae47",
+          "bottom": "#575762",
+          "shoes": "#8d2f27",
+          "glow": "#ffb347",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#a44941",
+          "inner": "#424755",
+          "bottom": "#485d7d",
+          "shoes": "#c9c6bb",
+          "glow": "#b18cff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#49688f",
+          "inner": "#e0d9c8",
+          "bottom": "#6b5c45",
+          "shoes": "#5a4838",
+          "glow": "#6aa8ff",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "hoodie": {
+      "colors": [
+        {
+          "top": "#6c7280",
+          "bottom": "#475c84",
+          "shoes": "#d9d4c8",
+          "glow": "#8dff6a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#b53e4b",
+          "bottom": "#545868",
+          "shoes": "#d9d4c8",
+          "glow": "#ff6a55",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#3e756b",
+          "bottom": "#625749",
+          "shoes": "#c74725",
+          "glow": "#f4f06a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#c08220",
+          "bottom": "#4f5975",
+          "shoes": "#e2ddd0",
+          "glow": "#ff5fb0",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#605a9b",
+          "bottom": "#555968",
+          "shoes": "#50b4c4",
+          "glow": "#8dff6a",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "tee": {
+      "colors": [
+        {
+          "top": "#d2cbba",
+          "bottom": "#445b8d",
+          "shoes": "#b9362c",
+          "glow": "#6aa8ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#347e86",
+          "bottom": "#625943",
+          "shoes": "#d9d4c8",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#c33d37",
+          "bottom": "#4f5975",
+          "shoes": "#d9d4c8",
+          "glow": "#ffb347",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#5e636f",
+          "bottom": "#6d6044",
+          "shoes": "#31353f",
+          "glow": "#b18cff",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "tank": {
+      "colors": [
+        {
+          "top": "#c9c2b1",
+          "bottom": "#525f43",
+          "shoes": "#403129",
+          "leather": "#614632",
+          "glow": "#ff5fb0",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#5b6477",
+          "bottom": "#6b5e44",
+          "shoes": "#38342f",
+          "glow": "#8dff6a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#bd3d3a",
+          "bottom": "#505b71",
+          "shoes": "#3a3330",
+          "glow": "#ff6a55",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "worker": {
+      "colors": [
+        {
+          "top": "#c46315",
+          "trim": "#ddd6b8",
+          "inner": "#8f8a7e",
+          "shoes": "#4a3828",
+          "leather": "#63452b",
+          "glow": "#b18cff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#446b95",
+          "trim": "#d89d22",
+          "inner": "#c9c2b1",
+          "shoes": "#3d322a",
+          "leather": "#63452b",
+          "glow": "#6aa8ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#7b7a53",
+          "trim": "#c8af6e",
+          "inner": "#585d66",
+          "shoes": "#3f3228",
+          "leather": "#5f452f",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#696f78",
+          "trim": "#d05313",
+          "inner": "#c9c2b1",
+          "shoes": "#383430",
+          "leather": "#5f4635",
+          "glow": "#ffb347",
+          "metal": "#c2b48e"
+        }
+      ]
+    },
+    "hivis": {
+      "colors": [
+        {
+          "top": "#d86010",
+          "trim": "#e8e6cb",
+          "inner": "#484d58",
+          "shoes": "#4a3828",
+          "leather": "#63452b",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#b7c422",
+          "trim": "#e8e6da",
+          "inner": "#484d58",
+          "shoes": "#4a3828",
+          "leather": "#63452b",
+          "glow": "#ff5fb0",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "nurse": {
+      "colors": [
+        {
+          "top": "#449a9a",
+          "bottom": "#397e84",
+          "shoes": "#e6e3d8",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#6281b8",
+          "bottom": "#506ba0",
+          "shoes": "#e6e3d8",
+          "glow": "#b18cff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#a86181",
+          "bottom": "#8d506e",
+          "shoes": "#e6e3d8",
+          "glow": "#6aa8ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#73a062",
+          "bottom": "#5f8a53",
+          "shoes": "#e6e3d8",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        }
+      ],
+      "main": ["top", "bottom"]
+    },
+    "doctor": {
+      "colors": [
+        {
+          "top": "#dfe0d9",
+          "inner": "#5281a8",
+          "bottom": "#52596c",
+          "shoes": "#413026",
+          "glow": "#ff6a55",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#d5dcdc",
+          "inner": "#8a404a",
+          "bottom": "#515a6e",
+          "shoes": "#3a3330",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#e2dccc",
+          "inner": "#408a83",
+          "bottom": "#635748",
+          "shoes": "#433326",
+          "glow": "#ff5fb0",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "medic": {
+      "colors": [
+        {
+          "top": "#d8342a",
+          "trim": "#ece6d5",
+          "inner": "#e2ddd0",
+          "bottom": "#465b88",
+          "shoes": "#353336",
+          "leather": "#474c59",
+          "glow": "#59f0ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#e2dccd",
+          "trim": "#ff3128",
+          "inner": "#465266",
+          "bottom": "#445b7f",
+          "shoes": "#353336",
+          "leather": "#474c59",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "cook": {
+      "colors": [
+        {
+          "top": "#e0dbcc",
+          "extra": "#efece0",
+          "bottom": "#565a66",
+          "shoes": "#3a3330",
+          "leather": "#5a473a",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#58667a",
+          "extra": "#b83427",
+          "bottom": "#545968",
+          "shoes": "#3a3330",
+          "leather": "#5a473a",
+          "glow": "#ff6a55",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#a84840",
+          "extra": "#d8d1bc",
+          "bottom": "#545866",
+          "shoes": "#3a3330",
+          "leather": "#5a473a",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "bartender": {
+      "colors": [
+        {
+          "top": "#e2dccd",
+          "extra": "#834258",
+          "bottom": "#54586b",
+          "shoes": "#3a3231",
+          "leather": "#5a463d",
+          "glow": "#6aa8ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#d1d5da",
+          "extra": "#475d77",
+          "bottom": "#51586c",
+          "shoes": "#3a3231",
+          "leather": "#5a463d",
+          "glow": "#59f0ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#a94a2f",
+          "extra": "#57576b",
+          "bottom": "#5a5660",
+          "shoes": "#3a3231",
+          "leather": "#5a463d",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "office": {
+      "colors": [
+        {
+          "top": "#c6d1df",
+          "extra": "#425b90",
+          "bottom": "#52596d",
+          "shoes": "#433225",
+          "leather": "#5f4534",
+          "glow": "#ff5fb0",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#e0d8c4",
+          "extra": "#954040",
+          "bottom": "#635644",
+          "shoes": "#433126",
+          "leather": "#5f4534",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#a7b8a1",
+          "extra": "#506156",
+          "bottom": "#55596a",
+          "shoes": "#433225",
+          "leather": "#5f4534",
+          "glow": "#ff6a55",
+          "metal": "#c2b48e"
+        }
+      ]
+    },
+    "suit": {
+      "colors": [
+        {
+          "top": "#516291",
+          "trim": "#5f71a3",
+          "inner": "#e8e3d7",
+          "extra": "#d22237",
+          "bottom": "#4a5a85",
+          "shoes": "#40322e",
+          "leather": "#5a463d",
+          "glow": "#b18cff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#60646f",
+          "trim": "#6a6e7b",
+          "inner": "#e4e4e2",
+          "extra": "#216b8c",
+          "bottom": "#585c66",
+          "shoes": "#40322e",
+          "leather": "#5a463d",
+          "glow": "#6aa8ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#795f48",
+          "trim": "#876b52",
+          "inner": "#e4dbc7",
+          "extra": "#426553",
+          "bottom": "#6f5742",
+          "shoes": "#452f22",
+          "leather": "#5f4534",
+          "glow": "#59f0ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#e0dbcc",
+          "trim": "#c9c3b1",
+          "inner": "#454753",
+          "extra": "#c79325",
+          "bottom": "#d8d2c1",
+          "shoes": "#5a3c2a",
+          "leather": "#65442f",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "guard": {
+      "colors": [
+        {
+          "top": "#6381a6",
+          "trim": "#d8ac35",
+          "bottom": "#4c5b7d",
+          "shoes": "#363439",
+          "leather": "#504a4a",
+          "glow": "#f4f06a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#8c856e",
+          "trim": "#f03c2c",
+          "bottom": "#5c5b4d",
+          "shoes": "#363439",
+          "leather": "#5c4733",
+          "glow": "#ff5fb0",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#5a6475",
+          "trim": "#3bc0d6",
+          "bottom": "#50596d",
+          "shoes": "#34343b",
+          "leather": "#4a4a53",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "cop": {
+      "colors": [
+        {
+          "top": "#4a66a3",
+          "trim": "#e5e8ee",
+          "inner": "#445a88",
+          "bottom": "#445a8b",
+          "shoes": "#313541",
+          "leather": "#474b59",
+          "glow": "#ffb347",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#59657c",
+          "trim": "#3f9bff",
+          "inner": "#586480",
+          "bottom": "#4c5974",
+          "shoes": "#313541",
+          "leather": "#474b59",
+          "glow": "#b18cff",
+          "metal": "#aeb8c4"
+        }
+      ],
+      "main": ["top", "bottom"]
+    },
+    "merc": {
+      "colors": [
+        {
+          "top": "#687380",
+          "trim": "#e06b14",
+          "inner": "#424a56",
+          "bottom": "#545d4b",
+          "shoes": "#363432",
+          "leather": "#524b40",
+          "glow": "#ff6a55",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#7a7253",
+          "trim": "#d9d1a8",
+          "inner": "#4e4939",
+          "bottom": "#605a40",
+          "shoes": "#3e3328",
+          "leather": "#5a4934",
+          "glow": "#f4f06a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#5f646f",
+          "trim": "#fc2e28",
+          "inner": "#434754",
+          "bottom": "#555a67",
+          "shoes": "#34343a",
+          "leather": "#4a4a53",
+          "glow": "#ff5fb0",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#576b57",
+          "trim": "#c7d429",
+          "inner": "#414c41",
+          "bottom": "#575e4c",
+          "shoes": "#363430",
+          "leather": "#524b3a",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "firefighter": {
+      "colors": [
+        {
+          "top": "#a9853e",
+          "trim": "#e1e633",
+          "inner": "#51443a",
+          "bottom": "#9a7938",
+          "shoes": "#383431",
+          "leather": "#5e4632",
+          "glow": "#59f0ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#61646b",
+          "trim": "#e1e633",
+          "inner": "#8d2e22",
+          "bottom": "#56585f",
+          "shoes": "#383431",
+          "leather": "#5e4632",
+          "glow": "#ffb347",
+          "metal": "#8f9bb0"
+        }
+      ],
+      "main": ["top", "bottom"]
+    },
+    "ganger": {
+      "colors": [
+        {
+          "leather": "#8d2d31",
+          "inner": "#454653",
+          "bottom": "#505b6f",
+          "shoes": "#3a3231",
+          "trim": "#c99c2a",
+          "glow": "#8dff6a",
+          "metal": "#8f9bb0"
+        },
+        {
+          "leather": "#474a53",
+          "inner": "#c9c2b1",
+          "bottom": "#5a644d",
+          "shoes": "#3a3231",
+          "trim": "#f13c22",
+          "glow": "#ff6a55",
+          "metal": "#aeb8c4"
+        },
+        {
+          "leather": "#415986",
+          "inner": "#5b5e68",
+          "bottom": "#545867",
+          "shoes": "#383430",
+          "trim": "#d8d1bc",
+          "glow": "#f4f06a",
+          "metal": "#c2b48e"
+        },
+        {
+          "leather": "#6b4d30",
+          "inner": "#8f2d26",
+          "bottom": "#4b587b",
+          "shoes": "#3a3231",
+          "trim": "#c99c2a",
+          "glow": "#ff5fb0",
+          "metal": "#8f9bb0"
+        }
+      ],
+      "main": ["leather"]
+    },
+    "punk": {
+      "colors": [
+        {
+          "leather": "#4f4955",
+          "inner": "#c92a5f",
+          "bottom": "#535670",
+          "shoes": "#383235",
+          "glow": "#6aa8ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "leather": "#842f45",
+          "inner": "#454653",
+          "bottom": "#644997",
+          "shoes": "#35323c",
+          "glow": "#59f0ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "leather": "#3b5a5c",
+          "inner": "#d8d328",
+          "bottom": "#55596d",
+          "shoes": "#35323c",
+          "glow": "#ffb347",
+          "metal": "#8f9bb0"
+        }
+      ],
+      "main": ["leather"]
+    },
+    "chromer": {
+      "colors": [
+        {
+          "top": "#655f6f",
+          "bottom": "#515b69",
+          "shoes": "#34343c",
+          "trim": "#fa3927",
+          "glow": "#ff5a4a",
+          "leather": "#574744",
+          "metal": "#b8c0c9"
+        },
+        {
+          "top": "#8c5353",
+          "bottom": "#5a5867",
+          "shoes": "#34343c",
+          "trim": "#e09c21",
+          "glow": "#6ff3ff",
+          "leather": "#574744",
+          "metal": "#9aa4b4"
+        },
+        {
+          "top": "#4e6f67",
+          "bottom": "#615844",
+          "shoes": "#3a332d",
+          "trim": "#72d83a",
+          "glow": "#9dff6a",
+          "leather": "#5b4737",
+          "metal": "#c7b98f"
+        }
+      ]
+    },
+    "nomad": {
+      "colors": [
+        {
+          "top": "#8a6138",
+          "inner": "#b7a683",
+          "bottom": "#5f5a47",
+          "shoes": "#4a3321",
+          "leather": "#63442d",
+          "trim": "#d24b2e",
+          "glow": "#b18cff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#6f6951",
+          "inner": "#8f402d",
+          "bottom": "#505870",
+          "shoes": "#4a3321",
+          "leather": "#63442d",
+          "trim": "#c9a040",
+          "glow": "#6aa8ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#805c49",
+          "inner": "#c2b494",
+          "bottom": "#6b5e43",
+          "shoes": "#453123",
+          "leather": "#62442f",
+          "trim": "#497f8a",
+          "glow": "#59f0ff",
+          "metal": "#c2b48e"
+        }
+      ]
+    },
+    "tech": {
+      "colors": [
+        {
+          "top": "#536e7f",
+          "trim": "#e09d21",
+          "inner": "#c9c2b1",
+          "extra": "#785231",
+          "shoes": "#383430",
+          "leather": "#5f452f",
+          "glow": "#ffb04a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#7d6742",
+          "trim": "#50c4bf",
+          "inner": "#8f8a7e",
+          "extra": "#535b66",
+          "shoes": "#383430",
+          "leather": "#5f452f",
+          "glow": "#6ff3ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#616951",
+          "trim": "#d05313",
+          "inner": "#c9c2b1",
+          "extra": "#7b5530",
+          "shoes": "#383430",
+          "leather": "#5f4635",
+          "glow": "#9dff6a",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "clubber": {
+      "colors": [
+        {
+          "top": "#d12d73",
+          "trim": "#38cfe6",
+          "inner": "#454558",
+          "bottom": "#555580",
+          "shoes": "#e1dee8",
+          "leather": "#4e485a",
+          "glow": "#ffb347",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#2badc4",
+          "trim": "#e8e126",
+          "inner": "#d7d5de",
+          "bottom": "#5e4c90",
+          "shoes": "#d12d73",
+          "leather": "#4e485a",
+          "glow": "#b18cff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#7741e3",
+          "trim": "#ff782f",
+          "inner": "#454653",
+          "bottom": "#38637d",
+          "shoes": "#e1dee8",
+          "leather": "#4e485a",
+          "glow": "#6aa8ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#c7ccd8",
+          "trim": "#e9316e",
+          "inner": "#454556",
+          "bottom": "#883d6c",
+          "shoes": "#c7ccd8",
+          "leather": "#4e485a",
+          "glow": "#59f0ff",
+          "metal": "#c2b48e"
+        }
+      ]
+    },
+    "robe": {
+      "colors": [
+        {
+          "top": "#aa4c1e",
+          "trim": "#d89d22",
+          "bottom": "#95441e",
+          "shoes": "#5a3b23",
+          "glow": "#ff6a55",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#626176",
+          "trim": "#8c8ca5",
+          "bottom": "#59586d",
+          "shoes": "#433225",
+          "glow": "#f4f06a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#d8ceb3",
+          "trim": "#d5453a",
+          "bottom": "#b8ac90",
+          "shoes": "#5a3c2a",
+          "glow": "#ff5fb0",
+          "metal": "#c2b48e"
+        }
+      ],
+      "main": ["top", "bottom"]
+    },
+    "rough": {
+      "colors": [
+        {
+          "top": "#6b624c",
+          "inner": "#7d4230",
+          "bottom": "#5d594f",
+          "shoes": "#4a3b2c",
+          "leather": "#594835",
+          "trim": "#8a7d5d",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#5e6469",
+          "inner": "#8f7d40",
+          "bottom": "#6b5643",
+          "shoes": "#43362a",
+          "leather": "#594835",
+          "trim": "#b95738",
+          "glow": "#ffb347",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#855a42",
+          "inner": "#596b61",
+          "bottom": "#545a68",
+          "shoes": "#43362a",
+          "leather": "#594835",
+          "trim": "#6b8a8c",
+          "glow": "#b18cff",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "poncho": {
+      "colors": [
+        {
+          "top": "#a55f3c",
+          "trim": "#e0bd6b",
+          "inner": "#595e69",
+          "bottom": "#615844",
+          "shoes": "#4a3321",
+          "leather": "#63442d",
+          "glow": "#8dff6a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#597e86",
+          "trim": "#d8d1bc",
+          "inner": "#6b5745",
+          "bottom": "#5f5a4f",
+          "shoes": "#433326",
+          "leather": "#63442d",
+          "glow": "#ff6a55",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#8c8a52",
+          "trim": "#df4031",
+          "inner": "#484d58",
+          "bottom": "#5f5943",
+          "shoes": "#433326",
+          "leather": "#63442d",
+          "glow": "#f4f06a",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "bouncer": {
+      "colors": [
+        {
+          "top": "#5c6374",
+          "bottom": "#545768",
+          "shoes": "#34343a",
+          "leather": "#504a4a",
+          "metal": "#d8b24a",
+          "glow": "#6aa8ff"
+        },
+        {
+          "top": "#c4394a",
+          "bottom": "#54586b",
+          "shoes": "#34343a",
+          "leather": "#504a4a",
+          "metal": "#c0c6cf",
+          "glow": "#59f0ff"
+        },
+        {
+          "top": "#596878",
+          "bottom": "#52596b",
+          "shoes": "#34343a",
+          "leather": "#504a4a",
+          "metal": "#d8b24a",
+          "glow": "#ffb347"
+        }
+      ]
+    },
+    "rocker": {
+      "colors": [
+        {
+          "top": "#69616c",
+          "inner": "#b82027",
+          "bottom": "#505a7b",
+          "shoes": "#3a3235",
+          "leather": "#594347",
+          "glow": "#ff5fb0",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#b43e4c",
+          "inner": "#d8d1bc",
+          "bottom": "#555768",
+          "shoes": "#3a3235",
+          "leather": "#594347",
+          "glow": "#8dff6a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#5c5aa1",
+          "inner": "#454555",
+          "bottom": "#824561",
+          "shoes": "#3f2f32",
+          "leather": "#594347",
+          "glow": "#ff6a55",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "media": {
+      "colors": [
+        {
+          "top": "#a08754",
+          "inner": "#d8d6ce",
+          "bottom": "#4a5a82",
+          "shoes": "#8a5330",
+          "leather": "#5e4632",
+          "glow": "#ff5a4a",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#557a71",
+          "inner": "#d9ae47",
+          "bottom": "#585865",
+          "shoes": "#d9d4c8",
+          "leather": "#504943",
+          "glow": "#ff5a4a",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#854f72",
+          "inner": "#d8d6ce",
+          "bottom": "#4b5981",
+          "shoes": "#5a3c2a",
+          "leather": "#504943",
+          "glow": "#ff5a4a",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "shopkeeper": {
+      "colors": [
+        {
+          "top": "#905535",
+          "inner": "#d8ceb0",
+          "extra": "#51694b",
+          "bottom": "#635949",
+          "shoes": "#433126",
+          "leather": "#61462f",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#536c86",
+          "inner": "#dcd5c3",
+          "extra": "#a86f2a",
+          "bottom": "#5c5854",
+          "shoes": "#433126",
+          "leather": "#61462f",
+          "glow": "#ff5fb0",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#7d7a49",
+          "inner": "#c9b181",
+          "extra": "#954039",
+          "bottom": "#525a6f",
+          "shoes": "#433126",
+          "leather": "#61462f",
+          "glow": "#8dff6a",
+          "metal": "#c2b48e"
+        }
+      ]
+    },
+    "longcoat": {
+      "colors": [
+        {
+          "top": "#756049",
+          "inner": "#454653",
+          "bottom": "#575762",
+          "shoes": "#3f312d",
+          "leather": "#5c4638",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#5c647d",
+          "inner": "#8d2634",
+          "bottom": "#54596d",
+          "shoes": "#37323b",
+          "leather": "#524848",
+          "glow": "#b18cff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#566c62",
+          "inner": "#c2b494",
+          "bottom": "#5e584e",
+          "shoes": "#413223",
+          "leather": "#5f4534",
+          "glow": "#6aa8ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#9e4754",
+          "inner": "#454753",
+          "bottom": "#555768",
+          "shoes": "#37323b",
+          "leather": "#524848",
+          "glow": "#59f0ff",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "furcoat": {
+      "colors": [
+        {
+          "top": "#b93665",
+          "trim": "#d8c9aa",
+          "inner": "#4a4457",
+          "bottom": "#5e527d",
+          "shoes": "#40322e",
+          "leather": "#60413e",
+          "metal": "#e0bd55",
+          "glow": "#ff6a55"
+        },
+        {
+          "top": "#6457a4",
+          "trim": "#8e8898",
+          "inner": "#d8cfbc",
+          "bottom": "#595772",
+          "shoes": "#40322e",
+          "leather": "#60413e",
+          "metal": "#e0bd55",
+          "glow": "#f4f06a"
+        },
+        {
+          "top": "#8a6534",
+          "trim": "#956345",
+          "inner": "#e0d7c0",
+          "bottom": "#6a544f",
+          "shoes": "#452f22",
+          "leather": "#60413e",
+          "metal": "#c0c6cf",
+          "glow": "#ff5fb0"
+        }
+      ]
+    },
+    "evening": {
+      "colors": [
+        {
+          "top": "#f22146",
+          "trim": "#d8c798",
+          "inner": "#e8e3d7",
+          "bottom": "#5a5469",
+          "shoes": "#a51630",
+          "leather": "#5c4149",
+          "metal": "#e8cf8a",
+          "glow": "#59f0ff"
+        },
+        {
+          "top": "#287b89",
+          "trim": "#c7ccd8",
+          "inner": "#e8e3d7",
+          "bottom": "#51586c",
+          "shoes": "#c7ccd8",
+          "leather": "#5c4149",
+          "metal": "#dfe4ec",
+          "glow": "#ffb347"
+        },
+        {
+          "top": "#704fae",
+          "trim": "#bc9dd8",
+          "inner": "#dbd4e4",
+          "bottom": "#5b527b",
+          "shoes": "#353048",
+          "leather": "#5c4149",
+          "metal": "#e8cf8a",
+          "glow": "#b18cff"
+        }
+      ]
+    },
+    "courier": {
+      "colors": [
+        {
+          "top": "#d89817",
+          "trim": "#676e84",
+          "inner": "#c9c2b1",
+          "bottom": "#505b71",
+          "shoes": "#d9d4c8",
+          "leather": "#484d58",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#338f77",
+          "trim": "#d9d4c8",
+          "inner": "#454653",
+          "bottom": "#545970",
+          "shoes": "#c74725",
+          "leather": "#5a4838",
+          "glow": "#ff6a55",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#5365b0",
+          "trim": "#e86a20",
+          "inner": "#d8d6ce",
+          "bottom": "#555867",
+          "shoes": "#d9d4c8",
+          "leather": "#4c4956",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        }
+      ]
+    },
+    "scavver": {
+      "colors": [
+        {
+          "top": "#7a7355",
+          "bottom": "#5f5941",
+          "shoes": "#3f3228",
+          "leather": "#5f472c",
+          "trim": "#bd5333",
+          "glow": "#6aa8ff",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#5d6a65",
+          "bottom": "#61594d",
+          "shoes": "#3c322a",
+          "leather": "#5f472c",
+          "trim": "#b08428",
+          "glow": "#59f0ff",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#895646",
+          "bottom": "#555963",
+          "shoes": "#3c322a",
+          "leather": "#57483e",
+          "trim": "#6b8a53",
+          "glow": "#ffb347",
+          "metal": "#aeb8c4"
+        }
+      ]
+    },
+    "runner": {
+      "colors": [
+        {
+          "top": "#397485",
+          "inner": "#454653",
+          "bottom": "#525a6f",
+          "shoes": "#3a3333",
+          "leather": "#6b482c",
+          "trim": "#4ccedc",
+          "glow": "#ff5fb0",
+          "metal": "#8f9bb0"
+        },
+        {
+          "top": "#b34141",
+          "inner": "#d8d1bc",
+          "bottom": "#545a6e",
+          "shoes": "#3a3333",
+          "leather": "#5f4638",
+          "trim": "#e89532",
+          "glow": "#8dff6a",
+          "metal": "#aeb8c4"
+        },
+        {
+          "top": "#b88027",
+          "inner": "#454653",
+          "bottom": "#5c5854",
+          "shoes": "#413223",
+          "leather": "#63442d",
+          "trim": "#d8d1bc",
+          "glow": "#ff6a55",
+          "metal": "#c2b48e"
+        },
+        {
+          "top": "#665b8b",
+          "inner": "#c9c2b1",
+          "bottom": "#535872",
+          "shoes": "#36333f",
+          "leather": "#5b444d",
+          "trim": "#e4317d",
+          "glow": "#f4f06a",
+          "metal": "#8f9bb0"
+        }
+      ]
+    }
+  }
+}

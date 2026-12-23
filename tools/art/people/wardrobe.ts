@@ -1,0 +1,336 @@
+/** What every outfit and every head is made of. Their colours, and who wears them, are
+ * `src/data/cast/people-looks.json`: these are only shapes. */
+import type { Head, Outfit } from "./figure";
+
+type Pair<T> = { both: T; man?: Partial<T>; woman?: Partial<T> };
+
+export const OUTFITS = {
+  casual: {
+    both: { top: "jacket", shoes: "trainers", extras: ["piping", "chromeHand", "neckport"] },
+    woman: { legs: "slim" },
+  },
+  hoodie: {
+    both: {
+      top: "hoodie",
+      shoes: "trainers",
+      legs: "slim",
+      extras: ["piping", "glowsoles", "wristscreen"],
+    },
+  },
+  tee: {
+    both: {
+      top: "tee",
+      sleeve: "short",
+      shoes: "trainers",
+      extras: ["chromeArm", "neckport", "beltbuckle"],
+    },
+  },
+  tank: {
+    both: {
+      top: "tank",
+      sleeve: "none",
+      legs: "cargo",
+      extras: ["harness", "chromeHand", "spine"],
+    },
+    man: { build: 1.12 },
+  },
+  worker: {
+    both: {
+      top: "coverall",
+      sleeve: "rolled",
+      extras: ["toolbelt", "chromeArm", "wristscreen", "neckport"],
+    },
+  },
+  hivis: {
+    both: {
+      top: "coverall",
+      sleeve: "long",
+      extras: ["stripes", "toolbelt", "gloves", "harness", "spine"],
+    },
+    man: { build: 1.08 },
+  },
+  nurse: {
+    both: {
+      top: "scrubs",
+      sleeve: "short",
+      shoes: "trainers",
+      extras: ["badge", "piping", "chromeHand", "wristscreen", "neckport", "glowsoles"],
+    },
+  },
+  doctor: {
+    both: {
+      top: "coat",
+      shoes: "shoes",
+      extras: ["badge", "piping", "chromeHand", "neckport", "stethoscope"],
+    },
+  },
+  medic: {
+    both: {
+      top: "bomber",
+      legs: "cargo",
+      extras: ["cross", "medbag", "stripes", "spine", "wristscreen"],
+    },
+  },
+  cook: {
+    both: {
+      top: "shirt",
+      sleeve: "rolled",
+      shoes: "shoes",
+      extras: ["apron", "chromeArm", "neckport"],
+    },
+  },
+  bartender: {
+    both: {
+      top: "waistcoat",
+      sleeve: "rolled",
+      shoes: "shoes",
+      extras: ["neckport", "chromeHand", "beltbuckle"],
+    },
+    woman: { legs: "slim" },
+  },
+  office: {
+    both: { top: "shirt", shoes: "shoes", extras: ["tie", "badge", "neckport", "wristscreen"] },
+    woman: {
+      legs: "skirt",
+      shoes: "heels",
+      extras: ["badge", "neckport", "wristscreen", "chromeLeg"],
+    },
+  },
+  suit: {
+    both: { top: "suit", shoes: "shoes", extras: ["tie", "piping", "neckport", "chromeHand"] },
+    woman: { shoes: "heels", legs: "slim", extras: ["collar", "piping", "neckport", "chromeHand"] },
+  },
+  guard: {
+    both: {
+      top: "shirt",
+      legs: "cargo",
+      extras: ["badge", "insignia", "holster", "harness", "wristscreen", "gloves"],
+    },
+  },
+  cop: {
+    both: {
+      top: "plate",
+      legs: "cargo",
+      extras: ["badge", "insignia", "holster", "kneepads", "gloves", "piping", "spine"],
+    },
+    man: { build: 1.08 },
+  },
+  merc: {
+    both: {
+      top: "plate",
+      legs: "cargo",
+      extras: ["pauldrons", "kneepads", "gloves", "holster", "spine"],
+    },
+    man: { build: 1.14 },
+  },
+  firefighter: {
+    both: { top: "coat", legs: "cargo", extras: ["stripes", "gloves", "piping", "spine"] },
+    man: { build: 1.1 },
+  },
+  ganger: {
+    both: {
+      top: "vest",
+      sleeve: "none",
+      legs: "cargo",
+      extras: ["chain", "holster", "chromeArm", "spine"],
+    },
+    man: { build: 1.08 },
+    woman: { legs: "slim" },
+  },
+  punk: {
+    both: {
+      top: "vest",
+      sleeve: "none",
+      legs: "slim",
+      extras: ["studs", "chain", "beltbuckle", "chromeHand", "neckport"],
+    },
+    woman: {
+      legs: "skirt",
+      shoes: "platforms",
+      extras: ["studs", "chain", "chromeLeg", "neckport", "glowsoles"],
+    },
+  },
+  chromer: {
+    both: {
+      top: "tank",
+      sleeve: "none",
+      legs: "cargo",
+      extras: ["chromeArms", "studs", "cables", "chromeLeg", "spine", "neckport"],
+    },
+    man: { build: 1.2 },
+  },
+  nomad: {
+    both: {
+      top: "jacket",
+      legs: "cargo",
+      extras: ["scarf", "kneepads", "bag", "chromeHand", "wristscreen"],
+    },
+  },
+  tech: {
+    both: {
+      top: "coverall",
+      sleeve: "rolled",
+      extras: ["apron", "toolbelt", "chromeArms", "wristscreen"],
+    },
+  },
+  clubber: {
+    both: {
+      top: "bomber",
+      legs: "slim",
+      shoes: "platforms",
+      extras: ["chain", "piping", "glowsoles", "neckport"],
+    },
+    woman: { top: "crop", sleeve: "none", extras: ["chain", "chromeArm", "glowsoles", "neckport"] },
+  },
+  robe: { both: { top: "robe", shoes: "shoes", extras: ["cape", "piping", "chromeHand"] } },
+  rough: { both: { top: "coat", extras: ["scarf", "bag", "chromeHand"] } },
+  poncho: { both: { top: "poncho", legs: "cargo", extras: ["bag", "chromeHand", "kneepads"] } },
+  bouncer: {
+    both: {
+      top: "tee",
+      sleeve: "short",
+      shoes: "boots",
+      extras: ["chain", "beltbuckle", "chromeArms", "harness"],
+    },
+    man: { build: 1.3, belly: 0.02 },
+    woman: { build: 1.12 },
+  },
+  rocker: {
+    both: {
+      top: "jacket",
+      legs: "slim",
+      extras: ["studs", "collar", "chain", "beltbuckle", "piping", "chromeHand"],
+    },
+  },
+  media: {
+    both: {
+      top: "jacket",
+      sleeve: "long",
+      shoes: "trainers",
+      extras: ["camera", "wristscreen", "neckport"],
+    },
+  },
+  shopkeeper: {
+    both: { top: "cardigan", shoes: "shoes", extras: ["apron", "chromeHand", "neckport"] },
+    man: { build: 1.1, belly: 0.03 },
+  },
+  longcoat: { both: { top: "coat", extras: ["collar", "piping", "chromeHand", "spine"] } },
+  furcoat: {
+    both: { top: "coat", shoes: "shoes", extras: ["fur", "chain", "chromeHand", "piping"] },
+    man: { build: 1.1 },
+    woman: { shoes: "heels", legs: "slim" },
+  },
+  evening: {
+    both: { top: "suit", shoes: "shoes", extras: ["scarf", "piping", "chromeHand"] },
+    woman: {
+      top: "dress",
+      sleeve: "none",
+      legs: "tights",
+      shoes: "heels",
+      extras: ["chain", "piping", "chromeArm", "neckport"],
+    },
+  },
+  courier: {
+    both: {
+      top: "bomber",
+      legs: "slim",
+      shoes: "trainers",
+      extras: ["bag", "kneepads", "piping", "glowsoles", "wristscreen"],
+    },
+  },
+  scavver: {
+    both: {
+      top: "hoodie",
+      legs: "cargo",
+      extras: ["backpack", "gloves", "kneepads", "chromeLeg", "harness"],
+    },
+  },
+  runner: {
+    both: {
+      top: "jacket",
+      legs: "cargo",
+      extras: ["collar", "holster", "kneepads", "piping", "chromeHand", "spine"],
+    },
+    woman: { legs: "slim" },
+  },
+} as const satisfies Record<string, Pair<Outfit>>;
+
+export const HEADS = {
+  bald: { both: { hair: "bald", chrome: "temple" }, man: { beard: "stubble" } },
+  baldbeard: { both: { hair: "bald", chrome: "eyes" }, man: { beard: "full" } },
+  buzz: { both: { hair: "buzz", chrome: "seams" } },
+  buzzbeard: { both: { hair: "buzz", chrome: "temple" }, man: { beard: "full" } },
+  short: { both: { hair: "short", chrome: "temple" } },
+  shortbeard: { both: { hair: "short", chrome: "eyes" }, man: { beard: "full" } },
+  swept: { both: { hair: "swept", chrome: "seams" } },
+  sweptstubble: { both: { hair: "swept", chrome: "temple" }, man: { beard: "stubble" } },
+  messy: { both: { hair: "messy", chrome: "seams" } },
+  messybeard: { both: { hair: "messy", chrome: "eyes" }, man: { beard: "goatee" } },
+  fade: { both: { hair: "fade", chrome: "eyes" } },
+  fadebeard: { both: { hair: "fade", chrome: "temple" }, man: { beard: "full" } },
+  mohawk: { both: { hair: "mohawk", chrome: "jaw" } },
+  undercut: { both: { hair: "undercut", chrome: "temple" } },
+  bob: { both: { hair: "bob", chrome: "eyes" } },
+  long: { both: { hair: "long", chrome: "seams" } },
+  longbeard: { both: { hair: "long", chrome: "temple" }, man: { beard: "full" } },
+  ponytail: { both: { hair: "ponytail", chrome: "temple" } },
+  bun: { both: { hair: "bun", chrome: "seams" } },
+  braid: { both: { hair: "braid", chrome: "eyes" } },
+  afro: { both: { hair: "afro", chrome: "seams" } },
+  locs: { both: { hair: "locs", chrome: "eyes" } },
+  thinning: { both: { hair: "thinning", chrome: "temple" }, man: { beard: "moustache" } },
+  jaw: { both: { hair: "buzz", chrome: "jaw" }, woman: { hair: "undercut" } },
+  shades: { both: { hair: "swept", face: "shades", chrome: "antenna" }, woman: { hair: "bob" } },
+  baldshades: {
+    both: { hair: "bald", face: "shades", chrome: "antenna" },
+    man: { beard: "goatee" },
+  },
+  glasses: { both: { hair: "short", face: "glasses", chrome: "temple" }, woman: { hair: "bun" } },
+  goggles: {
+    both: { hair: "messy", face: "goggles", chrome: "seams" },
+    woman: { hair: "ponytail" },
+  },
+  optics: { both: { hair: "buzz", face: "optics", chrome: "jaw" }, woman: { hair: "mohawk" } },
+  patch: { both: { hair: "short", face: "patch", chrome: "temple" }, woman: { hair: "swept" } },
+  cap: { both: { hair: "short", hat: "cap", chrome: "seams" }, woman: { hair: "ponytail" } },
+  beanie: {
+    both: { hair: "short", hat: "beanie", chrome: "eyes" },
+    man: { beard: "stubble" },
+    woman: { hair: "long" },
+  },
+  hardhat: {
+    both: { hair: "short", hat: "hardhat", chrome: "antenna" },
+    woman: { hair: "ponytail" },
+  },
+  firehat: { both: { hair: "short", hat: "firehat" }, woman: { hair: "bun" } },
+  brim: {
+    both: { hair: "short", hat: "brim", chrome: "eyes" },
+    man: { beard: "stubble" },
+    woman: { hair: "braid" },
+  },
+  peaked: { both: { hair: "short", hat: "peaked", chrome: "antenna" }, woman: { hair: "bun" } },
+  chef: { both: { hair: "short", hat: "chef", chrome: "eyes" }, woman: { hair: "bun" } },
+  scrubcap: {
+    both: { hair: "short", hat: "scrubcap", face: "mask", chrome: "eyes" },
+    woman: { hair: "bun" },
+  },
+  headscarf: { both: { hair: "short", hat: "headscarf", chrome: "seams" } },
+  helmet: { both: { hair: "bald", hat: "helmet" } },
+  riot: { both: { hair: "bald", hat: "helmet", face: "respirator" } },
+  hood: { both: { hair: "short", hat: "hood", chrome: "eyes" } },
+  hoodmask: { both: { hair: "short", hat: "hood", face: "respirator", chrome: "eyes" } },
+  bandana: {
+    both: { hair: "long", hat: "bandana", chrome: "seams" },
+    man: { hair: "short", beard: "goatee" },
+  },
+  visor: { both: { hair: "swept", hat: "visor" }, woman: { hair: "bob" } },
+} as const satisfies Record<string, Pair<Head>>;
+
+const one = <T>(pair: Pair<T>, woman: boolean): T => ({
+  ...pair.both,
+  ...(woman ? pair.woman : pair.man),
+  woman,
+});
+export const outfit = (id: keyof typeof OUTFITS, woman: boolean): Outfit =>
+  one<Outfit>(OUTFITS[id], woman);
+export const headOf = (id: keyof typeof HEADS, woman: boolean): Head => one<Head>(HEADS[id], woman);

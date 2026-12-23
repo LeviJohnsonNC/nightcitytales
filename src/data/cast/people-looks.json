@@ -1,0 +1,610 @@
+{
+  "houseRule": true,
+  "_note": "What people look like, as words. House rule from end to end, and nothing here is a rule: no die reads what anybody is wearing. `looks` is the closed list the Game Master dresses people from: `says` is what it is told, `words` find a look for somebody it only named (the first look with a match wins), and `uniform` means people wearing it match. `wear` and `heads` are drawings, whose colors and owners are people-drawn.json. Read through engine/personLook.ts.",
+  "looks": {
+    "guard": {
+      "says": "uniformed security",
+      "wear": ["guard"],
+      "words": ["guard", "security", "sentry", "warden", "porter", "lobby"],
+      "man": ["cap", "peaked", "buzz", "short", "cap", "visor"],
+      "woman": ["cap", "peaked", "bun", "ponytail", "cap", "visor"],
+      "uniform": true
+    },
+    "cop": {
+      "says": "a police officer",
+      "wear": ["cop"],
+      "words": ["cop", "police", "officer", "ncpd", "patrolman", "detective", "c-swat", "lawman"],
+      "man": ["helmet", "peaked", "short", "helmet", "buzz"],
+      "woman": ["helmet", "peaked", "bun", "helmet", "short"],
+      "uniform": true
+    },
+    "firefighter": {
+      "says": "firefighting gear",
+      "wear": ["firefighter"],
+      "words": ["firefighter", "fireman", "fire crew"],
+      "heads": ["firehat", "firehat", "riot", "firehat"],
+      "uniform": true
+    },
+    "nurse": {
+      "says": "scrubs: a nurse, an orderly",
+      "wear": ["nurse"],
+      "words": ["nurse", "orderly", "scrubs", "caretaker"],
+      "man": ["scrubcap", "short", "fade", "glasses", "messy", "buzzbeard"],
+      "woman": ["scrubcap", "bun", "ponytail", "glasses", "bob", "braid"]
+    },
+    "medic": {
+      "says": "an ambulance crew",
+      "wear": ["medic"],
+      "words": ["medic", "paramedic", "medtech", "ambulance"]
+    },
+    "doctor": {
+      "says": "a white coat: a doctor, a lab tech",
+      "wear": ["doctor"],
+      "words": [
+        "doctor",
+        "dr",
+        "surgeon",
+        "ripperdoc",
+        "ripper",
+        "scientist",
+        "chemist",
+        "pharmacist",
+        "lab tech",
+        "coroner"
+      ],
+      "man": ["glasses", "swept", "thinning", "goggles", "shortbeard", "optics"],
+      "woman": ["glasses", "bun", "bob", "goggles", "swept", "optics"]
+    },
+    "soldier": {
+      "says": "body armor: a merc, a soldier, a corp strike team",
+      "wear": ["merc"],
+      "words": [
+        "merc",
+        "mercenary",
+        "soldier",
+        "militech",
+        "contractor",
+        "strike team",
+        "trooper",
+        "commando",
+        "enforcer",
+        "heavy",
+        "sniper",
+        "veteran",
+        "trauma team"
+      ],
+      "man": ["helmet", "riot", "buzz", "optics", "helmet", "buzzbeard", "visor", "jaw"],
+      "woman": ["helmet", "riot", "buzz", "optics", "undercut", "visor", "bun"],
+      "uniform": true
+    },
+    "bouncer": {
+      "says": "a bouncer, a bodyguard, hired muscle",
+      "wear": ["bouncer", "suit", "bouncer"],
+      "words": ["bouncer", "bodyguard", "doorman", "muscle", "goon", "bruiser", "trainer"],
+      "man": ["baldshades", "baldbeard", "shades", "jaw", "buzzbeard", "fadebeard"],
+      "woman": ["shades", "undercut", "buzz", "bun", "visor"]
+    },
+    "cook": {
+      "says": "a cook or somebody selling hot food",
+      "wear": ["cook"],
+      "words": [
+        "cook",
+        "chef",
+        "noodle",
+        "grill",
+        "kitchen",
+        "dishwasher",
+        "baker",
+        "butcher",
+        "food"
+      ],
+      "man": ["chef", "bandana", "cap", "fadebeard", "chef", "thinning"],
+      "woman": ["chef", "bandana", "headscarf", "bun", "cap", "braid"]
+    },
+    "bartender": {
+      "says": "a bartender, a waiter, hotel staff",
+      "wear": ["bartender"],
+      "words": [
+        "bartender",
+        "barkeep",
+        "barman",
+        "barmaid",
+        "tender",
+        "waiter",
+        "waitress",
+        "server",
+        "hostess",
+        "concierge",
+        "maid",
+        "bellhop",
+        "croupier",
+        "dealer at the table",
+        "desk clerk"
+      ]
+    },
+    "shopkeeper": {
+      "says": "somebody who keeps a shop or a stall",
+      "wear": ["shopkeeper"],
+      "words": [
+        "shopkeeper",
+        "vendor",
+        "clerk",
+        "seller",
+        "stallholder",
+        "pawnbroker",
+        "fence",
+        "cashier",
+        "owner",
+        "landlord",
+        "landlady",
+        "librarian",
+        "grocer"
+      ]
+    },
+    "worker": {
+      "says": "work coveralls: a mechanic, a city crew, a cleaner",
+      "wear": ["worker", "worker", "hivis"],
+      "words": [
+        "worker",
+        "coverall",
+        "coveralls",
+        "municipal",
+        "janitor",
+        "cleaner",
+        "plumber",
+        "electrician",
+        "driver",
+        "docker",
+        "dockworker",
+        "longshoreman",
+        "builder",
+        "labourer",
+        "laborer",
+        "loader",
+        "foreman",
+        "engineer",
+        "maintenance",
+        "sanitation",
+        "mechanic"
+      ],
+      "man": ["cap", "goggles", "beanie", "buzz", "bandana", "shortbeard", "cap"],
+      "woman": ["cap", "goggles", "bandana", "bun", "beanie", "braid", "ponytail"]
+    },
+    "roadcrew": {
+      "says": "a bright vest and a hard hat",
+      "wear": ["hivis"],
+      "words": ["hard hat", "hi-vis", "road crew", "construction", "rigger"],
+      "heads": ["hardhat"],
+      "uniform": true
+    },
+    "tech": {
+      "says": "a techie with tools and chrome arms",
+      "wear": ["tech"],
+      "words": [
+        "tech",
+        "techie",
+        "tinkerer",
+        "armorer",
+        "gunsmith",
+        "repairman",
+        "fixer-upper",
+        "operator"
+      ],
+      "man": ["goggles", "optics", "buzz", "goggles", "messybeard"],
+      "woman": ["goggles", "optics", "undercut", "goggles", "bun"]
+    },
+    "suit": {
+      "says": "a suit: a corp, a lawyer, a manager",
+      "wear": ["suit"],
+      "words": [
+        "suit",
+        "corp",
+        "corpo",
+        "exec",
+        "executive",
+        "lawyer",
+        "manager",
+        "agent",
+        "banker",
+        "fixer",
+        "broker",
+        "politician",
+        "undertaker"
+      ],
+      "man": ["swept", "short", "shades", "glasses", "thinning", "sweptstubble", "fade"],
+      "woman": ["bob", "bun", "swept", "shades", "glasses", "long"]
+    },
+    "office": {
+      "says": "an office worker",
+      "wear": ["office"],
+      "words": [
+        "office",
+        "secretary",
+        "receptionist",
+        "accountant",
+        "intern",
+        "analyst",
+        "teacher",
+        "student"
+      ],
+      "man": ["glasses", "short", "messy", "swept", "fade", "thinning"],
+      "woman": ["glasses", "bob", "bun", "ponytail", "long", "braid"]
+    },
+    "reporter": {
+      "says": "a reporter with a camera",
+      "wear": ["media"],
+      "words": ["reporter", "journalist", "media", "stringer", "photographer", "camera"]
+    },
+    "rocker": {
+      "says": "a musician or a fan: leather and studs",
+      "wear": ["rocker"],
+      "words": [
+        "rocker",
+        "rockerboy",
+        "singer",
+        "guitarist",
+        "drummer",
+        "musician",
+        "band",
+        "dj",
+        "roadie"
+      ],
+      "man": ["mohawk", "longbeard", "messy", "undercut", "long", "shades"],
+      "woman": ["mohawk", "undercut", "long", "shades", "messy"]
+    },
+    "clubber": {
+      "says": "dressed to go out",
+      "wear": ["clubber", "clubber", "evening"],
+      "words": ["clubber", "dancer", "partygoer", "joytoy", "reveller", "host"],
+      "man": ["mohawk", "swept", "shades", "undercut", "fade", "visor"],
+      "woman": ["bob", "visor", "undercut", "long", "shades", "afro"]
+    },
+    "rich": {
+      "says": "rich and showing it: fur, silk, jewelry",
+      "wear": ["furcoat", "evening"],
+      "words": [
+        "rich",
+        "socialite",
+        "heiress",
+        "celebrity",
+        "star",
+        "pimp",
+        "madam",
+        "gambler",
+        "high roller"
+      ],
+      "man": ["shades", "swept", "sweptstubble", "baldshades", "afro"],
+      "woman": ["shades", "bun", "long", "bob", "swept"]
+    },
+    "chromer": {
+      "says": "more metal than skin",
+      "wear": ["chromer"],
+      "words": [
+        "chromer",
+        "borg",
+        "cyborg",
+        "booster",
+        "boosterganger",
+        "maelstrom",
+        "cyberpsycho",
+        "chromed"
+      ],
+      "man": ["optics", "jaw", "mohawk", "optics", "bald", "visor"],
+      "woman": ["optics", "jaw", "mohawk", "visor", "optics", "undercut"]
+    },
+    "scavver": {
+      "says": "a scavver: a mask, a pack, scrounged gear",
+      "wear": ["scavver"],
+      "words": ["scavver", "scavenger", "scav", "looter", "wraith", "raider"],
+      "man": ["hoodmask", "goggles", "riot", "beanie", "hoodmask"],
+      "woman": ["hoodmask", "goggles", "riot", "bandana", "hoodmask"]
+    },
+    "nomad": {
+      "says": "a nomad: leather, dust and patches",
+      "wear": ["nomad"],
+      "words": [
+        "nomad",
+        "biker",
+        "aldecaldo",
+        "trucker",
+        "wastelander",
+        "cowboy",
+        "rancher",
+        "farmer"
+      ],
+      "man": ["brim", "bandana", "goggles", "longbeard", "brim"],
+      "woman": ["brim", "bandana", "goggles", "braid", "brim"]
+    },
+    "courier": {
+      "says": "a courier or a rider",
+      "wear": ["courier"],
+      "words": ["courier", "messenger", "delivery", "rider", "skater", "cyclist"],
+      "man": ["cap", "visor", "goggles", "messy"],
+      "woman": ["cap", "visor", "goggles", "ponytail"]
+    },
+    "robe": {
+      "says": "robes: a monk, a priest, a cultist",
+      "wear": ["robe"],
+      "words": [
+        "monk",
+        "nun",
+        "priest",
+        "cultist",
+        "preacher",
+        "inquisitor",
+        "prophet",
+        "robe",
+        "robed"
+      ],
+      "man": ["bald", "hood", "baldbeard", "hood"],
+      "woman": ["hood", "headscarf", "bald", "hood"]
+    },
+    "ragged": {
+      "says": "layers of old clothes: somebody living rough",
+      "wear": ["rough", "poncho", "rough"],
+      "words": [
+        "homeless",
+        "vagrant",
+        "beggar",
+        "squatter",
+        "junkie",
+        "addict",
+        "drifter",
+        "hobo",
+        "bum"
+      ],
+      "man": ["hood", "beanie", "longbeard", "messybeard"],
+      "woman": ["hood", "beanie", "messy", "headscarf"]
+    },
+    "ganger": {
+      "says": "gang colors",
+      "wear": ["ganger", "punk", "ganger"],
+      "words": ["ganger", "gangster", "gang", "banger", "tyger", "valentino", "piranha"],
+      "man": ["bandana", "mohawk", "shades", "fade", "buzz", "undercut", "hoodmask", "jaw"],
+      "woman": ["bandana", "mohawk", "undercut", "braid", "visor", "shades", "jaw"]
+    },
+    "punk": {
+      "says": "a punk: studs, torn clothes, loud hair",
+      "wear": ["punk"],
+      "words": ["punk", "anarchist", "rebel", "squatter punk"],
+      "man": ["mohawk", "undercut", "messy", "mohawk"],
+      "woman": ["mohawk", "undercut", "messy", "bob", "mohawk"]
+    },
+    "solo": {
+      "says": "a professional: a long coat, good armor",
+      "wear": ["longcoat", "runner", "longcoat"],
+      "words": [
+        "solo",
+        "assassin",
+        "killer",
+        "hitman",
+        "hitwoman",
+        "bounty hunter",
+        "operative",
+        "ninja"
+      ],
+      "man": ["shades", "sweptstubble", "visor", "jaw", "buzz"],
+      "woman": ["shades", "visor", "undercut", "bob", "optics"]
+    },
+    "tough": {
+      "says": "a street tough: leather, hood, attitude",
+      "wear": ["runner", "tank", "hoodie", "longcoat", "punk"],
+      "words": ["thug", "tough", "mugger", "robber", "brawler", "crook", "hustler", "drunk"],
+      "man": ["hood", "beanie", "buzz", "jaw", "shades", "messy", "bandana", "cap", "undercut"],
+      "woman": ["hood", "undercut", "jaw", "shades", "mohawk", "braid", "cap", "bandana"]
+    },
+    "street": {
+      "says": "ordinary street clothes",
+      "wear": ["casual", "tee", "hoodie", "runner", "media", "longcoat"],
+      "words": []
+    }
+  },
+  "profiles": {
+    "street_thug": "tough",
+    "scavver": "scavver",
+    "ganger": "ganger",
+    "booster": "chromer",
+    "corp_security": "guard",
+    "beat_cop": "cop",
+    "enforcer": "soldier",
+    "contractor": "soldier",
+    "solo": "solo",
+    "sniper": "solo",
+    "close_quarters_raider": "ganger",
+    "close_quarters_brawler": "tough"
+  },
+  "gangs": [
+    {
+      "words": ["maelstrom"],
+      "wear": ["chromer"],
+      "colors": {
+        "trim": "#ff2f2f",
+        "glow": "#ff3b30",
+        "leather": "#4a3a3e"
+      }
+    },
+    {
+      "words": ["tyger claw", "tyger claws", "tyger"],
+      "wear": ["ganger", "punk", "rocker"],
+      "colors": {
+        "trim": "#ff4fa3",
+        "glow": "#38f0d8",
+        "leather": "#8a2440"
+      }
+    },
+    {
+      "words": ["6th street", "sixth street"],
+      "wear": ["nomad", "merc", "casual"],
+      "colors": {
+        "trim": "#e8e6da",
+        "glow": "#6aa8ff",
+        "top": "#5c6a4c"
+      }
+    },
+    {
+      "words": ["valentino", "valentinos"],
+      "wear": ["ganger", "casual", "tank"],
+      "colors": {
+        "trim": "#e8c04a",
+        "glow": "#ffd24a",
+        "leather": "#8a5a2a"
+      }
+    },
+    {
+      "words": ["voodoo boy", "voodoo boys"],
+      "wear": ["hoodie", "longcoat", "tank"],
+      "colors": {
+        "trim": "#6fe08a",
+        "glow": "#7dff8a",
+        "top": "#47584c"
+      }
+    },
+    {
+      "words": ["bozo", "bozos"],
+      "wear": ["punk", "clubber"],
+      "colors": {
+        "trim": "#ffe14a",
+        "glow": "#ff5fd0",
+        "leather": "#c8364a",
+        "top": "#46a0c0"
+      }
+    },
+    {
+      "words": ["piranha", "piranhas"],
+      "wear": ["clubber", "punk", "tank"],
+      "colors": {
+        "trim": "#ff8a2a",
+        "glow": "#ffb347",
+        "top": "#2f8f8a",
+        "leather": "#2f7a78"
+      }
+    },
+    {
+      "words": ["iron sight", "iron sights"],
+      "wear": ["merc", "chromer"],
+      "colors": {
+        "trim": "#d8a020",
+        "glow": "#ff6a3a"
+      }
+    },
+    {
+      "words": ["inquisitor", "inquisitors"],
+      "wear": ["robe", "longcoat"],
+      "colors": {
+        "trim": "#d8b04a",
+        "glow": "#ffcf6a",
+        "top": "#8a2a2a",
+        "bottom": "#6a2424"
+      }
+    },
+    {
+      "words": ["animal", "animals"],
+      "wear": ["tank", "bouncer"],
+      "colors": {
+        "glow": "#ff7a3a",
+        "top": "#8a6a4a"
+      }
+    }
+  ],
+  "hairs": {
+    "bald": {
+      "says": "bald or shaved",
+      "man": ["bald", "baldbeard", "baldshades"],
+      "woman": ["bald", "buzz"]
+    },
+    "short": {
+      "says": "short",
+      "man": ["short", "swept", "buzz", "fade", "messy", "shortbeard", "sweptstubble"],
+      "woman": ["swept", "short", "messy", "bob", "buzz"]
+    },
+    "long": {
+      "says": "long and loose",
+      "man": ["long", "longbeard", "locs"],
+      "woman": ["long", "bob", "locs"]
+    },
+    "tied": {
+      "says": "tied up or braided",
+      "man": ["ponytail", "bun", "braid"],
+      "woman": ["ponytail", "bun", "braid"]
+    },
+    "big": {
+      "says": "big and curly",
+      "man": ["afro", "messybeard"],
+      "woman": ["afro", "messy"]
+    },
+    "mohawk": {
+      "says": "a mohawk or shaved sides",
+      "man": ["mohawk", "undercut"],
+      "woman": ["mohawk", "undercut"]
+    },
+    "hat": {
+      "says": "under a hat or a cap",
+      "man": ["cap", "beanie", "brim"],
+      "woman": ["cap", "beanie", "brim"]
+    },
+    "hood": {
+      "says": "under a hood or a scarf",
+      "man": ["hood", "hoodmask"],
+      "woman": ["hood", "headscarf"]
+    }
+  },
+  "colors": {
+    "black": "#41444f",
+    "gray": "#7d828c",
+    "white": "#e4e1d8",
+    "brown": "#7d5a3e",
+    "red": "#b53a3a",
+    "orange": "#cf6a1e",
+    "yellow": "#d6ab26",
+    "green": "#4d7a54",
+    "blue": "#456bb0",
+    "purple": "#7650a8",
+    "pink": "#cc4f8e"
+  },
+  "player": {
+    "roles": {
+      "solo": "runner",
+      "netrunner": "hoodie",
+      "tech": "tech",
+      "medtech": "medic",
+      "media": "media",
+      "exec": "suit",
+      "lawman": "longcoat",
+      "fixer": "furcoat",
+      "nomad": "nomad",
+      "rockerboy": "rocker"
+    },
+    "styles": {
+      "Generic Chic": "casual",
+      "Leisurewear": "hoodie",
+      "Urban Flash": "courier",
+      "Businesswear": "suit",
+      "High Fashion": "evening",
+      "Bohemian": "poncho",
+      "Bag Lady Chic": "rough",
+      "Gang Colors": "ganger",
+      "Nomad Leathers": "nomad",
+      "Asia Pop": "clubber"
+    },
+    "hairstyles": {
+      "Mohawk": ["mohawk", "mohawk"],
+      "Long and ratty": ["longbeard", "long"],
+      "Short and spiked": ["messy", "messy"],
+      "Wild and all over": ["messybeard", "afro"],
+      "Bald": ["bald", "bald"],
+      "Striped": ["undercut", "undercut"],
+      "Wild colors": ["swept", "bob"],
+      "Neat and short": ["short", "swept"],
+      "Short and curly": ["fade", "afro"],
+      "Long and straight": ["long", "long"]
+    },
+    "dyed": ["Striped", "Wild colors"],
+    "mirrorshades": "Mirrorshades",
+    "plate": {
+      "note": "How much SP somebody has to be wearing before it is plate rather than something under a jacket.",
+      "sp": 13,
+      "wear": "merc"
+    },
+    "glow": "#6ffff0"
+  }
+}
