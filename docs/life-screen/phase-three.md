@@ -92,3 +92,29 @@ six of eight preferring the illustrated version, no wrong identities or
 spoilers, no lost drafts, and an accessible next action on 95% of ordinary
 short turns. No hosted campaign, physical phone keyboard or human comparison
 trial has been run.
+
+## Live area recognition follow-up
+
+A live Atlantis narration confirmed its whereabouts as "Club Atlantis, Velvet
+alcove". The prior selector expected the area name at the start of the field
+and consequently showed the club's wider painting, although the alcove asset
+was already deployed.
+
+The shared matcher now accepts a confirmed area with its exact venue-name
+prefix or a leading locative. New GM responses also carry a validated authored
+area ID, allowing the saved area reference to survive terse or varied location
+descriptions. The client recovers omitted area references from confirmed
+whereabouts in earlier saves for the three authored pilot venues. Unknown areas,
+locations outside a venue, stale events and made-up rooms retain the existing
+selection rules.
+
+All nine authored areas in the pilot are covered by the qualified-name
+regression tests. The reported saved area format was also reproduced in the
+actual Life UI on [desktop](phase-three/screenshots/alcove-regression-1366.webp)
+and [phone](phase-three/screenshots/alcove-regression-390.webp). The GM schema
+now records area IDs under prompt version `one-3.8.1`. The fix has no new asset
+generation, campaign writes or schema migration.
+
+Verification: all 6,806 tests across 473 files passed, including 41 focused
+scene and GM tests. Production build, typecheck, lint with 11 existing warnings
+and the desktop/mobile capture passed.

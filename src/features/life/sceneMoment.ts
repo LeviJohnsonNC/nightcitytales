@@ -13,6 +13,7 @@ import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
 import { sceneArt, type SceneArt } from "./sceneArt";
+import { savedPilotArea } from "./sceneArea";
 import { pilotKnownName, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
 import {
   portraitOfCastName,
@@ -57,7 +58,8 @@ export function roomScene(
   )
     return base;
   const room = notes.room;
-  const savedArea = notes.view?.area;
+  const savedArea =
+    notes.view?.area ?? (!room ? savedPilotArea(location, base.title, notes.where) : undefined);
   const area = savedArea?.id === "home-workbench" && !atHome ? undefined : savedArea;
   if (!room && !area) return base;
   const exactArea = area && (!room || area.id === "home-workbench");

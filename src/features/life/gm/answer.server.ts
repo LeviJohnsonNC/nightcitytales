@@ -60,6 +60,7 @@ import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import type { LifeProposedAction } from "../lifeResponse";
+import { matchSceneArea, sceneAreaWords } from "../sceneArea";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
 import { offers, tidy } from "./words";
@@ -147,7 +148,12 @@ export function gmPacket(ask: GmAsk) {
     .map(({ alsoId: _______, ...c }) => c);
   const { here, now, elsewhere } = madeUpHere(ask);
   const rooms =
-    written?.areas.map(({ name, description, details }) => ({ name, description, details })) ??
+    written?.areas.map(({ id, name, description, details }) => ({
+      id,
+      name,
+      description,
+      details,
+    })) ??
     placeRooms(ask.location) ??
     // Somebody casing a building needs its floor plan, whoever drew it.
     (job?.here ? plannedRooms(ask.location) : null);
@@ -225,7 +231,14 @@ function roomFrom(ask: GmAsk, turn: GmTurn): MadeUpRoom | null {
       ...(venueProfile(ask.location)?.areas ?? []).map((a) => a.name),
     ];
     // The place itself, or somewhere the city has already: the map has that one.
-    if (taken.some((name) => roomKey(name) === roomKey(made.name))) return null;
+    if (
+      taken.some(
+        (name) =>
+          roomKey(name) === roomKey(made.name) ||
+          roomKey(name) === sceneAreaWords(made.name, ask.place.name),
+      )
+    )
+      return null;
     if (resolveDestination(made.name)) return null;
     const known =
       here.find((r) => roomKey(r.name) === roomKey(made.name)) ??
@@ -444,22 +457,26 @@ function sceneView(
   if (travelling || turn.fight) return view;
   const { written, people } = whoAndWhat(ask);
   if (!room) {
-    const where = roomKey(turn.where);
     const areas =
       written?.areas ??
       (placeRooms(ask.location) || ask.job?.here
         ? Object.entries(roomNames(ask.location)).map(([id, name]) => ({ id, name }))
         : []);
-    const matches = areas.filter(({ name }) => {
-      const named = roomKey(name);
-      return named && (where === named || where.startsWith(named + " "));
-    });
-    if (matches.length === 1) view.area = { id: matches[0]!.id, name: matches[0]!.name };
+    const described = matchSceneArea(turn.where, ask.place.name, areas);
+    const where = sceneAreaWords(turn.where, ask.place.name);
+    // Prefer explicitly named whereabouts. A validated authored ID also
+    // handles replies whose short description uses only local landmarks.
+    const declared =
+      groundIn(turn.where) === "here" && !/^(?:outside|near|leaving|street|alley)\b/.test(where)
+        ? written?.areas.find(({ id }) => id === turn.area?.trim())
+        : undefined;
+    const area = described ?? declared;
+    if (area) view.area = { id: area.id, name: area.name };
   }
   // These three visual anchors are not new rooms or exits. They are narrowly
   // matched to the GM's confirmed where description at the exact atlas place.
   const place = placeKeyOf(ask.location);
-  const where = roomKey(turn.where);
+  const where = sceneAreaWords(turn.where, ask.place.name);
   const starts = (names: readonly string[]) =>
     names.some((name) => where === name || where.startsWith(name + " "));
   if (

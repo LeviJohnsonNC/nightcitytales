@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { venueProfile } from "@/engine/venueProfile";
+import { getPlace } from "@/engine";
+import { savedPilotArea } from "../../sceneArea";
 import { ONE_GM } from "../prompt";
-import { answerGm, type Reply } from "../answer.server";
+import { answerGm, gmPacket, type Reply } from "../answer.server";
 import { askSchema, type GmAsk, type GmTurn } from "../schema";
 
 const ask = (over: Partial<GmAsk> = {}): GmAsk => ({
@@ -22,6 +24,7 @@ const ask = (over: Partial<GmAsk> = {}): GmAsk => ({
 });
 const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
+  area: "",
   after: "a chat",
   scene: "Gio nods.",
   roll: null,
@@ -95,6 +98,59 @@ describe("reading the GM's reply", () => {
         )
       ).notes.view?.speaker,
     ).toBeUndefined();
+  });
+
+  it("recognizes every authored area when whereabouts include the venue name", async () => {
+    for (const location of ["g6", "t10", "t9"]) {
+      const name = getPlace(location)!.name;
+      const profile = venueProfile(location)!;
+      const context = { location, place: { name, district: "Night City", visits: 1 } };
+      for (const { id, name: areaName } of profile.areas) {
+        const where = `${name}, ${areaName}`;
+        expect((await answer({ where }, context)).notes.view?.area).toEqual({ id, name: areaName });
+        expect(savedPilotArea(location, name, where)).toEqual({ id, name: areaName });
+      }
+      const rooms = gmPacket(ask(context)).place.rooms;
+      expect(rooms).toEqual(
+        expect.arrayContaining(
+          profile.areas.map(({ id, name }) => expect.objectContaining({ id, name })),
+        ),
+      );
+    }
+  });
+
+  it("validates the declared area ID and accepts a confirmed area written with a locative", async () => {
+    const alcove = { id: "alcove", name: "Velvet alcove" };
+    expect(
+      (
+        await answer({
+          where: "Club Atlantis, Velvet alcove",
+          speaker: "lenora",
+          scene: "Lenora says, “Quiet table rules.”",
+        })
+      ).notes.view,
+    ).toEqual({
+      at: "g6",
+      area: alcove,
+      speaker: { id: "lenora", kind: "person" },
+    });
+    expect((await answer({ where: "Inside the Velvet alcove" })).notes.view?.area).toEqual(alcove);
+    expect((await answer({ where: "By the window", area: "alcove" })).notes.view?.area).toEqual(
+      alcove,
+    );
+    expect(
+      (await answer({ where: "Club Atlantis, near the velvet alcove" })).notes.view?.area,
+    ).toBeUndefined();
+    expect(
+      (await answer({ where: "Outside the club", area: "alcove" })).notes.view?.area,
+    ).toBeUndefined();
+    expect(
+      (await answer({ where: "By the window", area: "invented" })).notes.view?.area,
+    ).toBeUndefined();
+    expect((await answer({ where: "Dance floor", area: "alcove" })).notes.view?.area).toEqual({
+      id: "floor",
+      name: "Dance floor",
+    });
   });
 
   it("recognizes visual anchors only at their own confirmed location", async () => {
