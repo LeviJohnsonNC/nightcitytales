@@ -1650,3 +1650,52 @@
 .life-spread .life-prose p .life-dialogue {
   overflow-wrap: anywhere;
 }
+
+/* Scene changes are a short reveal. The passage and controls never wait for art. */
+.life-spread > .life-hero > img {
+  animation: life-scene-reveal 220ms ease-out;
+}
+@keyframes life-scene-reveal {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.life-spread > .life-hero[data-item="true"] {
+  background: radial-gradient(ellipse at 50% 40%, #35444c, #11151b 75%);
+}
+.life-spread > .life-hero[data-item="true"] > img {
+  object-fit: contain;
+  inset: 4% 12% 26%;
+  width: 76%;
+  height: 70%;
+}
+.life-spread > .life-hero[data-item="true"] .life-location p:last-child,
+.life-spread > .life-hero[data-room="true"] .life-location p:last-child {
+  display: block;
+}
+@media (max-width: 75rem) {
+  .life-spread > .life-hero[data-item="true"] {
+    min-height: clamp(10.5rem, 21svh, 15rem);
+  }
+  .life-spread > .life-hero[data-item="true"] > img {
+    inset: 24% 5% 8% auto;
+    width: 42%;
+    height: 68%;
+  }
+  .life-spread > .life-hero[data-item="true"] .life-location {
+    width: 63%;
+  }
+  .life-spread > .life-hero[data-room="true"] .life-hero-kicker,
+  .life-spread > .life-hero[data-item="true"] .life-hero-kicker {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-spread > .life-hero > img {
+    animation: none;
+  }
+}

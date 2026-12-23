@@ -84,6 +84,7 @@ const { hasFreeExit } = await import("@/features/play/combatTurn");
 const { lookFor } = await import("@/features/play/courtyard/placeLook");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  speaker: "",
   after: "a quiet drink",
   scene: "Gio slides a glass across the bar.",
   roll: null,

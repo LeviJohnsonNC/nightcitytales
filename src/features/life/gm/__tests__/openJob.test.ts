@@ -76,6 +76,7 @@ const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFig
 const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  speaker: "",
   after: "the job",
   scene: "Rain ticks on the glass.",
   roll: null,

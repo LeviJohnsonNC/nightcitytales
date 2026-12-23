@@ -5,8 +5,7 @@ import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
-import { portraitOfFace, portraitOfKeeper, speakingPortrait } from "./scenePortrait";
-import { keeperOf } from "@/features/campaign/theDead";
+import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
 import { LifeComposer } from "./LifeComposer";
@@ -18,7 +17,6 @@ import {
   FIXER_VENDOR,
   readAgentCallEventData,
   readSceneCombatEnd,
-  readGmNotes,
   shopsAt,
 } from "@/engine";
 /**
@@ -1361,31 +1359,21 @@ function CampaignLife({
     );
   const illustrated = !lucyHook;
   const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
-  const portraits = faces.flatMap((face) => {
-    const art = portraitOfFace(face);
-    return art ? [art] : [];
+  const moment = lifeSceneMoment({
+    campaignId: bundle.campaign.id,
+    location: locationKey,
+    day: bundle.clock.day,
+    events: bundle.events,
+    narration: life.narration?.event,
+    faces,
+    contacts: bundle.npcs,
+    dead: bundle.dead,
+    localPerson,
+    player: exchange.player?.summary ? playerWords(exchange.player.summary) : null,
+    blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
+    checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
-  // A room the GM made up beside a venue is not that venue's counter.
-  const room = readGmNotes(passage?.event.data)?.room;
-  const keeper = !room && sellerHere && keeperOf(sellerHere, bundle.dead);
-  const keeperPortrait = keeper && sellerHere && portraitOfKeeper(sellerHere.id, keeper.name);
-  if (keeperPortrait && !portraits.some((portrait) => portrait.name === keeperPortrait.name))
-    portraits.push(keeperPortrait);
-  const passageAt = (passage?.event.data as { at?: unknown } | undefined)?.at;
-  const featured =
-    illustrated &&
-    !call &&
-    !passage?.before &&
-    !life.fight &&
-    !checkResult &&
-    !canRoll &&
-    (typeof passageAt !== "string" || passageAt === locationKey)
-      ? speakingPortrait(
-          portraits,
-          exchange.player?.summary ? playerWords(exchange.player.summary) : null,
-          passage?.text ?? "",
-        )
-      : null;
+  const featured = moment.portrait;
   const scene = sceneArt(locationKey);
   const localActions = (faces.length > 0 ||
     sellerHere ||
@@ -1503,6 +1491,8 @@ function CampaignLife({
                 clock={bundle.clock}
                 illustrated
                 portrait={featured}
+                item={moment.item}
+                scene={moment.scene}
               />
             )}
             <div className="life-main" ref={shopHeading} tabIndex={-1}>
@@ -1609,7 +1599,7 @@ function CampaignLife({
                                 <NpcText text={passage.before} />
                               </div>
                             )}
-                            {illustrated && featured && (
+                            {illustrated && featured && !outcome && (
                               <p className="life-speaker">{featured.name}</p>
                             )}
                             {illustrated ? (

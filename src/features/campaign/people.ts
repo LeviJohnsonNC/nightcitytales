@@ -173,6 +173,7 @@ async function addContact(input: {
   npcs: readonly CampaignNpc[];
   people: PeopleMemory;
   contact: NewContact;
+  portraitFace?: string | undefined;
   at: string;
   day: number;
 }): Promise<CampaignNpc | null> {
@@ -187,7 +188,11 @@ async function addContact(input: {
   const met: Acquaintance = { is: contact.is, was, day, ...(look && { look }) };
   const row = await saveCampaignNpc(campaignId, key, {
     name: contact.name,
-    data: { lastSeenDay: day, met } as unknown as Json,
+    data: {
+      lastSeenDay: day,
+      met,
+      ...(input.portraitFace && { portraitFace: input.portraitFace }),
+    } as unknown as Json,
   });
   await setNpcDisposition(row.id, clampDisposition(warmthOf(people, { key, was })));
   return row;
@@ -253,6 +258,7 @@ export async function rememberScene(input: {
   day: number;
   spoke: boolean;
   names: ReadonlyMap<string, string>;
+  portraitFaces?: ReadonlyMap<string, string>;
 }): Promise<{ repaid: number }> {
   const { campaignId, npcs, before, said, at, day, spoke, names } = input;
   const { deltas, ...after } = peopleAfter({
@@ -276,7 +282,15 @@ export async function rememberScene(input: {
     const key = acquaintanceKey(contact);
     if (met.has(key)) continue;
     met.add(key);
-    await addContact({ campaignId, npcs, people, contact, at, day });
+    await addContact({
+      campaignId,
+      npcs,
+      people,
+      contact,
+      at,
+      day,
+      portraitFace: input.portraitFaces?.get(contact.who),
+    });
   }
   return { repaid: await sayPaidBack(campaignId, people, after.changes) };
 }

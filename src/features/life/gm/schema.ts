@@ -55,6 +55,7 @@ export const turnSchema = z
   .object({
     after: text,
     scene: text,
+    speaker: text,
     roll: z
       .object({
         skill: text,

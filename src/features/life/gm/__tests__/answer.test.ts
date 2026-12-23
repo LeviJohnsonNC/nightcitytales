@@ -21,6 +21,7 @@ const ask = (over: Partial<GmAsk> = {}): GmAsk => ({
   ...over,
 });
 const turn = (over: Partial<GmTurn> = {}): GmTurn => ({
+  speaker: "",
   after: "a chat",
   scene: "Gio nods.",
   roll: null,
@@ -62,6 +63,40 @@ const answer = (over: Partial<GmTurn>, asked: Partial<GmAsk> = {}) =>
   answerGm(ask(asked), "m", async () => ({ turn: turn(over), servedModel: "served" }));
 
 describe("reading the GM's reply", () => {
+  it("records a known area and local speaker, without adopting an invented id", async () => {
+    const local = await answer({
+      where: "Dance floor, by the rail",
+      speaker: "gio",
+      scene: "Gio asks, “Dance?”",
+    });
+    expect(local.notes.view).toEqual({
+      at: "g6",
+      area: { id: "floor", name: "Dance floor" },
+      speaker: { id: "gio", kind: "person" },
+    });
+    const remote = { id: "friend", name: "Friend", feelsAboutThem: 0 };
+    expect(
+      (await answer({ speaker: "friend", scene: "“Hello.”" }, { contacts: [remote] })).notes.view
+        ?.speaker,
+    ).toBeUndefined();
+    expect(
+      (
+        await answer(
+          { speaker: "friend", scene: "“Hello.”" },
+          { contacts: [{ ...remote, hereTonight: "yes" }] },
+        )
+      ).notes.view?.speaker,
+    ).toEqual({ id: "friend", kind: "contact" });
+    expect(
+      (
+        await answer(
+          { speaker: "friend", scene: "“Hello.”", call: "friend" },
+          { contacts: [{ ...remote, hereTonight: "yes" }] },
+        )
+      ).notes.view?.speaker,
+    ).toBeUndefined();
+  });
+
   it("prices only what is on the menu", async () => {
     const { costs } = await answer({
       buys: [

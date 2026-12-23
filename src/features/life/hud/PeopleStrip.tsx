@@ -26,14 +26,18 @@ export type HudPerson = {
   /** What each of them has told the other they would do. */
   between?: readonly string[] | undefined;
   /** The face they had where the character met them, for somebody without a portrait. */
-  face?: string | undefined;
+  face?: string | null | undefined;
   lastSeenDay?: number | undefined;
 };
 
 function Face({ person, size }: { person: HudPerson; size: "md" | "sm" }) {
   const [failed, setFailed] = useState(false);
   const npc = findNpc(person.name);
-  const portrait = npc ? npcArtwork(npc) : person.face ? { src: person.face } : null;
+  const portrait = person.face
+    ? { src: person.face }
+    : person.face === null || !npc
+      ? null
+      : npcArtwork(npc);
   const art = failed ? null : portrait;
   const band = dispositionBand(person.disposition);
   return (
