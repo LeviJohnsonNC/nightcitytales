@@ -80,7 +80,7 @@ export function lookFromWords(words: string): PersonLook {
   const text = words.replace(/[-_]/g, " ");
   const has = (pattern: string) => new RegExp(`\\b(?:${pattern})\\b`, "i").test(text);
   const as = LOOK_IDS.find((id) => said(text, data.looks[id].words));
-  const color = CLOTH_COLORS.find((c) => has(c === "gray" ? "gr[ae]y (?!hair)" : `${c}(?! hair)`));
+  const color = CLOTH_COLORS.find((c) => has(`${c === "gray" ? "gr[ae]y" : c}(?! hair)`));
   return {
     ...(as && { as }),
     ...(has(WOMAN) ? { gender: "female" as const } : has(MAN) ? { gender: "male" as const } : {}),

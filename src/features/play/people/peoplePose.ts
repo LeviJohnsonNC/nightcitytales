@@ -14,28 +14,28 @@ export const holdOf = (weapon: WeaponKind | null): "long" | "pistol" | "melee" =
   !weapon || SWUNG.includes(weapon) ? "melee" : LONG.includes(weapon) ? "long" : "pistol";
 
 /** The drawings a figure needs, so that nobody is given a rifle's poses to hold a knife. */
-export function posesFor(
-  weapon: WeaponKind | null,
-  /** Whether they fight, and whether anything in this scene is said or handed over. */
-  { fights, acts }: { fights: boolean; acts: boolean },
-): PoseName[] {
+export function posesFor(weapon: WeaponKind | null, fights: boolean): PoseName[] {
   const held = holdOf(weapon);
   const fighting: PoseName[] =
     held === "long"
       ? ["readyRifle", "aimRifle", "fireRifle"]
       : held === "pistol"
         ? ["readyPistol", "aimPistol", "firePistol"]
-        : ["guard", "windup", "strike"];
+        : ["guard"];
   return [
     "idle",
-    ...(fights ? fighting : []),
+    // Anybody can swing, whatever they are holding.
+    ...(fights ? ([...fighting, "windup", "strike"] as const) : []),
     ...RUN,
     "hurt",
     "fall",
     "dead",
     "cower",
     "handsUp",
-    ...(acts ? (["talk", "phone", "point", "offer"] as const) : []),
+    "talk",
+    "phone",
+    "point",
+    "offer",
   ];
 }
 

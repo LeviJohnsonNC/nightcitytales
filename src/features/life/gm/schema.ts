@@ -21,6 +21,7 @@ import {
   ROOM_THINGS,
   ROOM_WALLS,
 } from "@/engine/indoors";
+import { CLOTH_COLORS, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -35,6 +36,16 @@ export const FIGHT_REASONS = ["attacked", "defied"] as const;
 
 const text = z.string();
 const int = z.number().int();
+
+/** Somebody the map has to draw, and what they were at. */
+const seen = {
+  who: text,
+  as: z.enum(LOOK_IDS),
+  gender: z.enum(["", ...LOOK_GENDERS]),
+  color: z.enum(["", ...CLOTH_COLORS]),
+  hair: z.enum(["", ...HAIR_IDS]),
+  by: text,
+};
 
 /** The model's own reply. Every field is required: the schema is strict. */
 export const turnSchema = z
@@ -73,9 +84,9 @@ export const turnSchema = z
       .object({
         because: z.enum(FIGHT_REASONS),
         words: text,
-        against: z.array(z.object({ who: text, kind: z.enum(FIGHTER_KINDS) }).strict()),
+        against: z.array(z.object({ ...seen, kind: z.enum(FIGHTER_KINDS) }).strict()),
         wants: z.enum(FIGHT_AIMS),
-        others: z.array(text),
+        others: z.array(z.object(seen).strict()),
         crowd: z.enum(CROWDS),
         ground: z
           .object({

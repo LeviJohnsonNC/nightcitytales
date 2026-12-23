@@ -10,6 +10,8 @@ export type SceneActor = {
   position: Point;
   /** Snapshot the mechanical profile rather than reinterpreting the weapon later. */
   profile: ThreatProfile | null;
+  /** How they look, where whoever wrote the scene said. */
+  look?: import("./personLook").PersonLook;
 };
 export type AuthoredScene = {
   context?: import("./sceneFacts").SceneContext;

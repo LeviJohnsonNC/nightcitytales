@@ -1,7 +1,5 @@
 import { expect, it } from "vitest";
 import { composeScene } from "@/engine";
-import { finishFigure } from "../courtyard/characterTextures";
-import { CHARACTER_FRAME } from "../courtyard/characterAnimation";
 import { thresholdLights } from "../courtyard/interiorThresholds";
 import { figureShadow, lightAmount } from "../courtyard/nightLighting";
 
@@ -48,23 +46,4 @@ it("leaves outdoor entrances alone, blends opposing lights and limits the cast t
   expect(cast.end.x).toBeGreaterThan(feet.x);
   expect(cast.end.x).toBeLessThan(feet.x + 1);
   expect(figureShadow([{ ...pool, bounds: { ...centre, width: 2, height: 2 } }], feet)).toBeNull();
-});
-
-it("keeps the silhouette, alpha and adjoining atlas frames intact under rim lighting", () => {
-  const width = CHARACTER_FRAME.size * 2;
-  const image = { data: new Uint8ClampedArray(width * 5 * 4).fill(75) };
-  image.data[3] = 0;
-  const before = image.data.slice();
-  const ctx = {
-    canvas: { width, height: 5 },
-    getImageData: () => image,
-    putImageData: () => {},
-  } as unknown as CanvasRenderingContext2D;
-  finishFigure(ctx, "mercenary");
-  const alpha = (arr: Uint8ClampedArray) => arr.filter((_, i) => i % 4 === 3);
-  expect(alpha(image.data)).toEqual(alpha(before));
-  expect(image.data[0]).toBe(before[0]);
-  const edge = 4 * (width * 4 + CHARACTER_FRAME.size);
-  expect(image.data[edge + 2]).toBeGreaterThan(image.data[edge + 4 * 4 + 2]!);
-  expect(image.data[edge + 2]).toBe(image.data[width * 4 * 4 + 2]);
 });

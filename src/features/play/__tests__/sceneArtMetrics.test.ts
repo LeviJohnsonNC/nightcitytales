@@ -11,6 +11,7 @@ import {
 import { createInteriorPropTextures, INTERIOR_PROP_KINDS } from "../courtyard/interiorPropArt";
 import { indoorGlows } from "../courtyard/indoorPropArt";
 import { givesLight } from "../courtyard/outdoorPropArt";
+import { PERSON_CELL } from "../people/peopleSheet";
 import { boundedTextures } from "./boundedTextures";
 import { propHeightMetres, PROP_PIXELS_PER_METRE } from "../courtyard/sceneArtMetrics";
 
@@ -24,7 +25,7 @@ describe("physical scenic scale", () => {
       const { pixelsPerMetre } = battlefieldProjection(size, size);
       const person = composedUnitMetrics(arena);
       expect(person.top / pixelsPerMetre).toBeCloseTo(1.8);
-      expect(person.scale * 78).toBeCloseTo(person.top);
+      expect(person.scale * PERSON_CELL.tall).toBeCloseTo(person.top);
       expect(propHeightMetres("desk", 38)).toBeCloseTo(0.76);
       for (const kind of ["sedan-engine", "sedan-cabin"])
         expect(propHeightMetres(kind, 83)).toBeCloseTo(1.45);

@@ -4,7 +4,7 @@
  *
  * Each `outfit/head[/weapon]` is a woman and then a man, a row of them to a pose. */
 import sharp from "sharp";
-import looks from "@/data/cast/people-looks.json";
+import looks from "@/data/cast/people-drawn.json";
 import { PERSON_CELL, WEAPON_POSES, type PoseName } from "@/features/play/people/peopleSheet";
 import { colorTable, type Colors } from "@/features/play/people/peoplePaint";
 import { body, headOn, slightBody, slightHead, weapon, type WeaponKind } from "./figure";
@@ -36,7 +36,7 @@ for (const [i, [[clothes, hair, held], woman]] of people.entries())
       hair: pick([...looks.hair.natural, ...looks.hair.dyed], i * 5),
       top: look.top ?? "#555555",
       extra: pick(["#33404f", "#c4702c", "#8d3a34", "#5a6b5a"], i >> 1),
-      ...((looks.heads as Record<string, { colors?: Colors[] }>)[hair!]?.colors?.[0] ?? {}),
+      ...((looks.heads.hats as Record<string, Colors[]>)[hair!]?.[0] ?? {}),
     });
     const layers: [Group[], Group[], Uint8ClampedArray][] = [
       [body(outfit(clothes as keyof typeof OUTFITS, woman), pose), slightHead(pose), table],

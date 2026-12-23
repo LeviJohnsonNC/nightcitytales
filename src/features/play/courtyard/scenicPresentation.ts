@@ -31,8 +31,3 @@ export function scenicTheme(arena: Arena): "courtyard" | "street" | "composed" |
     ? "street"
     : null;
 }
-
-/** Neutral turns already say 'stays down'. Only an explicit death uses the prone art. */
-export function civilianCell(dead: boolean, hasToolBag: boolean) {
-  return (hasToolBag ? 3 : 0) + (dead ? 2 : 1);
-}

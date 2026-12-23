@@ -8,6 +8,9 @@ import { valueNoise } from "../courtyard/groundReflection";
 import { hash } from "../courtyard/frontage";
 import { scenePropKeys, streetPropFiles } from "../courtyard/streetPropArt";
 
+const PEOPLE = vi.hoisted(() => new Map());
+vi.mock("../people/peopleAtlas", () => ({ paintPeople: async () => PEOPLE }));
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -60,13 +63,13 @@ describe("scenic startup", () => {
       },
     );
     const live = { layout: composeScene("garage", 4).layout } as LiveEncounter;
-    const { sheets, streetProps } = await loadSceneSources(live);
+    const { sheets, streetProps, people } = await loadSceneSources(live);
     const strips = streetProps.filter((file) => file.kind === "workbench");
     expect(strips).toHaveLength(3);
     expect(files.filter((url) => url === strips[0]!.url)).toHaveLength(1);
     expect(new Set(files).size).toBe(files.length);
     expect(strips.some(({ key }) => sheets.has(key))).toBe(false);
-    expect(sheets.has("mercenary-animation")).toBe(true);
+    expect(people).toBe(PEOPLE);
   });
 
   it("keeps all three damage states, the painted car and its fallback in the saved orientation", () => {

@@ -21,6 +21,14 @@ import {
   type DispatchMove,
 } from "@/engine/dispatch";
 import { isSignal, type Signal } from "@/engine/evacuation";
+import { IDENTITY_KEY, readIdentity } from "@/engine/identity";
+import {
+  fullLook,
+  lookForProfile,
+  playerLook,
+  readPersonLook,
+  type PersonLook,
+} from "@/engine/personLook";
 import {
   isPickup,
   LAST_CALL_ENFORCER,
@@ -125,6 +133,8 @@ export type CombatantData = {
   dex?: number;
   evasion?: number;
   meleeWeapon?: string;
+  /** How they look (`engine/personLook.ts`). Only a picture: nothing is rolled off it. */
+  look?: PersonLook;
   /** What this combatant has spent of the current Round, when tracked. */
   grip?: Grip;
   attention?: Attention;
@@ -256,6 +266,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
   const grip = !row.is_player && readGrip(raw.grip);
   const watch = !row.is_player && readWatch(raw.watch);
   const turn = turnStateOf(raw.turn);
+  const look = readPersonLook(raw.look);
   const armorRaw = raw.armor;
   const armor =
     armorRaw && typeof armorRaw === "object"
@@ -281,6 +292,7 @@ export function combatantDataOf(row: EncounterCombatant): CombatantData {
     ...(typeof raw.dex === "number" ? { dex: raw.dex } : {}),
     ...(typeof raw.evasion === "number" ? { evasion: raw.evasion } : {}),
     ...(typeof raw.meleeWeapon === "string" ? { meleeWeapon: raw.meleeWeapon } : {}),
+    ...(look ? { look } : {}),
     ...(typeof raw.manifestTakenRound === "number" &&
     Number.isInteger(raw.manifestTakenRound) &&
     raw.manifestTakenRound > 0
@@ -464,6 +476,20 @@ export function weaponChoices(rows: CampaignInventoryItem[]): WeaponProfile[] {
   return profiles;
 }
 
+/** How the player's own character is drawn: what their Lifepath says they wear. */
+export function playerFigure(character: FullCharacter, bodySp: number): PersonLook {
+  const general = (character.lifepath?.general ?? {}) as Record<string, unknown>;
+  const said = (key: string) => (typeof general[key] === "string" ? general[key] : undefined);
+  return playerLook({
+    role: character.character.role,
+    identity: readIdentity(general[IDENTITY_KEY]),
+    clothing: said("clothing_style"),
+    hairstyle: said("hairstyle"),
+    affectation: said("affectation"),
+    bodySp,
+  });
+}
+
 /** The player's combatant, straight off the sheet and the live vitals. */
 export function playerCombatant(
   character: FullCharacter,
@@ -505,6 +531,7 @@ export function playerCombatant(
     // applied where the movement is spent, not baked in here.
     move: Math.max(0, stats["move"] ?? 0),
     attackSkill: 0,
+    look: playerFigure(character, sp.body),
     ...playerMeleeStats(character, stats),
     ...(sp.headInventoryId || sp.bodyInventoryId
       ? {
@@ -566,6 +593,12 @@ export function hostileCombatant(
     ...(profile.dex !== undefined ? { dex: profile.dex } : {}),
     ...(profile.evasion !== undefined ? { evasion: profile.evasion } : {}),
     ...(profile.meleeWeapon ? { meleeWeapon: profile.meleeWeapon } : {}),
+    // Off their name and what they came to do. A scene that says more says it below.
+    look: fullLook({
+      name: enemy.name,
+      key: enemy.key,
+      otherwise: lookForProfile(profile.key),
+    }),
     threatRole: profile.role,
     combatGoal: goal,
   };
@@ -584,6 +617,13 @@ export function sceneCombatants(scene: AuthoredScene, goal: CombatGoal) {
       actor.profile ?? undefined,
     );
     built.combatant.side = actor.side;
+    const look = fullLook({
+      name: actor.name,
+      key: actor.id,
+      look: actor.look,
+      otherwise: actor.profile ? lookForProfile(actor.profile.key) : "street",
+    });
+    built.data = { ...built.data, look };
     if (actor.side === "neutral") {
       delete built.data.meleeWeapon;
       built.data = {

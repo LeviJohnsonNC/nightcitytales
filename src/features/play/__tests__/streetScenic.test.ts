@@ -7,7 +7,7 @@ import {
   tileKey,
   tileOf,
 } from "@/engine";
-import { scenicTheme, STREET_PROPS, civilianCell } from "../courtyard/scenicPresentation";
+import { scenicTheme, STREET_PROPS } from "../courtyard/scenicPresentation";
 import { propCondition, propPlacement } from "../courtyard/propPresentation";
 import { battlefieldProjection } from "../battlefieldProjection";
 
@@ -47,11 +47,5 @@ describe("North Heywood scenic art", () => {
         b = propPlacement(intact, project);
       expect([a.x, a.y, a.width, a.groundDepth]).toEqual([b.x, b.y, b.width, b.groundDepth]);
     }
-  });
-  it("keeps both civilians crouched until an explicit death is presented", () => {
-    expect(civilianCell(false, false)).toBe(1);
-    expect(civilianCell(false, true)).toBe(4);
-    expect(civilianCell(true, false)).toBe(2);
-    expect(civilianCell(true, true)).toBe(5);
   });
 });

@@ -1,6 +1,7 @@
 import { battlefieldProjection } from "../battlefieldProjection";
 import type { Point, Arena } from "@/engine";
-import { CHARACTER_FRAME, SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
+import { PERSON_CELL } from "../people/peopleSheet";
+import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 
 /** Shared scenic framing: focus on playable space, with an explicit overview. */
 export function battlefieldCameraPreset(arena: Arena, view: "play" | "overview" = "play") {
@@ -51,7 +52,7 @@ export function composedUnitMetrics(arena: Arena, screenScale = Infinity) {
   const ppm = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
   const natural = SCENE_PERSON_HEIGHT * ppm;
   const top = Math.min(natural * 1.65, Math.max(natural, 43 / screenScale));
-  return { scale: top / CHARACTER_FRAME.height, top };
+  return { scale: top / PERSON_CELL.tall, top };
 }
 
 /** Match SVG's xMidYMid meet exactly, including letterboxing and camera offsets. */

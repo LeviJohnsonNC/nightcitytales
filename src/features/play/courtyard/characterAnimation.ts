@@ -3,10 +3,9 @@ import { pathOf, type PlaybackFrame } from "../combatPlayback";
 import { routePosition } from "./courtyardPresentation";
 
 export type Facing = "ne" | "se" | "sw" | "nw";
-export type CharacterPose = "aim" | "walk" | "fire" | "hurt" | "fall" | "dead";
+export type CharacterPose =
+  "aim" | "walk" | "fire" | "windup" | "strike" | "hurt" | "fall" | "dead";
 export const SHOT_TIMING = { fire: 160, impact: 220, recover: 430, settle: 610 } as const;
-export const WALK_FRAME_MS = 150;
-export { CHARACTER_FRAME } from "./sceneArtMetrics";
 
 /** Direction is screen-facing presentation, never a rules-engine orientation. */
 export function facingFor(from: Point, to: Point, fallback: Facing): Facing {
@@ -49,13 +48,10 @@ export function poseFor(input: {
   if (!animate || actor.defeated) return "aim";
   if ((pathOf(frame, actor.id)?.length ?? 0) > 1 && elapsed < input.movementDuration) return "walk";
   if (frame?.kind === "attack" || frame?.kind === "cover") {
-    if (
-      frame.attackStyle !== "melee" &&
-      frame.actorId === actor.id &&
-      elapsed >= SHOT_TIMING.fire &&
-      elapsed < SHOT_TIMING.recover
-    )
-      return "fire";
+    if (frame.actorId === actor.id && elapsed < SHOT_TIMING.recover) {
+      if (frame.attackStyle === "melee") return elapsed < SHOT_TIMING.fire ? "windup" : "strike";
+      if (elapsed >= SHOT_TIMING.fire) return "fire";
+    }
     if (
       frame.kind === "attack" &&
       frame.targetId === actor.id &&
@@ -67,37 +63,4 @@ export function poseFor(input: {
       return "hurt";
   }
   return "aim";
-}
-
-export function animationCell(
-  facing: Facing,
-  pose: CharacterPose,
-  elapsed: number,
-  hostile: boolean,
-) {
-  // The hostile sheet's useful rows are NW and SW; mirror them for the east views.
-  // Curated after inspection: generated row labels are not trusted as metadata.
-  const row = hostile ? (facing.startsWith("n") ? 3 : 2) : ["ne", "se", "sw", "nw"].indexOf(facing);
-  const column =
-    pose === "walk"
-      ? [1, 2, 4, 3][Math.floor(Math.max(0, elapsed) / WALK_FRAME_MS) % 4]!
-      : pose === "fire"
-        ? 5
-        : pose === "hurt"
-          ? 6
-          : pose === "dead" || pose === "fall"
-            ? 7
-            : 0;
-  return { frame: row * 8 + column, flipX: hostile && (facing === "ne" || facing === "se") };
-}
-
-/** Curated barrel tips in the normalized firing frames, relative to ground contact. */
-export function muzzleOffset(facing: Facing, hostile = false): Point {
-  if (hostile) return { x: facing.endsWith("e") ? 23 : -23, y: facing.startsWith("n") ? -57 : -47 };
-  return {
-    ne: { x: 27, y: -68 },
-    se: { x: 29, y: -66 },
-    sw: { x: -27, y: -57 },
-    nw: { x: -29, y: -69 },
-  }[facing];
 }

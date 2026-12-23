@@ -81,6 +81,7 @@ export function sceneReviewEncounter(
         a.id,
         {
           key: a.id,
+          ...("look" in a && a.look ? { look: a.look } : {}),
           position: atEntrances && entrances[i] ? entrances[i]!.position : a.position,
           weaponName: a.profile?.weaponName ?? "",
           damageDice: a.profile?.damageDice ?? 0,

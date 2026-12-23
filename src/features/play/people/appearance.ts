@@ -297,9 +297,22 @@ export function weaponIn(weapon: {
   return "club";
 }
 
-/** The names of the pictures somebody is put together from. */
+/** The same, of something in the player's own kit. */
+export const raisedKind = (w: {
+  itemId: string;
+  name: string;
+  melee: boolean;
+  rangeType: string | null;
+}) =>
+  weaponIn({
+    weaponName: w.name,
+    rangeType: w.rangeType,
+    meleeWeapon: w.melee ? w.itemId : undefined,
+  });
+
+/** The names of the pictures somebody is put together from, the furthest back first. */
 export const partsOf = (look: Appearance, weapon: WeaponKind | null): string[] => [
   `body/${look.wear}-${look.build}`,
-  ...(weapon ? [`weapon/${weapon}`] : []),
   `head/${look.head}-${look.build}`,
+  ...(weapon ? [`weapon/${weapon}`] : []),
 ];

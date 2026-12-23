@@ -16,6 +16,7 @@ export const OUTDOOR_PROP_KINDS = [
   "vending",
   "shelter",
   "motorcycle",
+  "junction-box",
 ] as const;
 export const isOutdoorProp = (kind: PropKind) =>
   (OUTDOOR_PROP_KINDS as readonly string[]).includes(kind);
@@ -743,6 +744,111 @@ function paintMotorcycle(kit: OutdoorKit, condition: PropCondition, lit = false)
   }
 }
 
+const STEEL = "#6b7a74";
+/** The gray box that runs a block's lights, with its doors open and somebody's work in it. */
+function paintJunctionBox(kit: OutdoorKit, condition: PropCondition, lit = false) {
+  const { at, ctx } = kit;
+  const { box, sheet, fill, disc, poly, line, oval, shadow } = pens(kit);
+  const [L, R, F, B, H] = [0.32, 1.68, 1.0, 1.66, 1.5];
+  if (condition === "wrecked") {
+    if (lit) return;
+    oval(at(1, 1.1), 84, 44, "rgba(9,9,12,.5)");
+    box([0.35, 1.7], [0.7, 1.55], [0, 0.22], shade(STEEL, 0.7));
+    poly(
+      [at(0.2, 0.3, 0.02), at(0.85, 0.42, 0.02), at(0.8, 0.95, 0.03), at(0.1, 0.8, 0.02)],
+      shade(STEEL, 1.1),
+    );
+    for (const [i, c] of ["#c23b3b", "#d9b23a", "#3f7fc0", "#d8d3c2"].entries())
+      line(
+        [
+          at(0.6 + i * 0.25, 1.0, 0.22),
+          at(0.75 + i * 0.22, 0.55, 0.1),
+          at(0.5 + i * 0.35, 0.25, 0.02),
+        ],
+        c,
+        2.4,
+      );
+    return;
+  }
+  const dead = condition === "damaged";
+  /** A door leaf standing open, from its hinge to its edge. */
+  const leaf = (hinge: number, edge: number) => {
+    const p = (k: number, z: number) => at(hinge + (edge - hinge) * k, F - 0.52 * k, z);
+    poly([p(0, 0.16), p(1, 0.16), p(1, H - 0.05), p(0, H - 0.05)], shade(STEEL, 0.86));
+    poly([p(0.1, 0.24), p(0.9, 0.24), p(0.9, H - 0.14), p(0.1, H - 0.14)], shade(STEEL, 0.7));
+    // A wiring card somebody taped inside it, forty years ago.
+    poly([p(0.25, 0.86), p(0.75, 0.86), p(0.75, 1.2), p(0.25, 1.2)], "#d8d0b4");
+    for (const z of [0.93, 1.0, 1.07, 1.14]) line([p(0.32, z), p(0.68, z)], "#6d6654", 1.4);
+    line([p(1, 0.16), p(1, H - 0.05)], shade(STEEL, 1.35), 2);
+  };
+  if (!lit) {
+    shadow(1, 1.3, 0.95);
+    box([0.18, 1.82], [0.9, 1.78], [0, 0.12], "#7d7f7b");
+    box([L, R], [F, B], [0.12, H], STEEL);
+    box([L - 0.04, R + 0.04], [F - 0.03, B + 0.03], [H, H + 0.06], shade(STEEL, 1.12));
+  }
+  sheet(F, () => {
+    if (!lit) {
+      fill(L + 0.04, 0.17, R - L - 0.08, H - 0.23, "#11161a");
+      // Breakers in rows, bus bars, and the bundle that has been pulled out to get at them.
+      for (const [row, z] of [1.18, 0.92, 0.66].entries()) {
+        fill(L + 0.1, z - 0.025, 1.16, 0.02, "#b98a45");
+        for (let i = 0; i < 9; i++) {
+          const x = L + 0.12 + i * 0.127;
+          fill(x, z, 0.098, 0.15, i === 4 && row === 1 ? "#070a0c" : "#39434a");
+          fill(x + 0.03, z + 0.05, 0.038, 0.06, (i * 3 + row) % 5 ? "#c9cfcb" : "#c8553a");
+        }
+      }
+      fill(L + 0.1, 0.24, 0.5, 0.28, "#2a3238");
+      fill(L + 0.14, 0.28, 0.2, 0.18, "#3c4a50");
+    }
+    for (let i = 0; i < 14; i++) {
+      const color = ["#58f7c4", "#ff9a3d", "#58d6ff"][(i * 5) % 3]!;
+      if (dead && i % 3) continue;
+      disc(
+        L + 0.68 + (i % 7) * 0.085,
+        0.3 + Math.floor(i / 7) * 0.11,
+        lit ? 0.03 : 0.018,
+        lit ? veil(color, 0.75) : color,
+      );
+    }
+  });
+  if (!lit) {
+    const cable = (x: number, z: number, to: number, c: string) => {
+      const [a, b, d] = [at(x, F - 0.02, z), at((x + to) / 2, F - 0.42, 0.42), at(to, 0.42, 0.03)];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(b.x, b.y + 16, d.x, d.y);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    };
+    cable(0.92, 0.98, 0.62, "#c23b3b");
+    cable(0.98, 0.94, 0.8, "#d9b23a");
+    cable(1.04, 0.98, 0.98, "#3f7fc0");
+    cable(1.1, 0.72, 1.2, "#d8d3c2");
+    leaf(L, 0.08);
+    leaf(R, 1.92);
+    // A tool bag left open beside it.
+    box([1.12, 1.62], [0.16, 0.42], [0, 0.2], "#8a4b22");
+    line([at(1.2, 0.29, 0.2), at(1.37, 0.29, 0.36), at(1.54, 0.29, 0.2)], "#2b1a10", 3);
+    line([at(1.3, 0.22, 0.2), at(1.24, 0.2, 0.33)], "#c9cfcb", 2.6);
+    line([at(1.44, 0.22, 0.2), at(1.52, 0.2, 0.31)], "#d05a2a", 3);
+  }
+  // The work light hung in the doorway, which is how anybody sees any of it.
+  const lamp = at(1.0, F - 0.06, H - 0.14);
+  if (!lit) line([at(1.0, F - 0.05, H), lamp], "#15181a", 2);
+  if (dead) return void (!lit && oval(lamp, 5, 6, "#5b625f"));
+  if (lit) {
+    const g = ctx.createRadialGradient(lamp.x, lamp.y, 1, lamp.x, lamp.y, 62);
+    g.addColorStop(0, "rgba(255,226,170,.75)");
+    g.addColorStop(0.3, "rgba(255,190,110,.28)");
+    g.addColorStop(1, "rgba(255,170,90,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(lamp.x - 62, lamp.y - 62, 124, 124);
+  } else oval(lamp, 5.5, 7, "#fff1cf");
+}
+
 const PAINTERS: Record<
   (typeof OUTDOOR_PROP_KINDS)[number],
   (kit: OutdoorKit, condition: PropCondition, lit?: boolean) => void
@@ -752,9 +858,11 @@ const PAINTERS: Record<
   vending: paintVending,
   shelter: paintShelter,
   motorcycle: paintMotorcycle,
+  "junction-box": paintJunctionBox,
 };
 /** The ones that give off a light of their own. */
-export const givesLight = (kind: PropKind) => ["fire-drum", "vending", "shelter"].includes(kind);
+export const givesLight = (kind: PropKind) =>
+  ["fire-drum", "vending", "shelter", "junction-box"].includes(kind);
 export function paintOutdoorProp(
   kit: OutdoorKit,
   kind: PropKind,

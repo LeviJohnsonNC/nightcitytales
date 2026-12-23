@@ -129,7 +129,7 @@ test("a slow art download leaves the diagram playable and keeps the preview on f
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/mercenary-animation.webp", async (route) => {
+  await page.route("**/images/people/**", async (route) => {
     await gate;
     await route.continue();
   });
@@ -191,7 +191,7 @@ test("a failed art load leaves controls available and retries without a page rel
   page,
 }, info) => {
   test.setTimeout(120000);
-  await page.route("**/mercenary-animation.webp", (route) => route.abort(), { times: 1 });
+  await page.route("**/images/people/**", (route) => route.abort(), { times: 1 });
   await mountShift(page, "garage");
   const retry = page.getByRole("button", { name: "Scenic view" });
   await expect(retry).toBeVisible({ timeout: 40000 });

@@ -1,4 +1,5 @@
 /** Read a saved authored scene without resolving a newer version of its template. */
+import { readPersonLook } from "./personLook";
 import { readBattlefieldSnapshot, readBattlefieldPositions } from "./battlefieldSnapshot";
 import type { AuthoredScene } from "./authoredScene";
 import { readSceneContext } from "./sceneFacts";
@@ -96,6 +97,8 @@ export function readSceneManifest(value: unknown): AuthoredScene {
     if (!["hostile", "neutral", "friendly"].includes(String(a["side"])))
       throw new Error("Invalid actor side.");
     const p = profile(a["profile"]);
+    // Only a picture: one this version cannot read is left out rather than refused.
+    const look = readPersonLook(a["look"]);
     if (a["side"] !== "neutral" && !p) throw new Error("Actor has no supported profile.");
     return {
       id,
@@ -103,6 +106,7 @@ export function readSceneManifest(value: unknown): AuthoredScene {
       side: a["side"] as AuthoredScene["actors"][number]["side"],
       position: positions[index + 1]!,
       profile: p,
+      ...(look && { look }),
     };
   });
   const scene: AuthoredScene = {

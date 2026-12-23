@@ -1,5 +1,4 @@
 /** Presentation dimensions in metres; these never resize saved collision sections. */
-export const CHARACTER_FRAME = { size: 128, foot: 112, height: 78 } as const;
 export const SCENE_PERSON_HEIGHT = 1.8;
 export const PROP_CANVAS = { width: 256, height: 320, groundY: 320 } as const;
 export const PROP_PIXELS_PER_METRE = 64 / Math.cos(Math.PI / 6);

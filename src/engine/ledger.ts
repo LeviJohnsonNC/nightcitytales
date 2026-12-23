@@ -1,6 +1,7 @@
 import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
+import { readPersonLook } from "./personLook";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
 import type { Approach } from "./intervention";
@@ -2028,11 +2029,13 @@ function readLifeFight(value: unknown): LifeFight | null {
   const people = (list: unknown) =>
     rowsOf(list).flatMap((r) => {
       const [id, name] = [str(r["id"]), str(r["name"])];
-      return id && name ? [{ id, name, kind: str(r["kind"]) ?? "" }] : [];
+      const [look, by] = [readPersonLook(r["look"]), str(r["by"])];
+      const person = { id: id ?? "", name: name ?? "", ...(look && { look }), ...(by && { by }) };
+      return id && name ? [{ person, kind: str(r["kind"]) ?? "" }] : [];
     });
-  const against = people(d["against"]).flatMap(({ id, name, kind }) =>
+  const against = people(d["against"]).flatMap(({ person, kind }) =>
     FIGHTERS.includes(kind)
-      ? [{ id, name, kind: kind as LifeFight["against"][number]["kind"] }]
+      ? [{ ...person, kind: kind as LifeFight["against"][number]["kind"] }]
       : [],
   );
   const [crowd, wants] = [str(d["crowd"]) ?? "", str(d["wants"]) ?? ""];
@@ -2040,7 +2043,7 @@ function readLifeFight(value: unknown): LifeFight | null {
   const ground = readGround(d["ground"]);
   return {
     against,
-    others: people(d["others"]).map(({ id, name }) => ({ id, name })),
+    others: people(d["others"]).map(({ person }) => person),
     crowd: crowd as LifeFight["crowd"],
     wants: wants as LifeFight["wants"],
     ...(ground && { ground }),

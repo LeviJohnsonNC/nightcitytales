@@ -47,7 +47,8 @@ import {
   sameRoom,
   type MadeUpRoom,
 } from "@/engine/indoors";
-import { groundIn, readGround } from "@/engine/outdoors";
+import { groundIn, readGround, THINGS_MOST, thingsIn } from "@/engine/outdoors";
+import { lookFromWords, readPersonLook } from "@/engine/personLook";
 import type { TurnProvenance } from "@/engine/ledger";
 import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
@@ -279,10 +280,23 @@ function fightFrom(
   const idOf = (who: string) => (buried(who) ? "" : (find(who)?.id ?? slug(who)));
   // "the second bouncer" is a name on the board.
   const called = (who: string) => nameOf(who).replace(/^./u, (c) => c.toUpperCase());
+  /** Dressed the way it was written, with anything their own name says filled in. */
+  const person = ({ who, by, ...said }: (typeof fight.others)[number]) => {
+    const look = readPersonLook({
+      ...lookFromWords(who),
+      ...Object.fromEntries(Object.entries(said).filter(([, v]) => v)),
+    });
+    return {
+      id: idOf(who),
+      name: called(who),
+      ...(look && { look }),
+      ...(short(by, 60) && { by: short(by, 60) }),
+    };
+  };
   const against = readFighters(
-    fight.against.flatMap(({ who, kind }) =>
-      idOf(who) ? [{ id: idOf(who), name: called(who), kind }] : [],
-    ),
+    fight.against
+      .filter(({ who }) => idOf(who))
+      .map(({ kind, ...seen }) => ({ ...person(seen), kind })),
   );
   if (!against.length) return null;
   // Its copy need not be letter perfect, but it may not be of something they never said.
@@ -300,13 +314,17 @@ function fightFrom(
   const at = spotOf(ask.location, said);
   // Indoors the place has its own walls and lights, and nothing said about them counts.
   const ground = readGround(at === "here" && roofed ? { at } : { ...fight.ground, at });
+  // What somebody was standing at is there, whether or not the list of things had it.
+  if (ground && !(at === "here" && roofed)) {
+    const used = [...fight.against, ...fight.others].flatMap(({ by }) => thingsIn(by));
+    ground.things = [...new Set([...used, ...ground.things])].slice(0, THINGS_MOST);
+  }
   if (!swung && !(fight.because === "defied" && warned)) return null;
   return {
     against,
-    others: [...new Map(fight.others.map((who) => [idOf(who), called(who)]))]
-      .filter(([id]) => id && !against.some((a) => a.id === id))
-      .slice(0, 6)
-      .map(([id, name]) => ({ id, name })),
+    others: [...new Map(fight.others.map((seen) => [idOf(seen.who), person(seen)])).values()]
+      .filter(({ id }) => id && !against.some((a) => a.id === id))
+      .slice(0, 6),
     crowd: fight.crowd,
     // Nobody sets out to kill somebody they have not warned.
     wants: fight.wants === "kill" && !warned ? "beat" : fight.wants,

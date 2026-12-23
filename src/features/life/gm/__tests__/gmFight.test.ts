@@ -106,7 +106,15 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   ...over,
 });
 type Swing = NonNullable<GmTurn["fight"]>;
-type SwingOver = Partial<Omit<Swing, "ground">> & { ground?: Partial<Swing["ground"]> };
+type Seen = Swing["others"][number];
+type Loose<T extends Seen> = Pick<T, "who"> & Partial<T>;
+type SwingOver = Partial<Omit<Swing, "ground" | "against" | "others">> & {
+  ground?: Partial<Swing["ground"]>;
+  against?: (Loose<Swing["against"][number]> & Pick<Swing["against"][number], "kind">)[];
+  others?: (string | Loose<Seen>)[];
+};
+/** Somebody the GM said nothing more about than who they are. */
+const PLAIN = { as: "street", gender: "", color: "", hair: "", by: "" } as const;
 const ANYWHERE: Swing["ground"] = {
   at: "here",
   light: "lamps",
@@ -115,18 +123,24 @@ const ANYWHERE: Swing["ground"] = {
   weather: "dry",
   things: [],
 };
-const swing = (over: SwingOver = {}): Swing => ({
+const BOUNCERS: NonNullable<SwingOver["against"]> = [
+  { who: "the bouncer", kind: "fists" },
+  { who: "the second bouncer", kind: "pistol" },
+];
+const swing = ({
+  against = BOUNCERS,
+  others = ["gio", "the man at the rail"],
+  ground,
+  ...over
+}: SwingOver = {}): Swing => ({
   because: "attacked",
   words: "punch the bouncer",
-  against: [
-    { who: "the bouncer", kind: "fists" },
-    { who: "the second bouncer", kind: "pistol" },
-  ],
   wants: "beat",
-  others: ["gio", "the man at the rail"],
   crowd: "few",
   ...over,
-  ground: { ...ANYWHERE, ...over.ground },
+  against: against.map((p) => ({ ...PLAIN, ...p })),
+  others: others.map((p) => ({ ...PLAIN, ...(typeof p === "string" ? { who: p } : p) })),
+  ground: { ...ANYWHERE, ...ground },
 });
 const say = async (text: string) => liveTurn(await loadLife(CAMPAIGN_ID), text);
 const types = () => db.events.map((e) => e.type);
@@ -285,7 +299,7 @@ describe("one that starts outside", () => {
   it("is fought in the alley, the way the alley was described", async () => {
     db.campaign.minute = 23 * 60;
     const arena = await start({ ...alley, weather: "rain", things: ["fire", "dumpster"] });
-    expect(arena.label).toBe("Alley by Club Atlantis");
+    expect(arena.label).toBe("The alley out the back");
     expect(arena.environment!.interior).toBeUndefined();
     expect(arena.environment!.outdoors).toEqual({
       ground: "alley",
@@ -727,7 +741,7 @@ describe("what it leaves behind", () => {
   const dead = { hp: -9, defeated: true, data: { exitReason: "dead" } };
   const down = { hp: 0, defeated: true };
   /** One whole fight, with this many shots fired in it, and the GM's minute after. */
-  const brawl = async (over: Partial<NonNullable<GmTurn["fight"]>>, ends: Ends, shots = 0) => {
+  const brawl = async (over: SwingOver, ends: Ends, shots = 0) => {
     turns = [said({ fight: swing(over) })];
     await say("punch the bouncer");
     await startLifeFight(CAMPAIGN_ID);

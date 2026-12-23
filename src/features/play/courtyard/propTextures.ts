@@ -5,8 +5,42 @@ import { isInteriorProp, createInteriorPropTextures } from "./interiorPropArt";
 import type Phaser from "phaser";
 import type { PropKind, PropCondition } from "./propPresentation";
 import { propTexture } from "./propPresentation";
-import { clearMatte } from "./characterTextures";
 import type { PlaceLook } from "./placeLook";
+
+/** Key only the edge-connected light matte, retaining enclosed bright armor detail. */
+function clearMatte(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const pixels = ctx.getImageData(0, 0, width, height);
+  const visited = new Uint8Array(width * height),
+    queue = new Int32Array(width * height);
+  let head = 0,
+    tail = 0;
+  const add = (index: number) => {
+    if (index < 0 || index >= visited.length || visited[index]) return;
+    visited[index] = 1;
+    const offset = index * 4;
+    if (Math.min(pixels.data[offset]!, pixels.data[offset + 1]!, pixels.data[offset + 2]!) < 205)
+      return;
+    queue[tail++] = index;
+  };
+  for (let x = 0; x < width; x++) {
+    add(x);
+    add((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    add(y * width);
+    add(y * width + width - 1);
+  }
+  while (head < tail) {
+    const index = queue[head++]!;
+    pixels.data[index * 4 + 3] = 0;
+    if (index % width) add(index - 1);
+    if (index % width < width - 1) add(index + 1);
+    add(index - width);
+    add(index + width);
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return pixels.data;
+}
 
 /** Opaque ink excludes padding and soft ground shadows from actor fading. */
 export function propInkBounds(canvas: HTMLCanvasElement) {

@@ -3,13 +3,7 @@ import type { Combatant } from "@/engine";
 import type { EncounterCombatant } from "@/lib/backend";
 import { combatantDataOf } from "../encounterModel";
 import type { PlaybackFrame } from "../combatPlayback";
-import {
-  animationCell,
-  facingFor,
-  movementSample,
-  poseFor,
-  muzzleOffset,
-} from "../courtyard/characterAnimation";
+import { facingFor, movementSample, poseFor } from "../courtyard/characterAnimation";
 import { battlefieldProjection } from "../battlefieldProjection";
 
 const actor = { id: "p", hp: 20, hpMax: 35, defeated: false } as Combatant;
@@ -38,7 +32,10 @@ describe("character animation follows resolved outcomes", () => {
     expect(pose({ frame, elapsed: 80 })).toBe("aim");
     expect(pose({ frame, elapsed: 180 })).toBe("fire");
     expect(pose({ frame, elapsed: 700 })).toBe("aim");
-    expect(pose({ frame: { ...frame, attackStyle: "melee" }, elapsed: 180 })).toBe("aim");
+    const swing = { ...frame, attackStyle: "melee" as const };
+    expect(pose({ frame: swing, elapsed: 80 })).toBe("windup");
+    expect(pose({ frame: swing, elapsed: 180 })).toBe("strike");
+    expect(pose({ frame: swing, elapsed: 700 })).toBe("aim");
     expect(JSON.stringify(actor)).toBe(before);
   });
   it("reacts to HP loss after impact, never to miss text or armor-only hits", () => {
@@ -97,16 +94,6 @@ describe("character animation follows resolved outcomes", () => {
     expect(movementSample(path, 1).position).toEqual(path[2]);
     expect(facingFor({ x: 1, y: 1 }, { x: 1, y: 1 }, "nw")).toBe("nw");
     expect(movementSample([], 0.4).position).toBeNull();
-  });
-  it("uses inspected sheet directions and a four-frame gait, with correct muzzle sides", () => {
-    expect(animationCell("ne", "aim", 0, true)).toEqual({ frame: 24, flipX: true });
-    expect(animationCell("sw", "aim", 0, true)).toEqual({ frame: 16, flipX: false });
-    expect(animationCell("se", "aim", 0, false)).toEqual({ frame: 8, flipX: false });
-    expect(
-      new Set([0, 150, 300, 450].map((t) => animationCell("ne", "walk", t, false).frame)).size,
-    ).toBe(4);
-    expect(muzzleOffset("ne").x).toBeGreaterThan(0);
-    expect(muzzleOffset("sw").x).toBeLessThan(0);
   });
   it("loads only known exit receipts from the existing combatant JSON", () => {
     const row = (reason: unknown) =>

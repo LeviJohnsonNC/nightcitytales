@@ -7,6 +7,7 @@
 import data from "@/data/rules/life-fight.json";
 import type { CombatGoal } from "./combatGoal";
 import type { FightGround } from "./outdoors";
+import type { PersonLook } from "./personLook";
 import type { PlaceTag } from "./places";
 
 /** Every key of a table, as the closed list a schema wants. */
@@ -36,12 +37,14 @@ export const fighterProfile = (kind: FighterKind): string => data.kinds[kind].pr
 export const crowdSize = (crowd: FightCrowd): number => data.crowd[crowd];
 
 type Person = { id: string; name: string };
-export type LifeFighter = Person & { kind: FighterKind };
+/** Somebody who was there: how they looked, and what they were at when it started. */
+export type FightPerson = Person & { look?: PersonLook; by?: string };
+export type LifeFighter = FightPerson & { kind: FighterKind };
 /** What the narration that started it settled, kept beside that narration. */
 export type LifeFight = {
   against: LifeFighter[];
   /** Everybody else there who has a name. */
-  others: Person[];
+  others: FightPerson[];
   crowd: FightCrowd;
   wants: FightAim;
   /** Where it broke out, and what it was like there. A row without one is from before
