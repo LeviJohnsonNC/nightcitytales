@@ -212,6 +212,7 @@ export function CombatReadout({
                 aria-label={`Open dossier for ${target.actor.name}`}
               >
                 <CombatPortrait
+                  of={target.actor.id}
                   name={target.actor.name}
                   look={target.look}
                   hostile={target.actor.side === "hostile"}
@@ -219,6 +220,7 @@ export function CombatReadout({
               </button>
             ) : (
               <CombatPortrait
+                of={target.actor.id}
                 name={target.actor.name}
                 look={target.look}
                 src={target.actor.isPlayer ? (playerPortrait ?? null) : undefined}
@@ -348,7 +350,12 @@ export function CombatReadout({
               onPointerEnter={() => dispatch({ kind: "hover-unit", targetId: actor.id })}
               onPointerLeave={() => dispatch({ kind: "leave-unit" })}
             >
-              <CombatPortrait name={actor.name} look={look} hostile={actor.side === "hostile"} />
+              <CombatPortrait
+                of={actor.id}
+                name={actor.name}
+                look={look}
+                hostile={actor.side === "hostile"}
+              />
               <span>
                 {actor.name}
                 <small>

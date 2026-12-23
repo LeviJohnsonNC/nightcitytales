@@ -16,6 +16,8 @@ export type HairId = keyof typeof data.hairs;
 export const HAIR_IDS = keysOf<HairId>(data.hairs);
 export type ClothColor = keyof typeof data.colors;
 export const CLOTH_COLORS = keysOf<ClothColor>(data.colors);
+export type HairDye = keyof typeof data.dyes;
+export const HAIR_DYES = keysOf<HairDye>(data.dyes);
 export const LOOK_GENDERS = ["male", "female"] as const;
 export type LookGender = (typeof LOOK_GENDERS)[number];
 
@@ -24,6 +26,8 @@ export type PersonLook = {
   gender?: LookGender;
   hair?: HairId;
   color?: ClothColor;
+  /** What color their hair is. */
+  dye?: HairDye;
   /** Gray, whoever they are. */
   old?: true;
   /** One drawing by name: what the player's own character is wearing. */
@@ -48,6 +52,7 @@ export function readPersonLook(value: unknown): PersonLook | null {
   const gender = oneOf(LOOK_GENDERS, v["gender"]);
   const hair = oneOf(HAIR_IDS, v["hair"]);
   const color = oneOf(CLOTH_COLORS, v["color"]);
+  const dye = oneOf(HAIR_DYES, v["dye"]);
   const wear = word(v["wear"]);
   const head = word(v["head"]);
   const look: PersonLook = {
@@ -55,6 +60,7 @@ export function readPersonLook(value: unknown): PersonLook | null {
     ...(gender && { gender }),
     ...(hair && { hair }),
     ...(color && { color }),
+    ...(dye && { dye }),
     ...(v["old"] === true && { old: true as const }),
     ...(wear && { wear }),
     ...(head && { head }),
@@ -87,10 +93,19 @@ export function lookFromWords(words: string): PersonLook {
     .sort((a, b) => b.name.length - a.name.length)
     .find(({ name }) => said(text, [name]));
   const hair = HAIR_IDS.find((id) => said(text, data.hairs[id].words));
+  // "Green hair", "a pink mohawk", "red-haired", "a blonde".
+  const dye = HAIR_DYES.find((d) =>
+    d === "blond"
+      ? has("blonde?")
+      : has(
+          `${d === "gray" ? "gr[ae]y" : d}(?: \\w+)? (?:hair|haired|mohawk|braids?|dreads|locs|ponytail|bun|curls|fringe|undercut|buzz)`,
+        ),
+  );
   return {
     ...(as && { as }),
     ...(worn && { wear: worn.wear }),
     ...(hair && { hair }),
+    ...(dye && { dye }),
     ...(has(WOMAN) ? { gender: "female" as const } : has(MAN) ? { gender: "male" as const } : {}),
     ...(color && (worn || has("coat|jacket|vest|shirt|dress|top|skirt|sweater|sleeves|uniform"))
       ? { color }

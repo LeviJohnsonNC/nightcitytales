@@ -6,7 +6,8 @@ import castLooks from "@/data/cast/cast-looks.json";
 import placeShops from "@/data/atlas/place-shops.json";
 import { composeLifeFight, HAIR_IDS, LOOK_IDS, type LifeFight } from "@/engine";
 import { sceneReviewEncounter } from "@/features/dev/sceneReviewModel";
-import { appearances, partsOf, weaponIn, type WeaponKind } from "../appearance";
+import { appearances, isStaged, partsOf, weaponIn, type WeaponKind } from "../appearance";
+import { headIn } from "../faces";
 import { inkIn, layOver } from "../peopleAtlas";
 import { colorIn, colorTable } from "../peoplePaint";
 import { holdOf, muzzleAt, personPose, posesFor, runPose, STRIDE, viewOf } from "../peoplePose";
@@ -277,5 +278,33 @@ describe("putting a figure together", () => {
   });
   it("has a cell for every pose from both sides", () => {
     expect(new Set(POSE_NAMES).size).toBe(POSE_NAMES.length);
+  });
+});
+
+describe("the faces in the turn order", () => {
+  it("are found at the top of the drawing, wherever in it they are", () => {
+    // A head at 30, on shoulders that reach further to the right.
+    const at = (x: number, y: number) =>
+      (y >= 12 && y < 26 && Math.abs(x - 30) < 6) || (y >= 26 && x > 20 && x < 60) ? 255 : 0;
+    expect(headIn(at, 80, 120)).toEqual({ x: 30, y: 12 });
+    expect(headIn(() => 0, 80, 120)).toBeNull();
+  });
+  it("leave alone somebody a job drew a badge for", () => {
+    expect(isStaged("enforcer")).toBe(true);
+    for (const anybody of ["runner", "street", "support", undefined])
+      expect(isStaged(anybody)).toBe(false);
+  });
+  it("have the hair they were said to have", () => {
+    const of = (name: string) => {
+      const live = fight({
+        against: [{ id: "x", name, kind: "fists" }],
+        others: [],
+        crowd: "empty",
+      });
+      const [id] = Object.entries(live.data).find(([, d]) => d.key === "x")!;
+      return appearances(live).get(id)!.colors.hair;
+    };
+    expect(of("A ganger with green hair")).toBe(looks.dyes.green);
+    expect(of("A ganger with a pink mohawk")).toBe(looks.dyes.pink);
   });
 });

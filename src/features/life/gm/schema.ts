@@ -21,7 +21,7 @@ import {
   ROOM_THINGS,
   ROOM_WALLS,
 } from "@/engine/indoors";
-import { CLOTH_COLORS, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
+import { CLOTH_COLORS, HAIR_DYES, HAIR_IDS, LOOK_GENDERS, LOOK_IDS } from "@/engine/personLook";
 import type { Observation } from "@/engine/clocks";
 import { HAULS, TURN_LENGTHS } from "@/engine/lifeGm";
 import type { LifeProposedAction } from "../lifeResponse";
@@ -44,6 +44,7 @@ const seen = {
   gender: z.enum(["", ...LOOK_GENDERS]),
   color: z.enum(["", ...CLOTH_COLORS]),
   hair: z.enum(["", ...HAIR_IDS]),
+  hair_color: z.enum(["", ...HAIR_DYES]),
   by: text,
 };
 

@@ -111,6 +111,7 @@ export function TurnStrip({
             className={`${actor.id === acting?.id ? "is-active" : ""} ${actor.defeated ? "is-out" : ""}`}
           >
             <CombatPortrait
+              of={actor.id}
               look={look}
               name={actor.name}
               src={actor.isPlayer ? (playerPortrait ?? null) : undefined}

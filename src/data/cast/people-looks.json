@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "_note": "What people look like, as words. House rule from end to end, and nothing here is a rule: no die reads what anybody is wearing. `looks` is the closed list the Game Master dresses people from: `says` is what it is told, `words` find a look for somebody it only named (the first look with a match wins), and `uniform` means people wearing it match. `wear` and `heads` are drawings, whose colors and owners are people-drawn.json. Read through engine/personLook.ts.",
+  "_note": "What people look like, as words. House rule from end to end, and nothing here is a rule: no die reads what anybody is wearing. `looks` is the closed list the Game Master dresses people from: `says` is what it is told, `words` find a look for somebody it only named (the first look with a match wins), and `uniform` means people wearing it match. `wear` and `heads` are drawings, whose colors and owners are people-drawn.json. `dyes` is what color hair can be said to be. Read through engine/personLook.ts.",
   "looks": {
     "guard": {
       "says": "uniformed security",
@@ -506,6 +506,19 @@
       }
     }
   ],
+  "dyes": {
+    "black": "#241c1a",
+    "brown": "#5a3a26",
+    "blond": "#c9a266",
+    "red": "#8c3f24",
+    "gray": "#9a9da3",
+    "white": "#d8dde6",
+    "pink": "#e0357f",
+    "blue": "#2fa0d6",
+    "purple": "#7d4be0",
+    "green": "#46c078",
+    "orange": "#e8622c"
+  },
   "hairs": {
     "bald": {
       "says": "bald or shaved",

@@ -34,6 +34,7 @@ import {
   uploadFigure,
 } from "../people/peopleAtlas";
 import type { Figure } from "../people/peopleAtlas";
+import { forgetFaces, showFaces } from "../people/faces";
 import { muzzleAt, personPose, viewOf } from "../people/peoplePose";
 import { PERSON_CELL } from "../people/peopleSheet";
 import { dispatchLighting, emergencyTint } from "./dispatchLighting";
@@ -268,6 +269,8 @@ export function createCourtyard(
         uploadFigure(this, sheetOf(id, figure.weapon), figure);
         yield;
       }
+      forgetFaces();
+      showFaces(people);
       performance.measure("courtyard-atlases", { start });
       yield;
       if (composed) {
@@ -847,6 +850,7 @@ export function createCourtyard(
       }
       unit?.sprite.setVisible(true);
     }
+    showFaces(drawn);
   }
   let arming = false;
   /** Put what the player has raised in their hands. */

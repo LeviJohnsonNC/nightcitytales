@@ -478,7 +478,8 @@ export function useLife(campaignId: string) {
     travelTo: (to: string) => travel.mutate(to),
     /** Whatever is out of the Family Motorpool, so the map quotes the real minutes. */
     vehicleRule,
-    travelBusy: travel.isPending,
+    // Nobody leaves between the end of a fight and what it cost them, which would go unpaid.
+    travelBusy: travel.isPending || (!!fight && fight.stage !== "start"),
     narrateFixedResult: async (resolved: string) => {
       try {
         await fixedNarration.mutateAsync(resolved);

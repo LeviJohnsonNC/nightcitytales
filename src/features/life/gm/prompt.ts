@@ -4,7 +4,7 @@
  * night it lost, it rolled once where ordinary Life rolled four times, and it
  * turned a wallet into loose change. "ROLL FOR IT" and "what they named" are
  * from that. Tune it on practice material, never on the scored nights. */
-import { CLOTH_COLORS, hairMeanings, lookMeanings } from "@/engine/personLook";
+import { CLOTH_COLORS, HAIR_DYES, hairMeanings, lookMeanings } from "@/engine/personLook";
 import { FIGHTERS_MOST, fightAimMeanings, fighterKindMeanings } from "@/engine/lifeFight";
 import {
   ROOM_THINGS_MOST,
@@ -77,7 +77,7 @@ WHEN IT TURNS VIOLENT
 - End scene on the instant before anything lands: the swing coming, the hand under the coat. Nobody is hit yet and you never say who is winning. Then roll, go and does are empty.
 - against is everybody who comes at the player, one entry each, 1 to ${FIGHTERS_MOST}: who is their id, or a few words for them, and kind is what they fight with. ${fighterKindMeanings.map(([k, means]) => `${k}: ${means}`).join(". ")}. Ordinary people use fists, and people without a reason to fight stay out of it. wants is what they are after. ${fightAimMeanings.map(([k, means]) => `${k}: ${means}`).join(". ")}.
 - others is everybody else you have named or described who is there and not fighting: who, by id or in the same few words. crowd is how many more there are: empty, few or packed.
-- Everybody in against and others is drawn on the map, so say how you wrote them. as is whose clothes come nearest, going by what they do rather than how they are acting: ${lookMeanings()}. color is the color of most of what they have on: ${CLOTH_COLORS.join(", ")}. hair: ${hairMeanings()}. by is the thing or the room they are at when it starts, in the words you used for it ("the open cabinet", "the counter"). gender, color, hair and by are "" for anything the player has not been told.
+- Everybody in against and others is drawn on the map, so say how you wrote them. as is whose clothes come nearest, going by what they do rather than how they are acting: ${lookMeanings()}. color is the color of most of what they have on: ${CLOTH_COLORS.join(", ")}. hair: ${hairMeanings()}. hair_color: ${HAIR_DYES.join(", ")}. by is the thing or the room they are at when it starts, in the words you used for it ("the open cabinet", "the counter"). gender, color, hair, hair_color and by are "" for anything the player has not been told.
 - ground is the spot it starts in, so that the map is the one you described. at is one of: ${outdoorMeanings("ground")}. Somebody who has followed the player out of the back door is in the alley, not at the bar. Outside, the rest is whatever comes nearest to what you wrote. light: ${outdoorMeanings("light")}. walls: ${outdoorMeanings("walls")}. state: ${outdoorMeanings("state")}. weather: ${outdoorMeanings("weather")}. things is up to ${THINGS_MOST} of what you put there: ${thingMeanings()}. Leave out anything you did not write. Inside, only at counts: in a room you made up, room says the rest.
 - happened may be a fight that is over. Write the minute after it, true to every word of what it says: who is down, who ran, what is broken, what it cost. People who saw it saw it. When it says who has been called, let them be heard coming, and leave what to do about it to the player. Nobody gets up who was killed.
 

@@ -7,6 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  awayFrom,
   battlefieldFor,
   composeLifeFight,
   HEAT_CLOCK_KEY,
@@ -114,7 +115,7 @@ type SwingOver = Partial<Omit<Swing, "ground" | "against" | "others">> & {
   others?: (string | Loose<Seen>)[];
 };
 /** Somebody the GM said nothing more about than who they are. */
-const PLAIN = { as: "street", gender: "", color: "", hair: "", by: "" } as const;
+const PLAIN = { as: "street", gender: "", color: "", hair: "", hair_color: "", by: "" } as const;
 const ANYWHERE: Swing["ground"] = {
   at: "here",
   light: "lamps",
@@ -313,6 +314,46 @@ describe("one that starts outside", () => {
     expect(art).toEqual(expect.arrayContaining(["fire-drum", "dumpster"]));
   });
 
+  it("has the thing they were at on the map, them beside it, and them dressed as written", async () => {
+    turns = [
+      said({
+        where: "the alley, three blocks from Air",
+        fight: swing({
+          words: "swing at the woman",
+          against: [
+            {
+              who: "the woman in the coveralls",
+              kind: "fists",
+              as: "worker",
+              gender: "female",
+              color: "orange",
+              hair: "tied",
+              hair_color: "green",
+              by: "the open utility cabinet",
+            },
+          ],
+          others: [],
+          ground: { at: "alley", things: ["crates"] },
+        }),
+      }),
+    ];
+    await say("I swing at the woman");
+    await startLifeFight(CAMPAIGN_ID);
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    const { arena } = live.layout!;
+    expect(arena.label).toBe("The alley, three blocks from Air");
+    const cabinet = arena.cover!.find((c) => c.id.startsWith("cabinet"))!;
+    const her = Object.values(live.state.combatants).find((c) => c.side === "hostile")!;
+    expect(awayFrom(live.data[her.id]!.position, cabinet.rect)).toBeLessThan(1.5);
+    expect(live.data[her.id]!.look).toEqual({
+      as: "worker",
+      wear: "worker",
+      gender: "female",
+      color: "orange",
+      hair: "tied",
+      dye: "green",
+    });
+  });
   it("is out in the daylight in the middle of the day, on the street in front", async () => {
     db.campaign.minute = 13 * 60;
     const arena = await start({ at: "street", weather: "dry" }, "the pavement");

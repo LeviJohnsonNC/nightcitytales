@@ -109,7 +109,15 @@ describe("reading a look off a few words", () => {
     });
     expect(lookFromWords("the bald guard")).toEqual({ as: "guard", hair: "bald" });
     expect(lookFromWords("a man in a boiler suit")).toMatchObject({ wear: "worker" });
-    expect(lookFromWords("a kid with red hair").color).toBeUndefined();
+    expect(lookFromWords("a kid with red hair")).toEqual({ dye: "red" });
+    expect(lookFromWords("a woman with a tall pink mohawk")).toMatchObject({
+      dye: "pink",
+      hair: "mohawk",
+    });
+    expect(lookFromWords("the blonde in the red dress")).toMatchObject({
+      dye: "blond",
+      color: "red",
+    });
     expect(lookFromWords("a gray-haired woman")).toMatchObject({ gender: "female", old: true });
     expect(lookFromWords("somebody")).toEqual({});
   });

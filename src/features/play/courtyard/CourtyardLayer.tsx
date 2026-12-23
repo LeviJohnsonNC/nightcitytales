@@ -34,7 +34,9 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
         );
       const { live, playerWeapon } = latest.current;
       const images = import("./sceneSources")
-        .then(({ loadSceneSources }) => (cancelled ? undefined : loadSceneSources(live, playerWeapon)))
+        .then(({ loadSceneSources }) =>
+          cancelled ? undefined : loadSceneSources(live, playerWeapon),
+        )
         .then((sources) => {
           if (!cancelled) performance.measure("courtyard-assets", { start });
           return sources;

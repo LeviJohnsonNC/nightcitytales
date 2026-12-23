@@ -281,10 +281,10 @@ function fightFrom(
   // "the second bouncer" is a name on the board.
   const called = (who: string) => nameOf(who).replace(/^./u, (c) => c.toUpperCase());
   /** Dressed the way it was written, with anything their own name says filled in. */
-  const person = ({ who, by, ...said }: (typeof fight.others)[number]) => {
+  const person = ({ who, by, hair_color: dye, ...said }: (typeof fight.others)[number]) => {
     const look = readPersonLook({
       ...lookFromWords(who),
-      ...Object.fromEntries(Object.entries(said).filter(([, v]) => v)),
+      ...Object.fromEntries(Object.entries({ ...said, dye }).filter(([, v]) => v)),
     });
     return {
       id: idOf(who),

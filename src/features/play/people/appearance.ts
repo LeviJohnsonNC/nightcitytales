@@ -158,6 +158,7 @@ function dress(
   const loud = ["mohawk", "undercut"].includes(head) || ["punk", "clubber"].includes(wear);
   const hairColor =
     known?.hair ??
+    (look.dye && looks.dyes[look.dye]) ??
     (look.old
       ? pick(seed, "gray", gray)
       : look.dyed || chance(seed, "dyed") < (loud ? 0.85 : 0.22)
@@ -203,6 +204,9 @@ const STAGED: Record<string, { wear: OutfitId; head: HeadId; build: Build }> = {
   cross: { wear: "guard", head: "hoodmask", build: "m" },
   crest: { wear: "guard", head: "mohawk", build: "w" },
 };
+
+/** Whether a badge was drawn for one person in particular, rather than for anybody. */
+export const isStaged = (badge: string | undefined) => !!badge && badge in STAGED;
 
 function staged(actor: Person, data: CombatantData, live: LiveEncounter): Appearance | null {
   const badge = fieldLook(actor, data, live.sceneContext);
