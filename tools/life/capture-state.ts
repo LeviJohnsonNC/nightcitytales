@@ -1,5 +1,5 @@
 // Local rendering fixture. Only the capture runner resolves game reads to this module.
-import { AGENT_CALL_ENDED, agentCallEventData, type AgentCall } from "@/engine";
+import { AGENT_CALL_ENDED, agentCallEventData, gmNotesEventData, type AgentCall } from "@/engine";
 import { currentAgentCall } from "@/features/life/lifeAgentCall";
 import type { Json } from "@/lib/backend";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
@@ -155,13 +155,61 @@ export async function liveTurn(
       event("life_narration", "You send Yuri a message on your Agent.", { title: "On the Agent" });
     return;
   }
+  if (!turn.options && input === "What is your best price?") {
+    event("player_input", input, {});
+    event("life_narration", "“Fifty,” she says.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({
+        where: "the counter",
+        view: { at: "o3", speaker: { id: "street@o3", kind: "person" } },
+      }),
+    });
+    return;
+  }
+  if (!turn.options && input === "I take the viewer.") {
+    event("player_input", input, { requestId: "viewer" });
+    event("life_narration", "She slides the viewer across the counter.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({ where: "the counter", view: { at: "o3" } }),
+    });
+    event("inventory_changed", "+1 × Braindance Viewer", {
+      request_id: "viewer",
+      item_id: "braindance_viewer",
+      quantity: 1,
+      mode: "take",
+    });
+    return;
+  }
+  if (!turn.options && input === "I step into the back room.") {
+    event("player_input", input, {});
+    event("life_narration", "The little room smells of rain and solder.", {
+      title,
+      at: "o3",
+      gm_notes: {
+        where: "The back room",
+        room: { name: "Back room", kind: "workshop", things: [] },
+        view: { at: "o3" },
+      },
+    });
+    return;
+  }
   if (!turn.options && input.includes("Mama Ishii")) {
     event("player_input", input, {});
     bundle.clock.minute += 5;
     event(
       "life_narration",
       "Mama Ishii replies, “Depends. You buying for yourself or for somebody you hate?”\n\nShe keeps one finger on the cracked glass, right above a braindance viewer.",
-      { title, walkOns: [], at: "o3" },
+      {
+        title,
+        walkOns: [],
+        at: "o3",
+        gm_notes: {
+          where: "the counter",
+          view: { at: "o3", speaker: { id: "street@o3", kind: "person" } },
+        },
+      },
     );
     return;
   }

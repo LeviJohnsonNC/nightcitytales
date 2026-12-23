@@ -7,6 +7,8 @@ import { WAREHOUSE_MANIFEST, WAREHOUSE_OFFERED, LAST_CALL_OFFERED, lastCallSite 
 
 import {
   agentCallEventData,
+  readWalkOnsEventData,
+  readNarrationPlace,
   type AgentCall,
   advanceClock,
   ageSituations,
@@ -195,6 +197,26 @@ export async function applyResponse(
     });
   }
 
+  const at = bundle.campaign.location_key ?? DEFAULT_START;
+  const here = alsoHereAt(campaignId, at, undefined, bundle.dead);
+  const knownFaces = new Map<string, ReturnType<typeof readWalkOnsEventData>[number]>();
+  for (const event of bundle.events) {
+    if (readNarrationPlace(event.data) !== at) continue;
+    for (const person of readWalkOnsEventData(event.data))
+      if (person.name && person.face && !knownFaces.has(person.subject))
+        knownFaces.set(person.subject, person);
+  }
+  const walkOns = resolveWalkOns(response.walkOns, here.seed, here.subjects, {
+    text: response.resolution ?? response.situation.description,
+    known: knownWalkOnNames(bundle.events, at),
+  }).map((person) => {
+    const known = knownFaces.get(person.subject);
+    return known && known.name === person.name ? known : person;
+  });
+  const portraitFaces = new Map<string, string>();
+  for (const person of [...knownFaces.values(), ...walkOns])
+    if (person.face) portraitFaces.set(person.subject, person.face);
+
   await appendCampaignEvent({
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
@@ -214,18 +236,7 @@ export async function applyResponse(
       // Resolved HERE, once, with the campaign+place seed the response schema
       // never sees — never re-picked on a later render, so a walk-on's face
       // stays the same face across scrollback and reload.
-      walkOns: (() => {
-        const here = alsoHereAt(
-          campaignId,
-          bundle.campaign.location_key ?? DEFAULT_START,
-          undefined,
-          bundle.dead,
-        );
-        return resolveWalkOns(response.walkOns, here.seed, here.subjects, {
-          text: response.resolution ?? response.situation.description,
-          known: knownWalkOnNames(bundle.events, bundle.campaign.location_key ?? DEFAULT_START),
-        });
-      })(),
+      walkOns,
       // Which prompt, at which version, asked which model — and who answered.
       // Built here rather than spelled out, per ledger.ts.
       ...turnProvenanceDataIfAny(response.provenance),
@@ -235,7 +246,6 @@ export async function applyResponse(
   });
 
   // Somewhere the GM made up is there for good, on a row that outlives this one.
-  const at = bundle.campaign.location_key ?? DEFAULT_START;
   const kept = gm?.notes.room && roomToKeep(bundle.rooms, at, gm.notes.room);
   if (kept)
     await appendCampaignEvent({
@@ -260,6 +270,7 @@ export async function applyResponse(
       day: bundle.clock.day,
       spoke: !!turn.said,
       names: knownWalkOnNames(bundle.events, at),
+      portraitFaces,
     }));
 
   // The transaction already committed every consequence. The narrator gets

@@ -1,7 +1,10 @@
 import { flavorArt } from "@/features/cast/flavorArt";
-import { npcArtwork } from "@/features/cast/npcDirectory";
+import { isPerson, NPC_DIRECTORY, npcArtwork } from "@/features/cast/npcDirectory";
 import type { PlaceArtwork } from "@/features/atlas/placeDossiers";
 import type { SceneFace } from "./sceneFaceModel";
+import { acquaintanceOf } from "@/features/campaign/people";
+import type { CampaignNpc } from "@/lib/backend";
+import { artOfContact, keeperOfContact } from "./alsoHere";
 import { keeperImage } from "./shop/keeperArt";
 
 export type ScenePortrait = {
@@ -10,11 +13,13 @@ export type ScenePortrait = {
   artwork: PlaceArtwork;
 };
 
-export function portraitOfFace(face: SceneFace): ScenePortrait | null {
+export function portraitOfFace(face: SceneFace, allowUnnamed = false): ScenePortrait | null {
   if (face.kind === "person")
     return { name: face.npc.name, role: face.npc.role, artwork: npcArtwork(face.npc) };
   const art = flavorArt(face.subject, face.gender, face.face);
-  return face.name && art ? { name: face.name, role: face.label, artwork: art } : null;
+  return art && (face.name || allowUnnamed)
+    ? { name: face.name ?? face.label, role: face.name ? face.label : "Here", artwork: art }
+    : null;
 }
 
 export function portraitOfKeeper(vendorId: string, name: string): ScenePortrait | null {
@@ -22,6 +27,25 @@ export function portraitOfKeeper(vendorId: string, name: string): ScenePortrait 
   if (!small) return null;
   const src = small.replace("-512.webp", ".webp");
   return { name, role: "Shopkeeper", artwork: { src, srcSet: `${small} 512w, ${src} 1024w` } };
+}
+
+export function portraitOfCastName(name: string): ScenePortrait | null {
+  const npc = NPC_DIRECTORY.find((entry) => entry.name === name);
+  return npc && isPerson(npc) ? { name: npc.name, role: npc.role, artwork: npcArtwork(npc) } : null;
+}
+
+export function portraitOfContact(campaignId: string, contact: CampaignNpc): ScenePortrait | null {
+  if (contact.status === "dead") return null;
+  const met = acquaintanceOf(contact);
+  const art = artOfContact(campaignId, contact);
+  if (art) return { name: contact.name, role: met?.is ?? "Contact", artwork: art };
+  const keeper = keeperOfContact(contact);
+  if (keeper && met) return portraitOfKeeper(met.was.who, contact.name);
+  if (met) return null;
+  const npc = NPC_DIRECTORY.find(
+    (entry) => entry.id === contact.npc_id || entry.name === contact.name,
+  );
+  return npc && isPerson(npc) ? { name: npc.name, role: npc.role, artwork: npcArtwork(npc) } : null;
 }
 
 /** An explicit attribution in the saved prose can foreground a person already

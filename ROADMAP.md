@@ -95,9 +95,11 @@ Illustrated Life gives the city's paintings a dedicated desktop column and a
 compact phone view. The player's saved line appears with the reply, and a
 clearly attributed response from a present named person can bring an existing
 portrait forward. The compact status header opens the original character,
-contacts, Journal, resources and tools. The next gate is the owner's visual
-review of both devices, followed by the scene and artwork selection pilot.
+contacts, Journal, resources and tools. Phase 2 adds saved area and speaker references, consistent contact portraits,
+illustrated item receipts, and truthful location fallbacks. Existing artwork is
+selected locally. Next is the pre-generated room and encounter artwork pilot.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
+[Phase 2 selection and verification](docs/life-screen/phase-two.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot

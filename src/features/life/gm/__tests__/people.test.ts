@@ -70,6 +70,7 @@ vi.mock("@/features/campaign/oracles", async (original) => ({
 const { liveTurn, loadLife } = await import("../../lifeOps");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  speaker: "",
   after: "a chat",
   scene: "A glass slides across the bar.",
   roll: null,
@@ -248,6 +249,10 @@ describe("a stranger who becomes somebody", () => {
     expect(contacts[0]).toMatchObject({ id: "met_ines", hereTonight: "yes" });
     expect(contacts[0]!.readsAs).toBeTruthy();
     expect(faceOfContact(CAMPAIGN_ID, row("met_ines"))).toMatch(/dive-bar-tender.*-face\.webp$/);
+    const originalFace = faceOfContact(CAMPAIGN_ID, row("met_ines"));
+    expect(row("met_ines").data).toMatchObject({ portraitFace: expect.any(String) });
+    expect(faceOfContact(CAMPAIGN_ID, structuredClone(row("met_ines")))).toBe(originalFace);
+
     // The GM is told one name for one person, and the player still sees the face.
     expect(contacts[0]!.alsoId).toBeUndefined();
     expect(db.events.at(-1)!.data).toMatchObject({ walkOns: [{ subject: TENDER, name: "Ines" }] });

@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.7.0";
+export const ONE_GM_VERSION = "one-3.8.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -133,6 +133,7 @@ THE OTHER FIELDS
 - usualPrices is what a made-up bar, diner or bed charges for ordinary things, and it is never what place sells. Real goods are not for sale in a made-up room: a seller has those.
 - where is where they are now, in a few words, starting with the room's name when place or inside has rooms. time is roughly how long it took. warmer is by 1 or -1 for somebody whose feelings about them really changed. Use [] when there is nothing.
 - met is the id of every contact they really dealt with in this scene, face to face or on a call. call is the id of the contact still on the line when it ends, or "". onTheLine is who was already on it: what the player says goes to them until somebody hangs up.
+- speaker is the exact id from people, contacts hereTonight, or faces of the single person who speaks directly to the player at the end of this scene. Use "" when nobody speaks, several people speak, speech is reported, they are on a call, or it is unclear. Do not invent an id.
 - faces is for walk-ons in the scene whose job is one of these ids: ${FLAVOR_SUBJECTS.join(", ")}. gender is "" unless the scene made it plain. name is "" unless the scene says it. Somebody in people with one of these ids counts. Contacts never do. At most 3.
 - noticed is what this scene did that the city would hear about: a crime, a fight, a public scene, a real service to somebody. It is almost always []. Talking, asking around, drinking and being in a room are not news, and neither is anything a roll is still deciding. what is one of:
 ${OBSERVATION_LIST}

@@ -37,6 +37,10 @@ export type SceneArt = {
   subtitle: string;
   /** Alt text, written for someone who cannot see the picture. */
   alt: string;
+  /** Identifies a wider or illustrative view when it is not the exact room. */
+  viewCaption?: string | undefined;
+  fallback?: SceneArt | undefined;
+  focalPoint?: readonly [number, number] | undefined;
 };
 
 /** The dossier picture for a key, when a dossier exists and has one. */
@@ -72,27 +76,34 @@ export function sceneArt(locationKey: string | null | undefined): SceneArt {
   const subtitle =
     districtName && districtName !== title ? `${districtName}${zone}` : zone.slice(3);
 
-  const exact = artFor(position.placeKey) ?? artFor(position.landmarkKey);
+  const wide = artFor(district?.key);
+  const districtScene: SceneArt | undefined = wide
+    ? {
+        artwork: wide,
+        precision: "district",
+        title,
+        subtitle,
+        alt: districtName ? `${districtName}, Night City` : "Night City",
+        ...(districtName && title !== districtName && { viewCaption: `View of ${districtName}` }),
+      }
+    : undefined;
+
+  const venue = artFor(position.placeKey);
+  const landmarkArt = artFor(position.landmarkKey);
+  const exact = venue ?? landmarkArt;
   if (exact) {
+    const depicted = venue ? title : (landmark?.name ?? title);
     return {
       artwork: exact,
       precision: "place",
       title,
       subtitle,
-      alt: `${title}${districtName ? `, ${districtName}` : ""}`,
+      alt: `${depicted}${districtName ? `, ${districtName}` : ""}`,
+      ...(depicted !== title && { viewCaption: `View of ${depicted}` }),
+      ...(districtScene?.artwork?.src !== exact.src && { fallback: districtScene }),
     };
   }
 
-  const wide = artFor(district?.key);
-  if (wide) {
-    return {
-      artwork: wide,
-      precision: "district",
-      title,
-      subtitle,
-      alt: districtName ? `${districtName}, Night City` : "Night City",
-    };
-  }
-
+  if (districtScene) return districtScene;
   return { precision: "none", title, subtitle, alt: "" };
 }

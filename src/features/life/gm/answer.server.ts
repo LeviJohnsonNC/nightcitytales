@@ -51,7 +51,7 @@ import {
 import { groundIn, readGround, THINGS_MOST, thingsIn } from "@/engine/outdoors";
 import { lookFromWords, readPersonLook } from "@/engine/personLook";
 import { isAName, isMatterKind } from "@/engine/memories";
-import type { TurnProvenance } from "@/engine/ledger";
+import type { GmSceneView, TurnProvenance } from "@/engine/ledger";
 import type { JobPart, JobThing } from "@/engine/jobMoves";
 import { isTheThing, LEARN_DV, PAST_MOST } from "@/engine/openJob";
 import { droppedIt } from "../hookOffer";
@@ -432,6 +432,40 @@ function jobDone(ask: GmAsk, turn: GmTurn): GmAnswer["job"] {
     : null;
 }
 
+/** Only references to a known area and an established local speaker survive the model. */
+function sceneView(
+  ask: GmAsk,
+  turn: GmTurn,
+  room: MadeUpRoom | null,
+  travelling: boolean,
+): GmSceneView {
+  const view: GmSceneView = { at: ask.location };
+  if (travelling || turn.fight) return view;
+  const { written, people } = whoAndWhat(ask);
+  if (!room) {
+    const where = roomKey(turn.where);
+    const areas =
+      written?.areas ??
+      (placeRooms(ask.location) || ask.job?.here
+        ? Object.entries(roomNames(ask.location)).map(([id, name]) => ({ id, name }))
+        : []);
+    const matches = areas.filter(({ name }) => {
+      const named = roomKey(name);
+      return named && (where === named || where.startsWith(named + " "));
+    });
+    if (matches.length === 1) view.area = { id: matches[0]!.id, name: matches[0]!.name };
+  }
+  const id = turn.speaker?.trim();
+  if (!id || turn.call || ask.onTheLine || !/["“]/.test(turn.scene)) return view;
+  const alive = !ask.dead?.some((dead) => dead.id === id);
+  if (!alive) return view;
+  const contact = ask.contacts.find((c) => c.id === id && c.hereTonight);
+  if (contact) view.speaker = { id, kind: "contact" };
+  else if (!room && people.some((p) => p.id === id)) view.speaker = { id, kind: "person" };
+  else if (turn.faces.some((f) => f.id === id)) view.speaker = { id, kind: "walkon" };
+  return view;
+}
+
 /** The reply, held to what the engine owns. */
 export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): GmAnswer {
   const { written, people, prices } = whoAndWhat(ask);
@@ -597,6 +631,7 @@ export function readTurn(ask: GmAsk, turn: GmTurn, provenance: TurnProvenance): 
       ...(fight && { fight }),
       ...(room && { room }),
       where: short(turn.where, 80),
+      view: sceneView(ask, turn, room, !!trip),
     },
     people: {
       remember: turn.remember

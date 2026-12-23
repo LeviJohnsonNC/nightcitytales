@@ -2,7 +2,8 @@ import { Expand } from "lucide-react";
 import { useId, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatLifeClock, placeKeyOf, type GameClock } from "@/engine";
-import { sceneArt } from "./sceneArt";
+import { sceneArt, type SceneArt } from "./sceneArt";
+import type { ItemMoment } from "./sceneMoment";
 import type { ScenePortrait } from "./scenePortrait";
 import "./life.css";
 
@@ -14,40 +15,73 @@ export function SceneHero({
   heading: Heading = "h1",
   illustrated = false,
   portrait,
+  item,
+  scene: selectedScene,
 }: {
   locationKey: string | null;
   clock: GameClock;
   heading?: "h1" | "h2";
   illustrated?: boolean;
   portrait?: ScenePortrait | null;
+  item?: ItemMoment | null;
+  scene?: SceneArt;
 }) {
   const titleId = useId();
-  const scene = sceneArt(locationKey);
+  const base = sceneArt(locationKey);
+  const selected = selectedScene ?? base;
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
-  const focus = portrait && !failed.has(portrait.artwork.src) ? portrait : null;
+  let scene = selected;
+  while (scene.artwork && failed.has(scene.artwork.src) && scene.fallback) {
+    const fallback = scene.fallback;
+    scene = {
+      ...selected,
+      artwork: fallback.artwork,
+      alt: fallback.alt,
+      focalPoint: fallback.focalPoint,
+      fallback: fallback.fallback,
+      viewCaption: fallback.artwork
+        ? (fallback.viewCaption ?? "View of " + fallback.title)
+        : undefined,
+    };
+  }
+  const focusPortrait = portrait && !failed.has(portrait.artwork.src) ? portrait : null;
+  const focusItem = item && !failed.has(item.artwork.src) ? item : null;
+  const focus = focusItem ?? focusPortrait;
   const picture = focus?.artwork ?? scene.artwork;
   const art = picture && !failed.has(picture.src) ? picture : undefined;
   const alt = focus?.name ?? scene.alt;
   const title = focus?.name ?? scene.title;
+  const imageTitle =
+    !focus && scene.viewCaption?.startsWith("View of ") ? scene.viewCaption.slice(8) : title;
   return (
     <section
       aria-labelledby={titleId}
       className="life-hero"
       data-picture={!!art}
-      data-portrait={!!focus}
+      data-portrait={!!focusPortrait}
+      data-item={!!focusItem}
+      data-room={!!scene.viewCaption || selected.title !== base.title}
     >
       {art && (
         <img
           key={art.src}
           src={art.src}
-          srcSet={art.srcSet}
+          srcSet={art.srcSet || undefined}
           sizes={
             illustrated ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 69vw, 100vw"
           }
           fetchPriority="high"
           alt={alt}
           onError={() => setFailed((previous) => new Set([...previous, art.src]))}
-          style={focus ? undefined : { objectPosition: focalPoints[placeKeyOf(locationKey) ?? ""] }}
+          style={
+            focus
+              ? undefined
+              : {
+                  objectPosition: scene.focalPoint
+                    ? scene.focalPoint.map((value) => `${value * 100}%`).join(" ")
+                    : focalPoints[placeKeyOf(locationKey) ?? ""],
+                }
+          }
         />
       )}
       <div className="life-location">
@@ -62,20 +96,26 @@ export function SceneHero({
               <span className="life-portrait-clock"> · {formatLifeClock(clock)}</span>
             </>
           ) : (
-            [scene.subtitle, formatLifeClock(clock)].filter(Boolean).join(" · ")
+            [scene.viewCaption && art ? scene.viewCaption : scene.subtitle, formatLifeClock(clock)]
+              .filter(Boolean)
+              .join(" · ")
           )}
         </p>
       </div>
       {art && (
         <Dialog>
           <DialogTrigger asChild>
-            <button type="button" className="life-expand" aria-label={"Expand image of " + title}>
+            <button
+              type="button"
+              className="life-expand"
+              aria-label={"Expand image of " + imageTitle}
+            >
               <Expand size={18} />
             </button>
           </DialogTrigger>
           <DialogContent aria-describedby={undefined} className="life-viewer">
             <img src={art.src} alt={alt} />
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle>{imageTitle}</DialogTitle>
           </DialogContent>
         </Dialog>
       )}

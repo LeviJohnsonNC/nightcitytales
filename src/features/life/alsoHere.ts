@@ -13,6 +13,7 @@ import {
   ambientSubjectsAt,
   type AmbientPerson,
 } from "@/features/cast/ambientPeople";
+import { keeperImage } from "./shop/keeperArt";
 import { flavorArt } from "@/features/cast/flavorArt";
 import type { CampaignNpc } from "@/lib/backend";
 
@@ -24,11 +25,28 @@ export type AlsoHere = {
   lines: string[];
 };
 
-/** The face a contact had when the player met them, if they were one of the walk-ons there. */
-export function faceOfContact(campaignId: string, npc: CampaignNpc): string | undefined {
+/** The original illustration, including its stable variant, follows a contact. */
+export function artOfContact(campaignId: string, npc: CampaignNpc) {
+  const met = acquaintanceOf(npc);
+  const was = met?.was;
+  if (!was) return undefined;
+  const saved = (npc.data as { portraitFace?: unknown } | null)?.portraitFace;
+  if (typeof saved === "string") {
+    const art = flavorArt(was.who, undefined, saved);
+    if (art?.id === saved) return art;
+  }
+  const one = alsoHereAt(campaignId, was.at).people.find((p) => p.subject === was.who);
+  return one && flavorArt(one.subject, one.gender, one.face);
+}
+
+export function keeperOfContact(npc: CampaignNpc) {
   const was = acquaintanceOf(npc)?.was;
-  const one = was && alsoHereAt(campaignId, was.at).people.find((p) => p.subject === was.who);
-  return one && flavorArt(one.subject, one.gender, one.face)?.faceSrc;
+  const shop = was && shopsAt(was.at).find((vendor) => vendor.id === was.who);
+  return shop && shop.keeper?.name === npc.name ? keeperImage(shop.id) : undefined;
+}
+
+export function faceOfContact(campaignId: string, npc: CampaignNpc): string | undefined {
+  return artOfContact(campaignId, npc)?.faceSrc ?? keeperOfContact(npc) ?? undefined;
 }
 
 export function alsoHereAt(

@@ -2008,6 +2008,42 @@ export const isEveningAction = (data: unknown): boolean =>
 // on the prompt that asked for it. Read back from there.
 // ---------------------------------------------------------------------------
 
+/** Optional presentation references for a saved narration. IDs are catalog or campaign
+ * references, never image paths, and carry no mechanical authority. */
+export type GmSceneView = {
+  at: string;
+  area?: { id: string; name: string };
+  speaker?: { id: string; kind: "contact" | "person" | "walkon" };
+};
+
+function readSceneView(raw: unknown): GmSceneView | undefined {
+  const d = payloadOf({ data: raw });
+  const at = str(d["at"]);
+  if (!at || at.length > 120) return undefined;
+  const area = payloadOf({ data: d["area"] });
+  const speaker = payloadOf({ data: d["speaker"] });
+  const [areaId, name, id, kind] = [
+    str(area["id"]),
+    str(area["name"]),
+    str(speaker["id"]),
+    str(speaker["kind"]),
+  ];
+  return {
+    at,
+    ...(areaId &&
+      areaId.length <= 120 &&
+      name &&
+      name.length <= 80 && {
+        area: { id: areaId, name },
+      }),
+    ...(id &&
+      id.length <= 120 &&
+      (kind === "contact" || kind === "person" || kind === "walkon") && {
+        speaker: { id, kind },
+      }),
+  };
+}
+
 /** What one narration made true, beside its prose. */
 export type GmNotes = {
   /** Where in the place the character is now, in a few words. */
@@ -2018,6 +2054,7 @@ export type GmNotes = {
   fight?: LifeFight;
   /** The room nobody had written down that it ended in, when it ended in one. */
   room?: MadeUpRoom;
+  view?: GmSceneView;
 };
 
 /** A made-up room on a row of its own, written when it is new or something in it is. A
@@ -2143,7 +2180,9 @@ export function readGmNotes(data: unknown): GmNotes | null {
   const [who, over] = [str(threat["who"]), str(threat["over"])];
   const fight = readLifeFight(d["fight"]);
   const room = readRoom(d["room"]);
+  const view = readSceneView(d["view"]);
   return {
+    ...(view && { view }),
     ...(who && over && { threat: { who, over } }),
     ...(fight && { fight }),
     ...(room && { room }),

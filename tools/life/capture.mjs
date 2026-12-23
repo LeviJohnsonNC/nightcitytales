@@ -255,6 +255,21 @@ try {
             .getByText("The capture fixture has no reply for this turn.")
             .waitFor();
           assert.equal(await input.inputValue(), "That depends on what you charge your friends.");
+          for (const [action, heading, filename] of [
+            ["What is your best price?", "Mama Ishii", "speaker-followup"],
+            ["I take the viewer.", "Braindance Viewer", "item-moment"],
+            ["I step into the back room.", "Back room", "room-fallback"],
+          ]) {
+            await input.fill(action);
+            await input.press("Enter");
+            await page.locator(".life-player-line").getByText(action, { exact: true }).waitFor();
+            await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+            await page.locator(".life-hero img").evaluate((img) => img.decode());
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.screenshot({ path: join(out, filename + "-" + width + ".png") });
+          }
+          assert.ok(await page.getByText(/View of Ganymede Street Market/).isVisible());
         }
         const suggest = page.getByRole("button", { name: "Suggest actions", exact: true });
         if (place === "o3" && width === 390 && (await suggest.count())) {
