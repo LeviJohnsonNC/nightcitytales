@@ -30,9 +30,14 @@ export function activityGroundPoints(arena: Arena): Point[] {
       ),
     ]),
   ];
+  // Open ground is one floor out to the horizon: only as much of it as is on the map counts.
+  const open = !!env.outdoors && !["alley", "street"].includes(env.outdoors.ground);
+  const walked = (p: Point) =>
+    !open || (p.x > 0 && p.y > 0 && p.x < arena.extent.width && p.y < arena.extent.height);
   for (const z of env.zones.filter((z) => ["aisle", "sidewalk", "doorway"].includes(z.kind)))
     for (let x = z.rect.x + 1; x < z.rect.x + z.rect.width; x += 2)
-      for (let y = z.rect.y + 1; y < z.rect.y + z.rect.height; y += 2) points.push({ x, y });
+      for (let y = z.rect.y + 1; y < z.rect.y + z.rect.height; y += 2)
+        if (walked({ x, y })) points.push({ x, y });
   return points;
 }
 

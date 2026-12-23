@@ -1,4 +1,4 @@
-import { isWet } from "./outdoorLight";
+import { gleams } from "./openFloor";
 import { paintIndustrialAprons } from "./industrialAprons";
 import { residentialGround, groundSurfaceZones } from "./residentialFinish";
 import { paintNightclubFloor } from "./nightclubFinish";
@@ -516,7 +516,7 @@ export function dressingLights(
         kind: "pool",
         centre: lamp.at,
         sourceZ: lamp.z,
-        ...(isWet(env.outdoors) && { finish: "wet" as const }),
+        ...(gleams(env.outdoors) && { finish: "wet" as const }),
         ...night.streetLamp,
       },
     ];

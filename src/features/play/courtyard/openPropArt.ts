@@ -770,7 +770,7 @@ const waterTank: Painter = (kit, condition, lit) => {
   const c = "#3f7687";
   round(kit, [1.01, 1.0], [0.92, 2.32], [0.7, 0.7], c, shade(c, 1.35));
   for (const z of [1.2, 1.6, 2.0]) {
-    round(kit, [1.01, 1.0], [z, z + 0.05], [0.715, 0.715], shade(c, 1.16), "rgba(0,0,0,0)");
+    round(kit, [1.01, 1.0], [z, z + 0.05], [0.715, 0.715], shade(c, 1.16), "#00000000");
   }
   round(kit, [1.01, 1.0], [2.32, 2.46], [0.24, 0.2], "#2a3f47");
   const tap = at(1.01, 0.3, 0.98);

@@ -2,6 +2,7 @@
  * board already paints with. Nothing here changes what anybody can see or hit. */
 import { rectInside, type Arena, type EnvironmentArt, type OutdoorLook } from "@/engine";
 import type { GroundLight, NightLighting, Rgb } from "./nightLighting";
+import { gleams, openAt } from "./openFloor";
 
 /** What the sky alone gives, by the lamps the place has: a lit street is never quite dark. */
 const NIGHT: Record<OutdoorLook["light"], Rgb> = {
@@ -20,9 +21,13 @@ const BY_DAY = 0.2;
 
 export function outdoorNight(base: NightLighting, look: OutdoorLook): NightLighting {
   const day = look.hour === "day";
+  // More sky over open ground than there is between two walls.
+  const more = openAt(look) ? 1.16 : 1;
+  const [r, g, b] = NIGHT[look.light];
+  const sky: Rgb = [r * more, g * more, b * more];
   return {
     ...base,
-    ambient: day ? DAY[look.weather] : NIGHT[look.light],
+    ambient: day ? DAY[look.weather] : sky,
     // Somebody's windows may still be lit: it is the street's own lamps that are out.
     ...(look.light === "dark" && {
       lamp: { ...base.lamp, intensity: 0 },
@@ -70,12 +75,46 @@ function roomThingLights(arena: Arena): GroundLight[] {
     ];
   });
 }
+const WARM: Rgb = [1, 0.76, 0.46];
+/** The same out of doors. */
+const OUTDOOR_THINGS: typeof ROOM_THINGS = {
+  "fire-drum": { out: 0, radius: 6.2, color: FIRE, intensity: 1.15, z: 1.3 },
+  campfire: { out: 0, radius: 7.4, color: FIRE, intensity: 1.2, z: 0.8 },
+  vending: { out: 1.1, radius: 2.7, color: [0.72, 0.84, 1], intensity: 0.5, z: 1.2 },
+  "junction-box": { out: 0.8, radius: 2.9, color: [1, 0.8, 0.5], intensity: 0.6, z: 1.35 },
+  shelter: { out: 0.6, radius: 2.1, color: [1, 0.68, 0.36], intensity: 0.4, z: 0.6 },
+  "stall-tech": { out: 1, radius: 3.2, color: [0.46, 0.86, 1], intensity: 0.5, z: 1.9 },
+  "stall-greens": { out: 1, radius: 3.2, color: WARM, intensity: 0.6, z: 1.9 },
+  "stall-cloth": { out: 1, radius: 3.2, color: [1, 0.56, 0.76], intensity: 0.5, z: 1.9 },
+  tent: { out: 0.9, radius: 2.4, color: [1, 0.62, 0.32], intensity: 0.5, z: 0.7 },
+  "camper-b": { out: 1.3, radius: 3, color: WARM, intensity: 0.6, z: 1.4 },
+  fountain: { out: 0, radius: 3.8, color: [0.3, 0.82, 1], intensity: 0.5, z: 0.8 },
+  "garden-bed": { out: 0.2, radius: 2.3, color: [1, 0.42, 0.86], intensity: 0.4, z: 1.3 },
+  graves: { out: 0.3, radius: 1.7, color: FIRE, intensity: 0.3, z: 0.2 },
+  "park-bench": { out: 0.3, radius: 1.5, color: [0.44, 0.88, 1], intensity: 0.3, z: 0.3 },
+  "fuel-pump": { out: 1, radius: 3, color: [0.86, 0.9, 0.86], intensity: 0.5, z: 1.8 },
+  skylight: { out: 0, radius: 2.9, color: WARM, intensity: 0.5, z: 0.6 },
+  tree: { out: 0, radius: 3, color: WARM, intensity: 0.45, z: 0.4 },
+};
+/** A tree is lit from its foot where somebody looks after it, or sells something near it. */
+function treeLight(look: OutdoorLook, seed: number): Rgb | undefined {
+  if (look.light === "neon")
+    return (
+      [
+        [1, 0.3, 0.6],
+        [0.24, 0.86, 1],
+        [0.74, 0.44, 1],
+        [0.34, 1, 0.72],
+      ] as const satisfies readonly Rgb[]
+    )[seed % 4]!;
+  return look.state === "kept" && look.light !== "dark" ? WARM : undefined;
+}
 /** What the things standing about give off: a fire, a machine's front, somebody's lantern. */
 export function thingLights(arena: Arena): GroundLight[] {
   const env = arena.environment!;
   if (env.interior) return roomThingLights(arena);
   if (!env.outdoors) return [];
-  const wet = env.outdoors.weather !== "dry";
+  const wet = gleams(env.outdoors);
   return env.props.flatMap((prop): GroundLight[] => {
     const r = arena.cover?.find((c) => c.id === prop.coverId)?.rect;
     if (!r) return [];
@@ -84,53 +123,21 @@ export function thingLights(arena: Arena): GroundLight[] {
       const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       return prop.rotation === 90 ? { x: c.x + out, y: c.y } : { x: c.x, y: c.y - out };
     };
-    const shine = wet && ({ finish: "wet" } as const);
-    if (prop.art === "fire-drum")
-      return [
-        {
-          kind: "pool",
-          centre: front(0),
-          radius: 6.2,
-          color: FIRE,
-          intensity: 1.15,
-          sourceZ: 1.3,
-          ...shine,
-        },
-      ];
-    if (prop.art === "vending")
-      return [
-        {
-          kind: "pool",
-          centre: front(1.1),
-          radius: 2.7,
-          color: [0.72, 0.84, 1],
-          intensity: 0.5,
-          sourceZ: 1.2,
-        },
-      ];
-    if (prop.art === "junction-box")
-      return [
-        {
-          kind: "pool",
-          centre: front(0.8),
-          radius: 2.9,
-          color: [1, 0.8, 0.5],
-          intensity: 0.6,
-          sourceZ: 1.35,
-        },
-      ];
-    if (prop.art === "shelter")
-      return [
-        {
-          kind: "pool",
-          centre: front(0.6),
-          radius: 2.1,
-          color: [1, 0.68, 0.36],
-          intensity: 0.4,
-          sourceZ: 0.6,
-        },
-      ];
-    return [];
+    const given = OUTDOOR_THINGS[prop.art];
+    if (!given) return [];
+    const tint = prop.art === "tree" ? treeLight(env.outdoors!, env.seed % 9973) : given.color;
+    if (!tint) return [];
+    return [
+      {
+        kind: "pool",
+        centre: front(given.out),
+        radius: given.radius,
+        color: tint,
+        intensity: given.intensity,
+        sourceZ: given.z,
+        ...(wet && given.color === FIRE && { finish: "wet" as const }),
+      },
+    ];
   });
 }
 /** A fire is bright enough to light the walls it stands against. */

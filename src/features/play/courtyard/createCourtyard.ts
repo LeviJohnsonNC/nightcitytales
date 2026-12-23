@@ -545,7 +545,7 @@ export function createCourtyard(
           prop.getData("foregroundStructure") &&
           (prop.getData("foregroundRole") === "building" ||
             ["full", "automatic"].includes(prop.getData("activityLayer")));
-        if (!prop.visible || prop.getData("destroyed")) continue;
+        if (!prop.visible || prop.getData("destroyed") || prop.getData("solid")) continue;
         if (sectional || lowCutaway) {
           prop.setAlpha(1);
           continue;
