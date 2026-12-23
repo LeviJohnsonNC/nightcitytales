@@ -1,0 +1,485 @@
+/**
+ * One job, from the yes to the money, at the same table as everything else.
+ *
+ * Only the model is scripted. Taking the job, what the GM is told and when, reading its
+ * answers, the dice, the guards, the ending and the settlement are the shipping code over
+ * an in-memory campaign.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ALARM,
+  DEFAULT_START,
+  generateJob,
+  isOpenJob,
+  JOB_DAYS,
+  jobFile,
+  jobIdForSeed,
+  type Mission,
+} from "@/engine";
+import { pendingChecksFrom } from "@/features/play/checkPrompt";
+import { rollPendingCheck } from "@/features/play/rollCheck";
+import type { Ground } from "../../__tests__/fightHarness";
+import { CAMPAIGN_ID, freshDb, type Db } from "../../__tests__/lifeTurnHarness";
+import { NEXT_JOB_SEED_FLAG, OPEN_JOB_OFFERED } from "../../hookOffer";
+import { isOpenRun, jobCard } from "../../lifeJob";
+import type { GmAsk, GmTurn } from "../schema";
+
+let db: Db = freshDb();
+let turns: (GmTurn | Error)[] = [];
+let packets: Record<string, unknown>[] = [];
+let ground: Ground = { scene: null, fight: null };
+
+const backend = vi.hoisted(() => async () => {
+  const { withFights } = await import("../../__tests__/fightHarness");
+  return withFights(
+    () => db,
+    () => ground,
+  );
+});
+vi.mock("@/lib/backend", () => backend());
+vi.mock("@/lib/backend/campaigns", () => backend());
+vi.mock("@/lib/backend/life", () => backend());
+vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }));
+vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
+vi.mock("../gmTurn.server", async () => {
+  const { answerGm } = await import("../answer.server");
+  const { askSchema } = await import("../schema");
+  return {
+    gmLifeTurnFn: ({ data }: { data: GmAsk }) =>
+      answerGm(askSchema.parse(data), "test-model", async (packet) => {
+        packets.push(packet as Record<string, unknown>);
+        const turn = turns.shift();
+        if (!turn) throw new Error("The GM was asked for a turn the test did not script.");
+        if (turn instanceof Error) throw turn;
+        return { turn, servedModel: "served" };
+      }),
+  };
+});
+vi.mock("@/features/campaign/oracles", async (original) => ({
+  ...(await original<object>()),
+  askOracle: vi.fn(async () => {}),
+  answerPendingQuestion: vi.fn(async () => null),
+  consultWire: vi.fn(async () => ({ offered: true })),
+  consultStreet: vi.fn(async () => null),
+  spendWire: vi.fn(async () => {}),
+}));
+vi.mock("@/features/campaign/worldTick", async (original) => ({
+  ...(await original<object>()),
+  runWorldTick: vi.fn(async () => {}),
+}));
+
+const { commitLifeCheck, liveTurn, loadLife, settleOpenJob, takeTheJob } =
+  await import("../../lifeOps");
+const { pendingFight, settleLifeFight, startLifeFight } = await import("../gmFightOps");
+const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campaign/encounterState");
+
+const said = (over: Partial<GmTurn> = {}): GmTurn => ({
+  after: "the job",
+  scene: "Rain ticks on the glass.",
+  roll: null,
+  go: null,
+  does: [],
+  buys: [],
+  pays: [],
+  hands: [],
+  call: "",
+  offer: "none",
+  job: null,
+  time: "moments",
+  where: "the front",
+  met: [],
+  remember: [],
+  settled: [],
+  numbers: [],
+  warmer: [],
+  room: null,
+  faces: [],
+  noticed: [],
+  threat: null,
+  fight: null,
+  ...over,
+});
+const doing = (over: Partial<NonNullable<GmTurn["job"]>> = {}) => ({
+  job: { past: [], heard: false, thing: "none" as const, fixed: false, quits: false, ...over },
+});
+const trying = (over: Partial<NonNullable<GmTurn["roll"]>> = {}) => ({
+  roll: {
+    skill: "stealth",
+    against: "",
+    dv: 9,
+    win: "You are past it.",
+    lose: "Somebody looks up.",
+    cash: "none" as const,
+    bet: 0,
+    item: "",
+    past: [],
+    learns: false,
+    ...over,
+  },
+});
+
+/** One whose wrinkle is this, the same one every run. */
+const jobWith = (wrinkle: string): { mission: Mission; seed: number } => {
+  for (let seed = 1; ; seed++) {
+    const mission = generateJob(seed);
+    if (isOpenJob(mission) && jobFile(mission)!.wrinkle.id === wrinkle) return { mission, seed };
+  }
+};
+const { mission, seed } = jobWith("buyer");
+const file = jobFile(mission)!;
+const [guard] = file.guards;
+
+const say = async (text: string, ...replies: GmTurn[]) => {
+  turns.push(...replies);
+  await liveTurn(await loadLife(CAMPAIGN_ID), text);
+};
+const job = () => packets.at(-1)!["job"] as Record<string, unknown> | undefined;
+const card = async () => jobCard(await loadLife(CAMPAIGN_ID));
+const moves = () => db.events.filter((e) => e.type === "job_moved").map((e) => e.data);
+const goTo = (key: string) => void (db.campaign.location_key = key);
+
+/** Press Roll on what is waiting, with every die showing this face. */
+async function press(face: number, luck = 0) {
+  const bundle = await loadLife(CAMPAIGN_ID);
+  const [pending] = pendingChecksFrom(bundle.events, bundle.character, "none", {
+    vitals: bundle.vitals,
+    inventory: [],
+    districtKey: null,
+    reputation: 0,
+  });
+  vi.spyOn(Math, "random").mockReturnValue((face - 0.5) / 10);
+  const roll = rollPendingCheck({ ...bundle, pending: pending!, luckSpend: luck } as never);
+  vi.mocked(Math.random).mockRestore();
+  await commitLifeCheck(bundle, pending!, roll);
+  return pending!;
+}
+
+/** On the job, wherever they were when the call came. */
+async function onIt() {
+  db.flags.push({ id: "f", campaign_id: CAMPAIGN_ID, flag: NEXT_JOB_SEED_FLAG, value: seed });
+  await say("I call my fixer and ask what's going", said({ offer: "made" }));
+  turns.push(said({ scene: "“Three days,” says the voice on the line." }));
+  await takeTheJob(await loadLife(CAMPAIGN_ID));
+}
+
+beforeEach(() => {
+  db = freshDb({ location: DEFAULT_START, day: 5 });
+  turns = [];
+  packets = [];
+  ground = { scene: null, fight: null };
+});
+
+describe("taking it", () => {
+  it("stays in Life, starts the clock and has the broker say what it is", async () => {
+    await onIt();
+    expect(db.campaign).toMatchObject({ phase: "job", current_mission_id: jobIdForSeed(seed) });
+    expect(isOpenRun({ campaign: db.campaign, missions: db.missions })).toBe(true);
+    expect(moves()).toEqual([{ job: { missionId: mission.id, day: 5 } }]);
+    const bundle = await loadLife(CAMPAIGN_ID);
+    expect(bundle.wire).toBeNull();
+    expect(packets.at(-1)).toMatchObject({
+      happened: expect.stringContaining(bundle.job!.broker.name),
+      job: { after: file.item, broker: bundle.job!.broker.name, by: expect.stringContaining("9") },
+    });
+    // Nothing they could not know yet is on the wire, or on the card.
+    const told = JSON.stringify([packets.at(-1), await card()]);
+    for (const secret of [file.wrinkle.says, ...Object.values(file.parts).map((p) => p.what)])
+      expect(told).not.toContain(secret);
+    expect(await card()).toMatchObject({
+      pays: bundle.job!.payout,
+      go: { placeKey: file.placeKey },
+      inTheWay: [],
+      over: null,
+    });
+  });
+
+  it("is theirs even when the GM cannot be reached, and by saying so out loud", async () => {
+    db.flags.push({ id: "f", campaign_id: CAMPAIGN_ID, flag: NEXT_JOB_SEED_FLAG, value: seed });
+    await say("I call my fixer and ask what's going", said({ offer: "made" }));
+    const before = structuredClone(db);
+    turns = [new Error("down"), new Error("down")];
+    await takeTheJob(await loadLife(CAMPAIGN_ID));
+    expect((await card())?.over).toBeNull();
+
+    db = before;
+    await say("Yeah, I'm in", said({ offer: "yes" }));
+    expect(db.campaign.phase).toBe("job");
+    expect((await card())?.title).toBe(mission.title);
+  });
+
+  it("puts one on the wire until one has been offered, and then takes turns", async () => {
+    expect(isOpenJob((await loadLife(CAMPAIGN_ID)).wire && generateJob(seedOnTheWire()))).toBe(
+      true,
+    );
+    await say("I call my fixer and ask what's going", said({ offer: "made" }));
+    expect(db.flags.some((f) => f.flag === OPEN_JOB_OFFERED)).toBe(true);
+    const next = seedOnTheWire();
+    await loadLife(CAMPAIGN_ID);
+    expect(seedOnTheWire()).toBe(next);
+  });
+});
+const seedOnTheWire = () => db.flags.find((f) => f.flag === NEXT_JOB_SEED_FLAG)!.value as number;
+
+describe("getting to it", () => {
+  beforeEach(onIt);
+
+  it("shows what is in the way from the door, with who is keeping it among the people", async () => {
+    goTo(file.placeKey);
+    await say("I have a look around", said());
+    expect(job()).toMatchObject({
+      here: true,
+      keptIn: file.room,
+      mood: ALARM.moods[0],
+      inTheWay: ["way", "eyes", "hold"].map((id) => ({ id })),
+    });
+    expect(JSON.stringify(job())).not.toContain(file.parts.way.knack);
+    expect(job()).not.toHaveProperty("guards");
+    const people = packets.at(-1)!["people"] as { id: string; looks?: string }[];
+    for (const g of file.guards)
+      expect(people.find((p) => p.id === g.id)?.looks).toMatch(/woman|man|person/);
+    expect((packets.at(-1)!["place"] as { rooms?: unknown[] }).rooms?.length).toBeGreaterThan(0);
+    expect((await card())!.inTheWay).toHaveLength(3);
+  });
+
+  it("rolls against what is in the way, at the game's own number", async () => {
+    goTo(file.placeKey);
+    await say("I slip in past the desk", said(trying({ past: ["way"], dv: 9 })));
+    turns = [said({ scene: "In." })];
+    const { dv } = await press(10, 2);
+    expect(dv).toBe(file.parts.way.dv);
+    expect(db.vitals.luck_current).toBe(3);
+    expect(job()).toMatchObject({ inTheWay: [{ id: "eyes" }, { id: "hold" }] });
+
+    // One good idea gets it out of what holds it, and somebody is still watching.
+    const grab = (past: ("eyes" | "hold")[]) => said(trying({ item: file.item, past }));
+    await say("I pull it loose", grab(["hold"]));
+    turns = [said()];
+    await press(10);
+    const { rolled } = packets.at(-1) as { rolled: { kept?: string; also: string[] } };
+    expect(rolled).toMatchObject({ kept: file.the, also: [expect.stringContaining("Still in")] });
+    await say("I wait for them to look away, and walk", grab(["eyes"]));
+    turns = [said()];
+    await press(10);
+    expect(packets.at(-1)).toMatchObject({ rolled: { worked: true, got: file.the } });
+    expect(job()).toMatchObject({ inHand: true, worth: file.worth.buyer });
+  });
+
+  it("is noticed when a roll goes wrong there, and forgotten by the next night", async () => {
+    goTo(file.placeKey);
+    for (const n of [1, 2]) {
+      await say("I try the side door", said(trying({ past: ["way"] })));
+      turns = [said()];
+      await press(2);
+      expect(packets.at(-1)).toMatchObject({ rolled: { worked: false, also: [ALARM.moods[n]] } });
+    }
+    await say("I wait", said());
+    // Whoever is out looking has given all the warning there is going to be.
+    expect(packets.at(-1)).toMatchObject({ warned: [{ who: guard!.name }] });
+    db.campaign.day += 1;
+    await say("I come back", said());
+    expect(job()).toMatchObject({ mood: ALARM.moods[1] });
+  });
+
+  it("finds out the easy way by asking or by looking, and then needs no dice for it", async () => {
+    await say("Anybody here know that place?", said(doing({ heard: true })));
+    expect(moves().at(-1)).toMatchObject({ job: { learned: ["eyes"] } });
+    expect((await card())!.inTheWay).toEqual([
+      { part: "eyes", what: file.parts.eyes.what, knack: file.parts.eyes.knack },
+    ]);
+
+    goTo(file.placeKey);
+    await say("I case the back", said(trying({ skill: "perception", learns: true })));
+    turns = [said()];
+    await press(10);
+    expect(packets.at(-1)).toMatchObject({ rolled: { also: [file.parts.way.knack] } });
+
+    // Something nobody has found the way by stays shut, whatever the GM says.
+    await say(
+      "I do it the way she said",
+      said(doing({ past: ["way", "eyes", "hold"], thing: "taken" })),
+    );
+    expect(job()).toMatchObject({ inTheWay: [{ easyWay: file.parts.way.knack }, {}, {}] });
+    expect(moves().at(-1)).toMatchObject({ job: { past: ["way", "eyes"] } });
+    expect((await card())!.goal).toContain("Bring");
+  });
+
+  it("does nothing on the GM's word from across the city, or with nothing typed", async () => {
+    const before = moves().length;
+    await say("I think about it", said(doing({ past: ["way"], thing: "taken", quits: true })));
+    goTo(file.placeKey);
+    await say("", said(doing({ thing: "taken" })));
+    expect(moves()).toHaveLength(before);
+  });
+});
+
+describe("the people keeping it", () => {
+  const swing = (who: string, kind: "fists" | "pistol" = "pistol") => {
+    const plain = {
+      as: "street",
+      gender: "",
+      color: "",
+      hair: "",
+      hair_color: "",
+      by: "",
+    } as const;
+    return {
+      because: "attacked" as const,
+      words: "I hit",
+      wants: "beat" as const,
+      crowd: "empty" as const,
+      against: [{ ...plain, who, kind }],
+      others: [],
+      ground: {
+        at: "here" as const,
+        light: "lamps" as const,
+        walls: "brick" as const,
+        state: "worn" as const,
+        weather: "dry" as const,
+        things: [],
+      },
+    };
+  };
+  async function end(status: "friendlies_won" | "friendlies_lost", down: "them" | "player") {
+    const live = (await loadLiveEncounter(CAMPAIGN_ID))!;
+    for (const c of Object.values(live.state.combatants))
+      if (c.isPlayer === (down === "player")) Object.assign(c, { hp: 0, defeated: true });
+    await saveLiveEncounter({ ...live, state: { ...live.state, status } });
+    turns = [said()];
+    await settleLifeFight(CAMPAIGN_ID);
+  }
+  beforeEach(async () => {
+    await onIt();
+    goTo(file.placeKey);
+  });
+
+  it.each([
+    ["by id", guard!.id],
+    ["in passing", "the one by the door"],
+  ])("all come, with what they carry, when one is hit (%s)", async (_how, who) => {
+    await say("I hit her", said({ fight: swing(who) }));
+    const fight = pendingFight(db.events);
+    expect(fight).toMatchObject({
+      stage: "start",
+      fight: { against: file.guards.map(({ id, kind }) => ({ id, kind })) },
+    });
+    await startLifeFight(CAMPAIGN_ID);
+    await end("friendlies_won", "them");
+    expect(packets.at(-1)!["happened"]).toContain("is still where it was");
+    expect(job()).toMatchObject({ inTheWay: [{ id: "hold" }] });
+    expect(packets.at(-1)!["people"]).not.toContainEqual(
+      expect.objectContaining({ id: guard!.id }),
+    );
+  });
+
+  it("leaves a stranger's fight a stranger's fight", async () => {
+    await say("I hit him", said({ fight: swing("the man with the tray", "fists") }));
+    expect(pendingFight(db.events)).toMatchObject({
+      fight: { against: [{ name: "The man with the tray" }] },
+    });
+  });
+
+  it("take it back from somebody they put down", async () => {
+    for (const past of [["way", "eyes"], ["hold"]] as const) {
+      await say(
+        "I go for it",
+        said(trying({ past: [...past], item: past[0] === "hold" ? file.item : "" })),
+      );
+      turns = [said()];
+      await press(10);
+    }
+    expect((await card())!.goal).toContain("You have");
+    await say("I hit her", said({ fight: swing(guard!.id) }));
+    await startLifeFight(CAMPAIGN_ID);
+    await end("friendlies_lost", "player");
+    expect(packets.at(-1)!["happened"]).toContain(`They took ${file.the} back`);
+    expect((await card())!.goal).toContain("Bring");
+  });
+});
+
+describe("how it ends", () => {
+  const cash = () => db.vitals.eurobucks;
+  async function gotIt() {
+    await onIt();
+    goTo(file.placeKey);
+    for (const past of [["way", "eyes"], ["hold"]] as const) {
+      await say(
+        "I go for it",
+        said(trying({ past: [...past], item: past[0] === "hold" ? file.item : "" })),
+      );
+      turns = [said()];
+      await press(10);
+    }
+  }
+  const receipt = () =>
+    db.events.find((e) => e.type === "job_settled")!.data as {
+      findings: { observation: string }[];
+      people: { before: number; after: number }[];
+    };
+
+  it("pays what was agreed once it is handed over, and once only", async () => {
+    await gotIt();
+    // Not to a face at the site, whatever the GM says.
+    await say("Here you go", said(doing({ thing: "handed_over" })));
+    expect((await card())!.over).toBeNull();
+    goTo("o3");
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    const { over, pays } = (await card())!;
+    expect(over).toBe("delivered");
+    // Until they press it, it is an ordinary evening with no job in it.
+    await say("I order a beer", said());
+    expect(job()).toBeUndefined();
+
+    const before = cash();
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(cash()).toBe(before + pays);
+    expect(db.campaign.phase).toBe("aftermath");
+    expect(receipt().findings).toMatchObject([{ observation: "clean" }]);
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(cash()).toBe(before + pays);
+  });
+
+  it("charges for nothing twice when it went loud", async () => {
+    await gotIt();
+    await say("I kick the door on the way out", said(trying({ skill: "stealth" })));
+    turns = [said()];
+    await press(2);
+    goTo("o3");
+    await say("I hand it over", said(doing({ thing: "handed_over" })));
+    const clocks = structuredClone(db.clocks);
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(receipt().findings.map((f) => f.observation)).toEqual(["seen"]);
+    expect(db.clocks).toEqual(clocks);
+  });
+
+  it("can be sold to somebody else, at the game's price and the broker's cost", async () => {
+    await gotIt();
+    goTo("o3");
+    const before = cash();
+    await say("Fine, I'll sell it to them", said(doing({ thing: "sold" })));
+    expect(cash()).toBe(before + file.worth.buyer);
+    expect((await card())!.over).toBe("sold");
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(cash()).toBe(before + file.worth.buyer);
+    const [broker] = receipt().people;
+    expect(broker!.after).toBe(broker!.before - 2);
+  });
+
+  it("ends when they plainly drop it, or when the days run out", async () => {
+    await onIt();
+    await say("Tell her I'm thinking about it", said(doing({ quits: true })));
+    expect((await card())!.over).toBeNull();
+    const before = structuredClone(db);
+    await say("Tell her I'm out. I quit.", said(doing({ quits: true })));
+    expect((await card())!.over).toBe("quit");
+
+    db = before;
+    db.campaign.day += JOB_DAYS;
+    expect(await card()).toMatchObject({ over: null, by: "Tonight is the last night" });
+    db.campaign.day += 1;
+    expect((await card())!.over).toBe("late");
+    const had = cash();
+    await settleOpenJob(CAMPAIGN_ID);
+    expect(cash()).toBe(had);
+    expect(db.campaign.phase).toBe("aftermath");
+  });
+});

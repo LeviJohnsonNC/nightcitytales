@@ -37,12 +37,6 @@ export {
   type TurnOptions,
 } from "./lifeBundleOps";
 export { sinceWords } from "./lifeContextOps";
-export {
-  commitLifeCheck,
-  declineHook,
-  endAgentCall,
-  liveTurn,
-  takeTheJob,
-} from "./lifeTurnOps";
+export { commitLifeCheck, declineHook, endAgentCall, liveTurn, takeTheJob } from "./lifeTurnOps";
 export { acceptHook, pushHook } from "./lifeHookOps";
 export { settleOpenJob } from "./lifeJobOps";

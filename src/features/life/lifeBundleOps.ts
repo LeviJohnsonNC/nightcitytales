@@ -69,7 +69,7 @@ import { localExpertIn } from "@/features/play/playModel";
 import type { LifeWireOffer } from "./lifeContext";
 import type { LifeActionCard } from "./lifeResponse";
 import type { GmAsk } from "./gm/schema";
-import { openJobFrom, type LifeJob } from "./lifeJob";
+import { isOpenRun, openJobFrom, type LifeJob } from "./lifeJob";
 import {
   hookFromSituation,
   hookUpsert,
@@ -215,6 +215,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     settledJobs,
     newsRows,
     memoryRows,
+    jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -231,12 +232,14 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       LEDGER_EVENTS.placeChanged,
       LEDGER_EVENTS.lifeFightSettled,
       "mission_started",
-      // And two things the Screamsheet has no use for: every room the GM has made
-      // up, and every step of a job.
+      // And every room the GM has made up, which the Screamsheet has no use for.
       LEDGER_EVENTS.roomMadeUp,
-      LEDGER_EVENTS.jobMoved,
     ]),
     listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
+    // The job they are on: its newest rows, however long the campaign has run.
+    isOpenRun(full)
+      ? listLatestCampaignEventsOfTypes(campaignId, ["mission_started", LEDGER_EVENTS.jobMoved])
+      : [],
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -350,7 +353,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     inScene: inScene && current?.key === lastShownKey,
     stillHere: inScene,
     hook,
-    job: openJobFrom(full, newsRows),
+    job: openJobFrom(full, jobRows),
     // Nobody rings with work for somebody who is on a job.
     wire: hook || full.campaign.phase === "job" ? null : wire,
     wireMissionId: hook || full.campaign.phase === "job" ? null : wireMissionId,

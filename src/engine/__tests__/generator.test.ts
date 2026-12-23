@@ -17,6 +17,7 @@ import {
   startMission,
   validateMission,
   NIGHT_AT_THE_OPERA,
+  OPEN_BEAT,
   type Mission,
   weighForce,
 } from "../index";
@@ -92,7 +93,8 @@ describe("every generated job is walkable", () => {
             runtime = resolveSiteCombat(mission, runtime, true);
             break;
           }
-          const exits = availableExits(mission, runtime);
+          // The other way to run one is played in Life (openJob.test.ts).
+          const exits = availableExits(mission, runtime).filter((exit) => exit.to !== OPEN_BEAT);
           if (exits.length === 0) break;
           const exit = exits[Math.min(branch, exits.length - 1)];
           runtime = advance(mission, runtime, exit!.to);
