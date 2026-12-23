@@ -13,7 +13,15 @@
  *
  * Pure and React-free.
  */
-import { DOWNTIME_MONTH_DAYS, type GoalProgress, type GoalStatus, type LifeClock } from "@/engine";
+import {
+  DOWNTIME_MONTH_DAYS,
+  isPlayersWord,
+  type GoalProgress,
+  type GoalStatus,
+  type LifeClock,
+  type MatterEnd,
+  type MatterKind,
+} from "@/engine";
 import { formatMoney } from "./statusModel";
 
 export type ReceiptTone = "good" | "bad" | "neutral";
@@ -36,7 +44,9 @@ export type TurnSnapshot = {
   hp: number;
   humanity: number;
   /** Disposition by npc key, with the name to print. */
-  people: Record<string, { name: string; disposition: number }>;
+  people: Record<string, { name: string; disposition: number; met?: boolean }>;
+  /** Promises, plans and debts, open and finished, when the screen has them. */
+  matters?: Record<string, { kind: MatterKind; name: string; how?: MatterEnd }>;
   clocks: Record<string, LifeClock>;
   /** Pinned goals and where each stands, when the screen has pins. */
   goals?: Record<string, { label: string; status: GoalStatus }>;
@@ -50,7 +60,9 @@ export function snapshotOf(input: {
   clock: { day: number; minute: number };
   vitals: { eurobucks: number; hp_current: number; humanity_current: number };
   inventory?: readonly { key: string; name: string; quantity: number }[];
-  npcs: { npc_id: string | null; name: string; disposition: number }[];
+  /** `met` for somebody the character met by chance, who was not always there. */
+  npcs: { npc_id: string | null; name: string; disposition: number; met?: boolean }[];
+  matters?: { id: string; kind: MatterKind; name: string; how?: MatterEnd }[];
   pressure: { clock: LifeClock }[];
   goals?: GoalProgress[];
   climb?: { reputation: number; tierIndex: number; tierName: string };
@@ -59,7 +71,11 @@ export function snapshotOf(input: {
   const people: TurnSnapshot["people"] = {};
   for (const npc of input.npcs) {
     const key = npc.npc_id ?? npc.name;
-    people[key] = { name: npc.name, disposition: npc.disposition };
+    people[key] = {
+      name: npc.name,
+      disposition: npc.disposition,
+      ...(npc.met ? { met: true } : {}),
+    };
   }
   const clocks: TurnSnapshot["clocks"] = {};
   for (const entry of input.pressure) clocks[entry.clock.key] = entry.clock;
@@ -79,6 +95,16 @@ export function snapshotOf(input: {
     humanity: input.vitals.humanity_current,
     people,
     clocks,
+    ...(input.matters
+      ? {
+          matters: Object.fromEntries(
+            input.matters.map(({ id, kind, name, how }) => [
+              id,
+              { kind, name, ...(how ? { how } : {}) },
+            ]),
+          ),
+        }
+      : {}),
     ...(input.climb ? { climb: input.climb } : {}),
     ...(input.sheet
       ? { sheet: input.sheet.map((i) => ({ key: i.key, headline: i.headline, tone: i.tone })) }
@@ -115,6 +141,32 @@ export function elapsedLabel(days: number, minutes: number): string | null {
     return `+${hours} ${hours === 1 ? "hour" : "hours"}`;
   }
   return `+${total} min`;
+}
+
+function matterReceipt({
+  kind,
+  name,
+  how,
+}: {
+  kind: MatterKind;
+  name: string;
+  how?: MatterEnd;
+}): Pick<Receipt, "text" | "tone"> {
+  if (!how)
+    return {
+      promise: { text: `You gave ${name} your word`, tone: "neutral" as const },
+      plan: { text: `You have plans with ${name}`, tone: "neutral" as const },
+      you_owe: { text: `You owe ${name}`, tone: "neutral" as const },
+      owes_you: { text: `${name} owes you`, tone: "good" as const },
+    }[kind];
+  const yours = isPlayersWord(kind);
+  if (how === "let_go")
+    return yours
+      ? { text: `${name} let you off`, tone: "good" }
+      : { text: `You let ${name} off`, tone: "neutral" };
+  if (how === "kept")
+    return { text: yours ? `Kept your word to ${name}` : `${name} came through`, tone: "good" };
+  return { text: yours ? `Let ${name} down` : `${name} let you down`, tone: "bad" };
 }
 
 /**
@@ -182,6 +234,19 @@ export function receiptsBetween(before: TurnSnapshot, after: TurnSnapshot): Rece
       text: `${now.name} ${up ? "↑" : "↓"}`,
       tone: up ? "good" : "bad",
     });
+  }
+
+  for (const [key, now] of Object.entries(after.people)) {
+    if (now.met && !before.people[key])
+      out.push({ key: `met:${key}`, text: `${now.name} is in your contacts`, tone: "good" });
+  }
+
+  // What was said and what came of it. A promise the player did not notice making is a
+  // trap, so making one is a card too.
+  for (const [id, now] of Object.entries(before.matters ? (after.matters ?? {}) : {})) {
+    const was = before.matters?.[id];
+    if (was && was.how === now.how) continue;
+    out.push({ key: `matter:${id}`, ...matterReceipt(now) });
   }
 
   // What the city printed about it. A headline the sheet did not carry a moment

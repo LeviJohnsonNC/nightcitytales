@@ -45,6 +45,7 @@ import {
 } from "@/engine/ledger";
 import { enterSceneCombat, stageScene } from "@/features/scenes/sceneOps";
 import { GRUDGE_DUE_DAYS } from "@/features/campaign/aftermath";
+import { acquaintanceOf, keyOf } from "@/features/campaign/people";
 import { notePlaceVisit } from "@/features/campaign/placeState";
 import { addToTally } from "@/features/campaign/tally";
 import { buryTheDead } from "@/features/campaign/theDead";
@@ -139,9 +140,18 @@ export async function startLifeFight(campaignId: string): Promise<void> {
     ...pending.fight,
     ...(ground && { ground: sameSpot(ground, spotBefore(before, at, ground.at)) }),
   };
+  // Somebody they know looks like themselves.
+  const npcs = await listCampaignNpcs(campaignId);
+  const asKnown = <P extends { id: string }>(person: P): P => {
+    const npc = npcs.find((n) => keyOf(n) === person.id);
+    const look = npc && acquaintanceOf(npc)?.look;
+    return look ? { ...person, look } : person;
+  };
+  fight.against = fight.against.map(asKnown);
+  fight.others = fight.others.map(asKnown);
   // And a made-up room is the one it has been all along.
   const room = pending.room && (findRoom(events, at, pending.room.name) ?? pending.room);
-  const beside = stepsIn(fight, feelingsOf(await listCampaignNpcs(campaignId)));
+  const beside = stepsIn(fight, feelingsOf(npcs));
   const { day, minute } = (await getCampaign(campaignId))!.campaign;
   const saved = await stageScene(
     campaignId,
@@ -214,7 +224,8 @@ export function fightReport(input: {
 
 /** What a fight does to people and to the job on the table, which are both facts: asked
  * for twice, they come out the same. */
-async function settlePeople(bundle: LifeBundle, at: string, after: FightAftermath) {
+async function settlePeople(bundle: LifeBundle, fight: Started, after: FightAftermath) {
+  const { at } = fight;
   const campaignId = bundle.campaign.id;
   const { day } = bundle.clock;
   await buryTheDead({ campaignId, npcs: bundle.npcs, people: after.deaths, at, day });
@@ -227,7 +238,15 @@ async function settlePeople(bundle: LifeBundle, at: string, after: FightAftermat
   if (!row) {
     row = await saveCampaignNpc(campaignId, stableKey(grudge.name), {
       name: grudge.name,
-      data: { lastSeenDay: day } as unknown as Json,
+      data: {
+        lastSeenDay: day,
+        met: {
+          is: "",
+          was: { who: grudge.id, at },
+          day,
+          look: fight.fight.against.find((p) => p.id === grudge.id)?.look,
+        },
+      } as unknown as Json,
     });
     await setNpcDisposition(row.id, FIGHT_SOURS);
   }
@@ -290,7 +309,7 @@ async function settle(
       wound_state: woundStateFor(hp, vitals.hp_max, vitals.seriously_wounded_threshold),
       mortal_save_failures: 0,
     });
-  await settlePeople(bundle, fight.at, after);
+  await settlePeople(bundle, fight, after);
   await appendCampaignEvent({
     campaign_id: campaignId,
     type: "life_fight_settled",

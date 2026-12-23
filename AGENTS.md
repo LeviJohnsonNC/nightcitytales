@@ -127,8 +127,13 @@ and `applyResponse` settles a trip, a night's sleep, a shop or a job offer the w
 always did. Never settle one of those in `gm/`. The older Life narrator writes only the
 list from "Suggest actions".
 
-It may invent strangers, opinions and plans, saved on the narration (`gmNotesEventData`)
-and read back by `tonight.ts`. It never sets an amount: prices come off the venue's menu,
+It may invent strangers, opinions and plans. What it makes up about people is `engine/memories.ts`
+over `people-remember.json` (`houseRule: true`) and `features/campaign/people.ts`: facts, promises,
+debts and favours in `people_remember` rows, read back by `tonight.ts` ([how](docs/one-gm.md), "People
+who remember"). The model says what was said; the engine decides whether it counts, when it is due and
+what breaking it costs, and disposition stays the only feeling dial. Never add a second one. A person
+met by chance is a `campaign_npcs` row with `data.met` (`acquaintanceOf`): not one of the six, no
+dossier, and left out of anything that reads the cast by role. It never sets an amount: prices come off the venue's menu,
 or the everyday list elsewhere; what the player pays is a figure they typed; and what a
 won roll turns up, who resists it and how long it took are `engine/lifeGm.ts` over
 `life-gm.json` (`houseRule: true`). A roll states what winning and losing mean
@@ -563,7 +568,7 @@ because the brief reaches the model and the player's character has not found it
 yet; a truth may also `need` other truths, which is what Deduction runs on, and
 what makes a conclusion unreachable rather than merely hard until the pieces
 are in hand) and `haunts.ts` (where the
-cast are) are the house rules made of it. Their data lives beside the
+cast are, and anybody met by chance) are the house rules made of it. Their data lives beside the
 atlas in `places.gameplay.json`, `place-beats.json`, `place-actions.json`,
 `place-state.json`, `place-intel.json` and `place-truths.json`, each flagged
 `houseRule: true`. `night-city.json` itself is
@@ -1081,7 +1086,8 @@ contributor needs to know while editing the code next to one.
 - **`campaign_npcs` has no `(campaign_id, npc_id)` uniqueness constraint.** Look
   a person up by key before writing them, and never create one from a key the
   model supplied — `playTurnOps.ts` and `lifeApplyOps.ts` both ignore an unknown key
-  rather than filing a row for it.
+  rather than filing a row for it. A stranger who becomes a contact gets a key the engine
+  makes from their name (`acquaintanceKey` in `features/campaign/people.ts`), looked up first.
 - **The ledger is auditable, not tamper-proof.** An authenticated user can
   insert arbitrary event types into a campaign they own. It is a record, not a
   boundary; do not build anti-cheat on it.

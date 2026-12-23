@@ -56,6 +56,39 @@ districts and anywhere the city would know by name still come off the map.
 - **A fight there is on its own map**, in its own colours. What was smashed is smashed in that
   room and not in the bar downstairs. [How it is drawn](place-looks.md), "Rooms the GM makes up".
 
+## People who remember
+
+The bartender you helped brings it up. The stranger you liked is in your phone. What you said
+you would do is still there on the day. Asked for by the owner on 23 December 2026.
+
+- **The GM says what was said, out of a closed list** in `src/data/rules/people-remember.json`
+  (`houseRule: true`): a fact, a promise, a plan, a debt either way, a kindness, a slight.
+  `peopleAfter` (`engine/memories.ts`) decides what of it counts. It gives the player's word
+  only when the player typed something that turn, two new promises a scene at most, and the
+  same promise said twice is one promise.
+- **What is still open comes back as `between`**, each with an id and when it is due, for
+  whoever is here or in the player's phone. The GM may settle only an id it was shown, once:
+  kept, broken or let go. How somebody feels moves with it. There is no trust score beside
+  that: the one dial is the one the game already had.
+- **The day it is due, they are in touch.** `matterDay` runs with the world tick. One person a
+  day, a grudge first. A promise gets a day's grace and is then broken, at the cost of one
+  step. When it is their word, a die and how they feel about the player decide whether they
+  come through.
+- **Money lent is real money.** What the player hands over in the scene is what comes back,
+  no more, and only if it does.
+- **Strangers can stay.** Swapping numbers, or a second warm day with somebody who has a real
+  name, puts them in Contacts with where they met, who they are and the face they had. They
+  can be called from anywhere and run into where they were met or near it. They leave the
+  player alone unless they feel strongly. The key is the engine's own (`acquaintanceKey`).
+- **It lasts.** Every scene that leaves something writes one `people_remember` row, and those
+  are read on their own (`MEMORIES_READ`), not out of the newest 200. Nobody has to be in the
+  room for it to be remembered. No table and no migration. Small talk goes first when there
+  is too much of it.
+- **The dead wait for nothing.** What was open with them goes, under both names they had.
+
+The player sees a card when they give their word and when it is settled, the promise in
+Commitments, and what is between them on the person in Contacts.
+
 ## When it turns violent
 
 1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that
@@ -136,6 +169,8 @@ writes it. The prose decides none of it.
 | That the player took it, or pushed on it   | That their own words say so (`saidYes`); every roll and new term        |
 | How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
 | "moments", "a while", "an hour"            | Minutes                                                                 |
+| That a promise was made, or kept           | Whether it counts, when it is due, what it does to them, one a day      |
+| That two people swapped numbers            | Who that is in the save, where else they can be met                     |
 | Which room they are in                     | Which rooms there are, and the doors between them                       |
 | An ordinary room by here, and its look     | Its map, what fits in it, what it charges, that it stays the same       |
 | Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
@@ -146,9 +181,9 @@ The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are g
 and nobody has playtested them. Money leaves the character only at a menu price or an
 amount the player typed, apart from a small tip.
 
-What it makes up about somebody is stored on the narration that made it true
-(`gmNotesEventData`) and folded back out on every later turn. There is no table and no
-migration. The private profiles stay on the server: only the answer reaches the browser.
+What it makes up about a place is stored on the narration that made it true
+(`gmNotesEventData`), and what it makes up about somebody on a row of its own
+(`people_remember`). Both are folded back out on every later turn. The private profiles stay on the server: only the answer reaches the browser.
 
 What is really behind a contact's trouble (`reveal` in `arcs.ts`) is shown to it on one
 kind of turn only: the player typed something while that trouble is the current one.
@@ -164,11 +199,12 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
   lists is not on the map.
 - What was said and done in a room fades the way everything else does. The room does not.
 - Police are on their way in the telling only. Nothing sends them into the room by itself.
-- What people remember of a fight fades with the ledger window, the way `remember` does. Who
-  is dead does not.
+- What people remember of a fight fades with the ledger window. Who is dead does not.
+- No live model has recorded a promise yet. The two risks to watch: it writes down promises
+  nobody made, or never lets one go. How long the grace is and what a broken word costs are
+  guesses.
 - It does not know what happened in evenings played before it. That mode is gone, and its
   rows in an old save are left alone.
-- People do not yet act on what they remember between visits.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).
 
 ## Changing it

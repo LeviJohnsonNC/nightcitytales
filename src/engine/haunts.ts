@@ -34,8 +34,9 @@
  */
 import { partOfDay } from "./clock";
 import { CAST_ROLES, type CastRole } from "./cast";
-import { DISTRICTS, getDistrict, getPlace } from "./geography";
-import { placesWithTag, tagsOf, type PlaceTag } from "./places";
+import { DISTRICTS, getDistrict, getPlace, resolvePosition } from "./geography";
+import { KNOWN_PRESENCE } from "./memories";
+import { nearestWithTag, placesWithTag, tagsOf, type PlaceTag } from "./places";
 
 /**
  * The ground each of the six keeps.
@@ -121,11 +122,24 @@ export function hauntsFor(role: CastRole, homeDistrictKey: string, seed: string)
   return out;
 }
 
+/**
+ * Where somebody the character met by chance can be run into again: where they met, if it
+ * is somewhere with a door, and one place like it close by.
+ */
+export function hauntsOfMet(metAt: string, key: string, seed: string): string[] {
+  const at = resolvePosition(metAt)?.placeKey;
+  const [tag = "food"] = at ? tagsOf(at) : [];
+  const near = nearestWithTag(metAt, tag, { limit: 4 }).filter((p) => p.key !== at);
+  const other = near[hash(`${seed}:${key}:met`) % Math.max(1, near.length)];
+  return [...(at ? [at] : []), ...(other ? [other.key] : [])];
+}
+
 /** What the presence check needs to know about somebody. */
 export type HauntPerson = {
   key: string;
   name: string;
-  role: CastRole;
+  /** One of the six, or somebody they met by chance. */
+  role: CastRole | "met";
   /** Their places. Given rather than derived, so a caller can override them. */
   haunts: string[];
 };
@@ -146,7 +160,8 @@ export function isAtHaunt(args: {
 }): boolean {
   const { person, placeKey, day, minute, seed } = args;
   if (!person.haunts.includes(placeKey)) return false;
-  const chance = HAUNT_PRESENCE[person.role][partOfDay(minute)] ?? 0;
+  const keeps = person.role === "met" ? KNOWN_PRESENCE : HAUNT_PRESENCE[person.role];
+  const chance = keeps[partOfDay(minute)] ?? 0;
   if (chance <= 0) return false;
   const roll = hash(`${seed}:${person.key}:${placeKey}:${day}:${partOfDay(minute)}`) % 1000;
   return roll < Math.round(chance * 1000);
@@ -179,7 +194,9 @@ export function whoIsAt(input: WhoIsAtInput): HauntPerson | null {
     }),
   );
   if (!present.length) return null;
-  return present.sort((a, b) => a.key.localeCompare(b.key))[0] ?? null;
+  // The six before anybody met by chance: theirs is the story that has somewhere to go.
+  const met = (p: HauntPerson) => Number(p.role === "met");
+  return present.sort((a, b) => met(a) - met(b) || a.key.localeCompare(b.key))[0] ?? null;
 }
 
 /**

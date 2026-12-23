@@ -24,6 +24,7 @@ import {
   type CampaignNpc,
   type Json,
 } from "@/lib/backend";
+import { acquaintanceOf } from "./people";
 import { castMemberFrom, castMemberInRole, castRowFor, castSeedFrom } from "./castSeeding";
 
 export const THE_DEAD_FLAG = "the_dead";
@@ -81,7 +82,15 @@ export async function buryTheDead(input: {
   const before = readTheDead(flags);
   const fresh = people
     .filter((p) => !deadHere(before, at).some((d) => d.id === p.id))
-    .map((p) => ({ id: p.id, name: p.name, at, day, known: !!rowOf(p.id) }));
+    .flatMap((p) => {
+      const row = rowOf(p.id);
+      const was = row && acquaintanceOf(row)?.was;
+      const gone = { id: p.id, name: p.name, at, day, known: !!row };
+      // The bartender they had got to know is not behind the bar either.
+      return was && was.who !== p.id
+        ? [gone, { ...gone, id: was.who, at: was.at, known: false }]
+        : [gone];
+    });
   if (fresh.length)
     await setCampaignFlag(
       campaignId,

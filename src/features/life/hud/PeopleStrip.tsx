@@ -23,13 +23,18 @@ export type HudPerson = {
   disposition: number;
   standing?: string | undefined;
   known?: readonly string[] | undefined;
+  /** What each of them has told the other they would do. */
+  between?: readonly string[] | undefined;
+  /** The face they had where the character met them, for somebody without a portrait. */
+  face?: string | undefined;
   lastSeenDay?: number | undefined;
 };
 
 function Face({ person, size }: { person: HudPerson; size: "md" | "sm" }) {
   const [failed, setFailed] = useState(false);
   const npc = findNpc(person.name);
-  const art = npc && !failed ? npcArtwork(npc) : null;
+  const portrait = npc ? npcArtwork(npc) : person.face ? { src: person.face } : null;
+  const art = failed ? null : portrait;
   const band = dispositionBand(person.disposition);
   return (
     <span
@@ -42,8 +47,7 @@ function Face({ person, size }: { person: HudPerson; size: "md" | "sm" }) {
     >
       {art ? (
         <img
-          src={art.src}
-          srcSet={art.srcSet}
+          {...art}
           sizes="48px"
           alt=""
           className="h-full w-full object-cover object-top"
@@ -75,6 +79,11 @@ function Detail({ person }: { person: HudPerson }) {
         </span>
       </div>
       {person.standing && <p className="text-xs text-muted-foreground">{person.standing}</p>}
+      {(person.between ?? []).map((line) => (
+        <p key={line} className="text-xs text-foreground">
+          {line}
+        </p>
+      ))}
       {(person.known ?? []).map((fact) => (
         <p key={fact} className="text-xs text-neon-pink">
           {fact}
@@ -93,6 +102,11 @@ function Relation({ person }: { person: HudPerson }) {
         {band.label} ({person.disposition})
       </p>
       {person.standing && <p className="text-sm text-muted-foreground">{person.standing}</p>}
+      {(person.between ?? []).map((line) => (
+        <p key={line} className="text-sm text-foreground">
+          {line}
+        </p>
+      ))}
       {(person.known ?? []).map((fact) => (
         <p key={fact} className="text-sm text-neon-pink">
           {fact}

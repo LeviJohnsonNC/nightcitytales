@@ -52,6 +52,7 @@ import { kindOf, nameFor } from "@/features/play/carriedKit";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
 import { actorFor } from "@/features/play/playModel";
 import { cityNotices } from "../lifeApplyOps";
+import { acquaintanceOf, keyOf, knownAs, peopleRemember } from "@/features/campaign/people";
 import { deadHere, keeperOf } from "@/features/campaign/theDead";
 import { alsoHereAt } from "../alsoHere";
 import type { AgentCallSignal } from "../lifeAgentCall";
@@ -63,6 +64,7 @@ import { gmLifeTurnFn } from "./gmTurn.server";
 import type { GmAnswer, GmAsk } from "./schema";
 import {
   aroundCheck,
+  between,
   feelings,
   foundOn,
   outsideBefore,
@@ -89,6 +91,17 @@ const only = <T extends object>(o: T) =>
     [K in keyof T]: Exclude<T[K], undefined>;
   };
 
+/** Whether what they typed names somebody, by first name or in full. */
+const isNamed = (said: string, name: string) =>
+  new RegExp(
+    `(?<!\\p{L})${name.split(" ")[0]!.replace(/[^\p{L}\p{N}]/gu, ".")}(?!\\p{L})`,
+    "iu",
+  ).test(said);
+const knownIn = (rows: ReadonlyMap<string, LifeBundle["npcs"][number]>, key: string) => {
+  const row = rows.get(key);
+  return row ? [knownAs(row)] : [];
+};
+
 /** What the campaign knows, for the GM. Facts and names only: no secrets reach here. */
 async function askFor(
   bundle: LifeBundle,
@@ -102,8 +115,38 @@ async function askFor(
   // A job on the table is shown whole, as `offered`.
   const live = (s: LifeSituation) => s.key !== bundle.hook?.situationKey;
   const situation = context.situation && live(context.situation) ? context.situation : null;
-  const contacts = withinBudget(context.people, PACKET_BUDGET.people);
   const met = place?.whoIsHere;
+  const { settled } = turn;
+  const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
+  const people = peopleRemember(bundle);
+  const rows = new Map(bundle.npcs.map((n) => [keyOf(n), n]));
+  /** Somebody met here is here, if this is where they work or live. */
+  const from = (key: string) => {
+    const was = rows.has(key) ? acquaintanceOf(rows.get(key)!)?.was : undefined;
+    return was?.at === here ? was.who : undefined;
+  };
+  const walkOns = alsoHereAt(bundle.campaign.id, here, undefined, dead).people;
+  const atWork = (key: string) => walkOns.find((p) => p.subject === from(key));
+  const open = between(
+    people,
+    here,
+    context.people.flatMap((p) => knownIn(rows, p.key)),
+    clock.day,
+  );
+  // The ones this turn could be about come first, since only so many of them fit.
+  const matters = ({ key, name }: LifeContext["people"][number]) =>
+    [
+      key === met?.key || !!from(key),
+      key === context.agentCall?.contactKey,
+      key === context.situation?.npcKey,
+      isNamed(player, name),
+      open.some((b) => b.who === key && !/^(?:in|no) /.test(b.when)),
+    ].some(Boolean);
+  const contacts = withinBudget(
+    [...context.people.filter(matters), ...context.people.filter((p) => !matters(p))],
+    PACKET_BUDGET.people,
+  );
+  const inTouch = contacts.flatMap((p) => knownIn(rows, p.key));
   const familiar = place?.familiarity;
   const kit = buildCapabilitySnapshot({
     character,
@@ -137,8 +180,6 @@ async function askFor(
     ...(situation && shown ? [situation] : []),
     ...withinBudget(context.otherSituations.filter(live), PACKET_BUDGET.otherSituations),
   ].map((s) => `${s.title}: ${s.summary}`);
-  const { settled } = turn;
-  const player = settled?.player ?? (input.trim() || turn.said?.trim() || "");
   // The ones they are talking about first, and then the ones they were in last.
   const rooms = roomsMadeUp([...bundle.rooms, ...events]);
   const spokenOf = (r: { name: string }) => isRoomNamed(r.name, player);
@@ -187,14 +228,16 @@ async function askFor(
           },
         ];
       }),
-      ...alsoHereAt(bundle.campaign.id, here, undefined, dead).people.map((p) =>
-        only({
-          id: p.subject,
-          name: names.get(p.subject),
-          role: flavorSubjectLabel(p.subject),
-          looks: p.seenAs,
-        }),
-      ),
+      ...walkOns
+        .filter((p) => !contacts.some((c) => atWork(c.key) === p))
+        .map((p) =>
+          only({
+            id: p.subject,
+            name: names.get(p.subject),
+            role: flavorSubjectLabel(p.subject),
+            looks: p.seenAs,
+          }),
+        ),
     ],
     sellers: place?.sellers ?? [],
     around: {
@@ -241,13 +284,15 @@ async function askFor(
       only({
         id: p.key,
         name: p.name,
+        alsoId: from(p.key),
         role: p.role?.replace(/_/g, " "),
-        readsAs: p.seenAs,
+        readsAs: p.seenAs ?? atWork(p.key)?.seenAs,
         standing: p.standing,
         tie: p.tie,
         known: some(p.known, PACKET_BUDGET.npcKnown),
         guarded: p.guarded ? (true as const) : undefined,
         feelsAboutThem: p.disposition,
+        hereTonight: atWork(p.key) ? ("yes" as const) : undefined,
         ...(p.key === met?.key && {
           hereTonight: met.comingOver
             ? ("coming over to them now" as const)
@@ -276,12 +321,12 @@ async function askFor(
         (row) =>
           `${nameFor(row.item_kind as ReturnType<typeof kindOf>, row.item_id)}, ${row.source}`,
       ),
-    feelings: feelings(events, here),
-    remembered: remembered(
-      events,
-      here,
-      contacts.map((p) => p.key),
-    ),
+    feelings: {
+      ...feelings(people, here),
+      ...Object.fromEntries(contacts.map((p) => [p.key, p.disposition])),
+    },
+    remembered: remembered(people, here, inTouch),
+    between: some(between(people, here, inTouch, clock.day), PACKET_BUDGET.between),
     arriving:
       situation && !shown
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
@@ -379,7 +424,6 @@ function asLifeTurn(
     : call === line
       ? undefined
       : { state: "connected", contact: call, direction: rang ? "incoming" : "outgoing" };
-  const contacts = new Set(bundle.npcs.map((n) => n.npc_id ?? n.name));
   return {
     situation: { title: ask.place.name, description: scene },
     actions: [],
@@ -391,9 +435,8 @@ function asLifeTurn(
       ...rolls,
       ...(answer.offer === "made" ? [{ kind: "hook_offer" as const }] : []),
     ],
-    deltas: answer.notes.warmer
-      .filter(({ who }) => contacts.has(who))
-      .map(({ who, by }) => ({ kind: "npc_disposition" as const, npcKey: who, delta: by })),
+    // How anybody feels about them now is settled with what they will remember of it.
+    deltas: [],
     // What the engine already told the city about a roll is not news twice.
     observations: answer.noticed.filter((n) => n.observation !== heard),
     newSituation: null,

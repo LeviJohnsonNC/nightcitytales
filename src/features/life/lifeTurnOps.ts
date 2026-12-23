@@ -254,8 +254,8 @@ async function narrated(
  * that person had started: a move the world made, or a beat of their own story. Being
  * in a scene while their trouble waits somewhere else does not.
  */
-async function dealtWith(bundle: LifeBundle, { met, call, notes }: GmAnswer): Promise<void> {
-  const seen = new Set([...met, call, ...notes.warmer.map((w) => w.who)]);
+async function dealtWith(bundle: LifeBundle, { met, call, people }: GmAnswer): Promise<void> {
+  const seen = new Set([...met, call, ...people.warmer.map((w) => w.who)]);
   const known = bundle.npcs.map((n) => n.npc_id ?? n.name).filter((key) => seen.has(key));
   for (const key of known) {
     // Read again: this same turn may have written down how well they stare back.

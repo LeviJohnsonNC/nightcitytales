@@ -284,3 +284,36 @@ function snapOf(extra: {
     ...extra,
   });
 }
+
+describe("what was said to somebody", () => {
+  const matters = (how?: "kept" | "broken" | "let_go", kind: "promise" | "owes_you" = "promise") =>
+    snap({ matters: { a: { kind, name: "Ines", ...(how && { how }) } } });
+  const texts = (before: TurnSnapshot, after: TurnSnapshot) =>
+    receiptsBetween(before, after).map((r) => `${r.text} (${r.tone})`);
+
+  it("says so when the character gives their word, and when it is settled", () => {
+    expect(texts(snap({ matters: {} }), matters())).toEqual(["You gave Ines your word (neutral)"]);
+    expect(texts(matters(), matters("kept"))).toEqual(["Kept your word to Ines (good)"]);
+    expect(texts(matters(), matters("broken"))).toEqual(["Let Ines down (bad)"]);
+    expect(texts(matters(), matters("let_go"))).toEqual(["Ines let you off (good)"]);
+    expect(texts(matters(), matters())).toEqual([]);
+  });
+
+  it("tells their word from the character's", () => {
+    const open = matters(undefined, "owes_you");
+    expect(texts(snap({ matters: {} }), open)).toEqual(["Ines owes you (good)"]);
+    expect(texts(open, matters("kept", "owes_you"))).toEqual(["Ines came through (good)"]);
+    expect(texts(open, matters("broken", "owes_you"))).toEqual(["Ines let you down (bad)"]);
+  });
+
+  it("does not read a whole history out the first time the screen has one", () => {
+    expect(texts(snap(), matters())).toEqual([]);
+  });
+
+  it("introduces somebody new, and nobody who was seeded", () => {
+    const people = { ...snap().people, met_ines: { name: "Ines", disposition: 0, met: true } };
+    expect(texts(snap(), snap({ people }))).toEqual(["Ines is in your contacts (good)"]);
+    const seeded = { ...snap().people, sal: { name: "Sal", disposition: 0 } };
+    expect(texts(snap(), snap({ people: seeded }))).toEqual([]);
+  });
+});

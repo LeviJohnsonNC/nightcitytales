@@ -24,8 +24,11 @@ import {
   DOWNTIME_MONTH_DAYS,
   availableSkillRaises,
   billsDue,
+  isPlayersWord,
+  matterLine,
   type LifeClock,
   type LifeSituation,
+  type Matter,
   type MissionObjective,
   type GoalProgress,
   type SkillRaise,
@@ -306,6 +309,8 @@ export function commitmentsStatus(input: {
   /** The live job's objectives, when there is a live job. */
   objectives?: MissionObjective[];
   missionTitle?: string | null;
+  /** What the character told somebody they would do, and has not yet. */
+  promised?: Matter[];
   /** The situation this turn is about, so the list can say which one it is. */
   currentKey?: string | null;
 }): CommitmentsStatus {
@@ -344,7 +349,23 @@ export function commitmentsStatus(input: {
     meter: { filled: clock.filled, segments: clock.segments },
   }));
 
-  const commitments = [...fromObjectives, ...fromSituations, ...fromClocks].sort(
+  // Somebody in touch about a promise is that promise. It is on the list once.
+  const raised = new Set(
+    input.situations.flatMap((s) => (s.status === "live" ? [s.data?.["matter"]] : [])),
+  );
+  const fromPromises: Commitment[] = (input.promised ?? [])
+    .filter((m) => isPlayersWord(m.kind) && !raised.has(m.id))
+    .map((m) => ({
+      key: `matter:${m.id}`,
+      kind: "people" as const,
+      title: matterLine(m),
+      detail: null,
+      dueInDays: m.due === undefined ? null : m.due - input.day,
+      severity: 2,
+      status: "active" as const,
+    }));
+
+  const commitments = [...fromObjectives, ...fromSituations, ...fromPromises, ...fromClocks].sort(
     compareCommitments,
   );
 
@@ -469,6 +490,7 @@ export function statusView(input: {
   clocks: LifeClock[];
   objectives?: MissionObjective[];
   missionTitle?: string | null;
+  promised?: Matter[];
   currentKey?: string | null;
   /** Pinned goals' progress, when the screen knows them (Life does). */
   pinned?: GoalProgress[];
@@ -479,6 +501,7 @@ export function statusView(input: {
     clocks: input.clocks,
     ...(input.objectives ? { objectives: input.objectives } : {}),
     ...(input.missionTitle !== undefined ? { missionTitle: input.missionTitle } : {}),
+    ...(input.promised ? { promised: input.promised } : {}),
     ...(input.currentKey !== undefined ? { currentKey: input.currentKey } : {}),
   });
 

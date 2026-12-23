@@ -41,7 +41,10 @@ ready to commit to this." In order:
       [How](docs/place-looks.md), "Open ground".
    5. ~~Everybody dressed as they were written, and easy to tell apart.~~ Built, not yet
       played. [How](docs/people.md). Later: the player's own likeness.
-8. People remember promises, favours and insults between visits.
+8. ~~People remember promises, favours and insults between visits, and strangers become
+   contacts.~~ Built, not yet played. [How](docs/one-gm.md), "People who remember".
+9. The same GM on Jobs, from the offer to the payout. One kind of job first, for the owner to
+   play before the rest.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).

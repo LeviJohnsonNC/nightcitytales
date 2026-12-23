@@ -202,6 +202,8 @@ describe("running the day", () => {
     minute: MORNING,
     npcs: [npc({ lastSeenDay: 1 })],
     situations: [],
+    people: { memories: [], changes: [], warmer: [] },
+    eurobucks: 0,
     ...over,
   });
 
@@ -303,7 +305,9 @@ describe("taking a move off the board", () => {
   });
 
   it("resolves a grudge the moment it actually arrives", async () => {
-    const grudges = [{ situationKey: "grudge_kiro", dueDay: 1, status: "live" }];
+    const grudges = [
+      { key: "grudge_kiro", situationKey: "grudge_kiro", dueDay: 1, status: "live" },
+    ];
     // A due grudge outscores everything, so the only variable is the die.
     let arrived = false;
     for (let day = 2; day <= 40 && !arrived; day += 1) {
@@ -314,6 +318,8 @@ describe("taking a move off the board", () => {
         minute: 3 * 60,
         npcs: [npc({ lastSeenDay: 1 })],
         situations: grudges,
+        people: { memories: [], changes: [], warmer: [] },
+        eurobucks: 0,
       });
       if (out.personName) {
         arrived = true;
@@ -332,6 +338,8 @@ describe("taking a move off the board", () => {
       minute: 9 * 60,
       npcs: [npc({ lastSeenDay: 10 })],
       situations: [],
+      people: { memories: [], changes: [], warmer: [] },
+      eurobucks: 0,
     });
     expect(statusWrites).toEqual([]);
   });

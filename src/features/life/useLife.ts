@@ -3,14 +3,17 @@ import { newestBrowse } from "./browseIntent";
 import { sceneBeforeTrip } from "./lifeArrival";
 import { neighborhoodContext, takeNeighborhoodAction } from "./neighborhoodOps";
 import { neighborhoodMoment } from "@/engine/neighborhood";
-import { readSceneCombatEnd, stepsIn } from "@/engine";
+import { everyMatter, openMatters, readSceneCombatEnd, stepsIn } from "@/engine";
+import { betweenYou, peopleRemember } from "@/features/campaign/people";
 /**
  * The Life loop, bound to React.
  *
  * The turn logic is in lifeOps.ts and knows nothing about React; this is the
  * half that wires it to TanStack Query.
  */
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { faceOfContact } from "./alsoHere";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -326,6 +329,9 @@ export function useLife(campaignId: string) {
     );
   })();
 
+  const remembers = useMemo(() => (bundle ? peopleRemember(bundle) : null), [bundle]);
+  const open = bundle && remembers ? openMatters(remembers, bundle.clock.day) : [];
+
   const latestNarration = (() => {
     if (!bundle) return null;
     for (let i = bundle.events.length - 1; i >= 0; i -= 1) {
@@ -360,7 +366,18 @@ export function useLife(campaignId: string) {
     situation: bundle?.current ?? null,
     situations: bundle?.situations.filter((s) => s.status === "live") ?? [],
     /** The people this character actually knows, as the player may see them. */
-    people: bundle ? lifePeople(bundle.npcs, bundle.clock.day) : [],
+    people: bundle
+      ? lifePeople(bundle.npcs, bundle.clock.day).map((person) => {
+          const npc = bundle.npcs.find((n) => (n.npc_id ?? n.name) === person.key);
+          return {
+            ...person,
+            face: npc && faceOfContact(campaignId, npc),
+            between: betweenYou(open, npc, bundle.clock.day),
+          };
+        })
+      : [],
+    /** Every promise, plan and debt so far, and the ones nothing has come of yet. */
+    matters: { every: remembers ? everyMatter(remembers) : [], open },
     clocks: bundle?.pressure.filter((p) => !p.clock.hidden).map((p) => p.clock) ?? [],
     /** Organisations with an opinion, for the Standing panel. */
     standings: bundle?.standings ?? [],

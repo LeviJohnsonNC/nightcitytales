@@ -1,7 +1,7 @@
 /** What the campaign already knows, read off the ledger for the GM. Pure.
  *
- * Nothing the GM makes up is kept in a table of its own. A fact about somebody
- * rides on the narration that made it true, and is folded back out here. */
+ * Nothing the GM makes up is kept in a table of its own. It is on a row of the
+ * ledger, and is folded back out here. */
 import {
   getPlace,
   groundLine,
@@ -11,9 +11,18 @@ import {
   REPAIR_DAYS,
   roomKey,
   sameRoom,
+  factsAbout,
+  isAbout,
+  matterLine,
+  openMatters,
+  stableKey,
+  whenDue,
   type FightGround,
   type GroundAt,
+  type Known,
   type MadeUpRoom,
+  type Matter,
+  type PeopleMemory,
 } from "@/engine";
 import {
   isEveningAction,
@@ -197,40 +206,59 @@ export function warnedHere(events: readonly Row[]): { who: string; over: string 
   return [...out].map(([who, over]) => ({ who, over })).slice(-4);
 }
 
+/** Everybody the GM may have to know something about here: the player's contacts, wherever
+ * they are, and any stranger this place has had, last met first. Told by the key they go by. */
+const heldBy = (people: PeopleMemory, here: string, contacts: readonly Known[]): Known[] => {
+  const strangers = new Map<string, Known>();
+  for (const m of [...people.memories].reverse())
+    if (m.at === here && !contacts.some((c) => isAbout(m, c)) && !strangers.has(stableKey(m.who)))
+      strangers.set(stableKey(m.who), { key: m.who, was: { who: m.who, at: here } });
+  return [...contacts, ...strangers.values()];
+};
+
 /** What is true about people because somebody said so, by their key. */
 export function remembered(
-  events: readonly Row[],
+  people: PeopleMemory,
   here: string,
-  contacts: readonly string[],
+  contacts: readonly Known[],
 ): Record<string, string[]> {
-  const facts = new Map<string, string[]>();
-  for (const e of events) {
-    const fought = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
-    if (e.type !== "life_narration" && !fought) continue;
-    const at = fought?.at ?? (e.data as { at?: unknown } | null)?.at;
-    for (const { who, fact } of (fought ?? readGmNotes(e.data))?.remember ?? []) {
-      // A stranger belongs to where they were met. Somebody in the phone comes along.
-      if (at !== here && !contacts.includes(who)) continue;
-      const known = facts.get(who) ?? [];
-      if (known.includes(fact)) continue;
-      // Newest people last, so the ones this trims are the ones longest gone.
-      facts.delete(who);
-      facts.set(who, [...known, fact].slice(-PACKET_BUDGET.rememberedEach));
-    }
-  }
-  return Object.fromEntries([...facts].slice(-PACKET_BUDGET.remembered));
+  return Object.fromEntries(
+    heldBy(people, here, contacts)
+      .map((who) => [who.key, factsAbout(people, who, PACKET_BUDGET.rememberedEach)] as const)
+      .filter(([, facts]) => facts.length)
+      .slice(0, PACKET_BUDGET.remembered),
+  );
+}
+
+/** What is open between the player and any of them, the ones it is time for first. */
+export function between(
+  people: PeopleMemory,
+  here: string,
+  contacts: readonly Known[],
+  today: number,
+): { id: string; who: string; what: string; when: string }[] {
+  const known = heldBy(people, here, contacts);
+  const late = (m: Matter) => m.due ?? today + 100;
+  return openMatters(people, today)
+    .flatMap((m) => {
+      const who = known.find((k) => isAbout(m, k));
+      return who ? [{ m, who }] : [];
+    })
+    .sort((a, b) => late(a.m) - late(b.m))
+    .slice(0, PACKET_BUDGET.between)
+    .map(({ m, who }) => ({
+      id: m.id,
+      who: who.key,
+      what: matterLine(m),
+      when: whenDue(m.due, today),
+    }));
 }
 
 /** How the people who live here have come to feel, from -3 to 3. */
-export function feelings(events: readonly Row[], here: string): Record<string, number> {
+export function feelings(people: PeopleMemory, here: string): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const e of events) {
-    const fought = e.type === "life_fight_settled" ? readLifeFightMarks(e.data) : null;
-    if (e.type !== "life_narration" && !fought) continue;
-    if ((fought?.at ?? (e.data as { at?: unknown } | null)?.at) !== here) continue;
-    for (const { who, by } of (fought ?? readGmNotes(e.data))?.warmer ?? [])
-      out[who] = Math.max(-3, Math.min(3, (out[who] ?? 0) + by));
-  }
+  for (const { who, at, by } of people.warmer)
+    if (at === here) out[who] = Math.max(-3, Math.min(3, (out[who] ?? 0) + by));
   return out;
 }
 

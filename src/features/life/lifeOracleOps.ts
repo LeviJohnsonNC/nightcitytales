@@ -4,6 +4,7 @@
  */
 
 import { looksForWork, partOfDay } from "@/engine";
+import { peopleRemember } from "@/features/campaign/people";
 import { runWorldTick } from "@/features/campaign/worldTick";
 import { answerPendingQuestion, consultStreet, consultWire } from "@/features/campaign/oracles";
 import type { LifeBundle, TurnOptions } from "./lifeBundleOps";
@@ -41,6 +42,8 @@ export async function consultOracles(
     minute: bundle.clock.minute,
     npcs: bundle.npcs,
     situations: bundle.situations,
+    people: peopleRemember(bundle),
+    eurobucks: bundle.vitals.eurobucks,
   });
   const oracle: NonNullable<TurnOptions["oracle"]> = {};
 

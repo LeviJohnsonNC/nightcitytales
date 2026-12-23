@@ -1,3 +1,14 @@
+# People who remember · 23 December 2026
+
+- claude/quirky-thompson-6irlym from main b91a48f. The owner chose this and the same GM on Jobs:
+  "can we do both 1 and 2? I'm fine with multiple PRs."
+- Built: [promises, debts, favours and slights last](one-gm.md), strangers become contacts, one
+  person a day is in touch about what was said. Prompt one-3.6.0. No migration, no paid call.
+- Checked: the suite, types, lint, build; a promise, a loan and a new contact over three days in
+  a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
+- NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
+- Next: the same GM on Jobs, one kind of job first, for the owner to play before the rest.
+
 # Step 4, outdoors · 23 December 2026
 
 - claude/quirky-thompson-6irlym-outdoors from main 18cc67f. Asked for by the owner while away.
@@ -25,43 +36,13 @@
   asked for, or grander than a flat ("THE CITY AROUND THEM" in `gm/prompt.ts`).
 - Waiting on: a bear painted for this angle (prompt in art-style.md).
 
-# From Life to a fight and back · started 22 December 2026
+# From Life to a fight and back · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main 801fe63 (one GM everywhere, merged as #521).
-  The owner approved this plan ("Plan is great") and asked for as much of it as possible
-  overnight, in several PRs, with NO paid AI calls unless nothing free can settle it.
-- The plan: 1. every place gets a fixed layout and the GM knows it. 2. a fight can start
-  anywhere in Life, with the people who were there, where they were; you can leave by a
-  door; the GM picks up from what happened; then evening mode is deleted. 3. bystanders
-  act like people. 4. deaths, grudges, police and damage last. 5. missing maps.
-- Agreed limits: improvised things are not on the map, figures are stock characters, one
-  floor. Losing a Life fight usually costs something; death is still possible.
-- Built, steps 1 and 5: seven ordinary floor plans, a ground for all 203 places, and the
-  rooms of 57 of them in the GM's briefing. See AGENTS.md, "Every place has one inside".
-- Built, step 2 (claude/life-fights-and-back, contains the first PR): fights start anywhere
-  in Life and hand back to the GM. [How](one-gm.md), "When it turns violent". No migration.
-- Built, step 3 (claude/bystanders-act, contains both): bystanders run, hide or freeze, a
-  close friend steps in, portraits in the turn order, strangers folded into one entry.
-  Going down ends the fight unless somebody means to kill. Simulated odds in the open at
-  6 m: armoured with a pistol wins 84-100%; unarmoured with bare hands loses to two guns
-  about two times in three.
-- Built, step 4 (claude/fights-leave-marks, contains all three): the dead stay dead and a
-  dead fixer, ripperdoc or landlord is replaced; grudges, memories, heat, headlines and
-  wreckage last. [How](one-gm.md), "What it leaves behind". No migration.
-- Checked: tests, types, lint, build, renders of every plan; club to fight to door to GM, and
-  a killing to the next day, in a local browser at desktop and phone, with SCRIPTED replies
-  and an in-memory save.
-- Built, the end of step 2 (claude/evenings-go, contains everything above): evening mode is
-  deleted, with its switch, docs, evals and database tests. Three hand-written places live on
-  in `engine/venueProfile.ts`. No migration; the unused table is ROADMAP debt 29.
-- Also checked: a fight at every place, smallest and fullest, staged, entered, saved and ended
-  in a real local Postgres, then another in the same room. CI runs a sample of it.
-- NOT checked: a live GM using any of it (prompt one-3.1.0), a signed-in
-  game, whether the losses in life-fight.json feel fair. The owner has not yet played #521.
-- Next: the owner merges, plays about fifteen minutes and picks a fight. Fix what they hit
-  first. Then ROADMAP item 7, or whatever they ask for.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on fights
-  in Life."
+- Merged as #522 to #526: fights start anywhere in Life and hand back to the GM, bystanders act,
+  what a fight did lasts, evening mode is gone. [How](one-gm.md), "When it turns violent".
+- Agreed limits: improvised things are not on the map, figures are stock characters, one floor.
+- The owner has played two of them and was impressed. Whether the losses in life-fight.json feel
+  fair is still open.
 
 # One GM everywhere in Life · 22 December 2026
 

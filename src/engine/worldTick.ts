@@ -174,6 +174,12 @@ export type TickPerson = {
    * that has now come due. They are the reason the tick exists.
    */
   grudgeDue?: boolean;
+  /**
+   * True for somebody the player met by chance. They have lives of their own: only one who
+   * feels strongly gets in touch with nothing outstanding, and never ahead of the cast for
+   * having been quiet the longest.
+   */
+  casual?: boolean;
 };
 
 /** Below this many days of silence, nobody has had time to start brooding. */
@@ -188,6 +194,7 @@ export const BROODING_DAYS = 3;
 export function motivation(person: TickPerson): number {
   if (person.grudgeDue) return 1000; // Somebody who is coming for you comes first.
   if (person.quietDays < BROODING_DAYS) return 0;
+  if (person.casual) return Math.abs(person.disposition) >= 2 ? BROODING_DAYS : 0;
   return person.quietDays + Math.abs(person.disposition) * 3;
 }
 

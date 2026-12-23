@@ -26,6 +26,7 @@ import {
   resolveTravelIntent,
   turnProvenanceDataIfAny,
   DEFAULT_START,
+  openMatters,
   describePosition,
   type Observation,
   getDistrict,
@@ -45,6 +46,7 @@ import { resolveWalkOns } from "@/features/cast/walkOnMention";
 import { knownWalkOnNames } from "@/features/cast/walkOnNames";
 import { alsoHereAt } from "./alsoHere";
 import { roomToKeep } from "./gm/tonight";
+import { peopleRemember, rememberScene } from "@/features/campaign/people";
 import {
   appendCampaignEvent,
   getCampaign,
@@ -137,7 +139,7 @@ export async function applyResponse(
   turn: TurnOptions,
   agentCall: AgentCall | null = null,
   /** What only the GM brings: what it made up, what changed hands, what is at stake. */
-  gm: Pick<GmAnswer, "notes" | "hands" | "check" | "unsaid"> | null = null,
+  gm: Pick<GmAnswer, "notes" | "people" | "hands" | "check" | "unsaid"> | null = null,
 ): Promise<TurnOutcome> {
   const campaignId = bundle.campaign.id;
   const outcome: TurnOutcome = {};
@@ -243,6 +245,23 @@ export async function applyResponse(
       data: roomMadeUpEventData(kept) as unknown as Json,
     });
 
+  // So is what anybody in it will remember. Prose the engine had already settled changes
+  // what people know, never how they feel or what is owed.
+  let repaid = 0;
+  if (gm)
+    ({ repaid } = await rememberScene({
+      campaignId,
+      npcs: bundle.npcs,
+      before: peopleRemember(bundle),
+      said: turn.fixedResult
+        ? { remember: gm.people.remember, settled: [], warmer: [], numbers: [] }
+        : gm.people,
+      at,
+      day: bundle.clock.day,
+      spoke: !!turn.said,
+      names: knownWalkOnNames(bundle.events, at),
+    }));
+
   // The transaction already committed every consequence. The narrator gets
   // prose and nothing else: no question, time, pressure, delta, spend, or phase
   // transition can leak out of a fixed-result follow-up.
@@ -255,12 +274,12 @@ export async function applyResponse(
 
   // --- what the engine, not the model, applies -----------------------------
   let clock = bundle.clock;
-  let eurobucks = bundle.vitals.eurobucks;
+  let eurobucks = bundle.vitals.eurobucks + repaid;
   // What the database holds. The downtime operations below price against the
   // live balance, so what this turn has already spent is written first:
   // otherwise "spend 80, then pay 50 of bills" from 100 passed the bills check
   // and the turn wrote back -30.
-  let written = eurobucks;
+  let written = bundle.vitals.eurobucks;
   const settleBalance = async () => {
     if (eurobucks === written) return;
     await updateCampaignVitals(campaignId, { eurobucks });
@@ -878,6 +897,7 @@ export async function moveClock(bundle: LifeBundle, clock: LifeBundle["clock"]):
       day: clock.day,
       situations: ageSituations(bundle.situations, clock.day),
       clocks: bundle.pressure.map((p) => p.clock).filter((c) => !c.hidden),
+      promised: openMatters(peopleRemember(bundle), clock.day),
     }),
   );
   await appendCampaignEvent({

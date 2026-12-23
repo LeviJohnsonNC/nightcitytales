@@ -42,6 +42,7 @@ import {
   getCharacter,
   lastCampaignEventOfType,
   listCampaignEventsOfTypes,
+  listLatestCampaignEventsOfTypes,
   listCampaignEvents,
   listCampaignTruths,
   listCampaignFactions,
@@ -98,6 +99,9 @@ import { campaignPhase, derivedSituations, situationFromRow, situationToUpsert }
 
 export type { LifeHook };
 
+/** How far back people remember, in scenes that left something in somebody's head. */
+const MEMORIES_READ = 800;
+
 export type LifeBundle = {
   neighborhood: Neighborhood;
   campaign: Campaign;
@@ -109,6 +113,8 @@ export type LifeBundle = {
   events: CampaignEvent[];
   /** The rows that keep the rooms the GM made up, however long ago. */
   rooms: CampaignEvent[];
+  /** The rows that keep what people remember, however long ago (`campaign/people.ts`). */
+  memories: CampaignEvent[];
   phase: GamePhase;
   clock: GameClock;
   situations: LifeSituation[];
@@ -200,6 +206,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     pinsEvent,
     settledJobs,
     newsRows,
+    memoryRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -219,6 +226,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       // And every room the GM has made up, which the Screamsheet has no use for.
       LEDGER_EVENTS.roomMadeUp,
     ]),
+    listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -338,6 +346,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     tally: tallyFrom(full.flags),
     places,
     rooms: newsRows.filter((row) => row.type === LEDGER_EVENTS.roomMadeUp),
+    memories: [
+      ...newsRows.filter((row) => row.type === LEDGER_EVENTS.lifeFightSettled),
+      ...memoryRows,
+    ],
     dead: readTheDead(full.flags),
     discoveredTruths: truths.rows.map((row) => row.truth_key),
     truthsAvailable: truths.available,

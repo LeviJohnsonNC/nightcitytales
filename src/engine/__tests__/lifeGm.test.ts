@@ -72,11 +72,7 @@ describe("who resists, and what is heard", () => {
 
 describe("what a turn leaves on the ledger", () => {
   it("reads back what was written, and nothing else", () => {
-    const notes = {
-      where: "the bar",
-      remember: [{ who: "gio", fact: "Is learning the accordion." }],
-      warmer: [{ who: "gio", by: 1 }],
-    };
+    const notes = { where: "the bar", threat: { who: "Dex", over: "the back door" } };
     expect(readGmNotes(gmNotesEventData(notes))).toEqual(notes);
     const stakes = {
       win: "It opens.",
