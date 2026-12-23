@@ -17,6 +17,8 @@ export type Signature = {
   elevation: { bottom: number; top: number };
   /** Scene pixels it is painted in. */
   bounds: Rect;
+  /** Too thin to hide anybody: it never fades out of anybody's way. */
+  thin?: boolean;
   /** `light` falls on it, and is multiplied by it; `glow` is what it gives. */
   paint: (ctx: Context, pass: "albedo" | "light" | "glow") => void;
 };

@@ -21,8 +21,8 @@ import {
 
 describe("the library itself", () => {
   it("has every prop once, each with a unique key", () => {
-    expect(BATTLEFIELD_PROPS).toHaveLength(66);
-    expect(new Set(BATTLEFIELD_PROPS.map((p) => p.key)).size).toBe(66);
+    expect(BATTLEFIELD_PROPS).toHaveLength(80);
+    expect(new Set(BATTLEFIELD_PROPS.map((p) => p.key)).size).toBe(80);
   });
 
   it("is built only from materials the printed table has", () => {

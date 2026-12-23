@@ -415,6 +415,13 @@ export function backLights(faces: readonly BackFace[]): {
       const given = shine(face, l.kind);
       if (given) add(l.s, l.out, l.z, given);
     }
+    for (const p of face.look.hour === "day" ? [] : (face.screens ?? []))
+      add(p.s, 0.5, p.z + p.h / 2, {
+        color: lightOf(p.color),
+        intensity: 0.7,
+        radius: 7.5,
+        reach: 2.4,
+      });
     if (face.sign) {
       const day = face.look.hour === "day";
       add(face.sign.s, 0.5, face.sign.z + 1, {

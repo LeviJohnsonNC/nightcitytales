@@ -55,7 +55,7 @@ export function paintBackFace(
 }
 
 /** Work in metres on the ground. */
-function onGround(ctx: Context, project: Project, draw: () => void) {
+export function onGround(ctx: Context, project: Project, draw: () => void) {
   const o = project({ x: 0, y: 0 }),
     x = project({ x: 1, y: 0 }),
     y = project({ x: 0, y: 1 });

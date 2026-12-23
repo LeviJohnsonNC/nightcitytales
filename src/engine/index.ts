@@ -135,6 +135,7 @@ export * from "./sceneFacts";
 export * from "./bystanders";
 export * from "./lifeFight";
 export * from "./outdoors";
+export { CONTAINER_HEIGHT } from "./openGround";
 export { composeOutdoors } from "./outdoorScene";
 export * from "./indoors";
 export * from "./lifeFightScene";

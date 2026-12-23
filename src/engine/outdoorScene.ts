@@ -13,11 +13,14 @@ import {
   outdoorLook,
   PLAIN_THINGS,
   thingSpec,
+  USUAL_GROUNDS,
   type FightGround,
+  type OpenGround,
   type OutdoorHour,
   type OutdoorLook,
   type OutdoorThing,
 } from "./outdoors";
+import { openPlan, turnedPlan, type Placed } from "./openGround";
 import { composeScene } from "./sceneComposer";
 import {
   rectInside,
@@ -142,6 +145,50 @@ function turned(plan: Plan): Plan {
   };
 }
 
+/** Whether everywhere that is not blocked can still be walked to with these put down. */
+function roomToWalk(arena: Arena, pieces: NonNullable<Arena["cover"]>) {
+  const next = { ...arena, cover: [...arena.cover!, ...pieces] };
+  const free = (arena.extent.width * arena.extent.height) / T ** 2 - blockedTiles(next, {}).size;
+  return (
+    reachableTiles({
+      arena: next,
+      cover: {},
+      from: tileOf(arena, arena.playerStart),
+      allowance: 1000,
+    }).size === free
+  );
+}
+
+/** Put one thing down where it was decided it goes. False when it would shut anybody in. */
+function putDown(
+  arena: Arena,
+  { thing, x, y, rotation, art }: Placed,
+  id: string,
+  zoneId: string,
+): boolean {
+  const spec = thingSpec(thing);
+  const env = arena.environment!;
+  const pieces = placeProp(battlefieldProp(spec.prop!)!, { x, y }, id, rotation);
+  if (!roomToWalk(arena, pieces)) return false;
+  const clusterId = `thing_${id}`;
+  env.clusters.push({
+    id: clusterId,
+    kind: thing,
+    zoneId,
+    reason: `The Game Master's picture of the place has ${spec.label}`,
+  });
+  arena.cover!.push(...pieces);
+  env.props.push(
+    ...pieces.map((piece, n) => ({
+      coverId: piece.id,
+      art: (art ?? spec.art![n] ?? spec.art![0]) as EnvironmentArt,
+      rotation,
+      clusterId,
+    })),
+  );
+  return true;
+}
+
 type Side = "west" | "south" | "east" | "north";
 /** Which way along a wall a thing lies, by the side the wall is on. */
 const ALONG = { south: 0, north: 0, west: 90, east: 90 } as const;
@@ -161,7 +208,8 @@ function standAbout(
 ) {
   const env = arena.environment!;
   const ground = env.zones.filter((z) => kinds.includes(z.kind));
-  const board = rect(0, 0, SIZE, SIZE);
+  const { width: W, height: H } = arena.extent;
+  const board = rect(0, 0, W, H);
   const solid = env.structures.filter((s) => s.blocksMovement).map((s) => s.rect);
   const closed = env.zones.filter((z) => ["aisle", "crosswalk", "intersection"].includes(z.kind));
   const keep = [
@@ -176,18 +224,6 @@ function standAbout(
       ["north", rect(r.x, r.y - T, r.width, T)],
     ];
     return against.find(([, strip]) => solid.some((s) => rectInside(strip, s)))?.[0] ?? null;
-  };
-  const roomToWalk = (pieces: NonNullable<Arena["cover"]>) => {
-    const next = { ...arena, cover: [...arena.cover!, ...pieces] };
-    const free = (SIZE / T) ** 2 - blockedTiles(next, {}).size;
-    return (
-      reachableTiles({
-        arena: next,
-        cover: {},
-        from: tileOf(arena, arena.playerStart),
-        allowance: 1000,
-      }).size === free
-    );
   };
 
   for (const [i, thing] of things.entries()) {
@@ -252,37 +288,38 @@ function standAbout(
       }
     spots.sort((a, b) => b.worth - a.worth);
     for (const { r, side, zone } of spots) {
-      const cluster = {
-        id: `thing_${id}`,
-        kind: thing,
-        zoneId: zone.id,
-        reason: `The Game Master's picture of the place has ${spec.label}`,
-      };
       if (!prop) {
         // Only something to look at: pushed up to the wall, off the walking line.
         const at = {
           x: r.x + (side === "west" ? 0.5 : side === "east" ? 1.5 : 1),
           y: r.y + (side === "south" ? 1.5 : side === "north" ? 0.5 : 1),
         };
-        env.clusters.push(cluster);
-        env.dressing.push({ id, kind: "bags", position: at, clusterId: cluster.id });
+        const clusterId = `thing_${id}`;
+        env.clusters.push({
+          id: clusterId,
+          kind: thing,
+          zoneId: zone.id,
+          reason: `The Game Master's picture of the place has ${spec.label}`,
+        });
+        env.dressing.push({ id, kind: "bags", position: at, clusterId });
         break;
       }
       const rotation = side ? ALONG[side] : r.width >= r.height ? 0 : 90;
-      const pieces = placeProp(prop, { x: r.x, y: r.y }, id, rotation);
-      if (!roomToWalk(pieces)) continue;
-      env.clusters.push(cluster);
-      arena.cover!.push(...pieces);
-      env.props.push(
-        ...pieces.map((piece, n) => ({
-          coverId: piece.id,
-          art: (spec.art![n] ?? spec.art![0]) as EnvironmentArt,
-          rotation,
-          clusterId: cluster.id,
-        })),
-      );
-      break;
+      if (putDown(arena, { thing, x: r.x, y: r.y, rotation }, id, zone.id)) break;
     }
+  }
+}
+
+const MESS = { kept: 0, worn: 3, filthy: 9, ruined: 7 } as const;
+function dropLitter(env: SceneEnvironment, seed: number, on: Rect, pieces: number) {
+  const solid = env.structures.map((s) => s.rect);
+  for (let i = 0; i < pieces; i++) {
+    const position = {
+      x: on.x + 0.4 + chance(seed, `litter-x${i}`) * (on.width - 1.4),
+      y: on.y + 0.4 + chance(seed, `litter-y${i}`) * (on.height - 1.4),
+    };
+    if (solid.some((r) => rectsOverlap(r, rect(position.x, position.y, 0.1, 0.1)))) continue;
+    env.dressing.push({ id: `litter_${i}`, kind: "litter", clusterId: "ground", position });
   }
 }
 
@@ -329,21 +366,10 @@ function composeAlley(seed: number, look: OutdoorLook, said: readonly OutdoorThi
         ? { x: x + width / 2, y: y + Math.min(height, SIZE - y) * along }
         : { x: Math.max(0, x) + (x + width - Math.max(0, x)) * along, y: y + height / 2 },
     });
-  const mess = { kept: 0, worn: 3, filthy: 9, ruined: 7 }[look.state];
-  for (let i = 0; i < mess; i++) {
-    const inLane = rect(Math.max(0, x), Math.max(0, y), 0, 0);
-    inLane.width = Math.min(SIZE, x + width) - inLane.x;
-    inLane.height = Math.min(SIZE, y + height) - inLane.y;
-    environment.dressing.push({
-      id: `litter_${i}`,
-      kind: "litter",
-      clusterId: "ground",
-      position: {
-        x: inLane.x + 0.4 + chance(seed, `litter-x${i}`) * (inLane.width - 1.4),
-        y: inLane.y + 0.4 + chance(seed, `litter-y${i}`) * (inLane.height - 1.4),
-      },
-    });
-  }
+  const inLane = rect(Math.max(0, x), Math.max(0, y), 0, 0);
+  inLane.width = Math.min(SIZE, x + width) - inLane.x;
+  inLane.height = Math.min(SIZE, y + height) - inLane.y;
+  dropLitter(environment, seed, inLane, MESS[look.state]);
   // What was said comes first, then more of the same, then what any alley has.
   const plain = [...PLAIN_THINGS].sort((a, b) => chance(seed, a) - chance(seed, b));
   const usual = look.state === "kept" ? COVER_USUAL - 1 : COVER_USUAL;
@@ -378,22 +404,132 @@ function composeStreet(seed: number, look: OutdoorLook, said: readonly OutdoorTh
   return arena;
 }
 
-/** The map of an alley or a street: the ground worked out from `seed`, and everything else
- * from what was said about it. */
+/** A park, a market, a roof: a plan of its own (`openGround.ts`), and then what was said to be
+ * there and the ordinary things such a place has, out in the open with room to walk. */
+function composeOpen(
+  ground: OpenGround,
+  seed: number,
+  look: OutdoorLook,
+  said: readonly OutdoorThing[],
+) {
+  const base = openPlan(ground, (question) => chance(seed, question));
+  const plan = chance(seed, "turned") < 0.5 ? turnedPlan(base) : base;
+  const main = plan.zones.find((z) => plan.on.includes(z.kind))!;
+  const environment: SceneEnvironment = {
+    version: 1,
+    recipe: "alley",
+    recipeVersion: 4,
+    seed,
+    outdoors: look,
+    zones: plan.zones,
+    structures: plan.walls,
+    entrances: plan.entrances,
+    clusters: [
+      { id: "ground", kind: "drainage", zoneId: main.id, reason: "What has been dropped here" },
+    ],
+    props: [],
+    dressing: [],
+  };
+  const arena: Arena = {
+    key: `scene:outside-${ground}:v1:${seed}`,
+    label: "Outside",
+    extent: plan.extent,
+    playerStart: plan.start,
+    hostileSlots: [],
+    cover: [],
+    environment,
+  };
+  const zoneAt = (r: Rect) => plan.zones.find((z) => rectInside(r, z.rect));
+  for (const [i, p] of plan.lamps.entries()) {
+    const on = zoneAt(rect(p.x, p.y, 0, 0));
+    if (!on || look.light === "dark") continue;
+    environment.clusters.push({
+      id: `lamp_${i}`,
+      kind: "lighting",
+      zoneId: on.id,
+      reason: "A lamp to see by",
+    });
+    environment.dressing.push({
+      id: `lamp_${i}_0`,
+      kind: "lamp",
+      position: p,
+      clusterId: `lamp_${i}`,
+    });
+  }
+  for (const [i, placed] of plan.put.entries()) {
+    const on = zoneAt(rect(placed.x, placed.y, T, T));
+    if (on) putDown(arena, placed, `${placed.thing}_plan${i}`, on.id);
+  }
+  const there = new Set(environment.clusters.map((c) => c.kind));
+  const { cover, plain } = USUAL_GROUNDS[ground];
+  // What was said may have to go on the paths, where there is no more room on the grass.
+  const open = [...plan.on, "sidewalk", "frontage"] as SceneZone["kind"][];
+  standAbout(
+    arena,
+    said.filter((t) => !there.has(t)),
+    seed,
+    open,
+    "said",
+    () => false,
+    true,
+  );
+  standAbout(
+    arena,
+    [...plain, ...plain, ...plain],
+    seed + 1,
+    plan.on,
+    "usual",
+    () => arena.cover!.length >= (look.state === "kept" ? cover - 1 : cover),
+    true,
+  );
+  if (look.state === "filthy" || look.state === "ruined")
+    standAbout(arena, ["bags", "bags"], seed + 2, plan.on, "mess", () => false, true);
+  // Nothing is dropped where the ground runs out.
+  const on = rect(
+    Math.max(0, main.rect.x),
+    Math.max(0, main.rect.y),
+    Math.min(plan.extent.width, main.rect.x + main.rect.width) - Math.max(0, main.rect.x),
+    Math.min(plan.extent.height, main.rect.y + main.rect.height) - Math.max(0, main.rect.y),
+  );
+  dropLitter(environment, seed, on, MESS[look.state]);
+  return arena;
+}
+
+const SAID: Record<OutdoorLook["ground"], string> = {
+  alley: "An alley.",
+  street: "A street.",
+  park: "A park.",
+  market: "A market.",
+  camp: "A camp.",
+  containers: "A container village.",
+  waterfront: "The waterfront.",
+  rooftop: "A roof.",
+  lot: "A lot.",
+};
+
+/** The map of somewhere outside: the ground worked out from `seed`, and everything else from
+ * what was said about it. */
 export function composeOutdoors(
   ground: OutdoorLook["ground"],
   seed: number,
   said: Pick<FightGround, "things"> & Partial<FightGround> = { things: [] },
   hour: OutdoorHour = "night",
+  /** What a place of its own is laid with, when it is not what such ground usually is. */
+  floor?: OutdoorLook["floor"],
 ): AuthoredScene {
-  const look = outdoorLook(ground, said, hour, seed);
-  const arena = (ground === "alley" ? composeAlley : composeStreet)(seed, look, said.things);
+  const look = outdoorLook(ground, said, hour, seed, floor);
+  const arena =
+    ground === "alley"
+      ? composeAlley(seed, look, said.things)
+      : ground === "street"
+        ? composeStreet(seed, look, said.things)
+        : composeOpen(ground, seed, look, said.things);
   return {
     locationKey: "outside",
     template: `outside-${ground}`,
     templateVersion: 1,
     anchor: `outside-${ground}-${seed}`,
-    narration: ground === "alley" ? "An alley." : "A street.",
+    narration: SAID[ground],
     layout: snapshotBattlefield(arena),
     actors: [],
   };

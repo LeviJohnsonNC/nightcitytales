@@ -7,6 +7,17 @@
 import type { Arena, OutdoorLook, OutdoorWalls, Point, SceneStructure } from "@/engine";
 import { edgeFrame, exposedSpans, hash, type Edge } from "./frontage";
 import { mix, shade, veil, type Hex } from "./placeLook";
+import { openAt } from "./openFloor";
+import {
+  dressBox,
+  dressRig,
+  hangScreens,
+  massOf,
+  paintBoxes,
+  paintRig,
+  paintScreen,
+  type WallScreen,
+} from "./openMasses";
 
 type Context = CanvasRenderingContext2D;
 
@@ -47,6 +58,8 @@ export interface BackFace {
   sign?: WallSign;
   tags: { s: number; z: number; size: number; n: number }[];
   bills: { s: number; n: number }[];
+  /** A lit picture as big as a wall will take (`openMasses.ts`). */
+  screens?: WallScreen[];
 }
 
 /** How far from the board a wall is still worth painting. */
@@ -75,7 +88,10 @@ const inside = (p: Point, r: { x: number; y: number; width: number; height: numb
 export function backFaces(arena: Arena): BackFace[] {
   const env = arena.environment!;
   const look = env.outdoors!;
-  const lane = env.zones.filter((z) => z.kind === "alley" || z.kind === "loading");
+  // Open ground is all one floor, and what looks onto a park or a market is a frontage.
+  const open = openAt(look);
+  const lane = env.zones.filter((z) => open || z.kind === "alley" || z.kind === "loading");
+  const front = open && ["park", "market", "lot"].includes(open);
   const faces: BackFace[] = [];
   for (const structure of env.structures)
     for (const edge of ["north", "east"] as const) {
@@ -107,7 +123,8 @@ export function backFaces(arena: Arena): BackFace[] {
         storey,
         from,
         to,
-        onto: inLane.length > outside.length * 0.3 || inLane.length > 6 ? "lane" : "street",
+        onto:
+          !front && (inLane.length > outside.length * 0.3 || inLane.length > 6) ? "lane" : "street",
         finish: look.walls,
         // One building, one colour, whichever side of it is showing.
         color: colors[Math.floor(hash(env.seed % 9973, r.x, r.y, 5) * colors.length)]!,
@@ -128,6 +145,22 @@ export function backFaces(arena: Arena): BackFace[] {
           edge === "north" ? r.y - entrance.position.y : entrance.position.x - r.x - r.width;
         if (out > 0 && out < 2 && s > 0 && s < frame.length) face.door = s;
       }
+      const mass = massOf(structure);
+      if (mass) {
+        (mass === "box" ? dressBox : dressRig)(face);
+        faces.push(face);
+        continue;
+      }
+      if (structure.id === "booth")
+        // Glass on two sides, so whoever is in it can see who is not paying.
+        face.windows.push({
+          s0: 0.5,
+          s1: edge === "north" ? 2.1 : 3.5,
+          z0: 1.05,
+          z1: 2.3,
+          kind: "sash",
+          ...(look.hour === "night" && look.light !== "dark" && { lit: "#ffc57e" as const }),
+        });
       const nearDoor = (s: number, by: number) =>
         face.door !== undefined && Math.abs(s - face.door) < by;
 
@@ -207,6 +240,8 @@ export function backFaces(arena: Arena): BackFace[] {
     look,
     lane.map((z) => z.rect),
   );
+  if (open && open !== "camp" && open !== "containers")
+    hangScreens(faces, { neon: 0.95, lamps: 0.4, flood: 0.25, dark: 0 }[look.light]);
   return faces;
 }
 
@@ -216,7 +251,7 @@ function hangLamps(
   look: OutdoorLook,
   lane: readonly { x: number; y: number; width: number; height: number }[],
 ) {
-  const open = (f: BackFace, s: number) =>
+  const reached = (f: BackFace, s: number) =>
     lane.some((r) => inside(edgeFrame(f.structure.rect, f.edge).world(s, 0.6), r));
   const clear = (f: BackFace, s: number) =>
     Math.abs(s - (f.duct ?? -99)) > 0.7 && Math.abs(s - (f.escape ?? -99)) > 2;
@@ -224,7 +259,9 @@ function hangLamps(
     if (f.door === undefined) continue;
     f.lamps.push({ s: f.door, z: 2.62, out: 0.3, kind: "bulkhead" });
     if (look.light === "neon") {
-      const at = [1.9, -1.9, 2.6, -2.6].find((d) => open(f, f.door! + d) && clear(f, f.door! + d));
+      const at = [1.9, -1.9, 2.6, -2.6].find(
+        (d) => reached(f, f.door! + d) && clear(f, f.door! + d),
+      );
       f.sign = {
         s: f.door + (at ?? 1.9),
         z: 2.9,
@@ -240,19 +277,22 @@ function hangLamps(
     f.boxes = f.boxes.filter((b) => Math.abs(b.s - s) > 1.1 || b.z > 5.4);
     f.pipes = f.pipes.filter((p) => Math.abs(p - s) > 0.7);
   }
-  const lit = faces.filter((f) => f.onto === "lane");
-  if (look.light === "lamps")
+  const open = openAt(look);
+  const lit = faces.filter((f) => f.onto === "lane" || open);
+  // Homes and rigs have their own windows, and a park has its own lamps.
+  const spaced = open === "waterfront" || open === "rooftop" ? 13 : open ? Infinity : 8;
+  if (look.light === "lamps" && spaced < 99)
     for (const f of lit)
       for (let s = f.from + 3; s < f.to - 1; s += 1.5) {
-        const near = [...f.lamps.map((l) => l.s)].some((l) => Math.abs(l - s) < 8);
-        if (near || !open(f, s) || !clear(f, s)) continue;
+        const near = [...f.lamps.map((l) => l.s)].some((l) => Math.abs(l - s) < spaced);
+        if (near || !reached(f, s) || !clear(f, s)) continue;
         f.lamps.push({ s, z: 3.35, out: 0.85, kind: "shade" });
       }
   if (look.light === "flood") {
     const best = [...lit].sort((a, b) => spread(b) - spread(a))[0];
     if (best) {
       const spots = Array.from({ length: 40 }, (_, i) => best.from + i * 1.5).filter(
-        (s) => s < best.to && open(best, s) && clear(best, s),
+        (s) => s < best.to && reached(best, s) && clear(best, s),
       );
       const s = spots[Math.floor(spots.length / 2)];
       if (s !== undefined) best.lamps.push({ s, z: 5.3, out: 1.1, kind: "flood" });
@@ -260,7 +300,7 @@ function hangLamps(
   }
   function spread(f: BackFace) {
     let n = 0;
-    for (let s = f.from; s < f.to; s++) if (open(f, s)) n++;
+    for (let s = f.from; s < f.to; s++) if (reached(f, s)) n++;
     return n;
   }
 }
@@ -281,6 +321,13 @@ export function backElevation(face: BackFace, make: () => HTMLCanvasElement): HT
   const ctx = canvas.getContext("2d")!;
   // Metres along the wall and up it.
   ctx.setTransform(PPM, 0, 0, -PPM, -face.from * PPM, face.height * PPM);
+  const mass = massOf(face.structure);
+  if (mass) {
+    if (mass === "box") paintBoxes(ctx, face, (t) => paintTag(ctx, face, t));
+    else paintRig(ctx, face);
+    paintFoot(ctx, face);
+    return canvas;
+  }
   paintFinish(ctx, face);
   paintWear(ctx, face);
   for (const v of face.vents) paintVent(ctx, face, v);
@@ -290,13 +337,18 @@ export function backElevation(face: BackFace, make: () => HTMLCanvasElement): HT
   for (const b of face.bills) paintBills(ctx, face, b);
   for (const t of face.tags) paintTag(ctx, face, t);
   if (face.door !== undefined) paintDoor(ctx, face, face.door);
+  for (const p of face.screens ?? []) paintScreen(ctx, p);
+  paintFoot(ctx, face);
+  return canvas;
+}
+/** Dark along the bottom, where the wet and the dirt get to. */
+function paintFoot(ctx: Context, face: BackFace) {
   const foot = ctx.createLinearGradient(0, 0, 0, 0.9);
   foot.addColorStop(0, "rgba(6,8,9,.62)");
   foot.addColorStop(0.35, `rgba(9,11,10,${0.2 + DIRT[face.look.state] * 0.18})`);
   foot.addColorStop(1, "rgba(9,11,10,0)");
   ctx.fillStyle = foot;
   ctx.fillRect(face.from, 0, face.to - face.from, 0.9);
-  return canvas;
 }
 
 const rect = (ctx: Context, x: number, z: number, w: number, h: number, color: string) => {

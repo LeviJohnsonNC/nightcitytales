@@ -13,6 +13,7 @@ import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 import { sceneryOrder } from "./sceneryOrder";
 import { atlasPropRegistration } from "./atlasPropRegistration";
 import { isInteriorProp } from "./interiorPropArt";
+import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
@@ -545,7 +546,7 @@ export function createCourtyard(
           prop.getData("foregroundStructure") &&
           (prop.getData("foregroundRole") === "building" ||
             ["full", "automatic"].includes(prop.getData("activityLayer")));
-        if (!prop.visible || prop.getData("destroyed")) continue;
+        if (!prop.visible || prop.getData("destroyed") || prop.getData("solid")) continue;
         if (sectional || lowCutaway) {
           prop.setAlpha(1);
           continue;
@@ -1038,7 +1039,7 @@ export function createCourtyard(
       }
       // Light a counter gives off itself: its own picture, laid over the prop at night.
       const glowing = `${texture}:glow`;
-      if (current.textures.exists(glowing))
+      if (current.textures.exists(glowing) && !isDead(arena.environment!.outdoors, kind))
         prop.setData(
           "light",
           current.add

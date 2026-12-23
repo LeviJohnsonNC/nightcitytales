@@ -22,7 +22,7 @@ export const isOutdoorProp = (kind: PropKind) =>
   (OUTDOOR_PROP_KINDS as readonly string[]).includes(kind);
 
 /** A metre on the ground is an ellipse this wide and this deep on the canvas. */
-const ROUND = { x: 90.5, y: 52.3 };
+export const ROUND = { x: 90.5, y: 52.3 };
 
 export function pens({ ctx, at, rotation }: OutdoorKit) {
   const poly = (points: Point[], color: string | CanvasGradient) => {
@@ -157,7 +157,7 @@ function drum(kit: OutdoorKit, x: number, y: number, z: number, color: string, o
 }
 
 /** Tongues of fire standing on a point, drawn as paint or as the light they give. */
-function flames(kit: OutdoorKit, foot: Point, size: number, lit: boolean) {
+export function flames(kit: OutdoorKit, foot: Point, size: number, lit: boolean) {
   const { ctx } = kit;
   const tongue = (dx: number, w: number, h: number, lean: number, color: string) => {
     ctx.beginPath();

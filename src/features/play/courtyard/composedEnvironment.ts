@@ -26,6 +26,10 @@ import { backElevation, backFaces, type BackFace } from "./backWalls";
 import { backLights, paintFittingGlow, paintFittings } from "./backFittings";
 import { fires, isWet, thingLights, unlit } from "./outdoorLight";
 import { paintBackCut, paintBackFace, paintBackGround, paintLitter } from "./backLane";
+import { gleams, openAt } from "./openFloor";
+import { paintOpenGlow, paintOpenGround } from "./openGroundArt";
+import { massOf, paintMassTop, paintSelfGlow, paintSelfLit } from "./openMasses";
+import { topsFor } from "./openTops";
 import { paintBags } from "./outdoorPropArt";
 import { paintRoomWear } from "./roomFloors";
 import { fixtureLights, paintCityFixture, streetDirection } from "./cityFixtures";
@@ -266,7 +270,9 @@ export function* createComposedEnvironment(
   const night = nightFor(env, look);
   // An alley's own walls (`backWalls.ts`), each painted flat once and hung on every sprite
   // that shows any of it.
-  const backs = materials && env.outdoors?.ground === "alley" ? backFaces(arena) : [];
+  // Open ground is painted by its own hand (`openGroundArt.ts`), and closed in by the same.
+  const open = materials ? openAt(env.outdoors) : undefined;
+  const backs = materials && (open || env.outdoors?.ground === "alley") ? backFaces(arena) : [];
   const flats = new Map<BackFace, HTMLCanvasElement>();
   const flatOf = (face: BackFace) => {
     const made = flats.get(face) ?? backElevation(face, () => document.createElement("canvas"));
@@ -279,7 +285,7 @@ export function* createComposedEnvironment(
   const windows = night && materials && !env.outdoors ? streetWindows(env) : [];
   const headers = thresholdLights(arena, look);
   const hung = [
-    ...industrialLights(env),
+    ...industrialLights(env, look),
     ...officeLights(env, look),
     ...nightclubLights(env, look),
   ];
@@ -385,7 +391,8 @@ export function* createComposedEnvironment(
         }),
     });
   }
-  if (backs.length) paintBackGround(ground.context, arena, project);
+  if (open) paintOpenGround(ground.context, arena, project, metre);
+  else if (backs.length) paintBackGround(ground.context, arena, project);
   if (night && materialised && !env.interior && isWet(env.outdoors)) {
     yield;
     const wet = yield* createRainSurface(env, project, { x: gx, y: gy, width: gw, height: gh });
@@ -436,7 +443,7 @@ export function* createComposedEnvironment(
     materialised &&
     !env.interior &&
     // A dry street gives nothing back, and by day the sky drowns it.
-    isWet(env.outdoors) &&
+    gleams(env.outdoors) &&
     env.outdoors?.hour !== "day" &&
     options.reflections !== false;
   const occluders = activityOccluders(arena);
@@ -571,19 +578,35 @@ export function* createComposedEnvironment(
       })
       .setData("elevation", { bottom: light.sourceZ! - 0.1, top: light.sourceZ! + 0.48 });
   }
-  for (const s of signaturesFor(arena, look, project, metre, options.signatureArt)) {
+  if (open && night)
+    add(
+      "open-ground-lights",
+      () => {},
+      -960,
+      { x: gx, y: gy, width: gw, height: gh },
+      1,
+      (ctx, pass) => {
+        if (pass === "glow") paintOpenGlow(ctx, arena, project, metre);
+      },
+    );
+  for (const s of [
+    ...signaturesFor(arena, look, project, metre, options.signatureArt),
+    ...(materials ? topsFor(arena, project, metre) : []),
+  ]) {
     yield;
     add(
       s.id,
       (ctx) => s.paint(ctx, "albedo"),
       project({ x: s.rect.x + s.rect.width / 2, y: s.rect.y + s.rect.height / 2 }).y,
       s.bounds,
-      3,
+      // A tree is a big thing and there are a lot of them.
+      s.id.startsWith("tree") ? 2 : 3,
       (ctx, pass) => s.paint(ctx, pass),
     )
       ?.setData("sortRect", s.rect)
       .setData("elevation", s.elevation)
-      .setData("ownerCover", s.owners);
+      .setData("ownerCover", s.owners.length ? s.owners : undefined)
+      .setData("solid", s.thin);
   }
   // Narrow jambs sit at opening boundaries. Each has its own depth so actors
   // remain correctly sorted; these are trim, not new collision objects.
@@ -808,18 +831,20 @@ export function* createComposedEnvironment(
           if (room) return paintRoomWallPiece(ctx, s, project, metre, room, materials);
           if (env.interior && s.style === "mesh-fence")
             return paintCellBars(ctx, s, project, metre, look?.metal);
-          paintBuilding(
-            ctx,
-            s,
-            project,
-            arena.environment!.entrances,
-            materials,
-            storefrontOf(s),
-            detailOf(structure),
-            architecture,
-            returns,
-            env.recipe,
-          );
+          if (open && massOf(s)) paintMassTop(ctx, s, project, metre);
+          else
+            paintBuilding(
+              ctx,
+              s,
+              project,
+              arena.environment!.entrances,
+              materials,
+              storefrontOf(s),
+              detailOf(structure),
+              architecture,
+              returns,
+              env.recipe,
+            );
           for (const f of back) {
             const at = facePainter(s, f.edge, project, metre).at;
             paintBackFace(ctx, f, flatOf(f), at);
@@ -870,9 +895,14 @@ export function* createComposedEnvironment(
                   paintFrontageIdentity(ctx, s, edge, env, project, metre, pass, architecture);
                 paintComposedLight(ctx, pass);
                 for (const b of boards) paintNeighbourLight(ctx, b, project, metre, night!, pass);
-                if (pass === "glow")
-                  for (const f of back)
-                    paintFittingGlow(ctx, f, facePainter(s, f.edge, project, metre).at, metre);
+                for (const f of back) {
+                  const at = facePainter(s, f.edge, project, metre).at;
+                  if (pass === "light") paintSelfLit(ctx, f, at);
+                  else {
+                    paintFittingGlow(ctx, f, at, metre);
+                    paintSelfGlow(ctx, f, at, metre);
+                  }
+                }
               }
             : undefined,
         faceMirrors,

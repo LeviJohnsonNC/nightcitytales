@@ -2,6 +2,8 @@
 import type { Point, Rect, SceneEnvironment } from "@/engine";
 import { fillMaterial, groundBasis, type MaterialSet } from "./surfaceMaterials";
 import type { PoolLight } from "./nightLighting";
+import { lightOf, type PlaceLook } from "./placeLook";
+import { LAMP_HEIGHT } from "./roomLamps";
 
 type Project = (p: Point) => Point;
 const corners = (r: Rect) => [
@@ -97,7 +99,7 @@ export interface IndustrialLight extends PoolLight {
 }
 /** Suspended industrial strips remain in the ceiling cutaway. Pools and actors
  * share these bounds, so a task light cannot shine through a closed partition. */
-export function industrialLights(env: SceneEnvironment): IndustrialLight[] {
+export function industrialLights(env: SceneEnvironment, look?: PlaceLook): IndustrialLight[] {
   if (!["warehouse", "garage"].includes(env.recipe) || !env.interior) return [];
   return env.zones
     .filter(
@@ -122,16 +124,18 @@ export function industrialLights(env: SceneEnvironment): IndustrialLight[] {
           : { x: r.x + (length * (i + 0.5)) / count, y: r.y + r.height * (loading ? 0.5 : 0.52) },
         radius,
         ...(loading ? { spreadY: Math.min(1, r.height / (2 * radius)) } : {}),
-        sourceZ: 3.8,
+        sourceZ: look && !["strip", "tube"].includes(look.lamp) ? LAMP_HEIGHT[look.lamp] : 3.8,
         finish: "resin" as const,
         bounds: r,
-        color: warm
-          ? ([1, 0.54, 0.22] as const)
-          : z.kind === "workbay"
-            ? ([0.28, 0.72, 1] as const)
-            : z.kind === "staging"
-              ? ([1, 0.52, 0.18] as const)
-              : ([0.38, 0.75, 1] as const),
+        color: look
+          ? lightOf(warm || loading ? look.light : (look.workLight ?? look.light))
+          : warm
+            ? ([1, 0.54, 0.22] as const)
+            : z.kind === "workbay"
+              ? ([0.28, 0.72, 1] as const)
+              : z.kind === "staging"
+                ? ([1, 0.52, 0.18] as const)
+                : ([0.38, 0.75, 1] as const),
         intensity: warm ? 0.54 : loading ? 0.59 : z.kind === "workbay" ? 0.53 : 0.47,
       }));
     });

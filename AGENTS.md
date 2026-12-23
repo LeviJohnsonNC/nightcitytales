@@ -167,7 +167,7 @@ drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the des
 man&crowd=few` draws a whole fight.
 
 An arena is furnished from a library rather than from scratch.
-`battlefieldProps.ts` holds sixty-six named objects — a sedan, a bus, a bar
+`battlefieldProps.ts` holds eighty named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
 the arena keeps its own ids and this never becomes a second source of truth
 about where anything stands. A prop is a LIST of 2m sections because pg. 182
@@ -216,7 +216,7 @@ plan we have, used for a fight and never described. Add a place to `told` only a
 its dossier against its plan. `/scene-review?room=bar` renders a plan.
 
 How a place looks inside is `src/data/atlas/place-looks.json` (`houseRule: true`, one row for each
-of the 151 with rooms: every plan, club and office), read by `lookFor` in `courtyard/placeLook.ts` from where the fight is.
+of the 157 with rooms: every plan, club, office, warehouse and garage), read by `lookFor` in `courtyard/placeLook.ts` from where the fight is.
 It is paint and never a map: nothing is saved, and no wall, cover, route or roll changes. A room with no row is
 drawn exactly as before. Finishes are closed lists, each with a painter (`roomWalls`, `roomFloors`,
 `roomLamps`, `roomFurniture`, `indoorPropArt`, and `wallHangings` for what is on the walls), and so
@@ -225,7 +225,7 @@ bars are drawn from the map's own fence (`cellBars`); a signature (`roomSignatur
 it. Judge a look against the place's painting. `/scene-review?at=g2` shows one.
 See `docs/place-looks.md`.
 
-A fight in the alley or the street by a place is made on the fly, never pre-drawn. The GM picks
+A fight outside a place (its alley, street, roof, or any open ground below) is made on the fly, never pre-drawn. The GM picks
 from closed lists (`life-outdoors.json`, `houseRule: true`) what it is like: light, walls, state,
 weather, things standing about. `engine/outdoors.ts` reads that, `engine/outdoorScene.ts`
 (`composeOutdoors`) owns every wall, way through and piece of cover, and saves the look as
@@ -235,6 +235,18 @@ words (`sameSpot`). A new thing needs a prop with its cover, a drawing (`outdoor
 shadow height (`CASTER_HEIGHT`) and a row in the data file. Every light has a drawn source
 (`backFittings.ts`, `outdoorLight.ts`). `/scene-review?at=g2&outside=alley&light=neon&things=fire`
 draws one.
+
+Open ground (park, market, camp, containers, waterfront, rooftop, lot) goes through the same
+`composeOutdoors`. `engine/openGround.ts` has a seeded plan for each: ground, what closes the two far
+sides, and the few things that make it that place, put down before anything the GM said. The 42 named
+places with no roof on them say what they are in `place-layouts.json`'s `outside` (`ownGround`), read
+from their dossiers; there "here" IS outside. `openFloor.ts` and `openGroundArt.ts` paint the ground,
+`openMasses.ts` what stands round it that is not a building (containers, rigs, lit screens),
+`openPropArt.ts` the things, and `openTops.ts` what is overhead (tree crowns, bulb strings): over
+people, no cover, gone with the piece it hangs from. A thing that is off in a ruin is in `isDead`.
+Where it is, in words, is `OUT_THERE`. `waysOut.ts` says where anybody can leave it: where the
+ground carries on, or the stairs off a roof, never the water or the drop. A new ground needs a plan, a floor, a `grounds` row and a
+row in both.
 
 The GM may make up an ordinary room by where the player is (somebody's flat, a cellar, the noodle
 counter next door), never anywhere the city would know by name. It picks from closed lists again

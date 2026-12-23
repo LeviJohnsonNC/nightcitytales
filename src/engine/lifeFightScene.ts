@@ -2,6 +2,7 @@
 import type { AuthoredScene, SceneActor } from "./authoredScene";
 import { rangeMetres, type Arena, type Point } from "./battlefield";
 import { shotObstacles } from "./cover";
+import { openWaysOut } from "./waysOut";
 import { centreOf, gridExtent, reachableTiles, TILE_METRES, tileOf } from "./grid";
 import {
   crowdSize,
@@ -257,7 +258,8 @@ export function composeLifeFight(input: {
 export const wayOut = (arena: Arena, origin: unknown, at: Point) =>
   lifeFightId(origin) || anchored(origin).startsWith("life-v1:") ? lifeFightExit(arena, at) : null;
 
-/** The nearest way out of a fight in Life, on foot: a street door, or the edge of the street. */
+/** The nearest way out of a fight in Life, on foot: a street door, the edge of the street, or
+ * wherever open ground carries on. */
 export function lifeFightExit(
   arena: Arena,
   at: Point,
@@ -283,14 +285,17 @@ export function lifeFightExit(
     });
   // Outside there is no door, only the edge of what is on the map, and walls in the way.
   const { cols, rows } = gridExtent(arena);
-  const edge = steps.filter(
-    ({ tile: { col, row } }) => !col || !row || col === cols - 1 || row === rows - 1,
+  const open = openWaysOut(arena);
+  const edge = steps.filter(({ tile }) =>
+    open
+      ? open.at(centreOf(tile))
+      : !tile.col || !tile.row || tile.col === cols - 1 || tile.row === rows - 1,
   );
   const exits = doors.length
     ? doors
     : [
         {
-          label: "Nearest way out",
+          label: open?.label ?? "Nearest way out",
           away: edge.length
             ? Math.min(...edge.map((s) => s.cost)) * TILE_METRES
             : Math.min(at.x, at.y, arena.extent.width - at.x, arena.extent.height - at.y) - 1,

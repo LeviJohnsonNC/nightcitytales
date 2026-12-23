@@ -7,8 +7,10 @@ import {
   arenaForPlace,
   composeLifeFight,
   coverMaxHp,
+  GROUNDS,
   startEncounter,
   type Combatant,
+  type FightGround,
   type LifeFight,
   type MadeUpRoom,
 } from "@/engine";
@@ -109,12 +111,19 @@ const made: [string, MadeUpRoom][] = [
   [by, { name: "The Anchor", kind: "bar", light: "neon", things: ["speakers"] }],
   [by, { name: "The old chapel", kind: "chapel", state: "ruined", things: ["fire"] }],
 ];
-const spots: [string, MadeUpRoom | null][] = [
+// And every kind of ground outside it, from its alley to its roof.
+const outside: [string, null, FightGround][] = GROUNDS.filter((g) => g !== "here").map((g) => [
+  by,
+  null,
+  { at: g, things: ["campfire", "car"] },
+]);
+const spots: [string, MadeUpRoom | null, FightGround?][] = [
   ...[...grounds.values()].map((at): [string, null] => [at, null]),
   ...made,
+  ...outside,
 ];
-for (const [at, room] of spots)
-  for (const fight of [small, full]) {
+for (const [at, room, ground] of spots)
+  for (const fight of [small, full].map((f) => (ground ? { ...f, ground } : f))) {
     const first = composed(at, "narration-1", fight, [], room);
     const { arena } = first.scene.layout;
     const taken = [arena.playerStart, ...first.scene.actors.map((a) => a.position)];

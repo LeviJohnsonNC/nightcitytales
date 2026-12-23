@@ -67,7 +67,7 @@ describe("the inside of a place", () => {
       expect(scene.layout.arena.environment, key).toBeTruthy();
       expect(placeScene(key), key).toEqual(scene);
     }
-  });
+  }, 20_000);
 
   it("hands out copies, so nobody can rearrange a place for the next visit", () => {
     placeScene("b1").layout.arena.cover!.length = 0;

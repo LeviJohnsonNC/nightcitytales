@@ -36,7 +36,9 @@ ready to commit to this." In order:
    3. ~~The GM may invent ordinary unnamed rooms, remember them and have them drawn from the
       same kit.~~ Built, not yet played.
       [How](docs/one-gm.md), "Rooms it makes up".
-   4. Outdoors: parks, markets, container villages, waterfront, camps, rooftops.
+   4. ~~Outdoors: parks, markets, container villages, waterfront, camps, rooftops, parking
+      lots, and the 42 named places with no roof on them.~~ Built, not yet played.
+      [How](docs/place-looks.md), "Open ground".
    5. ~~Everybody dressed as they were written, and easy to tell apart.~~ Built, not yet
       played. [How](docs/people.md). Later: the player's own likeness.
 8. People remember promises, favours and insults between visits.
