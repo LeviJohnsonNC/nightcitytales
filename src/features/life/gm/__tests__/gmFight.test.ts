@@ -85,6 +85,7 @@ const { lookFor } = await import("@/features/play/courtyard/placeLook");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
+  area: "",
   after: "a quiet drink",
   scene: "Gio slides a glass across the bar.",
   roll: null,

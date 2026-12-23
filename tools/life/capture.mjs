@@ -221,6 +221,16 @@ try {
           assert.match(await page.locator(".life-hero img").getAttribute("src"), /gio-katz/);
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: join(out, "pilot-gio-" + width + ".png") });
+          await input.fill("I walk into the velvet alcove.");
+          await input.press("Enter");
+          await page.getByRole("heading", { name: "Velvet alcove", exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /atlantis-velvet-alcove/,
+          );
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: join(out, "alcove-regression-" + width + ".png") });
         }
         if (place === "o3") {
           await input.press("Enter");

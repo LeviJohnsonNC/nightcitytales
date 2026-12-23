@@ -121,6 +121,7 @@ export const turnSchema = z
       .nullable(),
     time: z.enum(TURN_LENGTHS),
     where: text,
+    area: text,
     room: z
       .object({
         name: text,

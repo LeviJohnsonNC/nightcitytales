@@ -71,6 +71,7 @@ const { liveTurn, loadLife } = await import("../../lifeOps");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
+  area: "",
   after: "a chat",
   scene: "A glass slides across the bar.",
   roll: null,

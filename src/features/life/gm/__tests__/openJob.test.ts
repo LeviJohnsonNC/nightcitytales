@@ -77,6 +77,7 @@ const { loadLiveEncounter, saveLiveEncounter } = await import("@/features/campai
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
+  area: "",
   after: "the job",
   scene: "Rain ticks on the glass.",
   roll: null,

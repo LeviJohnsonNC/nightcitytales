@@ -93,6 +93,47 @@ describe("saved scene illustration", () => {
     expect(roomScene("o3", row).title).not.toBe("Rink rail");
   });
 
+  it("recovers all three pilot venues' qualified area references from older saved scenes", () => {
+    for (const [location, where, name, asset] of [
+      ["g6", "Club Atlantis, Velvet alcove", "Velvet alcove", "atlantis-velvet-alcove"],
+      ["t10", "Xanadu, rink rail", "Rink rail", "xanadu-rink-rail"],
+      ["t9", "Woodland Park, Palms courtyard", "Palms courtyard", "woodland-palms-courtyard"],
+    ] as const) {
+      const row = narration({ where, view: { at: location } }, 2, location);
+      expect(roomScene(location, row)).toMatchObject({
+        title: name,
+        artwork: { src: `/images/life-pilot-v1/${asset}.webp` },
+      });
+      expect(roomScene("o3", row).title).not.toBe(name);
+    }
+    // The saved response from the reported scene had a speaker but no area ID.
+    const row = narration(
+      {
+        where: "Club Atlantis, Velvet alcove",
+        view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
+      },
+      2,
+      "g6",
+    );
+    expect(lifeSceneMoment({ ...input(row), location: "g6" }).scene.title).toBe("Velvet alcove");
+    expect(
+      roomScene("g6", narration({ where: "Club Atlantis, near the Velvet alcove" }, 2, "g6")).title,
+    ).toBe("Club Atlantis");
+    expect(
+      roomScene(
+        "g6",
+        narration(
+          {
+            where: "Club Atlantis, Velvet alcove",
+            room: { name: "Private room", kind: "den", things: [] },
+          },
+          2,
+          "g6",
+        ),
+      ).title,
+    ).toBe("Private room");
+  });
+
   it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {
     const room = {
       name: "Workroom",

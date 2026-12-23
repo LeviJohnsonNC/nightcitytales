@@ -161,6 +161,17 @@ export async function liveTurn(
 ) {
   if (atlantis && !turn.options) {
     event("player_input", input, {});
+    if (input === "I walk into the velvet alcove.") {
+      event("life_narration", "You step behind the curtain. Lenora Winn looks up.", {
+        title: "Club Atlantis",
+        at: "g6",
+        ...gmNotesEventData({
+          where: "Club Atlantis, Velvet alcove",
+          view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
+        }),
+      });
+      return;
+    }
     event("life_narration", "Gio Katz looks up. “Slow until the next set.”", {
       title: "Club Atlantis",
       at: "g6",
