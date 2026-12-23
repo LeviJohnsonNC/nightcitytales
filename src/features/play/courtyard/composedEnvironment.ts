@@ -26,7 +26,7 @@ import { backElevation, backFaces, type BackFace } from "./backWalls";
 import { backLights, paintFittingGlow, paintFittings } from "./backFittings";
 import { fires, isWet, thingLights, unlit } from "./outdoorLight";
 import { paintBackCut, paintBackFace, paintBackGround, paintLitter } from "./backLane";
-import { openAt } from "./openFloor";
+import { gleams, openAt } from "./openFloor";
 import { paintOpenGlow, paintOpenGround } from "./openGroundArt";
 import { massOf, paintMassTop, paintSelfGlow, paintSelfLit } from "./openMasses";
 import { topsFor } from "./openTops";
@@ -443,7 +443,7 @@ export function* createComposedEnvironment(
     materialised &&
     !env.interior &&
     // A dry street gives nothing back, and by day the sky drowns it.
-    isWet(env.outdoors) &&
+    gleams(env.outdoors) &&
     env.outdoors?.hour !== "day" &&
     options.reflections !== false;
   const occluders = activityOccluders(arena);

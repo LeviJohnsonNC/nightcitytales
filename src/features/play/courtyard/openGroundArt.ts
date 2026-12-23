@@ -85,10 +85,10 @@ type Pens = {
 function grass(pens: Pens, r: Rect) {
   const { ctx, seed, rect, blob, stain, look } = pens;
   const base =
-    look.state === "ruined" ? "#6b6844" : look.state === "filthy" ? "#5f6844" : "#566f48";
+    look.state === "ruined" ? "#625f42" : look.state === "filthy" ? "#565c40" : "#4f6446";
   rect(r.x, r.y, r.width, r.height, base);
   const [x1, y1] = [r.x + r.width, r.y + r.height];
-  cloud(pens, r, "#93ad66", "#14230f", 0.9, [
+  cloud(pens, r, "#93ad66", "#14230f", 0.62, [
     [3.2, 0.5],
     [0.9, 0.3],
     [0.25, 0.2],
@@ -117,24 +117,27 @@ function tufts(
   metre: number,
 ) {
   const greens =
-    look.state === "ruined" ? ["#8f8a4e", "#5d6233", "#a79a58"] : ["#6f9a4a", "#3f6230", "#93b862"];
-  ctx.lineWidth = Math.max(0.5, metre * 0.035);
+    look.state === "ruined"
+      ? ["#7c7748", "#57592f", "#8d824e", "#4a4a2a"]
+      : ["#64804c", "#3c5630", "#71905a", "#324a29"];
+  ctx.lineWidth = Math.max(0.35, metre * 0.022);
   for (const r of zones) {
     const [x0, y0] = [Math.max(r.x, NEAR.from), Math.max(r.y, NEAR.from)];
     const [x1, y1] = [Math.min(r.x + r.width, NEAR.to), Math.min(r.y + r.height, NEAR.to)];
+    const many = Math.round((x1 - x0) * (y1 - y0) * 7);
     for (let k = 0; k < greens.length; k++) {
       ctx.beginPath();
-      for (let x = x0 + 0.2; x < x1; x += 0.62)
-        for (let y = y0 + 0.2; y < y1; y += 0.62) {
-          const n = hash(seed, x, y, 8);
-          if (Math.floor(n * 7) !== k) continue;
-          const p = project({ x: x + (n - 0.5) * 0.5, y: y + (hash(seed, y, x, 9) - 0.5) * 0.5 });
-          const h = metre * (0.1 + hash(seed, x + k, y) * 0.13);
-          for (const d of [-0.5, 0.05, 0.6]) {
-            ctx.moveTo(p.x + d * h * 0.5, p.y);
-            ctx.lineTo(p.x + d * h, p.y - h * (1 - Math.abs(d) * 0.35));
-          }
-        }
+      for (let i = k; i < many; i += greens.length) {
+        const [x, y] = [
+          x0 + hash(seed, i, x0, 1) * (x1 - x0),
+          y0 + hash(seed, i, y0, 2) * (y1 - y0),
+        ];
+        const p = project({ x, y });
+        const h = metre * (0.05 + hash(seed, i, 3) * 0.11);
+        const lean = (hash(seed, i, 4) - 0.5) * h;
+        ctx.moveTo(p.x, p.y);
+        ctx.quadraticCurveTo(p.x + lean * 0.2, p.y - h * 0.7, p.x + lean, p.y - h);
+      }
       ctx.strokeStyle = greens[k]!;
       ctx.stroke();
     }
@@ -184,13 +187,13 @@ function dirt(pens: Pens, r: Rect) {
   rect(r.x, r.y, r.width, r.height, "#7b674b");
   const [x0, y0] = [Math.max(r.x, -16), Math.max(r.y, -16)];
   const [x1, y1] = [Math.min(r.x + r.width, 48), Math.min(r.y + r.height, 48)];
-  cloud(pens, r, "#bda57c", "#2f2418", 0.95, [
+  cloud(pens, r, "#bda57c", "#2f2418", 0.6, [
     [4, 0.4],
     [1.1, 0.3],
     [0.25, 0.3],
   ]);
   // Something heavy comes and goes.
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     const along = hash(seed, i, 41) < 0.5;
     const at = NEAR.from + 6 + hash(seed, i, 42) * 34,
       bow = (hash(seed, i, 43) - 0.5) * 9;
@@ -206,11 +209,11 @@ function dirt(pens: Pens, r: Rect) {
         }
       };
       path();
-      ctx.strokeStyle = "rgba(38,28,18,.42)";
+      ctx.strokeStyle = "rgba(38,28,18,.26)";
       ctx.lineWidth = 0.36;
       ctx.stroke();
       ctx.setLineDash([0.09, 0.14]);
-      ctx.strokeStyle = "rgba(24,17,11,.5)";
+      ctx.strokeStyle = "rgba(24,17,11,.32)";
       ctx.lineWidth = 0.3;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -234,10 +237,10 @@ function dirt(pens: Pens, r: Rect) {
 
 function slabs(pens: Pens, r: Rect, size = 4) {
   const { seed, rect, look } = pens;
-  rect(r.x, r.y, r.width, r.height, "#676c6b");
+  rect(r.x, r.y, r.width, r.height, "#575d5e");
   const [x0, y0] = [Math.max(r.x, -20), Math.max(r.y, -20)];
   const [x1, y1] = [Math.min(r.x + r.width, 52), Math.min(r.y + r.height, 52)];
-  cloud(pens, r, "#b9bbb0", "#1b2125", 0.75, [
+  cloud(pens, r, "#9a9e97", "#1b2125", 0.46, [
     [2.6, 0.45],
     [0.7, 0.3],
     [0.25, 0.25],
@@ -295,7 +298,7 @@ function asphalt(pens: Pens, r: Rect) {
     r,
     "#9aa2a6",
     "#07090c",
-    0.8,
+    0.55,
     [
       [3, 0.35],
       [0.6, 0.2],
@@ -369,6 +372,20 @@ function bays({ ctx, rect }: Pens, arena: Arena) {
   ctx.fillStyle = veil(paint, 0.7);
   ctx.fill();
   ctx.restore();
+}
+/** The sky does not get to the ground under a tree. */
+function treeShade({ ctx }: Pens, arena: Arena) {
+  for (const p of arena.environment!.props) {
+    const r = p.art === "tree" && arena.cover?.find((c) => c.id === p.coverId)?.rect;
+    if (!r) continue;
+    const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+    const g = ctx.createRadialGradient(x, y, 0.4, x, y, 2.6);
+    g.addColorStop(0, "rgba(5,10,8,.55)");
+    g.addColorStop(0.7, "rgba(5,10,8,.36)");
+    g.addColorStop(1, "rgba(5,10,8,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 2.7, y - 2.7, 5.4, 5.4);
+  }
 }
 /** Yellow boxes where a stack is meant to stand, half of them worn off. */
 function yardLines({ rect, seed }: Pens, arena: Arena) {
@@ -1048,6 +1065,7 @@ export function paintOpenGround(ctx: Context, arena: Arena, project: Project, me
       });
     });
     if (floor === "grass") tufts(ctx, project, seed, lawns, look, metre);
+    metres(() => treeShade(pens, arena));
     return;
   }
   metres(() => {
@@ -1055,6 +1073,7 @@ export function paintOpenGround(ctx: Context, arena: Arena, project: Project, me
     if (at === "lot") bays(pens, arena);
     if (at === "containers" && floor !== "grass" && floor !== "dirt") yardLines(pens, arena);
     if (at === "market" || at === "camp") trodden(pens, arena);
+    treeShade(pens, arena);
   });
   if (floor === "grass") tufts(ctx, project, seed, [ALL], look, metre);
 }

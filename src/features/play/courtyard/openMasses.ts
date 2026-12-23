@@ -896,7 +896,7 @@ export function paintSelfLit(ctx: Context, face: BackFace, at: FacePoint, zMax =
     if (w.lit && w.z1 <= zMax)
       fill(
         [at(w.s0, 0, w.z0), at(w.s1, 0, w.z0), at(w.s1, 0, w.z1), at(w.s0, 0, w.z1)],
-        "rgba(255,255,255,.7)",
+        "rgba(255,255,255,.34)",
       );
 }
 /** And the light it throws about itself. */

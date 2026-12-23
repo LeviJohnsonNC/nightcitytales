@@ -310,18 +310,33 @@ function strings(arena: Arena, project: Project, ppm: number, seed: number): Sig
     const r = ["stall-tech", "stall-greens", "stall-cloth", "tent", "camper-b"].includes(p.art)
       ? arena.cover?.find((c) => c.id === p.coverId)?.rect
       : undefined;
-    return r ? [{ x: r.x + r.width / 2, y: r.y + r.height / 2, id: p.coverId }] : [];
+    return r
+      ? [
+          {
+            x: r.x + r.width / 2,
+            y: r.y + r.height / 2,
+            id: p.coverId,
+            power: p.art === "camper-b",
+          },
+        ]
+      : [];
   });
   const made: { a: (typeof posts)[number]; b: (typeof posts)[number] }[] = [];
   const used = new Map<string, number>();
   for (const a of posts) {
     // The nearest across the way, and never along its own row.
     const across = posts
-      .filter((b) => b.id > a.id)
+      // Round a fire they all run back to whoever has the power.
+      .filter((b) => b.id !== a.id && (look.ground === "camp" ? b.power : b.id > a.id))
       .map((b) => ({ b, d: Math.hypot(a.x - b.x, a.y - b.y) }))
-      .filter(({ d }) => d > 5 && d < 11.5)
+      .filter(({ d }) => d > (look.ground === "camp" ? 3 : 5) && d < 11.5)
       .sort((p, q) => p.d - q.d)[0];
-    if (!across || (used.get(a.id) ?? 0) > 0 || (used.get(across.b.id) ?? 0) > 1) continue;
+    if (
+      !across ||
+      (used.get(a.id) ?? 0) > 0 ||
+      (used.get(across.b.id) ?? 0) > (across.b.power ? 3 : 1)
+    )
+      continue;
     if (made.length >= 9) break;
     used.set(a.id, 1);
     used.set(across.b.id, (used.get(across.b.id) ?? 0) + 1);
