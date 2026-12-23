@@ -41,10 +41,10 @@ batch. Phase 3 is the artwork pilot.
 
 ## Rendered comparisons
 
-| Desktop, 1366 × 768 | Phone, 390 × 844 |
-| --- | --- |
-| [Speaker follow-up](scene-moments/speaker-followup-1366.webp) | [Speaker follow-up](scene-moments/speaker-followup-390.webp) |
-| [Saved item acquisition](scene-moments/item-moment-1366.webp) | [Saved item acquisition](scene-moments/item-moment-390.webp) |
+| Desktop, 1366 × 768                                                   | Phone, 390 × 844                                                     |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [Speaker follow-up](scene-moments/speaker-followup-1366.webp)         | [Speaker follow-up](scene-moments/speaker-followup-390.webp)         |
+| [Saved item acquisition](scene-moments/item-moment-1366.webp)         | [Saved item acquisition](scene-moments/item-moment-390.webp)         |
 | [Room with venue-art fallback](scene-moments/room-fallback-1366.webp) | [Room with venue-art fallback](scene-moments/room-fallback-390.webp) |
 
 The captures use the real Life components, repository artwork, deterministic
