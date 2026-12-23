@@ -285,7 +285,7 @@ export function* createComposedEnvironment(
   const windows = night && materials && !env.outdoors ? streetWindows(env) : [];
   const headers = thresholdLights(arena, look);
   const hung = [
-    ...industrialLights(env),
+    ...industrialLights(env, look),
     ...officeLights(env, look),
     ...nightclubLights(env, look),
   ];

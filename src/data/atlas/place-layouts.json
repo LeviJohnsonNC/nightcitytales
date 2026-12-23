@@ -62,7 +62,7 @@
     "n1": "police_interior",
     "n2": "alley",
     "n5": "restaurant_interior",
-    "n6": "warehouse",
+    "n6": "club_interior",
     "n10": "commons_interior",
     "n11": "hospital_interior",
     "n13": "cubes_interior",
@@ -82,6 +82,7 @@
     "r3": "villa_interior",
     "r6": "alley",
     "r7": "spa_interior",
+    "s1": "cubes_interior",
     "s3": "office_interior",
     "s5": "backroom_interior",
     "t1": "commons_interior",
@@ -192,6 +193,14 @@
       "weather": "dry",
       "floor": "concrete",
       "things": ["scrap", "drums"]
+    },
+    "u1": {
+      "at": "containers",
+      "light": "lamps",
+      "walls": "metal",
+      "state": "worn",
+      "floor": "planks",
+      "things": ["tank", "beds", "crates", "generator"]
     },
     "n2": {
       "at": "camp",

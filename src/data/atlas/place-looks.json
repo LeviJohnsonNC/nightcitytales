@@ -1,6 +1,6 @@
 {
   "houseRule": true,
-  "note": "What the inside of a named place is finished in when a fight breaks out there: every bar, restaurant and club, and every office, station, hospital, shop, home, hotel and church. The atlas prints none of this, so all of it is ours, read off each place's own description and painting (`why` says what was read). It is a picture and nothing else: it moves no wall, prop, door or route, and changes no cover, HP, sight line or roll. A place with no row here is drawn in its building's ordinary finish. `finish`, `decor`, `table`, `counter`, `lamp`, `goods` and `exhibit` are closed lists in features/play/courtyard/placeLook.ts. Colours are what the surface is painted, before the room's light.",
+  "note": "What the inside of a named place is finished in when a fight breaks out there: every bar, restaurant and club, and every office, station, hospital, shop, home, hotel, church, warehouse and garage. The atlas prints none of this, so all of it is ours, read off each place's own description and painting (`why` says what was read). It is a picture and nothing else: it moves no wall, prop, door or route, and changes no cover, HP, sight line or roll. A place with no row here is drawn in its building's ordinary finish. `finish`, `decor`, `table`, `counter`, `lamp`, `goods` and `exhibit` are closed lists in features/play/courtyard/placeLook.ts. Colours are what the surface is painted, before the room's light.",
   "places": {
     "a1": {
       "name": "Camden Court",
@@ -1324,6 +1324,49 @@
       "ambient": "#62484c",
       "stage": ["#ff6a4a", "#ffb05a"],
       "goods": "parts"
+    },
+    "d3": {
+      "name": "Toggle’s Temple",
+      "why": "An armory and a kill house built into old sewers and basements: stained block, a wall of borrowed guns, targets, and one bright theory pinned up after another.",
+      "walls": {
+        "finish": "block",
+        "color": "#5e564a",
+        "lower": "#3a332a",
+        "trim": "#ffb04a",
+        "decor": ["guns", "maps", "hazard", "graffiti"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4b463d"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#4a443a"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#4e3d2a"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#454037"
+        }
+      },
+      "wood": "#5e4630",
+      "metal": "#6e6a5e",
+      "seat": "#4a4a34",
+      "table": "wood",
+      "counter": "plate",
+      "stools": false,
+      "bottles": ["#8a7a4a", "#5f6a4a"],
+      "lamp": "caged",
+      "light": "#ffbe78",
+      "workLight": "#a9d8c0",
+      "door": "#ff5a3a",
+      "ambient": "#4a4e4c",
+      "glow": "#7dffb8",
+      "goods": "guns"
     },
     "d4": {
       "name": "Totentanz",
@@ -3561,6 +3604,54 @@
       "door": "#ff3a28",
       "ambient": "#584e58"
     },
+    "n6": {
+      "name": "Redline",
+      "why": "A bar whose business is the bar fight: a pit under white lamps, red glass above it, and house fighters painted ten feet high.",
+      "walls": {
+        "finish": "plates",
+        "color": "#4a3432",
+        "lower": "#2a1c1c",
+        "trim": "#ff3630",
+        "decor": ["murals", "banners", "chains", "screens"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#463a38"
+        },
+        "lounge": {
+          "finish": "plate",
+          "color": "#443534"
+        },
+        "dance": {
+          "finish": "concrete",
+          "color": "#6e5a44"
+        },
+        "stage": {
+          "finish": "plate",
+          "color": "#4c3a36"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#403634"
+        }
+      },
+      "wood": "#4e3024",
+      "metal": "#7c7370",
+      "seat": "#7a1e1c",
+      "table": "steel",
+      "counter": "steel",
+      "stools": true,
+      "bottles": ["#c8542e", "#d8a24a"],
+      "lamp": "caged",
+      "light": "#ff7a54",
+      "workLight": "#ffd9b0",
+      "door": "#ff2e2a",
+      "ambient": "#523c4c",
+      "glow": "#ff3630",
+      "stage": ["#fff0d8", "#ff3630"],
+      "goods": "bottles"
+    },
     "n7": {
       "name": "Sakura’s",
       "why": "A neighbourhood izakaya: paper screens, low timber, and red lanterns over every table.",
@@ -4731,6 +4822,46 @@
       "exhibit": "vase",
       "linen": "#e0d2b4"
     },
+    "s1": {
+      "name": "Greenbox Storage Units",
+      "why": "Row on row of green shutters, each two meters every way, under small bright lamps, and a guard's box where somebody is paid too little to look.",
+      "walls": {
+        "finish": "panel",
+        "color": "#5c6a58",
+        "lower": "#2e3a30",
+        "trim": "#7dff4a",
+        "decor": ["shutter", "notices", "shutter"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4a504a"
+        },
+        "lounge": {
+          "finish": "concrete",
+          "color": "#4c524c"
+        },
+        "work": {
+          "finish": "concrete",
+          "color": "#474d48"
+        }
+      },
+      "wood": "#5a5240",
+      "metal": "#6c7a6c",
+      "seat": "#3c6a34",
+      "table": "steel",
+      "counter": "steel",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "bulb",
+      "light": "#f0f0b8",
+      "door": "#7dff4a",
+      "ambient": "#4a5c58",
+      "glow": "#7dff4a",
+      "stage": ["#7dff4a", "#f0f0b8"],
+      "goods": "boxes",
+      "linen": "#4a7a42"
+    },
     "s3": {
       "name": "The Weighbridge",
       "why": "A weigh station with a paper memory: scales, a records room, chipped paint and one yellow dock lamp.",
@@ -4877,6 +5008,48 @@
       "glow": "#5ce0d8",
       "goods": "files",
       "linen": "#58a4a4"
+    },
+    "t2": {
+      "name": "The Armory",
+      "why": "A National Guard drill hall with somebody else's flags in it: old brick, a parade floor, racks of guns, and bunting over all of it.",
+      "walls": {
+        "finish": "brick",
+        "color": "#7a4c3a",
+        "lower": "#3c3a34",
+        "trim": "#e8c050",
+        "decor": ["banners", "guns", "crest", "shields"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#58564c"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#5c4630"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#5a4632"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#4e4c44"
+        }
+      },
+      "wood": "#6a4a2c",
+      "metal": "#5e6a54",
+      "seat": "#4a5638",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c8923a", "#8a5a2a"],
+      "lamp": "glasslamp",
+      "light": "#ffd08a",
+      "workLight": "#fff0cc",
+      "door": "#e0403a",
+      "ambient": "#4c5264",
+      "goods": "guns"
     },
     "t4": {
       "name": "Converted Motel Studio Apartments",
@@ -5148,6 +5321,48 @@
       "goods": "boxes",
       "linen": "#c8803a"
     },
+    "u3": {
+      "name": "Yang’s Wheels",
+      "why": "A bicycle works that has only ever got bigger: whitewashed block, tools on every wall, red and yellow paint, and good light to true a wheel by.",
+      "walls": {
+        "finish": "block",
+        "color": "#8a8472",
+        "lower": "#a83c2a",
+        "trim": "#ffc23c",
+        "decor": ["pegboard", "posters", "whiteboard", "clock"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#5a5850"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#6a5236"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#6a5236"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#52504a"
+        }
+      },
+      "wood": "#8a6236",
+      "metal": "#8c9088",
+      "seat": "#b03c28",
+      "table": "parts",
+      "counter": "painted",
+      "stools": false,
+      "bottles": ["#c9b48a", "#7f9aa0"],
+      "lamp": "ring",
+      "light": "#ffe4b0",
+      "workLight": "#fff6dc",
+      "door": "#ffc23c",
+      "ambient": "#585868",
+      "goods": "parts"
+    },
     "u4": {
       "name": "Zhirafa Office Park",
       "why": "New floors laid over an old factory: yellow steel, blue screens, and robots half built between the desks.",
@@ -5413,6 +5628,48 @@
       "ambient": "#4e4a66",
       "glow": "#ff4a3a",
       "stage": ["#ff3a34", "#8a4dff"]
+    },
+    "v7": {
+      "name": "Woodchipper’s Garage",
+      "why": "A garage where nobody brings a car: dark timber and iron, a horned skull, crates of guns, and the purple light of the block party coming in.",
+      "walls": {
+        "finish": "timber",
+        "color": "#5c4c42",
+        "lower": "#33291f",
+        "trim": "#ff9a4a",
+        "decor": ["horns", "pegboard", "guns", "fairylights"]
+      },
+      "floor": {
+        "main": {
+          "finish": "concrete",
+          "color": "#4c443e"
+        },
+        "lounge": {
+          "finish": "boards",
+          "color": "#54402c"
+        },
+        "work": {
+          "finish": "boards",
+          "color": "#54402c"
+        },
+        "back": {
+          "finish": "concrete",
+          "color": "#463e38"
+        }
+      },
+      "wood": "#6a4428",
+      "metal": "#7a6a5a",
+      "seat": "#7a3420",
+      "table": "wood",
+      "counter": "timber",
+      "stools": false,
+      "bottles": ["#c8742e", "#8a3a5a"],
+      "lamp": "caged",
+      "light": "#ffb060",
+      "workLight": "#e8a8ff",
+      "door": "#ff6a3a",
+      "ambient": "#4e4458",
+      "goods": "guns"
     },
     "v8": {
       "name": "Lupe’s Rig",
