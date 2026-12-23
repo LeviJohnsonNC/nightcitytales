@@ -144,6 +144,7 @@ for (const [at, room, ground] of spots)
     process.stdout.write(
       template
         .replaceAll("__AT__", () => at)
+        .replaceAll("__PHASE__", () => (fight.crowd === "packed" ? "job" : "life"))
         .replace("__MANIFEST__", () => literal({ version: 1, scene: first.scene }))
         .replace("__FIGHT__", () => literal(first.encounter))
         .replace("__AGAIN_MANIFEST__", () => literal({ version: 1, scene: again.scene }))

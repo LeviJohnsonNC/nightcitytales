@@ -9,12 +9,15 @@ import { WAREHOUSE_OFFERED, LAST_CALL_OFFERED } from "@/engine";
 import { readNeighborhood, type Neighborhood } from "@/engine/neighborhood";
 import {
   ageSituations,
+  generateJob,
   getMission,
+  isOpenJob,
   mergeSituations,
   missionOffer,
   selectSituation,
   type GameClock,
   type GamePhase,
+  type Mission,
   type FactionStanding,
   type ReputationStanding,
   type TierStanding,
@@ -66,12 +69,15 @@ import { localExpertIn } from "@/features/play/playModel";
 import type { LifeWireOffer } from "./lifeContext";
 import type { LifeActionCard } from "./lifeResponse";
 import type { GmAsk } from "./gm/schema";
+import { isOpenRun, openJobFrom, type LifeJob } from "./lifeJob";
 import {
   hookFromSituation,
   hookUpsert,
   liveHookSituation,
   nextJobSeedFrom,
+  OPEN_JOB_OFFERED,
   pickJobSeed,
+  pickOpenJobSeed,
   offerTerms,
   wireOfferFor,
   NEXT_JOB_SEED_FLAG,
@@ -140,6 +146,8 @@ export type LifeBundle = {
   stillHere: boolean;
   /** The offer on the table, when the campaign is in the hook phase. */
   hook: LifeHook | null;
+  /** The job they are on, when it is one this Game Master runs (`lifeJob.ts`). */
+  job: LifeJob | null;
   /**
    * The job that already exists, waiting for a moment that reaches for it. The
    * model is shown its public half and may put THIS one on the table; it cannot
@@ -207,6 +215,7 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     settledJobs,
     newsRows,
     memoryRows,
+    jobRows,
   ] = await Promise.all([
     listCampaignEvents(campaignId),
     listSituations(campaignId),
@@ -227,6 +236,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
       LEDGER_EVENTS.roomMadeUp,
     ]),
     listLatestCampaignEventsOfTypes(campaignId, [LEDGER_EVENTS.peopleRemember], MEMORIES_READ),
+    // The job they are on: its newest rows, however long the campaign has run.
+    isOpenRun(full)
+      ? listLatestCampaignEventsOfTypes(campaignId, ["mission_started", LEDGER_EVENTS.jobMoved])
+      : [],
   ]);
 
   if (reconcileOffer && full.campaign.phase === "hook") {
@@ -340,8 +353,10 @@ export async function loadLife(campaignId: string, reconcileOffer = true): Promi
     inScene: inScene && current?.key === lastShownKey,
     stillHere: inScene,
     hook,
-    wire: hook ? null : wire,
-    wireMissionId: hook ? null : wireMissionId,
+    job: openJobFrom(full, jobRows),
+    // Nobody rings with work for somebody who is on a job.
+    wire: hook || full.campaign.phase === "job" ? null : wire,
+    wireMissionId: hook || full.campaign.phase === "job" ? null : wireMissionId,
     neighborhood: readNeighborhood(full.flags),
     tally: tallyFrom(full.flags),
     places,
@@ -452,24 +467,29 @@ async function ensureNextJobSeed(
   filter: JobSeedFilter,
 ): Promise<number> {
   const stored = nextJobSeedFrom(flags);
-  if (stored !== null) return stored;
+  const first = !flags.some((row) => row.flag === OPEN_JOB_OFFERED);
+  if (stored !== null && (!first || isOpenJob(generateJob(stored)))) return stored;
   // Prefer work on ground the character has walked. "The target is holed up in
   // Coronado Heights" only lands if they have been to Coronado Heights.
-  const seed = pickJobSeed(known, Math.random, filter);
+  const seed = (first ? pickOpenJobSeed : pickJobSeed)(known, Math.random, filter);
   await setCampaignFlag(campaignId, NEXT_JOB_SEED_FLAG, seed as unknown as Json);
   return seed;
 }
 
-/** Draw the next job onto the wire, so the one just offered is not offered twice. */
+/** Draw the next job onto the wire, so the one just offered is not offered twice. The two
+ * ways a job can be run take turns. */
 export async function rollWireForward(
   campaignId: string,
   known: Set<string>,
   filter: JobSeedFilter,
+  offered: Mission,
 ): Promise<void> {
+  const wasOpen = isOpenJob(offered);
+  if (wasOpen) await setCampaignFlag(campaignId, OPEN_JOB_OFFERED, true);
   await setCampaignFlag(
     campaignId,
     NEXT_JOB_SEED_FLAG,
-    pickJobSeed(known, Math.random, filter) as unknown as Json,
+    (wasOpen ? pickJobSeed : pickOpenJobSeed)(known, Math.random, filter) as unknown as Json,
   );
 }
 
@@ -486,7 +506,7 @@ async function bindLegacyHook(
   const offer = missionOffer(mission);
   const terms = offerTerms(mission);
   await upsertSituations(campaignId, [hookUpsert(situation.key, mission, offer, terms)]);
-  await rollWireForward(campaignId, known, filter);
+  await rollWireForward(campaignId, known, filter, mission);
   return { situationKey: situation.key, missionId, mission, offer, terms };
 }
 

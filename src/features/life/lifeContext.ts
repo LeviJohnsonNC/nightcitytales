@@ -128,6 +128,8 @@ export type LifeContext = {
    * the next turn's prose did not know they were carrying anything new.
    */
   counter?: string[];
+  /** The job they are on, as its card tells it. */
+  job?: string[];
   capabilities?: string[];
   /** What the engine already resolved, when this turn is a follow-up. */
   resolved?: string;
@@ -684,6 +686,11 @@ export function renderLifeUserPrompt(context: LifeContext, playerInput: string):
         "wrapping it, the weight of it in a pocket, the new jacket on their shoulders — and then " +
         "go on with what the player said. Never state a price, a discount or how many.",
     );
+  }
+
+  if (context.job?.length) {
+    parts.push("", "== THE JOB THEY ARE ON ==");
+    for (const e of withinBudget(context.job, PACKET_BUDGET.job)) parts.push(`- ${e}`);
   }
 
   if (context.wire) {

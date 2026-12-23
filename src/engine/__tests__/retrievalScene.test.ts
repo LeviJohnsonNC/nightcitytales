@@ -29,7 +29,10 @@ describe.each(["warehouse", "office"] as const)("generated %s retrieval", (recip
       expect(getBeat(mission, "complication").playerBrief).toContain(mission.retrieval!.item);
       expect(getBeat(mission, "complication").playerBrief).toContain("One guard");
       expect(getBeat(mission, "complication").playerBrief).toContain(mission.offer?.placeName);
-      expect(mission.offer?.opposition).toBe("One guard is watching the pickup point.");
+      // Run in Life, it is kept by a crew, and the fixer says so.
+      if (mission.retrieval?.open)
+        expect(mission.offer?.opposition).toMatch(/(?:two|three) of them/);
+      else expect(mission.offer?.opposition).toBe("One guard is watching the pickup point.");
       expect(availableExits(mission, startMission(mission))[0]?.label).toBe(
         `Go to ${mission.offer?.placeName}`,
       );

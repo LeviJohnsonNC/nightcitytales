@@ -38,6 +38,13 @@ describe("settlementFrom", () => {
     const approach = "You made no attacks.";
     expect(settlementFrom([settled({ ...FULL, approach })])?.approach).toBe(approach);
   });
+  it("knows a job that came to a fight in Life from one the city slept through", () => {
+    const fight = ev("life_fight_settled");
+    const start = ev("mission_started");
+    expect(settlementFrom([start, fight, settled({})])?.fought).toBe(true);
+    // The one before it was another night's business.
+    expect(settlementFrom([fight, start, settled({})])?.fought).toBe(false);
+  });
   it("says nothing for a campaign that has not finished a job", () => {
     expect(settlementFrom([])).toBeNull();
     expect(settlementFrom([ev("gm_narration")])).toBeNull();

@@ -10,6 +10,7 @@
  * Pure: the ledger row in, a shape the screen can render out.
  */
 import {
+  LEDGER_EVENTS,
   OBSERVATION_MEANINGS,
   readJobApproach,
   isObservation,
@@ -35,6 +36,8 @@ export type SettlementView = {
   lines: SettlementLine[];
   payment: { key: string; agreed: number; paid: number } | null;
   survivors: string[];
+  /** Whether it came to a fight in Life, which was charged for the moment it was over. */
+  fought: boolean;
   mechanical: JobMechanicalCost;
   pressure: Array<{
     kind: "clock" | "standing";
@@ -142,6 +145,11 @@ function peopleFrom(value: unknown) {
   });
 }
 
+const foughtInLife = (events: readonly CampaignEvent[]): boolean => {
+  const types = events.map((e) => e.type);
+  return types.lastIndexOf(LEDGER_EVENTS.lifeFightSettled) > types.lastIndexOf("mission_started");
+};
+
 /**
  * The most recent settlement, or null when this campaign has not finished a job.
  *
@@ -194,6 +202,7 @@ export function settlementFrom(events: CampaignEvent[]): SettlementView | null {
             }
           : null,
       survivors,
+      fought: foughtInLife(events.slice(0, i)),
       mechanical: mechanicalFrom(data["mechanical"]),
       pressure: changesFrom(data["pressure"]),
       people: peopleFrom(data["people"]),

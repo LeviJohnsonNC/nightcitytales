@@ -74,6 +74,7 @@ import { SceneFaces } from "./SceneFaces";
 import { sceneFaces } from "./sceneFaceModel";
 import { JOB_TIERS, readWalkOnsEventData } from "@/engine";
 import { FightStart } from "./FightStart";
+import { LifeJobCard } from "./LifeJobCard";
 import { LifeCheckCard, LifeCheckResult } from "./LifeCheckCard";
 import {
   currentLifeRoll,
@@ -1560,6 +1561,14 @@ function CampaignLife({
                     />
                   )}
                   {life.hook && !lucyHook && <HookCard life={life} />}
+                  {life.job && (
+                    <LifeJobCard
+                      job={life.job}
+                      busy={life.busy || life.held || life.travelBusy}
+                      onTravel={life.travelTo}
+                      onClose={life.closeJob}
+                    />
+                  )}
                   {!life.hook && expiredOffer?.type === "hook_expired" && (
                     <p role="status" className="border border-border px-4 py-3 text-sm">
                       {expiredOffer.summary}

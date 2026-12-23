@@ -2,6 +2,15 @@ import { CROWDS, FIGHT_AIMS, FIGHTER_KINDS, type LifeFight } from "./lifeFight";
 import { readRoom, type MadeUpRoom } from "./indoors";
 import { GROUNDS, readGround, type GroundAt } from "./outdoors";
 import { readPersonLook } from "./personLook";
+import {
+  isJobPart,
+  JOB_ENDINGS,
+  JOB_TOLD,
+  type JobEnding,
+  type JobMove,
+  type JobPart,
+  type JobTold,
+} from "./jobMoves";
 import { MATTER_HOWS, isMemoryKind, type MatterChange, type PeopleMemory } from "./memories";
 import { readObservation, type SocialObservation } from "./socialAttempt";
 import { readNerve, type NerveRead } from "./readNerve";
@@ -77,6 +86,7 @@ export const LEDGER_EVENTS = {
   lifeFightSettled: "life_fight_settled",
   roomMadeUp: "room_made_up",
   peopleRemember: "people_remember",
+  jobMoved: "job_moved",
   movedHouse: "moved_house",
   milestone: "milestone",
   placeChanged: "place_changed",
@@ -2052,6 +2062,39 @@ export function readPeopleRemember(data: unknown): PeopleMemory | null {
   };
 }
 
+/** One step of a job the GM runs. The rows are the whole of where it stands (`foldJob`). */
+export const jobMovedEventData = (move: JobMove) => ({ job: move });
+export function readJobMoved(data: unknown): JobMove | null {
+  const bag = payloadOf({ data })["job"];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return null;
+  const d = bag as RawPayload;
+  const [missionId, day, alarm, ended] = [
+    str(d["missionId"]),
+    num(d["day"]),
+    num(d["alarm"]),
+    str(d["ended"]) as JobEnding | null,
+  ];
+  if (!missionId || day === null) return null;
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  const past = list(d["past"]).filter(isJobPart);
+  const learned = list(d["learned"]).filter(isJobPart);
+  const out = list(d["out"]).filter((id): id is string => typeof id === "string");
+  const told = list(d["told"]).filter((t): t is JobTold => JOB_TOLD.includes(t as JobTold));
+  return {
+    missionId,
+    day,
+    ...(told.length && { told }),
+    ...(past.length && { past }),
+    ...(learned.length && { learned }),
+    ...(alarm && { alarm }),
+    ...(out.length && { out }),
+    ...(d["taken"] === true && { taken: true as const }),
+    ...(d["lost"] === true && { lost: true as const }),
+    ...(d["settled"] === true && { settled: true as const }),
+    ...(ended && JOB_ENDINGS.includes(ended) && { ended }),
+  };
+}
+
 const FIGHTERS: readonly string[] = FIGHTER_KINDS;
 const AIMS: readonly string[] = FIGHT_AIMS;
 const CROWD_SIZES: readonly string[] = CROWDS;
@@ -2134,6 +2177,9 @@ export type GmStakes = {
   bet: number;
   /** The thing success puts in their hands, or "". */
   item: string;
+  /** What success gets them past on a job, and whether it finds something out about it. */
+  past?: JobPart[];
+  learns?: true;
 };
 
 export function gmStakesEventData(stakes: GmStakes): { at_stake: GmStakes } {
@@ -2147,7 +2193,10 @@ export function readGmStakes(data: unknown): GmStakes | null {
   const [win, lose] = [str(d["win"]), str(d["lose"])];
   if (win === null || lose === null) return null;
   const cash = d["cash"];
+  const past = Array.isArray(d["past"]) ? d["past"].filter(isJobPart) : [];
   return {
+    ...(past.length && { past }),
+    ...(d["learns"] === true && { learns: true as const }),
     win,
     lose,
     cash: cash === "small" || cash === "decent" ? cash : "none",

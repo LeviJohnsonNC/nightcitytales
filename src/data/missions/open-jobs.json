@@ -1,0 +1,350 @@
+{
+  "houseRule": true,
+  "note": "What is really waiting on a job the Game Master of Life runs (engine/openJob.ts). The book has beat charts and no numbers for any of this. Every job is put together from here by its own seed, so the same job always has the same people, the same locks and the same way past them. None of it has been playtested.",
+  "_fields": {
+    "what": "What anybody at the site can see. The Game Master is told it once the player is there.",
+    "knack": "The way past it that needs no roll, once the player has found it out. Nobody is told it before then.",
+    "dv": "How hard it is to get past any other way, on the printed ladder. One rung up when the crew is heavy, and one more once they are looking.",
+    "pitch": "What the offer says. {place} is where it is, {target} what it is and {why} why anybody would want it, from job-content.json.",
+    "slots": "{room} is the room it is kept in, {the} is the thing, {lead} is whoever is in charge of keeping it."
+  },
+  "title": "The {place} Job",
+  "pitch": "A client who would sooner not be named wants {target} out of {place} and in their hands inside {days} days. {why} How you do it is your own business.",
+  "days": 4,
+  "most": 2,
+  "learn": 13,
+  "resist": {
+    "small": { "stat": 5, "level": 4 },
+    "standard": { "stat": 6, "level": 4 },
+    "heavy": { "stat": 6, "level": 6 }
+  },
+  "rooms": ["private", "service", "workshop", "surgery", "recovery", "fitting", "cubes", "work"],
+  "alarm": {
+    "found": 1,
+    "fought": 3,
+    "looking": 2,
+    "most": 3,
+    "moods": [
+      "Nobody there has noticed anything.",
+      "Somebody there is uneasy. They heard something, or did not like a face.",
+      "They know somebody is about, and they are looking.",
+      "The alarm is up and they are coming for whoever it is, now."
+    ]
+  },
+  "crews": {
+    "boostergang": {
+      "of": "of Maelstrom",
+      "looks": ["chromer", "chromer", "punk"],
+      "small": ["chrome", "blade"],
+      "standard": ["chrome", "pistol", "blade"],
+      "heavy": ["enforcer", "chrome", "smg"]
+    },
+    "disciplined_gang": {
+      "of": "",
+      "looks": ["ganger", "tough", "ganger"],
+      "small": ["pistol", "blade"],
+      "standard": ["pistol", "smg", "blade"],
+      "heavy": ["enforcer", "smg", "pistol"]
+    },
+    "corporate": {
+      "of": "",
+      "looks": ["guard", "guard", "bouncer"],
+      "small": ["guard", "guard"],
+      "standard": ["guard", "guard", "pistol"],
+      "heavy": ["enforcer", "guard", "guard"]
+    },
+    "scavvers": {
+      "of": "of the Scavvers",
+      "looks": ["scavver", "scavver", "ragged"],
+      "small": ["pistol", "blade"],
+      "standard": ["pistol", "blade", "blade"],
+      "heavy": ["enforcer", "pistol", "blade"]
+    },
+    "military": {
+      "of": "of Militech",
+      "looks": ["soldier", "soldier", "solo"],
+      "small": ["guard", "pistol"],
+      "standard": ["guard", "guard", "smg"],
+      "heavy": ["solo", "guard", "smg"]
+    }
+  },
+  "of": {
+    "a Tyger Claws crew": "of the Tyger Claws",
+    "6th Street": "of Sixth Street"
+  },
+  "people": [
+    {
+      "name": "Dobrev",
+      "gender": "male",
+      "hair": "bald",
+      "is": "enormous, bad knee, eats the whole time"
+    },
+    {
+      "name": "Marisol",
+      "gender": "female",
+      "hair": "tied",
+      "is": "small, quick, laughs at her own jokes first"
+    },
+    {
+      "name": "Hutch",
+      "gender": "male",
+      "hair": "short",
+      "dye": "gray",
+      "is": "near retirement and counting the shifts"
+    },
+    {
+      "name": "Ottoline",
+      "gender": "female",
+      "hair": "mohawk",
+      "dye": "blue",
+      "is": "new, and following every rule there is"
+    },
+    {
+      "name": "Pascal",
+      "gender": "male",
+      "hair": "long",
+      "dye": "brown",
+      "is": "vain about his hair, writes songs nobody asked for"
+    },
+    {
+      "name": "Yejide",
+      "gender": "female",
+      "hair": "big",
+      "is": "reads paperbacks on shift and hates being interrupted"
+    },
+    {
+      "name": "Cormac",
+      "gender": "male",
+      "hair": "hat",
+      "is": "talks about his daughter to anybody who stands still"
+    },
+    {
+      "name": "Sunniva",
+      "gender": "female",
+      "hair": "short",
+      "dye": "blond",
+      "is": "never raises her voice and never blinks"
+    },
+    {
+      "name": "Raul",
+      "gender": "male",
+      "hair": "tied",
+      "dye": "black",
+      "is": "two nights without sleep, and it shows"
+    },
+    {
+      "name": "Mei",
+      "gender": "female",
+      "hair": "hood",
+      "is": "bets on everything, including how long this will take"
+    },
+    {
+      "name": "Tolliver",
+      "gender": "male",
+      "hair": "mohawk",
+      "dye": "red",
+      "is": "polite in a way that makes people nervous"
+    },
+    {
+      "name": "Ibolya",
+      "gender": "female",
+      "hair": "long",
+      "dye": "gray",
+      "is": "somebody’s grandmother, and nobody’s fool"
+    }
+  ],
+  "way": [
+    {
+      "what": "The door to {room} is steel, wants a staff card, and writes down every card it sees.",
+      "dv": 15,
+      "knack": "The night cleaners were never given enough cards, so there is one that opens everything hanging behind the fire hose by the back door."
+    },
+    {
+      "what": "One camera covers the only way to {room}, and there is somebody who looks at it.",
+      "dv": 13,
+      "knack": "The camera has been showing the same four minutes since the last power cut. Everybody who works there knows, and nobody has told the boss."
+    },
+    {
+      "what": "{Room} has a keypad on it, and a light above it that goes red for the whole building when the code is wrong.",
+      "dv": 15,
+      "knack": "The code is the year the place opened, and the year the place opened is on a brass plate by the front door."
+    },
+    {
+      "what": "The only way to {room} goes straight past the front desk, where they ask everybody for a name and write it down.",
+      "dv": 13,
+      "knack": "They have been waiting three weeks for somebody to come about the vents. Anybody with a toolbox who sighs is waved through."
+    },
+    {
+      "what": "There is a grille across the way to {room}, padlocked, and it screams when it moves.",
+      "dv": 13,
+      "knack": "The pins in the grille’s hinges lift straight out. It comes away in one piece and never makes a sound."
+    },
+    {
+      "what": "A cleaning drone goes up and down outside {room}, slowly, looking at faces.",
+      "dv": 15,
+      "knack": "The drone does not read faces at all. It reads badges, any badge, and there is a box of dead ones under the front desk."
+    }
+  ],
+  "eyes": [
+    {
+      "what": "They take it in turns, so that somebody can always see the door to {room}.",
+      "dv": 15,
+      "knack": "On the hour, every hour, all of them go out the back to smoke and argue about money. It takes ten minutes, and nobody stays behind."
+    },
+    {
+      "what": "They have been told to trust nobody, and one of them puts a hand on {the} every quarter of an hour to be sure it is there.",
+      "dv": 15,
+      "knack": "None of them has ever met whoever is paying them. All they have is a voice and a password, and the password is “Sunday”."
+    },
+    {
+      "what": "They are bored, and bored people look at everything.",
+      "dv": 13,
+      "knack": "There is always a fight on somewhere, and {lead} has it on a handheld. From the bell until somebody goes down, none of them would notice the ceiling coming in."
+    },
+    {
+      "what": "They sit right outside {room}, with a clear view both ways and a radio that somebody answers.",
+      "dv": 15,
+      "knack": "The relief is always late and always somebody new. Whoever turns up in a jacket, complaining, and says they are the relief, is the relief."
+    },
+    {
+      "what": "{Lead} walks the whole place, in no order anybody can work out, and the rest stay put by {room}.",
+      "dv": 13,
+      "knack": "{Lead} is not patrolling. There is a stray cat at the far end of the building, and when it cries, all of them go."
+    }
+  ],
+  "things": {
+    "a sealed data shard": {
+      "words": ["shard"],
+      "hold": [
+        {
+          "what": "{The} is in a wall safe older than anybody who works there.",
+          "dv": 15,
+          "knack": "The safe has not locked properly in years. Lift the handle, lean on the door, and it gives up."
+        },
+        {
+          "what": "{The} is in a reader, halfway through being copied, and the reader has an opinion about being interrupted.",
+          "dv": 15,
+          "knack": "The copy stalls every few minutes, and while the light is amber the reader does not know whether anything is in it."
+        }
+      ],
+      "truth": "The shard is a list. Forty names, and beside each one what they were paid to keep quiet. {Lead} is on it, for less than anybody."
+    },
+    "a prototype cyberarm": {
+      "words": ["cyberarm", "arm"],
+      "hold": [
+        {
+          "what": "{The} is bolted to a test rig by the shoulder, and it is moving.",
+          "dv": 15,
+          "knack": "The rig lets go of whatever is in it when it is told to test itself. That is the green button."
+        },
+        {
+          "what": "{The} lies in a foam case with a tilt alarm on the lid.",
+          "dv": 13,
+          "knack": "The battery out of the tilt alarm has been in somebody’s vape since Tuesday."
+        }
+      ],
+      "truth": "The arm has been worn. It still has somebody’s handwriting in it, and the name it signs, when it is given a pen, is not the client’s."
+    },
+    "a crate of unlogged medical stock": {
+      "words": ["crate"],
+      "hold": [
+        {
+          "what": "{The} is chained to a pallet, and it weighs about as much as two people.",
+          "dv": 13,
+          "knack": "There is a hand truck behind the door, and the key to the chain hangs on its handle, on a bit of string."
+        },
+        {
+          "what": "{The} is in a stack of others exactly like it, and only one is the right one.",
+          "dv": 13,
+          "knack": "The numbers were burned off the right one, and it still smells of it."
+        }
+      ],
+      "truth": "Under the lid is the paperwork somebody forgot to burn. The stock was on its way to a free clinic, which has been turning people away for a month."
+    },
+    "a braindance master recording": {
+      "words": ["recording", "braindance", "master"],
+      "hold": [
+        {
+          "what": "{The} is one of a dozen drives in a locked rack, and they all look the same.",
+          "dv": 15,
+          "knack": "It is the drive with the label scratched off and the word NO written over it, and the rack’s lock is for show."
+        },
+        {
+          "what": "{The} is in a case, and the case is cuffed to the leg of a desk.",
+          "dv": 13,
+          "knack": "The cuffs are the kind sold for parties. There is a little catch on the inside."
+        }
+      ],
+      "truth": "The recording is of the client, years younger. They are not the one being hurt in it."
+    },
+    "an AV flight recorder": {
+      "words": ["recorder"],
+      "hold": [
+        {
+          "what": "{The} is in a locked cage, in a bag with a seal that shows if anybody has touched it.",
+          "dv": 13,
+          "knack": "There is a whole roll of those seals in the drawer under the cage, next to the key."
+        },
+        {
+          "what": "{The} is wired to the desk somebody has been reading it from, and the desk beeps when it loses it.",
+          "dv": 15,
+          "knack": "The desk has beeped at nothing all week. Nobody gets up for it any more."
+        }
+      ],
+      "truth": "The last two minutes on the recorder are a mechanic’s voice, giving a name, and saying which engine they were told not to check."
+    }
+  },
+  "wrinkles": [
+    { "id": "truth" },
+    {
+      "id": "buyer",
+      "says": "Word is out already. {buyer} gets hold of the player and offers {sum}eb for {the}, tonight, no questions, the money in their hand the moment it changes hands. {broker} would never forget it."
+    },
+    {
+      "id": "tag",
+      "says": "There is a tracker in {the}, the size of a grain of rice, and it has been talking the whole time. People who want it back are on their way to wherever it is, and they will keep coming until somebody finds the thing and deals with it, or it is off the player’s hands."
+    },
+    {
+      "id": "owner",
+      "says": "Somebody has followed them. {owner} works there, signs for {the} every night, and is the one who will pay for it being gone. No gun, no backup, no plan. They want to know what the player is going to do about it."
+    }
+  ],
+  "buyer": {
+    "share": 1.5,
+    "fence": 0.5,
+    "step": 50,
+    "who": [
+      "Lucasta Marsh, who buys for a collector she will not name,",
+      "A pleasant voice from Zetatech’s acquisitions desk",
+      "Benedikt Roe, who was hired to get it first and was late,"
+    ]
+  },
+  "owners": [
+    "Wendeline, a clerk in a good coat and the wrong shoes,",
+    "Anselm, the night porter, sixty and out of breath,",
+    "Kitty Oyelaran, a temp on her ninth day,"
+  ],
+  "endings": {
+    "delivered": { "standing": 0 },
+    "sold": {
+      "standing": -2,
+      "line": "You sold {the} to somebody else. {broker} heard within the hour.",
+      "paid": "{Item} went to another buyer."
+    },
+    "gone": {
+      "standing": -1,
+      "line": "{Item} is out of everybody’s reach, and that was you. No fee was paid.",
+      "paid": "{Item} never reached the client."
+    },
+    "quit": {
+      "standing": 0,
+      "line": "You dropped the job. No fee was paid.",
+      "paid": "{Item} stayed where it was."
+    },
+    "late": {
+      "standing": -1,
+      "line": "The client’s time ran out and {the} never turned up. No fee was paid.",
+      "paid": "{Item} was wanted days ago."
+    }
+  }
+}

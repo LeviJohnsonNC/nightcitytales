@@ -27,6 +27,7 @@ import {
   phaseOf,
   type FactionId,
   type IpPlaystyle,
+  type JobClosing,
   type Mission,
   type MissionRuntime,
 } from "@/engine";
@@ -51,10 +52,12 @@ import type { PlayBundle } from "./playBundleOps";
  * the mission's own reward block — nothing is invented here.
  */
 export async function settleMission(
-  bundle: PlayBundle,
+  bundle: Pick<PlayBundle, "campaign" | "character" | "agreedPayout"> & Partial<PlayBundle>,
   runtime: MissionRuntime,
   mission: Mission,
   combatOutcome?: ManifestOutcome | GarageOutcome,
+  /** How a job Life's own Game Master ran ended (`engine/openJob.ts`). */
+  closing?: JobClosing,
 ): Promise<void> {
   if (
     (isAuthoredCombatJob(mission.id) ||
@@ -112,7 +115,7 @@ export async function settleMission(
                 ? "The garage was overrun. No fee was paid."
                 : "The guard held the warehouse. No delivery fee was paid.";
   const completionSummary = combatOutcome
-    ? combatSummary
+    ? (closing?.summary ?? combatSummary)
     : evidence
       ? {
           delivered: `You delivered the signed file to ${mission.offer?.patronName} for ${total}eb.`,
@@ -137,6 +140,7 @@ export async function settleMission(
     ...(combatOutcome
       ? { authoredObjectiveMet: combatOutcome === "escaped" || combatOutcome === "delivered" }
       : {}),
+    ...(closing ? { lived: closing } : {}),
     messy: done < runtime.objectives.length,
     factionId: missionFaction(mission),
     completion: {

@@ -30,6 +30,7 @@ import {
   payloadOf,
   readAttackEventData,
   readBackupCalledEventData,
+  readJobMoved,
   readDeathSaveEventData,
   readSkillCheckEventData,
   type HitLocation,
@@ -264,7 +265,10 @@ export function readSettlement(input: SettlementReadInput): SettlementFinding[] 
   // Working clean is the only thing that takes pressure back off, so it has to
   // be earned by the whole job: no fight, nobody hurt, nobody spotted.
   const fought = events.some((e) => e.type === LEDGER_EVENTS.encounterStarted);
-  if (!fought && findings.length === 0) {
+  const uneasy = events.some(
+    (e) => e.type === LEDGER_EVENTS.jobMoved && !!readJobMoved(payloadOf(e))?.alarm,
+  );
+  if (!fought && !uneasy && findings.length === 0) {
     add("clean", 1, "no fight, nobody hurt, nobody spotted");
   }
 

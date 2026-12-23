@@ -1,3 +1,17 @@
+# The same GM on Jobs, one kind first · 23 December 2026
+
+- claude/quirky-thompson-6irlym from main 0349976. The owner chose this together with people who
+  remember, which is merged as #533.
+- Built: [one kind of job played in Life](one-gm.md), from the offer to the payout: get something
+  out of a place and bring it back. Prompt one-3.7.0. No migration, no paid call.
+- Checked: the suite, types, lint, build; every kind of ground fought on in phase `job` through a
+  real Postgres; one whole job in a local browser at desktop and phone, with SCRIPTED replies and
+  an in-memory save. In that run the fight was ended by hand and the I.P. tally was skipped.
+- NOT checked: a live GM running a job, or a signed-in hosted game. What to watch is in one-gm.md,
+  "Not yet".
+- Next: the owner plays one. Then the other kinds of job, one at a time.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on the job."
+
 # People who remember · 23 December 2026
 
 - claude/quirky-thompson-6irlym from main b91a48f. The owner chose this and the same GM on Jobs:
@@ -7,7 +21,7 @@
 - Checked: the suite, types, lint, build; a promise, a loan and a new contact over three days in
   a local browser at desktop and phone, with SCRIPTED replies and an in-memory save.
 - NOT checked: a live GM recording or settling a promise, or a signed-in hosted game.
-- Next: the same GM on Jobs, one kind of job first, for the owner to play before the rest.
+- Next: the owner plays it.
 
 # Step 4, outdoors · 23 December 2026
 

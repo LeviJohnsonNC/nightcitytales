@@ -14,6 +14,7 @@ import { betweenYou, peopleRemember } from "@/features/campaign/people";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { faceOfContact } from "./alsoHere";
+import { jobCard, onTheJob } from "./lifeJob";
 import { lifePeople } from "./lifeModel";
 import { MAX_LIFE_OPTIONS, mergeOptions, venueOptions } from "./lifeOptions";
 import { type LifeActionCard } from "./lifeResponse";
@@ -44,7 +45,9 @@ import { localExpertIn } from "@/features/play/playModel";
 import { liveVehicleRule } from "@/features/play/roleAbilityModel";
 import {
   type TurnOptions,
-  acceptHook,
+  goToTheJob,
+  settleOpenJob,
+  takeTheJob,
   commitLifeCheck,
   declineHook,
   endAgentCall,
@@ -154,8 +157,13 @@ export function useLife(campaignId: string) {
   const accept = useMutation({
     mutationFn: () => {
       if (!bundle) throw new Error("Still loading.");
-      return acceptHook(bundle);
+      return takeTheJob(bundle);
     },
+    onSettled: invalidate,
+  });
+
+  const closeJob = useMutation({
+    mutationFn: () => settleOpenJob(campaignId),
     onSettled: invalidate,
   });
 
@@ -221,7 +229,7 @@ export function useLife(campaignId: string) {
       // snapshot wrote that time back off and dropped places just visited.
       const live = await getCampaign(bundle.campaign.id);
       const campaign = live?.campaign ?? bundle.campaign;
-      return travelTo({
+      const trip = {
         campaign,
         clock: { day: campaign.day, minute: campaign.minute },
         to,
@@ -229,7 +237,11 @@ export function useLife(campaignId: string) {
         // Motorpool, the same as a trip the narrator proposes. Undefined for
         // every other Role, which prices the trip exactly as it always was.
         ...(vehicleRule ? { mode: vehicleRule } : {}),
-      });
+      };
+      const job = onTheJob({ job: bundle.job, campaign });
+      if (job && !job.here && !job.now.inHand && to === bundle.job!.file.placeKey)
+        return goToTheJob(trip);
+      await travelTo(trip);
     },
     onSuccess: invalidate,
   });
@@ -382,6 +394,9 @@ export function useLife(campaignId: string) {
     /** Organisations with an opinion, for the Standing panel. */
     standings: bundle?.standings ?? [],
     hook: bundle?.hook ?? null,
+    /** The job they are on, when it is played here. */
+    job: bundle ? jobCard({ ...bundle, vehicle: vehicleRule, fighting: !!fight }) : null,
+    closeJob: () => closeJob.mutate(),
     narration: latestNarration,
     agentCall: bundle ? currentAgentCall(bundle.events) : null,
     endingCall: hangUp.isPending,
@@ -406,6 +421,7 @@ export function useLife(campaignId: string) {
       hangUp.isPending ||
       check.isPending ||
       accept.isPending ||
+      closeJob.isPending ||
       decline.isPending ||
       push.isPending ||
       travel.isPending ||
@@ -417,6 +433,7 @@ export function useLife(campaignId: string) {
         settleFight.error ??
         hangUp.error ??
         accept.error ??
+        closeJob.error ??
         decline.error ??
         push.error ??
         travel.error ??

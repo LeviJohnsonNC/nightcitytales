@@ -17,7 +17,8 @@
 import { dispatchOffice, investigationEndings } from "./investigation";
 import content from "@/data/missions/job-content.json";
 import { seededRng } from "../dice";
-import { tagsOf } from "../places";
+import openJobs from "@/data/missions/open-jobs.json";
+import { arenaForPlace, tagsOf } from "../places";
 import { getDistrict, getPlace } from "../geography";
 import { DIFFICULTY_VALUES } from "../checkDV";
 import { SKILLS } from "../rulesData";
@@ -27,6 +28,7 @@ import {
   stableKey,
   type Beat,
   type BeatCheck,
+  type BeatExit,
   type Mission,
   type MissionRuntime,
 } from "../mission";
@@ -39,8 +41,11 @@ export const GENERATED_JOB_PREFIX = "job-";
 /** The id of the one objective every generated job carries: what it was hired for. */
 export const JOB_OBJECTIVE = "job_done";
 export const RETRIEVAL_BEAT = "climax";
-const RETRIEVAL_DELIVERED = "retrieval_delivered";
-const RETRIEVAL_WITHDREW = "retrieval_withdrew";
+export const RETRIEVAL_DELIVERED = "retrieval_delivered";
+export const RETRIEVAL_WITHDREW = "retrieval_withdrew";
+/** Where a job stands while the Game Master of Life runs it (`openJob.ts`): one beat, for
+ * as long as it takes, however the player goes about it. */
+export const OPEN_BEAT = "open";
 
 /** The offer and the on-site briefing each wait for the player's choice. */
 export function isRetrievalBriefing(mission: Mission | null | undefined, beatId?: string | null) {
@@ -268,7 +273,20 @@ export function generateJob(seed: number): Mission {
     const recipe = retrievalRecipe(site);
     if (site && recipe) {
       placeKey = site;
-      retrieval = { recipe, item: target.name.replace(/^(a|an) /, "the ") };
+      retrieval = {
+        recipe,
+        item: target.name.replace(/^(a|an) /, "the "),
+        // Somewhere with rooms to keep it in and a floor to fight on.
+        ...(arenaForPlace(site).endsWith("_interior") && {
+          open: {
+            seed: seed >>> 0,
+            target: target.name,
+            the: target.the,
+            crew: opposition.name,
+            fee: reward.eurobucksPerHead,
+          },
+        }),
+      };
     }
   }
 
@@ -317,6 +335,9 @@ export function generateJob(seed: number): Mission {
     fixerLine: fixer.line,
   };
   const fill = (template: string) => fillSlots(template, slots);
+  /** What the offer of a job run in Life says: where it is, and for how long it is any use. */
+  const pitched = (template: string, place = placeName ?? district.name) =>
+    fillSlots(template, { ...slots, place, days: String(openJobs.days) });
 
   const [first, second] = archetype.approaches;
   if (!first || !second) {
@@ -347,6 +368,24 @@ export function generateJob(seed: number): Mission {
     };
   };
 
+  /** The two ways a retrieval is over, from wherever it was decided. */
+  const retrievalEndings: BeatExit[] = [
+    {
+      to: "resolution",
+      label: "Deliver the item",
+      requires: [RETRIEVAL_DELIVERED],
+      sets: [RETRIEVAL_DELIVERED],
+      completes: [JOB_OBJECTIVE],
+    },
+    {
+      to: "withdrawn",
+      label: "Report the withdrawal",
+      requires: [RETRIEVAL_WITHDREW],
+      sets: [RETRIEVAL_WITHDREW],
+      fails: [JOB_OBJECTIVE],
+    },
+  ];
+
   const force = forceFor(opposition.force);
   const members = buildForce(force, forceSize);
   const beats: Beat[] = [
@@ -368,7 +407,10 @@ export function generateJob(seed: number): Mission {
       // "background.0" re-points the moment an archetype declares a second
       // objective above it.
       objectives: [{ key: JOB_OBJECTIVE, text: fill(archetype.objective) }],
-      exits: [{ to: "hook", label: retrieval ? `Go to ${placeName}` : "Take the job" }],
+      exits: [
+        { to: "hook", label: retrieval ? `Go to ${placeName}` : "Take the job" },
+        ...(retrieval?.open ? [{ to: OPEN_BEAT, label: "Take the job" }] : []),
+      ],
     },
     {
       id: "hook",
@@ -436,27 +478,24 @@ export function generateJob(seed: number): Mission {
       ...(!retrieval ? { opposition: [`${opposition.name} — ${opposition.flavour}`] } : {}),
       encounter: true,
       exits: retrieval
-        ? [
-            {
-              to: "resolution",
-              label: "Deliver the item",
-              requires: [RETRIEVAL_DELIVERED],
-              sets: [RETRIEVAL_DELIVERED],
-              completes: [JOB_OBJECTIVE],
-            },
-            {
-              to: "withdrawn",
-              label: "Report the withdrawal",
-              requires: [RETRIEVAL_WITHDREW],
-              sets: [RETRIEVAL_WITHDREW],
-              fails: [JOB_OBJECTIVE],
-            },
-          ]
+        ? retrievalEndings
         : investigation
           ? [{ to: "evidence", label: "Secure the evidence", completes: [JOB_OBJECTIVE] }]
           : [{ to: "resolution", label: "Finish it", completes: [JOB_OBJECTIVE] }],
     },
     ...(investigation ? investigationEndings(investigation, patron.name) : []),
+    ...(retrieval?.open
+      ? [
+          {
+            id: OPEN_BEAT,
+            type: "dev" as const,
+            title: "On the job",
+            playerBrief: `Bring back ${retrieval.item}. It is somewhere inside ${placeName}, in ${district.name}.`,
+            gmBrief: `The Edgerunner is out to get ${retrieval.item} from ${placeName}.`,
+            exits: retrievalEndings,
+          },
+        ]
+      : []),
     ...(retrieval
       ? [
           {
@@ -531,7 +570,9 @@ export function generateJob(seed: number): Mission {
     id: jobIdForSeed(seed),
     ...(extraction ? { extraction } : {}),
     ...(retrieval ? { retrieval } : {}),
-    title: fill(archetype.title),
+    title: retrieval?.open
+      ? pitched(openJobs.title, placeName?.replace(/^The /, ""))
+      : fill(archetype.title),
     subtitle: `${patron.name} — ${district.name}`,
     ...(investigation ? { investigation } : {}),
     source: "Procedurally generated job",
@@ -551,10 +592,14 @@ export function generateJob(seed: number): Mission {
       ...(placeKey ? { placeKey, placeName: placeName ?? "" } : {}),
       opposition: extraction
         ? "One guard is on site."
-        : retrieval
-          ? "One guard is watching the pickup point."
-          : `${opposition.name} — ${opposition.flavour}`,
-      pitch: extractionBrief ?? fill(archetype.background),
+        : retrieval?.open
+          ? // Whoever is asked about the risk says what it is, and how many.
+            `${opposition.name}, ${forceSize === "small" ? "two" : "three"} of them, sitting on it day and night — ${opposition.flavour}`
+          : retrieval
+            ? "One guard is watching the pickup point."
+            : `${opposition.name} — ${opposition.flavour}`,
+      pitch:
+        extractionBrief ?? (retrieval?.open ? pitched(openJobs.pitch) : fill(archetype.background)),
       ask: extraction ? `Get ${extraction.contact} outside alive` : fill(archetype.objective),
     },
     reward: {

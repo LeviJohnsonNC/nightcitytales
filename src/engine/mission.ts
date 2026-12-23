@@ -168,7 +168,13 @@ export type Mission = {
   patron?: string;
   reward?: MissionReward;
   extraction?: { contact: string; recipe: "office" | "warehouse" };
-  retrieval?: { item: string; recipe: "warehouse" | "office" };
+  retrieval?: {
+    item: string;
+    recipe: "warehouse" | "office";
+    /** Set when the Game Master of Life can run it (`openJob.ts`), which is everything
+     * needed to work out what is really waiting. */
+    open?: { seed: number; target: string; the: string; crew: string; fee: number };
+  };
   investigation?: import("./missions/investigation").Investigation;
   /**
    * How this job reaches a player who has not taken it yet. Optional because an

@@ -123,11 +123,15 @@ button or by saying so. When they say it, two things have to agree: the GM read 
 yes, and the words they typed contain one (`saidYes`).
 
 This is not a stylistic preference. It is the single strongest guarantee in the
-product: the narrator cannot decide the game has become a mission. Life and Job
-even run from separate system prompts (`src/features/life/lifeSystemPrompt.ts`,
-`src/features/gm/gmSystemPrompt.ts`), and the Life response schema cannot express
-a job transition. Life's GM can report that the player took the job on the table.
-It cannot take one for them.
+product: the narrator cannot decide the game has become a mission. The Life
+response schema cannot express a job transition. Life's GM can report that the
+player took the job on the table. It cannot take one for them.
+
+Who runs the job is a separate question. The owner's choice is one GM for the whole
+game, so jobs are moving to Life's GM one kind at a time
+([how](docs/one-gm.md), "When they are on a job"). The rest still have a GM and a
+prompt of their own (`src/features/gm/gmSystemPrompt.ts`). Either way the goal, the
+pay, the danger and what counts as done belong to the engine.
 
 Combat can occur inside a Job and, rarely, inside Life. It is a mode within a
 phase, not a phase of its own.

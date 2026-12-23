@@ -738,6 +738,7 @@ export async function applyResponse(
         campaignId,
         knownDistrictsOf(bundle.campaign),
         seedFilterFrom(bundle.climb.tier, bundle.standings),
+        mission,
       );
       await spendWire(campaignId, clock.day);
       const to = nextPhase(bundle.phase, "offer_hook");

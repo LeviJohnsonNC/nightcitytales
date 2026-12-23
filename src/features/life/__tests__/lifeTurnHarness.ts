@@ -25,6 +25,8 @@ import type {
   CampaignVitals,
   FullCharacter,
   Json,
+  MissionProgress,
+  SettleJobPayload,
   SituationUpsert,
 } from "@/lib/backend";
 import type { LifeWireResponse } from "../lifeResponse";
@@ -43,6 +45,7 @@ export type Db = {
   factions: CampaignFaction[];
   places: CampaignPlace[];
   events: CampaignEvent[];
+  missions: MissionProgress[];
   /** Model replies, consumed one per `lifeTurnFn` call. */
   replies: LifeWireResponse[];
   /** Something that happens while the model is thinking (a purchase, a favour). */
@@ -140,6 +143,7 @@ export function freshDb(over: { location?: string; day?: number; eurobucks?: num
     factions: [],
     places: [],
     events: [],
+    missions: [],
     replies: [],
     prompts: [],
     npcWrites: [],
@@ -198,7 +202,7 @@ export function fakeBackend(db: () => Db) {
       npcs: clone(db().npcs),
       factions: clone(db().factions),
       flags: clone(db().flags),
-      missions: [],
+      missions: clone(db().missions),
     }),
     getCharacter: async () => clone(db().character),
     updateCampaign: async (_id: string, patch: Partial<Campaign>) => {
@@ -214,7 +218,39 @@ export function fakeBackend(db: () => Db) {
       db().campaign.minute = clock.minute;
       return clone(db().campaign);
     },
-    upsertMissionProgress: async (row: object) => clone(row),
+    upsertMissionProgress: async (input: object) => {
+      const row = clone(input) as MissionProgress;
+      const prior = db().missions.find((m) => m.mission_id === row.mission_id);
+      if (prior) Object.assign(prior, row);
+      else db().missions.push(row);
+      return clone(row);
+    },
+    /** `settle_job`: the money, the people, the receipt and the phase, and only once. */
+    settleJob: async (p: SettleJobPayload) => {
+      const settled = db().events.find((e) => (e.data as { job?: string }).job === p.job_event_id);
+      if (settled) return { eventId: settled.id, receipt: settled.data, alreadySettled: true };
+      db().vitals.eurobucks += p.payment.paid;
+      for (const { npc_key: key, disposition } of p.npcs)
+        Object.assign(findNpc(key) ?? {}, { disposition });
+      const said = { campaign_id: CAMPAIGN_ID, beat_id: p.completion.beat_id };
+      event({ ...said, ...p.completion, type: "mission_completed" });
+      const receipt = { ...(p.receipt as object), job: p.job_event_id } as Json;
+      const row = event({ ...said, type: "job_settled", summary: p.summary, data: receipt });
+      db().campaign.phase = "aftermath";
+      return { eventId: row.id, receipt, alreadySettled: false };
+    },
+    closeAftermath: async (_id: string, luck: number) => {
+      Object.assign(db().campaign, { phase: "life", current_mission_id: null });
+      db().vitals.luck_current = luck;
+    },
+    listCurrentJobEvents: async () =>
+      clone(
+        db().events.slice(
+          db()
+            .events.map((e) => e.type)
+            .lastIndexOf("mission_started"),
+        ),
+      ),
     setCampaignPhase: async (_id: string, phase: string) => {
       db().campaign.phase = phase;
       return clone(db().campaign);
@@ -275,7 +311,17 @@ export function fakeBackend(db: () => Db) {
       return clone(row);
     },
     // --- ledger -----------------------------------------------------------
+    findSavedLifeCheck: async (_id: string, prompt: string) =>
+      clone(
+        db().events.find(
+          (e) =>
+            e.type === "skill_check" &&
+            (e.data as { prompt_event_id?: string }).prompt_event_id === prompt,
+        ) ?? null,
+      ),
     recordLifeCheck: async (row: CampaignEventInsert, expected: number | null) => {
+      if (!["life", "hook"].includes(db().campaign.phase))
+        throw new Error("active Life campaign not found");
       const data = row.data as { prompt_event_id: string; luck_spent?: number };
       if (
         db().events.some(

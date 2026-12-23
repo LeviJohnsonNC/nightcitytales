@@ -40,6 +40,19 @@ const list = (rows: [string, string][]) => rows.map(([k, says]) => `${k}: ${says
 export const lookMeanings = () => list(LOOK_IDS.map((k) => [k, data.looks[k].says]));
 export const hairMeanings = () => list(HAIR_IDS.map((k) => [k, data.hairs[k].says]));
 
+/** Somebody drawn, for whoever has to describe them. */
+export function lookInWords({ as, gender, hair, dye, color }: PersonLook): string {
+  const person = gender === "female" ? "woman" : gender === "male" ? "man" : "person";
+  return [
+    person,
+    as && data.looks[as].says,
+    color && `mostly in ${color}`,
+    hair && `hair ${data.hairs[hair].says}${dye ? `, ${dye}` : ""}`,
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
 const oneOf = <T extends string>(ids: readonly T[], value: unknown): T | undefined =>
   ids.find((id) => id === value);
 const word = (value: unknown) =>

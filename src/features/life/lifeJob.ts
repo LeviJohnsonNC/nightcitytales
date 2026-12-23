@@ -1,0 +1,252 @@
+/** The job a campaign is on, when it is one Life's own Game Master runs.
+ *
+ * Read back off the rows a Life load already has: the beat it stands on says whether it is
+ * one of these, `mission_started` who gave it to them and for how much, and `job_moved`
+ * everything that has happened on it. What it all means is `engine/openJob.ts`. Pure. */
+import {
+  agreedMissionFee,
+  ALARM,
+  DEFAULT_START,
+  getMission,
+  isRunOpen,
+  jobFile,
+  jobNow,
+  jobPlace,
+  LEDGER_EVENTS,
+  lookInWords,
+  missionOffer,
+  nextToLearn,
+  payloadOf,
+  readJobMoved,
+  travelMinutes,
+  type JobFile,
+  type JobMove,
+  type JobNow,
+  type Mission,
+  type MissionRuntime,
+  type TravelModeRule,
+} from "@/engine";
+import { progressToRuntime } from "@/features/campaign/missionState";
+import type { Campaign, CampaignEvent, FullCampaign } from "@/lib/backend";
+
+export type LifeJob = {
+  mission: Mission;
+  runtime: MissionRuntime;
+  file: JobFile;
+  moves: JobMove[];
+  broker: { key: string; name: string };
+  /** What was shaken on. */
+  payout: number;
+};
+
+type Held = Pick<FullCampaign, "campaign" | "missions">;
+/** The little of it the route reads to choose a screen. */
+type Run = {
+  campaign: Pick<Campaign, "phase" | "current_mission_id">;
+  missions: Pick<Held["missions"][number], "mission_id" | "current_beat_id" | "completed_beats">[];
+};
+
+/** Whether the job they are on belongs on Life's screen rather than the older one. */
+export const isOpenRun = ({ campaign, missions }: Run): boolean =>
+  campaign.phase === "job" &&
+  missions.some(
+    (row) =>
+      row.mission_id === campaign.current_mission_id &&
+      isRunOpen(row.current_beat_id, listOf(row.completed_beats)),
+  );
+const listOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+/** The job, from the campaign and its `mission_started` and `job_moved` rows. */
+export function openJobFrom(
+  full: Held,
+  rows: readonly Pick<CampaignEvent, "type" | "data">[],
+): LifeJob | null {
+  if (!isOpenRun(full)) return null;
+  const missionId = full.campaign.current_mission_id!;
+  const mission = getMission(missionId);
+  const file = jobFile(mission);
+  if (!file) return null;
+  const from = rows
+    .map((e) => e.type === "mission_started" && payloadOf(e)["missionId"] === missionId)
+    .lastIndexOf(true);
+  const started = payloadOf(rows[from] ?? {});
+  const offer = missionOffer(mission);
+  const text = (v: unknown, or: string) => (typeof v === "string" && v ? v : or);
+  return {
+    mission,
+    runtime: progressToRuntime(
+      mission,
+      full.missions.find((row) => row.mission_id === missionId)!,
+    ),
+    file,
+    moves: rows.slice(from + 1).flatMap((e) => {
+      const move = e.type === LEDGER_EVENTS.jobMoved ? readJobMoved(e.data) : null;
+      return move?.missionId === missionId ? [move] : [];
+    }),
+    broker: {
+      key: text(started["brokerKey"], offer.brokerKey),
+      name: text(started["brokerName"], offer.brokerName),
+    },
+    payout: agreedMissionFee(
+      mission,
+      typeof started["payout"] === "number" ? Math.round(started["payout"]) : null,
+    ),
+  };
+}
+
+type At = { job: LifeJob | null; campaign: Pick<Campaign, "location_key" | "day"> };
+
+/** Where the job stands, and whether they are standing in the middle of it. Null when they
+ * have none, or it is over and only the wrap-up is left. */
+export function onTheJob({ job, campaign }: At): { now: JobNow; here: boolean } | null {
+  if (!job) return null;
+  const now = jobNow(job.file, job.moves, campaign.day);
+  return now.over ? null : { now, here: campaign.location_key === job.file.placeKey };
+}
+
+const daysOff = (days: number) =>
+  days <= 0 ? "that is tonight" : days === 1 ? "that is tomorrow" : `${days} days from now`;
+
+/** What pushing the broker got them, before they took it. */
+function toldLines({ mission, moves }: LifeJob): string[] {
+  const offer = missionOffer(mission);
+  const got = new Set(moves.flatMap((m) => m.told ?? []));
+  return [
+    ...(got.has("patron") ? [`The client is ${offer.patronName}, for ${offer.patronOrg}.`] : []),
+    ...(got.has("risk") ? [`What is waiting: ${offer.opposition}.`] : []),
+  ];
+}
+
+/** What the Game Master is told about it: `told`, with nothing in it the player could not
+ * know yet, except what they can see at the site and what somebody would simply tell them
+ * if asked. `wary` is whoever there is past talking. */
+export function jobForGm(at: At) {
+  const on = onTheJob(at);
+  if (!on || !at.job) return undefined;
+  const { job } = at;
+  const { file, broker, payout } = job;
+  const { now, here } = on;
+  const easy = (part: JobNow["left"][number]["part"]) => now.learned.includes(part);
+  // The one thing people talk about. Anything past it has to be found out.
+  const word = here || now.inHand ? null : nextToLearn(now, false);
+  const told = toldLines(job);
+  const inTheWay = now.inHand
+    ? []
+    : now.left
+        .filter(({ part }) => here || easy(part))
+        .map(({ part, what, dv, knack }) => ({
+          id: part,
+          what,
+          dv,
+          ...(easy(part) && { easyWay: knack }),
+        }));
+  const shown = {
+    after: file.item,
+    the: file.the,
+    from: `${jobPlace(file)}, ${missionOffer(job.mission).district}`,
+    broker: broker.name,
+    brokerId: broker.key,
+    pays: `${payout}eb, once it is handed over`,
+    ...(!now.inHand && {
+      by: `the end of day ${now.due}: ${daysOff(now.due - at.campaign.day)}`,
+    }),
+    ...(told.length && { told }),
+    ...(here && { here: true as const }),
+    ...(here && !now.inHand && { keptIn: file.room }),
+    ...(inTheWay.length && { inTheWay }),
+    ...(here &&
+      now.guards.length && {
+        guards: now.guards.map(({ id, name, kind, look, is }) => ({
+          id,
+          name,
+          kind,
+          look,
+          is,
+          looks: lookInWords(look),
+        })),
+        resist: file.resist,
+      }),
+    ...(here && { mood: now.mood }),
+    ...(word?.part === "eyes" && { word: word.knack }),
+    ...(now.inHand && {
+      inHand: true as const,
+      worth: now.worth,
+      ...(now.wrinkle && { wrong: now.wrinkle.says.replaceAll("{broker}", broker.name) }),
+    }),
+  };
+  return {
+    told: shown,
+    wary: here && now.alarm >= ALARM.looking ? now.guards[0]?.name : undefined,
+  };
+}
+
+/** The same job, as its card tells the player. What stands in the way is on it once they
+ * have been to look, or once somebody has told them the way round it. */
+export function jobCard({
+  job,
+  campaign,
+  vehicle,
+  fighting = false,
+}: At & { vehicle?: TravelModeRule | null | undefined; fighting?: boolean }) {
+  if (!job) return null;
+  const { file, broker, payout, mission, moves } = job;
+  const now = jobNow(file, moves, campaign.day);
+  const here = campaign.location_key === file.placeKey;
+  const been = here || moves.some((m) => m.past || m.alarm || m.taken || m.lost);
+  const minutes = here
+    ? null
+    : travelMinutes(campaign.location_key ?? DEFAULT_START, file.placeKey, vehicle ?? undefined);
+  const inTheWay = now.inHand
+    ? []
+    : now.left
+        .filter(({ part }) => been || now.learned.includes(part))
+        .map(({ part, what, knack }) => ({
+          part,
+          what,
+          knack: now.learned.includes(part) ? knack : null,
+        }));
+  const days = now.due - campaign.day;
+  return {
+    title: mission.title,
+    the: file.the,
+    broker: broker.name,
+    pays: payout,
+    over: now.over,
+    by: now.inHand
+      ? null
+      : days <= 0
+        ? "Tonight is the last night"
+        : `By the end of day ${now.due}, ${days === 1 ? "tomorrow" : `${days} days off`}`,
+    goal: now.inHand
+      ? `You have ${file.the}. Get it to ${broker.name}.`
+      : `Bring ${file.item} to ${broker.name}. It is at ${jobPlace(file)}${here ? `, in ${file.room}` : ""}.`,
+    go:
+      now.inHand || minutes === null
+        ? null
+        : {
+            placeKey: file.placeKey,
+            name: jobPlace(file),
+            detail: missionOffer(mission).district,
+            minutes,
+          },
+    told: toldLines(job),
+    inTheWay,
+    // With somebody swinging at them, whether anybody has noticed is not a question.
+    mood: here && !now.inHand && !fighting ? now.mood : null,
+  };
+}
+
+/** The same again for whoever suggests what to do next: only what the card already says. */
+export function jobInWords(at: At): string[] {
+  const card = jobCard(at);
+  if (!card) return [];
+  return [
+    [card.goal, card.by && `${card.by}.`].filter(Boolean).join(" "),
+    ...card.told,
+    ...card.inTheWay.map(
+      ({ what, knack }) => `In the way: ${what}${knack ? ` A way past it: ${knack}` : ""}`,
+    ),
+    ...(card.mood ? [card.mood] : []),
+  ];
+}

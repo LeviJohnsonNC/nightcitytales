@@ -47,6 +47,8 @@ export const PACKET_BUDGET = {
   gadgets: 4,
   /** What they bought, sold or argued over at a counter since the narrator last spoke. */
   counter: 4,
+  /** What the player knows about the job they are on, as its card has it. */
+  job: 6,
   /** People in the room, and what the player has worked out about each. */
   npcsPresent: 8,
   npcKnown: 4,

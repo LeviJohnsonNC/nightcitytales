@@ -35,7 +35,7 @@ import { downtimeView } from "@/features/downtime/downtimeModel";
 import { DV_BANDS, pendingCheckFrom } from "@/features/play/checkPrompt";
 import { RETRIEVAL_PLAYTEST_SEEDS } from "@/features/dev/startWarehousePlaytest";
 import { consultWire } from "@/features/campaign/oracles";
-import { NEXT_JOB_SEED_FLAG } from "../hookOffer";
+import { NEXT_JOB_SEED_FLAG, OPEN_JOB_OFFERED } from "../hookOffer";
 import { currentAgentCall } from "../lifeAgentCall";
 import { currentLifeRoll, lifeRollOutcome } from "../lifeCheckView";
 import { rollPendingCheck } from "@/features/play/rollCheck";
@@ -788,6 +788,7 @@ describe("what the model cannot do", () => {
   it("offers the saved Last Call venue once through the ordinary fixer call", async () => {
     const backend = fakeBackend(() => db);
     await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, 6);
+    await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);
     vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
     db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
     const bundle = await loadLife(CAMPAIGN_ID);
@@ -809,6 +810,7 @@ describe("what the model cannot do", () => {
       const backend = fakeBackend(() => db);
       await backend.setCampaignFlag(CAMPAIGN_ID, NEXT_JOB_SEED_FLAG, seed);
       await backend.setCampaignFlag(CAMPAIGN_ID, WAREHOUSE_OFFERED, true);
+      await backend.setCampaignFlag(CAMPAIGN_ID, OPEN_JOB_OFFERED, true);
       vi.mocked(consultWire).mockResolvedValueOnce({ offered: true, key: "offer", rolled: false });
       db.replies.push(reply({ proposedActions: [{ kind: "hook_offer" }] }));
       const bundle = await loadLife(CAMPAIGN_ID);

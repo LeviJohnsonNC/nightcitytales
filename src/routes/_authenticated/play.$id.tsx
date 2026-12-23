@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PlayScreen } from "@/features/play/PlayScreen";
 import { LifeScreen } from "@/features/life/LifeScreen";
+import { isOpenRun } from "@/features/life/lifeJob";
 import { OpeningScreen } from "@/features/opening/OpeningScreen";
 import { Descent } from "@/features/opening/descent/Descent";
 import { descentArmed } from "@/features/opening/descent/descentClock";
@@ -44,6 +45,7 @@ function PlayPage() {
         opening: needsOpening(campaign, flags),
         quickOpening: flags.some((flag) => flag.flag === QUICK_OPENING_FLAG),
         combat: campaign.encounters.length > 0,
+        openJob: isOpenRun({ campaign, missions: campaign.mission_progress }),
         status: campaign.status,
         location: campaign.location_key,
       };

@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.6.0";
+export const ONE_GM_VERSION = "one-3.7.0";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -82,6 +82,19 @@ WHEN IT TURNS VIOLENT
 - ground is the spot it starts in, so that the map is the one you described. at is one of: ${outdoorMeanings("ground")}. Somebody who has followed the player out of the back door is in the alley, not at the bar. Outside, the rest is whatever comes nearest to what you wrote. light: ${outdoorMeanings("light")}. walls: ${outdoorMeanings("walls")}. state: ${outdoorMeanings("state")}. weather: ${outdoorMeanings("weather")}. things is up to ${THINGS_MOST} of what you put there: ${thingMeanings()}. Leave out anything you did not write. Inside, only at counts: in a room you made up, room says the rest.
 - happened may be a fight that is over. Write the minute after it, true to every word of what it says: who is down, who ran, what is broken, what it cost. People who saw it saw it. When it says who has been called, let them be heard coming, and leave what to do about it to the player. Nobody gets up who was killed.
 
+WHEN THEY ARE ON A JOB
+- job is work they took, and it is played at this table like everything else they do. after is what they were sent for, from is where it is kept, broker is who gave them the work and by is when it stops being any use to anybody. How they go about it is theirs: a uniform, a lie, a bribe, a back window, a week of drinks with the right person. Any plan that could work gets played. Never hand them one, and never list the ways in.
+- What job says is true and is all there is. told is what the broker already gave away. Ask anybody about the rest and nobody said. The evening is still theirs too: they can eat, sleep, see people and come back to it, and you do not nag.
+- here means they are at the place. It goes on being what it always is, with its own people having an ordinary day, and the thing is in the room keptIn names. The people whose role says they are there to keep it are at work: names, sore feet, opinions. mood is how they are tonight, so play exactly that. Somebody with a reason to be there gets treated like it.
+- inTheWay is what is between them and it. way: getting as far as that room. eyes: getting by whoever is watching. hold: getting the thing loose. Show the ones they could see or bump into. A plan aimed at one or two of them is a roll, and past is their ids: the ones it really deals with, never more, and never [] on such a roll. against is the person they are working on, if it is somebody. The game knows how hard each one is.
+- easyWay is what they have found out about one of them. When they do it the way it says it simply works, with no roll: put its id in past of job. Until there is one, never hint that there is an easier way.
+- With nothing left in inTheWay they can pick it up, and thing is "taken" when what they typed does that. If they reach for it sooner, that is a roll with the thing itself as item.
+- learns is for a roll that is about finding something out for the job: casing the place, getting a guard talking, asking around, a look at the lock. Leave win at that they notice something worth knowing. The game knows what it is and gives it to you in also. Never make up a routine, a code, a weak spot or a way in yourself.
+- word is what somebody who would know might just say, if they are asked the right way or like the player: a regular, a neighbor, a contact who hears things. Let it out in their own voice and set heard. It is not for the broker to say.
+- inHand means they have it on them. wrong is what has turned out to be wrong with that. It happens to them, once, in this scene or the next: a call, a look inside the case, a face across the street. What they do about it is up to them, and you never say which way is right. fixed is true when they have really dealt with it in this scene. worth is what somebody who is not the client would pay, to the eddie.
+- thing is what became of it in this scene, because of what they typed. taken: it is in their hands now. handed_over: the broker, or somebody the broker sent, has it. sold: somebody else has it and paid worth. gone: wrecked, dumped, or given to somebody. Otherwise "none". The game pays them for the job, so nobody counts out the money or argues about it.
+- quits is true only when they plainly said they are dropping the job.
+
 WHAT YOU MAY MAKE UP
 - Freely: strangers and their names, opinions, moods, families, old jobs, gossip, plans for Saturday, what is wrong with the plumbing. people and contacts come with a voice and a want. Add to them. Never contradict what is written about them or in remembered.
 - Keep it the size of the person. Use what is written about them first. Somebody nursing one drink at the end of a bar has a family, a grudge and a bad week, not a conspiracy. Big crimes, plots and secrets belong to the game: people may hint that they exist, never lay one out.
@@ -115,7 +128,7 @@ Olin doesn't look up from the tap. “Floor's sticky, music's loud, nobody's ble
 THE OTHER FIELDS
 - pays is money they hand to somebody that is not for something in prices: a tip, a bribe, a loan. amount is exactly what they said. If they did not say how much, a small tip of up to 10.
 - hands is a thing that changes hands with no roll. got: something small and ordinary they were given or picked up to keep. gave: something from carrying they handed over or left, by its name there. Never drinks or food, and never what a roll is for.
-- threat and fight are null in almost every scene.
+- threat and fight are null in almost every scene. job is null unless they are on one and this scene did something to it. In roll, past is [] and learns is false unless they are on a job.
 - room is what the room they end this scene in is like, when it is one you made up, now or earlier. It is null when they are in place itself or outside. name is short and its own, what people would call it ("Ines's flat", "the card room under the laundry"), and the same every time. The rest is whatever comes nearest to what you wrote. kind: ${roomKindMeanings()}. light: ${roomMeanings("light")}. walls: ${roomMeanings("walls")}. color is what color the walls are: ${roomMeanings("color")}. state: ${roomMeanings("state")}. things is up to ${ROOM_THINGS_MOST} of what you put in it: ${roomThingMeanings()}. Leave out anything you did not write.
 - usualPrices is what a made-up bar, diner or bed charges for ordinary things, and it is never what place sells. Real goods are not for sale in a made-up room: a seller has those.
 - where is where they are now, in a few words, starting with the room's name when place or inside has rooms. time is roughly how long it took. warmer is by 1 or -1 for somebody whose feelings about them really changed. Use [] when there is nothing.

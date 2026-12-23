@@ -89,6 +89,50 @@ you would do is still there on the day. Asked for by the owner on 23 December 20
 The player sees a card when they give their word and when it is settled, the promise in
 Commitments, and what is between them on the person in Contacts.
 
+## When they are on a job
+
+The owner chose this on 23 December 2026. One kind of job so far: go to a place, get one thing
+out of it and bring it back. The other kinds still run on the older Job screen with their own
+Game Master, until the owner has played this one.
+
+The player never leaves Life. The same Game Master, box and dice carry on from the offer to
+the payout, and the days in between are ordinary days: they can sleep on it, shop, see people
+and ask around.
+
+1. **The game makes the job up, from its own number** (`engine/openJob.ts` over
+   `src/data/missions/open-jobs.json`, `houseRule: true`, not playtested): the thing, the
+   named building it is in, the room it is kept in, who is keeping it, and three things in the
+   way. `way` is getting as far as that room, `eyes` is getting by whoever is watching, `hold`
+   is getting it loose. Each has a difficulty, and an easy way past it that nobody is told.
+2. **Taking it starts a clock.** Four days, and then the client has gone elsewhere. The card
+   (`LifeJobCard.tsx`) says what to bring, to whom and by when. What is in the way is on it
+   once they have been to look.
+3. **Any plan that could work is played.** The GM says which of the three it deals with, two
+   at the most, and the game rolls against how hard those are. Failing at the site makes the
+   people there warier (`alarm`), and one step of that is forgotten every night.
+4. **Finding things out pays.** Asking the right person or a careful look gives them one easy
+   way, and doing it that way needs no roll. The GM is shown one only when it has been earned,
+   and is told never to hint that there are any.
+5. **A fight there is a fight with the people keeping it,** on that building's own map, all of
+   them together. The dead and the gone stay out of the way afterwards. Going down with the
+   thing in their pocket loses it: it goes back where it was.
+6. **Something is wrong once they have it.** One thing, drawn with the job. What they do
+   about it is theirs, and nobody says which way is right.
+7. **It ends by what they do with it:** handed to the broker, sold to somebody else at the
+   game's price, wrecked or given away, or dropped. The card turns into the way to be paid,
+   and Aftermath is the one every job has. What the city noticed was charged for as it
+   happened, so the wrap-up tells it again and charges for none of it.
+
+Nothing about it is stored but what happened: `job_moved` rows (`engine/jobMoves.ts`), read
+back into where the job stands. There is no table and no migration. A job somebody was already
+on when this arrived finishes on the screen it started on (`isRunOpen`).
+
+The GM never sees an easy way that has not been found, what will be wrong with the thing, or
+who the client is unless the player got that out of the broker. `jobForGm` in
+`life/lifeJob.ts` is the only place that decides. `readTurn` holds the answer to what the
+player could do from where they are: nothing is taken, handed over or sold on the GM's word
+alone.
+
 ## When it turns violent
 
 1. **Somebody says so first.** `threat` is a line drawn out loud ("you go through that
@@ -157,25 +201,27 @@ writes it. The prose decides none of it.
 
 ## Who owns what
 
-| The GM                                     | The engine                                                              |
-| ------------------------------------------ | ----------------------------------------------------------------------- |
-| Scenes, strangers, opinions, plans, gossip | Prices, off the menu or the everyday list                               |
-| Which Skill, what winning and losing mean  | The dice, the odds, who is good at resisting                            |
-| "small" or "decent" money in a won roll    | How much, and a limit per day                                           |
-| That the player put money on it            | The figure they typed, won or lost                                      |
-| The name of a small thing changing hands   | Whether it may be kept: never a weapon, armour, chrome or anything dear |
-| Where the player said they are going       | Whether there is a way there, how long it takes, where it ends          |
-| When tonight's job gets mentioned          | Whether there is one, what it is, what it pays                          |
-| That the player took it, or pushed on it   | That their own words say so (`saidYes`); every roll and new term        |
-| How somebody's trouble walks in            | Whose, what is behind it, and that it walks in once a day               |
-| "moments", "a while", "an hour"            | Minutes                                                                 |
-| That a promise was made, or kept           | Whether it counts, when it is due, what it does to them, one a day      |
-| That two people swapped numbers            | Who that is in the save, where else they can be met                     |
-| Which room they are in                     | Which rooms there are, and the doors between them                       |
-| An ordinary room by here, and its look     | Its map, what fits in it, what it charges, that it stays the same       |
-| Who comes at them, with what, and why      | Whether it may start; what those people can do; every blow              |
-| The minute after a fight                   | Who won, who died, what broke, what losing costs, where they wake up    |
-| How people treat the player after it       | Who is dead for good, who holds a grudge, what the police heard         |
+| The GM                                       | The engine                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| Scenes, strangers, opinions, plans, gossip   | Prices, off the menu or the everyday list                               |
+| Which Skill, what winning and losing mean    | The dice, the odds, who is good at resisting                            |
+| "small" or "decent" money in a won roll      | How much, and a limit per day                                           |
+| That the player put money on it              | The figure they typed, won or lost                                      |
+| The name of a small thing changing hands     | Whether it may be kept: never a weapon, armour, chrome or anything dear |
+| Where the player said they are going         | Whether there is a way there, how long it takes, where it ends          |
+| When tonight's job gets mentioned            | Whether there is one, what it is, what it pays                          |
+| That the player took it, or pushed on it     | That their own words say so (`saidYes`); every roll and new term        |
+| How somebody's trouble walks in              | Whose, what is behind it, and that it walks in once a day               |
+| "moments", "a while", "an hour"              | Minutes                                                                 |
+| That a promise was made, or kept             | Whether it counts, when it is due, what it does to them, one a day      |
+| That two people swapped numbers              | Who that is in the save, where else they can be met                     |
+| Which room they are in                       | Which rooms there are, and the doors between them                       |
+| An ordinary room by here, and its look       | Its map, what fits in it, what it charges, that it stays the same       |
+| Who comes at them, with what, and why        | Whether it may start; what those people can do; every blow              |
+| The minute after a fight                     | Who won, who died, what broke, what losing costs, where they wake up    |
+| How people treat the player after it         | Who is dead for good, who holds a grudge, what the police heard         |
+| Which of the things in the way a plan is for | How hard that is, whether the thing comes away, what it is worth        |
+| How a job's people talk, and their moods     | Who they are, how many, what they carry, how wary they have become      |
 
 The figures are in `src/data/rules/life-gm.json` (`houseRule: true`). They are guesses
 and nobody has playtested them. Money leaves the character only at a menu price or an
@@ -203,6 +249,12 @@ Dealing with them is also what puts the fact on their dossier, so the two agree.
 - No live model has recorded a promise yet. The two risks to watch: it writes down promises
   nobody made, or never lets one go. How long the grace is and what a broken word costs are
   guesses.
+- No live model has run a job this way. The risks to watch: it lets a plan through without
+  saying which thing in the way it was for, so nothing moves; it hints at an easy way; or it
+  nags about the job when they are doing something else. Four days, the difficulties and the
+  prices are guesses.
+- Guarding, rescuing, delivering and the rest still use the older Job screen. The ripperdoc,
+  moving house and favours wait until the job is over, as they always have.
 - It does not know what happened in evenings played before it. That mode is gone, and its
   rows in an old save are left alone.
 - "Suggest actions" is still written by the old narrator (`lifeSystemPrompt.ts`).

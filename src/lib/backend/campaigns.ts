@@ -16,6 +16,7 @@ import type {
   CampaignVitals,
   CampaignVitalsUpdate,
   FullCampaign,
+  MissionProgress,
   Json,
 } from "./types";
 
@@ -50,12 +51,15 @@ export async function getActiveCampaignForCharacter(characterId: string): Promis
 type ScreenRow = Pick<Campaign, "status" | "phase" | "current_mission_id" | "location_key"> & {
   campaign_flags: Pick<CampaignFlag, "flag">[];
   encounters: { id: string }[];
+  mission_progress: Pick<MissionProgress, "mission_id" | "current_beat_id" | "completed_beats">[];
 };
 export async function getCampaignScreen(id: string): Promise<ScreenRow | null> {
   return unwrap(
     await backendClient
       .from("campaigns")
-      .select("status,phase,current_mission_id,location_key,campaign_flags(flag),encounters(id)")
+      .select(
+        "status,phase,current_mission_id,location_key,campaign_flags(flag),encounters(id),mission_progress(mission_id,current_beat_id,completed_beats)",
+      )
       .eq("id", id)
       .eq("encounters.status", "active")
       .maybeSingle<ScreenRow>(),

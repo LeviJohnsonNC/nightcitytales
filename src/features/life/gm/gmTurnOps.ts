@@ -58,6 +58,8 @@ import { alsoHereAt } from "../alsoHere";
 import type { AgentCallSignal } from "../lifeAgentCall";
 import { onLiveState, type LifeBundle, type TurnOptions } from "../lifeBundleOps";
 import type { LifeContext } from "../lifeContext";
+import { jobForGm } from "../lifeJob";
+import { settleJobRoll } from "../lifeJobOps";
 import type { LifeProposedAction } from "../lifeResponse";
 import type { LifeTurnResult } from "../lifeTurn.server";
 import { gmLifeTurnFn } from "./gmTurn.server";
@@ -114,6 +116,7 @@ async function askFor(
   const { place, wire, hookOnTable } = context;
   // A job on the table is shown whole, as `offered`.
   const live = (s: LifeSituation) => s.key !== bundle.hook?.situationKey;
+  const job = jobForGm(bundle);
   const situation = context.situation && live(context.situation) ? context.situation : null;
   const met = place?.whoIsHere;
   const { settled } = turn;
@@ -313,7 +316,14 @@ async function askFor(
         })),
       PACKET_BUDGET.dead,
     ),
-    warned: some(warnedHere(settled?.before ?? events), 4),
+    warned: some(
+      [
+        ...warnedHere(settled?.before ?? events),
+        // Guards who are out looking for somebody have said all they are going to.
+        ...(job?.wary ? [{ who: job.wary, over: "being in there at all" }] : []),
+      ].slice(-4),
+      4,
+    ),
     lyingHere: lying
       .filter((row) => row.quantity > 0)
       .slice(0, 10)
@@ -327,8 +337,9 @@ async function askFor(
     },
     remembered: remembered(people, here, inTouch),
     between: some(between(people, here, inTouch, clock.day), PACKET_BUDGET.between),
+    // Trouble does not walk in on somebody halfway through a burglary. It waits outside.
     arriving:
-      situation && !shown
+      situation && !shown && !job?.told?.here
         ? `${situation.title}: ${situation.summary}${situation.npcKey ? ` (${situation.npcKey})` : ""}`
         : undefined,
     onTheirMind: some(mind, PACKET_BUDGET.otherSituations),
@@ -337,6 +348,7 @@ async function askFor(
     record: some(context.chronicle, PACKET_BUDGET.record),
     atTheCounter: some(context.counter, PACKET_BUDGET.counter),
     onTheLine: context.agentCall?.contactKey,
+    job: job?.told,
     work: wire
       ? only({
           title: wire.title,
@@ -481,11 +493,15 @@ export async function settleGmCheck(
   if (!stakes) throw new Error("The roll could not be matched to its scene.");
   const live: LifeBundle = { ...(await onLiveState(bundle)), events };
   const worked = roll.result.success === true;
+  const onJob = await settleJobRoll(live, stakes, worked);
+  const learnt = [...also, ...(onJob?.also ?? [])];
   const rolled: NonNullable<GmAsk["rolled"]> = {
     skill: pending.skillName,
     worked,
     ...(worked ? { win: stakes.win } : { lose: stakes.lose }),
-    ...(also.length && { also }),
+    ...(learnt.length && { also: learnt }),
+    ...(onJob?.got && { got: onJob.got }),
+    ...(onJob?.kept && { kept: onJob.kept }),
   };
 
   if (worked && stakes.cash !== "none") {
@@ -501,7 +517,7 @@ export async function settleGmCheck(
       });
     }
   }
-  if (worked && stakes.item) {
+  if (worked && stakes.item && !onJob?.got && !onJob?.kept) {
     const got = await receiveItem({
       campaignId,
       locationKey: here,
@@ -537,6 +553,7 @@ export async function settleGmCheck(
   return {
     bundle: {
       ...(await onLiveState(live)),
+      job: onJob?.job ?? live.job,
       events: await listCampaignEvents(campaignId),
       inScene: true,
     },

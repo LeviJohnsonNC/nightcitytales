@@ -80,6 +80,7 @@ const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   hands: [],
   call: "",
   offer: "none",
+  job: null,
   time: "moments",
   where: "the bar",
   met: [],

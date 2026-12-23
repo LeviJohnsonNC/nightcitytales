@@ -14,6 +14,7 @@ import {
   districtOfPlace,
   findFactionIn,
   generateJob,
+  isOpenJob,
   missionFitsTier,
   getMission,
   placeIntel,
@@ -126,10 +127,7 @@ export function hookFromSituation(situation: LifeSituation): LifeHook | null {
     missionId,
     ...(situation.dueDay !== undefined ? { dueDay: situation.dueDay } : {}),
     mission,
-    offer:
-      stored && !legacyCredit
-        ? { ...offer, brokerKey: stored.key, brokerName: stored.name, brokerLine: stored.standing }
-        : offer,
+    offer: offerThrough(offer, legacyCredit ? null : stored),
     terms: {
       basePayout,
       payout: int(data.payout, basePayout),
@@ -204,13 +202,18 @@ export function nextJobSeedFrom(flags: CampaignFlag[]): number | null {
  * and their history. That person brings the work instead, so jobs arrive from
  * someone the player knows rather than from a new name every time.
  *
- * Only the voice on the phone changes. The job, the client and what is waiting
- * are the mission's, untouched.
+ * Only the voice on the phone changes, and its name in the pitch. The job, the client
+ * and what is waiting are the mission's, untouched.
  */
-export function offerThrough(offer: MissionOffer, broker: CastMember | null): MissionOffer {
+export function offerThrough(
+  offer: MissionOffer,
+  broker: Pick<CastMember, "key" | "name" | "standing"> | null,
+): MissionOffer {
   if (!broker) return offer;
   return {
     ...offer,
+    // Whoever the content had in mind is nobody this campaign has met.
+    pitch: offer.pitch.replaceAll(offer.brokerName, broker.name),
     brokerName: broker.name,
     brokerKey: broker.key,
     brokerLine: broker.standing,
@@ -235,8 +238,10 @@ export function wireOfferFor(
   warehouseAvailable = false,
   lastCallAvailable = false,
 ): { missionId: string; wire: LifeWireOffer } {
-  const missionId =
-    warehouseAvailable && seed % 4 === 0
+  // A job the Game Master of Life can run is never swapped for one it cannot.
+  const missionId = isOpenJob(generateJob(seed))
+    ? jobIdForSeed(seed)
+    : warehouseAvailable && seed % 4 === 0
       ? WAREHOUSE_MANIFEST.id
       : lastCallAvailable && (seed >>> 0) % 8 === 6
         ? lastCallId(LAST_CALL_SITES[(seed >>> 3) % LAST_CALL_SITES.length]!)
@@ -303,6 +308,13 @@ const ASSENT =
  * something they typed. Both have to say yes, and the button on the offer always works.
  */
 export const saidYes = (typed: string): boolean => ASSENT.test(typed.replace(/[‘’]/g, "'"));
+
+/** Words somebody uses to drop a job they have already taken. */
+const DROPPED =
+  /\b(?:quit(?:ting)?|drop(?:ping)?|walk(?:ing)? away|give up|giving up|forget (?:it|the|about)|back(?:ing)? out|call(?:ing)? (?:it|the job) off|i'?m (?:out|done)|(?:not|never) (?:doing|going to do|finishing)|bail(?:ing)?|abandon|cancel|leave it|wash my hands|keep(?:ing)? it)\b/i;
+
+/** The same for dropping one: the GM reads what they meant, and this holds it to words. */
+export const droppedIt = (typed: string): boolean => DROPPED.test(typed.replace(/[‘’]/g, "'"));
 
 /**
  * How many candidate seeds to look at before settling on one.
@@ -389,4 +401,33 @@ export function pickJobSeed(
     seeds.find(hires) ??
     seeds[0]!
   );
+}
+
+/** Set once a job Life's own Game Master runs has been offered. Until then the next one
+ * always is, and after that every other one. */
+export const OPEN_JOB_OFFERED = "open_job_offered";
+/** One seed in fourteen names such a job, so this many looks always find a few that fit. */
+const OPEN_SEED_CANDIDATES = 600;
+
+/** The next job, when it should be one the Game Master of Life runs: the crew's own kind
+ * of work first, on ground they know if there is any, and any at all before none. */
+export function pickOpenJobSeed(
+  knownDistricts: Set<string>,
+  rng: RNG,
+  filter: JobSeedFilter,
+): number {
+  let fits: number | null = null;
+  let any: number | null = null;
+  for (let i = 0; i < OPEN_SEED_CANDIDATES; i++) {
+    const seed = rollJobSeed(rng);
+    const mission = generateJob(seed);
+    if (!isOpenJob(mission)) continue;
+    const faction = patronFaction(seed);
+    if (faction !== null && filter.hostile.has(faction)) continue;
+    any ??= seed;
+    if (!missionFitsTier(mission, filter.tier)) continue;
+    if (knownDistricts.has(mission.offer?.districtKey ?? "")) return seed;
+    fits ??= seed;
+  }
+  return fits ?? any ?? pickJobSeed(knownDistricts, rng, filter);
 }

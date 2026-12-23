@@ -9,6 +9,7 @@ import {
   lastCallSite,
   readRescueCombatEnd,
   isAuthoredCombatJob,
+  isRunOpen,
   isSiteCombatBriefing,
   isSiteCombatClimax,
   RETRIEVAL_BEAT,
@@ -618,7 +619,11 @@ function SettlementReport({
       )}
 
       {view.lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing the city noticed.</p>
+        <p className="text-sm text-muted-foreground">
+          {view.fought
+            ? "Whatever the city noticed, it noticed at the time."
+            : "Nothing the city noticed."}
+        </p>
       ) : (
         <ul className="space-y-1">
           {view.lines.map((line) => (
@@ -1169,7 +1174,8 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
         }
         cancelReview={play.cancelReview}
         improvisation={
-          bundle.mission ? (
+          // On a job Life's own Game Master runs, a fight is a fight in Life.
+          bundle.mission && !isRunOpen(bundle.runtime?.currentBeatId, []) ? (
             <>
               {bundle.encounter && (
                 <CombatComposer
