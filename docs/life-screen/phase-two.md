@@ -58,4 +58,8 @@ verified.
 - Production builds and typecheck passed. Lint had 11 existing Fast Refresh warnings.
 - Final desktop and phone scene captures passed, including follow-up speaker,
   item receipt, room label, image loading, layout, suggestions and counter navigation.
-- Final repeat of complete suite and call/roll browser checks in progress.
+- Agent call and roll browser checks passed, including the isolated roll retry.
+- GitHub CI passed lint, typecheck, tests and migration replay on the implementation
+  commit (`c53380bd`). A local repeat while build and browser checks ran had four
+  timeouts in unrelated city/place tests. All 209 tests in those three files passed
+  when rerun in isolation.
