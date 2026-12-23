@@ -8,6 +8,7 @@ import type { Arena, Point } from "./battlefield";
 import { shotObstacles, type CoverDamage } from "./cover";
 import { counted, isExtra } from "./lifeFight";
 import { centreOf, pathTo, reachableTiles, tileOf, type Tile } from "./grid";
+import { openWaysOut } from "./waysOut";
 
 export const BYSTANDER_MOODS = ["run", "hide", "freeze"] as const;
 export type BystanderMood = (typeof BYSTANDER_MOODS)[number];
@@ -20,7 +21,8 @@ export function bystanderMood(who: string): BystanderMood {
   return roll < run ? "run" : roll < run + hide ? "hide" : "freeze";
 }
 
-/** The squares somebody can leave from: at a street door, or on the edge of the street. */
+/** The squares somebody can leave from: at a street door, on the edge of the street, or
+ * wherever open ground carries on. */
 function waysOut(arena: Arena): (at: Point) => boolean {
   const { environment, extent } = arena;
   const doors = (environment?.interior?.connections ?? []).flatMap((c) =>
@@ -29,6 +31,8 @@ function waysOut(arena: Arena): (at: Point) => boolean {
   if (doors.length)
     return (at) =>
       doors.some((r) => at.x > r.x && at.x < r.x + r.width && at.y > r.y && at.y < r.y + r.height);
+  const open = openWaysOut(arena);
+  if (open) return open.at;
   return (at) => Math.min(at.x, at.y, extent.width - at.x, extent.height - at.y) <= 1;
 }
 

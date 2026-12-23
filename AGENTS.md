@@ -244,7 +244,8 @@ from their dossiers; there "here" IS outside. `openFloor.ts` and `openGroundArt.
 `openMasses.ts` what stands round it that is not a building (containers, rigs, lit screens),
 `openPropArt.ts` the things, and `openTops.ts` what is overhead (tree crowns, bulb strings): over
 people, no cover, gone with the piece it hangs from. A thing that is off in a ruin is in `isDead`.
-Where it is, in words, is `OUT_THERE`. A new ground needs a plan, a floor, a `grounds` row and a
+Where it is, in words, is `OUT_THERE`. `waysOut.ts` says where anybody can leave it: where the
+ground carries on, or the stairs off a roof, never the water or the drop. A new ground needs a plan, a floor, a `grounds` row and a
 row in both.
 
 The GM may make up an ordinary room by where the player is (somebody's flat, a cellar, the noodle

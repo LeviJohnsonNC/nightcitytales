@@ -189,6 +189,42 @@ describe("open ground", () => {
     }
   });
 
+  it("is never left by way of the water or the edge of a roof", () => {
+    for (const at of OPEN)
+      for (const arena of some(at, [], ["waterfront", "rooftop"].includes(at) ? 20 : 4)) {
+        const { zones, entrances } = arena.environment!;
+        const { x: sx, y: sy } = arena.playerStart;
+        const exit = lifeFightExit(arena, arena.playerStart);
+        expect(Number.isFinite(exit.metres), arena.key).toBe(true);
+        if (at === "rooftop") {
+          expect(exit.label).toBe("The stairs down");
+          expect(lifeFightExit(arena, entrances![0]!.position).reached).toBe(true);
+          for (const x of [1, arena.extent.width - 1])
+            if (Math.abs(x - entrances![0]!.position.x) > 1)
+              expect(lifeFightExit(arena, { x, y: sy }).reached, arena.key).toBe(false);
+        }
+        if (at === "waterfront") {
+          // Straight to the water from where it starts: as near the edge as there is, and still here.
+          const { width, height } = arena.extent;
+          for (const p of [
+            { x: 1, y: sy, past: { x: -1, y: sy } },
+            { x: width - 1, y: sy, past: { x: width + 1, y: sy } },
+            { x: sx, y: 1, past: { x: sx, y: -1 } },
+            { x: sx, y: height - 1, past: { x: sx, y: height + 1 } },
+          ]) {
+            const land = zones.some(
+              ({ rect: r }) =>
+                p.past.x >= r.x &&
+                p.past.x <= r.x + r.width &&
+                p.past.y >= r.y &&
+                p.past.y <= r.y + r.height,
+            );
+            if (!land) expect(lifeFightExit(arena, p).reached, arena.key).toBe(false);
+          }
+        }
+      }
+  });
+
   it.each(OPEN)("has what was said to be in the %s", (at) => {
     const said: OutdoorThing[] = ["campfire", "bench", "tank", "scrap", "car"];
     const missing = some(at, said).flatMap(({ key, environment }) => {

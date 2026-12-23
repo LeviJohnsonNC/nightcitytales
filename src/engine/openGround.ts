@@ -278,7 +278,7 @@ function waterfront(chance: Chance): OpenPlan {
       walls: [],
       on: ["loading"],
       entrances: [],
-      start: { x: 13, y: 7 },
+      start: { x: 13, y: 5 },
       put: [],
       lamps: [
         { x: 4, y: 15 },
@@ -301,7 +301,7 @@ function waterfront(chance: Chance): OpenPlan {
     walls: skyline(chance, extent, 6, [6, 9.5]),
     on: ["loading"],
     entrances: [],
-    start: { x: pick("sx", [13, 15, 17]), y: 9 },
+    start: { x: pick("sx", [13, 15, 17]), y: 5 },
     put: [],
     lamps: [
       { x: 2, y: 2 },

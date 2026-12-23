@@ -127,6 +127,8 @@ stalls" in the player's own words is heard too, and `OUT_THERE` is how the GM is
   live in, parked rigs, and lit advertising screens, which are pictures and never words.
 - `openTops.ts` hangs what is overhead: tree crowns and strings of bulbs. They are over people's
   heads, give no cover, thin out over anybody under them, and go with what holds them up.
+- You leave where the ground carries on, or by the stairs off a roof (`engine/waysOut.ts`). The
+  harbor and the drop are the edge of the map and not a way out.
 - Dead things give no light: a ruined park's fountain is dry and dark.
 
 `/scene-review?at=g2&outside=park&light=lamps&state=ruined&things=campfire,graves` draws one, and

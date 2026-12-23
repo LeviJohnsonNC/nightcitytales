@@ -85,7 +85,8 @@ districts and anywhere the city would know by name still come off the map.
 6. **A friend may step in** (`stepsIn`): one person, there and at +2 or better with the
    character. They match the other side: hands against hands, a gun against a gun. The
    Fight card says who, and they give up when badly hurt, as anybody does.
-7. **Reaching a street door is a way out,** or the edge of the ground outdoors.
+7. **Reaching a street door is a way out,** or the edge of the ground outdoors, wherever it
+   carries on: a dock is left by land and a roof by its stairs (`engine/waysOut.ts`).
 8. **Afterwards nothing needs pressing.** `settleLifeFight` (`gmFightOps.ts`) reads who died,
    who ran and what broke off the encounter's receipt, charges for a loss, and hands the
    GM those facts to write from. It keeps its place in the ledger (`life_fight_settled`),
