@@ -13,7 +13,7 @@ import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
 import { sceneArt, type SceneArt } from "./sceneArt";
-import { pilotNameKnown, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
+import { pilotKnownName, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
 import {
   portraitOfCastName,
   portraitOfContact,
@@ -202,7 +202,7 @@ export function lifeSceneMoment(input: {
         location,
         speaker.id,
         input.day,
-        pilotNameKnown(location, speaker.id, events, contacts),
+        pilotKnownName(location, speaker.id, events, contacts),
       );
       if (portrait) return { ...plain, portrait };
     }

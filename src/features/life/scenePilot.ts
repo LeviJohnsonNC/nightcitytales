@@ -47,7 +47,7 @@ export function pilotPerson(
   location: string,
   id: string,
   day = 1,
-  nameKnown = true,
+  knownName?: string | null,
 ): ScenePortrait | null {
   const person = venuePeople.find((p) => p.at === placeKeyOf(location) && p.id === id);
   if (!person) return null;
@@ -55,10 +55,11 @@ export function pilotPerson(
   const primary = catalogArt(`${key}.primary`, person.name);
   const alternate = day % 2 === 0 ? catalogArt(`${key}.alternate`, person.name) : null;
   const art = alternate?.src ? alternate : primary;
+  const name = knownName === undefined ? person.name : knownName;
   return art.src
     ? {
-        name: nameKnown ? person.name : person.role,
-        role: nameKnown ? person.role : "Here",
+        name: name ?? person.role,
+        role: name ? person.role : "Here",
         artwork: { src: art.src, srcSet: art.srcSet ?? "" },
       }
     : null;
@@ -67,29 +68,37 @@ export function pilotPerson(
 export function pilotContact(contact: CampaignNpc, day = 1): ScenePortrait | null {
   const met = acquaintanceOf(contact);
   if (!met || contact.status === "dead") return null;
-  const person = venuePeople.find(
-    (p) => p.at === placeKeyOf(met.was.at) && p.id === met.was.who && p.name === contact.name,
-  );
-  return person ? pilotPerson(person.at, person.id, day) : null;
+  const person = venuePeople.find((p) => p.at === placeKeyOf(met.was.at) && p.id === met.was.who);
+  if (!person) return null;
+  const first = person.name.split(" ")[0]!;
+  const name = contact.name.toLowerCase();
+  if (name !== person.name.toLowerCase() && name !== first.toLowerCase()) return null;
+  return pilotPerson(person.at, person.id, day, contact.name);
 }
 
-export function pilotNameKnown(
+/** Respect the amount of the person's name already spoken to the player. */
+export function pilotKnownName(
   location: string,
   id: string,
   events: readonly CampaignEvent[],
   contacts: readonly CampaignNpc[],
-) {
+): string | null {
   const person = venuePeople.find((p) => p.at === placeKeyOf(location) && p.id === id);
-  if (!person) return false;
-  if (contacts.some((npc) => pilotContact(npc)?.name === person.name)) return true;
+  if (!person) return null;
   const first = person.name.split(" ")[0]!;
-  const named = new RegExp(`\\b${first}\\b`, "iu");
-  return events.some(
-    (event) =>
-      event.type === "life_narration" &&
-      readNarrationPlace(event.data) === location &&
-      named.test(event.summary ?? ""),
-  );
+  const passages = events
+    .filter(
+      (event) => event.type === "life_narration" && readNarrationPlace(event.data) === location,
+    )
+    .map((event) => event.summary ?? "");
+  for (const contact of contacts) {
+    const met = acquaintanceOf(contact);
+    if (met?.was.who === id && placeKeyOf(met.was.at) === person.at && pilotContact(contact))
+      passages.push(contact.name);
+  }
+  const spoken = (name: string) =>
+    passages.some((passage) => new RegExp(`\\b${name}\\b`, "iu").test(passage));
+  return spoken(person.name) ? person.name : spoken(first) ? first : null;
 }
 
 const momentTitles = {

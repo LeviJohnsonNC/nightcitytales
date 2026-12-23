@@ -119,9 +119,14 @@ describe("saved scene illustration", () => {
     );
     const scene = { ...input(row), location: "g6" };
     expect(lifeSceneMoment(scene).portrait?.name).toBe("Bartender");
-    const named = { ...row, summary: "Gio says hello." };
+    const named = { ...row, summary: "Gio Katz says hello." };
     const known = { ...scene, narration: named, events: [named] };
     expect(lifeSceneMoment(known).portrait?.name).toBe("Gio Katz");
+    const firstName = { ...row, summary: "Gio says hello." };
+    expect(
+      lifeSceneMoment({ ...scene, narration: firstName, events: [firstName] }).portrait?.name,
+    ).toBe("Gio");
+
     expect(lifeSceneMoment(known).portrait?.artwork.src).toBe(
       "/images/life-pilot-v1/gio-katz.webp",
     );
@@ -139,6 +144,11 @@ describe("saved scene illustration", () => {
       data: { met: { is: "Bartender", was: { at: "g6", who: "gio" }, day: 1 } },
     } as unknown as CampaignNpc;
     expect(faceOfContact("fixture", contact)).toBe("/images/life-pilot-v1/gio-katz-512.webp");
+    expect(faceOfContact("fixture", { ...contact, name: "Gio" })).toBe(
+      "/images/life-pilot-v1/gio-katz-512.webp",
+    );
+    expect(portraitOfContact("fixture", { ...contact, name: "Gio" })?.name).toBe("Gio");
+
     expect(portraitOfContact("fixture", contact, 2)?.artwork.src).toBe(
       "/images/life-pilot-v1/gio-katz-alternate.webp",
     );
