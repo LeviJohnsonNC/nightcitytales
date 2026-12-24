@@ -1,6 +1,10 @@
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import waveFour from "../../../../docs/life-screen/wave-four/catalog.json";
+import { PLACES_WITH_ROOMS } from "@/engine/placeLayout";
+import { NPC_DIRECTORY } from "@/features/cast/npcDirectory";
+import { KEEPER_ART_READY } from "../shop/keeperArt";
 import waveThree from "../../../../docs/life-screen/wave-three/catalog.json";
 import waveTwo from "../../../../docs/life-screen/wave-two/catalog.json";
 import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
@@ -171,5 +175,97 @@ describe("Life wave three artwork", () => {
       "/images/life-wave-three-v1/workshop-dark-ruined.webp",
     );
     expect(pilotRoomArt({ ...workshop, light: "white", state: "ruined" })).toBeUndefined();
+  });
+});
+
+describe("Life wave four artwork", () => {
+  it("adds 200 unique images with real venue, condition and identity selection", () => {
+    const previous = [...catalog.images, ...waveTwo.images, ...waveThree.images];
+    expect(waveFour.images).toHaveLength(200);
+    expect(new Set([...previous, ...waveFour.images].map(({ slot }) => slot)).size).toBe(592);
+    expect(new Set(waveFour.images.map(({ masterSha256 }) => masterSha256)).size).toBe(200);
+    for (const [subject, count] of Object.entries({
+      "named-place": 120,
+      "reusable-room": 40,
+      "recurring-person": 40,
+    })) {
+      expect(waveFour.images.filter((entry) => entry.subject === subject)).toHaveLength(count);
+    }
+    let bytes = 0;
+    for (const entry of waveFour.images) {
+      const art = sceneArt(entry.slot, "");
+      expect(art.src).toBe(entry.asset);
+      expect(art.alt).toBe(entry.alt);
+      expect(
+        entry.styleReferences.some(
+          (ref) => ref.startsWith("public/images/") && statSync(resolve(ref)).isFile(),
+        ),
+      ).toBe(true);
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const url = entry.asset.replace(".webp", suffix + ".webp");
+        const size = statSync(resolve(process.cwd(), "public" + url)).size;
+        expect(size).toBe(entry.bytes[width]);
+        expect(size).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${url} ${width}w`);
+        bytes += size;
+      }
+      const allowed = entry.allowed;
+      if (entry.subject === "named-place") {
+        const place = allowed.place!;
+        const area = { id: allowed.area!, name: allowed.name! };
+        expect(plannedSceneAreas(place)).toContainEqual(area);
+        expect(
+          savedPilotArea(place, getPlace(place)!.name, `${getPlace(place)!.name}, ${area.name}`),
+        ).toEqual(area);
+      } else if (entry.subject === "reusable-room") {
+        const room = { ...allowed, name: "Test room", things: [] } as MadeUpRoom;
+        expect(pilotRoomArt(room)?.src).toBe(entry.asset);
+      } else if (allowed.kind === "cast") {
+        expect(portraitOfCastName(allowed.name!, allowed.variant!)?.artwork.src).toBe(entry.asset);
+      } else {
+        expect(
+          portraitOfKeeper(allowed.vendor!, allowed.name!, allowed.variant!)?.artwork.src,
+        ).toBe(entry.asset);
+      }
+    }
+    expect(bytes).toBe(waveFour.encodedBytes);
+  });
+
+  it("covers every public floor-plan venue and alternate portraits for all standing cast and illustrated keepers", () => {
+    for (const place of PLACES_WITH_ROOMS) {
+      const known = plannedSceneAreas(place);
+      expect(
+        known.some(({ id }) => !!sceneArt(`life.area.${place}.${id}`, "").src),
+        place,
+      ).toBe(true);
+    }
+    for (const entry of NPC_DIRECTORY.filter(({ kind }) => kind === "cast")) {
+      for (const day of [2, 3])
+        expect(portraitOfCastName(entry.name, day)?.artwork.src).toMatch(
+          /life-wave-(two|three|four)-v1/,
+        );
+    }
+    for (const id of KEEPER_ART_READY) {
+      for (const variant of [2, 3])
+        expect(sceneArt(`life.keeper.${id}.${variant}`, "").src, id).toBeTruthy();
+    }
+  });
+
+  it("matches maintained rooms in colored or dim light and filthy warm-lit rooms honestly", () => {
+    const flat: MadeUpRoom = { name: "Home", kind: "flat", things: [] };
+    expect(pilotRoomArt({ ...flat, light: "neon", state: "kept" })?.src).toBe(
+      "/images/life-wave-four-v1/flat-neon-kept.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "dark", state: "kept" })?.src).toBe(
+      "/images/life-wave-four-v1/flat-dark-kept.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "lamps", state: "filthy" })?.src).toBe(
+      "/images/life-wave-four-v1/flat-lamps-filthy.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "white", state: "filthy" })).toBeUndefined();
+    expect(pilotRoomArt(flat)?.src).toBe("/images/life-pilot-v1/flat-lamps-worn.webp");
   });
 });

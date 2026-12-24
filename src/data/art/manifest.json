@@ -2836,6 +2836,206 @@
       "src": "/images/life-wave-four-v1/shop-lamps-filthy.webp",
       "alt": "Shop interior, lamps light, filthy condition",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.service": {
+      "src": "/images/life-wave-four-v1/g4-service.webp",
+      "alt": "The records room at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.reception": {
+      "src": "/images/life-wave-four-v1/l5-reception.webp",
+      "alt": "The shop, either side of the counter at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.hall": {
+      "src": "/images/life-wave-four-v1/n4-hall.webp",
+      "alt": "The corridor at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.meeting": {
+      "src": "/images/life-wave-four-v1/n4-meeting.webp",
+      "alt": "The meeting room at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.seating": {
+      "src": "/images/life-wave-four-v1/q1-seating.webp",
+      "alt": "The main room at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.reception": {
+      "src": "/images/life-wave-four-v1/u8-reception.webp",
+      "alt": "The shop, either side of the counter at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.seating": {
+      "src": "/images/life-wave-four-v1/w8-seating.webp",
+      "alt": "The lounge at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.service": {
+      "src": "/images/life-wave-four-v1/c3-service.webp",
+      "alt": "The equipment room at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.bunks": {
+      "src": "/images/life-wave-four-v1/p7-bunks.webp",
+      "alt": "The bunk room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.bar": {
+      "src": "/images/life-wave-four-v1/t6-bar.webp",
+      "alt": "The bar at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.reception": {
+      "src": "/images/life-wave-four-v1/g8-reception.webp",
+      "alt": "The lobby at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.service": {
+      "src": "/images/life-wave-four-v1/n12-service.webp",
+      "alt": "The back room at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.snug": {
+      "src": "/images/life-wave-four-v1/p12-snug.webp",
+      "alt": "The snug at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.bar": {
+      "src": "/images/life-wave-four-v1/w8-bar.webp",
+      "alt": "The bar at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.office": {
+      "src": "/images/life-wave-four-v1/g4-office.webp",
+      "alt": "The private office at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.reception": {
+      "src": "/images/life-wave-four-v1/m2-reception.webp",
+      "alt": "Reception at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.seating": {
+      "src": "/images/life-wave-four-v1/n12-seating.webp",
+      "alt": "The main room at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.snug": {
+      "src": "/images/life-wave-four-v1/q1-snug.webp",
+      "alt": "The snug at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.service": {
+      "src": "/images/life-wave-four-v1/t6-service.webp",
+      "alt": "The back room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.reception": {
+      "src": "/images/life-wave-four-v1/g4-reception.webp",
+      "alt": "The lobby at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.snug": {
+      "src": "/images/life-wave-four-v1/n12-snug.webp",
+      "alt": "The snug at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.bar": {
+      "src": "/images/life-wave-four-v1/v6-bar.webp",
+      "alt": "The bar at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.office": {
+      "src": "/images/life-wave-four-v1/l1-office.webp",
+      "alt": "The doctors’ office at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.service": {
+      "src": "/images/life-wave-four-v1/l5-service.webp",
+      "alt": "The stockroom at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.seating": {
+      "src": "/images/life-wave-four-v1/p12-seating.webp",
+      "alt": "The main room at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t7.service": {
+      "src": "/images/life-wave-four-v1/t7-service.webp",
+      "alt": "The stockroom at Nana Meow’s Nursery",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.reception": {
+      "src": "/images/life-wave-four-v1/n12-reception.webp",
+      "alt": "The front at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.bar": {
+      "src": "/images/life-wave-four-v1/q1-bar.webp",
+      "alt": "The bar at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.dance": {
+      "src": "/images/life-wave-four-v1/w8-dance.webp",
+      "alt": "The dance floor at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.private": {
+      "src": "/images/life-wave-four-v1/g10-private.webp",
+      "alt": "The private office at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.service": {
+      "src": "/images/life-wave-four-v1/q5-service.webp",
+      "alt": "The stockroom at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.service": {
+      "src": "/images/life-wave-four-v1/w8-service.webp",
+      "alt": "The back room at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.service": {
+      "src": "/images/life-wave-four-v1/p12-service.webp",
+      "alt": "The back room at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.bar": {
+      "src": "/images/life-wave-four-v1/n12-bar.webp",
+      "alt": "The bar at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r2.service": {
+      "src": "/images/life-wave-four-v1/r2-service.webp",
+      "alt": "The stockroom at Executive Zone Oasis",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.reception": {
+      "src": "/images/life-wave-four-v1/v6-reception.webp",
+      "alt": "The entrance at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.work": {
+      "src": "/images/life-wave-four-v1/n4-work.webp",
+      "alt": "The open office at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t7.workshop": {
+      "src": "/images/life-wave-four-v1/t7-workshop.webp",
+      "alt": "The workroom at Nana Meow’s Nursery",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.workshop": {
+      "src": "/images/life-wave-four-v1/l5-workshop.webp",
+      "alt": "The workroom at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.performance": {
+      "src": "/images/life-wave-four-v1/w8-performance.webp",
+      "alt": "The stage at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

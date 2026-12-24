@@ -229,6 +229,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "c3-service",
+      "slot": "life.area.c3.service",
+      "subject": "named-place",
+      "alt": "The equipment room at Cortex Complex",
+      "allowed": {
+        "place": "c3",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "brief": "Paint the specific area the equipment room at Cortex Complex. Venue context: An ugly office building that vaguely resembles a human brain. Confirmed fixtures: Server racks.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the equipment room at Cortex Complex. Venue context: An ugly office building that vaguely resembles a human brain. Confirmed fixtures: Server racks.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/c3-service.webp",
+      "sourceMaster": "exec-23f519f0-a50b-47b6-99bd-fe3afbff4b97.png",
+      "masterSha256": "92769bea16c72d163fc30b3f666616255c522ed53e2b2cf3e670855428d3af6d",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 165008,
+        "512": 50650
+      },
+      "styleReferences": ["public/images/places/cortex-complex.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "c3-work",
       "slot": "life.area.c3.work",
       "subject": "named-place",
@@ -354,6 +379,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "g10-private",
+      "slot": "life.area.g10.private",
+      "subject": "named-place",
+      "alt": "The private office at Merrill, Asukaga & Finch Offices",
+      "allowed": {
+        "place": "g10",
+        "area": "private",
+        "name": "the private office"
+      },
+      "brief": "Paint the specific area the private office at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: A desk and a planter.. A separate private office with individual desk, visitor seating and enclosed atmosphere. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the private office at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: A desk and a planter.. A separate private office with individual desk, visitor seating and enclosed atmosphere. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g10-private.webp",
+      "sourceMaster": "exec-1988ea0f-e994-4137-a108-00aff1c819ee.png",
+      "masterSha256": "0caf2dd58832b63b87ed55c2bc7ee2c6cd923851301678aa1a255082dea2443c",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 177602,
+        "512": 48702
+      },
+      "styleReferences": ["public/images/places/merrill-asukaga-and-finch-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "g10-reception",
       "slot": "life.area.g10.reception",
       "subject": "named-place",
@@ -429,6 +479,56 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "g4-office",
+      "slot": "life.area.g4.office",
+      "subject": "named-place",
+      "alt": "The private office at City Hall",
+      "allowed": {
+        "place": "g4",
+        "area": "office",
+        "name": "the private office"
+      },
+      "brief": "Paint the specific area the private office at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: A desk and a full bookcase.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the private office at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: A desk and a full bookcase.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g4-office.webp",
+      "sourceMaster": "exec-102c80e2-ad50-4d66-b72b-b6c4a3c823af.png",
+      "masterSha256": "6e6c520a5bee7a74eeb98a665c75fb464da3b5c7f3f4cb0a9692f6db9e64e700",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 183992,
+        "512": 55620
+      },
+      "styleReferences": ["public/images/places/city-hall.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g4-reception",
+      "slot": "life.area.g4.reception",
+      "subject": "named-place",
+      "alt": "The lobby at City Hall",
+      "allowed": {
+        "place": "g4",
+        "area": "reception",
+        "name": "the lobby"
+      },
+      "brief": "Paint the specific area the lobby at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: A reception counter, a row of seats and a planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the lobby at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: A reception counter, a row of seats and a planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g4-reception.webp",
+      "sourceMaster": "exec-397bb648-f2e1-404c-894a-ca088f025dda.png",
+      "masterSha256": "d4d58f2a339c51655bc2d9461ac6066b683a8915796de9b12a1c643e1e897bbd",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 188430,
+        "512": 59032
+      },
+      "styleReferences": ["public/images/places/city-hall.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "g4-seating",
       "slot": "life.area.g4.seating",
       "subject": "named-place",
@@ -454,6 +554,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "g4-service",
+      "slot": "life.area.g4.service",
+      "subject": "named-place",
+      "alt": "The records room at City Hall",
+      "allowed": {
+        "place": "g4",
+        "area": "service",
+        "name": "the records room"
+      },
+      "brief": "Paint the specific area the records room at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: Loaded shelving, a full bookcase and cabinets.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the records room at City Hall. Venue context: The seat of local government in Night City. Confirmed fixtures: Loaded shelving, a full bookcase and cabinets.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g4-service.webp",
+      "sourceMaster": "exec-5fd89669-f8bd-4338-b50b-8cc051a49881.png",
+      "masterSha256": "ba392382743c646cdf72d0a6c527faa513286bed80c60692af5befc5a8aa4906",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 203024,
+        "512": 58526
+      },
+      "styleReferences": ["public/images/places/city-hall.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "g8-office",
       "slot": "life.area.g8.office",
       "subject": "named-place",
@@ -473,6 +598,31 @@
       "bytes": {
         "1024": 151038,
         "512": 46478
+      },
+      "styleReferences": ["public/images/places/hall-of-justice.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g8-reception",
+      "slot": "life.area.g8.reception",
+      "subject": "named-place",
+      "alt": "The lobby at Hall of Justice",
+      "allowed": {
+        "place": "g8",
+        "area": "reception",
+        "name": "the lobby"
+      },
+      "brief": "Paint the specific area the lobby at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: A reception counter, a row of seats and a planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the lobby at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: A reception counter, a row of seats and a planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g8-reception.webp",
+      "sourceMaster": "exec-5e830368-6f60-4d76-8313-95b620d7889e.png",
+      "masterSha256": "8893d40387a2664e18266deeff8f9ea2d6e3861bdb51389273f0bfa726a93df4",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 158658,
+        "512": 50516
       },
       "styleReferences": ["public/images/places/hall-of-justice.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -629,6 +779,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "l1-office",
+      "slot": "life.area.l1.office",
+      "subject": "named-place",
+      "alt": "The doctors’ office at From the Ashes",
+      "allowed": {
+        "place": "l1",
+        "area": "office",
+        "name": "the doctors’ office"
+      },
+      "brief": "Paint the specific area the doctors’ office at From the Ashes. Venue context: A sliding scale clinic run by Phoenix Redwyne. Confirmed fixtures: A desk, a full bookcase and cabinets.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the doctors’ office at From the Ashes. Venue context: A sliding scale clinic run by Phoenix Redwyne. Confirmed fixtures: A desk, a full bookcase and cabinets.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/l1-office.webp",
+      "sourceMaster": "exec-219374dc-d0d5-47c9-94ec-8ed4636ecbfe.png",
+      "masterSha256": "42244f4d17e8dd64ca8b1027e746b94abeead275b08b6d819c1064c31d204f93",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 159462,
+        "512": 48200
+      },
+      "styleReferences": ["public/images/places/from-the-ashes.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "l1-reception",
       "slot": "life.area.l1.reception",
       "subject": "named-place",
@@ -729,6 +904,81 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "l5-reception",
+      "slot": "life.area.l5.reception",
+      "subject": "named-place",
+      "alt": "The shop, either side of the counter at The Quartermaster",
+      "allowed": {
+        "place": "l5",
+        "area": "reception",
+        "name": "the shop, either side of the counter"
+      },
+      "brief": "Paint the specific area the shop, either side of the counter at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: A long counter with a grille, loaded shelving, a row of seats and a full bookcase.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the shop, either side of the counter at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: A long counter with a grille, loaded shelving, a row of seats and a full bookcase.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/l5-reception.webp",
+      "sourceMaster": "exec-b03c1603-cb28-499b-b3e2-2dd74caad210.png",
+      "masterSha256": "3114c7271b5a03c068363f62e82a327c0ce541df193c2d4ea139cb35668cb7ff",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 152044,
+        "512": 45914
+      },
+      "styleReferences": ["public/images/places/the-quartermaster.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "l5-service",
+      "slot": "life.area.l5.service",
+      "subject": "named-place",
+      "alt": "The stockroom at The Quartermaster",
+      "allowed": {
+        "place": "l5",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific area the stockroom at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: Loaded shelving.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the stockroom at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: Loaded shelving.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues. IMPORTANT: the room shown is the stockroom behind the shop, entirely separate from the customer-facing counter. Show a narrow aisle of locked stock cages, stacks of boxed supplies and metal shelving lit by a practical lamp. Empty of people, no clerk or customer, no retail counter, no dialogue. Distinct angle and enclosed feel while retaining exact Quartermaster reference brushwork and palette.",
+      "asset": "/images/life-wave-four-v1/l5-service.webp",
+      "sourceMaster": "exec-89c2ce03-885c-4677-b5d2-12b4061f8d1a.png",
+      "masterSha256": "d34c5504eda06b8cd88c4eea422ae761233ce2c52ef14cbc20136808b6cfe4aa",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 151650,
+        "512": 47022
+      },
+      "styleReferences": ["public/images/places/the-quartermaster.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "l5-workshop",
+      "slot": "life.area.l5.workshop",
+      "subject": "named-place",
+      "alt": "The workroom at The Quartermaster",
+      "allowed": {
+        "place": "l5",
+        "area": "workshop",
+        "name": "the workroom"
+      },
+      "brief": "Paint the specific area the workroom at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: A workbench and cabinets.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the workroom at The Quartermaster. Venue context: Edgerunners Inc’s own supply cage, open to anybody who has worked a job for Brick Coleman or can pass for it. Confirmed fixtures: A workbench and cabinets.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues. IMPORTANT: show an unoccupied repair workroom from INSIDE, with a practical scuffed workbench, vise, tool drawers, spare-part organizers and a lit task lamp, no retail counter or storefront grate in the foreground. No shopkeeper and no customers. Distinct workspace from shop floor and stock cages. Match the exact Quartermaster reference art texture and lighting. Horizontal 3:2.",
+      "asset": "/images/life-wave-four-v1/l5-workshop.webp",
+      "sourceMaster": "exec-3d626e68-d47b-4c47-9740-2fdc1789a78f.png",
+      "masterSha256": "83acbcf2f1c2f3b9f323e1579fde94ac2bebfa948e967f7afe91ec9407db8460",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 129850,
+        "512": 37952
+      },
+      "styleReferences": ["public/images/places/the-quartermaster.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "m2-meeting",
       "slot": "life.area.m2.meeting",
       "subject": "named-place",
@@ -773,6 +1023,31 @@
       "bytes": {
         "1024": 160924,
         "512": 46420
+      },
+      "styleReferences": ["public/images/places/militech-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "m2-reception",
+      "slot": "life.area.m2.reception",
+      "subject": "named-place",
+      "alt": "Reception at Militech Offices",
+      "allowed": {
+        "place": "m2",
+        "area": "reception",
+        "name": "reception"
+      },
+      "brief": "Paint the specific area reception at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area reception at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/m2-reception.webp",
+      "sourceMaster": "exec-b376dbe5-9aeb-49bf-b2f4-69c58b5fa4e3.png",
+      "masterSha256": "59a000f7110d1b0bf603b316b7bfc5dfa299d9c70a73c81c44aa325bad899dfc",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 183616,
+        "512": 53840
       },
       "styleReferences": ["public/images/places/militech-offices.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -979,6 +1254,181 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "n12-bar",
+      "slot": "life.area.n12.bar",
+      "subject": "named-place",
+      "alt": "The bar at Vargtimmen",
+      "allowed": {
+        "place": "n12",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n12-bar.webp",
+      "sourceMaster": "exec-d0e91baa-b31b-4a44-b257-d4c6b15b969a.png",
+      "masterSha256": "72836719ea583d0be645ad6df94d1086c4594026a42e003b18e2e7110f4838ed",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 196244,
+        "512": 58964
+      },
+      "styleReferences": ["public/images/places/vargtimmen.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n12-reception",
+      "slot": "life.area.n12.reception",
+      "subject": "named-place",
+      "alt": "The front at Vargtimmen",
+      "allowed": {
+        "place": "n12",
+        "area": "reception",
+        "name": "the front"
+      },
+      "brief": "Paint the specific area the front at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the front at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A planter.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n12-reception.webp",
+      "sourceMaster": "exec-801aca78-906f-4c31-b70e-dba82ee17a7a.png",
+      "masterSha256": "daf150b0cd25f1bbe822c0df78171611a96f57feca8dc47c27738e0c7bc7e849",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 188470,
+        "512": 54942
+      },
+      "styleReferences": ["public/images/places/vargtimmen.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n12-seating",
+      "slot": "life.area.n12.seating",
+      "subject": "named-place",
+      "alt": "The main room at Vargtimmen",
+      "allowed": {
+        "place": "n12",
+        "area": "seating",
+        "name": "the main room"
+      },
+      "brief": "Paint the specific area the main room at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the main room at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n12-seating.webp",
+      "sourceMaster": "exec-f67c509f-30b9-40dc-b2f4-5e5b7d9fd5c9.png",
+      "masterSha256": "61f6c97b6f50d4b2f84fd57fea6e2fb75d2fd25fe25117efe28e0f5b97f35910",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 165464,
+        "512": 48482
+      },
+      "styleReferences": ["public/images/places/vargtimmen.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n12-service",
+      "slot": "life.area.n12.service",
+      "subject": "named-place",
+      "alt": "The back room at Vargtimmen",
+      "allowed": {
+        "place": "n12",
+        "area": "service",
+        "name": "the back room"
+      },
+      "brief": "Paint the specific area the back room at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the back room at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n12-service.webp",
+      "sourceMaster": "exec-80f43550-7b49-474c-aaf3-089de6078e22.png",
+      "masterSha256": "50971973a757df81dd3d6af451e7a2f65b8951a72f2119d8c41a18331818eda7",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 197638,
+        "512": 57710
+      },
+      "styleReferences": ["public/images/places/vargtimmen.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n12-snug",
+      "slot": "life.area.n12.snug",
+      "subject": "named-place",
+      "alt": "The snug at Vargtimmen",
+      "allowed": {
+        "place": "n12",
+        "area": "snug",
+        "name": "the snug"
+      },
+      "brief": "Paint the specific area the snug at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the snug at Vargtimmen. Venue context: A neo-pagan mead bar. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n12-snug.webp",
+      "sourceMaster": "exec-b737c536-a2aa-45a1-9a11-760416145243.png",
+      "masterSha256": "adfed1b3138d271afe7eac2b98a699a1587f2709ad362e066598ad8204624a54",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 188092,
+        "512": 55380
+      },
+      "styleReferences": ["public/images/places/vargtimmen.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n4-hall",
+      "slot": "life.area.n4.hall",
+      "subject": "named-place",
+      "alt": "The corridor at Petrochem Offices",
+      "allowed": {
+        "place": "n4",
+        "area": "hall",
+        "name": "the corridor"
+      },
+      "brief": "Paint the specific area the corridor at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: Open floor.. An oblique quiet corridor view with the actual plan fixtures, no public counter or open office as main subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the corridor at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: Open floor.. An oblique quiet corridor view with the actual plan fixtures, no public counter or open office as main subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n4-hall.webp",
+      "sourceMaster": "exec-75a004c7-4c36-4d7f-a5db-0ffe2f92a9da.png",
+      "masterSha256": "cdc6c8feb08ae1b5fc113141c950a851c39e2f7ce695bad59d478ad9538c29f6",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 191708,
+        "512": 53918
+      },
+      "styleReferences": ["public/images/places/petrochem-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n4-meeting",
+      "slot": "life.area.n4.meeting",
+      "subject": "named-place",
+      "alt": "The meeting room at Petrochem Offices",
+      "allowed": {
+        "place": "n4",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "brief": "Paint the specific area the meeting room at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: A meeting table.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the meeting room at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: A meeting table.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n4-meeting.webp",
+      "sourceMaster": "exec-beb6d848-427e-4b69-a459-9aad4fff5dd3.png",
+      "masterSha256": "9562406a4a1c93b7b976e97a2faef9c306eb29bc5124d2f8a754e41b8ad1948b",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 169964,
+        "512": 51272
+      },
+      "styleReferences": ["public/images/places/petrochem-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "n4-reception",
       "slot": "life.area.n4.reception",
       "subject": "named-place",
@@ -1029,6 +1479,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "n4-work",
+      "slot": "life.area.n4.work",
+      "subject": "named-place",
+      "alt": "The open office at Petrochem Offices",
+      "allowed": {
+        "place": "n4",
+        "area": "work",
+        "name": "the open office"
+      },
+      "brief": "Paint the specific area the open office at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: Rows of desks and a planter.. A distinct working area, with the actual workstations and practical equipment as the main focus. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the open office at Petrochem Offices. Venue context: The heavily defended headquarters of Petrochem in Night City. Confirmed fixtures: Rows of desks and a planter.. A distinct working area, with the actual workstations and practical equipment as the main focus. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n4-work.webp",
+      "sourceMaster": "exec-1188047f-f263-4f36-b7fa-5d5cff74a6a7.png",
+      "masterSha256": "90c4bcefd2d0c773eb9662d0d27a6c9f0f8a1f9cb858f5c0e35fbf4ef596a4da",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 209802,
+        "512": 59188
+      },
+      "styleReferences": ["public/images/places/petrochem-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "p12-bar",
       "slot": "life.area.p12.bar",
       "subject": "named-place",
@@ -1073,6 +1548,81 @@
       "bytes": {
         "1024": 173480,
         "512": 52342
+      },
+      "styleReferences": ["public/images/places/the-studio-audience.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p12-seating",
+      "slot": "life.area.p12.seating",
+      "subject": "named-place",
+      "alt": "The main room at The Studio Audience",
+      "allowed": {
+        "place": "p12",
+        "area": "seating",
+        "name": "the main room"
+      },
+      "brief": "Paint the specific area the main room at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the main room at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p12-seating.webp",
+      "sourceMaster": "exec-b00a7671-666f-484d-885b-85db87191247.png",
+      "masterSha256": "85ca0eb160c242fa7f740552bbc4f4fa0771e636c3e8b23753b8381cc4b005ac",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 183586,
+        "512": 52524
+      },
+      "styleReferences": ["public/images/places/the-studio-audience.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p12-service",
+      "slot": "life.area.p12.service",
+      "subject": "named-place",
+      "alt": "The back room at The Studio Audience",
+      "allowed": {
+        "place": "p12",
+        "area": "service",
+        "name": "the back room"
+      },
+      "brief": "Paint the specific area the back room at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the back room at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p12-service.webp",
+      "sourceMaster": "exec-a62e24d0-762c-4cbc-82ad-3837677e21da.png",
+      "masterSha256": "b834c83125576e29b31ecd912da5748bcfbbe43224fc3dc36176551c780590e0",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 191878,
+        "512": 56358
+      },
+      "styleReferences": ["public/images/places/the-studio-audience.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p12-snug",
+      "slot": "life.area.p12.snug",
+      "subject": "named-place",
+      "alt": "The snug at The Studio Audience",
+      "allowed": {
+        "place": "p12",
+        "area": "snug",
+        "name": "the snug"
+      },
+      "brief": "Paint the specific area the snug at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the snug at The Studio Audience. Venue context: A bar across the road from the walls of Network 54’s fake city, where The Combat Zone plays on every screen and the regulars bet on who walks out. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p12-snug.webp",
+      "sourceMaster": "exec-13430b06-07aa-4a16-8f2d-41d3cfcd6dc6.png",
+      "masterSha256": "775e0a09ed5ed2cfef4f0031ad82083b5d86c00ebd3aad02ac100cb7b72e6a86",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 159064,
+        "512": 49758
       },
       "styleReferences": ["public/images/places/the-studio-audience.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -1229,6 +1779,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "p7-bunks",
+      "slot": "life.area.p7.bunks",
+      "subject": "named-place",
+      "alt": "The bunk room at Night City Firestation #1",
+      "allowed": {
+        "place": "p7",
+        "area": "bunks",
+        "name": "the bunk room"
+      },
+      "brief": "Paint the specific area the bunk room at Night City Firestation #1. Venue context: A well-supplied firestation. Confirmed fixtures: Bunks and steel lockers.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bunk room at Night City Firestation #1. Venue context: A well-supplied firestation. Confirmed fixtures: Bunks and steel lockers.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p7-bunks.webp",
+      "sourceMaster": "exec-85c82409-a67b-4b1d-9c1c-efc5b402f4a7.png",
+      "masterSha256": "d292e107f00151f54fc18f616ecf52bb326f026cdd2aa29ca414fd29445e5a12",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 171150,
+        "512": 52772
+      },
+      "styleReferences": ["public/images/places/night-city-firestation-1.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "p7-mess",
       "slot": "life.area.p7.mess",
       "subject": "named-place",
@@ -1304,6 +1879,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "q1-bar",
+      "slot": "life.area.q1.bar",
+      "subject": "named-place",
+      "alt": "The bar at Anjelika’s",
+      "allowed": {
+        "place": "q1",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q1-bar.webp",
+      "sourceMaster": "exec-c0174d89-44f2-4586-9eff-8915f2b4b0fb.png",
+      "masterSha256": "79eac9470b5f365365f2f4da86ed3783fd683b9af31ffad9f978b262288db95d",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 162980,
+        "512": 52514
+      },
+      "styleReferences": ["public/images/places/anjelikas.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "q1-reception",
       "slot": "life.area.q1.reception",
       "subject": "named-place",
@@ -1329,6 +1929,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "q1-seating",
+      "slot": "life.area.q1.seating",
+      "subject": "named-place",
+      "alt": "The main room at Anjelika’s",
+      "allowed": {
+        "place": "q1",
+        "area": "seating",
+        "name": "the main room"
+      },
+      "brief": "Paint the specific area the main room at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the main room at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q1-seating.webp",
+      "sourceMaster": "exec-502e4683-cec5-4423-9957-24730c480c0d.png",
+      "masterSha256": "ffe9717209d05d80fd0eceb54924581a79835d5289549e986f4998a1435a03a8",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 160588,
+        "512": 47410
+      },
+      "styleReferences": ["public/images/places/anjelikas.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "q1-service",
       "slot": "life.area.q1.service",
       "subject": "named-place",
@@ -1348,6 +1973,31 @@
       "bytes": {
         "1024": 175572,
         "512": 53536
+      },
+      "styleReferences": ["public/images/places/anjelikas.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "q1-snug",
+      "slot": "life.area.q1.snug",
+      "subject": "named-place",
+      "alt": "The snug at Anjelika’s",
+      "allowed": {
+        "place": "q1",
+        "area": "snug",
+        "name": "the snug"
+      },
+      "brief": "Paint the specific area the snug at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the snug at Anjelika’s. Venue context: A host and hostess bar catering to clients with a heavy cyberware fetish. Confirmed fixtures: A lounge bench and low tables.. Show a small secluded booth cluster or intimate corner, distinct from the main communal seating. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q1-snug.webp",
+      "sourceMaster": "exec-4f2ed836-c09d-4566-b173-98c8e7093960.png",
+      "masterSha256": "5ea0afd24101e3040cbfed73b6f64a7d3564c8904cd97b60beb6f5d2dcca071c",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 158508,
+        "512": 50424
       },
       "styleReferences": ["public/images/places/anjelikas.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -1554,6 +2204,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "q5-service",
+      "slot": "life.area.q5.service",
+      "subject": "named-place",
+      "alt": "The stockroom at Ascent Outfitters",
+      "allowed": {
+        "place": "q5",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific area the stockroom at Ascent Outfitters. Venue context: A boutique selling armour-lined coats to people who want to look like they are climbing the ladder and survive the fall. Confirmed fixtures: Loaded shelving, rails of clothes and a workbench.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the stockroom at Ascent Outfitters. Venue context: A boutique selling armour-lined coats to people who want to look like they are climbing the ladder and survive the fall. Confirmed fixtures: Loaded shelving, rails of clothes and a workbench.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q5-service.webp",
+      "sourceMaster": "exec-922b57d1-b938-49d8-98bd-9f238b6dd785.png",
+      "masterSha256": "2e45818ae0e6f02c600e6f1fd355b94727f82836649c31e09879e8914bdef363",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 146158,
+        "512": 45544
+      },
+      "styleReferences": ["public/images/places/ascent-outfitters.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "r2-reception",
       "slot": "life.area.r2.reception",
       "subject": "named-place",
@@ -1575,6 +2250,56 @@
         "512": 65356
       },
       "styleReferences": ["public/images/places/executive-zone-oasis.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "r2-service",
+      "slot": "life.area.r2.service",
+      "subject": "named-place",
+      "alt": "The stockroom at Executive Zone Oasis",
+      "allowed": {
+        "place": "r2",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific area the stockroom at Executive Zone Oasis. Venue context: An Oasis unlike any other in Night City, stocking premium brands and rarities. Confirmed fixtures: Loaded shelving and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the stockroom at Executive Zone Oasis. Venue context: An Oasis unlike any other in Night City, stocking premium brands and rarities. Confirmed fixtures: Loaded shelving and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/r2-service.webp",
+      "sourceMaster": "exec-b44a68b6-1a24-4ef8-83b2-86391cede03f.png",
+      "masterSha256": "9238788b57edf7190fdbfa125d3fbb0c0ab63737a2223ac68b8e34491a05ad3e",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 200902,
+        "512": 59466
+      },
+      "styleReferences": ["public/images/places/executive-zone-oasis.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "t6-bar",
+      "slot": "life.area.t6.bar",
+      "subject": "named-place",
+      "alt": "The bar at Forlorn Hope",
+      "allowed": {
+        "place": "t6",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at Forlorn Hope. Venue context: The home of The Forlorn Hope, a venerable edgerunner bar and Night City institution (after the events of Tales of the RED: Hope Reborn). Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at Forlorn Hope. Venue context: The home of The Forlorn Hope, a venerable edgerunner bar and Night City institution (after the events of Tales of the RED: Hope Reborn). Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/t6-bar.webp",
+      "sourceMaster": "exec-5d7b1310-0f5b-44dc-847d-0d9a87dbbbe8.png",
+      "masterSha256": "28ea19efdbdc1c29fe3e3336ded400b04b4ab337d2899feaa2412a4f8c3caf4e",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 198312,
+        "512": 59542
+      },
+      "styleReferences": ["public/images/places/forlorn-hope-bar.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
       "review": "Accepted after composition and direct-reference visual comparison"
     },
@@ -1629,6 +2354,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "t6-service",
+      "slot": "life.area.t6.service",
+      "subject": "named-place",
+      "alt": "The back room at Forlorn Hope",
+      "allowed": {
+        "place": "t6",
+        "area": "service",
+        "name": "the back room"
+      },
+      "brief": "Paint the specific area the back room at Forlorn Hope. Venue context: The home of The Forlorn Hope, a venerable edgerunner bar and Night City institution (after the events of Tales of the RED: Hope Reborn). Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the back room at Forlorn Hope. Venue context: The home of The Forlorn Hope, a venerable edgerunner bar and Night City institution (after the events of Tales of the RED: Hope Reborn). Confirmed fixtures: Shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/t6-service.webp",
+      "sourceMaster": "exec-5e333c67-5286-45e4-b594-6d2ddefa29e7.png",
+      "masterSha256": "854d7118a31b1fddfe97e795df16e127a236cc046c3ca379a41ce0ace6ce4f60",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 198934,
+        "512": 58972
+      },
+      "styleReferences": ["public/images/places/forlorn-hope-bar.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "t6-snug",
       "slot": "life.area.t6.snug",
       "subject": "named-place",
@@ -1675,6 +2425,81 @@
         "512": 69412
       },
       "styleReferences": ["public/images/places/nana-meows-nursery.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "t7-service",
+      "slot": "life.area.t7.service",
+      "subject": "named-place",
+      "alt": "The stockroom at Nana Meow’s Nursery",
+      "allowed": {
+        "place": "t7",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific area the stockroom at Nana Meow’s Nursery. Venue context: Not a guerilla garden itself but a shop that supplies gear and seeds to guerilla gardeners. Confirmed fixtures: Loaded shelving and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the stockroom at Nana Meow’s Nursery. Venue context: Not a guerilla garden itself but a shop that supplies gear and seeds to guerilla gardeners. Confirmed fixtures: Loaded shelving and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/t7-service.webp",
+      "sourceMaster": "exec-bb3f85b2-8a95-472e-a7c2-641e4ebfeb76.png",
+      "masterSha256": "c9113eba83daa2c0cd397daf90f4c1ce3d31bd60a52ec3b6c5a054939873265a",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 228446,
+        "512": 66332
+      },
+      "styleReferences": ["public/images/places/nana-meows-nursery.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "t7-workshop",
+      "slot": "life.area.t7.workshop",
+      "subject": "named-place",
+      "alt": "The workroom at Nana Meow’s Nursery",
+      "allowed": {
+        "place": "t7",
+        "area": "workshop",
+        "name": "the workroom"
+      },
+      "brief": "Paint the specific area the workroom at Nana Meow’s Nursery. Venue context: Not a guerilla garden itself but a shop that supplies gear and seeds to guerilla gardeners. Confirmed fixtures: Storage cabinets and a workbench.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the workroom at Nana Meow’s Nursery. Venue context: Not a guerilla garden itself but a shop that supplies gear and seeds to guerilla gardeners. Confirmed fixtures: Storage cabinets and a workbench.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/t7-workshop.webp",
+      "sourceMaster": "exec-6ebfa798-9750-498b-9b80-3d247594b17c.png",
+      "masterSha256": "706d7f8c80641d22d4f07b2750fcfb6b0a4622cedd8a159c0d076af4ae00d7e7",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 230078,
+        "512": 66186
+      },
+      "styleReferences": ["public/images/places/nana-meows-nursery.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "u8-reception",
+      "slot": "life.area.u8.reception",
+      "subject": "named-place",
+      "alt": "The shop, either side of the counter at The Tool Crib",
+      "allowed": {
+        "place": "u8",
+        "area": "reception",
+        "name": "the shop, either side of the counter"
+      },
+      "brief": "Paint the specific area the shop, either side of the counter at The Tool Crib. Venue context: The tool crib by a loading gate, where the day shift draws kit and the night shift signs it back in. Confirmed fixtures: A long counter with a grille, loaded shelving, a full bookcase and a row of seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the shop, either side of the counter at The Tool Crib. Venue context: The tool crib by a loading gate, where the day shift draws kit and the night shift signs it back in. Confirmed fixtures: A long counter with a grille, loaded shelving, a full bookcase and a row of seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/u8-reception.webp",
+      "sourceMaster": "exec-327d998e-53f5-4ab2-b540-6713ac0b280c.png",
+      "masterSha256": "3cb5ebe822b0800d4314b1e4beaa88ee9e53d8bae5ff162beeab758dcfa6cf93",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 191544,
+        "512": 55246
+      },
+      "styleReferences": ["public/images/places/the-tool-crib.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
       "review": "Accepted after composition and direct-reference visual comparison"
     },
@@ -1879,6 +2704,31 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "v6-bar",
+      "slot": "life.area.v6.bar",
+      "subject": "named-place",
+      "alt": "The bar at MetalStorm",
+      "allowed": {
+        "place": "v6",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at MetalStorm. Venue context: A seemingly indestructible bar located under the Pacifica Bridge. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at MetalStorm. Venue context: A seemingly indestructible bar located under the Pacifica Bridge. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/v6-bar.webp",
+      "sourceMaster": "exec-c628f6b7-95f8-4e98-9c41-df71e3d9b0ba.png",
+      "masterSha256": "9fc425e7bb4c4a27765be0bb215403ae97400c6f7934721edc0ab89519f877bf",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 181230,
+        "512": 54046
+      },
+      "styleReferences": ["public/images/places/metalstorm.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "v6-dance",
       "slot": "life.area.v6.dance",
       "subject": "named-place",
@@ -1923,6 +2773,31 @@
       "bytes": {
         "1024": 161222,
         "512": 51446
+      },
+      "styleReferences": ["public/images/places/metalstorm.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "v6-reception",
+      "slot": "life.area.v6.reception",
+      "subject": "named-place",
+      "alt": "The entrance at MetalStorm",
+      "allowed": {
+        "place": "v6",
+        "area": "reception",
+        "name": "the entrance"
+      },
+      "brief": "Paint the specific area the entrance at MetalStorm. Venue context: A seemingly indestructible bar located under the Pacifica Bridge. Confirmed fixtures: An admissions desk.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the entrance at MetalStorm. Venue context: A seemingly indestructible bar located under the Pacifica Bridge. Confirmed fixtures: An admissions desk.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/v6-reception.webp",
+      "sourceMaster": "exec-475f3408-fce2-42c0-85c9-8fe5789f9bf3.png",
+      "masterSha256": "e9e5e251d5af7339bb9f5c783918f49ef6c1883e4754401bef738b3d260463bd",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 190546,
+        "512": 56062
       },
       "styleReferences": ["public/images/places/metalstorm.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -1979,6 +2854,81 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     },
     {
+      "id": "w8-bar",
+      "slot": "life.area.w8.bar",
+      "subject": "named-place",
+      "alt": "The bar at The XX (The Twenty)",
+      "allowed": {
+        "place": "w8",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/w8-bar.webp",
+      "sourceMaster": "exec-d067449d-8221-400a-a8ad-0ceb405f6b13.png",
+      "masterSha256": "843793fd66ac4e822d4fa62b5e29ce535900602aeb1940ed57441a5d2454f588",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 192260,
+        "512": 58564
+      },
+      "styleReferences": ["public/images/places/the-xx.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "w8-dance",
+      "slot": "life.area.w8.dance",
+      "subject": "named-place",
+      "alt": "The dance floor at The XX (The Twenty)",
+      "allowed": {
+        "place": "w8",
+        "area": "dance",
+        "name": "the dance floor"
+      },
+      "brief": "Paint the specific area the dance floor at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: Open floor.. Show the club dance area with the illuminated floor prominently visible; generic fully clothed adult patrons if natural, no intimate behavior. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the dance floor at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: Open floor.. Show the club dance area with the illuminated floor prominently visible; generic fully clothed adult patrons if natural, no intimate behavior. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/w8-dance.webp",
+      "sourceMaster": "exec-372add34-67c8-41ab-9dbc-95ac533720ef.png",
+      "masterSha256": "67c1699ccdc295f1a67f08cf448498077c94db275a42df085ce64aa172136fcb",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 190172,
+        "512": 56858
+      },
+      "styleReferences": ["public/images/places/the-xx.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "w8-performance",
+      "slot": "life.area.w8.performance",
+      "subject": "named-place",
+      "alt": "The stage at The XX (The Twenty)",
+      "allowed": {
+        "place": "w8",
+        "area": "performance",
+        "name": "the stage"
+      },
+      "brief": "Paint the specific area the stage at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A DJ’s deck between two speaker stacks.. Show a completely unoccupied performance stage with lighting, speakers and its actual fixtures, no performers, people, audience or bodies. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the stage at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A DJ’s deck between two speaker stacks.. Show a completely unoccupied performance stage with lighting, speakers and its actual fixtures, no performers, people, audience or bodies. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/w8-performance.webp",
+      "sourceMaster": "exec-20b0b57c-b725-4ae8-8125-f7ee4c229a91.png",
+      "masterSha256": "89e01da8abc247aa392c4a7d6a81625fe18d6beb10d86ecae82d6aa08e17ceaa",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 179060,
+        "512": 49918
+      },
+      "styleReferences": ["public/images/places/the-xx.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
       "id": "w8-reception",
       "slot": "life.area.w8.reception",
       "subject": "named-place",
@@ -1998,6 +2948,56 @@
       "bytes": {
         "1024": 190194,
         "512": 56138
+      },
+      "styleReferences": ["public/images/places/the-xx.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "w8-seating",
+      "slot": "life.area.w8.seating",
+      "subject": "named-place",
+      "alt": "The lounge at The XX (The Twenty)",
+      "allowed": {
+        "place": "w8",
+        "area": "seating",
+        "name": "the lounge"
+      },
+      "brief": "Paint the specific area the lounge at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the lounge at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: Facing booth seats with a table between them.. Give the main occupied seating or communal area its own broad human-eye viewpoint, away from bar counter or entrance. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/w8-seating.webp",
+      "sourceMaster": "exec-75d5829c-187a-4705-9c6a-b6ab8c758e70.png",
+      "masterSha256": "7cbe7262574d7467a54f4a28270b3e318a51d88087444c0450599d045b3fb27a",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 168372,
+        "512": 49252
+      },
+      "styleReferences": ["public/images/places/the-xx.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "w8-service",
+      "slot": "life.area.w8.service",
+      "subject": "named-place",
+      "alt": "The back room at The XX (The Twenty)",
+      "allowed": {
+        "place": "w8",
+        "area": "service",
+        "name": "the back room"
+      },
+      "brief": "Paint the specific area the back room at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A preparation counter and shelves and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the back room at The XX (The Twenty). Venue context: A dive punk bar. Confirmed fixtures: A preparation counter and shelves and shelves and crates of stock.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/w8-service.webp",
+      "sourceMaster": "exec-8eccb8c0-3aa3-4640-9341-ba8f6a7d2a73.png",
+      "masterSha256": "bbfb5421ed80e591b7321d2658a1e4b70a1d28ac1c4e9dffa0f700b690a2fb01",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 199922,
+        "512": 59678
       },
       "styleReferences": ["public/images/places/the-xx.webp"],
       "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
@@ -4064,5 +5064,5 @@
       "review": "Accepted after composition and direct-reference visual comparison"
     }
   ],
-  "encodedBytes": 32626862
+  "encodedBytes": 42024526
 }
