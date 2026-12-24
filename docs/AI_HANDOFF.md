@@ -1,3 +1,11 @@
+# Illustrated Life art refresh · 24 December 2026
+
+- Goal: replace the twelve priority illustrations flagged in the Life cyberpunk art audit.
+- Branch `codex/life-art-refresh` from GitHub main `5b4f39ec` after #546. Commit subject: “Refresh frequently seen Life artwork.”
+- Generated and reviewed twelve final paintings against the existing Night City Tales art. The same slots serve 24 versioned WebPs from `public/images/life-refresh-v1`. [Scene list and artwork references](life-screen/art-refresh.md).
+- Verified 6,866 tests, typecheck, lint, a production build, and all 24 images in that build. The Life fixture selected every replacement at desktop and mobile widths. The cab fare units were repositioned after inspecting the mobile crop. Standard Life, outdoor artwork and wave-six browser checks also passed with scripted replies.
+- Next: review the pull request and see the artwork in a hosted campaign after merge.
+
 # The test fight · 24 December 2026
 
 - claude/quirky-thompson-6irlym from main cfa8d6a. The owner said combat "just feels clunky and not

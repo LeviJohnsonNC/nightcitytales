@@ -1,0 +1,383 @@
+{
+  "version": "life-refresh-v1",
+  "generator": "Built-in image generation",
+  "baseRevision": "5b4f39ecf43925647b3193371d0c321babe3b2ec",
+  "encodedBytes": 2786892,
+  "images": [
+    {
+      "slot": "life.room.flat.lamps.worn",
+      "previousAsset": "/images/life-pilot-v1/flat-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/flat-lamps-worn.webp",
+      "alt": "Worn flat with a retrofitted housing intercom behind the sofa",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 176604,
+        "512": 52912
+      },
+      "masterSha256": "e12cdfe9395a8544c8a640e5b6b0b534a0b3abf86b22d9cc961a3bac7bfa4e73",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-pilot-v1/flat-lamps-worn.webp",
+            "public/images/life-pilot-v1/evergreen-home-workbench.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the worn sofa, coffee table, small kitchen, old masonry window and amber apartment light. Build a reclaimed wall panel into the wall just behind the right sofa arm near the center of the picture. It combines an old residential intercom, cyan load meters behind scratched thick glass, visible breaker modules and cable conduit descending into the home. A slim run of patched residential service trunking feeds the kitchen. The panel should read at a glance as much more sophisticated than the worn housing around it. Its countable soft cyan highlights sit among ordinary brown paint and old textiles.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-77a061de-17e9-4824-83f9-e116a16e20ca.png",
+          "sha256": "e12cdfe9395a8544c8a640e5b6b0b534a0b3abf86b22d9cc961a3bac7bfa4e73"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.bedsit.lamps.worn",
+      "previousAsset": "/images/life-wave-two-v1/bedsit-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/bedsit-lamps-worn.webp",
+      "alt": "Lamplit bedsit with a reclaimed utility column beside the kitchen",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 170752,
+        "512": 52470
+      },
+      "masterSha256": "48d8d12f51172b56e841ec62e5162aee5ecc272442a6ce6e7497e4fc98e12636",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-two-v1/bedsit-lamps-worn.webp",
+            "public/images/life-wave-six-v1/p4-evergreen-apartments-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the small bed alcove on the left, the table and chairs, the kitchen and its close amber lamp. Behind the table at center, make the existing dividing wall a compact salvaged habitat utility spine. Its flanged steel column contains vertical heat-exchanger ribs, a repaired fused coupler and two amber and teal readouts recessed into scratched glass. A short armored cable feeds the kitchenette. Make this a physically credible mass-produced life-support kit repurposed for a tiny apartment, with contrasting old bedspread and patched furnishing. Hold onto the intimacy of a single rented room.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-ca62bf37-1e39-435f-8cdb-29e914ba0eef.png",
+          "sha256": "1075b68f82983424aa267398df553c9c95c24826088a5931ea63ea264a267972"
+        },
+        {
+          "inputs": [
+            "exec-ca62bf37-1e39-435f-8cdb-29e914ba0eef.png",
+            "public/images/life-wave-two-v1/bedsit-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected bottom foreground to match the worn rug, table shadows and old floor. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-95df5a4d-47dd-4d41-9aa8-3f19feaa62d0.png",
+          "sha256": "48d8d12f51172b56e841ec62e5162aee5ecc272442a6ce6e7497e4fc98e12636"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.landing.lamps.worn",
+      "previousAsset": "/images/life-wave-two-v1/landing-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/landing-lamps-worn.webp",
+      "alt": "Worn apartment landing with patched wiring and an electronic door reader",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 161214,
+        "512": 50854
+      },
+      "masterSha256": "c72aaa8794e7bc5b2be3078f2f9589c2a4f5b3de4a7f7e541a944700cf2d3962",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-two-v1/landing-lamps-worn.webp",
+            "public/images/life-outdoor-v1/alley-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the stairs, iron handrail, doors, bench, potted plants and warm pools of lamplight. At the center door, show a prominently retrofitted industrial jamb with a visible rugged access reader, horizontally ribbed lock face, a small row of cool status dots and battered conduit following the plaster. One modest old convex optical sensor is built into the frame. Integrate the worn metal and patched cables into the older stairwell so a viewer sees how Night City residents enter an aging building. Support the amber mood and preserve the ordinary stair layout.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-a7dd5cc7-87c6-4181-a2a7-d394ae6eb0ba.png",
+          "sha256": "dfdf921bc893d4a2745248d2c55147681d5546df4be6770279eb7d2206e21291"
+        },
+        {
+          "inputs": [
+            "exec-a7dd5cc7-87c6-4181-a2a7-d394ae6eb0ba.png",
+            "public/images/life-wave-two-v1/landing-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected lower right and bottom foreground with unobstructed worn stairwell concrete and its existing reflected light. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-5b1f9406-ff54-401d-b5b6-293c176cc5d0.png",
+          "sha256": "c72aaa8794e7bc5b2be3078f2f9589c2a4f5b3de4a7f7e541a944700cf2d3962"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.diner.lamps.worn",
+      "previousAsset": "/images/life-pilot-v1/diner-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/diner-lamps-worn.webp",
+      "alt": "Lamplit diner with a rebuilt meal service line behind the counter",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 155420,
+        "512": 49120
+      },
+      "masterSha256": "e90da27878597973ccd2e9123e72662ac3067f24cfdfac6f04c2340e1dfac225",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-pilot-v1/diner-lamps-worn.webp",
+            "public/images/life-outdoor-v1/mamas-stall-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the warm empty greasy-spoon diner, red vinyl seats, work grill, stainless counter and backsplash. Make the center of the existing service line unmistakably visible Night City technology: a thick integrated Vendit-style order slot in the counter riser, a patched rectangular ceramic meal compartment with a teal status matrix, and recessed industrial routing tucked into the old grill hardware. It should suggest automation grafted onto a diner still run by people. Try a clearly legible, practical cyanic band in the center behind the stools. Preserve the greasy warmth, everyday scale and layout; the refit is fixed equipment without any prominent loose prop.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-685e6077-4995-45bc-a9f8-9cedfe8c1932.png",
+          "sha256": "6b7ac0b43fe1326c7b74ac8dc20a2a6ab55638953eb3487f9a73835bfb284341"
+        },
+        {
+          "inputs": [
+            "exec-685e6077-4995-45bc-a9f8-9cedfe8c1932.png",
+            "public/images/life-pilot-v1/diner-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected bottom right foreground as the original seat, table, painted floor and warm reflections. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-f644edab-f012-4144-9b41-cd1fd016b0a7.png",
+          "sha256": "e90da27878597973ccd2e9123e72662ac3067f24cfdfac6f04c2340e1dfac225"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.bar.lamps.worn",
+      "previousAsset": "/images/life-wave-two-v1/bar-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/bar-lamps-worn.webp",
+      "alt": "Worn dive bar with a retrofitted drinks manifold under warm lamps",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 168170,
+        "512": 51246
+      },
+      "masterSha256": "7fb0bb577c8acc9fd3fffb455c3ff8ef419a22e9e67527e9ed3fa847bfd39bd6",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-two-v1/bar-lamps-worn.webp",
+            "public/images/life-wave-two-v1/a11-bar.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the quiet dive bar, amber practical lamps, booths, old red seats and familiar bottle shelves. At the center of the bar counter build a visibly retrofitted electro-mechanical drink-control rail or manifold, with visibly worn braided dispenser lines, thick dark glass, tiny teal actuators and a single brass/cyan strip illuminating the old countertop. Keep the silhouettes of beer taps and bottles behind the rail. A compact sunk payment pad makes sense on the existing counter edge. The bar should be easy to distinguish from a diner and feel like a humble bar rebuilt after the war.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-d76d5a04-8f56-4d71-9b90-87deceae7b48.png",
+          "sha256": "371bf917fd8efe71a3153a736b8f7e6651da42e00f8c6582446c306312be5dbf"
+        },
+        {
+          "inputs": [
+            "exec-d76d5a04-8f56-4d71-9b90-87deceae7b48.png",
+            "public/images/life-wave-two-v1/bar-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected table surface and lower foreground in continuous warm colored brushstrokes with the existing reflection and ordinary tabletop texture. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-1d179ab3-213e-48a9-ae7a-8816d3d07053.png",
+          "sha256": "7fb0bb577c8acc9fd3fffb455c3ff8ef419a22e9e67527e9ed3fa847bfd39bd6"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.shop.lamps.worn",
+      "previousAsset": "/images/life-wave-two-v1/shop-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/shop-lamps-worn.webp",
+      "alt": "Small lamplit shop with a worn inset scanner at the counter",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 152036,
+        "512": 49672
+      },
+      "masterSha256": "9e36ac2cba82998188bbe309dc65b181eb678c8070130707a3e52d364e21cf2b",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-two-v1/shop-lamps-worn.webp",
+            "public/images/life-outdoor-v1/mamas-stall-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the small service counter, generic stock shelves, old amber pendants and the owner's stool. Replace the cash-wrap section at dead center with a battered dark-metal point of sale retrofit cast into the counter. Its inset scanner glass glows cool cyan and the thick translucent security glass display has old locking hardware and exposed cable fittings down the front. Add a short row of indistinct backlit product-slot faces in the shelving close behind it, without identifying stock. Retain scuffed warm wood. The central silhouette should immediately say small Night City retailer rather than a wooden period general store.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-8fcbdba4-af9d-4758-8a68-6366e1f4b5c2.png",
+          "sha256": "9e36ac2cba82998188bbe309dc65b181eb678c8070130707a3e52d364e21cf2b"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.workshop.lamps.worn",
+      "previousAsset": "/images/life-pilot-v1/workshop-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/workshop-lamps-worn.webp",
+      "alt": "Lamplit workshop with a built-in diagnostic station and worn tools",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 158298,
+        "512": 51260
+      },
+      "masterSha256": "2c5cb02ac43f610732a0df222bc497976a538dac9e1b14846b2760c11b1a1201",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-pilot-v1/workshop-lamps-worn.webp",
+            "public/images/life-wave-five-v1/a11-service.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the worn workbench, drawers, stool, shelves and characteristic warm task lamp. Remodel the center of the bench and the lower half of the pegboard as a fully built-in, unmistakable 2045 diagnostic fixture, with a bolted robotic-tool calibration cradle, a short cutaway grid of mismatched modules, braided leads, and a rugged muted-cyan trace panel angled toward the worker. The fixture is integrated with the bench and is visibly old, repaired and greasy. Preserve free work surface and the ordinary sheltered workshop layout. Show no characters or loose valuables.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-980c5147-c655-43e6-b28a-2240c721b406.png",
+          "sha256": "e1cc5ec30b21b399764444c1bd14e6ef461341c3fae8185b8e485183107e6e59"
+        },
+        {
+          "inputs": [
+            "exec-980c5147-c655-43e6-b28a-2240c721b406.png",
+            "public/images/life-pilot-v1/workshop-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the bottom foreground floor in the original greasy rust and brown with worn amber reflection. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-de70a9a2-ad6a-496d-857c-4d3de74c7d1e.png",
+          "sha256": "2c5cb02ac43f610732a0df222bc497976a538dac9e1b14846b2760c11b1a1201"
+        }
+      ]
+    },
+    {
+      "slot": "life.room.den.lamps.worn",
+      "previousAsset": "/images/life-pilot-v1/den-lamps-worn.webp",
+      "asset": "/images/life-refresh-v1/den-lamps-worn.webp",
+      "alt": "Lamplit back room with an old communications junction behind the table",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 161584,
+        "512": 51732
+      },
+      "masterSha256": "5c0f5dc4a34f52369bb24e8ae4e014f70eb362bfb6d8c29ad3087796811f9014",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-pilot-v1/den-lamps-worn.webp",
+            "public/images/life-wave-five-v1/a11-service.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep a quiet unoccupied private back room, with its worn table, mixed chairs, pendant lamp and shelves. Near the center behind the table, expose a compact former municipal fiber distribution grid that has been armored and repaired over the years: solid staggered black ceramic blocks, recessed glass diagnostics in a quiet blue-green, metal braid and overhead conduit. Use damp concrete, crumbling paint and the amber lamp against older layers of technical fittings. A physical piece of infrastructure should be visible without turning it into a control room, mission clue or interactable console. Keep the modest and discreet tabletop scene.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-bfd04c39-b209-4fa2-9cda-266fc7d2d313.png",
+          "sha256": "7e956c37d481b543a8287338903222b8f9fd1a91de26929f09dda03fe8fcbf94"
+        },
+        {
+          "inputs": [
+            "exec-bfd04c39-b209-4fa2-9cda-266fc7d2d313.png",
+            "public/images/life-pilot-v1/den-lamps-worn.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected bottom right foreground as the existing chairs, worn concrete floor and amber reflected light. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-089412d2-0771-4c25-a25b-aa84092d6bc2.png",
+          "sha256": "5c0f5dc4a34f52369bb24e8ae4e014f70eb362bfb6d8c29ad3087796811f9014"
+        }
+      ]
+    },
+    {
+      "slot": "life.outdoor.little_europe.street.day",
+      "previousAsset": "/images/life-wave-six-v1/little-europe-street-day.webp",
+      "asset": "/images/life-refresh-v1/little-europe-street-day.webp",
+      "alt": "Little Europe canal street in daylight with retrofitted utilities and raised transit",
+      "focalPoint": [0.5, 0.45],
+      "bytes": {
+        "1024": 228352,
+        "512": 69720
+      },
+      "masterSha256": "8488a09a8e260306b48f7c2fdfe9fb4a2ecb85856b0ab06b13e1e37ed2c56547",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-six-v1/little-europe-street-day.webp",
+            "public/images/life-outdoor-v1/palms-courtyard-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the exact historic canal, railing, stone streetfront, clocktower, damp daylight and pedestrian viewpoint. At pedestrian height around the center-left of the composition visibly retrofit one cluster of public infrastructure onto the old masonry: a slim street utility station with distinct rigid service arms, ridged meter housing, pale teal indicator rails and scuffed thick glass, with conduit threaded under the sill. Show a modest raised transit or industrial skyway threading behind the architecture in the middle distance, distinct from far skyscrapers. The audience should see a recognizable walkable nineteenth-century neighborhood still actively functioning in Night City of 2045. Keep realistic daylight readability and same physical geography.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-598c64ce-dcba-4beb-9d26-4d441bf19c13.png",
+          "sha256": "4dd0ac82796309026559d3ea920cd52782d9742b33d9c351c942afa626eebee6"
+        },
+        {
+          "inputs": [
+            "exec-598c64ce-dcba-4beb-9d26-4d441bf19c13.png",
+            "public/images/life-wave-six-v1/little-europe-street-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected foreground as continuous wet stone paving and canal rail, with the original worn brush texture and lines. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-1426eb92-5f20-4092-98ff-03a2a4e30979.png",
+          "sha256": "8488a09a8e260306b48f7c2fdfe9fb4a2ecb85856b0ab06b13e1e37ed2c56547"
+        }
+      ]
+    },
+    {
+      "slot": "life.travel.mainland.cab.day.2",
+      "previousAsset": "/images/life-wave-six-v1/mainland-cab-day-2.webp",
+      "asset": "/images/life-refresh-v1/mainland-cab-day-2.webp",
+      "alt": "A daylight Mainland street beyond the worn fare unit of a cab",
+      "focalPoint": [0.57, 0.49],
+      "bytes": {
+        "1024": 202038,
+        "512": 61716
+      },
+      "masterSha256": "f8a556a8fafd9ba3a675f66049190012a03ba4dc096869016f222f3619c32881",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-six-v1/mainland-cab-day-2.webp",
+            "public/images/life-outdoor-v1/lot-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Asset type: a single 3:2 landscape environment painting for the Night City Tales Life game, a grounded Cyberpunk RED city in 2045. Image 1 is the edit target and composition guide. Image 2 is an existing Night City Tales painting and a guide to how worn working technology is integrated into the world, with no borrowing of its specific location or layout. Preserve the target's geography, viewpoint and basic lighting. Keep the existing project's style: dense tactile hand-painted broken-color oil brushwork, small practical light flecks, scumbled shadows, dark middle values, surface wear, human-scale construction, textured imperfect edges, restrained color accents. The era should be visible through the shape and function of real hardware and retrofits.\n\nKeep the back-seat side-window POV, palm-lined Mainland street, road barriers and community buildings in daytime. Rebuild the visible inner window frame and door as a battered Night City city cab retrofit with a low-profile bolted teal passenger fare unit and tubular ribbed guard, a recessed smoked-glass route trace, inset rotary actuator, and an industrial orange diagnostic seal but no text. The unit is mounted along the mid-height interior that overlaps a small edge of the city view, around horizontal 38–46 percent and vertical 52–61 percent. Make it easy to read in both crops. Across the street show one angular compact utility vehicle and stacked municipal service gear, with one continuous painted scene retaining most of the original neighborhood view. The old seat and door sit below the new fare unit; the car visibly blends salvage and near-future tech. Keep the glass clear enough to read the city.\n\nBoth desktop and phone crop this picture using cover. Place at least one distinctive working detail in the intersection of the center 60 percent of the canvas width and the center 33 percent of its height. Game title overlays the bottom. Render all elements as part of a single painting. Avoid glossy 3D, generic neon strips as decoration, holographic overlays, oversized science-fiction machinery, words, readable signage, watermarks, borders, unrequested routes, collectible items, story clues or people absent in the edit target. Preserve intentional warmth and dark texture. Return a single image.",
+          "master": "exec-67c062ae-4e53-478f-8a6f-809e5c2600de.png",
+          "sha256": "25e5dfc28d3a940f5515dc5c5698aba3826094eff18dd4051e2eae1128a19c86"
+        },
+        {
+          "inputs": [
+            "exec-67c062ae-4e53-478f-8a6f-809e5c2600de.png",
+            "public/images/life-wave-six-v1/mainland-cab-day-2.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Return one full landscape 3:2 game environment painting. Image 1 is the edit target. Remove the entire superimposed title, lettering, underline and all other graphic marks painted over the bottom foreground. Repaint the affected lower right foreground as continuous worn dark door upholstery, seams and shadow. Image 2 is the matching older artwork as a reference for flooring, upholstery, colors or other underlying material in that area only. Preserve the camera, all geometry, the physical new equipment elsewhere in Image 1, the weather and the tactile broken-color oil brushwork. Maintain edge-to-edge uninterrupted illustration of the environment. Output only the scene with absolutely no lettering, titles, overlays, marks, logo, border, or signatures anywhere.",
+          "master": "exec-861ab571-f5d6-4e33-9e66-7f96356e827b.png",
+          "sha256": "1c32e26addc413bcace4037c4aff1de67e5b027dfe8191196f6faa7113a7555b"
+        },
+        {
+          "inputs": [
+            "exec-861ab571-f5d6-4e33-9e66-7f96356e827b.png",
+            "public/images/life-wave-six-v1/mainland-cab-day-2.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Image 1 is the EDIT TARGET. Image 2 is the old approved composition and is only a reference for the unoccupied parts of the door, dash or window. Render a continuous edge-to-edge 3:2 landscape oil-painted game environment. Edit only the fare unit and its mount. Move the current turquoise fare device from the low left edge below the side window to a dedicated short raised mounting arm rising from the SIDE DOOR WINDOW SILL into the side window area just right of center. Keep the housing bolted and believable. It should have the same worn metal guard, smoked glass orange trace and tiny orange seal. Patch the old position back to worn door metal and glass and preserve the view across the street. In the final painting, the CENTER of the fare readout must be around 70 percent from the left edge and 49 percent from the top. Put the full readout between roughly 60 and 81 percent of image width and from 42 to 56 percent down the height. In particular the readout must be ABOVE the horizon of the dashboard or top edge of the door sill when viewed in the 3:2 full image. It should read as a practical fitted part of an old cab. Its mounting arm is also visible. Keep the original painted 2045 view through the glass, use the same coarse brushwork, contrast, depth and glazing for the tiny edit. Do not change the outside or daytime. No floating HUD, captions, text or signature.",
+          "master": "exec-31ac58b1-1ea5-43e6-8e63-2c49db318544.png",
+          "sha256": "f8a556a8fafd9ba3a675f66049190012a03ba4dc096869016f222f3619c32881"
+        }
+      ]
+    },
+    {
+      "slot": "life.travel.southside.cab.day.1",
+      "previousAsset": "/images/life-wave-six-v1/southside-cab-day-1.webp",
+      "asset": "/images/life-refresh-v1/southside-cab-day-1.webp",
+      "alt": "Daylight Southside road seen over a worn cab fare unit",
+      "focalPoint": [0.57, 0.49],
+      "bytes": {
+        "1024": 190086,
+        "512": 58646
+      },
+      "masterSha256": "c58d592af73d789f11d74e9d7f5b660960a6c03f96c2e32f2ded052758c33d59",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-six-v1/southside-cab-day-1.webp",
+            "public/images/life-outdoor-v1/lot-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Produce one WIDE 3:2 landscape game environment painting. Image 1 is the precise edit target and geometry guide. Image 2 is part of Night City Tales and is a reference for ground-level cyberpunk vehicles and fixed utility hardware and broken-color, textured oil brushwork. Retain the original target's paint treatment, warm gray daylight and horizon. Paint believable hand-worked old surfaces with practical lighting and the physically retrofitted technology of Cyberpunk RED, Night City in 2045. Place the clearest working hardware and an important exterior anchor where both the central 60 percent of width and central 33 percent of height meet. Avoid modern smartphones, GPS wordmarks, digital overlay, glossy CGI, glowing decoration, readable signage, logos, giant screens, UI, captions or new foreground people. Return exactly one full-frame image.\n\nUse Image 1 for this exact Southside travelling back-seat side-window point of view in daylight. Preserve the motorway, cracked retaining wall, palm trees, repurposed low houses and rebuilt district in the distance. Make the vehicle itself a worn Night City cab. Bolt a low-profile angular cyan passenger fare unit to the inner window rail with a tubular ribbed guard, small smoked-glass route trace, inset rotary actuator and small orange seal. Keep it visible against part of the window around horizontal 42 percent and vertical 57 percent, attached to the door and not floating. Outside replace the nearest plain sedan with one physically plausible angular compact utility vehicle. Visible conduit on an existing roadside utility stanchion makes the repurposed roadside feel lived-in. Preserve breathing room, daylight and the human eye-level view. The exterior remains the primary view.",
+          "master": "exec-9965644f-f8ad-48ab-8bdb-c8bf53cc1c9f.png",
+          "sha256": "bd63220e31003a9c761d4e9c0856bfab28548f9a5ab1550478fd5bad04be3ee8"
+        },
+        {
+          "inputs": [
+            "exec-9965644f-f8ad-48ab-8bdb-c8bf53cc1c9f.png",
+            "public/images/life-wave-six-v1/southside-cab-day-1.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Image 1 is the EDIT TARGET. Image 2 is the old approved composition and is only a reference for the unoccupied parts of the door, dash or window. Render a continuous edge-to-edge 3:2 landscape oil-painted game environment. Edit only the fare unit and its mount. Move the current turquoise fare device from the low door trim into the lower-middle glass area on a short solid angled U-bracket fixed to the side-window sill. Place it nearer the right side of the frame, closer to the window pillar. Keep the same worn turquoise metal guard, smoked glass orange trace and orange seal. Repaint the old foot of the device as worn door metal and upholstery. Keep the road, angular traffic, day and suburb exactly. In the final painting, the CENTER of the fare readout must be around 70 percent from the left edge and 49 percent from the top. Put the full readout between roughly 60 and 81 percent of image width and from 42 to 56 percent down the height. In particular the readout must be ABOVE the horizon of the dashboard or top edge of the door sill when viewed in the 3:2 full image. It should read as a practical fitted part of an old cab. Its mounting arm is also visible. Keep the original painted 2045 view through the glass, use the same coarse brushwork, contrast, depth and glazing for the tiny edit. Do not change the outside or daytime. No floating HUD, captions, text or signature.",
+          "master": "exec-abdc59ea-fe1d-4603-a8ec-a47b878c86ee.png",
+          "sha256": "c58d592af73d789f11d74e9d7f5b660960a6c03f96c2e32f2ded052758c33d59"
+        }
+      ]
+    },
+    {
+      "slot": "life.travel.southside.cab.day.3",
+      "previousAsset": "/images/life-wave-six-v1/southside-cab-day-3.webp",
+      "asset": "/images/life-refresh-v1/southside-cab-day-3.webp",
+      "alt": "The Southside amusement skyline seen through a cab windshield in daylight",
+      "focalPoint": [0.57, 0.49],
+      "bytes": {
+        "1024": 202826,
+        "512": 60164
+      },
+      "masterSha256": "122bd0643399e02a662f6cde5d9629787c23f7a5b6ca56c83c2d73d9154d7208",
+      "passes": [
+        {
+          "inputs": [
+            "public/images/life-wave-six-v1/southside-cab-day-3.webp",
+            "public/images/life-outdoor-v1/lot-day.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Produce one WIDE 3:2 landscape game environment painting. Image 1 is the precise edit target and geometry guide. Image 2 is part of Night City Tales and is a reference for ground-level cyberpunk vehicles and fixed utility hardware and broken-color, textured oil brushwork. Retain the original target's paint treatment, warm gray daylight and horizon. Paint believable hand-worked old surfaces with practical lighting and the physically retrofitted technology of Cyberpunk RED, Night City in 2045. Place the clearest working hardware and an important exterior anchor where both the central 60 percent of width and central 33 percent of height meet. Avoid modern smartphones, GPS wordmarks, digital overlay, glossy CGI, glowing decoration, readable signage, logos, giant screens, UI, captions or new foreground people. Return exactly one full-frame image.\n\nUse Image 1 for this exact Southside back-seat forward view through a windshield in daylight. Preserve the recognizable coastal amusement skyline, roller coasters, road and tarps. Show a battered Night City cab with a low-profile angular cyan passenger fare unit in the center of the partition or top of the console ahead of the rear passenger, around horizontal 40 percent and vertical 59 percent, with a tubular ribbed guard, small smoked-glass route trace, inset rotary actuator and small orange seal. A useful fitted device around the middle height should leave the roller coaster clear and remain visible in a wide crop. Keep the sightline distinctly through a windshield with a mirror and visible bodywork. Ahead is a small angular vehicle, weathered roadside service and patched transit equipment against the old coastal amusement park. Keep the daylight bright enough to see the full layout and the patched technology. The exterior remains the primary view.",
+          "master": "exec-4cfa69df-02b4-4aaa-afba-8810d4d53275.png",
+          "sha256": "a382e8b2e6a336f1017b21cbd45d45e84f900423371201fe1518d92020fa67ce"
+        },
+        {
+          "inputs": [
+            "exec-4cfa69df-02b4-4aaa-afba-8810d4d53275.png",
+            "public/images/life-wave-six-v1/southside-cab-day-3.webp"
+          ],
+          "prompt": "Use case: precise-object-edit. Image 1 is the EDIT TARGET. Image 2 is the old approved composition and is only a reference for the unoccupied parts of the door, dash or window. Render a continuous edge-to-edge 3:2 landscape oil-painted game environment. Edit only the fare unit and its mount. Move the current low fare device to the right, from the dashboard to a short raised rugged mount fixed to the passenger side inner frame on the right half of the windshield. Position the box over the lower-middle glass, without blocking the amusement rides, using a compact physical U-bracket or upright guide locked to the dash. Match the current small turquoise device, orange route trace, worn steel housing and orange seal. Restore a continuous worn dash in the former position. Keep the coastal amusement skyline, rail bed and daylight exactly. In the final painting, the CENTER of the fare readout must be around 70 percent from the left edge and 49 percent from the top. Put the full readout between roughly 60 and 81 percent of image width and from 42 to 56 percent down the height. In particular the readout must be ABOVE the horizon of the dashboard or top edge of the door sill when viewed in the 3:2 full image. It should read as a practical fitted part of an old cab. Its mounting arm is also visible. Keep the original painted 2045 view through the glass, use the same coarse brushwork, contrast, depth and glazing for the tiny edit. Do not change the outside or daytime. No floating HUD, captions, text or signature.",
+          "master": "exec-2f3bb7b0-6082-4eb3-9701-7aa749a8f0ba.png",
+          "sha256": "122bd0643399e02a662f6cde5d9629787c23f7a5b6ca56c83c2d73d9154d7208"
+        }
+      ]
+    }
+  ]
+}

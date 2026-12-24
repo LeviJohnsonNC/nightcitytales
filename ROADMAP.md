@@ -138,6 +138,8 @@ dedicated Life catalog reached 992 illustrations. Life holds the last
 confirmed room through dialogue and brings it back when the player surveys the
 scene. Outdoor artwork follows confirmed whereabouts and the game clock. The
 21 new outdoor paintings bring the dedicated catalog to 1,013 illustrations.
+The first art refresh replaces twelve frequently seen room, street, and cab
+illustrations with more visible Night City infrastructure.
 Player trials remain the next step in assessing coverage and pacing.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
@@ -148,6 +150,7 @@ Player trials remain the next step in assessing coverage and pacing.
 [Wave five artwork and gallery](docs/life-screen/wave-five.md).
 [Wave six artwork and gallery](docs/life-screen/wave-six.md).
 [Outdoor artwork selection](docs/life-screen/outdoor-art.md).
+[Night City art refresh](docs/life-screen/art-refresh.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot

@@ -538,7 +538,7 @@ describe("street, travel and hour illustrations", () => {
     const alley = narration({ where: "the alley behind Camden Court" }, 2, "a1");
     expect(roomScene("a1", street, false, 660)).toMatchObject({
       precision: "district",
-      artwork: { src: "/images/life-wave-six-v1/little-europe-street-day.webp" },
+      artwork: { src: "/images/life-refresh-v1/little-europe-street-day.webp" },
       viewCaption: "Street illustration · Little Europe",
     });
     expect(roomScene("a1", alley, false, 1320)).toMatchObject({
@@ -605,7 +605,7 @@ describe("street, travel and hour illustrations", () => {
         false,
         660,
       ),
-    ).toMatchObject({ artwork: { src: "/images/life-wave-six-v1/little-europe-street-day.webp" } });
+    ).toMatchObject({ artwork: { src: "/images/life-refresh-v1/little-europe-street-day.webp" } });
     expect(
       roomScene("g6", narration({ where: "outside the club by the queue" }, 2, "g6"), false, 1320)
         .artwork?.src,
