@@ -272,14 +272,14 @@ export class Ragdoll {
     };
     const hipMid = mix(p.hipR, p.hipL, 0.5),
       shoulderMid = mix(p.shoulderR, p.shoulderL, 0.5);
-    const pelvis = frame(add(hipMid, mul(trunk.z, 0.015)), sub(p.belly, hipMid), sub(p.hipR, p.hipL));
+    const pelvis = frame(
+      add(hipMid, mul(trunk.z, 0.015)),
+      sub(p.belly, hipMid),
+      sub(p.hipR, p.hipL),
+    );
     const chestUp = sub(p.neck, p.belly);
     const chest = frame(shoulderMid, chestUp, sub(p.shoulderR, p.shoulderL));
-    const low = mix(
-      add(shoulderMid, mul(chest.z, -0.108)),
-      add(p.neck, mul(chest.z, -0.175)),
-      0.6,
-    );
+    const low = mix(add(shoulderMid, mul(chest.z, -0.108)), add(p.neck, mul(chest.z, -0.175)), 0.6);
     const face = frame(p.head, sub(p.head, p.neck), chest.x);
     const head: Frame = {
       o: add(p.neck, add(mul(face.z, 0.15), mul(face.y, 0.022))),

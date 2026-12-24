@@ -6,14 +6,19 @@
  * the shoulder that threw it. Feet stay where they were put until they have to step. */
 import type { Point } from "@/engine";
 import type { WeaponKind } from "@/features/play/people/appearance";
+import { BONES, REST, bonesOf, type Bones, type Hems } from "@/features/play/people/bones";
 import {
-  BONES,
-  REST,
-  bonesOf,
-  type Bones,
-  type Hems,
-} from "@/features/play/people/bones";
-import { add, along, dot, len, mul, rad, sub, unit, type Frame, type V } from "@/features/play/people/frames";
+  add,
+  along,
+  dot,
+  len,
+  mul,
+  rad,
+  sub,
+  unit,
+  type Frame,
+  type V,
+} from "@/features/play/people/frames";
 import { skeleton } from "@/features/play/people/skeleton";
 import { gait, strideOf } from "./gait";
 import { holdIt, stance, type Manner, type Mode, type Move } from "./moves";
@@ -226,11 +231,7 @@ export class Body {
           (Math.random() - 0.5) * 1.6,
           1.6 + Math.random() * 1.2,
         ]),
-        spin: [
-          (Math.random() - 0.5) * 16,
-          (Math.random() - 0.5) * 16,
-          (Math.random() - 0.5) * 10,
-        ],
+        spin: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10],
         down: false,
       };
     this.bones = this.rag.bones(world.grip);
@@ -277,7 +278,8 @@ export class Body {
     for (let s = 0; s < n; s++)
       for (let i = 0; i < CHANNELS; i++) {
         if (FEET.has(i)) {
-          if (free) this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * (running ? 95 : 42)));
+          if (free)
+            this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * (running ? 95 : 42)));
           continue;
         }
         const arm = i >= AT.right && i < AT.right + 6;
@@ -312,7 +314,10 @@ export class Body {
     const o = add(f.o, mul(d.speed, dt));
     const turn = (v: V): V => {
       const w = d.spin;
-      return add(v, mul([w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]], dt));
+      return add(
+        v,
+        mul([w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]], dt),
+      );
     };
     const y = unit(turn(f.y));
     let z = turn(f.z);
@@ -336,8 +341,7 @@ export class Body {
     let row: Row;
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
-    else if (this.pace > 0.3)
-      row = gait(this.turn, this.pace, holdIt(this.kind), this.crouched);
+    else if (this.pace > 0.3) row = gait(this.turn, this.pace, holdIt(this.kind), this.crouched);
     else {
       row = stance(this.mode, this.manner, this.kind);
       this.breathe(row);
@@ -533,7 +537,12 @@ function along2(move: Move, rows: readonly Row[], t: number): Row {
   if (keys.length < 2 || t >= keys.at(-1)![0]) return rows.at(-1)!.slice();
   const [t1, t2] = [keys[i]![0], keys[i + 1]![0]];
   const [t0, t3] = [keys[i - 1]?.[0] ?? t1 - (t2 - t1), keys[i + 2]?.[0] ?? t2 + (t2 - t1)];
-  const [a, b, c, d] = [rows[i - 1] ?? rows[i]!, rows[i]!, rows[i + 1]!, rows[i + 2] ?? rows[i + 1]!];
+  const [a, b, c, d] = [
+    rows[i - 1] ?? rows[i]!,
+    rows[i]!,
+    rows[i + 1]!,
+    rows[i + 2] ?? rows[i + 1]!,
+  ];
   const u = Math.max(0, Math.min(1, (t - t1) / (t2 - t1))),
     u2 = u * u,
     u3 = u2 * u,

@@ -20,7 +20,7 @@ import {
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useFace } from "@/features/play/people/faces";
-import { figureKeyOf, heldBy, nameOf, PARTS } from "./skirmishCast";
+import { nameOf, PARTS } from "./skirmishCast";
 import type { Shot } from "./skirmishModel";
 import type { Controller } from "./useSkirmish";
 
@@ -28,7 +28,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
   const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt } = game;
   const you = youIn(told);
   const mine = youIn(state);
-  const face = useFace(figureKeyOf(you, heldBy({ ...you, gun: 0 })));
+  const face = useFace("skirmish-you");
   const gun = gunOf(gunIn(you));
   const spare = gunOf(you.guns[1 - you.gun]!);
   const loaded = you.loaded[you.gun]!;

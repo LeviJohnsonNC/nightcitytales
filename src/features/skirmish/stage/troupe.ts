@@ -1,0 +1,460 @@
+/** Everybody on the floor: a body each, how they are waiting, what has been done to them, and
+ * the picture of all of them for the board to stand up. */
+import {
+  centreOf,
+  coverDestroyed,
+  type Arena,
+  type CoverDamage,
+  type Point,
+  type Tile,
+} from "@/engine";
+import { groundOf, shieldsAt, type Fighter, type Skirmish } from "@/engine/skirmish";
+import type { StageBoard, StagePerson } from "@/features/play/courtyard/boardStage";
+import { composedUnitMetrics } from "@/features/play/courtyard/courtyardPresentation";
+import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
+import { SCENE_PERSON_HEIGHT } from "@/features/play/courtyard/sceneArtMetrics";
+import type { WeaponKind } from "@/features/play/people/appearance";
+import type { Bones } from "@/features/play/people/bones";
+import { BUILT } from "@/features/play/people/figureParts";
+import { showFace } from "@/features/play/people/faces";
+import type { V } from "@/features/play/people/frames";
+import { figureOf, heldBy, lookOf, MANNERS, wardrobeOf } from "../skirmishCast";
+import { Body, SQUARE } from "../figures/body";
+import type { Mode } from "../figures/moves";
+import type { Solid } from "../figures/ragdoll";
+import { Studio, type Dressed, type Sitter } from "../figures/studio";
+import { unit, type Effects } from "./effects";
+
+export type Actor = {
+  id: string;
+  role: Fighter["role"];
+  body: Body;
+  /** Told what to do with themselves by the story, and not just waiting. */
+  busy: boolean;
+  /** With a gun up, at whoever they have their eye on. */
+  aiming: boolean;
+  /** Where they have leaned to, to see or to be seen. */
+  lean: Point | null;
+  /** Whoever they have their eye on. */
+  eye: string | null;
+  alpha: number;
+  /** Where they have been hit, and how far it has got and is going to. */
+  wounds: { at: readonly [number, number, number]; r: number; to: number }[];
+  /** Nothing in their hands for the moment. */
+  empty: boolean;
+  down: boolean;
+  /** Blood left behind since the last of it. */
+  walked: number;
+};
+type Ghost = { sitter: Omit<Sitter, "low" | "high">; at: Point; born: number };
+/** Milliseconds an afterimage hangs in the air. */
+const LINGER = 620;
+/** What color it goes, from the moment it is left behind. */
+const FADE: readonly (readonly [number, number, number])[] = [
+  [0.35, 1, 1],
+  [0.1, 0.55, 1],
+  [0.55, 0.2, 1],
+  [1, 0.12, 0.6],
+];
+const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
+
+export class Troupe {
+  readonly actors = new Map<string, Actor>();
+  private studio: Studio | null = null;
+  private board: StageBoard | null = null;
+  private ghosts: Ghost[] = [];
+  private ghosted = 0;
+  private faced = false;
+
+  constructor(
+    private readonly arena: Arena,
+    /** The fight, as far as it has been told. */
+    private readonly told: () => Skirmish,
+  ) {}
+  /** Fetch everything anybody could be wearing. Throws where nothing can be drawn. */
+  async load(state: Skirmish) {
+    const studio = new Studio();
+    await studio.load(wardrobeOf(state));
+    this.studio = studio;
+    this.face();
+  }
+  begin(board: StageBoard) {
+    this.board = board;
+  }
+  dispose() {
+    this.studio?.dispose();
+    this.studio = null;
+  }
+
+  enter(f: Fighter, at?: Point): Actor {
+    const { body } = figureOf(f.role, null);
+    const held = heldBy(f);
+    const made = new Body(
+      at ?? this.spot(f.tile),
+      f.side === "you" ? 0 : Math.PI,
+      BUILT[body]!,
+      MANNERS[f.role],
+      held,
+      lookOf(f.role).size,
+    );
+    const actor: Actor = {
+      id: f.id,
+      role: f.role,
+      body: made,
+      busy: false,
+      aiming: false,
+      lean: null,
+      eye: null,
+      alpha: 1,
+      wounds: [],
+      empty: false,
+      down: false,
+      walked: 0,
+    };
+    this.actors.set(f.id, actor);
+    return actor;
+  }
+  get(id: string) {
+    return this.actors.get(id)!;
+  }
+
+  // --- where and how ------------------------------------------------------------------------
+  private sides(tile: Tile) {
+    const { cover } = this.told();
+    return shieldsAt(groundOf(this.arena, cover), tile);
+  }
+  /** Where somebody stands on a square: up against whatever they are hiding behind. */
+  spot(tile: Tile): Point {
+    const at = centreOf(tile);
+    const lean = { x: 0, y: 0 };
+    for (const { side } of this.sides(tile)) {
+      lean.x += side.col;
+      lean.y += side.row;
+    }
+    return { x: at.x + Math.sign(lean.x) * 0.42, y: at.y + Math.sign(lean.y) * 0.42 };
+  }
+  /** What somebody has beside them, tallest first, on the side whoever they mind is. */
+  private behind(tile: Tile, from: Point | null) {
+    const at = centreOf(tile);
+    const worth = (s: ReturnType<Troupe["sides"]>[number]) => {
+      const toward = from ? unit(at, from) : [0, 0];
+      return toward[0]! * s.side.col + toward[1]! * s.side.row + (s.level === "full" ? 0.35 : 0);
+    };
+    return this.sides(tile).sort((a, b) => worth(b) - worth(a))[0];
+  }
+  /** Whoever they would be minding: the nearest of the other lot. */
+  minds(actor: Actor): Actor | null {
+    let best: Actor | null = null,
+      least = Infinity;
+    for (const o of this.actors.values()) {
+      if (o.down || (o.id === "you") === (actor.id === "you")) continue;
+      const far = Math.hypot(o.body.at.x - actor.body.at.x, o.body.at.y - actor.body.at.y);
+      if (far < least) [best, least] = [o, far];
+    }
+    return best;
+  }
+  /** How somebody waits when nothing is happening to them, and which way they look. */
+  waiting(actor: Actor): { mode: Mode; face: number | null; look: Point | null } {
+    const f = this.told().fighters[actor.id];
+    const other = (actor.eye && this.actors.get(actor.eye)) || this.minds(actor);
+    const look = other && !other.down ? other.body.at : null;
+    const face = look ? angle(actor.body.at, look) : null;
+    if (!f || !other) return { mode: "calm", face, look };
+    if (f.staggered) return { mode: "stagger", face, look: null };
+    const by = this.behind(f.tile, look);
+    const low = by?.level === "half";
+    if (actor.aiming || f.watching) return { mode: low ? "lowAim" : "aim", face, look };
+    if (f.hunkered) return { mode: "hunker", face, look };
+    if (low) return { mode: "low", face, look };
+    if (by && look) {
+      // Back to it, turned toward the end they would come round.
+      const { side } = by;
+      const at = actor.body.at;
+      const way = (look.x - at.x) * side.row + (look.y - at.y) * side.col >= 0 ? 1 : -1;
+      const along = { x: side.row * way, y: side.col * way };
+      const out = { x: along.x * 0.8 - side.col * 0.6, y: along.y * 0.8 - side.row * 0.6 };
+      return {
+        mode: "tall",
+        face: Math.atan2(out.y, out.x),
+        look: { x: at.x + along.x * 2 + side.col, y: at.y + along.y * 2 + side.row },
+      };
+    }
+    return { mode: "ready", face, look };
+  }
+  /** Everything a body falling there would come up against. */
+  readonly solid: Solid = (x, y, z, by) => {
+    const { cover } = this.told();
+    for (const box of this.boxes(cover)) {
+      if (z > box.top + by) continue;
+      const [l, r, t, b] = [
+        x - (box.x - by),
+        box.x + box.width + by - x,
+        y - (box.y - by),
+        box.y + box.height + by - y,
+      ];
+      const up = box.top + by - z;
+      if (l <= 0 || r <= 0 || t <= 0 || b <= 0) continue;
+      const least = Math.min(l, r, t, b, up);
+      if (least === up) return [0, 0, up];
+      if (least === l) return [-l, 0, 0];
+      if (least === r) return [r, 0, 0];
+      if (least === t) return [0, -t, 0];
+      return [0, b, 0];
+    }
+    return null;
+  };
+  private kept: {
+    cover: CoverDamage;
+    list: { x: number; y: number; width: number; height: number; top: number }[];
+  } | null = null;
+  private boxes(cover: CoverDamage) {
+    if (this.kept?.cover === cover) return this.kept.list;
+    const art = new Map(this.arena.environment?.props.map((p) => [p.coverId, p.art]) ?? []);
+    const list = [
+      ...(this.arena.environment?.structures ?? []).map((s) => ({ ...s.rect, top: 9 })),
+      ...(this.arena.cover ?? []).map((c) => {
+        const known = CASTER_HEIGHT[art.get(c.id) ?? ""];
+        const broken = coverDestroyed(c, cover);
+        return {
+          x: c.rect.x + 0.12,
+          y: c.rect.y + 0.12,
+          width: c.rect.width - 0.24,
+          height: c.rect.height - 0.24,
+          top: broken ? 0.16 : (known?.height ?? 1),
+        };
+      }),
+    ];
+    this.kept = { cover, list };
+    return list;
+  }
+
+  // --- parts of them ------------------------------------------------------------------------
+  private gripLong(actor: Actor) {
+    const { held } = figureOf(actor.role, actor.body.kind);
+    return held && this.studio ? this.studio.tip(held) : actor.body.kind === "sword" ? 0.8 : 0.4;
+  }
+  muzzle(actor: Actor): Point & { z: number } {
+    return actor.body.spot("grip", [0, this.gripLong(actor), 0.05]);
+  }
+  /** The edge of what they are holding, from the guard to the point. */
+  edge(actor: Actor): [Point & { z: number }, Point & { z: number }] {
+    return [actor.body.spot("grip", [0, 0.16, 0]), this.muzzle(actor)];
+  }
+  heart(actor: Actor): Point & { z: number } {
+    return actor.body.spot("chest", [0, 0, -0.03]);
+  }
+  hand(actor: Actor): Point & { z: number } {
+    return actor.body.spot("handR", [0, 0.09, 0]);
+  }
+  wound(actor: Actor, way: Point, big: boolean) {
+    actor.wounds.push({
+      at: actor.body.mark(way),
+      r: 0.02,
+      to: (big ? 0.13 : 0.085) * (0.85 + Math.random() * 0.4),
+    });
+    if (big)
+      actor.wounds.push({ at: actor.body.mark(way), r: 0.01, to: 0.05 + Math.random() * 0.04 });
+  }
+  /** Leave a picture of them behind, as they are this instant. */
+  ghost(actor: Actor, now: number) {
+    if (now - this.ghosted < 24) return;
+    this.ghosted = now;
+    this.ghosts.push({
+      at: { ...actor.body.at },
+      born: now,
+      sitter: {
+        id: `ghost_${Math.round(now)}`,
+        parts: this.dressed(actor),
+        bones: structuredClone(actor.body.bones) as Bones,
+        rest: actor.body.rest,
+        heading: actor.body.heading,
+        size: actor.body.size,
+      },
+    });
+  }
+  private wears = new Map<string, Dressed[]>();
+  private dressed(actor: Actor): Dressed[] {
+    const kind: WeaponKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
+    const key = `${actor.role} ${kind}`;
+    let list = this.wears.get(key);
+    if (!list) {
+      const { body, head, held } = figureOf(actor.role, kind);
+      const { colors, hat } = lookOf(actor.role);
+      const topped = { ...colors, ...hat };
+      list = [
+        { part: body, colors },
+        { part: head, colors: topped },
+        ...(held ? [{ part: held, colors }] : []),
+      ];
+      this.wears.set(key, list);
+    }
+    return list;
+  }
+
+  // --- time, and the picture ----------------------------------------------------------------
+  /** `others` is how fast time goes for everybody but the player. */
+  step(whole: number, others: number, effects: Effects | null) {
+    if (whole <= 0) return;
+    for (const actor of this.actors.values()) {
+      const { body } = actor;
+      const ms = actor.id === "you" || actor.down ? whole : whole * others;
+      if (!actor.busy && !actor.down) {
+        const f = this.told().fighters[actor.id];
+        const { mode, face, look } = this.waiting(actor);
+        body.mode = mode;
+        body.look = look;
+        if (face !== null) body.face = face;
+        const to = actor.lean ?? (f ? this.spot(f.tile) : body.at);
+        const by = 1 - Math.exp(-ms / 105);
+        body.at = {
+          x: body.at.x + (to.x - body.at.x) * by,
+          y: body.at.y + (to.y - body.at.y) * by,
+        };
+      }
+      const was = body.at;
+      body.update(ms);
+      for (const w of actor.wounds) w.r += (w.to - w.r) * (1 - Math.exp(-ms / 420));
+      if (actor.down || !effects) continue;
+      // Somebody badly hurt leaves some of it behind them.
+      const f = this.told().fighters[actor.id];
+      actor.walked += Math.hypot(body.at.x - was.x, body.at.y - was.y) + body.pace * (ms / 1000);
+      if (f && actor.wounds.length && f.hp < f.hpMax * 0.6 && actor.walked > 0.55) {
+        actor.walked = Math.random() * 0.2;
+        effects.drip(body.at);
+      }
+    }
+  }
+  /** Draw everybody, and say where each of them is. */
+  picture(
+    now: number,
+    camera: { zoom: number; seen: number; perMetre: number; inside: (p: Point) => boolean },
+    ratio: number,
+    effects: Effects | null,
+  ): { people: Record<string, StagePerson>; sheet: HTMLCanvasElement | null; metre: number } {
+    const people: Record<string, StagePerson> = {};
+    const { studio, board } = this;
+    // As many pixels as will really be looked at, and no more.
+    const grown =
+      composedUnitMetrics(this.arena, camera.zoom).top / (SCENE_PERSON_HEIGHT * camera.perMetre);
+    const metre = Math.min(420, camera.seen * ratio * grown);
+    this.ghosts = this.ghosts.filter((g) => now - g.born < LINGER);
+    const sitters: Sitter[] = [];
+    const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
+    for (const g of this.ghosts) {
+      const t = (now - g.born) / LINGER;
+      const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
+      const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
+      const k = i % 1;
+      const color = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k) as [number, number, number];
+      sitters.push({ ...g.sitter, low: [1, 1, 1], high: [1, 1, 1], flat: { color, by: 0.86 } });
+      people[g.sitter.id] = {
+        at: g.at,
+        patch: null,
+        echo: true,
+        lying: true,
+        alpha: 0.62 * (1 - t) ** 1.1,
+      };
+    }
+    for (const actor of this.actors.values()) {
+      const { body } = actor;
+      const lit = light(body.at) as { low: V; high: V };
+      const flash = effects?.lightOn(body.at) ?? null;
+      people[actor.id] = {
+        at: body.at,
+        patch: null,
+        alpha: actor.alpha,
+        lying: actor.down,
+        up: body.rag ? Math.max(0, body.rag.lowest) : 0,
+      };
+      const parts = this.dressed(actor);
+      sitters.push({
+        id: actor.id,
+        parts,
+        bones: body.bones,
+        rest: body.rest,
+        heading: body.heading,
+        size: body.size,
+        ...lit,
+        flash,
+        wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
+      });
+      const gone = body.dropped;
+      const { held } = figureOf(actor.role, body.kind);
+      if (!gone || !held) continue;
+      const id = `${actor.id} gun`;
+      people[id] = { at: body.at, patch: null, of: actor.id };
+      sitters.push({
+        id,
+        parts: [{ part: held, colors: lookOf(actor.role).colors }],
+        bones: { ...body.bones, grip: gone.frame },
+        rest: body.rest,
+        only: "grip",
+        heading: SQUARE,
+        size: body.size,
+        ...lit,
+      });
+    }
+    if (!studio) return { people, sheet: null, metre };
+    const seen = sitters.filter((s) => camera.inside(people[s.id]!.at));
+    const patches = studio.draw(seen, metre);
+    for (const [id, patch] of patches) people[id]!.patch = patch;
+    return { people, sheet: studio.canvas, metre: metre * studio.scale };
+  }
+  /** The player's own face, for the corner of the screen. */
+  private face() {
+    const { studio } = this;
+    const you = this.actors.get("you");
+    if (!studio || !you || this.faced) return;
+    this.faced = true;
+    const body = new Body({ x: 0, y: 0 }, -Math.PI / 4 + 0.35, you.body.spec, "runner", null, 1);
+    body.mode = "ready";
+    body.settle();
+    const { head, body: wears } = figureOf(you.role, null);
+    const { colors, hat } = lookOf(you.role);
+    const metre = 420;
+    const patch = studio
+      .draw(
+        [
+          {
+            id: "face",
+            parts: [
+              { part: wears, colors },
+              { part: head, colors: { ...colors, ...hat } },
+            ],
+            bones: body.bones,
+            rest: body.rest,
+            heading: body.heading,
+            size: 1,
+            low: [1, 1, 1.05],
+            high: [1.1, 1.08, 1.12],
+          },
+        ],
+        metre,
+      )
+      .get("face")!;
+    const out = document.createElement("canvas");
+    out.width = 168;
+    out.height = 192;
+    const pen = out.getContext("2d");
+    if (!pen) return;
+    const k = studio.scale;
+    // From the crown to the collarbone.
+    const [wide, high] = [0.42 * metre * k, 0.48 * metre * k];
+    const at = body.spot("head", [0, 0, 0.02]);
+    const across = ((at.x + at.y) / Math.SQRT2) * Math.sqrt(1.5) * metre * k;
+    const up =
+      (((at.y - at.x) / Math.SQRT2) * (1 / Math.sqrt(3)) * Math.sqrt(1.5) + at.z) * metre * k;
+    pen.drawImage(
+      studio.canvas,
+      patch.x + patch.footX + across - wide / 2,
+      patch.y + patch.footY - up - high * 0.52,
+      wide,
+      high,
+      0,
+      0,
+      out.width,
+      out.height,
+    );
+    showFace("skirmish-you", out.toDataURL());
+  }
+}

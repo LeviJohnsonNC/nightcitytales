@@ -204,7 +204,10 @@ function noise(roll: Dice) {
     );
   };
   return (x: number, y: number) =>
-    at(x, y) * 0.5 + at(x * 2.1, y * 2.1) * 0.27 + at(x * 4.3, y * 4.3) * 0.15 + at(x * 9, y * 9) * 0.08;
+    at(x, y) * 0.5 +
+    at(x * 2.1, y * 2.1) * 0.27 +
+    at(x * 4.3, y * 4.3) * 0.15 +
+    at(x * 9, y * 9) * 0.08;
 }
 /** Smoke as a shape to be tinted. Fire is the same with more holes in it. */
 function cloud(roll: Dice, holes: boolean) {

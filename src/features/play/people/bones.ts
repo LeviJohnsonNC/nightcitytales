@@ -1,17 +1,5 @@
 /** The bones a moving person is pulled about by, and where each of them is in a pose. */
-import {
-  add,
-  along,
-  at,
-  cross,
-  dot,
-  len,
-  mul,
-  sub,
-  unit,
-  type Frame,
-  type V,
-} from "./frames";
+import { add, along, at, cross, dot, len, mul, sub, unit, type Frame, type V } from "./frames";
 import type { Pose, Skeleton } from "./skeleton";
 
 /** The order they are numbered in, which is in every file (`tools/art/people/mesh.ts`). */

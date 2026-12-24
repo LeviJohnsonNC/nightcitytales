@@ -74,7 +74,10 @@ for (const name of FIGURE_PARTS) {
   const data = whole(mesh);
   const packed = packMesh(data);
   const back = readMesh(packed);
-  if (back.tris.some((v, i) => v !== data.tris[i]) || back.place.some((v, i) => v !== data.place[i]))
+  if (
+    back.tris.some((v, i) => v !== data.tris[i]) ||
+    back.place.some((v, i) => v !== data.place[i])
+  )
     throw new Error(`${name} does not read back`);
   const small = gzipSync(packed, { level: 9 });
   writeFileSync(`${OUT}/${name}.fig`, small);

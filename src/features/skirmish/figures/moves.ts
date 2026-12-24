@@ -48,15 +48,7 @@ const RISEN = {
   leftKnee: [-0.3, 1, 0],
 } as const satisfies Stand;
 
-export type Mode =
-  | "ready"
-  | "aim"
-  | "low"
-  | "lowAim"
-  | "tall"
-  | "hunker"
-  | "stagger"
-  | "calm";
+export type Mode = "ready" | "aim" | "low" | "lowAim" | "tall" | "hunker" | "stagger" | "calm";
 /** How somebody waits, before anything happens. Nobody waits the way anybody else does. */
 export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit";
 
@@ -605,7 +597,13 @@ export const FINISH: Record<"pistol" | "long", Move> = {
     keys: [
       [
         0,
-        { ...BRACED, lean: 6, right: [0.24, 0.2, 1.06], left: [-0.18, 0.4, 1.1], aim: [0, 0.8, -0.4] },
+        {
+          ...BRACED,
+          lean: 6,
+          right: [0.24, 0.2, 1.06],
+          left: [-0.18, 0.4, 1.1],
+          aim: [0, 0.8, -0.4],
+        },
       ],
       [
         260,
@@ -637,7 +635,10 @@ export const FINISH: Record<"pistol" | "long", Move> = {
   long: {
     firm: 26,
     keys: [
-      [0, { ...BRACED, lean: 6, yaw: -14, right: [0.2, 0.14, 1.12], both: 1, aim: [-0.3, 0.9, -0.2] }],
+      [
+        0,
+        { ...BRACED, lean: 6, yaw: -14, right: [0.2, 0.14, 1.12], both: 1, aim: [-0.3, 0.9, -0.2] },
+      ],
       [
         300,
         {
@@ -659,20 +660,52 @@ export const RELOAD: Record<"pistol" | "long", Move> = {
   pistol: {
     firm: 32,
     keys: [
-      [0, { yaw: -6, head: [2, 16], right: [0.17, 0.26, 1.16], left: [-0.06, 0.24, 1.0], aim: [-0.2, 0.5, 0.84], both: 0 }],
+      [
+        0,
+        {
+          yaw: -6,
+          head: [2, 16],
+          right: [0.17, 0.26, 1.16],
+          left: [-0.06, 0.24, 1.0],
+          aim: [-0.2, 0.5, 0.84],
+          both: 0,
+        },
+      ],
       [110, { right: [0.21, 0.24, 1.2], aim: [-0.55, 0.35, 0.76], roll: 3 }],
       [250, { left: [-0.2, 0.02, 0.9], head: [4, 22] }],
       [430, { left: [0.07, 0.24, 1.02], right: [0.17, 0.27, 1.14], aim: [-0.35, 0.55, 0.76] }],
       [480, { left: [0.11, 0.27, 1.1], right: [0.16, 0.28, 1.16] }],
-      [570, { left: [0.07, 0.42, 1.22], aim: [-0.1, 0.9, 0.42], right: [0.13, 0.3, 1.2], head: [0, 8] }],
+      [
+        570,
+        { left: [0.07, 0.42, 1.22], aim: [-0.1, 0.9, 0.42], right: [0.13, 0.3, 1.2], head: [0, 8] },
+      ],
       [640, { left: [0.1, 0.2, 1.24], aim: [-0.05, 0.95, 0.3] }],
-      [760, { left: [-0.02, 0.34, 1.2], right: [0.08, 0.38, 1.22], aim: [0, 1, 0.1], roll: 0, head: [0, 2] }],
+      [
+        760,
+        {
+          left: [-0.02, 0.34, 1.2],
+          right: [0.08, 0.38, 1.22],
+          aim: [0, 1, 0.1],
+          roll: 0,
+          head: [0, 2],
+        },
+      ],
     ],
   },
   long: {
     firm: 32,
     keys: [
-      [0, { yaw: -12, head: [12, 18], right: [0.22, 0.12, 1.06], aim: [-0.35, 0.7, 0.62], both: 0, left: [-0.04, 0.34, 1.12] }],
+      [
+        0,
+        {
+          yaw: -12,
+          head: [12, 18],
+          right: [0.22, 0.12, 1.06],
+          aim: [-0.35, 0.7, 0.62],
+          both: 0,
+          left: [-0.04, 0.34, 1.12],
+        },
+      ],
       [130, { roll: 4, aim: [-0.6, 0.5, 0.62], left: [0.06, 0.24, 0.98] }],
       [270, { left: [-0.2, 0.02, 0.9], head: [10, 24] }],
       [440, { left: [0.08, 0.25, 0.98], right: [0.21, 0.13, 1.05] }],
@@ -700,7 +733,16 @@ export const JACK: Move = {
         aim: [0.1, 0.5, -0.8],
       },
     ],
-    [240, { hip: [0, -0.03, 0.8], lean: 27, head: [0, 32], right: [0.24, -0.04, 0.96], left: [-0.24, -0.04, 0.96] }],
+    [
+      240,
+      {
+        hip: [0, -0.03, 0.8],
+        lean: 27,
+        head: [0, 32],
+        right: [0.24, -0.04, 0.96],
+        left: [-0.24, -0.04, 0.96],
+      },
+    ],
     [
       360,
       {
@@ -714,14 +756,33 @@ export const JACK: Move = {
         aim: [0.5, 0.3, -0.8],
       },
     ],
-    [620, { hip: [0, 0.0, 0.88], lean: 6, head: [0, -4], right: [0.36, -0.06, 0.94], left: [-0.36, -0.02, 0.98] }],
+    [
+      620,
+      {
+        hip: [0, 0.0, 0.88],
+        lean: 6,
+        head: [0, -4],
+        right: [0.36, -0.06, 0.94],
+        left: [-0.36, -0.02, 0.98],
+      },
+    ],
   ],
 };
 /** Get the weight of the gun away and something else up. */
 export const SWAP: Move = {
   firm: 34,
   keys: [
-    [0, { yaw: 16, head: [-10, 10], right: [0.3, -0.06, 0.94], aim: [0.2, 0.2, -0.95], both: 0, left: [-0.12, 0.3, 1.14] }],
+    [
+      0,
+      {
+        yaw: 16,
+        head: [-10, 10],
+        right: [0.3, -0.06, 0.94],
+        aim: [0.2, 0.2, -0.95],
+        both: 0,
+        left: [-0.12, 0.3, 1.14],
+      },
+    ],
     [130, { yaw: 22, right: [0.27, -0.16, 0.98] }],
     [260, { yaw: -8, right: [0.2, 0.22, 1.12], aim: [-0.1, 0.9, 0.3], head: [6, 4] }],
   ],
@@ -730,8 +791,33 @@ export const SWAP: Move = {
 export const STUMBLE: Move = {
   firm: 20,
   keys: [
-    [0, { hip: [0.04, -0.14, 0.86], lean: -20, yaw: 24, roll: 10, head: [-14, -16], right: [0.5, 0.06, 1.24], left: [-0.44, 0.2, 1.3], both: 0, aim: [0.75, 0.3, 0.5] }],
-    [190, { hip: [-0.05, -0.12, 0.74], lean: 12, yaw: -18, roll: -8, head: [6, 10], right: [0.42, 0.18, 0.96], left: [-0.2, 0.26, 1.1], aim: [0.4, 0.85, -0.2] }],
+    [
+      0,
+      {
+        hip: [0.04, -0.14, 0.86],
+        lean: -20,
+        yaw: 24,
+        roll: 10,
+        head: [-14, -16],
+        right: [0.5, 0.06, 1.24],
+        left: [-0.44, 0.2, 1.3],
+        both: 0,
+        aim: [0.75, 0.3, 0.5],
+      },
+    ],
+    [
+      190,
+      {
+        hip: [-0.05, -0.12, 0.74],
+        lean: 12,
+        yaw: -18,
+        roll: -8,
+        head: [6, 10],
+        right: [0.42, 0.18, 0.96],
+        left: [-0.2, 0.26, 1.1],
+        aim: [0.4, 0.85, -0.2],
+      },
+    ],
     [360, { ...STAGGER }],
   ],
 };

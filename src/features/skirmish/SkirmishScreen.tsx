@@ -9,7 +9,6 @@ import type { Point } from "@/engine";
 import { setupOf, youIn, type SetupId } from "@/engine/skirmish";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
-import { paintCast } from "./skirmishCast";
 import { caught, roomOf, sameTile } from "./skirmishModel";
 import { SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Plates, DieChip } from "./SkirmishPlates";
@@ -109,7 +108,6 @@ function Fight({
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [room] = useState(() => roomOf(state.arena, state.cover));
-  const [people] = useState(() => () => paintCast(state));
   const onFailure = useCallback(() => setFailed(true), []);
   const hud = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -123,6 +121,7 @@ function Fight({
     watch.observe(bar);
     return () => watch.disconnect();
   }, [director]);
+  useEffect(() => () => director.dispose(), [director]);
   useKeys(game, started && ready && !told.outcome);
   const you = youIn(told);
   const over = !busy && !!state.outcome;
@@ -133,7 +132,7 @@ function Fight({
           live={room}
           camera={{ x: 0, y: 0, zoom: 1 }}
           stage={director}
-          cast={people}
+          cast={director.load}
           onReady={setReady}
           onFailure={onFailure}
         />

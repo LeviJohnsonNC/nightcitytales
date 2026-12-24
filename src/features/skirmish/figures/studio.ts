@@ -239,7 +239,8 @@ export class Studio {
       see(spotOn(b.grip, [0, 0.78, 0]), 0.06);
       see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
       if (sitter.only) return { left, right, top, bottom, to };
-      for (const name of BONES) if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
+      for (const name of BONES)
+        if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
       for (const hem of ["hemFR", "hemFL", "hemBL", "hemBR"] as const)
         see(spotOn(b[hem], [0, 0, -0.5]), 0.24);
@@ -350,7 +351,12 @@ export class Studio {
     const { flash, flat } = sitter;
     gl.uniform4f(
       this.where("uFlash"),
-      ...((flash ? [...flash.color, flash.power] : [0, 0, 0, 0]) as [number, number, number, number]),
+      ...((flash ? [...flash.color, flash.power] : [0, 0, 0, 0]) as [
+        number,
+        number,
+        number,
+        number,
+      ]),
     );
     gl.uniform3fv(this.where("uFlashAt"), flash ? flash.at : [0, 0, 1]);
     gl.uniform4f(

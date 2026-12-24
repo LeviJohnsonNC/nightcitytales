@@ -126,7 +126,12 @@ export class Lens {
         const out = (1 - (1 - t) ** 2.4) * w.far * 1.2247 * scale;
         return {
           name,
-          value: [p.x / size.width, 1 - p.y / size.height, out / size.height, w.power * (1 - t) ** 1.6],
+          value: [
+            p.x / size.width,
+            1 - p.y / size.height,
+            out / size.height,
+            w.power * (1 - t) ** 1.6,
+          ],
         };
       }),
     ];

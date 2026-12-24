@@ -77,22 +77,22 @@ const past = (p: V, from: V, joint: V, to: V) =>
 type Chain = { root: Bone; names: Bone[]; joints: V[] };
 const chainsOf = (): Chain[] =>
   (["r", "l"] as const).flatMap((s) => {
-  const S = s === "r" ? "R" : "L";
-  const [a, l] = [rest.arms[s], rest.legs[s]];
-  const fore = unit(sub(a.wrist, a.elbow));
-  return [
-    {
-      root: "chest",
-      names: [`arm${S}`, `fore${S}`, `hand${S}`],
-      joints: [a.from, a.elbow, a.wrist, reach(a.wrist, fore, 0.12)],
-    },
-    {
-      root: "pelvis",
-      names: [`thigh${S}`, `shin${S}`, `foot${S}`],
-      joints: [l.from, l.knee, l.ankle, reach(l.ankle, unit(l.toe), 0.16)],
-    },
-  ] as Chain[];
-});
+    const S = s === "r" ? "R" : "L";
+    const [a, l] = [rest.arms[s], rest.legs[s]];
+    const fore = unit(sub(a.wrist, a.elbow));
+    return [
+      {
+        root: "chest",
+        names: [`arm${S}`, `fore${S}`, `hand${S}`],
+        joints: [a.from, a.elbow, a.wrist, reach(a.wrist, fore, 0.12)],
+      },
+      {
+        root: "pelvis",
+        names: [`thigh${S}`, `shin${S}`, `foot${S}`],
+        joints: [l.from, l.knee, l.ankle, reach(l.ankle, unit(l.toe), 0.16)],
+      },
+    ] as Chain[];
+  });
 
 /** Which bones pull on a point, and how hard. What lies over something else is pulled just
  * as it is, however thick the two of them are, so that a coat never goes through a shirt:
@@ -124,7 +124,9 @@ function pulls(p: V, hang: number, only?: Bone): [number, number][] {
     const leg = chain.root === "pelvis";
     const out = dot(sub(p, from), unit(sub(one, from)));
     const free = leg ? soft(-0.02, 0.1, out) : soft(-0.035, 0.06, out);
-    const bent = leg ? soft(-0.055, 0.055, past(p, from, one, two)) : soft(-0.04, 0.04, past(p, from, one, two));
+    const bent = leg
+      ? soft(-0.055, 0.055, past(p, from, one, two))
+      : soft(-0.04, 0.04, past(p, from, one, two));
     // An ankle bends far, and a boot does not: below the joint it is all foot.
     const last = leg
       ? soft(0.05, -0.012, p[2] - two[2])
@@ -219,8 +221,7 @@ function skin(g: Group, cell: number): { points: V[]; tris: [number, number, num
   const points: V[] = [];
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1, (c >> 1) & 1, c >> 2] as const);
   const edges: [number, number][] = [];
-  for (let a = 0; a < 8; a++)
-    for (const bit of [1, 2, 4]) if (!(a & bit)) edges.push([a, a | bit]);
+  for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) edges.push([a, a | bit]);
   for (let k = 0; k < nz - 1; k++)
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
@@ -306,7 +307,8 @@ function thinOut(
         const j = root(n);
         if (j === i) continue;
         const d = len(sub(points[i]!, points[j]!));
-        if (d < limit && d < least && dot(normals[i]!, normals[j]!) > straight) [best, least] = [j, d];
+        if (d < limit && d < least && dot(normals[i]!, normals[j]!) > straight)
+          [best, least] = [j, d];
       }
       if (best < 0 || busy.has(best)) continue;
       // Nobody's corner may be turned inside out by it.
@@ -374,8 +376,7 @@ export function meshOf(
     const solid = g.shapes.filter((s) => !s.cut);
     if (!solid.length) continue;
     const thin = Math.min(...solid.map((s) => s.thin ?? 0.03));
-    const cell =
-      Math.max(CELL.least, Math.min(o.most ?? CELL.most, thin * 0.75)) * (o.fine ?? 1);
+    const cell = Math.max(CELL.least, Math.min(o.most ?? CELL.most, thin * 0.75)) * (o.fine ?? 1);
     const { points, tris: raw } = skin(g, cell);
     const normals = points.map((p) => unit(slope(g, p, Math.min(0.003, cell * 0.4))));
     const what = points.map((p) => {
@@ -398,7 +399,10 @@ export function meshOf(
           let dark = 0;
           for (const h of [0.015, 0.04, 0.09, 0.16])
             dark +=
-              Math.max(0, h - Math.min(near([p[0] + N[0] * h, p[1] + N[1] * h, p[2] + N[2] * h]), h)) / h;
+              Math.max(
+                0,
+                h - Math.min(near([p[0] + N[0] * h, p[1] + N[1] * h, p[2] + N[2] * h]), h),
+              ) / h;
           open.push(Math.max(0, 1 - dark * 0.27));
           const s = shapeAt(g, p);
           const list4 = pulls(p, s.hang ? s.hang(...p) : 0, o.only);

@@ -1,7 +1,20 @@
 /** The bones somebody hangs on, from where their hands and feet are. Shared by the tool
  * that sculpts the people and by whatever moves them in a fight, so that both of them
  * mean the same elbow. */
-import { WORLD, add, at, dot, len, mix, mul, sub, turned, unit, type Frame, type V } from "./frames";
+import {
+  WORLD,
+  add,
+  at,
+  dot,
+  len,
+  mix,
+  mul,
+  sub,
+  turned,
+  unit,
+  type Frame,
+  type V,
+} from "./frames";
 
 /** Metres, for somebody 1.8 m tall: x to their right, y the way they face, z up. */
 export type Pose = {
@@ -102,4 +115,3 @@ export function skeleton(
     },
   };
 }
-

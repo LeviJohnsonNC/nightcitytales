@@ -1,12 +1,14 @@
-/** Everything a fight throws about: flashes, rounds in the air, sparks, blood, brass and
- * smoke. All of it is in metres, so a casing falls as far as a casing falls, and what lands
- * stays there for the rest of the fight. */
+/** Everything a fight throws about: flashes, rounds in the air, sparks, blood, brass, fire and
+ * bits of the furniture. All of it is in metres, so a casing falls as far as a casing falls,
+ * and what lands stays there for the rest of the fight. */
 import type Phaser from "phaser";
 import type { Point } from "@/engine";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
+import { shardsOf } from "./shatter";
+import { CELL, CLOUD, CLOUDS, GLOW, paintStains, STAIN, STAINS } from "./stains";
 
-type Spot = Point & { z: number };
+export type Spot = Point & { z: number };
 type Bit = Spot & {
   vx: number;
   vy: number;
@@ -16,21 +18,27 @@ type Bit = Spot & {
   size: number;
   color: number;
   /** What it does when it reaches the floor, and how it is drawn on the way. */
-  kind: "blood" | "spark" | "casing" | "chip";
+  kind: "blood" | "spark" | "ember" | "casing" | "chip";
 };
-type Mark = Point & { r: number; color: number; alpha: number; flat: number; turn: number };
 type Puff = Spot & {
+  vx: number;
+  vy: number;
+  vz: number;
   age: number;
   life: number;
   from: number;
   to: number;
-  color: number;
+  /** What color it is as it goes: the last of them is what it ends as. */
+  colors: readonly number[];
   alpha: number;
   /** Burning: it lights what is behind it instead of covering it. */
-  hot?: boolean;
+  hot: boolean;
+  frame: string;
   turn: number;
+  spin: number;
 };
 type Line = { a: Spot; b: Spot; age: number; life: number; width: number; color: number };
+type Star = { at: Spot; way: Spot; big: number; age: number; life: number; turn: number };
 type Glow = Spot & {
   r: number;
   color: number;
@@ -39,28 +47,59 @@ type Glow = Spot & {
   alpha: number;
   floor: boolean;
 };
+type Lamp = Spot & {
+  color: readonly [number, number, number];
+  power: number;
+  age: number;
+  life: number;
+};
+type Pool = { image: Phaser.GameObjects.Image; age: number; ms: number; wide: number };
+type Scrap = { a: Point; b: Point; width: number; color: number };
+type Flying = Spot & {
+  image: Phaser.GameObjects.Image;
+  vx: number;
+  vy: number;
+  vz: number;
+  spin: number;
+  flip: number;
+  flop: number;
+  scale: number;
+  down: boolean;
+};
+type Fire = { at: Point; left: number; next: number; big: number };
+type Blade = { a: Spot; b: Spot; age: number };
 
 const GRAVITY = 9.8;
 export const COLORS = {
-  blood: 0xa31621,
+  blood: 0xb01522,
   flash: 0xffd9a0,
   spark: 0xffc36b,
   brass: 0xd8a84a,
   smoke: 0x9aa0ad,
-  scorch: 0x0a0808,
+  soot: 0x2b2528,
 } as const;
+const FLAME = [0xfff6d8, 0xffc24a, 0xff7a1c, 0xc83410, 0x5a1a10] as const;
+const { SQRT2 } = Math;
 
 export class Effects {
-  private readonly floor: Phaser.GameObjects.Graphics;
+  private readonly scraps: Phaser.GameObjects.Graphics;
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly bright: Phaser.GameObjects.Graphics;
+  /** Lies on the floor: whatever is put in it is in metres and turns as the floor does. */
+  private readonly lying: Phaser.GameObjects.Container;
   private readonly lamps: Phaser.GameObjects.Image[] = [];
   private readonly clouds: Phaser.GameObjects.Image[] = [];
   private bits: Bit[] = [];
-  private marks: Mark[] = [];
   private puffs: Puff[] = [];
   private lines: Line[] = [];
+  private stars: Star[] = [];
   private glows: Glow[] = [];
+  private lights: Lamp[] = [];
+  private pools: Pool[] = [];
+  private brass: Scrap[] = [];
+  private flying: Flying[] = [];
+  private fires: Fire[] = [];
+  private blade: Blade[] = [];
   /** Never the same spray twice, and never anything the rules look at. */
   private readonly random = Math.random;
 
@@ -70,46 +109,18 @@ export class Effects {
     private readonly calm: () => boolean,
   ) {
     const { scene, depth } = board;
-    this.floor = scene.add.graphics().setDepth(depth.floor - 1);
+    paintStains(scene);
+    const [o, x] = [map.project({ x: 0, y: 0 }), map.project({ x: 1, y: 0 })];
+    this.lying = scene.add
+      .container(o.x, o.y)
+      .setScale((x.x - o.x) * SQRT2, (x.y - o.y) * SQRT2)
+      .setDepth(depth.floor - 1);
+    this.scraps = scene.add.graphics().setDepth(depth.floor - 0.5);
     this.over = scene.add.graphics().setDepth(depth.over);
     this.bright = scene.add
       .graphics()
       .setDepth(depth.over + 1)
       .setBlendMode("ADD");
-    if (!scene.textures.exists("skirmish-glow")) {
-      const made = scene.textures.createCanvas("skirmish-glow", 256, 256)!;
-      const light = made.context.createRadialGradient(128, 128, 0, 128, 128, 128);
-      light.addColorStop(0, "rgba(255,255,255,1)");
-      light.addColorStop(0.22, "rgba(255,255,255,0.52)");
-      light.addColorStop(0.55, "rgba(255,255,255,0.13)");
-      light.addColorStop(1, "rgba(255,255,255,0)");
-      made.context.fillStyle = light;
-      made.context.fillRect(0, 0, 256, 256);
-      made.refresh();
-    }
-    if (!scene.textures.exists("skirmish-cloud")) {
-      // A dozen soft lumps, so that no two edges of it are the same.
-      const made = scene.textures.createCanvas("skirmish-cloud", 192, 192)!;
-      for (let i = 0; i < 14; i++) {
-        const way = i * 2.4,
-          far = i ? 16 + ((i * 37) % 30) : 0;
-        const [x, y, r] = [
-          96 + Math.cos(way) * far,
-          96 + Math.sin(way) * far,
-          34 + ((i * 53) % 20),
-        ];
-        const lump = made.context.createRadialGradient(x, y, 0, x, y, r);
-        lump.addColorStop(0, "rgba(255,255,255,0.4)");
-        lump.addColorStop(0.5, "rgba(255,255,255,0.2)");
-        lump.addColorStop(1, "rgba(255,255,255,0)");
-        made.context.fillStyle = lump;
-        made.context.fillRect(0, 0, 192, 192);
-      }
-      made.refresh();
-    }
-  }
-  private puff(p: Omit<Puff, "turn">) {
-    this.puffs.push({ ...p, turn: this.random() * 360 });
   }
   private at(s: Spot): Point {
     const p = this.map.project(s);
@@ -118,6 +129,66 @@ export class Effects {
   private spread(by: number) {
     return (this.random() - 0.5) * 2 * by;
   }
+  private one(name: keyof typeof STAIN | keyof typeof CLOUD) {
+    const most = { ...STAIN, ...CLOUD }[name];
+    return `${name}${Math.floor(this.random() * most)}`;
+  }
+  /** As bright as the floor is there. */
+  private shaded(at: Point, k = 1.12) {
+    const [r, g, b] = this.board.light(at).low.map((v) => Math.round(Math.min(1, v * k) * 255));
+    return (r! << 16) | (g! << 8) | b!;
+  }
+  /** Put a stain down, so many metres across, pointing along `way`. */
+  private stain(
+    name: keyof typeof STAIN,
+    at: Point,
+    wide: number,
+    { way, long = 1, alpha = 1 }: { way?: Point; long?: number; alpha?: number } = {},
+  ) {
+    const { scene } = this.board;
+    const image = scene.add
+      .image((at.x + at.y) / SQRT2, (at.x - at.y) / SQRT2, STAINS, this.one(name))
+      .setScale((wide / CELL) * long, wide / CELL)
+      .setRotation(way ? Math.atan2(way.x - way.y, way.x + way.y) : this.random() * 7)
+      .setTint(this.shaded(at))
+      .setAlpha(alpha);
+    this.lying.add(image);
+    // The oldest go first: a long fight must not slow the board down.
+    if (this.lying.length > 460) this.lying.removeAt(0, true);
+    return image;
+  }
+  private puff(p: Partial<Puff> & Spot & { life: number; from: number; to: number }) {
+    this.puffs.push({
+      vx: 0,
+      vy: 0,
+      vz: 0.6,
+      age: 0,
+      colors: [COLORS.smoke],
+      alpha: 0.5,
+      hot: false,
+      frame: this.one(p.hot ? "fire" : "smoke"),
+      turn: this.random() * 360,
+      spin: this.spread(60),
+      ...p,
+    });
+  }
+  private light(at: Spot, color: Lamp["color"], power: number, life: number) {
+    this.lights.push({ ...at, color, power, life, age: 0 });
+  }
+  /** What is lighting somebody standing there for an instant, from where it is to them. */
+  lightOn(at: Point): { color: Lamp["color"]; power: number; at: [number, number, number] } | null {
+    let best: { color: Lamp["color"]; power: number; at: [number, number, number] } | null = null;
+    let most = 0.03;
+    for (const l of this.lights) {
+      const power = l.power * (1 - l.age / l.life) ** 1.4 * (this.calm() ? 0.5 : 1);
+      const far = Math.hypot(l.x - at.x, l.y - at.y);
+      const felt = power / (0.4 + far * far);
+      if (felt <= most) continue;
+      most = felt;
+      best = { color: l.color, power, at: [l.x - at.x, l.y - at.y, l.z] };
+    }
+    return best;
+  }
 
   glow(at: Spot, r: number, color: number, life: number, alpha = 1, floor = false) {
     this.glows.push({ ...at, r, color, life, alpha, floor, age: 0 });
@@ -125,38 +196,53 @@ export class Effects {
   /** A gun going off, from the end of the barrel along where it points. */
   muzzle(at: Spot, toward: Point, big: number) {
     const [dx, dy] = unit(at, toward);
-    this.glow(at, 1.1 * big, COLORS.flash, 70);
-    this.glow({ ...at, z: 0 }, 3.4 * big, 0xff9a48, 95, 0.5, true);
-    this.lines.push({
-      a: at,
-      b: { x: at.x + dx * 0.55 * big, y: at.y + dy * 0.55 * big, z: at.z },
+    this.glow(at, 1 * big, COLORS.flash, 80);
+    this.glow({ ...at, z: 0 }, 3.6 * big, 0xff9a48, 110, 0.55, true);
+    this.light(at, [1, 0.72, 0.4], 2.6 * big, 95);
+    this.stars.push({
+      at,
+      way: { x: dx, y: dy, z: 0 },
+      big,
       age: 0,
-      life: 55,
-      width: 0.17 * big,
-      color: 0xfff1c9,
+      life: 62,
+      turn: this.random(),
     });
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 4; i++)
       this.puff({
-        x: at.x + dx * (0.2 + i * 0.16),
-        y: at.y + dy * (0.2 + i * 0.16),
+        x: at.x + dx * (0.12 + i * 0.12),
+        y: at.y + dy * (0.12 + i * 0.12),
         z: at.z,
-        age: -i * 18,
-        life: 420 + i * 90,
-        from: 0.05,
-        to: 0.24 * big,
-        color: COLORS.smoke,
-        alpha: 0.4,
+        vx: dx * (2.2 - i * 0.4),
+        vy: dy * (2.2 - i * 0.4),
+        vz: 0.3,
+        age: -i * 14,
+        life: 620 + i * 150,
+        from: 0.07,
+        to: 0.36 * big,
+        alpha: 0.42,
+      });
+    for (let i = 0; i < 5 * big; i++)
+      this.bits.push({
+        ...at,
+        vx: dx * (4 + this.random() * 6) + this.spread(1.6),
+        vy: dy * (4 + this.random() * 6) + this.spread(1.6),
+        vz: this.spread(2),
+        age: 0,
+        life: 110 + this.random() * 130,
+        size: 0.02,
+        color: 0xffc27a,
+        kind: "spark",
       });
   }
   casing(at: Spot, side: Point) {
     this.bits.push({
       ...at,
-      vx: side.x * 1.6 + this.spread(0.5),
-      vy: side.y * 1.6 + this.spread(0.5),
-      vz: 2.4 + this.random(),
+      vx: side.x * 1.7 + this.spread(0.5),
+      vy: side.y * 1.7 + this.spread(0.5),
+      vz: 2.6 + this.random(),
       age: 0,
-      life: 4000,
-      size: 0.045,
+      life: 5000,
+      size: 0.042,
       color: COLORS.brass,
       kind: "casing",
     });
@@ -165,217 +251,480 @@ export class Effects {
   tracer(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
     this.lines.push({ a, b, age: 0, life, width, color });
   }
+  /** Out of the far side of them, the way it was going. */
   blood(at: Spot, toward: Point, much: number) {
-    const n = Math.round(7 + much * 15);
+    const n = Math.round(14 + much * 34);
     for (let i = 0; i < n; i++) {
-      const speed = 1 + this.random() * (2.2 + much * 2.4);
+      // Most of it goes with the round. Some comes straight back out.
+      const back = i % 6 === 5 ? -0.45 : 1;
+      const speed = (1.2 + this.random() ** 1.6 * (3.4 + much * 4.6)) * back;
       this.bits.push({
         ...at,
-        vx: toward.x * speed + this.spread(0.9),
-        vy: toward.y * speed + this.spread(0.9),
-        vz: 0.4 + this.random() * 2.4,
+        z: at.z + this.spread(0.08),
+        vx: toward.x * speed + this.spread(0.85),
+        vy: toward.y * speed + this.spread(0.85),
+        vz: 0.2 + this.random() * (1.8 + much * 1.3),
         age: 0,
-        life: 2600,
-        size: 0.03 + this.random() * 0.055,
-        color: COLORS.blood,
+        life: 3000,
+        size: 0.014 + this.random() ** 2 * (0.03 + much * 0.03),
+        color: i % 3 ? COLORS.blood : 0x7d0c16,
         kind: "blood",
       });
     }
-    this.puff({
-      ...at,
-      age: 0,
-      life: 230,
-      from: 0.08,
-      to: 0.3 + much * 0.3,
-      color: 0xb0202c,
-      alpha: 0.85,
-    });
-  }
-  pool(at: Point) {
-    for (let i = 0; i < 5; i++)
-      this.marks.push({
-        x: at.x + this.spread(0.3),
-        y: at.y + this.spread(0.3),
-        r: 0.16 + this.random() * 0.24,
-        color: 0x6d0e16,
-        alpha: 0.62,
-        flat: 0.56,
-        turn: this.random() * 3,
+    // The mist it goes into for an instant.
+    for (let i = 0; i < 3 + much * 4; i++)
+      this.puff({
+        ...at,
+        z: at.z + this.spread(0.08),
+        vx: toward.x * (1 + i * 0.75),
+        vy: toward.y * (1 + i * 0.75),
+        vz: 0.25 - i * 0.12,
+        life: 210 + i * 55 + much * 90,
+        from: 0.09,
+        to: 0.32 + much * 0.38,
+        colors: [0xe02836, 0x8c1220],
+        alpha: 0.8,
       });
+    // And what it writes on the floor behind them.
+    const far = 0.7 + much * 0.7 + this.random() * 0.4;
+    const spot = { x: at.x + toward.x * far, y: at.y + toward.y * far };
+    this.later(150, () =>
+      this.stain("streak", spot, 0.75 + much * 0.7, {
+        way: { x: toward.x + this.spread(0.15), y: toward.y + this.spread(0.15) },
+        long: 1.25 + much * 0.5,
+        alpha: 0.96,
+      }),
+    );
+    if (much > 0.45)
+      this.later(230, () => this.stain("splat", { x: at.x, y: at.y }, 0.5 + much * 0.5));
+  }
+  /** A drop or two, off somebody who is still on their feet. */
+  drip(at: Point) {
+    this.stain(
+      "drop",
+      { x: at.x + this.spread(0.1), y: at.y + this.spread(0.1) },
+      0.05 + this.random() * 0.07,
+    );
+    if (this.random() < 0.4)
+      this.stain(
+        "splat",
+        { x: at.x + this.spread(0.15), y: at.y + this.spread(0.15) },
+        0.16 + this.random() * 0.12,
+      );
+  }
+  /** Out from under them, for as long as it takes. */
+  pool(at: Point, wide = 1.5) {
+    const image = this.stain("pool", at, 0.05);
+    this.pools.push({ image, age: 0, ms: 5200, wide: wide * (0.85 + this.random() * 0.3) });
+  }
+  /** The edge of a blade going past: call it every frame it is moving. */
+  slash(a: Spot, b: Spot) {
+    this.blade.push({ a, b, age: 0 });
   }
   /** What comes off something that has been hit instead of somebody. */
   chips(at: Spot, color: number, n: number, hard: boolean) {
     for (let i = 0; i < n; i++) {
-      const speed = 1 + this.random() * 3;
+      const speed = 1 + this.random() * 3.6;
       const way = this.random() * Math.PI * 2;
       this.bits.push({
         ...at,
         vx: Math.cos(way) * speed,
         vy: Math.sin(way) * speed,
-        vz: 1 + this.random() * 3,
+        vz: 0.8 + this.random() * 3.4,
         age: 0,
-        life: hard ? 380 : 2400,
-        size: hard ? 0.03 : 0.04 + this.random() * 0.06,
+        life: hard ? 240 + this.random() * 320 : 2600,
+        size: hard ? 0.022 : 0.03 + this.random() * 0.05,
         color,
         kind: hard ? "spark" : "chip",
       });
     }
-    if (hard) this.glow(at, 0.5, COLORS.spark, 90, 0.9);
-    this.puff({
-      ...at,
-      age: 0,
-      life: 480,
-      from: 0.1,
-      to: 0.55,
-      color: COLORS.smoke,
-      alpha: 0.45,
-    });
+    if (hard) {
+      this.glow(at, 0.6, COLORS.spark, 90, 0.9);
+      this.light(at, [1, 0.75, 0.4], 0.7, 80);
+    }
+    this.puff({ ...at, life: 620, from: 0.12, to: 0.62, alpha: 0.5 });
   }
-  blast(at: Point, radius: number) {
-    const middle = { ...at, z: 0.35 };
-    this.glow(middle, radius * 1.9, 0xfff0d0, 150);
-    this.glow({ ...at, z: 0 }, radius * 3.6, 0xff7a2c, 620, 0.85, true);
-    this.glow({ ...at, z: 0.9 }, radius * 1.5, 0xff6a1c, 480, 0.8);
-    const cloud = (n: number, wide: number, make: (i: number) => Partial<Puff>) => {
-      for (let i = 0; i < n; i++) {
-        const way = this.random() * Math.PI * 2,
-          far = this.random() ** 0.7 * radius * wide;
-        this.puff({
-          x: at.x + Math.cos(way) * far,
-          y: at.y + Math.sin(way) * far,
-          z: 0.2 + this.random() * 1.6,
-          age: 0,
-          life: 400,
-          from: 0.5,
-          to: 1.4,
-          color: 0xffffff,
-          alpha: 1,
-          ...make(i),
-        });
-      }
-    };
-    // Smoke first, so the fire is in front of it.
-    cloud(15, 0.85, (i) => ({
-      age: -60 - this.random() * 160,
-      life: 800 + this.random() * 1000,
-      from: 0.7,
-      to: 1.7 + this.random() * 1.1,
-      color: i % 3 ? 0x2a2529 : 0x5b4a42,
-      alpha: 0.4,
-    }));
-    cloud(16, 0.5, (i) => ({
-      age: -this.random() * 70,
-      life: 260 + this.random() * 260,
-      from: 0.5,
-      to: 1.3 + this.random() * 0.7,
-      color: [0xffd27a, 0xff8a2a, 0xe8481a][i % 3]!,
-      alpha: 1,
-      hot: true,
-    }));
-    this.chips(middle, 0xffb45c, 34, true);
-    this.chips(middle, 0x4a4148, 26, false);
-    for (let i = 0; i < 16; i++) {
-      const way = this.random() * Math.PI * 2,
-        far = this.random() ** 0.6 * radius * 0.75;
-      this.marks.push({
-        x: at.x + Math.cos(way) * far,
-        y: at.y + Math.sin(way) * far,
-        r: 0.4 + this.random() * 0.6,
-        color: COLORS.scorch,
-        alpha: 0.2,
-        flat: 0.56,
-        turn: way,
+  dust(at: Point, much = 1) {
+    for (let i = 0; i < 4 + much * 3; i++) {
+      const way = this.random() * 7;
+      this.puff({
+        x: at.x + this.spread(0.3),
+        y: at.y + this.spread(0.3),
+        z: 0.08,
+        vx: Math.cos(way) * 0.8 * much,
+        vy: Math.sin(way) * 0.8 * much,
+        vz: 0.25,
+        age: -i * 14,
+        life: 620,
+        from: 0.12,
+        to: 0.5 * much,
+        colors: [0x8b8791],
+        alpha: 0.36,
       });
     }
   }
-  dust(at: Point, much = 1) {
-    for (let i = 0; i < 5; i++)
-      this.puff({
-        x: at.x + this.spread(0.45),
-        y: at.y + this.spread(0.45),
-        z: 0.08,
-        age: -i * 14,
-        life: 520,
-        from: 0.12,
-        to: 0.5 * much,
-        color: 0x8b8791,
-        alpha: 0.34,
+  /** Something standing about comes apart, thrown away from `from`. */
+  shatter(coverId: string, from: Point, power: number) {
+    const image = this.board.pictureOf(coverId);
+    const { scene } = this.board;
+    if (!image || image.getData("destroyed")) return;
+    const cut = shardsOf(scene, image, 5, 5);
+    if (!cut) return;
+    const m = this.map.pixelsPerMetre;
+    const [o, x] = [this.map.project({ x: 0, y: 0 }), this.map.project({ x: 1, y: 0 })];
+    const [a, b] = [x.x - o.x, x.y - o.y];
+    const rect = image.getData("sortRect") as {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    };
+    const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const p0 = this.map.project(middle);
+    for (const shard of cut.shards) {
+      // Across the picture is a direction on the floor, and up the picture is height.
+      const d = (shard.x - p0.x) / (2 * a) + this.spread(0.12);
+      const at = { x: middle.x + d, y: middle.y + d };
+      let z = (this.map.project(at).y - shard.y) / m;
+      if (z < 0.05) {
+        const nearer = ((0.05 - z) * m) / (2 * b);
+        at.x += nearer;
+        at.y -= nearer;
+        z = 0.05;
+      }
+      const [ax, ay] = unit(from, { x: at.x + this.spread(0.2), y: at.y + this.spread(0.2) });
+      const away = Math.max(0.6, Math.hypot(at.x - from.x, at.y - from.y));
+      const push = (power * (0.55 + this.random() * 0.9)) / away ** 0.6;
+      this.flying.push({
+        ...at,
+        z,
+        image: scene.add
+          .image(shard.x, shard.y, cut.texture, shard.frame)
+          .setScale(shard.scale)
+          .setTint(image.tintTopLeft)
+          .setDepth(this.board.depth.over - 2),
+        vx: ax * push + this.spread(1),
+        vy: ay * push + this.spread(1),
+        vz: power * (0.25 + this.random() * 0.62) + z * 0.8,
+        spin: this.spread(9) * (0.5 + power * 0.1),
+        flip: 0,
+        flop: this.spread(11),
+        scale: shard.scale,
+        down: false,
       });
+    }
+    while (this.flying.length > 220) this.flying.shift()!.image.destroy();
+    this.dust(middle, 2.2);
+  }
+  /** Keeps burning there for a while. */
+  burn(at: Point, ms: number, big = 1) {
+    this.fires.push({ at, left: ms, next: 0, big });
+  }
+  blast(at: Point, radius: number) {
+    const middle = { ...at, z: 0.35 };
+    this.glow({ ...at, z: 0.6 }, radius * 2.4, 0xfff4dc, 170);
+    this.glow({ ...at, z: 0 }, radius * 4.4, 0xff7a2c, 900, 0.95, true);
+    this.glow({ ...at, z: 1 }, radius * 1.7, 0xff6a1c, 620, 0.85);
+    this.light({ ...at, z: 0.7 }, [1, 0.62, 0.28], 30, 620);
+    const round = (
+      n: number,
+      wide: number,
+      make: (
+        i: number,
+        x: number,
+        y: number,
+      ) => Partial<Puff> & { life: number; from: number; to: number },
+    ) => {
+      for (let i = 0; i < n; i++) {
+        const way = ((i + this.random()) / n) * Math.PI * 2,
+          far = this.random() ** 0.6 * radius * wide;
+        const [cx, cy] = [Math.cos(way), Math.sin(way)];
+        this.puff({ x: at.x + cx * far, y: at.y + cy * far, z: 0.3, ...make(i, cx, cy) });
+      }
+    };
+    // Smoke first, so the fire is in front of it.
+    round(20, 0.4, (i, x, y) => ({
+      age: -90 - this.random() * 260,
+      life: 1500 + this.random() * 2200,
+      z: 0.5 + this.random() * 1.6,
+      vx: x * (0.8 + this.random()),
+      vy: y * (0.8 + this.random()),
+      vz: 0.7 + this.random() * 0.9,
+      from: 0.6,
+      to: 1.7 + this.random() * 1.4,
+      colors: i % 3 ? [0x5c3a2a, 0x2a2427, 0x3a363c] : [0x8a4a26, 0x4a3c3a, 0x4a464c],
+      alpha: 0.62,
+    }));
+    // Dust, running out along the floor.
+    round(26, 0.18, (_, x, y) => ({
+      z: 0.1,
+      vx: x * (9 + this.random() * 3),
+      vy: y * (9 + this.random() * 3),
+      vz: 0.12,
+      life: 620 + this.random() * 420,
+      from: 0.3,
+      to: 1 + this.random() * 0.5,
+      colors: [0xc9a183, 0x7c7480],
+      alpha: 0.42,
+    }));
+    // The ball of it, thrown up and out.
+    round(24, 0.22, (i, x, y) => ({
+      age: -this.random() * 60,
+      z: 0.3 + this.random() * 0.7,
+      vx: x * (2.2 + this.random() * 3.6),
+      vy: y * (2.2 + this.random() * 3.6),
+      vz: 1 + this.random() * 3.4,
+      life: 340 + this.random() * 420,
+      from: 0.45,
+      to: 1.2 + this.random() * 0.8,
+      colors: FLAME,
+      alpha: i % 4 ? 0.85 : 1,
+      hot: true,
+      spin: this.spread(220),
+    }));
+    // Fingers of fire that get further than the rest.
+    for (let i = 0; i < 7; i++) {
+      const way = this.random() * 7,
+        up = 2 + this.random() * 4,
+        out = 4 + this.random() * 4;
+      for (let k = 0; k < 6; k++)
+        this.puff({
+          ...middle,
+          vx: Math.cos(way) * out * (0.4 + k * 0.14),
+          vy: Math.sin(way) * out * (0.4 + k * 0.14),
+          vz: up * (0.5 + k * 0.12),
+          age: -k * 12,
+          life: 380 + k * 40,
+          from: 0.34 - k * 0.03,
+          to: 0.5 - k * 0.05,
+          colors: FLAME,
+          alpha: 0.8,
+          hot: true,
+        });
+    }
+    this.chips(middle, 0xffb45c, 40, true);
+    this.chips(middle, 0x4a4148, 30, false);
+    for (let i = 0; i < 70; i++) {
+      const way = this.random() * 7,
+        speed = 2 + this.random() * 8;
+      this.bits.push({
+        ...middle,
+        vx: Math.cos(way) * speed,
+        vy: Math.sin(way) * speed,
+        vz: 2 + this.random() * 7,
+        age: 0,
+        life: 900 + this.random() * 1700,
+        size: 0.014 + this.random() * 0.02,
+        color: i % 3 ? 0xff8a2c : 0xffd27a,
+        kind: "ember",
+      });
+    }
+    this.stain("soot", at, radius * 1.9);
+    this.stain("soot", { x: at.x + this.spread(0.5), y: at.y + this.spread(0.5) }, radius * 1.1);
+    for (let i = 0; i < 4; i++)
+      this.burn(
+        { x: at.x + this.spread(radius * 0.55), y: at.y + this.spread(radius * 0.55) },
+        2600 + this.random() * 4200,
+        0.5 + this.random() * 0.6,
+      );
+  }
+  private waits: { left: number; do: () => void }[] = [];
+  private later(ms: number, then: () => void) {
+    this.waits.push({ left: ms, do: then });
   }
 
   step(ms: number) {
+    if (ms <= 0) return;
     const s = ms / 1000;
+    this.waits = this.waits.filter((w) => (w.left -= ms) > 0 || (w.do(), false));
     this.bits = this.bits.filter((b) => {
       b.age += ms;
-      b.vz -= GRAVITY * s;
+      if (b.kind === "ember") {
+        const drag = Math.exp(-s * 2.4);
+        b.vx = b.vx * drag + this.spread(5) * s;
+        b.vy = b.vy * drag + this.spread(5) * s;
+        b.vz = b.vz * drag - GRAVITY * 0.22 * s;
+      } else b.vz -= GRAVITY * s;
       b.x += b.vx * s;
       b.y += b.vy * s;
       b.z += b.vz * s;
-      if (b.z <= 0 && b.vz < 0) {
-        if (b.kind === "blood") {
-          this.marks.push({
-            x: b.x,
-            y: b.y,
-            r: b.size * (1.5 + this.random() * 1.6),
-            color: 0x7a1019,
-            alpha: 0.7,
-            flat: 0.52,
-            turn: 0,
-          });
-          return false;
-        }
-        if (b.kind === "spark") return false;
-        b.z = 0;
-        b.vz = Math.abs(b.vz) > 1.4 ? -b.vz * 0.34 : 0;
-        b.vx *= 0.42;
-        b.vy *= 0.42;
-        if (!b.vz) {
-          this.marks.push({
-            x: b.x,
-            y: b.y,
-            r: b.size,
-            color: b.color,
-            alpha: 0.95,
-            flat: 0.5,
-            turn: this.random() * 3,
-          });
-          return false;
-        }
+      if (b.z > 0 || b.vz >= 0) return b.age < b.life;
+      if (b.kind === "blood") {
+        const fast = Math.hypot(b.vx, b.vy);
+        this.stain(
+          b.size > 0.04 && fast < 2.6 ? "splat" : "drop",
+          b,
+          b.size * (b.size > 0.04 ? 7 : 3.4),
+          {
+            way: { x: b.vx, y: b.vy },
+            long: 1 + Math.min(1.9, fast * 0.28),
+          },
+        );
+        return false;
       }
-      return b.age < b.life;
+      if (b.kind === "spark" || b.kind === "ember") return false;
+      b.z = 0;
+      b.vz = Math.abs(b.vz) > 1.4 ? -b.vz * 0.34 : 0;
+      b.vx *= 0.42;
+      b.vy *= 0.42;
+      if (b.vz) return true;
+      const way = this.random() * 7,
+        half = b.size * (b.kind === "casing" ? 0.9 : 0.7);
+      this.brass.push({
+        a: { x: b.x - Math.cos(way) * half, y: b.y - Math.sin(way) * half },
+        b: { x: b.x + Math.cos(way) * half, y: b.y + Math.sin(way) * half },
+        width: b.kind === "casing" ? 0.03 : b.size,
+        color: this.dim(b.color, b),
+      });
+      if (this.brass.length > 160) this.brass.shift();
+      return false;
     });
-    // The oldest marks go first: a long fight must not slow the board down.
-    if (this.marks.length > 420) this.marks.splice(0, this.marks.length - 420);
+    for (const p of this.puffs) {
+      if (p.age < 0) continue;
+      const drag = Math.exp(-s * (p.hot ? 4.2 : 3.4));
+      p.vx *= drag;
+      p.vy *= drag;
+      p.vz = p.vz * Math.exp(-s * 1.6) + (p.hot ? 1.5 : 0.25) * s;
+      p.x += p.vx * s;
+      p.y += p.vy * s;
+      p.z = Math.max(0.02, p.z + p.vz * s);
+      p.turn += p.spin * s;
+    }
+    for (const f of this.fires) {
+      f.left -= ms;
+      f.next -= ms;
+      if (f.next > 0) continue;
+      f.next = 60 + this.random() * 60;
+      const big = f.big * Math.min(1, f.left / 1400);
+      this.puff({
+        x: f.at.x + this.spread(0.14 * big),
+        y: f.at.y + this.spread(0.14 * big),
+        z: 0.08,
+        vz: 1.1,
+        life: 380 + this.random() * 260,
+        from: 0.26 * big,
+        to: 0.1 * big,
+        colors: FLAME.slice(1),
+        alpha: 0.85,
+        hot: true,
+      });
+      if (this.random() < 0.35)
+        this.puff({
+          ...f.at,
+          z: 0.5,
+          vz: 1,
+          life: 1300,
+          from: 0.16,
+          to: 0.6 * big,
+          colors: [0x37302f],
+          alpha: 0.34,
+        });
+      if (this.random() < 0.3) this.glow({ ...f.at, z: 0 }, 1.5 * big, 0xff7a2c, 220, 0.3, true);
+      if (this.random() < 0.2)
+        this.bits.push({
+          ...f.at,
+          z: 0.3,
+          vx: this.spread(0.6),
+          vy: this.spread(0.6),
+          vz: 2 + this.random() * 2,
+          age: 0,
+          life: 900,
+          size: 0.014,
+          color: 0xff9a3c,
+          kind: "ember",
+        });
+    }
+    this.fires = this.fires.filter((f) => f.left > 0);
+    for (const f of this.flying) {
+      if (f.down) continue;
+      f.vz -= GRAVITY * s;
+      f.x += f.vx * s;
+      f.y += f.vy * s;
+      f.z += f.vz * s;
+      f.image.rotation += f.spin * s;
+      f.flip += f.flop * s;
+      if (f.z > 0.02 || f.vz >= 0) continue;
+      f.z = 0;
+      f.vx *= 0.5;
+      f.vy *= 0.5;
+      f.spin *= 0.4;
+      f.flop *= 0.3;
+      if (f.vz < -1.7) {
+        f.vz *= -0.3;
+        continue;
+      }
+      f.down = true;
+      f.flip = 0;
+      f.image.setDepth(this.board.depth.floor + 1).setTint(this.shaded(f, 0.95));
+    }
+    for (const p of this.pools) {
+      p.age += ms;
+      const t = Math.min(1, p.age / p.ms);
+      p.image.setScale(((0.12 + 0.88 * (1 - (1 - t) ** 2.6)) * p.wide) / CELL);
+    }
+    this.pools = this.pools.filter((p) => p.age < p.ms && p.image.active);
     const older = <T extends { age: number; life: number }>(list: T[]) =>
       list.filter((x) => (x.age += ms) < x.life);
     this.puffs = older(this.puffs);
     this.lines = older(this.lines);
+    this.stars = older(this.stars);
     this.glows = older(this.glows);
+    this.lights = older(this.lights);
+    this.blade = this.blade.filter((b) => (b.age += ms) < 190);
+  }
+  private dim(color: number, at: Point) {
+    const by = this.shaded(at, 1.3);
+    return [16, 8, 0].reduce(
+      (out, shift) =>
+        out | (Math.round((((color >> shift) & 255) * ((by >> shift) & 255)) / 255) << shift),
+      0,
+    );
   }
 
   draw() {
     const { pixelsPerMetre: m } = this.map;
-    this.floor.clear();
-    for (const k of this.marks) {
-      const p = this.map.project(k);
-      this.floor
-        .fillStyle(k.color, k.alpha)
-        .fillEllipse(p.x, p.y, k.r * 2 * m, k.r * 2 * m * k.flat);
+    const { over, bright, scraps } = this;
+    scraps.clear();
+    for (const s of this.brass) {
+      const [p, q] = [this.map.project(s.a), this.map.project(s.b)];
+      scraps.lineStyle(s.width * m, s.color, 1).lineBetween(p.x, p.y, q.x, q.y);
     }
-    this.over.clear();
-    this.bright.clear();
+    over.clear();
+    bright.clear();
     for (const b of this.bits) {
       const at = this.at(b);
-      if (b.kind === "spark") {
-        const back = this.at({
-          x: b.x - b.vx * 0.035,
-          y: b.y - b.vy * 0.035,
-          z: b.z - b.vz * 0.035,
-        });
-        this.bright
-          .lineStyle(b.size * m, b.color, 1 - b.age / b.life)
-          .lineBetween(back.x, back.y, at.x, at.y);
-      } else this.over.fillStyle(b.color, 0.95).fillCircle(at.x, at.y, b.size * m);
+      const long = b.kind === "blood" ? 0.024 : b.kind === "ember" ? 0.02 : 0.035;
+      const back = this.at({ x: b.x - b.vx * long, y: b.y - b.vy * long, z: b.z - b.vz * long });
+      if (b.kind === "spark" || b.kind === "ember") {
+        const fade = (1 - b.age / b.life) ** 0.7;
+        const flicker = b.kind === "ember" ? 0.6 + 0.4 * Math.sin(b.age * 0.05 + b.size * 900) : 1;
+        bright.lineStyle(b.size * 2.6 * m, b.color, 0.28 * fade * flicker);
+        bright.lineBetween(back.x, back.y, at.x, at.y);
+        bright.lineStyle(b.size * m, 0xfff0d0, fade * flicker);
+        bright.lineBetween(back.x, back.y, at.x, at.y);
+      } else if (b.kind === "casing") {
+        const way = b.age * 0.03;
+        const [x, y] = [Math.cos(way) * b.size * m, Math.sin(way) * b.size * m];
+        over.lineStyle(0.034 * m, b.color, 1).lineBetween(at.x - x, at.y - y, at.x + x, at.y + y);
+      } else {
+        over.lineStyle(b.size * 1.7 * m, b.color, 0.96).lineBetween(back.x, back.y, at.x, at.y);
+        over.fillStyle(b.color, 1).fillCircle(at.x, at.y, b.size * m);
+      }
+    }
+    // A blade's edge, brightest where it has just been.
+    for (let i = 1; i < this.blade.length; i++) {
+      const [p, q] = [this.blade[i - 1]!, this.blade[i]!];
+      const fade = (1 - q.age / 190) ** 1.6;
+      const [a, b, c, d] = [this.at(p.a), this.at(p.b), this.at(q.b), this.at(q.a)];
+      bright.fillStyle(0xff3a5c, 0.34 * fade).fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
+      bright.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
+      const inner = (u: Point, v: Point) => ({
+        x: u.x + (v.x - u.x) * 0.72,
+        y: u.y + (v.y - u.y) * 0.72,
+      });
+      const [e, f] = [inner(a, b), inner(d, c)];
+      bright.fillStyle(0xffe4ea, 0.8 * fade).fillTriangle(e.x, e.y, b.x, b.y, c.x, c.y);
+      bright.fillTriangle(e.x, e.y, c.x, c.y, f.x, f.y);
     }
     for (const l of this.lines) {
       const t = l.age / l.life;
@@ -386,32 +735,90 @@ export class Effects {
       const head = Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
       const from = { x: a.x + (b.x - a.x) * tail, y: a.y + (b.y - a.y) * tail };
       const to = { x: a.x + (b.x - a.x) * head, y: a.y + (b.y - a.y) * head };
-      this.bright.lineStyle(l.width * 3 * m, l.color, 0.22 * (1 - t));
-      this.bright.lineBetween(from.x, from.y, to.x, to.y);
-      this.bright.lineStyle(l.width * m, 0xffffff, 1 - t * 0.6);
-      this.bright.lineBetween(from.x, from.y, to.x, to.y);
+      const [nx, ny] = [-(to.y - from.y), to.x - from.x];
+      const n = Math.hypot(nx, ny) || 1;
+      // Thin at the back and fat at the front.
+      for (const [w, color, alpha] of [
+        [l.width * 3.4, l.color, 0.26],
+        [l.width * 1.5, l.color, 0.6],
+        [l.width * 0.8, 0xffffff, 1],
+      ] as const) {
+        const [ox, oy] = [(nx / n) * w * m * 0.5, (ny / n) * w * m * 0.5];
+        bright
+          .fillStyle(color, alpha * (1 - t * 0.7))
+          .fillTriangle(from.x, from.y, to.x + ox, to.y + oy, to.x - ox, to.y - oy);
+      }
+    }
+    for (const s of this.stars) this.star(s, m);
+    this.fly(m);
+    this.shine(m);
+  }
+  /** What comes out of the end of a barrel: a tongue forward and spikes off it. */
+  private star(s: Star, m: number) {
+    const t = s.age / s.life;
+    const grow = (0.65 + 0.35 * Math.min(1, t * 4)) * (1 - t * 0.55);
+    const o = this.at(s.at);
+    const f = this.at({ x: s.at.x + s.way.x, y: s.at.y + s.way.y, z: s.at.z });
+    const [dx, dy] = [f.x - o.x, f.y - o.y];
+    const way = Math.atan2(dy, dx);
+    const long = Math.max(0.6, Math.hypot(dx, dy) / m);
+    const spike = (off: number, far: number, wide: number, color: number, alpha: number) => {
+      const [c, n] = [Math.cos(way + off), Math.sin(way + off)];
+      const [r, w] = [far * s.big * grow * m, wide * s.big * m];
+      this.bright
+        .fillStyle(color, alpha * (1 - t ** 2))
+        .fillTriangle(o.x - n * w, o.y + c * w, o.x + n * w, o.y - c * w, o.x + c * r, o.y + n * r);
+    };
+    const j = (k: number) => 0.8 + 0.4 * Math.abs(Math.sin(s.turn * 40 + k * 2.3));
+    for (const [w, color, alpha, by] of [
+      [1, 0xff8a34, 0.55, 1],
+      [0.55, 0xfff3cc, 1, 0.74],
+    ] as const) {
+      spike(0, 0.95 * long * j(1) * by, 0.12 * w, color, alpha);
+      spike(0.62 * j(2), 0.42 * j(3) * by, 0.07 * w, color, alpha);
+      spike(-0.62 * j(4), 0.42 * j(5) * by, 0.07 * w, color, alpha);
+      spike(1.35 * j(6), 0.24 * j(7) * by, 0.06 * w, color, alpha);
+      spike(-1.35 * j(8), 0.24 * j(9) * by, 0.06 * w, color, alpha);
+    }
+  }
+  private fly(m: number) {
+    for (const f of this.flying) {
+      if (f.down && !f.image.getData("lay")) f.image.setData("lay", true);
+      else if (f.down) continue;
+      const at = this.at(f);
+      const k = f.down ? 1 : Math.cos(f.flip);
+      f.image
+        .setPosition(at.x, at.y)
+        .setScale(
+          f.scale * (Math.abs(k) < 0.14 ? 0.14 * Math.sign(k || 1) : k),
+          f.scale * (f.down ? 0.62 : 1),
+        );
     }
     const { scene, depth } = this.board;
     while (this.clouds.length < this.puffs.length)
-      this.clouds.push(scene.add.image(0, 0, "skirmish-cloud").setDepth(depth.over));
+      this.clouds.push(scene.add.image(0, 0, CLOUDS, "smoke0").setDepth(depth.over));
     for (const [i, cloud] of this.clouds.entries()) {
       const p = this.puffs[i];
       cloud.setVisible(!!p && p.age >= 0);
       if (!p || p.age < 0) continue;
       const t = p.age / p.life,
-        at = this.at({ ...p, z: p.z + t * 0.6 });
-      const r = (p.from + (p.to - p.from) * (1 - (1 - t) ** 2)) * m;
+        at = this.at(p);
+      const r = (p.from + (p.to - p.from) * (1 - (1 - t) ** 2.4)) * m;
       cloud
+        .setTexture(CLOUDS, p.frame)
         .setPosition(at.x, at.y)
-        .setDisplaySize(r * 2.7, r * 2.7)
-        .setAngle(p.turn + t * 30)
-        .setTint(p.color)
+        .setDisplaySize(r * 2.3, r * 2.3)
+        .setAngle(p.turn)
+        .setTint(between(p.colors, t))
         .setBlendMode(p.hot ? "ADD" : "NORMAL")
         .setDepth(depth.over + (p.hot ? 1 : 0))
-        .setAlpha(p.alpha * (1 - t) ** 1.2);
+        .setAlpha(p.alpha * Math.min(1, t * 14 + 0.25) * (1 - t) ** (p.hot ? 0.8 : 1.15));
     }
+  }
+  private shine(m: number) {
+    const { scene, depth } = this.board;
     while (this.lamps.length < this.glows.length)
-      this.lamps.push(scene.add.image(0, 0, "skirmish-glow").setBlendMode("ADD"));
+      this.lamps.push(scene.add.image(0, 0, GLOW).setBlendMode("ADD"));
     for (const [i, lamp] of this.lamps.entries()) {
       const g = this.glows[i];
       lamp.setVisible(!!g);
@@ -420,12 +827,23 @@ export class Effects {
       const fade = (1 - g.age / g.life) ** 1.3;
       lamp
         .setPosition(at.x, at.y)
-        .setDisplaySize(g.r * 2 * m, g.r * 2 * m * (g.floor ? 0.56 : 1))
+        .setDisplaySize(g.r * 2 * m, g.r * 2 * m * (g.floor ? 0.577 : 1))
         .setTint(g.color)
         .setAlpha(g.alpha * fade * (this.calm() ? 0.45 : 1))
         .setDepth(g.floor ? depth.floor : depth.over + 2);
     }
   }
+}
+/** Somewhere along a row of colors. */
+function between(colors: readonly number[], t: number): number {
+  const at = Math.max(0, Math.min(0.9999, t)) * (colors.length - 1);
+  const i = Math.floor(at),
+    k = at - i;
+  const [a, b] = [colors[i]!, colors[i + 1] ?? colors[i]!];
+  return [16, 8, 0].reduce(
+    (out, s) => out | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s),
+    0,
+  );
 }
 export function unit(a: Point, b: Point): [number, number] {
   const far = Math.hypot(b.x - a.x, b.y - a.y) || 1;

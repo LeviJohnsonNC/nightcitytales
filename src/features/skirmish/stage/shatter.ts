@@ -37,7 +37,11 @@ export function shardsOf(
   tiny.drawImage(source, cutX, cutY, w, h, 0, 0, look, look);
   const { data } = tiny.getImageData(0, 0, look, look);
   const ink = (x: number, y: number) =>
-    data[(Math.min(look - 1, Math.floor(y * look)) * look + Math.min(look - 1, Math.floor(x * look))) * 4 + 3]!;
+    data[
+      (Math.min(look - 1, Math.floor(y * look)) * look + Math.min(look - 1, Math.floor(x * look))) *
+        4 +
+        3
+    ]!;
   let [left, right, top, bottom] = [1, 0, 1, 0];
   for (let y = 0; y < look; y++)
     for (let x = 0; x < look; x++)
@@ -47,7 +51,7 @@ export function shardsOf(
         top = Math.min(top, y / look);
         bottom = Math.max(bottom, (y + 1) / look);
       }
-  if (right <= left || bottom <= top) return scene.textures.remove(key), null;
+  if (right <= left || bottom <= top) return (scene.textures.remove(key), null);
   const jog = () => (Math.random() - 0.5) * 0.72;
   const corners = Array.from({ length: down + 1 }, (_, r) =>
     Array.from({ length: across + 1 }, (_, c) => ({
@@ -59,10 +63,23 @@ export function shardsOf(
     row.slice(0, -1).flatMap((a, c) => {
       const [b, d, e] = [corners[r]![c + 1]!, corners[r + 1]![c]!, corners[r + 1]![c + 1]!];
       const one = Math.random();
-      return one < 0.3 ? [[a, b, e, d]] : one < 0.65 ? [[a, b, d], [b, e, d]] : [[a, b, e], [a, e, d]];
+      return one < 0.3
+        ? [[a, b, e, d]]
+        : one < 0.65
+          ? [
+              [a, b, d],
+              [b, e, d],
+            ]
+          : [
+              [a, b, e],
+              [a, e, d],
+            ];
     }),
   );
-  const fit = Math.min(1, 120 / Math.max(((right - left) * w) / across, ((bottom - top) * h) / down));
+  const fit = Math.min(
+    1,
+    120 / Math.max(((right - left) * w) / across, ((bottom - top) * h) / down),
+  );
   const shards: Shard[] = [];
   let [x, y, row] = [1, 1, 0];
   const [ox, oy] = [

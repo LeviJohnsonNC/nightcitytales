@@ -19,7 +19,14 @@ import { createComposedEnvironment, type ComposedEnvironment } from "./composedE
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
 import { applyStreetPropArt } from "./streetPropArt";
 import { OVERLAY, type OverlayMode } from "../overlayModel";
-import { figureLight, figureShadow, figureTints, lightAt, propTints, tintFor } from "./nightLighting";
+import {
+  figureLight,
+  figureShadow,
+  figureTints,
+  lightAt,
+  propTints,
+  tintFor,
+} from "./nightLighting";
 import { prepareMaterials } from "./surfaceMaterials";
 import { STREET_PROPS } from "./scenicPresentation";
 import type { SceneSources } from "./sceneSources";
@@ -802,7 +809,10 @@ export function createCourtyard(
   function sheetOnBoard(current: Phaser.Scene, sheet: HTMLCanvasElement) {
     const { textures } = current;
     let texture = textures.exists(STAGE_SHEET) ? textures.get(STAGE_SHEET) : null;
-    if (texture && (texture.source[0]!.width !== sheet.width || texture.source[0]!.height !== sheet.height)) {
+    if (
+      texture &&
+      (texture.source[0]!.width !== sheet.width || texture.source[0]!.height !== sheet.height)
+    ) {
       // It only ever grows, and hardly ever.
       for (const thing of things.values()) thing.destroy();
       things.clear();
