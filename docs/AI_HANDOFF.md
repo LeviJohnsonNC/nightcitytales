@@ -1,13 +1,13 @@
-# The test fight · 24 December 2026
+# The test fight, second pass · 24 December 2026
 
-- claude/quirky-thompson-6irlym from main cfa8d6a. The owner said combat "just feels clunky and not
-  fun yet", wants 10 out of 10, and approved a plan: "Build the test fight please".
-- Built: [a new fight at /test-fight](skirmish.md), beside the old one. New rules, enemies, staging,
-  camera, screen, sounds and fight poses. No account, nothing saved, no migration, no paid call.
-- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye; a
-  whole fight by keyboard in a local browser.
-- NOT checked: whether it is fun, how it sounds (made by measurement, unheard), or how smooth it is
-  on a real graphics card.
+- claude/quirky-thompson-6irlym from main 5b4f39e, PR #548. The owner played the first one (#546):
+  "the first combat I actually wanted to play again", and gave a list of what to improve.
+- Built: [moving figures](skirmish.md) in place of drawn poses, blood, blasts that throw furniture,
+  honest cover, a clear target on mouse-over, tooltips, a closer camera. Only `/test-fight`. No
+  account, nothing saved, no migration, no paid call.
+- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye;
+  a whole fight by keyboard in a local browser.
+- NOT checked: whether it is fun, or how smooth it is on a real graphics card or phone.
 - On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
 

@@ -232,7 +232,7 @@ export class Director implements Stage {
       .filter((a) => !a.down && a.id !== "you")
       .map((a) => a.body.at)
       .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
-    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.66) others.pop();
+    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.56) others.pop();
     this.camera.frame([you, ...others], 1, ms);
   }
 

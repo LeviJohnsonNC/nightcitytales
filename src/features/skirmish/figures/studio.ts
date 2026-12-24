@@ -111,7 +111,8 @@ export const spotOn = (f: Frame, p: V): V => [
 export class Studio {
   readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
-  private readonly program: WebGLProgram;
+  private program!: WebGLProgram;
+  private closed = false;
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly parts = new Map<FigurePart, Loaded>();
   private readonly colors = new Map<Colors, Float32Array>();
@@ -137,6 +138,18 @@ export class Studio {
     });
     if (!gl) throw new Error("This browser cannot draw the figures");
     this.gl = gl;
+    this.begin();
+    // A phone takes the card back when the player looks at something else.
+    this.canvas.addEventListener("webglcontextlost", (e) => this.closed || e.preventDefault());
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      if (this.closed) return;
+      this.begin();
+      for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
+    });
+  }
+  private begin() {
+    const { gl } = this;
+    this.at.clear();
     const shader = (type: number, source: string) => {
       const made = gl.createShader(type)!;
       gl.shaderSource(made, source);
@@ -185,7 +198,7 @@ export class Studio {
                 ).arrayBuffer(),
               )
             : raw;
-        this.parts.set(part, this.upload(readMesh(bytes)));
+        if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
       }),
     );
   }
@@ -424,6 +437,7 @@ export class Studio {
   }
   private readonly tips = new Map<FigurePart, number>();
   dispose() {
+    this.closed = true;
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

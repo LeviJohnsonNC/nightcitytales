@@ -61,6 +61,7 @@ const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
 export class Troupe {
   readonly actors = new Map<string, Actor>();
   private studio: Studio | null = null;
+  private closed = false;
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
   private ghosted: Point = { x: -9, y: -9 };
@@ -73,9 +74,16 @@ export class Troupe {
   ) {}
   /** Fetch everything anybody could be wearing. Throws where nothing can be drawn. */
   async load(state: Skirmish) {
+    this.closed = false;
     const studio = new Studio();
-    await studio.load(wardrobeOf(state));
-    this.studio = studio;
+    try {
+      await studio.load(wardrobeOf(state));
+    } catch (error) {
+      studio.dispose();
+      throw error;
+    }
+    if (this.closed) studio.dispose();
+    else this.studio = studio;
   }
   begin(board: StageBoard) {
     this.board = board;
@@ -83,6 +91,7 @@ export class Troupe {
     this.face();
   }
   dispose() {
+    this.closed = true;
     this.studio?.dispose();
     this.studio = null;
   }

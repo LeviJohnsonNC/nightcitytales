@@ -15,8 +15,8 @@ The owner, 24 December 2026: combat looks a lot better but "is not good... I wan
 experience, and am willing to change game rules or anything to get there." This comes before more
 work on jobs. [The new fight](docs/skirmish.md):
 
-1. One test fight at `/test-fight`, saving nothing. Built, not yet played. We stay on this step
-   until the owner says it is fun.
+1. One test fight at `/test-fight`, saving nothing. Built and played: "the first combat I
+   actually wanted to play again". Second pass built. We stay here until the owner says it is fun.
 2. More toys: bursts, Role, chrome and weapon moves, more kinds of enemy.
 3. Into the game, in place of every fight in Life and on Jobs, phones too.
 4. Places that fight back.
