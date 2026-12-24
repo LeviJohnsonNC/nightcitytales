@@ -139,7 +139,7 @@ export function Brief({
               key={id}
               type="button"
               onClick={() => onBegin(id)}
-              data-first={id === "standard" || undefined}
+              data-first={id === "club" || undefined}
             >
               <strong>{SETUP[id].name}</strong>
               <span>{SETUP[id].words}</span>
@@ -174,7 +174,7 @@ export function Report({
   const paid = all.filter((f) => f.gone).length;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
-  const other: SetupId = setup === "standard" ? "bad_night" : "standard";
+  const other: SetupId = setup === "club" ? "club_bad" : "club";
   return (
     <div className="sk-memo-wrap sk-memo-late">
       <article className="sk-memo" data-lost={!won || undefined}>

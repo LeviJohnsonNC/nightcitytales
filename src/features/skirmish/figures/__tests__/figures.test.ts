@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/engine";
-import { CHARACTERS, clubFloor, SETUPS, startSkirmish } from "@/engine/skirmish";
+import { CHARACTERS, SETUPS, startSkirmish } from "@/engine/skirmish";
 import { BONES, REST } from "@/features/play/people/bones";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { PLACE, readMesh } from "@/features/play/people/meshFile";
@@ -20,7 +20,7 @@ describe("the figures' files", () => {
   it("have somebody to wear them: a fight never asks for one that is not there", () => {
     for (const setup of SETUPS)
       for (const who of CHARACTERS)
-        for (const part of wardrobeOf(startSkirmish(clubFloor(), setup, seededRng(1), who)))
+        for (const part of wardrobeOf(startSkirmish(setup, seededRng(1), who)))
           expect(FIGURE_PARTS).toContain(part);
   });
   it("read back as something that can be drawn and moved", () => {

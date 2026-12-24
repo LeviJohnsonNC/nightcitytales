@@ -21,16 +21,37 @@
     "blind": 4,
     "deaf": 2,
     "dodging": 3,
-    "unsteady": 2
+    "unsteady": 2,
+    "small": 2,
+    "marked": 3,
+    "under": 1
   },
   "ways": {
     "note": "Where and how a shot is aimed. The book's Aimed Shot costs 8 on a d10 and does the same three things: the head doubles what gets through, an arm drops what it holds, a leg breaks.",
-    "body": { "tenths": 0, "times": 1 },
-    "head": { "tenths": 4, "times": 2 },
-    "arm": { "tenths": 2, "times": 0.5 },
-    "leg": { "tenths": 1, "times": 0.5 },
-    "burst": { "tenths": 2, "times": 1 },
-    "pin": { "tenths": 4, "times": 1 }
+    "body": {
+      "tenths": 0,
+      "times": 1
+    },
+    "head": {
+      "tenths": 4,
+      "times": 2
+    },
+    "arm": {
+      "tenths": 2,
+      "times": 0.5
+    },
+    "leg": {
+      "tenths": 1,
+      "times": 0.5
+    },
+    "burst": {
+      "tenths": 2,
+      "times": 1
+    },
+    "pin": {
+      "tenths": 4,
+      "times": 1
+    }
   },
   "maimed": {
     "note": "Somebody who has lost an arm shoots this much worse for the rest of the fight. A bad leg halves how far they get, and never below `least` squares.",
@@ -40,11 +61,26 @@
   "injury": {
     "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
     "share": 0.24,
-    "arm": { "name": "Ruined arm", "tenths": 2 },
-    "leg": { "name": "Ruined leg", "move": 2 },
-    "eye": { "name": "Lost eye", "tenths": 1, "far": 2, "past": 8 }
+    "arm": {
+      "name": "Ruined arm",
+      "tenths": 2
+    },
+    "leg": {
+      "name": "Ruined leg",
+      "move": 2
+    },
+    "eye": {
+      "name": "Lost eye",
+      "tenths": 1,
+      "far": 2,
+      "past": 8
+    }
   },
-  "graze": { "note": "One short on the die still draws blood.", "short": 1, "share": 0.5 },
+  "graze": {
+    "note": "One short on the die still draws blood.",
+    "short": 1,
+    "share": 0.5
+  },
   "critical": {
     "note": "A 10 always bites. Somebody with nothing between you and them is hit badly from an 8.",
     "from": 10,
@@ -250,11 +286,67 @@
         [12, -2],
         [18, -5]
       ]
+    },
+    "long_rifle": {
+      "name": "Long rifle",
+      "kind": "sniper",
+      "damage": [22, 28],
+      "rounds": 1,
+      "magazine": 5,
+      "bands": [
+        [4, -5],
+        [8, -2],
+        [60, 0]
+      ]
+    },
+    "machine_gun": {
+      "name": "Machine gun",
+      "kind": "gatling",
+      "damage": [6, 9],
+      "rounds": 6,
+      "magazine": 200,
+      "chews": 3,
+      "bands": [
+        [4, -1],
+        [16, 0],
+        [24, -2],
+        [60, -4]
+      ]
+    },
+    "drone_gun": {
+      "name": "Drone",
+      "kind": "smg",
+      "damage": [4, 6],
+      "rounds": 2,
+      "magazine": 60,
+      "bands": [
+        [4, 0],
+        [12, 0],
+        [18, -2],
+        [40, -4]
+      ]
     }
   },
   "blades": {
-    "katana": { "name": "Mono-katana", "kind": "sword", "damage": [8, 11], "tenths": 8 },
-    "wolvers": { "name": "Wolvers", "kind": "claws", "damage": [15, 20], "tenths": 9 }
+    "katana": {
+      "name": "Mono-katana",
+      "kind": "sword",
+      "damage": [8, 11],
+      "tenths": 8
+    },
+    "wolvers": {
+      "name": "Wolvers",
+      "kind": "claws",
+      "damage": [15, 20],
+      "tenths": 9
+    },
+    "shield": {
+      "name": "Shield",
+      "kind": "club",
+      "damage": [6, 9],
+      "tenths": 8,
+      "shoves": 2
+    }
   },
   "grenade": {
     "name": "Frag grenade",
@@ -267,9 +359,24 @@
   },
   "chrome": {
     "note": "What each piece does, off the book's own list: Sandevistan, Wolvers, Jump Boosters, a Cyberarm and the Reflex Co-Processor.",
-    "sandevistan": { "name": "Sandevistan", "uses": 1, "cost": 0, "actions": 2 },
-    "wolvers": { "name": "Wolvers", "uses": 2, "cost": 1, "squares": 4 },
-    "boosters": { "name": "Jump boosters", "uses": 2, "cost": 1, "metres": 11 },
+    "sandevistan": {
+      "name": "Sandevistan",
+      "uses": 1,
+      "cost": 0,
+      "actions": 2
+    },
+    "wolvers": {
+      "name": "Wolvers",
+      "uses": 2,
+      "cost": 1,
+      "squares": 4
+    },
+    "boosters": {
+      "name": "Jump boosters",
+      "uses": 2,
+      "cost": 1,
+      "metres": 11
+    },
     "cyberarm": {
       "name": "Hydraulic arm",
       "uses": 2,
@@ -278,25 +385,52 @@
       "damage": [7, 10],
       "into": 6
     },
-    "reflex": { "name": "Reflex co-processor", "uses": 2, "cost": 0 }
+    "reflex": {
+      "name": "Reflex co-processor",
+      "uses": 2,
+      "cost": 0
+    }
   },
   "roleMoves": {
     "note": "One for each Role, once a fight.",
-    "solo": { "name": "Clear the room", "uses": 1, "tenths": 1 },
+    "solo": {
+      "name": "Clear the room",
+      "uses": 1,
+      "tenths": 1
+    },
     "netrunner": {
       "name": "Get in their head",
       "uses": 4,
       "metres": 22,
-      "jam": { "name": "Jam the gun", "uses": 1 },
-      "blind": { "name": "Kill the eyes", "uses": 1 },
-      "turn": { "name": "Turn them", "uses": 2 }
+      "jam": {
+        "name": "Jam the gun",
+        "uses": 1
+      },
+      "blind": {
+        "name": "Kill the eyes",
+        "uses": 1
+      },
+      "turn": {
+        "name": "Turn them",
+        "uses": 2
+      }
     },
-    "tech": { "name": "Turret", "uses": 1, "squares": 4 },
+    "tech": {
+      "name": "Turret",
+      "uses": 1,
+      "squares": 4
+    },
     "medtech": {
       "name": "The black case",
       "uses": 2,
-      "patch": { "name": "Patch yourself up", "heals": 16 },
-      "dose": { "name": "Give them all of it", "damage": 28 }
+      "patch": {
+        "name": "Patch yourself up",
+        "heals": 16
+      },
+      "dose": {
+        "name": "Give them all of it",
+        "damage": 28
+      }
     },
     "rockerboy": {
       "name": "Wall of noise",
@@ -305,11 +439,33 @@
       "squares": 2,
       "damage": [5, 9]
     },
-    "media": { "name": "Go live", "uses": 1, "rounds": 3 },
-    "lawman": { "name": "Backup", "uses": 1, "officers": 2 },
-    "exec": { "name": "Buy them out", "uses": 1, "cost": 2 },
-    "fixer": { "name": "The stash", "uses": 1, "radius": 3.6, "damage": [18, 24], "range": 30 },
-    "nomad": { "name": "Bring the car round", "uses": 1, "damage": [22, 30] }
+    "media": {
+      "name": "Go live",
+      "uses": 1,
+      "rounds": 3
+    },
+    "lawman": {
+      "name": "Backup",
+      "uses": 1,
+      "officers": 2
+    },
+    "exec": {
+      "name": "Buy them out",
+      "uses": 1,
+      "cost": 2
+    },
+    "fixer": {
+      "name": "The stash",
+      "uses": 1,
+      "radius": 3.6,
+      "damage": [18, 24],
+      "range": 30
+    },
+    "nomad": {
+      "name": "Bring the car round",
+      "uses": 1,
+      "damage": [22, 30]
+    }
   },
   "characters": {
     "solo": {
@@ -394,7 +550,13 @@
     }
   },
   "friends": {
-    "turret": { "hp": 22, "armor": 4, "skill": 11, "move": 0, "gun": "turret_gun" },
+    "turret": {
+      "hp": 22,
+      "armor": 4,
+      "skill": 11,
+      "move": 0,
+      "gun": "turret_gun"
+    },
     "officer": {
       "hp": 16,
       "armor": 2,
@@ -405,8 +567,21 @@
     }
   },
   "foes": {
-    "rusher": { "hp": 22, "armor": 1, "skill": 10, "move": 5, "blade": "katana" },
-    "gunner": { "hp": 26, "armor": 2, "skill": 9, "move": 4, "gun": "carbine", "wants": [8, 16] },
+    "rusher": {
+      "hp": 22,
+      "armor": 1,
+      "skill": 10,
+      "move": 5,
+      "blade": "katana"
+    },
+    "gunner": {
+      "hp": 26,
+      "armor": 2,
+      "skill": 9,
+      "move": 4,
+      "gun": "carbine",
+      "wants": [8, 16]
+    },
     "flanker": {
       "hp": 19,
       "armor": 0,
@@ -415,13 +590,143 @@
       "gun": "machine_pistol",
       "wants": [4, 12]
     },
-    "handler": { "hp": 30, "armor": 3, "skill": 11, "move": 4, "gun": "riot_gun", "wants": [2, 7] }
+    "handler": {
+      "hp": 30,
+      "armor": 3,
+      "skill": 11,
+      "move": 4,
+      "gun": "riot_gun",
+      "wants": [2, 7]
+    },
+    "sniper": {
+      "hp": 20,
+      "armor": 1,
+      "skill": 11,
+      "move": 5,
+      "gun": "long_rifle",
+      "wants": [14, 34]
+    },
+    "shield": {
+      "hp": 28,
+      "armor": 2,
+      "skill": 10,
+      "move": 4,
+      "gun": "service_pistol",
+      "blade": "shield"
+    },
+    "heavy": {
+      "hp": 46,
+      "armor": 4,
+      "skill": 9,
+      "move": 2,
+      "gun": "machine_gun",
+      "wants": [4, 16]
+    },
+    "netrunner": {
+      "hp": 17,
+      "armor": 0,
+      "skill": 10,
+      "move": 5,
+      "wants": [11, 20]
+    },
+    "drone": {
+      "hp": 8,
+      "armor": 1,
+      "skill": 10,
+      "move": 7,
+      "gun": "drone_gun",
+      "wants": [3, 9],
+      "machine": true
+    },
+    "medic": {
+      "hp": 20,
+      "armor": 1,
+      "skill": 9,
+      "move": 5,
+      "gun": "service_pistol",
+      "wants": [9, 18]
+    }
+  },
+  "tricks": {
+    "note": "What the six harder ones do that nobody else does. Each is shown on the floor before it happens, and each has something that beats it. A sniper lines somebody up one turn and fires the next, unless the line is broken. A shield stops everything from in front but a shot at the legs. A machine gun takes whatever is being hidden behind to pieces, then has to cool. A netrunner reaches chrome through any wall within `metres`, one thing after another in `order`. A medic gets somebody back up once, with this share of their Hit Points, unless there is not enough left of them.",
+    "shield": {
+      "degrees": 70
+    },
+    "breach": {
+      "metres": 20,
+      "order": ["eject", "burn", "lock", "burn"],
+      "burn": [6, 9]
+    },
+    "medic": {
+      "raises": 0.4,
+      "heals": 10,
+      "under": 0.6
+    }
+  },
+  "people": {
+    "note": "Who does which of those things. What each of them looks like is the board's business.",
+    "saint": "rusher",
+    "deacon": "rusher",
+    "bulwark": "gunner",
+    "wisp": "flanker",
+    "lund": "handler",
+    "mercy": "medic",
+    "aegis": "shield",
+    "trooper": "gunner",
+    "oracle": "netrunner",
+    "magpie": "drone",
+    "magpieTwo": "drone",
+    "warden": "shield",
+    "vesper": "sniper",
+    "ox": "heavy",
+    "hound": "rusher",
+    "coyote": "flanker",
+    "doc": "medic",
+    "boyd": "officer",
+    "reyes": "officer"
   },
   "setups": {
-    "standard": { "foes": ["rusher", "gunner", "flanker", "rusher"], "second": null },
-    "bad_night": {
-      "foes": ["rusher", "gunner", "flanker"],
-      "second": { "warned": 3, "round": 5, "foes": ["handler", "rusher"] }
+    "club": {
+      "floor": "club",
+      "foes": ["saint", "bulwark", "mercy"],
+      "second": null
+    },
+    "club_bad": {
+      "floor": "club",
+      "foes": ["saint", "bulwark", "wisp"],
+      "second": {
+        "warned": 3,
+        "round": 5,
+        "foes": ["lund", "mercy"]
+      }
+    },
+    "tower": {
+      "floor": "tower",
+      "foes": ["aegis", "trooper", "oracle", "magpie"],
+      "second": null
+    },
+    "tower_bad": {
+      "floor": "tower",
+      "foes": ["aegis", "oracle", "magpie"],
+      "second": {
+        "warned": 3,
+        "round": 5,
+        "foes": ["lund", "trooper"]
+      }
+    },
+    "yard": {
+      "floor": "yard",
+      "foes": ["vesper", "ox", "coyote"],
+      "second": null
+    },
+    "yard_bad": {
+      "floor": "yard",
+      "foes": ["vesper", "coyote", "hound"],
+      "second": {
+        "warned": 3,
+        "round": 5,
+        "foes": ["ox", "doc"]
+      }
     }
   }
 }

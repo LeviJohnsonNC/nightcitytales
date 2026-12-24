@@ -1,17 +1,18 @@
 /** What the player's chrome does, and the one thing only somebody of their Role can. */
 import type { CoverPiece } from "../battlefield";
 import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
-import { reachOf, standing, walkTo, youIn } from "./foes";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
 import { characterOf, chromeOf, roleCostOf, SKIRMISH } from "./rules";
-import { away, gunIn, made, type Turn } from "./turn";
+import { away, gunIn, made, person, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
+import { flies, reachOf, standing, walkTo, youIn } from "./who";
 
 type Chrome = Extract<SkirmishAction, { kind: "chrome" }>;
 type Role = Extract<SkirmishAction, { kind: "role" }>;
 const { chrome: C, roleMoves: R } = SKIRMISH;
 const SPENT = "It needs time to cool down.";
+const LOCKED = "They've locked you out of it this turn.";
 
 const foeAt = (state: Skirmish, id: string | undefined): Fighter | null => {
   const f = id ? state.fighters[id] : undefined;
@@ -64,6 +65,7 @@ export const turretSpots = (state: Skirmish) => {
 export function chromeRefusal(state: Skirmish, action: Chrome): string | null {
   const { chrome } = characterOf(state.who);
   if (state.chrome < 1) return SPENT;
+  if (state.locked) return LOCKED;
   if (state.actions < chromeOf(chrome).cost) return "No actions left.";
   const foe = foeAt(state, action.targetId);
   switch (chrome) {
@@ -175,6 +177,7 @@ function hurl(turn: Turn, foe: Fighter) {
 
 export function roleRefusal(state: Skirmish, action: Role): string | null {
   if (state.special < 1) return "You only get to do that once.";
+  if (state.locked) return LOCKED;
   if (state.actions < roleCostOf(state.who)) return "That takes your whole turn.";
   const you = youIn(state);
   const foe = foeAt(state, action.targetId);
@@ -202,6 +205,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
     case "medtech":
       if (action.how === "dose") {
         if (!foe) return "Pick somebody.";
+        if (flies(foe)) return "There's no vein in it.";
         return beside(you.tile, foe.tile) ? null : "You have to be beside them.";
       }
       return you.hp < you.hpMax ? null : "You're not hurt.";
@@ -214,6 +218,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       return null;
     case "exec":
       if (!foe) return "Pick somebody.";
+      if (flies(foe)) return "It has no bank account.";
       if (foe.hp < foe.hpMax) return "You've hurt them. It's personal now.";
       return inView(state, foe) ? null : "They have to see you.";
     case "fixer":
@@ -308,7 +313,7 @@ export function doRole(turn: Turn, action: Role) {
       spend();
       const officers = Array.from({ length: R.lawman.officers }, (_, i) => {
         const at = turn.near(state.street)[0]!;
-        const one = made("officer", `officer_${i + 1}`, at, "you");
+        const one = person(i ? "reyes" : "boyd", `officer_${i + 1}`, at, "you");
         turn.join(one);
         return { id: one.id, at };
       });
@@ -357,7 +362,9 @@ function noise(turn: Turn) {
   for (const { id } of hit) {
     const f = state.fighters[id]!;
     turn.settleDown(f, you);
-    turn.trouble(f, "deaf");
+    // A machine has nothing to deafen. It is thrown off all the same.
+    if (flies(f)) turn.stagger(f, you.tile, false);
+    else turn.trouble(f, "deaf");
   }
 }
 /** It comes through the wall, goes over whatever is there, and stays where it stops. */

@@ -4,7 +4,6 @@ import { seededRng } from "@/engine";
 import {
   act,
   CHARACTERS,
-  clubFloor,
   plans,
   refusal,
   SETUPS,
@@ -27,7 +26,7 @@ import { tornBy, type Cause } from "../stage/torn";
 vi.mock("@/assets/neon-storm-front.mp3.asset.json", () => ({ default: { url: "music.mp3" } }));
 
 const begin = (who: (typeof CHARACTERS)[number], seed = 7) =>
-  startSkirmish(clubFloor(), "standard", seededRng(seed), who);
+  startSkirmish("club", seededRng(seed), who);
 const nowhere: Pointing = { mode: "move", tile: null, person: null, way: "body", how: null };
 
 describe("who the player can be", () => {
@@ -83,7 +82,7 @@ describe("the director, with every piece of kit there is", () => {
       const nth = CHARACTERS.indexOf(who);
       for (const setup of [SETUPS[nth % SETUPS.length]!]) {
         const rng = seededRng(nth + 11);
-        let s: Skirmish = startSkirmish(clubFloor(), setup, rng, who);
+        let s: Skirmish = startSkirmish(setup, rng, who);
         const director = new Director(
           s,
           () => null,

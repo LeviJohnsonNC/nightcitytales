@@ -53,7 +53,7 @@ const fresh = () => asked() ?? 1 + Math.floor(Math.random() * 1e6);
 
 export function SkirmishScreen() {
   const [game, setGame] = useState<{ setup: SetupId; seed: number; key: number }>(() => ({
-    setup: "standard",
+    setup: "club",
     seed: fresh(),
     key: 0,
   }));

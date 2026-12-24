@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import {
   act,
-  clubFloor,
   refusal,
   SKIRMISH,
   shotOdds,
@@ -44,7 +43,7 @@ describe("the director", () => {
   /** Runs a stage as a browser would, without waiting for one. */
   function run(setup: SetupId, seed: number) {
     const rng = seededRng(seed);
-    let s: Skirmish = startSkirmish(clubFloor(), setup, rng);
+    let s: Skirmish = startSkirmish(setup, rng);
     const director = new Director(
       s,
       () => null,
@@ -95,7 +94,7 @@ describe("the director", () => {
     };
   }
   it("finishes every beat, and leaves the picture agreeing with the fight", async () => {
-    for (const setup of ["standard", "bad_night"] as const)
+    for (const setup of ["club", "club_bad"] as const)
       for (const seed of [2, 3, 5]) {
         const fight = run(setup, seed);
         for (let i = 0; i < 60 && !fight.state.outcome; i++) {
@@ -112,7 +111,7 @@ describe("the director", () => {
       }
   }, 20_000);
   it("takes about as long over a shot as a held breath, and over their turn as a few", async () => {
-    const fight = run("standard", 4);
+    const fight = run("club", 4);
     for (let i = 0; i < 30 && !fight.state.outcome; i++) {
       const { ms, events } = await fight.next();
       const theirs = events.some((e) => e.type === "turn");
@@ -124,7 +123,7 @@ describe("the director", () => {
 
 describe("pointing at somebody", () => {
   const at = (you: Tile, foe: Tile) => {
-    const s = startSkirmish(clubFloor(), "standard", seededRng(3));
+    const s = startSkirmish("club", seededRng(3));
     const [who] = standing(s, "them");
     s.fighters["you"] = { ...youIn(s), tile: you };
     s.fighters[who!.id] = { ...who!, tile: foe };
@@ -154,7 +153,7 @@ describe("pointing at somebody", () => {
 describe("the words", () => {
   it("say what happened to everybody, by name", () => {
     const rng = seededRng(9);
-    let s = startSkirmish(clubFloor(), "standard", rng);
+    let s = startSkirmish("club", rng);
     const said: string[] = [];
     for (let i = 0; i < 40 && !s.outcome; i++) {
       const foe = standing(s, "them")[0]!;

@@ -4,15 +4,46 @@ import { metresBetween } from "../battlefield";
 import { rollDie } from "../dice";
 import { centreOf, type Tile } from "../grid";
 import type { RNG } from "../types";
-import { groundOf, sees, shieldFrom } from "./ground";
-import { bladeOf, gunOf, SKIRMISH, wayOf, type GunId, type Way } from "./rules";
-import type { Fighter, Grade, Odds, Skirmish } from "./types";
+import { groundOf, sees, shieldFrom, type Ground } from "./ground";
+import { bladeOf, gunOf, SKIRMISH, wayOf, waysOf, type GunId, type Way } from "./rules";
+import type { Fighter, Grade, Odds, ShieldLevel, Skirmish } from "./types";
+import { flies } from "./who";
 
 const O = SKIRMISH.odds;
 export const metresOf = (a: Tile, b: Tile) => metresBetween(centreOf(a), centreOf(b));
 export const beside = (a: Tile, b: Tile) =>
   Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row)) === 1;
 const settle = (tenths: number) => Math.max(O.least, Math.min(10, tenths));
+
+const HELD = Math.cos((SKIRMISH.tricks.shield.degrees * Math.PI) / 180);
+/** Whether somebody has a shield up between them and there. Not while they are reeling, or
+ * short of an arm to hold it with. */
+export function behindShield(who: Fighter, from: Tile, at: Tile = who.tile): boolean {
+  const { facing } = who;
+  if (!facing || who.staggered || who.trouble === "dropped") return false;
+  const to = { col: from.col - at.col, row: from.row - at.row };
+  const long = Math.hypot(to.col, to.row) * Math.hypot(facing.col, facing.row);
+  return !long || (to.col * facing.col + to.row * facing.row) / long >= HELD;
+}
+/** The ways a gun can be used on somebody: a machine has no head to go for, and a shield
+ * leaves nothing showing but the legs. */
+export const waysAt = (gun: GunId, target: Fighter, from: Tile): readonly Way[] =>
+  waysOf(gun).filter((how) =>
+    flies(target)
+      ? how !== "head" && how !== "arm" && how !== "leg"
+      : how === "leg" || !behindShield(target, from),
+  );
+/** Nothing on the floor hides anything in the air, and what is in the air sees over it. */
+function shieldOf(
+  ground: Ground,
+  [target, at]: readonly [Fighter, Tile],
+  [shooter, from]: readonly [Fighter, Tile],
+): { level: ShieldLevel; coverId: string | null } {
+  if (flies(target)) return { level: "none", coverId: null };
+  const shield = shieldFrom(ground, at, from);
+  if (!flies(shooter) || shield.level === "none") return shield;
+  return shield.level === "full" ? { ...shield, level: "half" } : { level: "none", coverId: null };
+}
 
 /** The chance of hitting somebody with a gun, or null when it cannot be done from there. */
 export function shotOdds(
@@ -38,14 +69,20 @@ export function shotOdds(
   const metres = metresOf(from, at);
   const band = gunOf(gun).bands.find(([far]) => metres <= far);
   if (!band) return null;
+  const blocked = behindShield(target, from, at);
+  if (blocked && as.how !== "leg") return null;
   const you = shooter.id === "you";
   const lit = state.lit > 0 && shooter.side === "you" && target.side === "them";
-  const shield = lit ? ({ level: "none", coverId: null } as const) : shieldFrom(ground, at, from);
+  const shield = lit
+    ? ({ level: "none", coverId: null } as const)
+    : shieldOf(ground, [target, at], [shooter, from]);
   const parts = [{ label: you ? "Your aim" : "Their aim", tenths: O.base + shooter.skill - O.at }];
   const add = (label: string, tenths: number) => {
     if (tenths) parts.push({ label, tenths });
   };
   add(band[1] > 0 ? "Close" : "Long range for this gun", band[1]);
+  if (shooter.marks === target.id) add("Lined up", O.marked);
+  if (flies(target)) add("Small and quick", -O.small);
   if (shield.level === "none") add(lit ? "Lit up from above" : "Nothing in the way", O.open);
   else add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level]);
   if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered);
@@ -55,6 +92,7 @@ export function shotOdds(
   if (as.reaction) add("Snap shot", -O.reaction);
   if (as.volley) add("All of them at once", -SKIRMISH.roleMoves.solo.tenths);
   if (as.how) add(AIMED[as.how], -wayOf(as.how).tenths);
+  if (blocked) add("Under the shield", -O.under);
   if (you) {
     if (state.shots > 0 && !as.reaction && !as.volley) add("Second shot", -O.again);
     if (state.moved && gunOf(gun).steady) add("Not settled", -O.unsteady);

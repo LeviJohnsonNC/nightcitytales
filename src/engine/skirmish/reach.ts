@@ -11,7 +11,14 @@ import {
 } from "../grid";
 import type { Ground } from "./ground";
 
-type Floor = { cols: number; rows: number; shut: Uint8Array; keys: string[] };
+type Floor = {
+  cols: number;
+  rows: number;
+  shut: Uint8Array;
+  /** The same, for something in the air. */
+  over: Uint8Array;
+  keys: string[];
+};
 const floors = new WeakMap<Ground, Floor>();
 function floorOf(ground: Ground): Floor {
   const known = floors.get(ground);
@@ -20,7 +27,13 @@ function floorOf(ground: Ground): Floor {
   const keys = Array.from({ length: cols * rows }, (_, i) =>
     tileKey({ col: i % cols, row: Math.floor(i / cols) }),
   );
-  const floor = { cols, rows, keys, shut: Uint8Array.from(keys, (k) => +ground.blocked.has(k)) };
+  const floor = {
+    cols,
+    rows,
+    keys,
+    shut: Uint8Array.from(keys, (k) => +ground.blocked.has(k)),
+    over: Uint8Array.from(keys, (k) => +(ground.shields.get(k)?.level === "full")),
+  };
   floors.set(ground, floor);
   return floor;
 }
@@ -43,8 +56,11 @@ export function reach(
   from: Tile,
   allowance: number,
   others: readonly Tile[] = [],
+  flying = false,
 ): ReachField {
-  const { cols, rows, shut, keys } = floorOf(ground);
+  const floor = floorOf(ground);
+  const { cols, rows, keys } = floor;
+  const shut = flying ? floor.over : floor.shut;
   const at = (t: Tile) => t.row * cols + t.col;
   const origin = at(from);
   const taken = new Set(others.map(at));

@@ -3,11 +3,13 @@ import type { CoverDamage } from "../cover";
 import type { Tile } from "../grid";
 import type {
   BladeId,
+  Breach,
   CharacterId,
   FoeRole,
   FriendRole,
   GunId,
   Injury,
+  PersonId,
   SetupId,
   Way,
 } from "./rules";
@@ -16,6 +18,8 @@ export type Fighter = {
   id: string;
   side: "you" | "them";
   role: "you" | FoeRole | FriendRole;
+  /** Which of the people who do that. */
+  as: PersonId | null;
   tile: Tile;
   hp: number;
   hpMax: number;
@@ -48,6 +52,16 @@ export type Fighter = {
   maimed: boolean;
   /** Not down: walked out. */
   gone: boolean;
+  /** The way a shield is held, as squares off theirs. Nothing gets past it from there. */
+  facing: Tile | null;
+  /** Whoever they have lined up, and fire at next. */
+  marks: string | null;
+  /** A gun too hot to fire again yet. */
+  spent: boolean;
+  /** How many times they have been into somebody's chrome. */
+  breaches: number;
+  /** Not enough left of them to get back up, or they have been got up once already. */
+  beyond: boolean;
 };
 
 export type Skirmish = {
@@ -70,6 +84,8 @@ export type Skirmish = {
   /** Uses left of their chrome, and of what only their Role can do. */
   chrome: number;
   special: number;
+  /** Somebody has locked them out of both, for this turn. */
+  locked: boolean;
   /** Turns left of everybody being lit up from above, with nowhere to hide. */
   lit: number;
   /** What is lying hidden, for the one who knows where. */
@@ -150,7 +166,8 @@ export type SkirmishEvent =
   | { type: "steady"; id: string }
   | { type: "pinned"; id: string; by: string }
   | { type: "freed"; id: string }
-  | { type: "down"; id: string; by: string }
+  /** `beyond`: there is no getting them back up. */
+  | { type: "down"; id: string; by: string; beyond: boolean }
   | {
       type: "blast";
       id: string;
@@ -201,6 +218,22 @@ export type SkirmishEvent =
       hit: (Hurt & { to: Tile })[];
       cover: Broken[];
     }
+  // What only one of them does.
+  | { type: "mark"; id: string; targetId: string }
+  /** The line has come off whoever it was on. */
+  | { type: "unmark"; id: string }
+  | { type: "shove"; id: string; by: string; path: Tile[] }
+  | { type: "cool"; id: string }
+  | {
+      type: "breach";
+      id: string;
+      targetId: string;
+      how: Breach;
+      damage: number;
+      hp: number;
+    }
+  | { type: "raise"; id: string; targetId: string; at: Tile; hp: number }
+  | { type: "mend"; id: string; targetId: string; healed: number; hp: number }
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string }
@@ -241,11 +274,32 @@ export type Plan = {
   id: string;
   /** Whoever they are after. */
   targetId: string;
-  kind: "strike" | "close" | "shoot" | "pin" | "flank" | "circle" | "reel" | "fetch" | "wait";
+  kind:
+    | "strike"
+    | "close"
+    | "shoot"
+    | "pin"
+    | "flank"
+    | "circle"
+    | "reel"
+    | "fetch"
+    | "wait"
+    // Lining somebody up, and then what comes of it.
+    | "mark"
+    | "snipe"
+    | "bash"
+    | "chew"
+    | "cool"
+    | "breach"
+    | "raise"
+    | "mend";
   /** The squares they will walk, theirs first. One square when they are staying put. */
   path: Tile[];
   /** The chance they will have from there, when they attack. */
   odds: Odds | null;
   /** The least and most it will do to the player before armor. */
   damage: readonly [number, number] | null;
+  /** What they are hiding behind now that will not be there afterwards. */
+  breaks?: string;
+  how?: Breach;
 };

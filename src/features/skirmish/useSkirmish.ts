@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { seededRng } from "@/engine";
 import {
   act,
-  clubFloor,
   gunIn,
   refusal,
   standing,
@@ -61,7 +60,7 @@ export function useSkirmish(
 ) {
   const layer = useRef<HTMLDivElement>(null);
   const [rng, setRng] = useState(() => seededRng(seed));
-  const [state, setState] = useState<Skirmish>(() => startSkirmish(clubFloor(), setup, rng, who));
+  const [state, setState] = useState<Skirmish>(() => startSkirmish(setup, rng, who));
   const [director] = useState(() => new Director(state, () => layer.current, sound, calmly));
   const told = useSyncExternalStore(
     director.onTold,
@@ -89,7 +88,7 @@ export function useSkirmish(
     if (cast.current === who) return;
     cast.current = who;
     const dice = seededRng(seed);
-    const next = startSkirmish(clubFloor(), setup, dice, who);
+    const next = startSkirmish(setup, dice, who);
     current.current = next;
     setRng(() => dice);
     setState(next);

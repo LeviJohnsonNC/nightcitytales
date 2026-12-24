@@ -8,7 +8,7 @@ export type Way = "body" | "head" | "arm" | "leg" | "burst" | "pin";
 export type Gun = {
   name: string;
   /** What it is drawn as and sounds like. */
-  kind: "pistol" | "heavyPistol" | "smg" | "shotgun" | "rifle" | "sniper";
+  kind: "pistol" | "heavyPistol" | "smg" | "shotgun" | "rifle" | "sniper" | "gatling";
   damage: readonly [number, number];
   rounds: number;
   /** How many go out of it at once with the trigger held down. */
@@ -16,6 +16,8 @@ export type Gun = {
   magazine: number;
   /** Within this many metres a hit puts somebody back a square and off their stride. */
   knocks?: number;
+  /** What is hidden behind comes apart by this round of it, and the rest go through. */
+  chews?: number;
   /** Worse for somebody who has moved this turn. */
   steady?: boolean;
   /** What the player can do with it, the ordinary one first. */
@@ -27,6 +29,8 @@ export type Blade = {
   kind: "sword" | "knife" | "club" | "claws";
   damage: readonly [number, number];
   tenths: number;
+  /** Squares it puts whoever it lands on back. */
+  shoves?: number;
 };
 export type FoeRole = keyof typeof data.foes;
 export type FriendRole = keyof typeof data.friends;
@@ -39,7 +43,14 @@ export type FoeSpec = {
   blade?: BladeId;
   /** The metres it likes to be from whoever it is after. */
   wants?: readonly [number, number];
+  /** Nothing in it to inject, to pay, or to aim at by the head. It flies, too. */
+  machine?: boolean;
 };
+/** One of the people there are to fight, or to fight beside. */
+export type PersonId = Exclude<keyof typeof data.people, "note">;
+export type FloorId = "club" | "tower" | "yard";
+/** What a netrunner does to somebody's chrome. */
+export type Breach = "eject" | "burn" | "lock";
 export type CharacterId = keyof typeof data.characters;
 export type ChromeId = "sandevistan" | "wolvers" | "boosters" | "cyberarm" | "reflex";
 export type Character = {
@@ -52,8 +63,9 @@ export type Character = {
 };
 export type SetupId = keyof typeof data.setups;
 export type Setup = {
-  foes: FoeRole[];
-  second: { warned: number; round: number; foes: FoeRole[] } | null;
+  floor: FloorId;
+  foes: PersonId[];
+  second: { warned: number; round: number; foes: PersonId[] } | null;
 };
 export type GunId = keyof typeof data.guns;
 export type BladeId = keyof typeof data.blades;
@@ -67,6 +79,8 @@ export const wayOf = (way: Way) => data.ways[way];
 export const bladeOf = (id: BladeId) => data.blades[id] as unknown as Blade;
 export const specOf = (role: FoeRole | FriendRole) =>
   ({ ...data.foes, ...data.friends })[role] as unknown as FoeSpec;
+/** What one of them does. */
+export const roleOf = (id: PersonId) => data.people[id] as FoeRole | FriendRole;
 export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;
 export const characterOf = (id: CharacterId) => data.characters[id] as unknown as Character;
 export const chromeOf = (id: ChromeId) => data.chrome[id];

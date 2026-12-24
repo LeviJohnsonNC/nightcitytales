@@ -4,9 +4,9 @@ import { seededRng } from "../../dice";
 import { centreOf, tileKey, type Tile } from "../../grid";
 import {
   act,
-  clubFloor,
   damageRange,
   finishable,
+  FLOORS,
   specOf,
   gradeOf,
   groundOf,
@@ -32,8 +32,8 @@ import {
   type SkirmishEvent,
 } from "..";
 
-const begin = (setup: (typeof SETUPS)[number] = "standard", seed = 7) =>
-  startSkirmish(clubFloor(), setup, seededRng(seed));
+const begin = (setup: (typeof SETUPS)[number] = "club", seed = 7) =>
+  startSkirmish(setup, seededRng(seed));
 /** The same fight with somebody changed. */
 const but = (s: Skirmish, id: string, with_: Partial<Fighter>): Skirmish => ({
   ...s,
@@ -65,7 +65,7 @@ function thumb(s: Skirmish): SkirmishAction {
 }
 function whole(setup: (typeof SETUPS)[number], seed: number) {
   const rng = seededRng(seed);
-  let s = startSkirmish(clubFloor(), setup, rng);
+  let s = startSkirmish(setup, rng);
   const log: SkirmishEvent[] = [];
   const states: Skirmish[] = [s];
   for (let i = 0; i < 300 && !s.outcome; i++) {
@@ -78,7 +78,7 @@ function whole(setup: (typeof SETUPS)[number], seed: number) {
 
 describe("the club", () => {
   it("lets nobody stand in anything they could hide behind", () => {
-    const { arena } = clubFloor();
+    const { arena } = FLOORS.club();
     const ground = groundOf(arena, {});
     for (const { id, rect } of arena.cover!) {
       const key = tileKey({ col: rect.x / 2, row: rect.y / 2 });
@@ -87,7 +87,7 @@ describe("the club", () => {
     }
   });
   it("is a room the board can save and draw", () => {
-    expect(snapshotBattlefield(clubFloor().arena).version).toBe(2);
+    expect(snapshotBattlefield(FLOORS.club().arena).version).toBe(2);
   });
   it("starts everybody on open floor, with somewhere to hide in a single move", () => {
     const s = begin();
@@ -200,7 +200,7 @@ describe("a shot", () => {
 });
 
 describe("who can see whom", () => {
-  const { arena } = clubFloor();
+  const { arena } = FLOORS.club();
   const ground = groundOf(arena, {});
   const floor = Array.from({ length: 15 * 12 }, (_, i) => ({
     col: i % 15,
@@ -265,7 +265,7 @@ describe("what they are about to do", () => {
     let kept = 0;
     let asked = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const s = begin("standard", seed);
+      const s = begin("club", seed);
       const first = plans(s)[0]!;
       const { events } = act(s, { kind: "end" }, seededRng(seed));
       const move = events.find((e) => e.type === "move" && e.id === first.id);
@@ -329,7 +329,7 @@ describe("the rest of it", () => {
   it("warns before a second lot arrive, and brings them when it said", () => {
     let seen = 0;
     for (let seed = 1; seed <= 20; seed++) {
-      const { log } = whole("bad_night", seed);
+      const { log } = whole("club_bad", seed);
       const round = (type: SkirmishEvent["type"]) => {
         let now = 1;
         for (const e of log) {
@@ -367,6 +367,6 @@ describe("whole fights", () => {
     expect(ended.lost).toBeGreaterThan(0);
   });
   it("go the same way twice from the same dice", () => {
-    expect(whole("standard", 5).log).toEqual(whole("standard", 5).log);
+    expect(whole("club", 5).log).toEqual(whole("club", 5).log);
   });
 });
