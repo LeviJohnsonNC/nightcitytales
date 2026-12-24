@@ -19,7 +19,13 @@ export const holdIt = (kind: WeaponKind | null): Hold =>
           : "none";
 /** How far along it the other hand goes. */
 export const grabOf = (kind: WeaponKind | null) =>
-  kind === "smg" ? 0.17 : kind === "shotgun" ? 0.34 : 0.31;
+  kind === "smg"
+    ? 0.17
+    : kind === "shotgun"
+      ? 0.34
+      : kind === "pistol" || kind === "heavyPistol"
+        ? 0.028
+        : 0.31;
 
 const BRACED = {
   hip: [0.01, -0.02, 0.885],
@@ -156,6 +162,7 @@ const AIM: Record<Hold, Stand> = {
     right: [0.045, 0.53, 1.4],
     left: [-0.035, 0.47, 1.365],
     aim: [0, 1, 0.0],
+    both: 0.86,
     rightElbow: [0.9, -0.3, -0.9],
     leftElbow: [-0.9, -0.3, -0.9],
   },
@@ -204,6 +211,7 @@ const LOW: Record<Hold, Stand> = {
     right: [0.1, 0.24, 1.05],
     left: [0.015, 0.22, 1.0],
     aim: [0.04, 0.24, 0.97],
+    both: 0.86,
     rightElbow: [0.8, -0.2, -1],
     leftElbow: [-0.8, -0.2, -1],
   },
@@ -250,6 +258,7 @@ const TALL: Record<Hold, Stand> = {
     right: [0.09, 0.24, 1.34],
     left: [0.0, 0.22, 1.29],
     aim: [0.03, 0.2, 0.98],
+    both: 0.86,
     rightElbow: [0.8, -0.1, -1],
     leftElbow: [-0.8, -0.1, -1],
     rightFoot: [0.15, 0.08, 0.08],

@@ -108,12 +108,105 @@ const APART: [RagPoint, RagPoint, number][] = [
   ["wristL", "belly", 0.17],
   ["elbowR", "belly", 0.2],
   ["elbowL", "belly", 0.2],
+  ["wristR", "neck", 0.15],
+  ["wristL", "neck", 0.15],
+  ["wristR", "head", 0.16],
+  ["wristL", "head", 0.16],
+  ["wristR", "wristL", 0.09],
+  ["wristR", "hipR", 0.13],
+  ["wristL", "hipL", 0.13],
+  ["wristR", "hipL", 0.15],
+  ["wristL", "hipR", 0.15],
+  ["elbowR", "neck", 0.24],
+  ["elbowL", "neck", 0.24],
+  ["ankleR", "kneeL", 0.12],
+  ["ankleL", "kneeR", 0.12],
+  ["ankleR", "hipL", 0.3],
+  ["ankleL", "hipR", 0.3],
   ["ankleR", "hipR", 0.36],
   ["ankleL", "hipL", 0.36],
   ["wristR", "shoulderR", 0.2],
   ["wristL", "shoulderL", 0.2],
 ];
+const LIMBS = new Set<RagPoint>([
+  "elbowR",
+  "wristR",
+  "elbowL",
+  "wristL",
+  "kneeR",
+  "ankleR",
+  "kneeL",
+  "ankleL",
+]);
 const G = 9.81;
+
+/** How somebody lies when nothing is holding them: to their right, to the front of them and
+ * towards their head, in metres from the middle of their hips. Muscle never lets go all at
+ * once, so whatever throws them about, this is what the arms and legs come back to. */
+type Lying = Partial<Record<RagPoint, V>>;
+const BACK: Lying[] = [
+  {
+    elbowR: [0.36, -0.04, 0.6],
+    wristR: [0.44, 0.02, 0.84],
+    elbowL: [-0.4, -0.05, 0.36],
+    wristL: [-0.52, 0.02, 0.13],
+    kneeR: [0.13, 0.05, -0.43],
+    ankleR: [0.17, -0.04, -0.85],
+    kneeL: [-0.3, 0.2, -0.31],
+    ankleL: [-0.14, -0.02, -0.66],
+  },
+  {
+    elbowR: [0.44, -0.05, 0.44],
+    wristR: [0.68, 0, 0.52],
+    elbowL: [-0.26, 0.1, 0.27],
+    wristL: [-0.1, 0.18, 0.12],
+    kneeR: [0.22, 0.08, -0.4],
+    ankleR: [0.31, -0.05, -0.81],
+    kneeL: [-0.15, 0.04, -0.43],
+    ankleL: [-0.13, -0.05, -0.86],
+  },
+];
+const FRONT: Lying[] = [
+  {
+    elbowR: [0.38, 0.03, 0.6],
+    wristR: [0.24, 0.08, 0.82],
+    elbowL: [-0.32, -0.03, 0.27],
+    wristL: [-0.42, 0.03, 0.03],
+    kneeR: [0.3, 0.12, -0.31],
+    ankleR: [0.24, -0.02, -0.72],
+    kneeL: [-0.1, 0, -0.43],
+    ankleL: [-0.12, -0.04, -0.86],
+  },
+  {
+    elbowR: [0.42, 0.02, 0.38],
+    wristR: [0.52, 0.06, 0.62],
+    elbowL: [-0.27, 0.08, 0.72],
+    wristL: [-0.12, 0.1, 0.94],
+    kneeR: [0.14, 0, -0.43],
+    ankleR: [0.24, -0.05, -0.85],
+    kneeL: [-0.17, 0.05, -0.42],
+    ankleL: [-0.05, -0.12, -0.82],
+  },
+];
+const SIDE: Lying[] = [
+  {
+    elbowR: [0.2, 0.2, 0.34],
+    wristR: [0.08, 0.36, 0.5],
+    elbowL: [-0.2, 0.24, 0.42],
+    wristL: [-0.1, 0.34, 0.22],
+    kneeR: [0.12, 0.34, -0.25],
+    ankleR: [0.1, 0.08, -0.6],
+    kneeL: [-0.1, 0.18, -0.39],
+    ankleL: [-0.08, -0.1, -0.7],
+  },
+];
+const mirrored = (one: Lying): Lying =>
+  Object.fromEntries(
+    Object.entries(one).map(([name, [x, y, z]]) => [
+      name.slice(0, -1) + (name.endsWith("R") ? "L" : "R"),
+      [-x, y, z],
+    ]),
+  );
 /** Pushes a spot out of whatever is solid there; says nothing where there is nothing. */
 export type Solid = (
   x: number,
@@ -126,6 +219,7 @@ export class Ragdoll {
   readonly at = {} as Record<RagPoint, [number, number, number]>;
   private readonly was = {} as Record<RagPoint, [number, number, number]>;
   private readonly far = new Map<string, number>();
+  private readonly bent = new Map<string, V>();
   private spare = 0;
   private still = 0;
   asleep = false;
@@ -148,8 +242,17 @@ export class Ragdoll {
     }
     for (const [a, b] of FIXED) this.far.set(a + b, len(sub(spots[a], spots[b])));
     this.standing = spots;
+    const pick = (list: Lying[]) => {
+      const one = list[Math.floor(Math.random() * list.length)]!;
+      return Math.random() < 0.5 ? one : mirrored(one);
+    };
+    this.lies = { back: pick(BACK), front: pick(FRONT), side: pick(SIDE) };
   }
   private readonly standing: Spots;
+  private readonly lies: { back: Lying; front: Lying; side: Lying };
+  private age = 0;
+  /** Whatever is no longer attached: nothing pulls on it and it holds nothing up. */
+  readonly off = new Set<RagPoint>();
 
   /** Knock it, as speed, round a spot on it. */
   push(at: V, speed: V, reach = 0.35) {
@@ -171,22 +274,23 @@ export class Ragdoll {
   private tick(h: number) {
     const { at, was } = this;
     let moved = 0;
+    this.age += h;
+    // The way the whole of them is going, which nothing in here may add to.
+    const whole = [0, 0, 0] as [number, number, number];
+    for (const name of POINTS)
+      for (const i of [0, 1, 2] as const) whole[i] += (at[name][i] - was[name][i]) / POINTS.length;
     for (const name of POINTS) {
       const [p, q] = [at[name], was[name]];
-      const drag = 0.996;
+      // An arm is heavy and joined on: it never whips about on its own for long.
+      const own = 0.018;
       for (const i of [0, 1, 2] as const) {
-        const v = (p[i] - q[i]) * drag;
+        let v = (p[i] - q[i]) * 0.9965;
+        v += (whole[i] - v) * own;
         q[i] = p[i];
         p[i] += v - (i === 2 ? G * h * h : 0);
       }
     }
-    // Nobody lies there with a hand in the air.
-    for (const side of ["R", "L"] as const) {
-      const [hand, elbow, belly] = [at[`wrist${side}`], at[`elbow${side}`], at.belly];
-      if (elbow[2] > 0.32 || hand[2] < elbow[2] + 0.05) continue;
-      const out = unit([hand[0] - belly[0] || 0.01, hand[1] - belly[1], 0]);
-      for (const i of [0, 1] as const) hand[i] += out[i] * 5 * h * h;
-    }
+    this.lie(h);
     // Knees give before backs do: for a moment they are still trying to stay up.
     if (this.slack > 0) {
       this.slack -= h * 1.9;
@@ -197,6 +301,7 @@ export class Ragdoll {
     for (let n = 0; n < 7; n++) {
       for (const [a, b] of FIXED) this.pull(a, b, this.far.get(a + b)!, false);
       for (const [a, b, least] of APART) this.pull(a, b, least, true);
+      if (n % 2) this.limits();
       this.joints();
       for (const name of POINTS) {
         const p = at[name],
@@ -235,6 +340,105 @@ export class Ragdoll {
     for (const i of [0, 1, 2] as const) {
       p[i] += (d[i] * by * ma) / (ma + mb);
       q[i] -= (d[i] * by * mb) / (ma + mb);
+    }
+  }
+  /** Arms and legs go back toward how anybody lies, a little at first and more once down. */
+  private lie(h: number) {
+    const f = this.trunk();
+    const up = f.y[2];
+    const near = Math.max(0, 1 - this.at.belly[2] / 0.75);
+    const tired = Math.max(0, 1 - Math.max(0, this.age - 1.1) / 0.7);
+    const much = (2.2 + 9 * near * near) * Math.min(1, this.age * 2.5) * tired * h;
+    if (much <= 0) return;
+    const moved = [0, 0, 0] as [number, number, number];
+    const weigh = [
+      [this.lies.back, Math.max(0, up)],
+      [this.lies.front, Math.max(0, -up)],
+      [this.lies.side, Math.max(0, 0.75 - Math.abs(up)) * 0.8],
+    ] as const;
+    const all = weigh.reduce((n, [, w]) => n + w, 0) || 1;
+    for (const name of LIMBS) {
+      let goal: V = [0, 0, 0];
+      for (const [how, w] of weigh) goal = add(goal, mul(how[name]!, w / all));
+      const to = add(f.o, add(mul(f.x, goal[0]), add(mul(f.y, goal[1]), mul(f.z, goal[2]))));
+      const [p, q] = [this.at[name], this.was[name]];
+      for (const i of [0, 1, 2] as const) {
+        // Nobody is lifted by it.
+        const by = (to[i] - p[i]) * much * (i === 2 && to[i] > p[i] ? 0.25 : 1);
+        p[i] += by;
+        q[i] += by * 0.75;
+        moved[i] += by / 4;
+      }
+    }
+    // What the arms and legs push against is the rest of them.
+    for (const name of ["hipR", "hipL", "belly", "neck"] as const)
+      for (const i of [0, 1] as const) {
+        this.at[name][i] -= moved[i];
+        this.was[name][i] -= moved[i] * 0.75;
+      }
+  }
+  /** How far a hip, a neck and a back will go. */
+  private limits() {
+    const f = this.trunk();
+    const { at } = this;
+    const hipX = unit(sub(at.hipR as V, at.hipL as V));
+    // The hips and the shoulders only turn so far against each other.
+    const across = unit(sub(at.shoulderR as V, at.shoulderL as V));
+    const twist = dot(cross(hipX, across), f.z);
+    if (Math.abs(twist) > 0.62) {
+      const by = (Math.abs(twist) - 0.62) * 0.1 * Math.sign(twist);
+      const [a, b] = [cross(f.z, across), cross(f.z, hipX)];
+      for (const i of [0, 1, 2] as const) {
+        at.shoulderR[i] -= a[i] * by;
+        at.shoulderL[i] += a[i] * by;
+        at.hipR[i] += b[i] * by;
+        at.hipL[i] -= b[i] * by;
+      }
+    }
+    const fwd = cross(f.z, hipX);
+    const swing = (
+      joint: RagPoint,
+      from: RagPoint,
+      side: 1 | -1,
+      o: { back: number; out: number },
+    ) => {
+      if (this.off.has(joint)) return;
+      const d = sub(at[joint] as V, at[from] as V);
+      const l = len(d) || 1;
+      let [x, y, z] = [(dot(d, hipX) / l) * side, dot(d, fwd) / l, dot(d, f.z) / l];
+      const [x0, y0, z0] = [x, y, z];
+      if (y < -o.back) y = -o.back;
+      if (x > o.out) x = o.out;
+      if (x < -0.22) x = -0.22;
+      // Never up beside the ribs.
+      if (z > 0.45) z = 0.45;
+      if (x === x0 && y === y0 && z === z0) return;
+      const m = Math.hypot(x, y, z) || 1;
+      const to = add(
+        mul(hipX, (x / m) * side * l),
+        add(mul(fwd, (y / m) * l), mul(f.z, (z / m) * l)),
+      );
+      for (const i of [0, 1, 2] as const) {
+        const by = (to[i] - d[i]) * 0.4;
+        at[joint][i] += by * 0.75;
+        at[from][i] -= by * 0.25;
+      }
+    };
+    swing("kneeR", "hipR", 1, { back: 0.42, out: 0.72 });
+    swing("kneeL", "hipL", -1, { back: 0.42, out: 0.72 });
+    // A head lolls and does not go round.
+    const chestUp = unit(sub(at.neck as V, at.belly as V));
+    const d = sub(at.head as V, at.neck as V);
+    const l = len(d) || 1;
+    const cos = dot(d, chestUp) / l;
+    if (cos < 0.62) {
+      const flat = unit(sub(d, mul(chestUp, cos * l)));
+      const to = add(mul(chestUp, 0.62 * l), mul(flat, 0.785 * l));
+      for (const i of [0, 1, 2] as const) {
+        const by = (to[i] - d[i]) * 0.5;
+        at.head[i] += by * 0.8;
+        at.neck[i] -= by * 0.2;
+      }
     }
   }
   /** Knees bend one way and elbows the other. */
@@ -295,17 +499,35 @@ export class Ragdoll {
       y: mul(face.y, 1.09),
       z: mul(face.z, 1.09),
     };
-    const limb = (a: V, j: V, b: V, way: V) => {
+    const limb = (key: string, a: V, j: V, b: V, way: V) => {
       const line = unit(sub(b, a));
       const off = sub(sub(j, a), mul(line, dot(sub(j, a), line)));
-      const out = len(off) > 0.012 ? unit(off) : unit(sub(way, mul(line, dot(way, line))));
+      // The straighter it is the less it says about which way it bends, so the more of that
+      // comes from how it was and from the way that joint goes.
+      const last = this.bent.get(key) ?? way;
+      const said = Math.min(1, len(off) / 0.05);
+      let out = add(mul(unit(off), said), mul(add(mul(last, 0.8), mul(unit(way), 0.2)), 1 - said));
+      out = unit(sub(out, mul(line, dot(out, line))));
+      this.bent.set(key, out);
       return [along(a, sub(j, a), out), along(j, sub(b, j), out)] as const;
     };
     const back = mul(chest.y, -1);
-    const [armR, foreR] = limb(p.shoulderR, p.elbowR, p.wristR, add(back, mul(chest.x, 0.4)));
-    const [armL, foreL] = limb(p.shoulderL, p.elbowL, p.wristL, add(back, mul(chest.x, -0.4)));
-    const [thighR, shinR] = limb(p.hipR, p.kneeR, p.ankleR, pelvis.y);
-    const [thighL, shinL] = limb(p.hipL, p.kneeL, p.ankleL, pelvis.y);
+    const [armR, foreR] = limb(
+      "armR",
+      p.shoulderR,
+      p.elbowR,
+      p.wristR,
+      add(back, mul(chest.x, 0.4)),
+    );
+    const [armL, foreL] = limb(
+      "armL",
+      p.shoulderL,
+      p.elbowL,
+      p.wristL,
+      add(back, mul(chest.x, -0.4)),
+    );
+    const [thighR, shinR] = limb("thighR", p.hipR, p.kneeR, p.ankleR, pelvis.y);
+    const [thighL, shinL] = limb("thighL", p.hipL, p.kneeL, p.ankleL, pelvis.y);
     const foot = (o: V, shin: Frame, side: number) => {
       let toe = add(shin.z, add(mul(shin.y, 0.35), mul(pelvis.x, side * 0.3)));
       // No toe goes through the floor.

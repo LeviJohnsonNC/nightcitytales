@@ -632,7 +632,7 @@ export function body(spec: Outfit, pose: Pose): Group[] {
       pose.palms ? mix(fore, [0, 0.2, pose.lean && pose.lean > 40 ? -0.4 : 0.9], 0.45) : fore,
     );
     push(
-      0.012,
+      pose.palms ? 0.012 : 0.004,
       pose.palms
         ? [
             ell(palm, [0, 0.045, 0], [0.04, 0.05, 0.02], gloved),
@@ -654,12 +654,39 @@ export function body(spec: Outfit, pose: Pose): Group[] {
             ),
           ]
         : [
-            ell(palm, [0, 0.044, 0], [0.041, 0.054, 0.039], gloved),
+            // Four fingers shut round it and a thumb over the top of them.
+            ell(palm, [s * 0.004, 0.036, 0], [0.03, 0.044, 0.038], gloved),
+            ...[0.027, 0.009, -0.009, -0.026].flatMap((z, i) => {
+              const long = [0.082, 0.088, 0.085, 0.076][i]!;
+              return [
+                limb(
+                  at(palm, [s * 0.026, 0.05, z]),
+                  at(palm, [s * 0.017, long, z]),
+                  0.0115,
+                  0.0112,
+                  gloved,
+                ),
+                limb(
+                  at(palm, [s * 0.017, long, z]),
+                  at(palm, [-s * 0.022, long - 0.008, z]),
+                  0.0112,
+                  0.0102,
+                  gloved,
+                ),
+              ];
+            }),
             limb(
-              at(palm, [-s * 0.024, 0.02, 0.018]),
-              at(palm, [-s * 0.012, 0.062, 0.028]),
-              0.013,
-              0.011,
+              at(palm, [-s * 0.022, 0.018, 0.022]),
+              at(palm, [-s * 0.03, 0.05, 0.034]),
+              0.0135,
+              0.012,
+              gloved,
+            ),
+            limb(
+              at(palm, [-s * 0.03, 0.05, 0.034]),
+              at(palm, [-s * 0.012, 0.074, 0.037]),
+              0.012,
+              0.0105,
               gloved,
             ),
           ],
