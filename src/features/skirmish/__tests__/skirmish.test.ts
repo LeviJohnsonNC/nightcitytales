@@ -1,12 +1,10 @@
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import {
   act,
   clubFloor,
-  lateFoe,
   refusal,
-  setupOf,
   SKIRMISH,
   shotOdds,
   standing,
@@ -16,10 +14,10 @@ import {
   type Skirmish,
   type SkirmishAction,
 } from "@/engine/skirmish";
+import type { Tile } from "@/engine/grid";
 import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
-import { FIGHT_PARTS, FULL_SHEETS } from "@/features/play/people/peopleSheet";
-import { partsOf } from "@/features/play/people/appearance";
-import { heldBy, kindOf, lookOf, nameOf } from "../skirmishCast";
+import { nameOf } from "../skirmishCast";
+import { lookAt, offerOn } from "../skirmishModel";
 import { wordsFor } from "../skirmishWords";
 import { SOUNDS, type SkirmishSound } from "../sound/skirmishSound";
 import { Director } from "../stage/director";
@@ -34,20 +32,6 @@ describe("the files a fight needs", () => {
       n > 1 ? Array.from({ length: n }, (_, i) => `${name}-${i + 1}.mp3`) : [`${name}.mp3`],
     );
     expect(readdirSync("public/audio/skirmish").sort()).toEqual(wanted.sort());
-  });
-  it("has the fight drawings for everything people are made of", () => {
-    for (const part of FIGHT_PARTS)
-      for (const file of [`${part}.fight.webp`, `${part}.fight.made.webp`])
-        expect(existsSync(`${FULL_SHEETS}/${file}`), file).toBe(true);
-  });
-  it("draws nobody out of parts that have no fight drawings", () => {
-    const has = new Set<string>(FIGHT_PARTS);
-    const s = startSkirmish(clubFloor(), "bad_night", seededRng(1));
-    const late = setupOf("bad_night").second!.foes.map((role, i) => lateFoe(role, i));
-    for (const f of [...Object.values(s.fighters), ...late])
-      for (const kind of f.guns.length ? f.guns.map(kindOf) : [heldBy(f)])
-        for (const part of partsOf(lookOf(f.role), kind))
-          expect(has.has(part), `${f.role} ${part}`).toBe(true);
   });
   it("counts as tall only what the board draws tall", () => {
     for (const kind of SKIRMISH.tall)
@@ -135,6 +119,33 @@ describe("the director", () => {
       if (!theirs && events[0]?.type === "shot") expect(ms).toBeLessThan(3500);
       expect(ms).toBeLessThan(18_000);
     }
+  });
+});
+
+describe("pointing at somebody", () => {
+  const at = (you: Tile, foe: Tile) => {
+    const s = startSkirmish(clubFloor(), "standard", seededRng(3));
+    const [who] = standing(s, "them");
+    s.fighters["you"] = { ...youIn(s), tile: you };
+    s.fighters[who!.id] = { ...who!, tile: foe };
+    return { s, id: who!.id };
+  };
+  it("offers the shot at the chance the shot would have", () => {
+    const { s, id } = at({ col: 5, row: 3 }, { col: 7, row: 5 });
+    const offer = offerOn(s, id)!;
+    expect(offer).toMatchObject({ does: "shoot", why: null });
+    expect(offer.odds).toEqual(shotOdds(s, youIn(s), s.fighters[id]!));
+    expect(lookAt(s, { mode: "move", tile: null, person: id }).view.line).toBeTruthy();
+  });
+  it("says what is in the way when there is no shot", () => {
+    const { s, id } = at({ col: 3, row: 4 }, { col: 7, row: 4 });
+    expect(offerOn(s, id)).toMatchObject({ does: null, odds: null });
+    expect(offerOn(s, id)!.why).toMatch(/speaker is in the way/i);
+  });
+  it("offers to finish whoever can be finished", () => {
+    const { s, id } = at({ col: 6, row: 4 }, { col: 7, row: 4 });
+    s.fighters[id] = { ...s.fighters[id]!, hp: 1 };
+    expect(offerOn(s, id)?.does).toBe("finish");
   });
 });
 

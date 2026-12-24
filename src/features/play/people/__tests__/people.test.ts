@@ -27,12 +27,9 @@ const WEAPONS: WeaponKind[] = [
   "bow",
 ];
 /** What `tools/art/people` has drawn, by the names of its files. */
-// Some have a second sheet for fights (`FIGHT_PARTS`), which the test fight's own tests hold.
 const drawnFiles = (kind: string) => [
   ...new Set(
-    readdirSync(`public/images/people/${kind}`).map((f) =>
-      f.replace(/-[mw](\.fight)?(\.made)?\.webp$/, ""),
-    ),
+    readdirSync(`public/images/people/${kind}`).map((f) => f.replace(/-[mw](\.made)?\.webp$/, "")),
   ),
 ];
 const HEADS = drawnFiles("head");

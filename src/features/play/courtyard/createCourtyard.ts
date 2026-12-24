@@ -801,7 +801,7 @@ export function createCourtyard(
       }
     }
     const metre = size * PERSON_CELL.metre;
-    const lying = ["dead", "fall", "land", "deadFront"].includes(shown);
+    const lying = shown === "dead" || shown === "fall";
     unit.shadow.setSize((lying ? 1.1 : 0.6) * metre, 0.24 * metre);
   }
   /** What everybody was just drawn on, as something the board can cut people out of. */

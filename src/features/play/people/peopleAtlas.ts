@@ -9,7 +9,6 @@ import { appearances, partsOf, weaponIn, type Appearance, type WeaponKind } from
 import { colorIn, colorTable } from "./peoplePaint";
 import { posesFor } from "./peoplePose";
 import {
-  isFightPose,
   PERSON_CELL,
   poseCell,
   SHEET,
@@ -116,10 +115,8 @@ export async function paintFigure(
   weapon: WeaponKind | null,
   fights: boolean,
   files: Files = new Map(),
-  /** The second sheet's drawings as well (`FIGHT_POSE_NAMES`), for whoever has them. */
-  more: readonly PoseName[] = [],
 ): Promise<Figure> {
-  const cells = [...posesFor(weapon, fights), ...more].flatMap((pose) =>
+  const cells = posesFor(weapon, fights).flatMap((pose) =>
     [false, true].map((back) => ({
       pose,
       name: frameName(pose, back),
@@ -127,10 +124,7 @@ export async function paintFigure(
       data: new Uint8ClampedArray(W * H * 4),
     })),
   );
-  const parts = partsOf(look, weapon);
-  const sheets = parts.flatMap((part) => (more.length ? [part, `${part}.fight`] : [part]));
-  for (const { part, both } of loadParts(files, sheets)) {
-    const second = part.endsWith(".fight");
+  for (const { part, both } of loadParts(files, partsOf(look, weapon))) {
     // Both are read before anybody else can use the canvases they go through.
     const pixels = reader(await decode(both[0]), await decode(both[1]));
     const kind = part.split("/")[0];
@@ -138,7 +132,6 @@ export async function paintFigure(
       kind === "head" ? { ...look.colors, ...look.hat } : kind === "weapon" ? {} : look.colors,
     );
     for (const { pose, cell, data } of cells) {
-      if (isFightPose(pose) !== second) continue;
       if (kind === "weapon" && WEAPON_POSES[pose] === "none") continue;
       const over = pixels.light(cell);
       colorIn(over, pixels.matter(cell), table);

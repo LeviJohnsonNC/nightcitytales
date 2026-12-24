@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { snapshotBattlefield } from "../../battlefieldSnapshot";
 import { seededRng } from "../../dice";
-import { tileKey, type Tile } from "../../grid";
+import { centreOf, tileKey, type Tile } from "../../grid";
 import {
   act,
   clubFloor,
@@ -11,14 +11,18 @@ import {
   gradeOf,
   groundOf,
   gunOf,
+  inTheWay,
   plans,
   plansFrom,
   reachOf,
   refusal,
+  sees,
   SETUPS,
   SKIRMISH,
+  shieldFrom,
   shieldsAt,
   shotOdds,
+  sightLine,
   standing,
   startSkirmish,
   youIn,
@@ -73,6 +77,15 @@ function whole(setup: (typeof SETUPS)[number], seed: number) {
 }
 
 describe("the club", () => {
+  it("lets nobody stand in anything they could hide behind", () => {
+    const { arena } = clubFloor();
+    const ground = groundOf(arena, {});
+    for (const { id, rect } of arena.cover!) {
+      const key = tileKey({ col: rect.x / 2, row: rect.y / 2 });
+      expect(ground.blocked.has(key), id).toBe(true);
+      expect(ground.shields.get(key)?.coverId, id).toBe(id);
+    }
+  });
   it("is a room the board can save and draw", () => {
     expect(snapshotBattlefield(clubFloor().arena).version).toBe(2);
   });
@@ -183,6 +196,54 @@ describe("a shot", () => {
       expect(Math.ceil(hp / least)).toBeLessThanOrEqual(4);
       expect(Math.ceil(hp / most)).toBeGreaterThanOrEqual(1);
     }
+  });
+});
+
+describe("who can see whom", () => {
+  const { arena } = clubFloor();
+  const ground = groundOf(arena, {});
+  const floor = Array.from({ length: 15 * 12 }, (_, i) => ({
+    col: i % 15,
+    row: Math.floor(i / 15),
+  })).filter((t) => !ground.blocked.has(tileKey(t)));
+  it("never draws a shot through something tall, and nobody leans further than a head", () => {
+    for (const a of floor)
+      for (const b of floor) {
+        expect(sees(ground, a, b)).toBe(sees(ground, b, a));
+        if (a === b || !sees(ground, a, b)) continue;
+        const { from, to } = sightLine(ground, a, b);
+        const [eye, chest] = [centreOf(a), centreOf(b)];
+        const leans = Math.hypot(from.x - eye.x, from.y - eye.y);
+        const peeks = Math.hypot(to.x - chest.x, to.y - chest.y);
+        expect(leans + peeks).toBeLessThanOrEqual(SKIRMISH.sight.lean + 1e-9);
+        for (let t = 0; t <= 1; t += 0.02) {
+          const [x, y] = [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t];
+          const through = ground.walls.some(
+            (r) =>
+              x > r.x + 0.1 && x < r.x + r.width - 0.1 && y > r.y + 0.1 && y < r.y + r.height - 0.1,
+          );
+          if (through) throw new Error(`${tileKey(a)} shoots ${tileKey(b)} through something`);
+        }
+      }
+  });
+  it("hides somebody straight behind a speaker, and says it was the speaker", () => {
+    const [here, there] = [
+      { col: 3, row: 4 },
+      { col: 7, row: 4 },
+    ];
+    expect(sees(ground, here, there)).toBe(false);
+    expect(inTheWay(ground, here, there)).toMatch(/^speaker_4_4/);
+    // The next row along looks past it.
+    expect(sees(ground, { col: 3, row: 3 }, { col: 7, row: 3 })).toBe(true);
+  });
+  it("counts something off the corner when the shot comes over it, and only then", () => {
+    // A planter at 3, 6.
+    const behind = { col: 2, row: 7 };
+    expect(shieldFrom(ground, behind, { col: 5, row: 4 })).toEqual({
+      level: "half",
+      coverId: "planter_3_6_box",
+    });
+    expect(shieldFrom(ground, behind, { col: 6, row: 7 }).level).toBe("none");
   });
 });
 

@@ -86,7 +86,9 @@ export function clubFloor(): SkirmishFloor {
         const rotation = art === "dj" || art === "speaker" ? 90 : 0;
         clusters.push({ id, kind: key, zoneId: zone.id, reason: label });
         for (const piece of placeProp(prop, { x: col * 2, y: row * 2 }, id, rotation)) {
-          cover.push({ ...piece, label });
+          // The old fight lets people step over low things. Here a thing you can hide behind is
+          // a thing in the way: a planter anybody can walk through is no cover at all.
+          cover.push({ ...piece, label, blocksMovement: true });
           props.push({ coverId: piece.id, art, rotation, clusterId: id });
         }
       });
