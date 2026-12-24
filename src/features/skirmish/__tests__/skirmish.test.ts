@@ -4,6 +4,7 @@ import { seededRng } from "@/engine";
 import {
   act,
   refusal,
+  SETUPS,
   SKIRMISH,
   shotOdds,
   standing,
@@ -93,29 +94,45 @@ describe("the director", () => {
       },
     };
   }
-  it("finishes every beat, and leaves the picture agreeing with the fight", async () => {
-    for (const setup of ["club", "club_bad"] as const)
+  it.each(SETUPS)(
+    "finishes every beat of %s, and leaves the picture agreeing",
+    async (setup) => {
       for (const seed of [2, 3, 5]) {
         const fight = run(setup, seed);
         for (let i = 0; i < 60 && !fight.state.outcome; i++) {
           await fight.next();
           const { told } = fight.director;
           const facts = (x: Skirmish) =>
-            Object.values(x.fighters).map((f) => [f.id, f.hp, f.down, f.tile, f.loaded]);
+            Object.values(x.fighters).map((f) => [
+              f.id,
+              f.hp,
+              f.down,
+              f.tile,
+              f.loaded,
+              f.marks,
+              f.spent,
+              f.facing,
+              f.staggered,
+            ]);
           expect(facts(told)).toEqual(facts(fight.state));
           expect(told.cover).toEqual(fight.state.cover);
           expect(told.actions).toBe(fight.state.actions);
+          expect(told.locked).toBe(fight.state.locked);
         }
         expect(fight.state.outcome).not.toBeNull();
         expect(fight.spots.every(Number.isFinite)).toBe(true);
       }
-  }, 20_000);
+    },
+    20_000,
+  );
   it("takes about as long over a shot as a held breath, and over their turn as a few", async () => {
     const fight = run("club", 4);
     for (let i = 0; i < 30 && !fight.state.outcome; i++) {
       const { ms, events } = await fight.next();
       const theirs = events.some((e) => e.type === "turn");
-      if (!theirs && events[0]?.type === "shot") expect(ms).toBeLessThan(3500);
+      // The last one of all is looked at for longer.
+      const last = events.some((e) => e.type === "over");
+      if (!theirs && !last && events[0]?.type === "shot") expect(ms).toBeLessThan(3500);
       expect(ms).toBeLessThan(18_000);
     }
   });

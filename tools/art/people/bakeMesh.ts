@@ -70,6 +70,8 @@ function thing(id: keyof typeof THINGS): Mesh {
   const by = MADE_AT[id];
   return { ...made, place: made.place.map((v) => v * by) };
 }
+/** A great deal of thin cloth, cut a little less finely than the rest to keep the file small. */
+const COARSER: Record<string, number> = { sawbones: 1.32, robe: 1.16 };
 const only = process.argv.slice(2);
 for (const name of FIGURE_PARTS) {
   if (only.length && !only.includes(name)) continue;
@@ -88,6 +90,7 @@ for (const name of FIGURE_PARTS) {
     kind === "body"
       ? meshOf(body(outfit(id as OutfitName, woman), REST), slightHead(REST), {
           built: outfit(id as OutfitName, woman),
+          fine: COARSER[id] ?? 1,
         })
       : kind === "head"
         ? meshOf(headOn(headOf(id as HeadName, woman), REST), slightBody(REST, woman), {

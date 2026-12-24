@@ -24,6 +24,7 @@ import {
   figureShadow,
   figureTints,
   lightAt,
+  lengthTints,
   propTints,
   tintFor,
 } from "./nightLighting";
@@ -1211,14 +1212,20 @@ export function createCourtyard(
       // Compute once per saved piece/condition. A lighting toggle only
       // changes which of the cached vertex colours is displayed.
       if (night) {
-        const sample = (power: NonNullable<typeof night>) =>
-          propTints(
-            power.config,
-            power.lights,
-            arena.environment!.structures,
-            status.piece.rect,
-            status.destroyed,
-          );
+        const { rect } = status.piece;
+        const along = binding?.rotation === 90 ? "y" : "x";
+        const next = { x: rect.x, y: rect.y, [along]: rect[along] + TILE_METRES };
+        const sample = ({ config, lights }: NonNullable<typeof night>) => {
+          const lit = [config, lights, arena.environment!.structures, rect] as const;
+          return isContainer(kind)
+            ? lengthTints(
+                ...lit,
+                status.destroyed,
+                along,
+                (project(next).y - project(rect).y) / height,
+              )
+            : propTints(...lit, status.destroyed);
+        };
         prop.setData("localTints", sample(night));
         if (emergency) prop.setData("emergencyTints", sample(emergency));
       }

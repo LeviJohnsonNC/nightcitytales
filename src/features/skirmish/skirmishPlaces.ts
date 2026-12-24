@@ -33,7 +33,7 @@ export const PLACES: Record<FloorId, Place> = {
   tower: {
     name: "Continental Brands",
     picture: at("continental-brands-offices"),
-    who: "Corporate security. A shield, a drone, and somebody after your chrome.",
+    who: "Corporate security. A shield, two drones, and somebody after your chrome.",
     when: "Continental Brands, ground floor, after hours",
     order: "The container has entered a client's offices. Recover the item, and mind the desks.",
     door: "back stairs",

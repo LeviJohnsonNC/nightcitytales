@@ -189,7 +189,10 @@ function* breach(d: Director, e: Of<"breach">, kills: boolean): Beat {
   if (e.how === "eject") {
     const hand = body.spot("grip", [0, 0, -0.1]);
     d.sound.play("bounce", d.pan(e.targetId));
-    d.effects?.chips(hand, 0xd8c48a, 12, false);
+    for (let i = 0; i < 9; i++) {
+      const round = (i / 9) * Math.PI * 2;
+      d.effects?.casing(hand, { x: Math.cos(round), y: Math.sin(round) });
+    }
     d.tell((f) => {
       const now = f[e.targetId]!;
       now.loaded = now.loaded.map((n, i) => (i === now.gun ? 0 : n));

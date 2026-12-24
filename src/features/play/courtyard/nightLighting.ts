@@ -314,6 +314,16 @@ export function figureShadow(lights: readonly GroundLight[], p: Point) {
   };
 }
 
+/** What a thing is made to look by the light on two edges of it, at its top and at its foot. */
+const exposed = (night: NightLighting, wreck: boolean, light: Rgb | readonly number[], v: number) => {
+  const [top, foot] = wreck ? [0.74, 0.37] : [1.1, 0.46];
+  const gain = top + (foot - top) * v,
+    ambient = 1.08 - 0.25 * v;
+  return tintFor(
+    [night.ambient[0] * ambient, night.ambient[1] * ambient, night.ambient[2] * ambient],
+    light.map((c) => c * night.gain * gain),
+  );
+};
 /** The top of a shelf sees the overhead light. Its base gets the same
  * colour at lower exposure. Sample inside the two visible sides rather
  * than tinting a whole rack from its centre. Screen x follows world x+y. */
@@ -328,18 +338,38 @@ export function propTints(
     lightAt(lights, structures, { x: r.x + r.width * t, y: r.y + r.height * t });
   const left = sample(0.13),
     right = sample(0.87);
-  const exposed = (light: Rgb, gain: number, ambient: number) =>
-    tintFor(
-      [night.ambient[0] * ambient, night.ambient[1] * ambient, night.ambient[2] * ambient],
-      light.map((v) => v * night.gain * gain),
-    );
-  const top = wreck ? 0.74 : 1.1,
-    foot = wreck ? 0.37 : 0.46;
   return [
-    exposed(left, top, 1.08),
-    exposed(right, top, 1.08),
-    exposed(left, foot, 0.83),
-    exposed(right, foot, 0.83),
+    exposed(night, wreck, left, 0),
+    exposed(night, wreck, right, 0),
+    exposed(night, wreck, left, 1),
+    exposed(night, wreck, right, 1),
+  ] as const;
+}
+/** One length of something long, a shipping container, lit as a piece of the whole of it: where
+ * it meets the next length the two agree, so that no seam shows. `along` is the way it runs, and
+ * `down` how far below this one the next is drawn, as a share of its picture's height. */
+export function lengthTints(
+  night: NightLighting,
+  lights: readonly GroundLight[],
+  structures: readonly SceneStructure[],
+  r: Rect,
+  wreck: boolean,
+  along: "x" | "y",
+  down: number,
+) {
+  const sample = (m: number) =>
+    lightAt(
+      lights,
+      structures,
+      along === "x" ? { x: r.x + m, y: r.y + r.height / 2 } : { x: r.x + r.width / 2, y: r.y + m },
+    );
+  const left = sample(0),
+    right = sample(r.width + r.height);
+  return [
+    exposed(night, wreck, left, down),
+    exposed(night, wreck, right, -down),
+    exposed(night, wreck, left, 1 + down),
+    exposed(night, wreck, right, 1 - down),
   ] as const;
 }
 

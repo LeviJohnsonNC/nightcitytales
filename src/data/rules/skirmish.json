@@ -630,7 +630,7 @@
       "wants": [11, 20]
     },
     "drone": {
-      "hp": 8,
+      "hp": 10,
       "armor": 1,
       "skill": 10,
       "move": 7,
@@ -691,7 +691,7 @@
     },
     "club_bad": {
       "floor": "club",
-      "foes": ["saint", "bulwark", "wisp"],
+      "foes": ["deacon", "bulwark", "wisp"],
       "second": {
         "warned": 3,
         "round": 5,
@@ -700,7 +700,7 @@
     },
     "tower": {
       "floor": "tower",
-      "foes": ["aegis", "trooper", "oracle", "magpie"],
+      "foes": ["aegis", "oracle", "magpie", "magpie"],
       "second": null
     },
     "tower_bad": {
@@ -709,7 +709,7 @@
       "second": {
         "warned": 3,
         "round": 5,
-        "foes": ["lund", "trooper"]
+        "foes": ["trooper", "magpie"]
       }
     },
     "yard": {

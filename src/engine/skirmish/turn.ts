@@ -341,10 +341,7 @@ export class Turn {
     });
     // A bullet, and not one that takes half of them with it.
     const whole =
-      best !== "critical" &&
-      how !== "head" &&
-      gun.kind !== "sniper" &&
-      !(gun.kind === "shotgun" && odds.metres <= 6);
+      how !== "head" && gun.kind !== "sniper" && !(gun.kind === "shotgun" && odds.metres <= 6);
     this.settleDown(target, shooter, { ...(reaction && { reaction }), whole });
     if (target.down) return;
     if (worst) this.rattle(target);
