@@ -200,13 +200,21 @@ describe("a shot", () => {
 });
 
 describe("who can see whom", () => {
-  const { arena } = FLOORS.club();
-  const ground = groundOf(arena, {});
-  const floor = Array.from({ length: 15 * 12 }, (_, i) => ({
-    col: i % 15,
-    row: Math.floor(i / 15),
-  })).filter((t) => !ground.blocked.has(tileKey(t)));
-  it("never draws a shot through something tall, and nobody leans further than a head", () => {
+  const ground = groundOf(FLOORS.club().arena, {});
+  it.each([
+    ["club", 1],
+    ["tower", 3],
+    ["yard", 3],
+  ] as const)("nobody in the %s shoots through something tall, or leans too far", (id, every) => {
+    const { arena } = FLOORS[id]();
+    const ground = groundOf(arena, {});
+    const across = Math.round(arena.extent.width / 2),
+      down = Math.round(arena.extent.height / 2);
+    // Everybody against everybody in the first room, and against a share of them in the others.
+    const floor = Array.from({ length: across * down }, (_, i) => ({
+      col: i % across,
+      row: Math.floor(i / across),
+    })).filter((t, i) => i % every === 0 && !ground.blocked.has(tileKey(t)));
     for (const a of floor)
       for (const b of floor) {
         expect(sees(ground, a, b)).toBe(sees(ground, b, a));

@@ -6,7 +6,7 @@ test.use({
   launchOptions: { args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"] },
 });
 
-async function begin(page: Page, who = "Solo") {
+async function begin(page: Page, who = "Solo", where = "Totentanz") {
   const wrong: string[] = [];
   page.on("pageerror", (e) => wrong.push(e.message));
   page.on("response", (r) => {
@@ -16,6 +16,8 @@ async function begin(page: Page, who = "Solo") {
   await page.goto("/test-fight?seed=5", { waitUntil: "domcontentloaded" });
   await page.getByText(who, { exact: true }).last().click({ timeout: 60_000 });
   await expect(page.getByRole("radio", { name: who })).toBeChecked();
+  await page.getByText(where, { exact: true }).click();
+  await expect(page.getByRole("radio", { name: new RegExp(where) })).toBeChecked();
   await page.getByRole("button", { name: /One team/ }).click();
   await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
   return wrong;
@@ -55,6 +57,21 @@ test("gives somebody else their own chrome and their own move", async ({ page })
   await expect(page.getByRole("button", { name: /Backup/ })).toBeDisabled({ timeout: 60_000 });
   expect(wrong).toEqual([]);
 });
+
+for (const [where, warning] of [
+  ["Continental Brands", "Empties your gun"],
+  ["Heywood Docks", "Lines you up"],
+] as const)
+  test(`says what the people at ${where} are about to do, and they do it`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const wrong = await begin(page, "Nomad", where);
+    await expect(page.getByText(warning)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: /End turn/ }).click();
+    await page.keyboard.down(" ");
+    await expect(page.getByText(/Round\s*2/)).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText("2 actions")).toBeVisible({ timeout: 60_000 });
+    expect(wrong).toEqual([]);
+  });
 
 test("can be played to its end with the keyboard", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");

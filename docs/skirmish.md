@@ -6,11 +6,11 @@ like XCOM ("tense turn-based tactics collide with painful long-term trade-offs")
 
 After the first version: "the first combat I actually wanted to play again". After the second:
 "love it!", go on to more toys and more enemies, gorier ("all the way, no settings to tone it down
-needed"), grittier, and with injuries that last. This is the first half of that: **the player's
-side**. Six new enemies and two more places are the second.
+needed"), grittier, and with injuries that last. That came in two halves: **the player's side** (ten
+characters), and **theirs** (six new enemies and three places to meet them).
 
-So this is a new fight beside the old one, not a repair of it. It is one page, `/test-fight`: a
-club, no account, no campaign, no model call and nothing saved. **Every other fight in the game
+So this is a new fight beside the old one, not a repair of it. It is one page, `/test-fight`: three
+places, no account, no campaign, no model call and nothing saved. **Every other fight in the game
 still runs on the old rules.** Nothing moves into the game until the owner says this one is fun.
 
 ## How it plays
@@ -28,7 +28,8 @@ still runs on the old rules.** Nothing moves into the game until the owner says 
   to be next to you, the gunner pins you, the flanker goes round.
 - **The chance is shown before the shot,** the die as it fires, and the sum only under "Why 60%?".
 - A hurt or staggered enemy beside you can be finished, with no roll.
-- "One team" is four of them. "A bad night" is three, a warning at round 3 and two more at round 5.
+- "One team" is three or four of them. "A bad night" is three, a warning at round 3 and two more at
+  round 5.
 
 Desktop: point and click, or keys (1 to 7, arrows, W and S for where to aim, Enter, Backspace, F, X),
 and hold Space to hurry. Phone: tap a square once to see and again to go; tap a person, then the button.
@@ -61,6 +62,31 @@ can do. The button bar is the same for everybody; the last two buttons are their
   of the fight and is on the report. Here it goes no further; in the game it is meant to last until a
   ripperdoc sees to it.
 
+## Who they are
+
+Three places, each with an ordinary fight and a harder one. What is said of an enemy on the board is
+what the engine has already decided they will do.
+
+| Place                            | What is in it                                          | Who                                                       |
+| -------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| Totentanz, a club                | booths, speakers, a bar; close                         | a gang: a blade, a rifle, a medic                         |
+| Continental Brands, office tower | rows of desks, low; servers, a glass front; cold light | corporate security: a shield, two drones, and a netrunner |
+| Heywood Docks, container yard    | tall containers and long lanes, at night in the rain   | bounty hunters: a sniper, a heavy, a flanker              |
+
+Six of them do something nobody else does, and each has something that beats it:
+
+| Enemy     | What they do                                                                 | What beats it                                                                                                        |
+| --------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Sniper    | a red line on you this turn, the shot the next                               | getting out of the line, or hitting them                                                                             |
+| Shield    | stops every shot from the front, walks up and knocks you out of your cover   | the legs, going round, a grenade, making them reel                                                                   |
+| Heavy     | shoots what you are behind to pieces: the piece it will be is marked         | they are slow, and the turn after, the gun is too hot to fire                                                        |
+| Netrunner | through any wall within 20 m: empties your gun, burns you, locks your chrome | finding them: they hide, and are weak                                                                                |
+| Drone     | flies over the furniture, and what you hide behind counts for one step less  | one good hit                                                                                                         |
+| Medic     | gets somebody back up, once each, and patches the others                     | killing them first, or leaving nobody to get up: the head, a sniper, a close shotgun, a blade, a grenade, a finisher |
+
+Nothing comes off somebody who can still be got back up while a medic is there to do it. That, too, is
+only the picture agreeing with the engine (`keep` in `director.ts`).
+
 ## Where it lives
 
 | What                 | Where                                                                                             |
@@ -68,9 +94,11 @@ can do. The button bar is the same for everybody; the last two buttons are their
 | Numbers              | `src/data/rules/skirmish.json`, `houseRule: true`. None comes from the book.                      |
 | Rules, dice, enemies | `src/engine/skirmish/`: `act(state, action, rng)` gives the new state and what happened, in order |
 | Chrome, Role moves   | `kit.ts`: what stops one (`chromeRefusal`, `roleRefusal`) and what it does                        |
-| The room             | `clubFloor.ts`, drawn as a map in text                                                            |
+| What an enemy wants  | `foes.ts` for the ordinary ones, `tactics.ts` for the six above (`tricks` in the numbers)         |
+| The places           | `clubFloor.ts`, `towerFloor.ts`, `yardFloor.ts`, each drawn as a map in text                      |
+| What is said of them | `skirmishPlaces.ts`                                                                               |
 | Telling it           | `src/features/skirmish/stage/`: `director.ts` plays the events, `troupe.ts` has the people        |
-| Telling those        | `stage/special.ts`                                                                                |
+| Telling those        | `stage/special.ts` for yours, `stage/theirs.ts` for the six                                       |
 | Who they are         | `skirmishCast.ts` (looks), `skirmishGear.ts` (words and buttons)                                  |
 | The screen           | `src/features/skirmish/`                                                                          |
 | Sounds               | [fight-sounds.md](fight-sounds.md)                                                                |
@@ -93,7 +121,9 @@ frame, so nothing they do is one of a few pictures.
 - **Limbs come off.** `stage/torn.ts` says what, from what hit them and where it was aimed, and
   `gore.ts` cuts the figure there, caps both ends and throws the piece. It is a picture only: the
   engine has already said that they are down.
-- **The turret, the car and the drone** are figures too (`thing.ts`).
+- **Getting up again** is `rise.ts`: from however they fell to how they stand, one joint at a time.
+- **The turret, the car and the drones** are figures too (`thing.ts`). The one that is an enemy flies
+  by itself (`flying.ts`).
 - **The ten faces** on the page are pictures of the same figures:
   `node tools/scenes/skirmish-faces.mjs` takes them again after a look changes.
 - **`studio.ts` draws them all** on a picture of its own with WebGL 2, shadows included, and the board
@@ -121,13 +151,19 @@ who is dead.
 
 ## Checked
 
-- Balance, by playing it with simple scripted players, 16 to 130 fights for each: a careful one wins
-  "A bad night" 64% (Netrunner) to 95% (Lawman) of the time, and one who mostly runs and shoots wins
-  "One team" 20% (Tech) to 71% (Solo). An injury comes in about one bad night in four.
+- Balance, by playing it with two simple scripted players, all ten characters in turn, 25 to 60
+  fights for each number (so good to about 10 either way). Share won:
+
+  | Player                              | Club | Club, bad night | Tower | Tower, bad night | Yard | Yard, bad night |
+  | ----------------------------------- | ---- | --------------- | ----- | ---------------- | ---- | --------------- |
+  | looks one step ahead                | 82%  | 70%             | 92%   | 58%              | 93%  | 95%             |
+  | runs, shoots, wrong a third of time | 62%  | 19%             | 72%   | 24%              | 49%  | 28%             |
+
 - Every aimed shot, piece of chrome and Role move by test, and whole fights by all ten doing anything
   at all, through the engine and through the director.
+- Each of the six enemies' moves by eye, frame by frame, in a local browser.
 - Desktop and phone by eye, an accessibility scan, and a whole fight by keyboard in a browser.
-- Every shot anybody can take in the room: none goes through a tall thing or a wall.
+- Every shot anybody can take in the club: none goes through a tall thing or a wall.
 
 NOT checked: whether this pass is fun, how smooth it is on a real graphics card or phone, and how the
 new sounds sound.
@@ -138,7 +174,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The second half: a sniper, a shield, a heavy, a netrunner, a drone and a medic, each beaten a different
-way, and two more fights, in an office tower and a container yard. Then into the game in place of
-every fight; places that fight back; bosses, bigger jobs and a crew. Typed ideas the fight reacts to are
-wanted, after the first cut.
+Into the game, in place of every fight in Life and on Jobs, once the owner has played this; then places
+that fight back; bosses, bigger jobs and a crew. Typed ideas the fight reacts to are wanted, after the
+first cut.

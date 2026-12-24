@@ -1099,7 +1099,8 @@ const container =
         line([at(end, y, 1.0), at(end, y + 0.16, 1.04)], "#d2d8d4", 3);
       }
       for (const y of [0.1, 1.9])
-        for (const z of [0.5, 1.2, 1.9]) line([at(end, y, z), at(end, y, z + 0.12)], shade(BOX_COLOR, 0.42), 4);
+        for (const z of [0.5, 1.2, 1.9])
+          line([at(end, y, z), at(end, y, z + 0.12)], shade(BOX_COLOR, 0.42), 4);
     }
     for (let y = 0.2; y < 1.9; y += 0.2)
       line([at(x0, y, H), at(x1, y, H)], (y * 10) & 1 ? "#ffffff22" : "#00000038", 2.4);

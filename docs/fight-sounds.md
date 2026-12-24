@@ -1,13 +1,13 @@
 # The test fight's sounds
 
-`public/audio/skirmish/` holds 102 short recordings, about 1.1 MB together, for the
+`public/audio/skirmish/` holds 111 short recordings, about 1.2 MB together, for the
 [test fight](skirmish.md). `src/features/skirmish/sound/skirmishSound.ts` names them and says how
 many takes each has; a test holds the folder to that list.
 
 Most are real recordings, all in the public domain (CC0), so no credit is required. These are the
 people to thank all the same, all on [OpenGameArt](https://opengameart.org). The low thumps, the
-alarm, the heartbeat, the two turn notes, the amplifier, the drone, the engine, the tires and the siren
-are made in the script.
+alarm, the heartbeat, the two turn notes, the amplifier, the drones, the engine, the tires, the siren,
+the laser and the steam are made in the script.
 
 | Folder     | Source                                                                                                   | By                 | Used for                                          |
 | ---------- | -------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------- |

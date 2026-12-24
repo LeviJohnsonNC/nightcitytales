@@ -315,7 +315,12 @@ export function figureShadow(lights: readonly GroundLight[], p: Point) {
 }
 
 /** What a thing is made to look by the light on two edges of it, at its top and at its foot. */
-const exposed = (night: NightLighting, wreck: boolean, light: Rgb | readonly number[], v: number) => {
+const exposed = (
+  night: NightLighting,
+  wreck: boolean,
+  light: Rgb | readonly number[],
+  v: number,
+) => {
   const [top, foot] = wreck ? [0.74, 0.37] : [1.1, 0.46];
   const gain = top + (foot - top) * v,
     ambient = 1.08 - 0.25 * v;

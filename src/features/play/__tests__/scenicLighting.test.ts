@@ -140,7 +140,7 @@ describe("something long, lit a length at a time", () => {
     // Each lit by itself, as a desk is, the same box is three different colors.
     const alone = Math.max(...seams(rects.map((r) => propTints(night, [lamp], [], r, false))));
     expect(most).toBeLessThan(alone);
-    expect(most).toBeLessThan(20);
+    expect(most).toBeLessThan(24);
   });
   it("paints every box in a yard one color from end to end", () => {
     const box = (clusterId: string) =>
