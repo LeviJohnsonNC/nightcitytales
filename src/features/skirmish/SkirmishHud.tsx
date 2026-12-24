@@ -1,27 +1,12 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
 import {
-  AudioWaveform,
-  Banknote,
   Bomb,
-  Bot,
-  Car,
   ChevronsRight,
-  ChevronsUp,
-  Cpu,
   Crosshair,
   Eye,
-  Grab,
-  Package,
   RotateCw,
   ShieldHalf,
-  Siren,
   Skull,
-  Swords,
-  Syringe,
-  Users,
-  Video,
-  Wind,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -34,36 +19,15 @@ import {
   SKIRMISH,
   waysOf,
   youIn,
-  type CharacterId,
-  type ChromeId,
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { faceOf, nameOf, partOf } from "./skirmishCast";
+import { CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear } from "./skirmishGear";
 import { gearAction, gearShot, shotAt } from "./skirmishModel";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
-
-export const CHROME_ICON: Record<ChromeId, LucideIcon> = {
-  sandevistan: Zap,
-  wolvers: Swords,
-  boosters: ChevronsUp,
-  cyberarm: Grab,
-  reflex: Wind,
-};
-export const ROLE_ICON: Record<CharacterId, LucideIcon> = {
-  solo: Users,
-  netrunner: Cpu,
-  tech: Bot,
-  medtech: Syringe,
-  rockerboy: AudioWaveform,
-  media: Video,
-  exec: Banknote,
-  lawman: Siren,
-  fixer: Package,
-  nomad: Car,
-};
 
 type More = {
   on?: boolean;
@@ -75,7 +39,7 @@ type More = {
   why?: string | null;
 };
 export function SkirmishHud({ game }: { game: Controller }) {
-  const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, use } =
+  const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } =
     game;
   const you = youIn(told);
   const mine = youIn(state);
@@ -136,7 +100,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
       cost: it.cost,
       tip: it.does,
       why: it.why,
-      do: () => use(it.id),
+      do: () => pick(it.id),
     });
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const { chrome } = characterOf(state.who);

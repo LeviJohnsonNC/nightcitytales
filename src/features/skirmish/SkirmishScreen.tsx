@@ -443,7 +443,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
-      const { using, use, go, nextWay, shoot } = latest.current;
+      const { using, pick, go, nextWay, shoot } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -483,8 +483,8 @@ function useKeys(game: Controller, live: boolean) {
         "3": () => void act({ kind: "hunker" }),
         "4": () => void act({ kind: "reload" }),
         "5": () => (at.mode === "throw" ? setMode("move") : setMode("throw")),
-        "6": () => use("chrome"),
-        "7": () => use("role"),
+        "6": () => pick("chrome"),
+        "7": () => pick("role"),
         w: () => nextWay(1),
         s: () => nextWay(-1),
         x: () => void act({ kind: "swap" }),

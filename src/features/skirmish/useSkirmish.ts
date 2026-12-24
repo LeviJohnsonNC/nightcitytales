@@ -229,7 +229,7 @@ export function useSkirmish(
     [at, state, point, gear, choose],
   );
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
-  const use = useCallback(
+  const pick = useCallback(
     (id: GearId) => {
       const it = gear[id];
       if (at.mode === id) return setMode("move");
@@ -283,7 +283,7 @@ export function useSkirmish(
     using,
     act: act_,
     shoot,
-    use,
+    pick,
     choose,
     go,
     nextWay,

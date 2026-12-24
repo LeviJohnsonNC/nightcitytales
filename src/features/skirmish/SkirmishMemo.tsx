@@ -16,7 +16,7 @@ import {
 import { Portrait } from "./figures/portrait";
 import { CAST, faceOf } from "./skirmishCast";
 import { CHROME, GUN, INJURY, ROLE, ROLE_MOVE } from "./skirmishGear";
-import { CHROME_ICON, ROLE_ICON } from "./SkirmishHud";
+import { CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 
 const SETUP: Record<SetupId, { name: string; words: string }> = {
   standard: { name: "One team", words: "Four of them. About five minutes." },
