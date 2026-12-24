@@ -6,7 +6,7 @@ test.use({
   launchOptions: { args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"] },
 });
 
-async function begin(page: Page) {
+async function begin(page: Page, who = "Solo") {
   const wrong: string[] = [];
   page.on("pageerror", (e) => wrong.push(e.message));
   page.on("response", (r) => {
@@ -14,7 +14,9 @@ async function begin(page: Page) {
       wrong.push(`${r.status()} ${new URL(r.url()).pathname}`);
   });
   await page.goto("/test-fight?seed=5", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Three of them/ }).click({ timeout: 60_000 });
+  await page.getByText(who, { exact: true }).last().click({ timeout: 60_000 });
+  await expect(page.getByRole("radio", { name: who })).toBeChecked();
+  await page.getByRole("button", { name: /One team/ }).click();
   await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
   return wrong;
 }
@@ -28,11 +30,27 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
   await expect(chance).toBeVisible();
   await chance.click();
   await expect(page.getByText("Your aim")).toBeVisible();
+  // Going for the head is a longer shot, and says so.
+  const before = parseInt((await chance.textContent())!.replace(/\D/g, ""));
+  await page.getByRole("button", { name: /^Head/ }).click();
+  await expect
+    .poll(async () => parseInt((await chance.textContent())!.replace(/\D/g, "")))
+    .toBeLessThan(before);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   await page.getByRole("button", { name: /^Fire/ }).click();
   await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /End turn/ })).toBeEnabled({ timeout: 30_000 });
+  expect(wrong).toEqual([]);
+});
+
+test("gives somebody else their own chrome and their own move", async ({ page }) => {
+  test.setTimeout(120_000);
+  const wrong = await begin(page, "Lawman");
+  await expect(page.getByRole("button", { name: /Sandevistan/ })).toBeEnabled();
+  await page.getByRole("button", { name: /Backup/ }).click();
+  await expect(page.getByText("1 action left")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /Backup/ })).toBeDisabled({ timeout: 60_000 });
   expect(wrong).toEqual([]);
 });
 

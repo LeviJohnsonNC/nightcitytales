@@ -1347,7 +1347,7 @@
 
 @media (max-width: 1360px) {
   .sk-act {
-    width: 70px;
+    width: 74px;
   }
   .sk-strip {
     grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr);
