@@ -1726,6 +1726,316 @@
       "src": "/images/life-wave-three-v1/hostel-dark-ruined.webp",
       "alt": "Hostel interior, dark light, ruined condition",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a12.seating": {
+      "src": "/images/life-wave-three-v1/a12-seating.webp",
+      "alt": "The dining room at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b14.service": {
+      "src": "/images/life-wave-three-v1/b14-service.webp",
+      "alt": "The stockroom at Ruggels Way Surplus",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g3.seating": {
+      "src": "/images/life-wave-three-v1/g3-seating.webp",
+      "alt": "The main room at Bear’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l2.snug": {
+      "src": "/images/life-wave-three-v1/l2-snug.webp",
+      "alt": "The snug at Jesse James’ Kosher Deli",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.halima-osei.3": {
+      "src": "/images/life-wave-three-v1/cast-halima-osei-3.webp",
+      "alt": "Halima Osei, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.juno-adeyemi.2": {
+      "src": "/images/life-wave-three-v1/cast-juno-adeyemi-2.webp",
+      "alt": "Juno Adeyemi, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.ma-tsatsu.2": {
+      "src": "/images/life-wave-three-v1/cast-ma-tsatsu-2.webp",
+      "alt": "Ma Tsatsu, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-r2.3": {
+      "src": "/images/life-wave-three-v1/keeper-street-r2-3.webp",
+      "alt": "Adair, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.dark.filthy": {
+      "src": "/images/life-wave-three-v1/clinic-dark-filthy.webp",
+      "alt": "Clinic interior, dark light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.white.worn": {
+      "src": "/images/life-wave-three-v1/den-white-worn.webp",
+      "alt": "Den interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.white.worn": {
+      "src": "/images/life-wave-three-v1/firehall-white-worn.webp",
+      "alt": "Firehall interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.white.worn": {
+      "src": "/images/life-wave-three-v1/hospital-white-worn.webp",
+      "alt": "Hospital interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.lamps.kept": {
+      "src": "/images/life-wave-three-v1/hotel-lamps-kept.webp",
+      "alt": "Hotel interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.dark.ruined": {
+      "src": "/images/life-wave-three-v1/landing-dark-ruined.webp",
+      "alt": "Landing interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.snug": {
+      "src": "/images/life-wave-three-v1/b2-snug.webp",
+      "alt": "The back tables at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c5.reception": {
+      "src": "/images/life-wave-three-v1/c5-reception.webp",
+      "alt": "The watch room at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g3.bar": {
+      "src": "/images/life-wave-three-v1/g3-bar.webp",
+      "alt": "The bar at Bear’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l2.bar": {
+      "src": "/images/life-wave-three-v1/l2-bar.webp",
+      "alt": "The bar at Jesse James’ Kosher Deli",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.corrado-razor-villanueva.3": {
+      "src": "/images/life-wave-three-v1/cast-corrado-razor-villanueva-3.webp",
+      "alt": "Corrado \"Razor\" Villanueva, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.dr-halvor-ness.3": {
+      "src": "/images/life-wave-three-v1/cast-dr-halvor-ness-3.webp",
+      "alt": "Dr. Halvor Ness, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.hospital.lamps.kept": {
+      "src": "/images/life-wave-three-v1/hospital-lamps-kept.webp",
+      "alt": "Hospital interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a12.snug": {
+      "src": "/images/life-wave-three-v1/a12-snug.webp",
+      "alt": "The back tables at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c5.bay": {
+      "src": "/images/life-wave-three-v1/c5-bay.webp",
+      "alt": "The engine bay at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.interview": {
+      "src": "/images/life-wave-three-v1/g5-interview.webp",
+      "alt": "The interview room at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.corrado-razor-villanueva.2": {
+      "src": "/images/life-wave-three-v1/cast-corrado-razor-villanueva-2.webp",
+      "alt": "Corrado \"Razor\" Villanueva, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.dr-halvor-ness.2": {
+      "src": "/images/life-wave-three-v1/cast-dr-halvor-ness-2.webp",
+      "alt": "Dr. Halvor Ness, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-q5.2": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-q5-2.webp",
+      "alt": "Wren, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.c6.seating": {
+      "src": "/images/life-wave-three-v1/c6-seating.webp",
+      "alt": "The main room at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.reception": {
+      "src": "/images/life-wave-three-v1/g5-reception.webp",
+      "alt": "The front desk at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.bar": {
+      "src": "/images/life-wave-three-v1/n7-bar.webp",
+      "alt": "The bar at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.juno-adeyemi.3": {
+      "src": "/images/life-wave-three-v1/cast-juno-adeyemi-3.webp",
+      "alt": "Juno Adeyemi, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.priya-raghunathan.2": {
+      "src": "/images/life-wave-three-v1/cast-priya-raghunathan-2.webp",
+      "alt": "Priya Raghunathan, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.halima-osei.2": {
+      "src": "/images/life-wave-three-v1/cast-halima-osei-2.webp",
+      "alt": "Halima Osei, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.e2.seating": {
+      "src": "/images/life-wave-three-v1/e2-seating.webp",
+      "alt": "The main room at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.seating": {
+      "src": "/images/life-wave-three-v1/g9-seating.webp",
+      "alt": "The main room at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.seating": {
+      "src": "/images/life-wave-three-v1/n7-seating.webp",
+      "alt": "The main room at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a9.seating": {
+      "src": "/images/life-wave-three-v1/a9-seating.webp",
+      "alt": "The nave at Holy Angels Church",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.snug": {
+      "src": "/images/life-wave-three-v1/e2-snug.webp",
+      "alt": "The snug at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g3.snug": {
+      "src": "/images/life-wave-three-v1/g3-snug.webp",
+      "alt": "The snug at Bear’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.snug": {
+      "src": "/images/life-wave-three-v1/n7-snug.webp",
+      "alt": "The snug at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.snug": {
+      "src": "/images/life-wave-three-v1/g9-snug.webp",
+      "alt": "The snug at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a9.reception": {
+      "src": "/images/life-wave-three-v1/a9-reception.webp",
+      "alt": "The porch at Holy Angels Church",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.reception": {
+      "src": "/images/life-wave-three-v1/b3-reception.webp",
+      "alt": "Triage at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.bar": {
+      "src": "/images/life-wave-three-v1/g9-bar.webp",
+      "alt": "The bar at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.ward": {
+      "src": "/images/life-wave-three-v1/b3-ward.webp",
+      "alt": "The ward at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f9.bar": {
+      "src": "/images/life-wave-three-v1/f9-bar.webp",
+      "alt": "The bar at Yewtree",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.reception": {
+      "src": "/images/life-wave-three-v1/g12-reception.webp",
+      "alt": "The front desk at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.dance": {
+      "src": "/images/life-wave-three-v1/n8-dance.webp",
+      "alt": "The dance floor at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.seating": {
+      "src": "/images/life-wave-three-v1/b2-seating.webp",
+      "alt": "The dining room at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c6.bar": {
+      "src": "/images/life-wave-three-v1/c6-bar.webp",
+      "alt": "The bar at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c6.snug": {
+      "src": "/images/life-wave-three-v1/c6-snug.webp",
+      "alt": "The snug at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f9.seating": {
+      "src": "/images/life-wave-three-v1/f9-seating.webp",
+      "alt": "The main room at Yewtree",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g15.reception": {
+      "src": "/images/life-wave-three-v1/g15-reception.webp",
+      "alt": "The showroom at Gentry & Blake",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.performance": {
+      "src": "/images/life-wave-three-v1/n8-performance.webp",
+      "alt": "The stage at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.bar": {
+      "src": "/images/life-wave-three-v1/b2-bar.webp",
+      "alt": "The bar at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.bar": {
+      "src": "/images/life-wave-three-v1/e2-bar.webp",
+      "alt": "The bar at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.bar": {
+      "src": "/images/life-wave-three-v1/n8-bar.webp",
+      "alt": "The bar at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t8.kennels": {
+      "src": "/images/life-wave-three-v1/t8-kennels.webp",
+      "alt": "The kennels at Night City Animal Shelter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.lab": {
+      "src": "/images/life-wave-three-v1/g12-lab.webp",
+      "alt": "The laboratory at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.surgery": {
+      "src": "/images/life-wave-three-v1/b3-surgery.webp",
+      "alt": "The operating theatre at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t8.surgery": {
+      "src": "/images/life-wave-three-v1/t8-surgery.webp",
+      "alt": "The treatment room at Night City Animal Shelter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t8.reception": {
+      "src": "/images/life-wave-three-v1/t8-reception.webp",
+      "alt": "The front counter at Night City Animal Shelter",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {
