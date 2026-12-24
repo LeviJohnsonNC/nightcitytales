@@ -146,7 +146,7 @@
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -150%) scale(1);
+    transform: translate(-50%, -80%) scale(1);
   }
 }
 

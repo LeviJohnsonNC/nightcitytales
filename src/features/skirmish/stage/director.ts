@@ -58,7 +58,18 @@ type Actor = {
   laid: "dead" | "deadFront" | null;
 };
 export type PopKind = "hurt" | "critical" | "graze" | "miss" | "good" | "bad" | "note";
-type Pop = { node: HTMLElement; at: Point; up: number; born: number; life: number };
+/** Metres up that words start, just clear of the plate with somebody's Hit Points on it. */
+const OVER_HEAD = 2.15;
+type Pop = {
+  node: HTMLElement;
+  at: Point;
+  up: number;
+  /** Pixels above that, clear of words already there, and how tall these are. */
+  over: number;
+  tall: number;
+  born: number;
+  life: number;
+};
 const RUN: PoseName[] = [1, 2, 3, 4, 5, 6].flatMap((n) => [`run${n}`, `run${n}b`] as PoseName[]);
 const sum = (impacts: Impact[]) => impacts.reduce((n, i) => n + i.damage, 0);
 
@@ -249,12 +260,12 @@ export class Director implements Stage {
         return false;
       }
       const p = this.camera.toScreen(pop.at, pop.up);
-      pop.node.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      pop.node.style.transform = `translate(${p.x}px, ${p.y - pop.over}px)`;
       return true;
     });
   }
   /** A word or a number over somebody, for a moment. */
-  private pop(id: string, text: string, kind: PopKind, up = 2.15) {
+  private pop(id: string, text: string, kind: PopKind, up = OVER_HEAD) {
     const layer = this.layer();
     const actor = this.actors.get(id);
     if (!layer || !actor) return;
@@ -265,13 +276,20 @@ export class Director implements Stage {
     words.textContent = text;
     node.append(words);
     layer.append(node);
-    const stacked = this.pops.filter(
-      (p) => Math.hypot(p.at.x - actor.at.x, p.at.y - actor.at.y) < 0.6,
-    ).length;
+    // Whatever is already said over them stays readable: the next words go above it.
+    const tall = words.offsetHeight + 4;
+    const over = this.pops
+      .filter((p) => Math.hypot(p.at.x - actor.at.x, p.at.y - actor.at.y) < 0.6)
+      .reduce(
+        (top, p) => Math.max(top, p.over + (p.tall + tall) / 2),
+        up === OVER_HEAD ? tall / 2 + 6 : 0,
+      );
     this.pops.push({
       node,
       at: { ...actor.at },
-      up: up + Math.min(3, stacked) * 0.36,
+      up,
+      over,
+      tall,
       born: this.last,
       life: kind === "critical" ? 1500 : 1150,
     });
