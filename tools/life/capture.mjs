@@ -175,6 +175,7 @@ try {
       ["p4", "apartment", "I check the tools on my bench."],
       ["g6", "pilot-atlantis", "Ask Gio how the night is going."],
       ["b1", "wave-two-afterlife", "I move to the snug."],
+      ["f11", "wave-three-coop", "I move to the workroom."],
     ]) {
       for (const [width, height] of [
         [1366, 768],
@@ -197,7 +198,9 @@ try {
                   ? "Dance floor"
                   : place === "b1"
                     ? "The Afterlife"
-                    : "Evergreen Apartments",
+                    : place === "f11"
+                      ? "The Co-Op"
+                      : "Evergreen Apartments",
             exact: true,
           })
           .waitFor();
@@ -213,6 +216,25 @@ try {
         assert.ok(
           (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
         );
+        if (place === "f11") {
+          for (const [action, heading, filename, asset] of [
+            [draft, "The workroom", "wave-three-workroom", /life-wave-three-v1\/f11-workshop/],
+            [
+              "I ask Theo about parts.",
+              "Theo Vance",
+              "wave-three-theo",
+              /life-wave-three-v1\/keeper-street-f11-2/,
+            ],
+          ]) {
+            await input.fill(action);
+            await input.press("Enter");
+            await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+            await page.locator(".life-hero img").evaluate((img) => img.decode());
+            assert.match(await page.locator(".life-hero img").getAttribute("src"), asset);
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.screenshot({ path: join(out, filename + "-" + width + ".png") });
+          }
+        }
         if (place === "b1") {
           await input.press("Enter");
           await page.getByRole("heading", { name: "The snug", exact: true }).waitFor();
@@ -321,6 +343,7 @@ try {
             ["I enter the tidy workshop.", "Workshop", "pilot-workshop"],
             ["She repays me.", "Debt repaid", "pilot-repayment"],
             ["I step into the clean clinic.", "Clinic", "wave-two-clinic"],
+            ["I enter the neon-lit workshop.", "Neon-lit workshop", "wave-three-neon"],
             ["I step into the back room.", "Back room", "room-fallback"],
           ]) {
             await input.fill(action);
@@ -328,6 +351,11 @@ try {
             await page.locator(".life-player-line").getByText(action, { exact: true }).waitFor();
             await page.getByRole("heading", { name: heading, exact: true }).waitFor();
             await page.locator(".life-hero img").evaluate((img) => img.decode());
+            if (filename === "wave-three-neon")
+              assert.match(
+                await page.locator(".life-hero img").getAttribute("src"),
+                /life-wave-three-v1\/workshop-neon-worn/,
+              );
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
             await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({ path: join(out, filename + "-" + width + ".png") });

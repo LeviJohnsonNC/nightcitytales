@@ -1201,6 +1201,531 @@
       "src": "/images/life-wave-three-v1/workshop-white-worn.webp",
       "alt": "Workshop interior, white light, worn condition",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a2.snug": {
+      "src": "/images/life-wave-three-v1/a2-snug.webp",
+      "alt": "The snug at Chopper’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a6.reception": {
+      "src": "/images/life-wave-three-v1/a6-reception.webp",
+      "alt": "Reception at Danger Gal Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a7.bar": {
+      "src": "/images/life-wave-three-v1/a7-bar.webp",
+      "alt": "The bar at Fiddler’s Green",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b10.baths": {
+      "src": "/images/life-wave-three-v1/b10-baths.webp",
+      "alt": "The baths at Night City Bubbles",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b6.snug": {
+      "src": "/images/life-wave-three-v1/b6-snug.webp",
+      "alt": "The back tables at La Lune Blue",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f11.reception": {
+      "src": "/images/life-wave-three-v1/f11-reception.webp",
+      "alt": "The shop floor at The Co-Op",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h1.surgery": {
+      "src": "/images/life-wave-three-v1/h1-surgery.webp",
+      "alt": "The operating theatre at Crisis Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h1.ward": {
+      "src": "/images/life-wave-three-v1/h1-ward.webp",
+      "alt": "The ward at Crisis Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.dance": {
+      "src": "/images/life-wave-three-v1/i5-dance.webp",
+      "alt": "The dance floor at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.dark.ruined": {
+      "src": "/images/life-wave-three-v1/bedsit-dark-ruined.webp",
+      "alt": "Bedsit interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.neon.worn": {
+      "src": "/images/life-wave-three-v1/bedsit-neon-worn.webp",
+      "alt": "Bedsit interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.white.worn": {
+      "src": "/images/life-wave-three-v1/bedsit-white-worn.webp",
+      "alt": "Bedsit interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.dark.ruined": {
+      "src": "/images/life-wave-three-v1/chapel-dark-ruined.webp",
+      "alt": "Chapel interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.neon.worn": {
+      "src": "/images/life-wave-three-v1/chapel-neon-worn.webp",
+      "alt": "Chapel interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.dark.ruined": {
+      "src": "/images/life-wave-three-v1/diner-dark-ruined.webp",
+      "alt": "Diner interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.lamps.kept": {
+      "src": "/images/life-wave-three-v1/diner-lamps-kept.webp",
+      "alt": "Diner interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.white.worn": {
+      "src": "/images/life-wave-three-v1/diner-white-worn.webp",
+      "alt": "Diner interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.lamps.kept": {
+      "src": "/images/life-wave-three-v1/firehall-lamps-kept.webp",
+      "alt": "Firehall interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.lamps.kept": {
+      "src": "/images/life-wave-three-v1/hostel-lamps-kept.webp",
+      "alt": "Hostel interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.neon.worn": {
+      "src": "/images/life-wave-three-v1/hostel-neon-worn.webp",
+      "alt": "Hostel interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.dark.ruined": {
+      "src": "/images/life-wave-three-v1/hotel-dark-ruined.webp",
+      "alt": "Hotel interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.neon.worn": {
+      "src": "/images/life-wave-three-v1/landing-neon-worn.webp",
+      "alt": "Landing interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.neon.worn": {
+      "src": "/images/life-wave-three-v1/office-neon-worn.webp",
+      "alt": "Office interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.neon.worn": {
+      "src": "/images/life-wave-three-v1/police-neon-worn.webp",
+      "alt": "Police interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.white.worn": {
+      "src": "/images/life-wave-three-v1/police-white-worn.webp",
+      "alt": "Police interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.lamps.kept": {
+      "src": "/images/life-wave-three-v1/shop-lamps-kept.webp",
+      "alt": "Shop interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.neon.worn": {
+      "src": "/images/life-wave-three-v1/shop-neon-worn.webp",
+      "alt": "Shop interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.dark.ruined": {
+      "src": "/images/life-wave-three-v1/workshop-dark-ruined.webp",
+      "alt": "Workshop interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.boro-two-thumbs-kalinic.3": {
+      "src": "/images/life-wave-three-v1/cast-boro-two-thumbs-kalinic-3.webp",
+      "alt": "Boro \"Two-Thumbs\" Kalinić, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.dinh-bao-tran.2": {
+      "src": "/images/life-wave-three-v1/cast-dinh-bao-tran-2.webp",
+      "alt": "Dinh Bao Tran, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.dinh-bao-tran.3": {
+      "src": "/images/life-wave-three-v1/cast-dinh-bao-tran-3.webp",
+      "alt": "Dinh Bao Tran, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.emeka-duarte.2": {
+      "src": "/images/life-wave-three-v1/cast-emeka-duarte-2.webp",
+      "alt": "Emeka Duarte, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.emeka-duarte.3": {
+      "src": "/images/life-wave-three-v1/cast-emeka-duarte-3.webp",
+      "alt": "Emeka Duarte, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.ma-tsatsu.3": {
+      "src": "/images/life-wave-three-v1/cast-ma-tsatsu-3.webp",
+      "alt": "Ma Tsatsu, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.marcus-tally-oyelaran.2": {
+      "src": "/images/life-wave-three-v1/cast-marcus-tally-oyelaran-2.webp",
+      "alt": "Marcus \"Tally\" Oyelaran, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.marcus-tally-oyelaran.3": {
+      "src": "/images/life-wave-three-v1/cast-marcus-tally-oyelaran-3.webp",
+      "alt": "Marcus \"Tally\" Oyelaran, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.nnamdi-cole.2": {
+      "src": "/images/life-wave-three-v1/cast-nnamdi-cole-2.webp",
+      "alt": "Nnamdi Cole, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.nnamdi-cole.3": {
+      "src": "/images/life-wave-three-v1/cast-nnamdi-cole-3.webp",
+      "alt": "Nnamdi Cole, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.rosalind-achebe.2": {
+      "src": "/images/life-wave-three-v1/cast-rosalind-achebe-2.webp",
+      "alt": "Rosalind Achebe, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.rosalind-achebe.3": {
+      "src": "/images/life-wave-three-v1/cast-rosalind-achebe-3.webp",
+      "alt": "Rosalind Achebe, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.sal-ozturk.2": {
+      "src": "/images/life-wave-three-v1/cast-sal-ozturk-2.webp",
+      "alt": "Sal Ozturk, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.verity-nakashima.2": {
+      "src": "/images/life-wave-three-v1/cast-verity-nakashima-2.webp",
+      "alt": "Verity Nakashima, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.verity-nakashima.3": {
+      "src": "/images/life-wave-three-v1/cast-verity-nakashima-3.webp",
+      "alt": "Verity Nakashima, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-a13.2": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-a13-2.webp",
+      "alt": "Torrell and Chiang, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-a13.3": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-a13-3.webp",
+      "alt": "Torrell and Chiang, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-g15.2": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-g15-2.webp",
+      "alt": "Mr. Blake, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-b14.2": {
+      "src": "/images/life-wave-three-v1/keeper-street-b14-2.webp",
+      "alt": "Hollis Ruggels, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-b14.3": {
+      "src": "/images/life-wave-three-v1/keeper-street-b14-3.webp",
+      "alt": "Hollis Ruggels, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-f11.2": {
+      "src": "/images/life-wave-three-v1/keeper-street-f11-2.webp",
+      "alt": "Theo Vance, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-f11.3": {
+      "src": "/images/life-wave-three-v1/keeper-street-f11-3.webp",
+      "alt": "Theo Vance, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.f11.workshop": {
+      "src": "/images/life-wave-three-v1/f11-workshop.webp",
+      "alt": "The workroom at The Co-Op",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a9.side": {
+      "src": "/images/life-wave-three-v1/a9-side.webp",
+      "alt": "The side hall at Holy Angels Church",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b11.bay": {
+      "src": "/images/life-wave-three-v1/b11-bay.webp",
+      "alt": "The wagon bay at REO Meatwagon Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b11.reception": {
+      "src": "/images/life-wave-three-v1/b11-reception.webp",
+      "alt": "Dispatch at REO Meatwagon Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g1.office": {
+      "src": "/images/life-wave-three-v1/g1-office.webp",
+      "alt": "The manager’s office at 1st Night City Bank",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g2.bar": {
+      "src": "/images/life-wave-three-v1/g2-bar.webp",
+      "alt": "The bar at Air",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.beniamino-benny-sarto.2": {
+      "src": "/images/life-wave-three-v1/cast-beniamino-benny-sarto-2.webp",
+      "alt": "Beniamino \"Benny\" Sarto, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.bern-halloran.2": {
+      "src": "/images/life-wave-three-v1/cast-bern-halloran-2.webp",
+      "alt": "Bern Halloran, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.bern-halloran.3": {
+      "src": "/images/life-wave-three-v1/cast-bern-halloran-3.webp",
+      "alt": "Bern Halloran, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.boro-two-thumbs-kalinic.2": {
+      "src": "/images/life-wave-three-v1/cast-boro-two-thumbs-kalinic-2.webp",
+      "alt": "Boro \"Two-Thumbs\" Kalinić, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.kit-mwangi.2": {
+      "src": "/images/life-wave-three-v1/cast-kit-mwangi-2.webp",
+      "alt": "Kit Mwangi, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.priya-raghunathan.3": {
+      "src": "/images/life-wave-three-v1/cast-priya-raghunathan-3.webp",
+      "alt": "Priya Raghunathan, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.sal-ozturk.3": {
+      "src": "/images/life-wave-three-v1/cast-sal-ozturk-3.webp",
+      "alt": "Sal Ozturk, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.sasha-bright-ito.3": {
+      "src": "/images/life-wave-three-v1/cast-sasha-bright-ito-3.webp",
+      "alt": "Sasha Bright-Ito, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.wren-kovalenko.3": {
+      "src": "/images/life-wave-three-v1/cast-wren-kovalenko-3.webp",
+      "alt": "Wren Kovalenko, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-g15.3": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-g15-3.webp",
+      "alt": "Mr. Blake, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-l5.2": {
+      "src": "/images/life-wave-three-v1/keeper-gun_shop-l5-2.webp",
+      "alt": "Dot, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-l5.3": {
+      "src": "/images/life-wave-three-v1/keeper-gun_shop-l5-3.webp",
+      "alt": "Dot, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-r2.2": {
+      "src": "/images/life-wave-three-v1/keeper-street-r2-2.webp",
+      "alt": "Adair, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.hospital.neon.worn": {
+      "src": "/images/life-wave-three-v1/hospital-neon-worn.webp",
+      "alt": "Hospital interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.white.worn": {
+      "src": "/images/life-wave-three-v1/hotel-white-worn.webp",
+      "alt": "Hotel interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.lamps.kept": {
+      "src": "/images/life-wave-three-v1/landing-lamps-kept.webp",
+      "alt": "Landing interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.white.worn": {
+      "src": "/images/life-wave-three-v1/landing-white-worn.webp",
+      "alt": "Landing interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.lamps.kept": {
+      "src": "/images/life-wave-three-v1/office-lamps-kept.webp",
+      "alt": "Office interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.dark.filthy": {
+      "src": "/images/life-wave-three-v1/police-dark-filthy.webp",
+      "alt": "Police interior, dark light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.dark.ruined": {
+      "src": "/images/life-wave-three-v1/shop-dark-ruined.webp",
+      "alt": "Shop interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.white.worn": {
+      "src": "/images/life-wave-three-v1/shop-white-worn.webp",
+      "alt": "Shop interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a7.snug": {
+      "src": "/images/life-wave-three-v1/a7-snug.webp",
+      "alt": "The snug at Fiddler’s Green",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b14.reception": {
+      "src": "/images/life-wave-three-v1/b14-reception.webp",
+      "alt": "The shop floor at Ruggels Way Surplus",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g2.snug": {
+      "src": "/images/life-wave-three-v1/g2-snug.webp",
+      "alt": "The snug at Air",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l2.seating": {
+      "src": "/images/life-wave-three-v1/l2-seating.webp",
+      "alt": "The main room at Jesse James’ Kosher Deli",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.sasha-bright-ito.2": {
+      "src": "/images/life-wave-three-v1/cast-sasha-bright-ito-2.webp",
+      "alt": "Sasha Bright-Ito, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.wren-kovalenko.2": {
+      "src": "/images/life-wave-three-v1/cast-wren-kovalenko-2.webp",
+      "alt": "Wren Kovalenko, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-q5.3": {
+      "src": "/images/life-wave-three-v1/keeper-armorer-q5-3.webp",
+      "alt": "Wren, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-u8.3": {
+      "src": "/images/life-wave-three-v1/keeper-street-u8-3.webp",
+      "alt": "Bea Kowalczyk, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.lamps.kept": {
+      "src": "/images/life-wave-three-v1/clinic-lamps-kept.webp",
+      "alt": "Clinic interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.neon.worn": {
+      "src": "/images/life-wave-three-v1/clinic-neon-worn.webp",
+      "alt": "Clinic interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.dark.ruined": {
+      "src": "/images/life-wave-three-v1/den-dark-ruined.webp",
+      "alt": "Den interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.neon.worn": {
+      "src": "/images/life-wave-three-v1/den-neon-worn.webp",
+      "alt": "Den interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.dark.filthy": {
+      "src": "/images/life-wave-three-v1/firehall-dark-filthy.webp",
+      "alt": "Firehall interior, dark light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.dark.filthy": {
+      "src": "/images/life-wave-three-v1/hospital-dark-filthy.webp",
+      "alt": "Hospital interior, dark light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.white.worn": {
+      "src": "/images/life-wave-three-v1/hostel-white-worn.webp",
+      "alt": "Hostel interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.neon.worn": {
+      "src": "/images/life-wave-three-v1/hotel-neon-worn.webp",
+      "alt": "Hotel interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a12.service": {
+      "src": "/images/life-wave-three-v1/a12-service.webp",
+      "alt": "The kitchen at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g2.seating": {
+      "src": "/images/life-wave-three-v1/g2-seating.webp",
+      "alt": "The main room at Air",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.bar": {
+      "src": "/images/life-wave-three-v1/i5-bar.webp",
+      "alt": "The bar at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.seating": {
+      "src": "/images/life-wave-three-v1/i5-seating.webp",
+      "alt": "The lounge at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.beniamino-benny-sarto.3": {
+      "src": "/images/life-wave-three-v1/cast-beniamino-benny-sarto-3.webp",
+      "alt": "Beniamino \"Benny\" Sarto, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.kit-mwangi.3": {
+      "src": "/images/life-wave-three-v1/cast-kit-mwangi-3.webp",
+      "alt": "Kit Mwangi, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.reg-amankwah.2": {
+      "src": "/images/life-wave-three-v1/cast-reg-amankwah-2.webp",
+      "alt": "Reg Amankwah, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.reg-amankwah.3": {
+      "src": "/images/life-wave-three-v1/cast-reg-amankwah-3.webp",
+      "alt": "Reg Amankwah, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-u8.2": {
+      "src": "/images/life-wave-three-v1/keeper-street-u8-2.webp",
+      "alt": "Bea Kowalczyk, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.white.worn": {
+      "src": "/images/life-wave-three-v1/clinic-white-worn.webp",
+      "alt": "Clinic interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.lamps.kept": {
+      "src": "/images/life-wave-three-v1/den-lamps-kept.webp",
+      "alt": "Den interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.dark.ruined": {
+      "src": "/images/life-wave-three-v1/hostel-dark-ruined.webp",
+      "alt": "Hostel interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

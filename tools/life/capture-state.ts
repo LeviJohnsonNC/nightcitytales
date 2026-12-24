@@ -10,17 +10,18 @@ const params = new URLSearchParams(location.search);
 const apartment = params.get("place") === "p4";
 const atlantis = params.get("place") === "g6";
 const afterlife = params.get("place") === "b1";
+const coop = params.get("place") === "f11";
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
-  location: apartment ? "p4" : atlantis ? "g6" : afterlife ? "b1" : "o3",
-  day: 1,
+  location: apartment ? "p4" : atlantis ? "g6" : afterlife ? "b1" : coop ? "f11" : "o3",
+  day: coop ? 2 : 1,
 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
   minute: 1092,
-  known_places: ["o3", "p4", "h8", "g6", "b1"],
+  known_places: ["o3", "p4", "h8", "g6", "b1", "f11"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -40,7 +41,7 @@ if (rollFixture) {
   db.character.skills.find((skill) => skill.skill_id === "persuasion")!.level = 6;
   db.vitals.luck_current = rollFixture === "empty" ? 0 : 5;
 }
-const clock = { day: 1, minute: callFixture ? 1194 : 1092 };
+const clock = { day: coop ? 2 : 1, minute: callFixture ? 1194 : 1092 };
 const walkOns = apartment
   ? [{ subject: "motel-desk-clerk", gender: "female" }]
   : [{ subject: "noodle-bar-cook", gender: "male", face: "noodle-bar-cook-male-older" }];
@@ -95,7 +96,9 @@ event(
       ? "Blue light shifts over the dance floor. Gio sets a glass on the bar."
       : afterlife
         ? "The Afterlife hums with low conversation."
-        : passage,
+        : coop
+          ? "You arrive at the Co-Op. Tools click against the wall behind the counter."
+          : passage,
   atlantis
     ? {
         title: "Club Atlantis",
@@ -107,7 +110,9 @@ event(
       }
     : afterlife
       ? { title: "The Afterlife", at: "b1" }
-      : { title, walkOns },
+      : coop
+        ? { title: "The Co-Op", at: "f11" }
+        : { title, walkOns },
 );
 if (callFixture === "incoming") writeCall("incoming");
 
@@ -167,6 +172,29 @@ export async function liveTurn(
   input: string,
   turn: { options?: boolean; minutes?: number; spend?: { amount: number } },
 ) {
+  if (coop && !turn.options) {
+    event("player_input", input, {});
+    const speaking = input.includes("Theo");
+    event(
+      "life_narration",
+      speaking
+        ? "Theo Vance replies, “If it can be repaired, we'll have the parts.”"
+        : "You step into the Co-Op's workroom. Theo Vance sets down a tool.",
+      {
+        title: "The Co-Op",
+        at: "f11",
+        ...gmNotesEventData({
+          where: "The Co-Op, the workroom",
+          view: {
+            at: "f11",
+            area: { id: "workshop", name: "the workroom" },
+            ...(speaking && { speaker: { id: "street@f11", kind: "person" as const } }),
+          },
+        }),
+      },
+    );
+    return;
+  }
   if (afterlife && !turn.options) {
     event("player_input", input, {});
     event("life_narration", "You settle into the snug away from the crowd.", {
@@ -300,6 +328,25 @@ export async function liveTurn(
     event("life_action", "Paid you back 20eb", { repaid: 20 });
     return;
   }
+  if (!turn.options && input === "I enter the neon-lit workshop.") {
+    event("player_input", input, {});
+    event("life_narration", "Neon strips glint off the worn bench.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({
+        where: "Neon-lit workshop",
+        room: {
+          name: "Neon-lit workshop",
+          kind: "workshop",
+          state: "worn",
+          light: "neon",
+          things: [],
+        },
+        view: { at: "o3" },
+      }),
+    });
+    return;
+  }
   if (!turn.options && input === "I step into the back room.") {
     event("player_input", input, {});
     event("life_narration", "The little room smells of rain and solder.", {
@@ -307,7 +354,7 @@ export async function liveTurn(
       at: "o3",
       gm_notes: {
         where: "The back room",
-        room: { name: "Back room", kind: "workshop", state: "ruined", things: [] },
+        room: { name: "Back room", kind: "workshop", light: "white", state: "ruined", things: [] },
         view: { at: "o3" },
       },
     });
