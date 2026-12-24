@@ -975,6 +975,63 @@
 .sk-figures dd[data-kills] {
   color: var(--sk-amber);
 }
+/* The ways to do something to somebody, side by side. */
+.sk-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 340px;
+}
+.sk-ways button {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-width: 72px;
+  min-height: 52px;
+  padding: 5px 9px;
+  text-align: left;
+  border: 1px solid var(--sk-line);
+}
+.sk-ways button > * {
+  line-height: 1;
+}
+.sk-ways span {
+  font-size: 12px;
+  font-weight: 600;
+}
+.sk-ways strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+.sk-ways small {
+  font-size: 11px;
+  color: var(--sk-soft);
+}
+.sk-ways small[data-kills] {
+  font-weight: 700;
+  color: var(--sk-amber);
+}
+.sk-ways button:hover:not(:disabled) {
+  border-color: var(--sk-cyan);
+}
+.sk-ways button[aria-pressed="true"] {
+  color: #061015;
+  background: var(--sk-cyan);
+  border-color: var(--sk-cyan);
+}
+.sk-ways button[aria-pressed="true"] small {
+  color: #0d3a42;
+}
+.sk-ways button:disabled {
+  opacity: 0.42;
+}
+.sk-ways p {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--sk-soft);
+}
 .sk-side {
   width: 34px;
   height: 52px;
@@ -1114,12 +1171,6 @@
   grid-template-columns: 1fr auto;
   border-bottom: 1px solid #ccd2d9;
 }
-.sk-memo-how {
-  padding-top: 12px;
-  font-size: 15px;
-  line-height: 1.5;
-  border-top: 1px solid #aeb6c0;
-}
 .sk-memo-go {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1154,6 +1205,129 @@
   margin-top: 12px;
   font-size: 13px;
   color: #4b545f;
+}
+.sk-memo-hurt {
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #f3d9d6;
+  border-left: 4px solid #a81324;
+}
+.sk-memo-other {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #15191f;
+  text-decoration: underline;
+}
+.sk-memo-other:hover {
+  color: #a81324;
+}
+/* Whoever it is about */
+.sk-file {
+  width: min(860px, 100%);
+}
+.sk-file-order {
+  padding: 9px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #39424d;
+  border-bottom: 1px solid #aeb6c0;
+}
+.sk-file-who {
+  display: grid;
+  grid-template-columns: 236px 1fr;
+  gap: 22px;
+  margin-top: 14px;
+}
+.sk-photo {
+  position: relative;
+  overflow: hidden;
+  min-height: 292px;
+  background:
+    repeating-linear-gradient(transparent 0 35px, rgb(160 190 220 / 0.13) 35px 36px),
+    radial-gradient(90% 60% at 50% 38%, #34475c, #111a26 80%);
+  box-shadow: inset 0 0 0 5px #fff;
+}
+.sk-photo canvas,
+.sk-photo img {
+  position: absolute;
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  object-fit: cover;
+}
+.sk-memo .sk-file-role {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  color: #a81324;
+}
+.sk-file-role span {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: #4b545f;
+}
+.sk-file h2 {
+  margin-top: 0;
+}
+.sk-file h2 + p {
+  font-size: 16px;
+}
+.sk-carries {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-top: 1px solid #ccd2d9;
+}
+.sk-carries li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 10px;
+}
+.sk-carries svg {
+  width: 20px;
+  height: 20px;
+  color: #a81324;
+}
+.sk-roster {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  margin-top: 16px;
+}
+.sk-roster label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-bottom: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #aeb6c0;
+}
+.sk-roster img {
+  width: 100%;
+  height: auto;
+  background: linear-gradient(#5b7086, #26313f);
+}
+.sk-roster label:hover {
+  border-color: #15191f;
+}
+.sk-roster label:has(:checked) {
+  color: #fff;
+  background: #a81324;
+  border-color: #a81324;
+}
+.sk-roster label:has(:focus-visible) {
+  outline: 3px solid #15191f;
+  outline-offset: 2px;
 }
 
 @media (max-width: 1020px) {
@@ -1197,7 +1371,12 @@
     letter-spacing: -0.02em;
   }
   .sk-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 4px;
+  }
+  .sk-act {
+    height: 48px;
   }
   .sk-face {
     width: 44px;
@@ -1264,6 +1443,42 @@
   }
   .sk-memo {
     padding: 18px 16px;
+  }
+  .sk-ways {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+    max-width: none;
+    padding: 0 8px;
+  }
+  .sk-ways button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 7px;
+  }
+  .sk-ways p {
+    text-align: center;
+  }
+  .sk-target:has(.sk-ways) .sk-fire {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0 8px;
+  }
+  .sk-target:has(.sk-ways) .sk-side {
+    grid-row: 1;
+  }
+  .sk-file-who {
+    grid-template-columns: 116px 1fr;
+    gap: 14px;
+  }
+  .sk-photo {
+    min-height: 168px;
+  }
+  .sk-carries {
+    grid-column: 1 / -1;
+  }
+  .sk-roster {
+    grid-template-columns: repeat(5, 1fr);
   }
   .sk-memo-go {
     grid-template-columns: 1fr;
