@@ -2,49 +2,62 @@
  *
  * Ordinarily the board works out for itself where everybody stands and how, from the saved
  * fight and one beat of playback. A stage takes that over: each frame it says where people
- * are, how they are drawn, what is still standing and where the camera is, and it can draw
- * on the floor and over everybody's heads. The room, its light, the sorting and the way a
+ * are, what is still standing and where the camera is, and it can draw on the floor and over
+ * everybody's heads. It brings its own pictures of people too, drawn afresh for every frame
+ * on a canvas of its own (`StageFrame.sheet`). The room, its light, the sorting and the way a
  * thing in front of somebody fades stay the board's. */
 import type Phaser from "phaser";
 import type { CoverDamage, Point } from "@/engine";
-import type { Figure } from "../people/peopleAtlas";
-import type { PoseName } from "../people/peopleSheet";
-import type { Facing } from "./characterAnimation";
 
+/** Where on the sheet somebody is, and where in that their feet are, in pixels. */
+export type StagePatch = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  footX: number;
+  footY: number;
+};
 export type StagePerson = {
-  /** Which of the figures the board was given (`StageCast`). */
-  figure: string;
   /** Where their feet are, in metres. */
   at: Point;
-  facing: Facing;
-  pose: PoseName;
-  /** Knocked or leaning this far off their feet, in metres of screen. */
-  shift?: Point;
-  angle?: number;
+  /** Nothing at all while they are out of the picture. */
+  patch: StagePatch | null;
   alpha?: number;
-  /** Lit white, for the instant they are hit. */
-  flash?: boolean;
   /** An afterimage: light where they were, instead of them. */
   echo?: boolean;
   /** Out cold: no shadow thrown by the lamps. */
   lying?: boolean;
+  /** Something of theirs on the floor beside them, by whose it is: it sorts as they do. */
+  of?: string;
+  /** How far off the floor the lowest of them is, in metres. */
+  up?: number;
 };
 export type StageFrame = {
   people: Record<string, StagePerson>;
   cover: CoverDamage;
-  /** The middle of the picture, in the board's own units, and how close. */
-  camera: { x: number; y: number; zoom: number };
+  /** The middle of the picture, in the board's own units, how close, and how far tipped. */
+  camera: { x: number; y: number; zoom: number; roll?: number };
+  /** What everybody was just drawn on, and how many of its pixels a metre of height is. */
+  sheet: HTMLCanvasElement | null;
+  metre: number;
+};
+/** The light somebody stands in, as shares of red, green and blue: at the feet, at the head. */
+export type StageLight = {
+  low: readonly [number, number, number];
+  high: readonly [number, number, number];
 };
 export type StageBoard = {
   scene: Phaser.Scene;
   /** Where the floor's own drawing goes, and what is drawn over everybody. */
   depth: { floor: number; over: number };
-  /** Whether a prop is drawn at night, so that a flash can light the room. */
-  dark: boolean;
+  light: (at: Point) => StageLight;
+  /** The picture of something standing about, by the id of the cover it is, for whatever
+   * comes off it. */
+  pictureOf: (coverId: string) => Phaser.GameObjects.Image | null;
 };
 export type Stage = {
   begin: (board: StageBoard) => void;
-  frame: (now: number, size: { width: number; height: number }) => StageFrame;
+  /** `ratio` is how many real pixels of the screen there are to one of `size`. */
+  frame: (now: number, size: { width: number; height: number }, ratio: number) => StageFrame;
 };
-/** Everybody's drawings, by the name a frame calls them. */
-export type StageCast = Map<string, Figure>;

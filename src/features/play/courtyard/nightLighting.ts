@@ -402,6 +402,14 @@ function paintHighlights(
 /** A soft key on the side facing the local lamp and darker boots. Use the
  * cast shadow's screen direction, keeping the fill symmetric in unlit areas.
  * As with propTints, the order is upper left, upper right, lower left, lower right. */
+/** The same light as numbers, for somebody drawn in it instead of tinted afterwards. */
+export function figureLight(ambient: Rgb, light: readonly number[] = [0, 0, 0]) {
+  const fill = (v: number) =>
+    [0.07, 0.04, 0].map((warm, c) =>
+      Math.min(1.25, ambient[c]! + v + warm + (light[c] ?? 0)),
+    ) as unknown as [number, number, number];
+  return { low: fill(0.26), high: fill(0.52) };
+}
 export function figureTints(
   ambient: Rgb,
   light: readonly number[] | undefined,

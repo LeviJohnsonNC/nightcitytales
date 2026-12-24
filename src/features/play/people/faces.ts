@@ -65,6 +65,9 @@ export function showFaces(people: ReadonlyMap<string, Figure>): void {
   show(next);
 }
 
+/** One face, from whoever drew it some other way. */
+export const showFace = (id: string, face: string) => show(new Map([...faces, [id, face]]));
+
 /** Somebody's face, once the board has drawn them. */
 export function useFace(id: string | undefined): string | null {
   const read = () => (id && faces.get(id)) || null;

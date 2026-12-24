@@ -3,6 +3,8 @@ import { MATERIALS } from "./look";
 
 /** Lines a person throws shade on themselves with: limbs and trunk, as from, to and thick. */
 export const SHADES = 12;
+/** How many times somebody can be hit and show it. */
+export const WOUNDS = 8;
 export const VERTEX = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPlace;
@@ -18,6 +20,7 @@ uniform vec3 uKey;
 uniform vec4 uShade[${SHADES * 2}];
 out vec3 vNormal;
 out vec3 vPlace;
+out vec3 vCut;
 out float vOpen;
 out float vShadow;
 flat out int vMade;
@@ -34,6 +37,7 @@ void main() {
   }
   vNormal = normalize(normal);
   vPlace = place;
+  vCut = p.xyz;
   vMade = int(aMade + 0.5);
   vOpen = aOpen;
   // What of themselves is between here and the light: each limb as a rounded stick.
@@ -60,6 +64,8 @@ export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 vNormal;
 in vec3 vPlace;
+/** Where on them it is, however they are standing. */
+in vec3 vCut;
 in float vOpen;
 in float vShadow;
 flat in int vMade;
@@ -79,17 +85,33 @@ uniform vec3 uFlashAt;
 /** One flat color, for an afterimage, and how much of it. */
 uniform vec4 uFlat;
 uniform float uFade;
+/** Where they have been hit, on them, and how far it has spread. */
+uniform vec4 uWound[${WOUNDS}];
 out vec4 color;
+float grain(vec3 p) {
+  return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
+}
 void main() {
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
   vec4 shine = uShine[vMade];
+  float wet = 0.0;
+  for (int i = 0; i < ${WOUNDS}; i++) {
+    if (uWound[i].w <= 0.0) continue;
+    // It runs down from where it went in.
+    vec3 d = vCut - uWound[i].xyz;
+    d.z *= d.z < 0.0 ? 0.52 : 1.15;
+    float r = length(d) / uWound[i].w + grain(vCut) * 0.34 + grain(vCut * 2.7) * 0.16;
+    wet = max(wet, 1.0 - smoothstep(0.72, 1.0, r));
+  }
+  own = mix(own, mix(vec3(0.33, 0.012, 0.03), vec3(0.16, 0.0, 0.015), wet), wet * 0.93);
+  shine = mix(shine, vec4(0.95, 46.0, 0.0, 0.0), wet);
   float face = max(0.0, dot(N, uTo)), lit = max(0.0, dot(N, uKey));
   float open = vOpen;
   float light = (0.40 + 0.17 * N.z + shine.z) * (0.36 + 0.64 * open)
     + 0.86 * lit * (0.2 + 0.8 * vShadow) * (0.55 + 0.45 * open);
   light *= 0.5 + 0.5 * min(1.0, face / 0.42);
-  bool lamp = shine.w > 0.5;
+  bool lamp = shine.w > 0.5 && wet < 0.5;
   bool soft = vMade == 1 || vMade == 14;
   vec3 cool = soft ? vec3(1.06, 0.97, 0.97) : vec3(0.88, 0.97, 1.18);
   vec3 room = mix(uLow, uHigh, smoothstep(0.1, 1.5, vPlace.z));

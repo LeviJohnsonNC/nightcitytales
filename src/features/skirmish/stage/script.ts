@@ -10,6 +10,8 @@ export const ease = {
   linear: (t: number) => t,
   out: (t: number) => 1 - (1 - t) ** 3,
   in: (t: number) => t ** 2.4,
+  /** Nearly there at once, and then a long time arriving. */
+  snap: (t: number) => 1 - (1 - t) ** 5,
   both: (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
 };
 

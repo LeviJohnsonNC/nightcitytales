@@ -115,7 +115,12 @@ const APART: [RagPoint, RagPoint, number][] = [
 ];
 const G = 9.81;
 /** Pushes a spot out of whatever is solid there; says nothing where there is nothing. */
-export type Solid = (x: number, y: number, z: number, by: number) => readonly [number, number] | null;
+export type Solid = (
+  x: number,
+  y: number,
+  z: number,
+  by: number,
+) => readonly [number, number, number] | null;
 
 export class Ragdoll {
   readonly at = {} as Record<RagPoint, [number, number, number]>;
@@ -200,10 +205,10 @@ export class Ragdoll {
         }
         const out = this.solid(p[0], p[1], p[2], r);
         if (out) {
-          p[0] += out[0];
-          p[1] += out[1];
-          q[0] += (p[0] - q[0]) * 0.5;
-          q[1] += (p[1] - q[1]) * 0.5;
+          for (const i of [0, 1, 2] as const) {
+            p[i] += out[i];
+            q[i] += (p[i] - q[i]) * (out[i] ? 0.8 : 0.3);
+          }
         }
       }
     }
@@ -337,6 +342,10 @@ export class Ragdoll {
       hemBR: lie(1, -1),
       grip,
     };
+  }
+  /** How far off the floor the lowest of them is. */
+  get lowest() {
+    return Math.min(...POINTS.map((name) => this.at[name][2] - THICK[name]));
   }
   /** Call somewhere else the middle of the room. */
   shift(x: number, y: number) {

@@ -240,8 +240,10 @@ export class Body {
 
   // --- time going by ----------------------------------------------------------------------
   update(ms: number) {
-    const dt = Math.min(0.06, ms / 1000);
-    if (dt <= 0) return;
+    for (let left = ms; left > 0.01; left -= 34) this.go(Math.min(34, left));
+  }
+  private go(ms: number) {
+    const dt = ms / 1000;
     this.clock += ms;
     if (this.rag) {
       this.rag.step(dt);
@@ -501,6 +503,16 @@ export class Body {
     this.wasSpots = spots;
   }
 
+  /** Where on them, as they were cut, somebody coming from `way` would hit. */
+  mark(way: Point, high = Math.random()): readonly [number, number, number] {
+    const [right, ahead] = backBy(this.heading)([-way.x, -way.y, 0]);
+    const at = spotOn(this.rest.chest, [
+      right * 0.13 + (Math.random() - 0.5) * 0.14,
+      ahead * 0.12,
+      -0.22 + high * 0.36,
+    ]);
+    return at;
+  }
   /** A spot on one of their bones, in the room: on the floor, and how high off it. */
   spot(bone: keyof Bones, p: V = [0, 0, 0]): Point & { z: number } {
     const [x, y, z] = turnBy(this.heading)(spotOn(this.bones[bone], p));

@@ -11,10 +11,9 @@ import {
   type GunId,
   type Skirmish,
 } from "@/engine/skirmish";
-import type { StageCast } from "@/features/play/courtyard/boardStage";
 import type { Appearance, WeaponKind } from "@/features/play/people/appearance";
-import { FIGHT_POSE_NAMES, WEAPON_POSES, type PoseName } from "@/features/play/people/peopleSheet";
-import { holdOf } from "@/features/play/people/peoplePose";
+import { FIGURE_PARTS, type FigurePart } from "@/features/play/people/figureParts";
+import type { Manner } from "./figures/moves";
 
 type Role = Fighter["role"];
 export type Part = { name: string; does: string; voice: "low" | "high" };
@@ -134,32 +133,38 @@ export const lookOf = (role: Role) => LOOKS[role];
 export const kindOf = (id: GunId): WeaponKind => gunOf(id).kind;
 export const heldBy = (f: Fighter): WeaponKind | null =>
   f.guns.length ? kindOf(f.guns[f.gun]!) : f.blade ? bladeOf(f.blade).kind : null;
-export const figureKeyOf = (f: Pick<Fighter, "id">, kind: WeaponKind | null) =>
-  `${f.id}:${kind ?? "none"}`;
-
-/** The second sheet's drawings somebody holding this can use. */
-export function fightPoses(kind: WeaponKind | null): PoseName[] {
-  const held = holdOf(kind);
-  return FIGHT_POSE_NAMES.filter((pose) => {
-    const needs = WEAPON_POSES[pose];
-    return needs === "any" || needs === "none" || needs === held;
-  });
+/** Which figures somebody is put together from: what they wear, their head, and what is in
+ * their hands. */
+export function figureOf(role: Role, kind: WeaponKind | null) {
+  const { wear, head, build } = LOOKS[role];
+  const known = (name: string) => {
+    const part = FIGURE_PARTS.find((p) => p === name);
+    if (!part) throw new Error(`There is no figure ${name}`);
+    return part;
+  };
+  return {
+    body: known(`body-${wear}-${build}`),
+    head: known(`head-${head}-${build}`),
+    held: kind && known(`held-${kind}`),
+  };
 }
-
-/** Draw everybody who could be on the floor, with everything they could be holding. Whoever
- * may turn up later is painted now, so that nobody stands at the door waiting for paint. */
-export async function paintCast(state: Skirmish): Promise<StageCast> {
-  const { paintFigure } = await import("@/features/play/people/peopleAtlas");
-  const files = new Map<string, Promise<Blob>>();
-  const cast: StageCast = new Map();
+/** Everything anybody in this fight could be wearing or holding, whoever may turn up later
+ * included, so that nobody stands at the door waiting for it. */
+export function wardrobeOf(state: Skirmish): FigurePart[] {
   const later = setupOf(state.setup).second?.foes.map((role, i) => lateFoe(role, i)) ?? [];
-  for (const f of [...Object.values(state.fighters), ...later]) {
-    const kinds = f.guns.length ? f.guns.map(kindOf) : [heldBy(f)];
-    for (const kind of kinds)
-      cast.set(
-        figureKeyOf(f, kind),
-        await paintFigure(LOOKS[f.role], kind, true, files, fightPoses(kind)),
-      );
-  }
-  return cast;
+  const parts = [...Object.values(state.fighters), ...later].flatMap((f) =>
+    (f.guns.length ? f.guns.map(kindOf) : [heldBy(f)]).flatMap((kind) => {
+      const { body, head, held } = figureOf(f.role, kind);
+      return held ? [body, head, held] : [body, head];
+    }),
+  );
+  return [...new Set(parts)];
 }
+/** How each of them carries themselves (`figures/moves.ts`). */
+export const MANNERS: Record<Role, Manner> = {
+  you: "runner",
+  rusher: "rusher",
+  gunner: "heavy",
+  flanker: "ghost",
+  handler: "suit",
+};

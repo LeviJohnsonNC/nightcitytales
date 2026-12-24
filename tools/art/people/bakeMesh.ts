@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { REST } from "@/features/play/people/bones";
 import { packMesh, PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
-import { FIGURE_PARTS } from "@/features/play/people/figureParts";
+import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { body, headOn, slightBody, slightHead, weapon, type WeaponKind } from "./figure";
 import { meshOf, type Mesh } from "./mesh";
 import { headOf, outfit, type HEADS, type OUTFITS } from "./wardrobe";
@@ -56,6 +56,11 @@ for (const name of FIGURE_PARTS) {
   if (only.length && !only.includes(name)) continue;
   const [kind, id, build] = name.split("-") as ["body" | "head" | "held", string, string?];
   const woman = build === "w";
+  if (kind === "body") {
+    const worn = outfit(id as keyof typeof OUTFITS, woman);
+    if ((worn.build ?? 1) !== BUILT[name]?.build || !!worn.woman !== BUILT[name]?.woman)
+      throw new Error(`${name} is built ${worn.build ?? 1}, which BUILT does not say`);
+  }
   const mesh =
     kind === "body"
       ? meshOf(body(outfit(id as keyof typeof OUTFITS, woman), REST), slightHead(REST), {

@@ -3,16 +3,15 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
-import {
-  BONES,
-  type Bones,
-} from "@/features/play/people/bones";
+import { BONES, REST, bonesOf, type Bones } from "@/features/play/people/bones";
+import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
 import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
 import { PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
 import { colorsOf, shineTable } from "./look";
-import { FRAGMENT, SHADES, VERTEX } from "./shaders";
+import { FRAGMENT, SHADES, VERTEX, WOUNDS } from "./shaders";
 import type { Colors } from "@/features/play/people/peoplePaint";
+import type { StagePatch } from "@/features/play/courtyard/boardStage";
 
 export type Rgb = readonly [number, number, number];
 export type Dressed = { part: FigurePart; colors: Colors };
@@ -32,18 +31,12 @@ export type Sitter = {
   high: Rgb;
   /** Lit for an instant: color, how strongly, and from where round them, in metres. */
   flash?: { color: Rgb; power: number; at: V } | null | undefined;
+  /** Where they have been hit, as they were cut (`restSpot`), and how far it has spread. */
+  wounds?: readonly (readonly [number, number, number, number])[] | undefined;
   /** Drawn in one flat color, so far. */
   flat?: { color: Rgb; by: number } | undefined;
 };
-/** Where somebody was drawn: a patch of the picture, and where in it their feet are. */
-export type Patch = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  footX: number;
-  footY: number;
-};
+export type Patch = StagePatch;
 
 /** The board's own way of looking: from its corner, a third of the way up. */
 const c = Math.SQRT2 / Math.sqrt(3),
@@ -72,6 +65,8 @@ const turn = (heading: number) => {
   return (v: V): V => [v[0] * y + v[1] * x, -v[0] * x + v[1] * y, v[2]];
 };
 
+/** How whatever is held was held when it was cut. */
+const restBones = bonesOf(skeleton(REST, {}));
 const undone = new WeakMap<Bones, number[][][]>();
 /** Undo how somebody stood to be cut: turned back, over its own size squared. */
 const undo = (rest: Bones) => {
@@ -362,6 +357,9 @@ export class Studio {
       this.where("uFlat"),
       ...((flat ? [...flat.color, flat.by] : [0, 0, 0, 0]) as [number, number, number, number]),
     );
+    const wounds = new Float32Array(WOUNDS * 4);
+    sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
+    gl.uniform4fv(this.where("uWound"), wounds);
     gl.uniform1f(this.where("uFade"), 1);
     for (const { part, colors } of sitter.parts) {
       const mesh = this.parts.get(part);
@@ -379,7 +377,26 @@ export class Studio {
     }
     gl.bindVertexArray(null);
   }
-  /** Points on what a part is made of, for whatever comes off somebody. */
+  /** How far along what is in their hand its end is. */
+  tip(part: FigurePart): number {
+    const mesh = this.parts.get(part);
+    if (!mesh) return 0.4;
+    const known = this.tips.get(part);
+    if (known !== undefined) return known;
+    const { o, y } = restBones.grip;
+    let far = 0;
+    const { place, corners } = mesh.data;
+    for (let i = 0; i < corners; i++)
+      far = Math.max(
+        far,
+        (place[i * 3]! / PLACE - o[0]) * y[0] +
+          (place[i * 3 + 1]! / PLACE - o[1]) * y[1] +
+          (place[i * 3 + 2]! / PLACE - o[2]) * y[2],
+      );
+    this.tips.set(part, far);
+    return far;
+  }
+  private readonly tips = new Map<FigurePart, number>();
   dispose() {
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }

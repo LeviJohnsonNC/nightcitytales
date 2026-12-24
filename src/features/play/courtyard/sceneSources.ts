@@ -9,9 +9,8 @@ import { MATERIAL_KEYS, materialUrl, type MaterialSet } from "./surfaceMaterials
 import { STOREFRONT_ART_FILES, type StorefrontArt } from "./storefront";
 import { ARCHITECTURE_ART_FILES, type ArchitectureArt } from "./architecturePack";
 import { lookFor } from "./placeLook";
-import type { StageCast } from "./boardStage";
 import type { WeaponKind } from "../people/appearance";
-import { paintPeople } from "../people/peopleAtlas";
+import { paintPeople, type Figure } from "../people/peopleAtlas";
 import { BEAR_ART, type SignatureArt } from "./roomSignatures";
 
 /** These images are inputs to 2D painters. Decode alongside the Phaser import,
@@ -21,7 +20,7 @@ export async function loadSceneSources(
   live: LiveEncounter,
   playerWeapon: WeaponKind | null = null,
   /** Whoever is running the board brings its own people (`boardStage.ts`). */
-  cast?: () => Promise<StageCast>,
+  cast?: () => Promise<unknown>,
 ) {
   const arena = live.layout?.arena ?? battlefieldFor(live);
   const theme = scenicTheme(arena);
@@ -105,7 +104,9 @@ export async function loadSceneSources(
     optional(BEAR_ART, (image) => {
       signatureArt.bear = image;
     });
-  const people = cast ? cast() : paintPeople(live, playerWeapon);
+  const people = cast
+    ? cast().then(() => new Map<string, Figure>())
+    : paintPeople(live, playerWeapon);
   await Promise.all([...requests, people]);
   return {
     people: await people,

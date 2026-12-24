@@ -6,6 +6,7 @@ import { ease } from "./script";
 
 export type Size = { width: number; height: number };
 type Projection = ReturnType<typeof battlefieldProjection>;
+type Look = { x: number; y: number; scale: number };
 const HEAD = 1.9;
 
 export class Camera {
@@ -13,17 +14,19 @@ export class Camera {
   y: number;
   /** Pixels of the screen to a metre. */
   scale = 50;
+  /** How far the picture is tipped over, in radians. */
+  roll = 0;
   /** The room the controls take up, in pixels of the screen. */
   margin = { top: 64, bottom: 148, side: 40 };
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
   held = false;
-  private goal: { x: number; y: number; scale: number };
-  private glide: {
-    from: { x: number; y: number; scale: number };
-    born: number;
-    ms: number;
-  } | null = null;
+  private goal: Look;
+  private glide: { from: Look; born: number; ms: number; way: (t: number) => number } | null = null;
+  /** Creeping in while nothing happens: so much closer every second. */
+  private creep = 0;
+  private lean = 0;
   private shaking = 0;
+  private punch = 0;
   size: Size = { width: 1100, height: 680 };
 
   constructor(
@@ -40,6 +43,10 @@ export class Camera {
   get resting() {
     const { width, height } = this.size;
     return Math.max(31, Math.min(66, Math.min(width / 21, height / 12)));
+  }
+  /** What is really on the screen, thumped by whatever has just gone off. */
+  get seen() {
+    return this.scale * (1 + this.punch);
   }
   private get perMetre() {
     return this.map.pixelsPerMetre;
@@ -69,15 +76,24 @@ export class Camera {
   fit(points: Point[]): number {
     return this.around(points).scale / this.resting;
   }
-  /** Bring all of these into the picture, no closer than `close` times the resting size. */
-  frame(points: Point[], close: number, ms: number) {
+  /** Bring all of these into the picture, no closer than `close` times the resting size.
+   * `snap` gets most of the way there at once and settles; `roll` tips it, in degrees. */
+  frame(
+    points: Point[],
+    close: number,
+    ms: number,
+    { snap = false, roll = 0, creep = 0 }: { snap?: boolean; roll?: number; creep?: number } = {},
+  ) {
     const { x, y, scale } = this.around(points);
     this.go(
       { x, y, scale: Math.max(this.resting * 0.5, Math.min(this.resting * close, scale)) },
       ms,
+      snap ? ease.snap : ease.both,
     );
+    this.lean = this.calm() ? 0 : (roll * Math.PI) / 180;
+    this.creep = this.calm() ? 0 : creep;
   }
-  private go(to: { x: number; y: number; scale: number }, ms: number) {
+  private go(to: Look, ms: number, way: (t: number) => number) {
     this.goal = {
       ...to,
       y: to.y + ((this.margin.bottom - this.margin.top) / 2 / to.scale) * this.perMetre,
@@ -85,15 +101,16 @@ export class Camera {
     this.held = false;
     this.glide =
       ms > 0 && !this.calm()
-        ? { from: { x: this.x, y: this.y, scale: this.scale }, born: this.clock, ms }
+        ? { from: { x: this.x, y: this.y, scale: this.scale }, born: this.clock, ms, way }
         : null;
     if (!this.glide) Object.assign(this, this.goal);
   }
   /** Keep up with somebody who is moving. */
-  follow(point: Point, close: number, dt: number) {
+  follow(point: Point, close: number, dt: number, stiff = 190) {
     const at = this.map.project(point);
     const scale = this.resting * close;
     this.glide = null;
+    this.creep = 0;
     const to = {
       x: at.x,
       y:
@@ -102,7 +119,7 @@ export class Camera {
         ((this.margin.bottom - this.margin.top) / 2 / scale) * this.perMetre,
       scale,
     };
-    const by = this.calm() ? 1 : 1 - Math.exp(-dt / 190);
+    const by = this.calm() ? 1 : 1 - Math.exp(-dt / stiff);
     this.x += (to.x - this.x) * by;
     this.y += (to.y - this.y) * by;
     this.scale += (to.scale - this.scale) * by;
@@ -127,9 +144,10 @@ export class Camera {
         : { x: this.x, y: this.y, scale },
     );
   }
-  private hold(to: { x: number; y: number; scale: number }) {
+  private hold(to: Look) {
     this.held = true;
     this.glide = null;
+    this.creep = this.lean = 0;
     this.goal = {
       scale: to.scale,
       x: Math.max(60, Math.min(1040, to.x)),
@@ -140,45 +158,51 @@ export class Camera {
   shake(by: number) {
     if (!this.calm()) this.shaking = Math.max(this.shaking, by);
   }
+  /** Knocked closer for an instant, or further away. */
+  thump(by: number) {
+    if (!this.calm()) this.punch += by;
+  }
   private clock = 0;
   step(dt: number) {
     this.clock += dt;
     if (this.glide) {
-      const { from, born, ms } = this.glide;
+      const { from, born, ms, way } = this.glide;
       const t = Math.min(1, (this.clock - born) / ms);
-      const e = ease.both(t);
+      const e = way(t);
       this.x = from.x + (this.goal.x - from.x) * e;
       this.y = from.y + (this.goal.y - from.y) * e;
       this.scale = from.scale + (this.goal.scale - from.scale) * e;
       if (t >= 1) this.glide = null;
     }
+    if (this.creep) this.goal.scale = this.scale *= 1 + (this.creep * dt) / 1000;
+    this.roll += (this.lean - this.roll) * (1 - Math.exp(-dt / 130));
     this.shaking = this.shaking < 0.2 ? 0 : this.shaking * Math.exp(-dt / 95);
+    this.punch = Math.abs(this.punch) < 0.002 ? 0 : this.punch * Math.exp(-dt / 110);
   }
   /** What the board wants to be told, in its own units. */
   view() {
-    const jolt = this.shaking * (this.perMetre / this.scale);
+    const jolt = this.shaking * (this.perMetre / this.seen);
     const base = Math.min(this.size.width / 1100, this.size.height / 680);
     return {
       x: this.x - 550 + Math.sin(this.clock * 0.071) * jolt,
       y: this.y - 340 + Math.cos(this.clock * 0.093) * jolt,
-      zoom: this.scale / (this.perMetre * base),
+      zoom: this.seen / (this.perMetre * base),
+      roll: this.roll + Math.sin(this.clock * 0.061) * this.shaking * 0.0006,
     };
   }
   /** A place in the room, so high off the floor, in pixels of the screen. */
   toScreen(point: Point, up = 0): Point {
     const at = this.map.project(point);
-    const by = this.scale / this.perMetre;
-    return {
-      x: (at.x - this.x) * by + this.size.width / 2,
-      y: (at.y - up * this.perMetre - this.y) * by + this.size.height / 2,
-    };
+    const by = this.seen / this.perMetre;
+    const [dx, dy] = [(at.x - this.x) * by, (at.y - up * this.perMetre - this.y) * by];
+    const [c, s] = [Math.cos(this.roll), Math.sin(this.roll)];
+    return { x: dx * c - dy * s + this.size.width / 2, y: dx * s + dy * c + this.size.height / 2 };
   }
   private toBoard(p: Point): Point {
-    const by = this.perMetre / this.scale;
-    return {
-      x: this.x + (p.x - this.size.width / 2) * by,
-      y: this.y + (p.y - this.size.height / 2) * by,
-    };
+    const by = this.perMetre / this.seen;
+    const [dx, dy] = [p.x - this.size.width / 2, p.y - this.size.height / 2];
+    const [c, s] = [Math.cos(-this.roll), Math.sin(-this.roll)];
+    return { x: this.x + (dx * c - dy * s) * by, y: this.y + (dx * s + dy * c) * by };
   }
   /** Kept inside the picture, for whatever has to be seen to be pressed. */
   inside(p: Point, by: number): Point {
