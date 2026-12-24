@@ -531,3 +531,140 @@ describe("saved scene illustration", () => {
     ).toEqual({ where: "counter", view: { at: "o3" } });
   });
 });
+
+describe("street, travel and hour illustrations", () => {
+  it("responds to the clock and confirmed outdoor location, with a qualified district view", () => {
+    const street = narration({ where: "Street outside Camden Court" }, 2, "a1");
+    const alley = narration({ where: "the alley behind Camden Court" }, 2, "a1");
+    expect(roomScene("a1", street, false, 660)).toMatchObject({
+      precision: "district",
+      artwork: { src: "/images/life-wave-six-v1/little-europe-street-day.webp" },
+      viewCaption: "Street illustration · Little Europe",
+    });
+    expect(roomScene("a1", alley, false, 1320)).toMatchObject({
+      artwork: { src: "/images/life-wave-six-v1/little-europe-alley-night.webp" },
+      viewCaption: "Alley illustration · Little Europe",
+    });
+    expect(
+      roomScene("a1", narration({ where: "near the street door" }, 2, "a1"), false, 660),
+    ).toMatchObject({ artwork: { src: "/images/life-wave-six-v1/a1-camden-court-day.webp" } });
+    expect(roomScene("a1", undefined, false, 1320)).toMatchObject({
+      artwork: { src: "/images/life-wave-six-v1/a1-camden-court-night.webp" },
+      viewCaption: "Night view",
+    });
+    expect(roomScene("a1", street, false, 1320).artwork?.src).toContain(
+      "little-europe-street-night",
+    );
+    expect(roomScene("little_europe", undefined, false, 660).artwork?.src).toContain(
+      "little-europe-street-day",
+    );
+    expect(
+      roomScene("a1", narration({ where: "the alley" }, 2, "g6"), false, 660).artwork?.src,
+    ).toContain("a1-camden-court-day");
+  });
+
+  it("retains precise area and speaker selection with a time-aware fallback", () => {
+    const row = narration(
+      {
+        where: "the Palms courtyard",
+        view: { at: "t9", area: { id: "courtyard", name: "Palms courtyard" } },
+      },
+      2,
+      "t9",
+    );
+    expect(roomScene("t9", row, false, 660).artwork?.src).toBe(
+      "/images/life-pilot-v1/woodland-palms-courtyard.webp",
+    );
+    const speaker = narration({
+      where: "the counter",
+      view: { at: "o3", speaker: { id: "street@o3", kind: "person" } },
+    });
+    expect(lifeSceneMoment({ ...input(speaker), minute: 1320 }).portrait?.name).toBe("Mama Ishii");
+  });
+
+  it("uses the actual arrival region and recorded travel mode until the next action or boundary", () => {
+    const row = narration({ where: "the front entrance" }, 3, "a1");
+    const trip = (mode: string, to = "a1") =>
+      event(2, "travelled", {
+        from: "b1",
+        to,
+        minutes: 17,
+        mode,
+      });
+    for (const [mode, hour, minute] of [
+      ["on foot", "day", 660],
+      ["by cab", "night", 1320],
+    ] as const) {
+      const arrival = trip(mode);
+      const state = { ...input(row, [arrival, row]), location: "a1", minute };
+      const art = lifeSceneMoment(state).scene;
+      expect(art.artwork?.src).toMatch(
+        new RegExp(`island-${mode === "on foot" ? "foot" : "cab"}-${hour}-[123]\\.webp`),
+      );
+      expect(art.title).toBe("Camden Court");
+      expect(art.viewCaption).toContain(mode);
+      expect(lifeSceneMoment({ ...state, narration: undefined }).scene.artwork?.src).toBe(
+        art.artwork?.src,
+      );
+      expect(lifeSceneMoment(structuredClone(state)).scene.artwork?.src).toBe(art.artwork?.src);
+      for (const type of ["player_input", "day_began", "neighborhood_action"]) {
+        expect(
+          lifeSceneMoment({ ...state, events: [...state.events, event(4, type, {})] }).scene.artwork
+            ?.src,
+        ).toContain(`a1-camden-court-${hour}`);
+      }
+    }
+    const defaultTrip = event(2, "travelled", { from: "b1", to: "a1", minutes: 17 });
+    expect(
+      lifeSceneMoment({ ...input(row, [defaultTrip, row]), location: "a1", minute: 1320 }).scene
+        .artwork?.src,
+    ).toMatch(/island-cab-night-[123]/);
+    for (const bad of [
+      trip("by roadbike"),
+      trip("by cab", "g6"),
+      event(2, "travelled", { from: "a1", to: "a1", minutes: 0, mode: "on foot" }),
+    ]) {
+      expect(
+        lifeSceneMoment({ ...input(row, [bad, row]), location: "a1", minute: 660 }).scene.artwork
+          ?.src,
+      ).toContain("a1-camden-court-day");
+    }
+    const specific = narration(
+      {
+        where: "the Velvet alcove",
+        view: { at: "g6", area: { id: "alcove", name: "Velvet alcove" } },
+      },
+      3,
+      "g6",
+    );
+    const resolved = lifeSceneMoment({
+      ...input(specific, [trip("by cab", "g6"), specific]),
+      location: "g6",
+      minute: 1320,
+    });
+    expect(resolved.scene.artwork?.src).toBe("/images/life-pilot-v1/atlantis-velvet-alcove.webp");
+  });
+
+  it("selects new completed receipts and rotates prior major outcomes on even days", () => {
+    const row = narration({ where: "counter" }, 3);
+    const start = event(2, "player_input", {});
+    for (const [move, title, id] of [
+      [{ ended: "quit" }, "Job abandoned", "job-quit-1"],
+      [{ settled: true }, "Complication resolved", "complication-settled-1"],
+      [{ lost: true }, "Target lost", "target-lost-4"],
+      [{ ended: "sold" }, "Target sold", "job-sold-4"],
+    ] as const) {
+      const receipt = event(4, "job_moved", { job: { missionId: "job", day: 2, ...move } });
+      const state = { ...input(row, [start, row, receipt]), day: 2, minute: 660 };
+      expect(lifeSceneMoment(state).scene).toMatchObject({
+        title,
+        artwork: { src: `/images/life-wave-six-v1/${id}.webp` },
+      });
+      expect(lifeSceneMoment({ ...state, checking: true }).scene.title).not.toBe(title);
+      expect(
+        lifeSceneMoment({ ...state, events: [...state.events, event(5, "player_input", {})] }).scene
+          .title,
+      ).not.toBe(title);
+    }
+  });
+});

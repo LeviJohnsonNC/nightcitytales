@@ -132,6 +132,8 @@ const momentTitles = {
   "obstacle-cleared": "Obstacle cleared",
   "target-lost": "Target lost",
   "job-sold": "Target sold",
+  "job-quit": "Job abandoned",
+  "complication-settled": "Complication resolved",
 } as const;
 type MomentKind = keyof typeof momentTitles;
 
@@ -159,8 +161,10 @@ function receiptKind(
     const move = readJobMoved(event.data);
     if (move?.ended === "delivered") return "handoff";
     if (move?.ended === "sold") return "job-sold";
+    if (move?.ended === "quit") return "job-quit";
     if (move?.lost || move?.ended === "gone") return "target-lost";
     if (move?.taken) return "target-recovered";
+    if (move?.settled) return "complication-settled";
     if (move?.learned?.length) return "lead-uncovered";
     if (move?.past?.length) return "obstacle-cleared";
   }

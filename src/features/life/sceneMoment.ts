@@ -12,8 +12,9 @@ import { itemArt, sceneArt as catalogArt } from "@/features/chargen/art";
 import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
-import { sceneArt, type SceneArt } from "./sceneArt";
+import type { SceneArt } from "./sceneArt";
 import { savedPilotArea } from "./sceneArea";
+import { arrivalScene, environmentScene } from "./sceneEnvironment";
 import { pilotKnownName, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
 import {
   portraitOfCastName,
@@ -47,8 +48,9 @@ export function roomScene(
   location: string,
   event: CampaignEvent | undefined,
   atHome = false,
+  minute?: number,
 ): SceneArt {
-  const base = sceneArt(location);
+  const base = environmentScene(location, minute);
   const notes = readGmNotes(event?.data);
   if (
     !notes ||
@@ -61,7 +63,7 @@ export function roomScene(
   const savedArea =
     notes.view?.area ?? (!room ? savedPilotArea(location, base.title, notes.where) : undefined);
   const area = savedArea?.id === "home-workbench" && !atHome ? undefined : savedArea;
-  if (!room && !area) return base;
+  if (!room && !area) return environmentScene(location, minute, notes.where);
   const exactArea = area && (!room || area.id === "home-workbench");
   const name = exactArea ? area.name[0]!.toUpperCase() + area.name.slice(1) : room!.name;
   const picture = exactArea
@@ -153,8 +155,10 @@ function enteredIllustratedArea(
   location: string,
   scene: SceneArt,
   atHome = false,
+  minute?: number,
 ): boolean {
-  if (!scene.artwork || scene.artwork.src === sceneArt(location).artwork?.src) return false;
+  if (!scene.artwork || scene.artwork.src === environmentScene(location, minute).artwork?.src)
+    return false;
   const before = [...events]
     .reverse()
     .find(
@@ -162,7 +166,7 @@ function enteredIllustratedArea(
         event.seq < current.seq && (event.type === "life_narration" || boundaries.has(event.type)),
     );
   if (!before || boundaries.has(before.type)) return true;
-  const last = roomScene(location, before, atHome);
+  const last = roomScene(location, before, atHome, minute);
   return last.title !== scene.title || last.artwork?.src !== scene.artwork.src;
 }
 
@@ -170,6 +174,7 @@ export function lifeSceneMoment(input: {
   campaignId: string;
   location: string;
   day: number;
+  minute?: number;
   events: readonly CampaignEvent[];
   narration?: CampaignEvent | undefined;
   faces: readonly SceneFace[];
@@ -189,18 +194,23 @@ export function lifeSceneMoment(input: {
       ? narration
       : undefined;
   const notes = readGmNotes(current?.data);
-  const scene = roomScene(location, current, input.atHome);
+  const scene = roomScene(location, current, input.atHome, input.minute);
   const plain = { scene, portrait: null, item: null };
   if (blocked) return plain;
   const item = itemMoment(events, location, input.day, current);
   if (item && !checking) return { ...plain, item };
-  if (!current || checking) return plain;
+  if (checking) return plain;
   const start = [...events]
     .reverse()
     .find((event) => boundaries.has(event.type) || event.type === "player_input");
+  const arrival = arrivalScene(location, input.minute, start, scene);
+  if (!current) return arrival ? { ...plain, scene: arrival } : plain;
   const result = pilotOutcome({ events, start, narration: current, scene, day: input.day });
   if (result) return { ...plain, scene: result };
-  if (enteredIllustratedArea(events, current, location, scene, input.atHome)) return plain;
+  if (enteredIllustratedArea(events, current, location, scene, input.atHome, input.minute))
+    return plain;
+  if (arrival && !notes?.view?.speaker && !notes?.room && !notes?.view?.area)
+    return { ...plain, scene: arrival };
 
   const keepers = notes?.room
     ? []
