@@ -15,31 +15,34 @@ const studio = params.get("place") === "p5";
 const dock = params.get("place") === "j1";
 const shortCircuit = params.get("place") === "a11";
 const waveFiveMarket = params.get("place") === "wave-five-market";
+const waveSix = params.get("wave6");
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
-  location: apartment
-    ? "p4"
-    : atlantis
-      ? "g6"
-      : afterlife
-        ? "b1"
-        : coop
-          ? "f11"
-          : studio
-            ? "p5"
-            : dock
-              ? "j1"
-              : shortCircuit
-                ? "a11"
-                : "o3",
+  location: waveSix
+    ? "a1"
+    : apartment
+      ? "p4"
+      : atlantis
+        ? "g6"
+        : afterlife
+          ? "b1"
+          : coop
+            ? "f11"
+            : studio
+              ? "p5"
+              : dock
+                ? "j1"
+                : shortCircuit
+                  ? "a11"
+                  : "o3",
   day: coop || dock || waveFiveMarket ? 2 : 1,
 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
-  minute: 1092,
-  known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1", "a11"],
+  minute: waveSix === "day" || waveSix === "street" ? 660 : 1092,
+  known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1", "a11", "a1"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -59,7 +62,10 @@ if (rollFixture) {
   db.character.skills.find((skill) => skill.skill_id === "persuasion")!.level = 6;
   db.vitals.luck_current = rollFixture === "empty" ? 0 : 5;
 }
-const clock = { day: coop || dock || waveFiveMarket ? 2 : 1, minute: callFixture ? 1194 : 1092 };
+const clock = {
+  day: coop || dock || waveFiveMarket ? 2 : 1,
+  minute: callFixture ? 1194 : waveSix === "day" || waveSix === "street" ? 660 : 1092,
+};
 const walkOns = apartment
   ? [{ subject: "motel-desk-clerk", gender: "female" }]
   : [{ subject: "noodle-bar-cook", gender: "male", face: "noodle-bar-cook-male-older" }];
@@ -106,44 +112,77 @@ function event(type: string, summary: string, data: Json, roll: Json | null = nu
     created_at: new Date().toISOString(),
   });
 }
-event(
-  "life_narration",
-  rollFixture
-    ? "A scrap alternator lies on the workbench, its copper winding exposed."
-    : atlantis
-      ? "Blue light shifts over the dance floor. Gio sets a glass on the bar."
+if (waveSix) {
+  if (waveSix === "travel") {
+    event("travelled", "Travelled to Camden Court by cab (17 min).", {
+      from: "g6",
+      to: "a1",
+      minutes: 17,
+      mode: "by cab",
+    });
+  }
+  if (waveSix === "moment") event("player_input", "I decide to walk away from the job.", {});
+  event(
+    "life_narration",
+    waveSix === "street"
+      ? "The street outside Camden Court is busy. A courier slows at the entrance."
+      : waveSix === "travel"
+        ? "Your cab pulls up at Camden Court. You step out into the night air."
+        : waveSix === "moment"
+          ? "You leave the offer behind. Whatever was promised on this job is over."
+          : "You reach Camden Court. The entrance lights are glowing under the canopy.",
+    {
+      at: "a1",
+      title: "Camden Court",
+      ...gmNotesEventData({
+        where: waveSix === "street" ? "Street outside Camden Court" : "Camden Court",
+        view: { at: "a1" },
+      }),
+    },
+  );
+  if (waveSix === "moment")
+    event("job_moved", "You abandoned the job.", {
+      job: { missionId: "fixture-job", day: 1, ended: "quit" },
+    });
+} else
+  event(
+    "life_narration",
+    rollFixture
+      ? "A scrap alternator lies on the workbench, its copper winding exposed."
+      : atlantis
+        ? "Blue light shifts over the dance floor. Gio sets a glass on the bar."
+        : afterlife
+          ? "The Afterlife hums with low conversation."
+          : coop
+            ? "You arrive at the Co-Op. Tools click against the wall behind the counter."
+            : studio
+              ? "The lobby of Network 54 hums with production traffic."
+              : dock
+                ? "The water slaps the side of the dock."
+                : shortCircuit
+                  ? "People crowd around the tech bar at Short Circuit."
+                  : passage,
+    atlantis
+      ? {
+          title: "Club Atlantis",
+          at: "g6",
+          ...gmNotesEventData({
+            where: "Dance floor",
+            view: { at: "g6", area: { id: "floor", name: "Dance floor" } },
+          }),
+        }
       : afterlife
-        ? "The Afterlife hums with low conversation."
+        ? { title: "The Afterlife", at: "b1" }
         : coop
-          ? "You arrive at the Co-Op. Tools click against the wall behind the counter."
+          ? { title: "The Co-Op", at: "f11" }
           : studio
-            ? "The lobby of Network 54 hums with production traffic."
+            ? { title: "Network 54 Offices", at: "p5" }
             : dock
-              ? "The water slaps the side of the dock."
+              ? { title: "Dock 13", at: "j1" }
               : shortCircuit
-                ? "People crowd around the tech bar at Short Circuit."
-                : passage,
-  atlantis
-    ? {
-        title: "Club Atlantis",
-        at: "g6",
-        ...gmNotesEventData({
-          where: "Dance floor",
-          view: { at: "g6", area: { id: "floor", name: "Dance floor" } },
-        }),
-      }
-    : afterlife
-      ? { title: "The Afterlife", at: "b1" }
-      : coop
-        ? { title: "The Co-Op", at: "f11" }
-        : studio
-          ? { title: "Network 54 Offices", at: "p5" }
-          : dock
-            ? { title: "Dock 13", at: "j1" }
-            : shortCircuit
-              ? { title: "Short Circuit", at: "a11" }
-              : { title, walkOns },
-);
+                ? { title: "Short Circuit", at: "a11" }
+                : { title, walkOns },
+  );
 if (callFixture === "incoming") writeCall("incoming");
 if (waveFiveMarket)
   event("people_remember", "You owe the noodle cook 20eb.", {

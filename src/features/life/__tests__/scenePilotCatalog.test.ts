@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+import waveSix from "../../../../docs/life-screen/wave-six/catalog.json";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import waveFive from "../../../../docs/life-screen/wave-five/catalog.json";
@@ -12,7 +13,8 @@ import waveTwo from "../../../../docs/life-screen/wave-two/catalog.json";
 import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
 import { pilotRoomArt, pilotPerson } from "../scenePilot";
 import { portraitOfCastName, portraitOfKeeper, portraitOfFace } from "../scenePortrait";
-import { getPlace, type MadeUpRoom } from "@/engine";
+import { AREAS, DISTRICTS, getPlace, type MadeUpRoom } from "@/engine";
+import { environmentScene } from "../sceneEnvironment";
 import catalog from "../../../../docs/life-screen/phase-three/catalog.json";
 import { sceneArt } from "@/features/chargen/art";
 
@@ -369,5 +371,85 @@ describe("Life wave five artwork", () => {
       "/images/life-wave-five-v1/flat-lamps-ruined.webp",
     );
     expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
+  });
+});
+
+describe("Life wave six artwork", () => {
+  it("adds 200 unique, referenced and responsive illustrations to the dedicated library", () => {
+    const previous = [
+      ...catalog.images,
+      ...waveTwo.images,
+      ...waveThree.images,
+      ...waveFour.images,
+      ...waveFive.images,
+    ];
+    expect(waveSix.images).toHaveLength(200);
+    expect(new Set([...previous, ...waveSix.images].map(({ slot }) => slot)).size).toBe(992);
+    expect(new Set(waveSix.images.map(({ masterSha256 }) => masterSha256)).size).toBe(200);
+    for (const [subject, count] of Object.entries({
+      "street-level": 72,
+      travel: 48,
+      "day-night": 56,
+      "turning-point": 24,
+    })) {
+      expect(waveSix.images.filter((entry) => entry.subject === subject)).toHaveLength(count);
+    }
+    let bytes = 0;
+    for (const entry of waveSix.images) {
+      const art = sceneArt(entry.slot, "");
+      expect(art.src).toBe(entry.asset);
+      expect(art.alt).toBe(entry.alt);
+      expect(entry.styleReferences.every((ref) => statSync(resolve(ref)).isFile())).toBe(true);
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const url = entry.asset.replace(".webp", suffix + ".webp");
+        const size = statSync(resolve(process.cwd(), "public" + url)).size;
+        expect(size).toBe(entry.bytes[width]);
+        expect(size).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${url} ${width}w`);
+        bytes += size;
+      }
+    }
+    expect(bytes).toBe(waveSix.encodedBytes);
+  });
+
+  it("supplies street views in both hours for every district and travel views for both atlas modes in all areas", () => {
+    for (const district of DISTRICTS) {
+      for (const [hour, minute] of [
+        ["day", 660],
+        ["night", 1320],
+      ] as const) {
+        expect(environmentScene(district.key, minute).artwork?.src).toBe(
+          sceneArt(`life.outdoor.${district.key}.street.${hour}`, "").src,
+        );
+        expect(sceneArt(`life.outdoor.${district.key}.street.${hour}`, "").src).toBeTruthy();
+      }
+    }
+    for (const area of AREAS) {
+      for (const mode of ["foot", "cab"]) {
+        for (const hour of ["day", "night"]) {
+          for (const variant of [1, 2, 3]) {
+            expect(
+              sceneArt(`life.travel.${area.key}.${mode}.${hour}.${variant}`, "").src,
+            ).toBeTruthy();
+          }
+        }
+      }
+    }
+    for (const entry of waveSix.images) {
+      const [, type, key, groundOrHour, hour] = entry.slot.split(".");
+      if (type === "venue") {
+        expect(getPlace(key!)).toBeTruthy();
+        expect(environmentScene(key!, groundOrHour === "day" ? 660 : 1320).artwork?.src).toBe(
+          entry.asset,
+        );
+      } else if (type === "outdoor" && groundOrHour === "alley") {
+        expect(environmentScene(key!, hour === "day" ? 660 : 1320, "the alley").artwork?.src).toBe(
+          entry.asset,
+        );
+      }
+    }
   });
 });

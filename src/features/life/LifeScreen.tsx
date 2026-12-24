@@ -1363,6 +1363,7 @@ function CampaignLife({
     campaignId: bundle.campaign.id,
     location: locationKey,
     day: bundle.clock.day,
+    minute: bundle.clock.minute,
     events: bundle.events,
     narration: life.narration?.event,
     faces,

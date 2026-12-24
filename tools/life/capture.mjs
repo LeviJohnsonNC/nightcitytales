@@ -169,6 +169,38 @@ try {
   } else if (process.argv.includes("--call")) {
     const { captureCall } = await import("./capture-call.mjs");
     await captureCall(browser, url, out);
+  } else if (process.argv.includes("--wave-six")) {
+    const cases = [
+      ["day", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
+      ["night", "Camden Court", /life-wave-six-v1\/a1-camden-court-night/],
+      ["street", "Camden Court", /life-wave-six-v1\/little-europe-street-day/],
+      ["travel", "Camden Court", /life-wave-six-v1\/island-cab-night-[123]/],
+      ["moment", "Job abandoned", /life-wave-six-v1\/job-quit-1/],
+    ];
+    for (const [fixture, heading, asset] of cases) {
+      for (const [width, height] of [
+        [1366, 768],
+        [390, 844],
+      ]) {
+        const page = await browser.newPage({
+          viewport: { width, height },
+          reducedMotion: "reduce",
+        });
+        await page.route("**/*", (route) =>
+          new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
+        );
+        await page.goto(url + "/?wave6=" + fixture);
+        await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+        const image = page.locator(".life-hero img");
+        await image.evaluate((img) => img.decode());
+        assert.match(await image.getAttribute("src"), asset);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        const act = await page.getByRole("button", { name: "Act", exact: true }).boundingBox();
+        assert.ok(act && act.y < height);
+        await page.screenshot({ path: join(out, "wave-six-" + fixture + "-" + width + ".png") });
+        await page.close();
+      }
+    }
   } else {
     for (const [place, slug, draft] of [
       ["o3", "market", "I ask Mama Ishii what came in today."],
@@ -241,7 +273,7 @@ try {
                     "I repay the loan.",
                     "Debt settled",
                     "wave-five-debt",
-                    /life-wave-five-v1\/debt-settled-1/,
+                    /life-wave-six-v1\/debt-settled-4/,
                   ],
                 ];
           for (const [action, heading, filename, asset] of scenes) {
