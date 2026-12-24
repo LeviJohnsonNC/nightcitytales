@@ -1,0 +1,344 @@
+{
+  "version": "life-outdoor-v1",
+  "generator": "Built-in image generation using the established Night City Tales artwork",
+  "baseRevision": "f25313a9",
+  "encodedBytes": 6277034,
+  "images": [
+    {
+      "id": "mamas-stall-day",
+      "slot": "life.area.o3.mamas-stall.day",
+      "asset": "/images/life-outdoor-v1/mamas-stall-day.webp",
+      "hour": "day",
+      "alt": "Mama’s hardware stall in daylight",
+      "bytes": {
+        "1024": 244156,
+        "512": 68482
+      },
+      "styleReferences": ["public/images/life-pilot-v1/ganymede-mamas-stall.webp"],
+      "editTarget": "public/images/life-pilot-v1/ganymede-mamas-stall.webp",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 scene painting for Night City Tales, with main subject centered for a portrait crop. Image 1: edit target, the exact established place or previously generated daytime painting. The established Mama’s hardware stall at Ganymede Street Market. Retain the exact camera angle, slanted scratched plexiglass and wire mesh at right, trays of electrical components and orange cable loops, canvas awnings and stall aisle at left, distant elevated walkway and buildings. Keep the setting open-air. Clear daylight from above, readable cool-to-warm midtones and a bright neutral pink-gray urban sky. Make it unmistakably daytime even with practical lights switched off or faint. Keep the depth and heavy oil textures. Change the time, sky, direct and bounced illumination while keeping the visible composition, spatial geometry, environment details and material palette the same, as close as possible to the supplied composition. Closely match existing project artwork's realistic painted oil impasto, textured canvas, worn surfaces, dense restrained hand-brushed detail and practical lights. The shot should feel like the in-game painting, never a photograph. No overlays, no invented readable text, no logos or story events.",
+      "sourceMaster": "exec-92854909-2757-4817-9f25-6d88bda1c9e5.png",
+      "masterSha256": "43bad28c64c53553118d79a3adac2c234f3e8c12f52eb5cdce14bc6122fa8830"
+    },
+    {
+      "id": "palms-courtyard-day",
+      "slot": "life.area.t9.courtyard.day",
+      "asset": "/images/life-outdoor-v1/palms-courtyard-day.webp",
+      "hour": "day",
+      "alt": "Palms courtyard in daylight",
+      "bytes": {
+        "1024": 302992,
+        "512": 88076
+      },
+      "styleReferences": ["public/images/life-pilot-v1/woodland-palms-courtyard.webp"],
+      "editTarget": "exec-b493197d-913c-4aba-8c03-b14ed8b0071b.png",
+      "prompt": "Create exactly one WIDE HORIZONTAL landscape 3:2, 1536x1024 if possible. Full-width image, do not crop or reframe. Image 1 is the WIDE daylight edition to edit. Image 2 is the original WIDE Palms courtyard painting. Preserve the whole left side planter tins, cargo-container homes and the complete blue truck-tailgate bench on the right, and copy the 3:2 framing. Render the same scene unmistakably at midday. Make the existing skyline visibly Night City with articulated elevated transit running across the back, dense near-future modular megablocks and retrofitted electricity on the houses, small cyan status indicators on the existing exterior utility junctions. Keep the plants, cozy lived-in scale, believable worn oil-impasto and paint texture. Wide horizontal canvas, no portraits, people, logos, text or UI.",
+      "sourceMaster": "exec-014fa226-defa-420e-a34d-a55f4e72eb4a.png",
+      "masterSha256": "8e931df636b7a34a565ca50c544c48eaacf6c36815e23a3e98feaeb502304cf0"
+    },
+    {
+      "id": "palms-courtyard-night",
+      "slot": "life.area.t9.courtyard.night",
+      "asset": "/images/life-outdoor-v1/palms-courtyard-night.webp",
+      "hour": "night",
+      "alt": "Palms courtyard in the night",
+      "bytes": {
+        "1024": 243656,
+        "512": 71288
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/palms-courtyard-day.webp"],
+      "editTarget": "exec-014fa226-defa-420e-a34d-a55f4e72eb4a.png",
+      "prompt": "Create exactly one WIDE landscape 3:2 image, 1536x1024 or equivalent. Image 1 is the exact established daytime layout, and is also the painting to relight. Transform this same place into late night in Night City, with a deep indigo sky, glinting illuminated towers and metro path in the distance, and localized amber practicals against subtle cyan electronics. Retain the exact geometry, composition, camera angle, horizon, street infrastructure and planted or architectural details in the reference. Preserve fully the rough brushy oil painting and all spatial subject markers. Same full-width framing, no portrait canvas or tighter crop, no new people, signage, text or objects.",
+      "sourceMaster": "exec-b316add0-af04-4e9d-a3a3-00d893b069db.png",
+      "masterSha256": "3fe783f339ae8b07c96d59996bd95be80def164882889230cbf4d87f328b16be"
+    },
+    {
+      "id": "woodland-front-stoop-day",
+      "slot": "life.area.t9.stoop.day",
+      "asset": "/images/life-outdoor-v1/woodland-front-stoop-day.webp",
+      "hour": "day",
+      "alt": "Burning Bright Bodega front stoop in daylight",
+      "bytes": {
+        "1024": 261122,
+        "512": 75388
+      },
+      "styleReferences": ["public/images/life-pilot-v1/woodland-front-stoop.webp"],
+      "editTarget": "exec-06e484ac-e020-41d6-8d75-a7757aa2faf2.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales. Image 1 is the existing daytime draft to edit. Image 2 is the original in-game Night City Tales reference. Preserve the current brushwork, camera framing and geometry. Preserve the established Bodega layout, yellow cargo bicycle, stone stoop, red awning and pharmacy cross. Render the existing curved elevated viaduct as clearly near-future rapid transit with a distant maglev silhouette, large modular Night City towers in the gaps, and the existing door and street wiring as worn retrofitted utility junctions with small cyan or green indicators visible in sunshine. Keep the same little neighborhood street and unaltered bicycle position. Keep this unmistakable bright mid-day with bright pink-gray blue daylight and dense cyberpunk material detail, restrained colored practical illumination, no game UI. Technology should visibly shape the scene in a tall center crop. Keep the project’s thick textured hand-painted oil impasto, scumbled shadows and physically weathered surfaces. No logos, readable words, text overlays, weapons or foreground people.",
+      "sourceMaster": "exec-7cda30aa-3e95-4b26-ad7e-6fc4b9d8fdb9.png",
+      "masterSha256": "ab8d5c9c89db8d360c02c048721d14f45aa11828e6a963174a3f40285ff08840"
+    },
+    {
+      "id": "woodland-front-stoop-night",
+      "slot": "life.area.t9.stoop.night",
+      "asset": "/images/life-outdoor-v1/woodland-front-stoop-night.webp",
+      "hour": "night",
+      "alt": "Burning Bright Bodega front stoop in the night",
+      "bytes": {
+        "1024": 238242,
+        "512": 69132
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/woodland-front-stoop-day.webp"],
+      "editTarget": "exec-7cda30aa-3e95-4b26-ad7e-6fc4b9d8fdb9.png",
+      "prompt": "Create exactly one WIDE landscape 3:2 image, 1536x1024 or equivalent. Image 1 is the exact established daytime layout, and is also the painting to relight. Transform this same place into late night in Night City, with a deep indigo sky, glinting illuminated towers and metro path in the distance, and localized amber practicals against subtle cyan electronics. Retain the exact geometry, composition, camera angle, horizon, street infrastructure and planted or architectural details in the reference. Preserve fully the rough brushy oil painting and all spatial subject markers. Same full-width framing, no portrait canvas or tighter crop, no new people, signage, text or objects.",
+      "sourceMaster": "exec-728c0be1-17ee-42af-bcc6-b0043efac31e.png",
+      "masterSha256": "2eb246a059338b33d69a0d72aae77c209436bcad96958c3dc9f0bf3dab475f6f"
+    },
+    {
+      "id": "alley-day",
+      "slot": "life.ground.alley.day",
+      "asset": "/images/life-outdoor-v1/alley-day.webp",
+      "hour": "day",
+      "alt": "Service alley in daylight",
+      "bytes": {
+        "1024": 220088,
+        "512": 65300
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/little-europe-alley-night.webp"],
+      "editTarget": "exec-899e9cc4-2107-416c-bc19-75e847dd5cfe.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales. Image 1 is the existing daytime draft to edit. Image 2 is the original in-game Night City Tales reference. Preserve the current brushwork, camera framing and geometry. Preserve the tight brick alley, distances and roll-up doors. Make it recognizably Night City at sidewalk height with armored asymmetric cable bundles, a chunky relay cabinet against the near wall, discreet magenta/cyan lighting strips and display slabs under the overhangs. The central skyline beyond the existing arch has layered megastructures linked by an elevated transit line. Retain its believable grime and grounded scale. Keep this unmistakable bright mid-day with bright pink-gray blue daylight and dense cyberpunk material detail, restrained colored practical illumination, no game UI. Technology should visibly shape the scene in a tall center crop. Keep the project’s thick textured hand-painted oil impasto, scumbled shadows and physically weathered surfaces. No logos, readable words, text overlays, weapons or foreground people.",
+      "sourceMaster": "exec-3e8ae138-f169-4205-b20d-81aec7cb95c6.png",
+      "masterSha256": "4463b2e67f1ee8861adba9b925b109e25678fe82ef56d80cb2f1365b15e82a1f"
+    },
+    {
+      "id": "alley-night",
+      "slot": "life.ground.alley.night",
+      "asset": "/images/life-outdoor-v1/alley-night.webp",
+      "hour": "night",
+      "alt": "Service alley in the night",
+      "bytes": {
+        "1024": 232884,
+        "512": 65042
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/alley-day.webp"],
+      "editTarget": "exec-3e8ae138-f169-4205-b20d-81aec7cb95c6.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: A narrow service alley between unnamed apartment blocks at pedestrian standing height. Two-story weathered walls, refuse containers, utility conduits, dim practical wall fittings, unobstructed alley floor. No recognizable local landmark. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-3248fc25-0e01-4083-a7e5-14aea192dee1.png",
+      "masterSha256": "60a3b1c2618f7deba82f84f3ba08c64c00ef47256ab252d583f2bb8b01b95756"
+    },
+    {
+      "id": "camp-day",
+      "slot": "life.ground.camp.day",
+      "asset": "/images/life-outdoor-v1/camp-day.webp",
+      "hour": "day",
+      "alt": "Urban encampment in daylight",
+      "bytes": {
+        "1024": 243586,
+        "512": 69514
+      },
+      "styleReferences": ["public/images/places/aldecaldo-camp.webp"],
+      "editTarget": "exec-8da3a2d1-ee1c-4c70-9e1a-e69c17214afa.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales, legible in a tall center crop. Image 1 is the daytime draft to edit. Image 2 is direct existing Night City Tales art for painterly style. Keep the basic geometry and composition. Make this a near-future urban encampment, outside Night City. Keep the makeshift tarps and general shelter layout but equip the midground with visible reclaimed solar film, modular rusted battery boxes, wind-beaten powered conduit, small muted amber/cyan LED lamps, and a scaffold made from salvaged transit rail. Show a layered Night City arcology skyline with linked elevated transit behind it. Environmental storytelling only. No people, weapons or readable signage. The scene is unmistakably daytime. Deliver the game's detailed, rough hand-painted oil impasto, matte worn surfaces and practical light accents. No legible text, new narrative, overlays or logos.",
+      "sourceMaster": "exec-93922854-ca91-43c2-a811-7e202889a404.png",
+      "masterSha256": "d0e2c0bde8b9d40fb004ed2531b82a38b020ef9e476862a9f767f805b27ac6e7"
+    },
+    {
+      "id": "camp-night",
+      "slot": "life.ground.camp.night",
+      "asset": "/images/life-outdoor-v1/camp-night.webp",
+      "hour": "night",
+      "alt": "Urban encampment in the night",
+      "bytes": {
+        "1024": 202744,
+        "512": 56256
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/camp-day.webp"],
+      "editTarget": "exec-93922854-ca91-43c2-a811-7e202889a404.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: An anonymous urban camp on gravel near the edge of Night City. A low row of weathered canvas shelters and tarp awnings with an ordinary crate, central footpath and open sky. Distant anonymous city silhouette. No identifiable people or vehicles. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-826f6d26-97a2-4d11-8210-97721d6139e8.png",
+      "masterSha256": "7f929c4509500d735c1df1773c4b325233b1f65225fb33fab4c6b827e85b7fde"
+    },
+    {
+      "id": "containers-day",
+      "slot": "life.ground.containers.day",
+      "asset": "/images/life-outdoor-v1/containers-day.webp",
+      "hour": "day",
+      "alt": "Container settlement in daylight",
+      "bytes": {
+        "1024": 264552,
+        "512": 75064
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/i6-south-cargo-village-night.webp"],
+      "editTarget": "exec-706fd24c-7abd-432c-a77f-cb96e897dd54.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales, legible in a tall center crop. Image 1 is the daytime draft to edit. Image 2 is direct existing Night City Tales art for painterly style. Keep the basic geometry and composition. Make it a lived-in cyberpunk container settlement. Keep the lane and stacked repurposed containers. Add cobbled-together power rails, visibly bundled wire runs and patched modular service junctions, a blue/copper powered community kiosk about mid-frame, tiny neon strips on container steps, and distant elevated transit between vast industrial megablocks. Keep a small neighborhood scale at ground level. No people, weapons or readable words. The scene is unmistakably daytime. Deliver the game's detailed, rough hand-painted oil impasto, matte worn surfaces and practical light accents. No legible text, new narrative, overlays or logos.",
+      "sourceMaster": "exec-9dc5e3f4-4191-4a98-a254-1b6501cddc10.png",
+      "masterSha256": "ac97e12f0a51f6555339d12b600502aaa66462b970cbb874aa6fefd21d2245c2"
+    },
+    {
+      "id": "containers-night",
+      "slot": "life.ground.containers.night",
+      "asset": "/images/life-outdoor-v1/containers-night.webp",
+      "hour": "night",
+      "alt": "Container settlement in the night",
+      "bytes": {
+        "1024": 229364,
+        "512": 67288
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/containers-day.webp"],
+      "editTarget": "exec-9dc5e3f4-4191-4a98-a254-1b6501cddc10.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: An anonymous outdoor container settlement. Pedestrian sightline down a gravel lane between repurposed stacked shipping containers, open sky, metal steps, fixed handrail, cables and practical lights. No identifiable people or markings. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-40795d57-cf1a-485c-939b-895b532397cd.png",
+      "masterSha256": "3a09afb145fc3203634da3c9c421a9c3842453f522e7a0c55f33ad598a5efdf4"
+    },
+    {
+      "id": "lot-day",
+      "slot": "life.ground.lot.day",
+      "asset": "/images/life-outdoor-v1/lot-day.webp",
+      "hour": "day",
+      "alt": "Commercial lot in daylight",
+      "bytes": {
+        "1024": 233444,
+        "512": 63472
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/h3-honest-hiros-used-cars-night.webp"],
+      "editTarget": "exec-6da1f35a-1cc8-4854-ba3f-c4e1b70805c0.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales, legible in a tall center crop. Image 1 is the daytime draft to edit. Image 2 is direct existing Night City Tales art for painterly style. Keep the basic geometry and composition. Make it a distinct Night City commercial lot instead of a modern empty car park. Preserve pavement, sightline and low fence. Place one unmistakably near-future wedge-bodied battered commuter car in a midground bay with a clamped charging cable and small amber LEDs, and a scratched cyan-status rapid charger on a concrete island closer to the view. Mid-distance modular buildings, elevated urban transit and powerful external infrastructure frame the lot. Keep foreground asphalt and substantial open space. The scene is unmistakably daytime. Deliver the game's detailed, rough hand-painted oil impasto, matte worn surfaces and practical light accents. No legible text, new narrative, overlays or logos.",
+      "sourceMaster": "exec-e17e843d-8c81-4696-95bc-0f8a0f81351b.png",
+      "masterSha256": "c0852d8696e9667a5be1fb41651e7fe8f7cceaf07fa024efe795ba4131dbd825"
+    },
+    {
+      "id": "lot-night",
+      "slot": "life.ground.lot.night",
+      "asset": "/images/life-outdoor-v1/lot-night.webp",
+      "hour": "night",
+      "alt": "Commercial lot in the night",
+      "bytes": {
+        "1024": 205584,
+        "512": 55678
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/lot-day.webp"],
+      "editTarget": "exec-e17e843d-8c81-4696-95bc-0f8a0f81351b.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: An anonymous paved lot beside modest commercial buildings. A faded parking line, concrete wheel stops, chain-link boundary and a small pool from a freestanding light. At most two distant unmarked vehicles. Open sky and empty center. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-267b8d65-27ab-433c-b372-8b56977e3b7b.png",
+      "masterSha256": "d2835cf4cc8f1ad9fc99a6ea3c710f0645bdfa8cc89c697191c80ef329f02978"
+    },
+    {
+      "id": "market-day",
+      "slot": "life.ground.market.day",
+      "asset": "/images/life-outdoor-v1/market-day.webp",
+      "hour": "day",
+      "alt": "Open-air market in daylight",
+      "bytes": {
+        "1024": 261090,
+        "512": 72628
+      },
+      "styleReferences": ["public/images/life-pilot-v1/ganymede-mamas-stall.webp"],
+      "editTarget": "exec-4680c539-a620-44f4-af29-ca0f5914c143.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales, legible in a tall center crop. Image 1 is the daytime draft to edit. Image 2 is direct existing Night City Tales art for painterly style. Keep the basic geometry and composition. Make it unequivocally a scrappy Night City street market. Transform the central foreground stall into a mixed everyday-and-tech counter with second-hand electric tools, salvaged cybernetic modules on washable cloth, a scuffed luminous handheld payment reader and a few food crates at the side. Add hard-wired compact cyan/magenta price lights with no readable words and a distant modular elevated transit spine threading between dense megablocks. Preserve awnings, viewpoint, busy walkable aisle and ordinary fully clothed silhouettes. The scene is unmistakably daytime. Deliver the game's detailed, rough hand-painted oil impasto, matte worn surfaces and practical light accents. No legible text, new narrative, overlays or logos.",
+      "sourceMaster": "exec-538ed606-35ad-4877-aec8-986d39e95031.png",
+      "masterSha256": "83ddcaba8a23afc10c6105479e1ffc490e8fa6ce0356fce6f5075610bc3f2850"
+    },
+    {
+      "id": "market-night",
+      "slot": "life.ground.market.night",
+      "asset": "/images/life-outdoor-v1/market-night.webp",
+      "hour": "night",
+      "alt": "Open-air market in the night",
+      "bytes": {
+        "1024": 225358,
+        "512": 63956
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/market-day.webp"],
+      "editTarget": "exec-538ed606-35ad-4877-aec8-986d39e95031.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: An anonymous open-air neighborhood market. Awnings and movable canvas stalls around a walkable aisle, ordinary crates and fruit baskets, small practical overhead fittings and open patches of sky over unattributed buildings. A few distant fully clothed passersby, ordinary context. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-03a38dbd-062d-441e-930b-a5f4e9971adc.png",
+      "masterSha256": "76dfa32bcc271c98e1084f143e37c552d2fafbf29a2b37a0d0811467ea5c832d"
+    },
+    {
+      "id": "park-day",
+      "slot": "life.ground.park.day",
+      "asset": "/images/life-outdoor-v1/park-day.webp",
+      "hour": "day",
+      "alt": "Neighborhood park in daylight",
+      "bytes": {
+        "1024": 253084,
+        "512": 73062
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/t3-biotechnica-palm-grove-night.webp"],
+      "editTarget": "exec-e6ab5db1-d29d-4a18-99ce-ee61a2e57d24.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales. Image 1 is the existing daytime draft to edit. Image 2 is the original in-game Night City Tales reference. Preserve the current brushwork, camera framing and geometry. Make it unmistakably a small civic park in Night City. Preserve the bench, trees, paths and human-scale guide lights but retrofit the two foreground bollards into visibly worn illuminated wayfinding units with subtle cyan glyphs, exposed power feeds and chipped solar retainers. Behind them add an inhabited megablock with external utility ribs and a clearly visible elevated monorail crossing on chunky supports. Small holographic ad glow beyond the fence. No branded signage or readable words. Keep this unmistakable bright mid-day with bright pink-gray blue daylight and dense cyberpunk material detail, restrained colored practical illumination, no game UI. Technology should visibly shape the scene in a tall center crop. Keep the project’s thick textured hand-painted oil impasto, scumbled shadows and physically weathered surfaces. No logos, readable words, text overlays, weapons or foreground people.",
+      "sourceMaster": "exec-de2fa48c-1b81-445b-a924-9ded3a4505c4.png",
+      "masterSha256": "f5b9692bb297314826e84c2dee2a0d2457e94bcd663a3849a311d655e68ae5bb"
+    },
+    {
+      "id": "park-night",
+      "slot": "life.ground.park.night",
+      "asset": "/images/life-outdoor-v1/park-night.webp",
+      "hour": "night",
+      "alt": "Neighborhood park in the night",
+      "bytes": {
+        "1024": 223344,
+        "512": 65084
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/park-day.webp"],
+      "editTarget": "exec-de2fa48c-1b81-445b-a924-9ded3a4505c4.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: An anonymous small public park at path height. Worn bench and patches of lawn beneath a few urban trees, modest path lights, cracked pathway and distant buildings at the far edge. Open patch of sky above the park. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-34c63711-0f51-4a48-91d0-d7c7135ace1b.png",
+      "masterSha256": "dfa1df8e4e2101107382f3e3797310ab3e1c193d0a0d6b7c268b26fc01c52918"
+    },
+    {
+      "id": "rooftop-day",
+      "slot": "life.ground.rooftop.day",
+      "asset": "/images/life-outdoor-v1/rooftop-day.webp",
+      "hour": "day",
+      "alt": "Rooftop in daylight",
+      "bytes": {
+        "1024": 201638,
+        "512": 58176
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/downtown-street-night.webp"],
+      "editTarget": "exec-69f0e8a9-76d5-4d51-99be-e09e5beca281.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales. Image 1 is the existing daytime draft to edit. Image 2 is the original in-game Night City Tales reference. Preserve the current brushwork, camera framing and geometry. The foreground must immediately read as different from a contemporary roof. Retrofit the existing vent and ducts with a battered rooftop communications chassis, thick armored fiber runs clipped to the parapet, and tiny cyan diagnostic lights on the near concrete. In the central skyline put a clearly readable articulated elevated maglev track and dense near-future towers with attached service pods and modular external utility ribs. Keep it the same anonymous roof. Keep this unmistakable bright mid-day with bright pink-gray blue daylight and dense cyberpunk material detail, restrained colored practical illumination, no game UI. Technology should visibly shape the scene in a tall center crop. Keep the project’s thick textured hand-painted oil impasto, scumbled shadows and physically weathered surfaces. No logos, readable words, text overlays, weapons or foreground people.",
+      "sourceMaster": "exec-c580871e-747d-4edc-97cc-17ecda12867a.png",
+      "masterSha256": "1afd3025f2a5340b74c23510b80893f8cde23261c6d966c41b3d4cdbad7f24a8"
+    },
+    {
+      "id": "rooftop-night",
+      "slot": "life.ground.rooftop.night",
+      "asset": "/images/life-outdoor-v1/rooftop-night.webp",
+      "hour": "night",
+      "alt": "Rooftop in the night",
+      "bytes": {
+        "1024": 179628,
+        "512": 52766
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/rooftop-day.webp"],
+      "editTarget": "exec-c580871e-747d-4edc-97cc-17ecda12867a.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: A modest unnamed rooftop at standing height. Close visible roof membrane, waist-high concrete parapet, a small old ventilation housing and fixed piping. Anonymous, layered Night City towers beyond the low rooftop edge. Clear view of the roof itself. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-0c14dd73-56e3-4bf0-972e-dce9fabbf9b7.png",
+      "masterSha256": "1e88b03a9ed902641bed965e196ac11e288f03b949032a404dbb5499aa749104"
+    },
+    {
+      "id": "waterfront-day",
+      "slot": "life.ground.waterfront.day",
+      "asset": "/images/life-outdoor-v1/waterfront-day.webp",
+      "hour": "day",
+      "alt": "Waterfront dock in daylight",
+      "bytes": {
+        "1024": 216738,
+        "512": 63796
+      },
+      "styleReferences": ["public/images/life-wave-six-v1/heywood-docks-street-night.webp"],
+      "editTarget": "exec-c6ae9341-2c8d-42c8-b021-3fa1ba3986c8.png",
+      "prompt": "Use case: precise-object-edit. Asset type: one landscape 3:2 Day scene painting for Night City Tales. Image 1 is the existing daytime draft to edit. Image 2 is the original in-game Night City Tales reference. Preserve the current brushwork, camera framing and geometry. Preserve the exact low quay viewpoint, walkway and visible water. Make the quay near-future with fitted electric mooring bollards, visibly hard-wired loading controls and recessed cyan power guides mounted to the existing wet deck and dock walls. Show immense automated container cranes and stacked platforms with pale status lights across the water, plus elevated transit strings between background megastructures. Keep the near edge, bollard, rail and skyline visible on tall crops. Keep this unmistakable bright mid-day with bright pink-gray blue daylight and dense cyberpunk material detail, restrained colored practical illumination, no game UI. Technology should visibly shape the scene in a tall center crop. Keep the project’s thick textured hand-painted oil impasto, scumbled shadows and physically weathered surfaces. No logos, readable words, text overlays, weapons or foreground people.",
+      "sourceMaster": "exec-077578a7-20b0-4bef-9707-1946e2251406.png",
+      "masterSha256": "217cfb9b1a8a1303cd91a4cc8339991146883b855fd9b19e044f518e6ba127a8"
+    },
+    {
+      "id": "waterfront-night",
+      "slot": "life.ground.waterfront.night",
+      "asset": "/images/life-outdoor-v1/waterfront-night.webp",
+      "hour": "night",
+      "alt": "Waterfront dock in the night",
+      "bytes": {
+        "1024": 196994,
+        "512": 57298
+      },
+      "styleReferences": ["public/images/life-outdoor-v1/waterfront-day.webp"],
+      "editTarget": "exec-077578a7-20b0-4bef-9707-1946e2251406.png",
+      "prompt": "Use case: lighting-weather. Asset type: one landscape 3:2 Night City Tales scene painting. Image 1: edit target, the exact approved daylight painting of this place. Transform only the time of day in that painting. Scene: A low public dock and waterside quay at pedestrian height. Weathered mooring bollards, edge rail and tactile wet wooden planks along dark water, industrial harbor silhouettes far away. Anonymous setting and open sightline into the sky. After full dark, clearly deep indigo night sky with no orange sunset, illuminated windows and small warm practical lights revealing all important details. The frame remains readable and just as tactile. Keep its framing, spatial geometry, skyline silhouettes, props, brushstrokes, painterly oil impasto, worn materials and layout as identical as possible. Ground still legible for a central cropped game UI. Do not add figures, new architecture, signage, weapons, readable text, logos or overlays.",
+      "sourceMaster": "exec-96086f3d-4ccd-447b-8122-6ce9dcd5c453.png",
+      "masterSha256": "79c41062ef712265b539e0ce5c4229e4cd8723fe4953d89ca2c0d94caff23188"
+    }
+  ]
+}

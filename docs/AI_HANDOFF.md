@@ -1,3 +1,12 @@
+# Illustrated Life outdoor artwork · 23 December 2026
+
+- Goal: keep the illustration on the player’s position when they look outside, and show outdoor locations in the light that belongs there.
+- Branch `codex/life-outdoor-art` from GitHub main `f25313a9` after #544. Commit subject: “Match Life outdoor art to location and time of day.”
+- Location continuity and art selection share a conservative outdoor-position reader. The resolver supports day and night variants of named areas and reusable illustrations of confirmed outdoor ground.
+- Reviewed all 21 new paintings in pairs. Daylight views carry visible Night City infrastructure, and the night views preserve the corresponding locations. [Selection and artwork references](life-screen/outdoor-art.md).
+- Verified 6,837 tests, typecheck, lint, a production build, and 42 responsive image files in that build. Both the outdoor artwork and standard Life browser fixtures passed on desktop and mobile with scripted replies.
+- Next: review the pull request and try the updated outdoor art with a live GM after merge.
+
 # Illustrated Life room continuity · 23 December 2026
 
 - Goal: keep the last confirmed room through ordinary Life dialogue, and return to the room when the player looks around.

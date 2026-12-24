@@ -55,6 +55,9 @@ const outside: Record<string, OwnGround> = Object.fromEntries(
   Object.entries(DATA.outside).map(([key, said]) => [key, readOwnGround(said)]),
 );
 
+/** The map's explicit outdoor setting, including any permanent shelter from daylight. */
+export const placeOpenGround = (key: string): Readonly<OwnGround> | undefined => outside[key];
+
 /** What a place itself is when it has no roof on it, or null when it is somewhere inside. */
 export function ownGround(key: string): OwnGround["at"] | null {
   const own = outside[key];

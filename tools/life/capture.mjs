@@ -169,14 +169,23 @@ try {
   } else if (process.argv.includes("--call")) {
     const { captureCall } = await import("./capture-call.mjs");
     await captureCall(browser, url, out);
-  } else if (process.argv.includes("--wave-six")) {
-    const cases = [
-      ["day", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
-      ["night", "Camden Court", /life-wave-six-v1\/a1-camden-court-night/],
-      ["street", "Camden Court", /life-wave-six-v1\/little-europe-street-day/],
-      ["travel", "Camden Court", /life-wave-six-v1\/island-cab-night-[123]/],
-      ["moment", "Job abandoned", /life-wave-six-v1\/job-quit-1/],
-    ];
+  } else if (process.argv.includes("--wave-six") || process.argv.includes("--outdoor-art")) {
+    const outdoorArt = process.argv.includes("--outdoor-art");
+    const cases = outdoorArt
+      ? [
+          ["lobby", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
+          ["roof-day", "Camden Court", /life-outdoor-v1\/rooftop-day/],
+          ["roof-night", "Camden Court", /life-outdoor-v1\/rooftop-night/],
+          ["palms-day", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-day/],
+          ["palms-night", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-night/],
+        ]
+      : [
+          ["day", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
+          ["night", "Camden Court", /life-wave-six-v1\/a1-camden-court-night/],
+          ["street", "Camden Court", /life-wave-six-v1\/little-europe-street-day/],
+          ["travel", "Camden Court", /life-wave-six-v1\/island-cab-night-[123]/],
+          ["moment", "Job abandoned", /life-wave-six-v1\/job-quit-1/],
+        ];
     for (const [fixture, heading, asset] of cases) {
       for (const [width, height] of [
         [1366, 768],
@@ -189,7 +198,8 @@ try {
         await page.route("**/*", (route) =>
           new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
         );
-        await page.goto(url + "/?wave6=" + fixture);
+        const query = outdoorArt ? "outdoorArt" : "wave6";
+        await page.goto(url + "/?" + query + "=" + fixture);
         await page.getByRole("heading", { name: heading, exact: true }).waitFor();
         const image = page.locator(".life-hero img");
         await image.evaluate((img) => img.decode());
@@ -197,7 +207,8 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         const act = await page.getByRole("button", { name: "Act", exact: true }).boundingBox();
         assert.ok(act && act.y < height);
-        await page.screenshot({ path: join(out, "wave-six-" + fixture + "-" + width + ".png") });
+        const series = outdoorArt ? "outdoor-art" : "wave-six";
+        await page.screenshot({ path: join(out, series + "-" + fixture + "-" + width + ".png") });
         await page.close();
       }
     }
@@ -476,7 +487,11 @@ try {
             await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({ path: join(out, filename + "-" + width + ".png") });
           }
-          assert.ok(await page.getByText(/View of Ganymede Street Market/).isVisible());
+          assert.ok(await page.getByText(/View of Kabuki/).isVisible());
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /places\/kabuki\.webp/,
+          );
         }
         const suggest = page.getByRole("button", { name: "Suggest actions", exact: true });
         if (place === "o3" && width === 390 && (await suggest.count())) {

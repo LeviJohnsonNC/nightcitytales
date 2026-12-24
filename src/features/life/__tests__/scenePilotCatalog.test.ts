@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import waveSix from "../../../../docs/life-screen/wave-six/catalog.json";
+import outdoorArt from "../../../../docs/life-screen/outdoor-art/catalog.json";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import waveFive from "../../../../docs/life-screen/wave-five/catalog.json";
@@ -13,7 +14,7 @@ import waveTwo from "../../../../docs/life-screen/wave-two/catalog.json";
 import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
 import { pilotRoomArt, pilotPerson } from "../scenePilot";
 import { portraitOfCastName, portraitOfKeeper, portraitOfFace } from "../scenePortrait";
-import { AREAS, DISTRICTS, getPlace, type MadeUpRoom } from "@/engine";
+import { AREAS, DISTRICTS, getPlace, placeOpenGround, type MadeUpRoom } from "@/engine";
 import { environmentScene } from "../sceneEnvironment";
 import catalog from "../../../../docs/life-screen/phase-three/catalog.json";
 import { sceneArt } from "@/features/chargen/art";
@@ -442,14 +443,72 @@ describe("Life wave six artwork", () => {
       const [, type, key, groundOrHour, hour] = entry.slot.split(".");
       if (type === "venue") {
         expect(getPlace(key!)).toBeTruthy();
-        expect(environmentScene(key!, groundOrHour === "day" ? 660 : 1320).artwork?.src).toBe(
-          entry.asset,
-        );
+        const fixedHour = placeOpenGround(key!)?.hour;
+        const art = fixedHour ? sceneArt(`life.venue.${key}.${fixedHour}`, "").src : entry.asset;
+        expect(environmentScene(key!, groundOrHour === "day" ? 660 : 1320).artwork?.src).toBe(art);
       } else if (type === "outdoor" && groundOrHour === "alley") {
-        expect(environmentScene(key!, hour === "day" ? 660 : 1320, "the alley").artwork?.src).toBe(
-          entry.asset,
-        );
+        expect(
+          environmentScene(key!, hour === "day" ? 660 : 1320, { ground: "alley" }).artwork?.src,
+        ).toBe(entry.asset);
       }
+    }
+  });
+});
+
+describe("Life outdoor artwork", () => {
+  it("has responsive day and night views of each reusable outdoor ground and preserves existing slots", () => {
+    const previous = [
+      catalog.images,
+      waveTwo.images,
+      waveThree.images,
+      waveFour.images,
+      waveFive.images,
+      waveSix.images,
+    ];
+    const seen = new Set(previous.flatMap((images) => images.map(({ slot }) => slot)));
+    expect(seen.size).toBe(992);
+    expect(outdoorArt.images).toHaveLength(21);
+    const masters = new Set<string>();
+    let bytes = 0;
+    for (const entry of outdoorArt.images) {
+      const art = sceneArt(entry.slot, "");
+      expect(seen.has(entry.slot)).toBe(false);
+      seen.add(entry.slot);
+      masters.add(entry.masterSha256);
+      expect(art.src).toBe(entry.asset);
+      expect(entry.styleReferences.length).toBeGreaterThan(0);
+      for (const ref of entry.styleReferences) expect(statSync(resolve(ref)).isFile()).toBe(true);
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const image = entry.asset.replace(".webp", suffix + ".webp");
+        const size = statSync(resolve(process.cwd(), "public" + image)).size;
+        expect(size).toBe(entry.bytes[width]);
+        expect(size).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${image} ${width}w`);
+        bytes += size;
+      }
+    }
+    expect(seen.size).toBe(1013);
+    expect(masters.size).toBe(21);
+    expect(bytes).toBe(outdoorArt.encodedBytes);
+    for (const ground of [
+      "alley",
+      "rooftop",
+      "waterfront",
+      "park",
+      "market",
+      "camp",
+      "containers",
+      "lot",
+    ]) {
+      expect(sceneArt(`life.ground.${ground}.day`, "").src).toBe(
+        `/images/life-outdoor-v1/${ground}-day.webp`,
+      );
+      expect(sceneArt(`life.ground.${ground}.night`, "").src).toBe(
+        `/images/life-outdoor-v1/${ground}-night.webp`,
+      );
     }
   });
 });

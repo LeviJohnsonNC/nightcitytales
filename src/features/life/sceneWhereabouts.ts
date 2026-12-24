@@ -8,14 +8,17 @@ import {
   type MadeUpRoom,
 } from "@/engine";
 import type { CampaignEvent } from "@/lib/backend";
-import { savedPilotArea, sceneAreaWords, type SceneArea } from "./sceneArea";
+import {
+  confirmedSceneGround,
+  isOutdoorSceneArea,
+  reportsIndoors,
+  savedPilotArea,
+  type OutdoorSceneGround,
+  type SceneArea,
+} from "./sceneArea";
 
-export type SceneWhereabouts = { area: SceneArea } | { room: MadeUpRoom } | { outside: string };
-
-/** A view across the alley from inside is still inside. Only use the opening
- * of the saved whereabouts to recognize a departure onto open ground. */
-const outdoorStart =
-  /^(?:(?:just |right )?outside|(?:out |up |down )?(?:(?:on|in|at|among|along|between) )?(?:alley(?:way)?|street|sidewalk|pavement|road|kerb|curb|roof(?:top)?|park|garden|plaza|market|waterfront|docks?|pier|quay|wharf|jetty|camp|containers|parking lot|car park|junkyard|scrapyard|loading bay|back lot)|(?:out|around|round) back)\b(?! (?:facing|view|door|window)\b)/i;
+export type SceneWhereabouts =
+  { area: SceneArea } | { room: MadeUpRoom } | { ground: OutdoorSceneGround } | { indoors: true };
 
 export function reportedWhereabouts(
   location: string,
@@ -30,11 +33,23 @@ export function reportedWhereabouts(
   if (area && (!room || area.id === "home-workbench")) return { area };
   if (room) return { room };
 
-  const where = sceneAreaWords(notes.where, venue);
   const fightGround = notes.fight?.ground?.at;
-  return outdoorStart.test(where) || (fightGround && fightGround !== "here")
-    ? { outside: notes.where }
-    : undefined;
+  const ground =
+    fightGround && fightGround !== "here" ? fightGround : confirmedSceneGround(notes.where, venue);
+  if (ground) return { ground };
+  return reportsIndoors(notes.where, venue) ? { indoors: true } : undefined;
+}
+
+export function currentWhereabouts(
+  location: string,
+  reported: SceneWhereabouts | undefined,
+  previous: SceneWhereabouts | undefined,
+): SceneWhereabouts | undefined {
+  if (!reported) return previous;
+  if (!("indoors" in reported) || !previous) return reported;
+  const outdoors =
+    "ground" in previous || ("area" in previous && isOutdoorSceneArea(location, previous.area.id));
+  return outdoors ? reported : previous;
 }
 
 /** Walk back through the active visit. A turn with no sublocation is common
@@ -45,12 +60,13 @@ export function lastSceneWhereabouts(
   atHome: boolean,
   before = Infinity,
 ): SceneWhereabouts | undefined {
+  let indoors: SceneWhereabouts | undefined;
   for (let index = events.length - 1; index >= 0; index--) {
     const event = events[index]!;
     if (event.seq >= before) continue;
     if (event.type === "travelled") {
       const trip = event.data as { from?: unknown; to?: unknown } | null;
-      if (typeof trip?.from !== "string" || trip.from !== trip.to) return undefined;
+      if (typeof trip?.from !== "string" || trip.from !== trip.to) return indoors;
       continue;
     }
     if (
@@ -58,15 +74,16 @@ export function lastSceneWhereabouts(
       event.type === "phase_changed" ||
       (event.type === "life_fight_settled" && !readLifeFightMarks(event.data)?.stayed)
     )
-      return undefined;
+      return indoors;
     if (event.type !== "life_narration") continue;
     const at = readNarrationPlace(event.data);
-    if (at && at !== location) return undefined;
+    if (at && at !== location) return indoors;
     if (at !== location) continue;
     const where = reportedWhereabouts(location, readGmNotes(event.data), atHome);
-    if (where) return where;
+    if (where && "indoors" in where) indoors = where;
+    else if (where) return currentWhereabouts(location, indoors, where);
   }
-  return undefined;
+  return indoors;
 }
 
 /** Keep the confirmed room on new narration rows as presentation metadata.
@@ -77,9 +94,11 @@ export function carrySceneRoom(
   atHome: boolean,
   events: readonly Pick<CampaignEvent, "type" | "data" | "seq">[],
 ): GmNotes {
-  if ((notes.view && notes.view.at !== location) || reportedWhereabouts(location, notes, atHome))
-    return notes;
+  if (notes.view && notes.view.at !== location) return notes;
+  const reported = reportedWhereabouts(location, notes, atHome);
+  if (reported && !("indoors" in reported)) return notes;
   const previous = lastSceneWhereabouts(events, location, atHome);
-  if (!previous || "outside" in previous) return notes;
-  return { ...notes, view: { at: location, ...notes.view, ...previous } };
+  const room = currentWhereabouts(location, reported, previous);
+  if (!room || "ground" in room || "indoors" in room) return notes;
+  return { ...notes, view: { at: location, ...notes.view, ...room } };
 }

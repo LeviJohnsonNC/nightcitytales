@@ -1,7 +1,12 @@
-import { placeKeyOf, placeRooms, plannedRooms, roomNames, roomKey } from "@/engine";
+import { placeKeyOf, placeRooms, plannedRooms, roomNames, roomKey, type GroundAt } from "@/engine";
 import type { PlaceRoom } from "@/engine/placeLayout";
 
 export type SceneArea = { id: string; name: string };
+
+const outdoorAreas = new Set(["t9.courtyard", "t9.stoop", "o3.mamas-stall"]);
+
+export const isOutdoorSceneArea = (location: string, area: string): boolean =>
+  outdoorAreas.has(`${placeKeyOf(location)}.${area}`);
 
 /** The public names of the pilot's three authored venues. The venue profiles
  * also contain private GM material, so the browser must never import them.
@@ -33,6 +38,65 @@ export function sceneAreaWords(where: string, venueName: string): string {
   const text = locative(roomKey(where));
   if (text === place) return "";
   return place && text.startsWith(place + " ") ? locative(text.slice(place.length + 1)) : text;
+}
+
+export type OutdoorSceneGround = Exclude<GroundAt, "here">;
+
+const groundNames: readonly [OutdoorSceneGround, RegExp][] = [
+  ["alley", /^(?:alley(?:way)?|back lot|loading (?:bay|dock))\b/],
+  ["market", /^(?:open air market|street market|market(?: stalls?)?)\b/],
+  ["street", /^(?:street|road|sidewalk|pavement|kerb|curb|crosswalk|intersection)\b/],
+  ["rooftop", /^(?:roof(?:top)?)\b/],
+  ["waterfront", /^(?:waterfront|docks?|pier|quay|wharf|jetty)\b/],
+  ["park", /^(?:park|gardens?|plaza|cemetery|graveyard)\b/],
+  ["camp", /^(?:camp|tents)\b/],
+  ["containers", /^(?:containers|container (?:homes|village|settlement|yard))\b/],
+  ["lot", /^(?:parking lot|car park|junkyard|scrapyard|lot)\b/],
+];
+
+/** Only classify the position at the start of saved whereabouts. Looking at
+ * an alley, or being by the door to it, does not put the player there. */
+export function confirmedSceneGround(
+  where: string,
+  venueName: string,
+): OutdoorSceneGround | undefined {
+  const position = sceneAreaWords(where, venueName).replace(
+    /^(?:back |out |up |down )?(?:on |in |at |by |along |between |among )/,
+    "",
+  );
+  const venue = roomKey(venueName);
+  if (
+    /^(?:(?:just |right )?outside|out front|outside (?:building|venue|front entrance))$/.test(
+      position,
+    )
+  )
+    return "street";
+  const outside = position.match(/^(?:(?:just |right |back )?outside|out front of) (.+)/)?.[1];
+  if (outside) {
+    const alias = outside.match(/^(club|church|hotel|market|clinic|stadium|tower)\b/)?.[1];
+    const namedVenue = venue && (outside === venue || outside.startsWith(venue + " "));
+    if (namedVenue || (alias && venue.split(" ").includes(alias))) return "street";
+  }
+  if (/^(?:out|around|round) back$/.test(position)) return "alley";
+  for (const [kind, pattern] of groundNames) {
+    const match = pattern.exec(position);
+    if (!match) continue;
+    const detail = position.slice(match[0].length).trimStart();
+    if (
+      !/^(?:facing|side|view|door|window|access|entrance|counter|lights?|below|seen|through|reflected)\b/.test(
+        detail,
+      )
+    )
+      return kind;
+  }
+  return undefined;
+}
+
+export function reportsIndoors(where: string, venueName: string): boolean {
+  const text = roomKey(where);
+  const venue = roomKey(venueName);
+  const position = venue && text.startsWith(venue + " ") ? text.slice(venue.length + 1) : text;
+  return /^(?:back )?(?:inside|indoors)\b/.test(position);
 }
 
 /** Match only a named area at the start of the confirmed whereabouts after
