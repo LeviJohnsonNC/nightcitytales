@@ -21,7 +21,7 @@ const inView = (state: Skirmish, f: Fighter) =>
   sees(groundOf(state.arena, state.cover), youIn(state).tile, f.tile);
 export const foesInView = (state: Skirmish) =>
   standing(state, "them").filter((f) => inView(state, f));
-const heardBy = (state: Skirmish) =>
+export const heardBy = (state: Skirmish) =>
   standing(state, "them").filter((f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres);
 
 /** Every square beside somebody that a lunge would reach, and the way there. */

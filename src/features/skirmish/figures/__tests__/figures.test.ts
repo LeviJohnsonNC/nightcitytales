@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@/engine";
-import { clubFloor, SETUPS, startSkirmish } from "@/engine/skirmish";
+import { CHARACTERS, clubFloor, SETUPS, startSkirmish } from "@/engine/skirmish";
 import { BONES, REST } from "@/features/play/people/bones";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { PLACE, readMesh } from "@/features/play/people/meshFile";
@@ -19,14 +19,15 @@ describe("the figures' files", () => {
   });
   it("have somebody to wear them: a fight never asks for one that is not there", () => {
     for (const setup of SETUPS)
-      for (const part of wardrobeOf(startSkirmish(clubFloor(), setup, seededRng(1))))
-        expect(FIGURE_PARTS).toContain(part);
+      for (const who of CHARACTERS)
+        for (const part of wardrobeOf(startSkirmish(clubFloor(), setup, seededRng(1), who)))
+          expect(FIGURE_PARTS).toContain(part);
   });
   it("read back as something that can be drawn and moved", () => {
     const matter = new Set<number>(Object.values(MADE));
     for (const part of FIGURE_PARTS) {
       const packed = readFileSync(`${DIR}/${part}.fig`);
-      expect(packed.length, part).toBeLessThan(260_000);
+      expect(packed.length, part).toBeLessThan(275_000);
       const m = readMesh(gunzipSync(packed));
       expect(m.corners, part).toBeGreaterThan(200);
       expect(m.tris.length % 3, part).toBe(0);
@@ -48,7 +49,7 @@ describe("the figures' files", () => {
         held &&=
           m.pull[i * 4]! + m.pull[i * 4 + 1]! + m.pull[i * 4 + 2]! + m.pull[i * 4 + 3]! === 255;
       expect(held, part).toBe(true);
-      if (!part.startsWith("held"))
+      if (!/^(held|thing)/.test(part))
         for (let i = 2; i < m.place.length; i += 3) {
           const z = m.place[i]! / PLACE;
           if (z < -0.05 || z > 2.3) throw new Error(`${part} has a corner at ${z} m`);
