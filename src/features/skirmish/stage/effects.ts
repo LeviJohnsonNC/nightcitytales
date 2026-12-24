@@ -19,9 +19,23 @@ type Bit = Spot & {
   kind: "blood" | "spark" | "casing" | "chip";
 };
 type Mark = Point & { r: number; color: number; alpha: number; flat: number; turn: number };
-type Puff = Spot & { age: number; life: number; from: number; to: number; color: number; alpha: number };
+type Puff = Spot & {
+  age: number;
+  life: number;
+  from: number;
+  to: number;
+  color: number;
+  alpha: number;
+};
 type Line = { a: Spot; b: Spot; age: number; life: number; width: number; color: number };
-type Glow = Spot & { r: number; color: number; age: number; life: number; alpha: number; floor: boolean };
+type Glow = Spot & {
+  r: number;
+  color: number;
+  age: number;
+  life: number;
+  alpha: number;
+  floor: boolean;
+};
 
 const GRAVITY = 9.8;
 export const COLORS = {
@@ -54,7 +68,10 @@ export class Effects {
     const { scene, depth } = board;
     this.floor = scene.add.graphics().setDepth(depth.floor - 1);
     this.over = scene.add.graphics().setDepth(depth.over);
-    this.bright = scene.add.graphics().setDepth(depth.over + 1).setBlendMode("ADD");
+    this.bright = scene.add
+      .graphics()
+      .setDepth(depth.over + 1)
+      .setBlendMode("ADD");
     if (!scene.textures.exists("skirmish-glow")) {
       const made = scene.textures.createCanvas("skirmish-glow", 256, 256)!;
       const light = made.context.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -118,8 +135,8 @@ export class Effects {
     });
   }
   /** One round, drawn as the streak it leaves. */
-  tracer(a: Spot, b: Spot, color: number, width = 0.05) {
-    this.lines.push({ a, b, age: 0, life: 85, width, color });
+  tracer(a: Spot, b: Spot, color: number, life: number, width = 0.05) {
+    this.lines.push({ a, b, age: 0, life, width, color });
   }
   blood(at: Spot, toward: Point, much: number) {
     const n = Math.round(7 + much * 15);
@@ -293,7 +310,9 @@ export class Effects {
     this.floor.clear();
     for (const k of this.marks) {
       const p = this.map.project(k);
-      this.floor.fillStyle(k.color, k.alpha).fillEllipse(p.x, p.y, k.r * 2 * m, k.r * 2 * m * k.flat);
+      this.floor
+        .fillStyle(k.color, k.alpha)
+        .fillEllipse(p.x, p.y, k.r * 2 * m, k.r * 2 * m * k.flat);
     }
     this.over.clear();
     this.bright.clear();
@@ -323,11 +342,13 @@ export class Effects {
         b = this.at(l.b);
       // The tail burns off first, so it reads as going somewhere.
       const tail = Math.min(1, t * 1.25);
+      const head = Math.min(1, l.life > 100 ? t * 1.6 + 0.12 : 1);
       const from = { x: a.x + (b.x - a.x) * tail, y: a.y + (b.y - a.y) * tail };
+      const to = { x: a.x + (b.x - a.x) * head, y: a.y + (b.y - a.y) * head };
       this.bright.lineStyle(l.width * 3 * m, l.color, 0.22 * (1 - t));
-      this.bright.lineBetween(from.x, from.y, b.x, b.y);
+      this.bright.lineBetween(from.x, from.y, to.x, to.y);
       this.bright.lineStyle(l.width * m, 0xffffff, 1 - t * 0.6);
-      this.bright.lineBetween(from.x, from.y, b.x, b.y);
+      this.bright.lineBetween(from.x, from.y, to.x, to.y);
     }
     const { scene, depth } = this.board;
     while (this.lamps.length < this.glows.length)

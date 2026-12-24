@@ -14,6 +14,10 @@ import { gradeOf, metresOf, rollDamage, shotOdds, soak } from "./odds";
 import { bladeOf, foeSpec, gunOf, setupOf, SKIRMISH, type FoeRole, type SetupId } from "./rules";
 import type { Fighter, Impact, Odds, Plan, Skirmish, SkirmishAction, SkirmishEvent } from "./types";
 
+/** One of the second lot, before anybody knows where they will be standing. */
+export const lateFoe = (role: FoeRole, i: number, at: Tile = { col: 0, row: 0 }) =>
+  foeOf(role, `late_${i + 1}`, at);
+
 export type SkirmishFloor = {
   arena: Arena;
   start: Tile;
@@ -400,7 +404,7 @@ class Turn {
       const at = tilesFor(state.arena)
         .filter((t) => this.open(t))
         .sort((a, b) => metresOf(a, state.door) - metresOf(b, state.door))[0]!;
-      const foe = foeOf(role, `late_${i + 1}`, at);
+      const foe = lateFoe(role, i, at);
       state.fighters[foe.id] = foe;
       state.order = [...state.order, foe.id];
       this.say({ type: "arrive", id: foe.id, at });

@@ -1,15 +1,8 @@
 /** What the floor says while the player is making up their mind: how far they can go, what
  * is worth hiding behind when they get there, and what everybody else is about to do. */
 import type Phaser from "phaser";
-import type { Point } from "@/engine";
-import {
-  centreOf,
-  type Plan,
-  type ShieldLevel,
-  type Side,
-  type Skirmish,
-  type Tile,
-} from "@/engine/skirmish";
+import { centreOf, type Point, type Tile } from "@/engine";
+import type { Plan, ShieldLevel, Side, Skirmish } from "@/engine/skirmish";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import { squaresOutline } from "@/features/play/overlayModel";
 
@@ -79,7 +72,8 @@ export function drawPlan(
     for (let i = 1; i < points.length; i++) {
       const [a, b] = [points[i - 1]!, points[i]!];
       const long = Math.hypot(b.x - a.x, b.y - a.y);
-      const spot = (d: number) => at({ x: a.x + ((b.x - a.x) * d) / long, y: a.y + ((b.y - a.y) * d) / long });
+      const spot = (d: number) =>
+        at({ x: a.x + ((b.x - a.x) * d) / long, y: a.y + ((b.y - a.y) * d) / long });
       while (left < long) {
         const [from, to] = [Math.max(0, left), Math.min(long, left + on)];
         if (to > from) {
@@ -160,10 +154,7 @@ export function drawPlan(
     for (const s of shields) shield(end, s, CYAN, 0.95);
     // Whoever would have a clean shot at them there.
     for (const id of open) {
-      const [a, b] = [
-        at(centreOf(state.fighters[id]!.tile), 1.2),
-        at(centreOf(end), 1),
-      ];
+      const [a, b] = [at(centreOf(state.fighters[id]!.tile), 1.2), at(centreOf(end), 1)];
       over.lineStyle(2 * px, RED, 0.45 + breath * 0.4).lineBetween(a.x, a.y, b.x, b.y);
     }
   }

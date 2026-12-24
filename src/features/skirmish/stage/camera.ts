@@ -6,8 +6,6 @@ import { ease } from "./script";
 
 export type Size = { width: number; height: number };
 type Projection = ReturnType<typeof battlefieldProjection>;
-/** The room the controls take up, top and bottom, in pixels of the screen. */
-export const FRAME = { top: 64, bottom: 148, side: 40 };
 const HEAD = 1.9;
 
 export class Camera {
@@ -15,11 +13,16 @@ export class Camera {
   y: number;
   /** Pixels of the screen to a metre. */
   scale = 50;
+  /** The room the controls take up, in pixels of the screen. */
+  margin = { top: 64, bottom: 148, side: 40 };
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
   held = false;
   private goal: { x: number; y: number; scale: number };
-  private glide: { from: { x: number; y: number; scale: number }; born: number; ms: number } | null =
-    null;
+  private glide: {
+    from: { x: number; y: number; scale: number };
+    born: number;
+    ms: number;
+  } | null = null;
   private shaking = 0;
   size: Size = { width: 1100, height: 680 };
 
@@ -41,31 +44,44 @@ export class Camera {
   private get perMetre() {
     return this.map.pixelsPerMetre;
   }
-  /** Bring all of these into the picture, no closer than `close` times the resting size. */
-  frame(points: Point[], close: number, ms: number) {
+  /** The box around these people on the board, heads included, and the closest it can be seen
+   * from with all of it in the picture. */
+  private around(points: Point[]) {
     const spots = points.flatMap((p) => {
       const at = this.map.project(p);
       return [at, { x: at.x, y: at.y - HEAD * this.perMetre }];
     });
-    const [left, right] = [Math.min(...spots.map((p) => p.x)), Math.max(...spots.map((p) => p.x))];
-    const [top, bottom] = [Math.min(...spots.map((p) => p.y)), Math.max(...spots.map((p) => p.y))];
-    const room = {
-      width: this.size.width - FRAME.side * 2,
-      height: this.size.height - FRAME.top - FRAME.bottom,
+    const [xs, ys] = [spots.map((p) => p.x), spots.map((p) => p.y)];
+    const [left, right] = [Math.min(...xs), Math.max(...xs)];
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    const wide = this.size.width - this.margin.side * 2;
+    const high = this.size.height - this.margin.top - this.margin.bottom;
+    return {
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      scale: Math.min(
+        wide / ((right - left) / this.perMetre + 3),
+        high / ((bottom - top) / this.perMetre + 1.6),
+      ),
     };
-    const metres = 1 / this.perMetre;
-    const scale = Math.min(
-      this.resting * close,
-      room.width / ((right - left) * metres + 3),
-      room.height / ((bottom - top) * metres + 1.6),
-    );
+  }
+  /** How close all of them can be seen from, as a share of the resting distance. */
+  fit(points: Point[]): number {
+    return this.around(points).scale / this.resting;
+  }
+  /** Bring all of these into the picture, no closer than `close` times the resting size. */
+  frame(points: Point[], close: number, ms: number) {
+    const { x, y, scale } = this.around(points);
     this.go(
-      { x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.max(20, scale) },
+      { x, y, scale: Math.max(this.resting * 0.5, Math.min(this.resting * close, scale)) },
       ms,
     );
   }
   private go(to: { x: number; y: number; scale: number }, ms: number) {
-    this.goal = { ...to, y: to.y + ((FRAME.bottom - FRAME.top) / 2 / to.scale) * this.perMetre };
+    this.goal = {
+      ...to,
+      y: to.y + ((this.margin.bottom - this.margin.top) / 2 / to.scale) * this.perMetre,
+    };
     this.held = false;
     this.glide =
       ms > 0 && !this.calm()
@@ -80,7 +96,10 @@ export class Camera {
     this.glide = null;
     const to = {
       x: at.x,
-      y: at.y - 0.9 * this.perMetre + ((FRAME.bottom - FRAME.top) / 2 / scale) * this.perMetre,
+      y:
+        at.y -
+        0.9 * this.perMetre +
+        ((this.margin.bottom - this.margin.top) / 2 / scale) * this.perMetre,
       scale,
     };
     const by = this.calm() ? 1 : 1 - Math.exp(-dt / 190);
@@ -159,6 +178,14 @@ export class Camera {
     return {
       x: this.x + (p.x - this.size.width / 2) * by,
       y: this.y + (p.y - this.size.height / 2) * by,
+    };
+  }
+  /** Kept inside the picture, for whatever has to be seen to be pressed. */
+  inside(p: Point, by: number): Point {
+    const { top, bottom } = this.margin;
+    return {
+      x: Math.max(by, Math.min(this.size.width - by, p.x)),
+      y: Math.max(top + 26, Math.min(this.size.height - bottom, p.y)),
     };
   }
   /** The spot on the floor under a pixel of the screen. */

@@ -2,8 +2,15 @@
  *
  * Each has an outline and a color nobody else on the floor has, because telling who is who
  * at a glance is half of playing well. */
-import type { Fighter, GunId } from "@/engine/skirmish";
-import { gunOf, bladeOf } from "@/engine/skirmish";
+import {
+  bladeOf,
+  gunOf,
+  lateFoe,
+  setupOf,
+  type Fighter,
+  type GunId,
+  type Skirmish,
+} from "@/engine/skirmish";
 import type { StageCast } from "@/features/play/courtyard/boardStage";
 import type { Appearance, WeaponKind } from "@/features/play/people/appearance";
 import { FIGHT_POSE_NAMES, WEAPON_POSES, type PoseName } from "@/features/play/people/peopleSheet";
@@ -14,7 +21,11 @@ export type Part = { name: string; does: string; voice: "low" | "high" };
 export const PARTS: Record<Role, Part> = {
   you: { name: "You", does: "", voice: "high" },
   rusher: { name: "Saint", does: "Rusher. Wants to be next to you.", voice: "low" },
-  gunner: { name: "Bulwark", does: "Gunner. Pins you behind whatever you hide behind.", voice: "low" },
+  gunner: {
+    name: "Bulwark",
+    does: "Gunner. Pins you behind whatever you hide behind.",
+    voice: "low",
+  },
   flanker: { name: "Wisp", does: "Flanker. Goes round your cover.", voice: "high" },
   handler: { name: "Mr. Lund", does: "Handler. Close, armored, in no hurry.", voice: "low" },
 };
@@ -135,12 +146,14 @@ export function fightPoses(kind: WeaponKind | null): PoseName[] {
   });
 }
 
-/** Draw everybody who could be on the floor, with everything they could be holding. */
-export async function paintCast(fighters: Fighter[]): Promise<StageCast> {
+/** Draw everybody who could be on the floor, with everything they could be holding. Whoever
+ * may turn up later is painted now, so that nobody stands at the door waiting for paint. */
+export async function paintCast(state: Skirmish): Promise<StageCast> {
   const { paintFigure } = await import("@/features/play/people/peopleAtlas");
   const files = new Map<string, Promise<Blob>>();
   const cast: StageCast = new Map();
-  for (const f of fighters) {
+  const later = setupOf(state.setup).second?.foes.map((role, i) => lateFoe(role, i)) ?? [];
+  for (const f of [...Object.values(state.fighters), ...later]) {
     const kinds = f.guns.length ? f.guns.map(kindOf) : [heldBy(f)];
     for (const kind of kinds)
       cast.set(

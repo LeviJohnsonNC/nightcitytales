@@ -5,9 +5,16 @@
  * before a shot and a moment after it. It decides nothing. Hit Points, cover and who is down
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
-import { coverDestroyed, tileOf, type Arena, type CoverPiece, type Point } from "@/engine";
 import {
   centreOf,
+  coverDestroyed,
+  tileOf,
+  type Arena,
+  type CoverPiece,
+  type Point,
+  type Tile,
+} from "@/engine";
+import {
   groundOf,
   gunOf,
   shieldsAt,
@@ -16,9 +23,13 @@ import {
   type Impact,
   type Skirmish,
   type SkirmishEvent,
-  type Tile,
 } from "@/engine/skirmish";
-import type { Stage, StageBoard, StageFrame, StagePerson } from "@/features/play/courtyard/boardStage";
+import type {
+  Stage,
+  StageBoard,
+  StageFrame,
+  StagePerson,
+} from "@/features/play/courtyard/boardStage";
 import { facingFor, type Facing } from "@/features/play/courtyard/characterAnimation";
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import type { WeaponKind } from "@/features/play/people/appearance";
@@ -153,16 +164,13 @@ export class Director implements Stage {
       this.camera.frame([you.at, target.at], 1.45, 380);
     } else if (!this.busy) this.rest(420);
   }
-  /** Look at the fight as a whole: the player, and whoever is close enough to matter. */
+  /** Look at the fight as a whole: everybody still in it. */
   rest(ms = 620) {
-    const you = this.actors.get("you")!;
-    const near = [...this.actors.values()]
-      .filter((a) => a.id !== "you" && !a.laid)
-      .map((a) => ({ a, far: Math.hypot(a.at.x - you.at.x, a.at.y - you.at.y) }))
-      .sort((a, b) => a.far - b.far)
-      .filter(({ far }) => far < 19)
-      .map(({ a }) => a.at);
-    this.camera.frame([you.at, ...near], 1, ms);
+    this.camera.frame(
+      [...this.actors.values()].filter((a) => !a.laid || a.id === "you").map((a) => a.at),
+      1,
+      ms,
+    );
   }
 
   // --- the board ----------------------------------------------------------------------------
@@ -259,7 +267,7 @@ export class Director implements Stage {
       node,
       at: { ...actor.at },
       up: up + Math.min(3, stacked) * 0.36,
-      born: performance.now(),
+      born: this.last,
       life: kind === "critical" ? 1500 : 1150,
     });
   }
@@ -358,6 +366,8 @@ export class Director implements Stage {
       const f = after.fighters[actor.id];
       if (f && !f.down) this.faceTheirWay(actor);
     }
+    // Back to the whole of it, to think.
+    if (!after.outcome) this.rest(520);
     for (const tell of this.tellers) tell();
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
@@ -500,10 +510,15 @@ export class Director implements Stage {
       const [a, b] = [way[i]!, way[i + 1]!];
       const by = legs[i] ? Math.min(1, left / legs[i]!) : 1;
       actor.at = { x: a.x + (b.x - a.x) * by, y: a.y + (b.y - a.y) * by };
-      if (legs[i]! > 0.3) actor.facing = facingFor(this.map.project(a), this.map.project(b), actor.facing);
+      if (legs[i]! > 0.3)
+        actor.facing = facingFor(this.map.project(a), this.map.project(b), actor.facing);
       const nearly = settles && low && total - gone < 0.62 && total > 1.5;
       actor.pose =
-        t >= 1 ? null : nearly ? "slide" : RUN[Math.floor((gone / STRIDE) * RUN.length) % RUN.length]!;
+        t >= 1
+          ? null
+          : nearly
+            ? "slide"
+            : RUN[Math.floor((gone / STRIDE) * RUN.length) % RUN.length]!;
       if (gone - stepped > STRIDE / 2) {
         stepped += STRIDE / 2;
         this.sound.play("step", this.pan(actor.id), actor.id === "you" ? 0.8 : 1);
@@ -539,11 +554,28 @@ export class Director implements Stage {
     const mine = e.id === "you";
     const gun = gunOf(e.gun);
     const ground = groundOf(this.arena, this.told.cover);
-    const line = sightLine(ground, this.told.fighters[e.id]!.tile, this.told.fighters[e.targetId]!.tile);
+    const line = sightLine(
+      ground,
+      this.told.fighters[e.id]!.tile,
+      this.told.fighters[e.targetId]!.tile,
+    );
     const home = { ...shooter.at };
     this.acting = e.id;
     shooter.facing = this.toward(shooter, target.at);
-    this.camera.frame([line.from, target.at], mine ? 1.5 : 1.36, e.reaction ? 170 : 320);
+    // When the two of them will not fit in one picture up close, it starts on the gun and goes
+    // with the bullet.
+    const away = !this.calm() && this.camera.fit([line.from, target.at]) < 1.15;
+    const near = Math.min(1, 3.4 / Math.hypot(target.at.x - home.x, target.at.y - home.y));
+    const ahead = {
+      x: line.from.x + (target.at.x - line.from.x) * near,
+      y: line.from.y + (target.at.y - line.from.y) * near,
+    };
+    this.camera.frame(
+      !away ? [line.from, target.at] : e.reaction ? [target.at] : [line.from, ahead],
+      mine ? 1.62 : 1.5,
+      e.reaction ? 170 : 340,
+    );
+    const follows = away && !e.reaction;
     if (e.reaction) {
       this.pace = 0.55;
       this.pop(e.id, mine ? "Got you" : "Snap shot", mine ? "good" : "bad");
@@ -551,7 +583,8 @@ export class Director implements Stage {
     const step = { x: line.from.x - home.x, y: line.from.y - home.y };
     const leans = Math.hypot(step.x, step.y) > 0.5;
     this.script.tween(leans ? 210 : 120, (t) => {
-      if (leans) shooter.at = { x: home.x + step.x * ease.out(t), y: home.y + step.y * ease.out(t) };
+      if (leans)
+        shooter.at = { x: home.x + step.x * ease.out(t), y: home.y + step.y * ease.out(t) };
     });
     shooter.pose = this.held(shooter, "raisePistol", "raiseRifle", "guard");
     this.sound.play("raise", this.pan(e.id));
@@ -559,7 +592,13 @@ export class Director implements Stage {
     shooter.pose = this.held(shooter, "aimPistol", "aimRifle", "guard");
     // The held breath. The number under the die is still turning.
     const hold = e.reaction ? 130 : mine ? 560 : 420;
-    this.chance?.({ id: e.targetId, tenths: e.odds.tenths, need: e.odds.need, roll: null, mine });
+    this.chance?.({
+      id: follows ? e.id : e.targetId,
+      tenths: e.odds.tenths,
+      need: e.odds.need,
+      roll: null,
+      mine,
+    });
     if (mine && !e.reaction) this.sound.play("breath");
     for (let t = 0; t < hold; t += 70) {
       if (mine) this.sound.play("tick", 0, 0.35);
@@ -568,7 +607,7 @@ export class Director implements Stage {
 
     for (const [i, impact] of e.impacts.entries()) {
       const last = i === e.impacts.length - 1;
-      yield* this.round(e, impact, i, kills && last, after, line);
+      yield* this.round(e, impact, i, kills && last, after, line, follows && !i);
       if (!last) yield 92;
     }
     this.pace = 1;
@@ -592,14 +631,16 @@ export class Director implements Stage {
   }
   /** Told what the die is doing, for the chip over whoever is being shot at. */
   chance:
-    | ((now: {
-        id: string;
-        tenths: number;
-        need: number;
-        roll: number | null;
-        grade?: Impact["grade"];
-        mine: boolean;
-      } | null) => void)
+    | ((
+        now: {
+          id: string;
+          tenths: number;
+          need: number;
+          roll: number | null;
+          grade?: Impact["grade"];
+          mine: boolean;
+        } | null,
+      ) => void)
     | null = null;
 
   /** One round leaving one gun, and wherever it goes. */
@@ -610,6 +651,8 @@ export class Director implements Stage {
     kills: boolean,
     after: Skirmish,
     line: { from: Point; to: Point },
+    /** Whether the picture goes with this one. */
+    follows: boolean,
   ): Beat {
     const [shooter, target] = [this.actors.get(e.id)!, this.actors.get(e.targetId)!];
     const mine = e.id === "you";
@@ -621,8 +664,13 @@ export class Director implements Stage {
     shooter.pose = this.held(shooter, "firePistol", "fireRifle", "strike");
     this.effects?.muzzle(muzzle, target.at, heavy);
     if (kind !== "shotgun") this.effects?.casing(muzzle, { x: dy, y: -dx });
-    this.sound.play(kind === "heavyPistol" || kind === "shotgun" || kind === "smg" ? kind : "rifle", this.pan(e.id));
+    this.sound.play(
+      kind === "heavyPistol" || kind === "shotgun" || kind === "smg" ? kind : "rifle",
+      this.pan(e.id),
+    );
     this.camera.shake(mine ? 5 * heavy : 3.4 * heavy);
+    const flight = follows ? 150 : 85;
+    if (follows) this.camera.frame([target.at], mine ? 1.62 : 1.5, 190);
     this.chance?.({
       id: e.targetId,
       tenths: e.odds.tenths,
@@ -651,10 +699,11 @@ export class Director implements Stage {
             z: heart.z + (p ? (Math.random() - 0.5) * wide * 2 : 0),
           },
           color,
+          flight,
         );
-      yield 34;
+      yield follows ? 150 : 34;
       const big = impact.grade === "critical" || impact.damage >= 14;
-      target.flashed = performance.now() + (big ? 75 : 48);
+      target.flashed = this.last + (big ? 75 : 48);
       this.effects?.blood(heart, { x: dx, y: dy }, Math.min(1, impact.damage / 20));
       this.sound.play(big ? "flesh_big" : "flesh", this.pan(e.targetId));
       this.sound.play(this.voiceOf(target, kills), this.pan(e.targetId), index ? 0.5 : 0.9);
@@ -671,14 +720,18 @@ export class Director implements Stage {
         muzzle,
         { ...stop.at, x: stop.at.x + (p ? (Math.random() - 0.5) * 0.6 : 0) },
         color,
+        flight,
       );
-    yield 38;
+    yield follows ? 155 : 38;
     if (impact.cover) {
       const { id, destroyed } = impact.cover;
       const piece = this.arena.cover!.find((c) => c.id === id)!;
       this.thud(piece, stop.at, destroyed);
       this.tell(() => {}, {
-        cover: { ...this.told.cover, [id]: Math.max(this.told.cover[id] ?? 0, after.cover[id] ?? 0) },
+        cover: {
+          ...this.told.cover,
+          [id]: Math.max(this.told.cover[id] ?? 0, after.cover[id] ?? 0),
+        },
       });
       if (destroyed) {
         this.camera.shake(9);
@@ -783,7 +836,13 @@ export class Director implements Stage {
     striker.facing = this.toward(striker, target.at);
     this.camera.frame([striker.at, target.at], 1.75, 260);
     striker.pose = "windup";
-    this.chance?.({ id: e.targetId, tenths: e.tenths, need: e.impact.need, roll: null, mine: false });
+    this.chance?.({
+      id: e.targetId,
+      tenths: e.tenths,
+      need: e.impact.need,
+      roll: null,
+      mine: false,
+    });
     this.sound.play("blade_out", this.pan(e.id));
     yield 340;
     const reach = Math.max(0, Math.hypot(target.at.x - home.x, target.at.y - home.y) - 1.15);
@@ -806,7 +865,7 @@ export class Director implements Stage {
     });
     if (impact.damage) {
       const heart = this.heart(target);
-      target.flashed = performance.now() + 75;
+      target.flashed = this.last + 75;
       this.effects?.blood(heart, { x: dx, y: dy }, 0.8);
       this.sound.play("slice", this.pan(e.targetId));
       this.sound.play(this.voiceOf(target, kills), this.pan(e.targetId));
@@ -866,7 +925,7 @@ export class Director implements Stage {
     this.effects?.blood(heart, { x: dx, y: dy }, 0.9);
     this.sound.play(you.kind === "shotgun" ? "shotgun" : "heavyPistol", this.pan(e.id));
     this.sound.play("flesh_big", this.pan(e.targetId));
-    target.flashed = performance.now() + 90;
+    target.flashed = this.last + 90;
     this.camera.shake(14);
     this.freeze(130);
     this.tell((f) => (f[target.id]!.hp = 0));
@@ -885,8 +944,14 @@ export class Director implements Stage {
     const actor = this.actors.get(id)!;
     const beside = by?.type === "takedown";
     const from = by && "id" in by && by.type !== "down" ? this.actors.get(by.id) : undefined;
-    const [dx, dy] = by?.type === "blast" ? unit(centreOf(by.at), actor.at) : from ? unit(from.at, actor.at) : [0, 0];
-    const hard = by?.type === "blast" || (by?.type === "shot" && by.gun !== "heavy_pistol" ? 1 : 0.7);
+    const [dx, dy] =
+      by?.type === "blast"
+        ? unit(centreOf(by.at), actor.at)
+        : from
+          ? unit(from.at, actor.at)
+          : [0, 0];
+    const hard =
+      by?.type === "blast" || (by?.type === "shot" && by.gun !== "heavy_pistol" ? 1 : 0.7);
     const home = { ...actor.at };
     this.camera.frame([actor.at], id === "you" ? 1.9 : 1.62, 300);
     // Backward off a heavy hit, folding up otherwise.
@@ -942,7 +1007,10 @@ export class Director implements Stage {
     ];
     return !solid.some(
       (r) =>
-        p.x > r.x - 0.3 && p.x < r.x + r.width + 0.3 && p.y > r.y - 0.3 && p.y < r.y + r.height + 0.3,
+        p.x > r.x - 0.3 &&
+        p.x < r.x + r.width + 0.3 &&
+        p.y > r.y - 0.3 &&
+        p.y < r.y + r.height + 0.3,
     );
   }
 
@@ -951,7 +1019,11 @@ export class Director implements Stage {
     const home = { ...actor.at };
     actor.pose = "reel";
     this.sound.play("stagger", this.pan(e.id));
-    this.pop(e.id, e.id === "you" ? "Staggered" : "Staggered: loses a turn", e.id === "you" ? "bad" : "good");
+    this.pop(
+      e.id,
+      e.id === "you" ? "Staggered" : "Staggered: loses a turn",
+      e.id === "you" ? "bad" : "good",
+    );
     const to = e.to ? this.spot(e.to) : home;
     this.script.tween(300, (t) => {
       actor.at = {
@@ -1106,7 +1178,7 @@ export class Director implements Stage {
     for (const h of e.hurt) {
       const actor = this.actors.get(h.id)!;
       const [ax, ay] = unit(at, actor.at);
-      actor.flashed = performance.now() + 90;
+      actor.flashed = this.last + 90;
       actor.pose = "reel";
       this.pop(h.id, `${h.damage}`, "critical");
       this.effects?.blood(this.heart(actor), { x: ax, y: ay }, 0.6);
@@ -1129,6 +1201,10 @@ function run(t: number, total: number): number {
   const edge = Math.min(0.3, 0.75 / total);
   const flat = 1 - edge;
   const reach = (x: number) =>
-    x < edge ? (x * x) / (2 * edge * flat) : x > flat ? 1 - (1 - x) ** 2 / (2 * edge * flat) : (x - edge / 2) / flat;
+    x < edge
+      ? (x * x) / (2 * edge * flat)
+      : x > flat
+        ? 1 - (1 - x) ** 2 / (2 * edge * flat)
+        : (x - edge / 2) / flat;
   return Math.max(0, Math.min(1, reach(t)));
 }

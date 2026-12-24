@@ -1,13 +1,20 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { StageCast } from "./boardStage";
 import type { CourtyardModel, CourtyardRenderer } from "./createCourtyard";
 
-type Props = CourtyardModel & { onReady: (ready: boolean) => void; onFailure: () => void };
+type Props = CourtyardModel & {
+  onReady: (ready: boolean) => void;
+  onFailure: () => void;
+  /** Whoever is running the board brings its own people, once and for all. */
+  cast?: () => Promise<StageCast>;
+};
 
 /** Client-only, optional art layer. The accessible SVG above it remains the input surface. */
-export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
+export function CourtyardLayer({ onReady, onFailure, cast, ...model }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(model);
   const renderer = useRef<CourtyardRenderer | null>(null);
+  const bring = useRef(cast);
   useLayoutEffect(() => {
     latest.current = model;
     renderer.current?.sync(model);
@@ -35,7 +42,7 @@ export function CourtyardLayer({ onReady, onFailure, ...model }: Props) {
       const { live, playerWeapon } = latest.current;
       const images = import("./sceneSources")
         .then(({ loadSceneSources }) =>
-          cancelled ? undefined : loadSceneSources(live, playerWeapon),
+          cancelled ? undefined : loadSceneSources(live, playerWeapon, bring.current),
         )
         .then((sources) => {
           if (!cancelled) performance.measure("courtyard-assets", { start });

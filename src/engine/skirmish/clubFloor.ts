@@ -6,6 +6,7 @@ import type { Arena, CoverPiece } from "../battlefield";
 import { battlefieldProp, placeProp } from "../battlefieldProps";
 import { TILE_METRES, type Tile } from "../grid";
 import { walls } from "../interiorRecipes";
+import { compositionSelection } from "../sceneComposition";
 import type { EnvironmentArt, SceneEnvironment, SceneZone, ZoneKind } from "../sceneEnvironment";
 import type { SkirmishFloor } from "./fight";
 import type { FoeRole } from "./rules";
@@ -41,8 +42,10 @@ const ZONES: [id: string, kind: ZoneKind, col: number, row: number, cols: number
   [
     ["bar", "service", 1, 8, 9, 3],
     ["performance", "performance", 10, 3, 4, 8],
-    ["reception", "reception", 1, 3, 3, 5],
-    ["dance", "dance", 4, 3, 6, 5],
+    ["reception", "reception", 1, 3, 4, 5],
+    // Nothing stands on the dance floor itself: what is left there is people.
+    ["dance", "dance", 5, 3, 3, 5],
+    ["rail", "performance", 8, 3, 2, 5],
     ["seating", "seating", 1, 1, 13, 2],
     ["door_street", "doorway", 0, 3, 1, 2],
     ["door_back", "doorway", 14, 9, 1, 1],
@@ -100,6 +103,7 @@ export function clubFloor(): SkirmishFloor {
       version: 1,
       recipe: "nightclub",
       recipeVersion: 6,
+      composition: compositionSelection("nightclub", 1),
       seed: 1,
       entrances: [],
       zones,
@@ -112,7 +116,18 @@ export function clubFloor(): SkirmishFloor {
           { zoneId: "door_street", from: "reception", to: "outside" },
           { zoneId: "door_back", from: "performance", to: "outside" },
         ],
-        access: [],
+        // Somewhere to stand in each part of the room, as every saved room must say.
+        access: zones
+          .filter((z) => z.kind !== "doorway")
+          .flatMap(({ id, rect: r }) => {
+            const free = MAP.flatMap((line, row) =>
+              [...line].map((mark, col) => ({ mark, x: col * 2 + 1, y: row * 2 + 1 })),
+            ).find(
+              ({ mark, x, y }) =>
+                !(mark in THINGS) && x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height,
+            )!;
+            return { id: `${id}_floor`, zoneId: id, position: { x: free.x, y: free.y }, label: id };
+          }),
       },
     },
   };
