@@ -9,6 +9,21 @@ current state of the code.
 
 ---
 
+## First · A fight that is fun
+
+The owner, 24 December 2026: combat looks a lot better but "is not good... I want a 10/10
+experience, and am willing to change game rules or anything to get there." This comes before more
+work on jobs. [The new fight](docs/skirmish.md):
+
+1. One test fight at `/test-fight`, saving nothing. Built, not yet played. We stay on this step
+   until the owner says it is fun.
+2. More toys: bursts, Role, chrome and weapon moves, more kinds of enemy.
+3. Into the game, in place of every fight in Life and on Jobs, phones too.
+4. Places that fight back.
+5. Set pieces: bosses, bigger jobs, one or two crew to command.
+
+Wanted after the first cut: typed ideas the fight reacts to.
+
 ## Now · One GM for all of Life
 
 [One GM](docs/one-gm.md) answers for all of Life, with no button and no mode. The owner
@@ -47,12 +62,15 @@ ready to commit to this." In order:
    a job".
    1. ~~One kind first: get something out of a place and bring it back.~~ Built, not yet played.
    2. The owner plays one from the offer to the payout.
-   3. The other kinds, then the authored jobs, then the older Job GM can go.
+   3. The other kinds, then the authored jobs, then the older Job GM can go. On hold until a
+      fight is fun.
 
 Typed plans in fights are paused. This replaces the
 [earlier campaign plan](docs/gm-campaign-roadmap.md).
 
-## Current priority · combat worth retelling
+## The older fight · combat worth retelling
+
+This is the fight the game runs on today. The first section above is meant to replace it.
 
 The [combat design brief](docs/combat-direction.md) sets the playtest standard.
 Work in this order, proving a complete turn at a time. The first showcase

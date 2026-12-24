@@ -1,22 +1,28 @@
 {
   "_note": "Written by tools/art/people/bake.ts: front x, y, back x, y in a cell.",
   "pistol": {
-    "firePistol": [133, 81, 138, 40]
+    "firePistol": [133, 81, 138, 40],
+    "downPistol": [133, 120, 141, 78]
   },
   "heavyPistol": {
-    "firePistol": [136, 81, 141, 38]
+    "firePistol": [136, 81, 141, 38],
+    "downPistol": [135, 124, 143, 79]
   },
   "smg": {
-    "firePistol": [140, 82, 145, 34]
+    "firePistol": [140, 82, 145, 34],
+    "downPistol": [139, 129, 147, 81]
   },
   "shotgun": {
-    "fireRifle": [141, 92, 153, 39]
+    "fireRifle": [141, 92, 153, 39],
+    "downRifle": [137, 140, 149, 92]
   },
   "rifle": {
-    "fireRifle": [144, 93, 156, 38]
+    "fireRifle": [144, 93, 156, 38],
+    "downRifle": [139, 143, 151, 93]
   },
   "launcher": {
-    "fireRifle": [144, 93, 156, 37]
+    "fireRifle": [144, 93, 156, 37],
+    "downRifle": [139, 144, 151, 93]
   },
   "knife": {
     "strike": [161, 101, 150, 40]
@@ -28,6 +34,7 @@
     "strike": [182, 111, 164, 31]
   },
   "bow": {
-    "fireRifle": [141, 92, 153, 40]
+    "fireRifle": [141, 92, 153, 40],
+    "downRifle": [136, 140, 149, 92]
   }
 }

@@ -1,0 +1,176 @@
+/** What floats over people's heads: how they are, and what they are about to do. */
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Crosshair, Footprints, Hourglass, Pin, Redo2, Sparkle, Swords } from "lucide-react";
+import type { Plan } from "@/engine/skirmish";
+import { nameOf } from "./skirmishCast";
+import { INTENT } from "./skirmishWords";
+import type { Controller } from "./useSkirmish";
+
+export const INTENT_ICON = {
+  strike: Swords,
+  close: Footprints,
+  shoot: Crosshair,
+  pin: Pin,
+  flank: Redo2,
+  circle: Redo2,
+  reel: Sparkle,
+  wait: Hourglass,
+} satisfies Record<Plan["kind"], unknown>;
+
+export function Plates({ game }: { game: Controller }) {
+  const { director, told, look, targets, at, busy, aimAt, act } = game;
+  const plates = useRef(new Map<string, HTMLElement>());
+  useLayoutEffect(() => {
+    const place = () => {
+      const put: { x: number; y: number }[] = [];
+      for (const [id, node] of plates.current) {
+        const over = director.placeOf(id, id === "you" ? 2.05 : 2.1);
+        if (!over) continue;
+        // Somebody out of the picture is still about to do something, so their plate stays in it.
+        const p = id === "you" ? over : director.camera.inside(over, 44);
+        const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
+        // Two people close together never share a label.
+        for (const q of put)
+          if (Math.abs(q.x - p.x) < 62 && Math.abs(q.y - p.y) < 38)
+            p.y = q.y + (p.y < q.y ? -38 : 38);
+        put.push(p);
+        node.toggleAttribute("data-away", away);
+        node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+      }
+    };
+    place();
+    return director.onFrame(place);
+  }, [director]);
+  const hold = (id: string) => (node: HTMLElement | null) => {
+    if (node) plates.current.set(id, node);
+    else plates.current.delete(id);
+  };
+  const you = told.fighters["you"]!;
+  return (
+    <div className="sk-plates">
+      {!you.down && (
+        <div ref={hold("you")} className="sk-plate sk-you" aria-hidden>
+          <Bar hp={you.hp} most={you.hpMax} />
+        </div>
+      )}
+      {told.order.map((id) => {
+        const foe = told.fighters[id]!;
+        if (foe.side === "you" || foe.down) return null;
+        const plan = busy ? undefined : look?.plans.find((p) => p.id === id);
+        const shot = targets.find((t) => t.foe.id === id);
+        const aimed = at.mode === "aim" && at.person === id;
+        const Icon = plan && INTENT_ICON[plan.kind];
+        const open = plan?.odds?.shield === "none" && plan.kind !== "strike";
+        return (
+          <button
+            key={id}
+            ref={hold(id)}
+            type="button"
+            className="sk-plate"
+            data-aimed={aimed || undefined}
+            data-looked={at.person === id || undefined}
+            data-dim={(at.mode === "aim" && !aimed) || undefined}
+            disabled={busy}
+            aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${INTENT[plan.kind]}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
+            onClick={() => (aimed ? void act({ kind: "shoot", targetId: id }) : aimAt(id))}
+          >
+            <span className="sk-name">{nameOf(foe)}</span>
+            <Bar
+              hp={foe.hp}
+              most={foe.hpMax}
+              loses={aimed && shot?.odds ? shot.damage : undefined}
+            />
+            {plan && Icon && !aimed && (
+              <span
+                className="sk-intent"
+                data-open={open || undefined}
+                data-off={plan.kind === "reel" || undefined}
+              >
+                <Icon aria-hidden />
+                {plan.odds
+                  ? `${plan.odds.tenths * 10}%`
+                  : at.person === id
+                    ? INTENT[plan.kind]
+                    : null}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+/** Hit Points, with what a shot would take off them already marked. */
+function Bar({
+  hp,
+  most,
+  loses,
+}: {
+  hp: number;
+  most: number;
+  loses?: readonly [number, number] | undefined;
+}) {
+  const part = (n: number) => `${Math.max(0, Math.min(1, n / most)) * 100}%`;
+  return (
+    <span className="sk-bar" style={{ "--cells": most / 5 } as React.CSSProperties}>
+      <i className="sk-bar-late" style={{ width: part(hp) }} />
+      <i className="sk-bar-now" style={{ width: part(hp) }} />
+      {loses && (
+        <>
+          <i
+            className="sk-bar-may"
+            style={{ left: part(hp - loses[1]), width: part(Math.min(hp, loses[1])) }}
+          />
+          <i
+            className="sk-bar-will"
+            style={{ left: part(hp - loses[0]), width: part(Math.min(hp, loses[0])) }}
+          />
+        </>
+      )}
+    </span>
+  );
+}
+
+/** The chance, and the die that settles it, over whoever it is about. */
+export function DieChip({ game: { director, die } }: { game: Controller }) {
+  const node = useRef<HTMLDivElement>(null);
+  const id = die?.id;
+  useEffect(() => {
+    if (!id) return;
+    const place = () => {
+      const p = director.placeOf(id, 1.25);
+      if (p && node.current)
+        node.current.style.transform = `translate(${p.x + director.camera.scale * 0.75}px, ${p.y}px)`;
+    };
+    place();
+    return director.onFrame(place);
+  }, [director, id]);
+  if (!die) return null;
+  return (
+    <div ref={node} className="sk-die" aria-hidden data-mine={die.mine || undefined}>
+      <span className="sk-die-chance">{die.tenths * 10}%</span>
+      {die.roll === null ? (
+        <Rolling />
+      ) : (
+        <span className="sk-die-face" data-grade={die.grade} key={`${die.roll}`}>
+          {die.roll}
+        </span>
+      )}
+    </div>
+  );
+}
+function Rolling() {
+  const face = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let n = 0;
+    const turn = setInterval(() => {
+      if (face.current) face.current.textContent = `${1 + ((n++ * 7) % 10)}`;
+    }, 55);
+    return () => clearInterval(turn);
+  }, []);
+  return (
+    <span ref={face} className="sk-die-face" data-rolling>
+      ?
+    </span>
+  );
+}

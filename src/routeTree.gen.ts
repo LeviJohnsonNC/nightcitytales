@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SceneReviewRouteImport } from './routes/scene-review'
 import { Route as ShopReviewRouteImport } from './routes/shop-review'
 import { Route as StyleRouteImport } from './routes/style'
+import { Route as TestFightRouteImport } from './routes/test-fight'
 import { Route as AuthenticatedCombatRouteImport } from './routes/_authenticated/combat'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedRosterRouteImport } from './routes/_authenticated/roster'
@@ -50,6 +51,11 @@ const ShopReviewRoute = ShopReviewRouteImport.update({
 const StyleRoute = StyleRouteImport.update({
   id: '/style',
   path: '/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestFightRoute = TestFightRouteImport.update({
+  id: '/test-fight',
+  path: '/test-fight',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCombatRoute = AuthenticatedCombatRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-fight': typeof TestFightRoute
   '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-fight': typeof TestFightRoute
   '/combat': typeof AuthenticatedCombatRoute
   '/create': typeof AuthenticatedCreateRoute
   '/roster': typeof AuthenticatedRosterRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/scene-review': typeof SceneReviewRoute
   '/shop-review': typeof ShopReviewRoute
   '/style': typeof StyleRoute
+  '/test-fight': typeof TestFightRoute
   '/_authenticated/combat': typeof AuthenticatedCombatRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/roster': typeof AuthenticatedRosterRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-fight'
     | '/combat'
     | '/create'
     | '/roster'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-fight'
     | '/combat'
     | '/create'
     | '/roster'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/scene-review'
     | '/shop-review'
     | '/style'
+    | '/test-fight'
     | '/_authenticated/combat'
     | '/_authenticated/create'
     | '/_authenticated/roster'
@@ -186,6 +198,7 @@ export interface RootRouteChildren {
   SceneReviewRoute: typeof SceneReviewRoute
   ShopReviewRoute: typeof ShopReviewRoute
   StyleRoute: typeof StyleRoute
+  TestFightRoute: typeof TestFightRoute
   ApiGameRevisionRoute: typeof ApiGameRevisionRoute
   ApiGeneratePortraitRoute: typeof ApiGeneratePortraitRoute
 }
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/style'
       fullPath: '/style'
       preLoaderRoute: typeof StyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test-fight': {
+      id: '/test-fight'
+      path: '/test-fight'
+      fullPath: '/test-fight'
+      preLoaderRoute: typeof TestFightRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/combat': {
@@ -312,6 +332,7 @@ const rootRouteChildren: RootRouteChildren = {
   SceneReviewRoute: SceneReviewRoute,
   ShopReviewRoute: ShopReviewRoute,
   StyleRoute: StyleRoute,
+  TestFightRoute: TestFightRoute,
   ApiGameRevisionRoute: ApiGameRevisionRoute,
   ApiGeneratePortraitRoute: ApiGeneratePortraitRoute,
 }
