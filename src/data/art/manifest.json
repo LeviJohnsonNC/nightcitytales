@@ -1036,6 +1036,171 @@
       "src": "/images/life-wave-two-v1/target-recovered-3.webp",
       "alt": "A fastened clasp in cool light",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a2.bar": {
+      "src": "/images/life-wave-three-v1/a2-bar.webp",
+      "alt": "The bar at Chopper’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a2.seating": {
+      "src": "/images/life-wave-three-v1/a2-seating.webp",
+      "alt": "The main room at Chopper’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a6.meeting": {
+      "src": "/images/life-wave-three-v1/a6-meeting.webp",
+      "alt": "The meeting room at Danger Gal Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a7.seating": {
+      "src": "/images/life-wave-three-v1/a7-seating.webp",
+      "alt": "The main room at Fiddler’s Green",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b10.reception": {
+      "src": "/images/life-wave-three-v1/b10-reception.webp",
+      "alt": "The front desk at Night City Bubbles",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b10.treatment": {
+      "src": "/images/life-wave-three-v1/b10-treatment.webp",
+      "alt": "The treatment room at Night City Bubbles",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b6.bar": {
+      "src": "/images/life-wave-three-v1/b6-bar.webp",
+      "alt": "The bar at La Lune Blue",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b6.seating": {
+      "src": "/images/life-wave-three-v1/b6-seating.webp",
+      "alt": "The dining room at La Lune Blue",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f11.service": {
+      "src": "/images/life-wave-three-v1/f11-service.webp",
+      "alt": "The stockroom at The Co-Op",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f9.snug": {
+      "src": "/images/life-wave-three-v1/f9-snug.webp",
+      "alt": "The snug at Yewtree",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g1.reception": {
+      "src": "/images/life-wave-three-v1/g1-reception.webp",
+      "alt": "The banking hall at 1st Night City Bank",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g15.fitting": {
+      "src": "/images/life-wave-three-v1/g15-fitting.webp",
+      "alt": "The fitting room at Gentry & Blake",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g15.service": {
+      "src": "/images/life-wave-three-v1/g15-service.webp",
+      "alt": "The stockroom at Gentry & Blake",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h1.reception": {
+      "src": "/images/life-wave-three-v1/h1-reception.webp",
+      "alt": "Triage at Crisis Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.dark.ruined": {
+      "src": "/images/life-wave-three-v1/bar-dark-ruined.webp",
+      "alt": "Bar interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.lamps.kept": {
+      "src": "/images/life-wave-three-v1/bar-lamps-kept.webp",
+      "alt": "Bar interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.neon.worn": {
+      "src": "/images/life-wave-three-v1/bar-neon-worn.webp",
+      "alt": "Bar interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.white.worn": {
+      "src": "/images/life-wave-three-v1/bar-white-worn.webp",
+      "alt": "Bar interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.lamps.kept": {
+      "src": "/images/life-wave-three-v1/bedsit-lamps-kept.webp",
+      "alt": "Bedsit interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.lamps.kept": {
+      "src": "/images/life-wave-three-v1/chapel-lamps-kept.webp",
+      "alt": "Chapel interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.white.worn": {
+      "src": "/images/life-wave-three-v1/chapel-white-worn.webp",
+      "alt": "Chapel interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.neon.worn": {
+      "src": "/images/life-wave-three-v1/diner-neon-worn.webp",
+      "alt": "Diner interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.neon.worn": {
+      "src": "/images/life-wave-three-v1/firehall-neon-worn.webp",
+      "alt": "Firehall interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.dark.ruined": {
+      "src": "/images/life-wave-three-v1/flat-dark-ruined.webp",
+      "alt": "Flat interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.lamps.kept": {
+      "src": "/images/life-wave-three-v1/flat-lamps-kept.webp",
+      "alt": "Flat interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.neon.worn": {
+      "src": "/images/life-wave-three-v1/flat-neon-worn.webp",
+      "alt": "Flat interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.white.worn": {
+      "src": "/images/life-wave-three-v1/flat-white-worn.webp",
+      "alt": "Flat interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.dark.ruined": {
+      "src": "/images/life-wave-three-v1/office-dark-ruined.webp",
+      "alt": "Office interior, dark light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.white.worn": {
+      "src": "/images/life-wave-three-v1/office-white-worn.webp",
+      "alt": "Office interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.lamps.kept": {
+      "src": "/images/life-wave-three-v1/police-lamps-kept.webp",
+      "alt": "Police interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.lamps.kept": {
+      "src": "/images/life-wave-three-v1/workshop-lamps-kept.webp",
+      "alt": "Workshop interior, lamps light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.neon.worn": {
+      "src": "/images/life-wave-three-v1/workshop-neon-worn.webp",
+      "alt": "Workshop interior, neon light, worn condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.white.worn": {
+      "src": "/images/life-wave-three-v1/workshop-white-worn.webp",
+      "alt": "Workshop interior, white light, worn condition",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

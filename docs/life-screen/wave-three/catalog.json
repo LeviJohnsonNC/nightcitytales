@@ -1,0 +1,833 @@
+{
+  "version": "life-wave-three-v1",
+  "generator": "Built-in image generation; direct house-style reference for each image",
+  "baseRevision": "69e30de2",
+  "images": [
+    {
+      "id": "a2-bar",
+      "slot": "life.area.a2.bar",
+      "subject": "named-place",
+      "alt": "The bar at Chopper’s",
+      "allowed": {
+        "place": "a2",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific interior the bar at Chopper’s. Venue description: Formerly a butcher’s shop, now a bar. The meat grinder still works if you want to get rid of a body.. Confirmed visible fixtures: A bar counter with shelves of bottles behind it.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the bar at Chopper’s. Venue description: Formerly a butcher’s shop, now a bar. The meat grinder still works if you want to get rid of a body.. Confirmed visible fixtures: A bar counter with shelves of bottles behind it.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/a2-bar.webp",
+      "sourceMaster": "exec-42710640-8247-4243-99f2-7c85589bb646.png",
+      "masterSha256": "e986e04858b1509c6c08c89d622f18bbbe3dbc22976aa2285a9928fb25b4dae2",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 147742,
+        "512": 43802
+      },
+      "styleReferences": ["public/images/places/choppers.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "a2-seating",
+      "slot": "life.area.a2.seating",
+      "subject": "named-place",
+      "alt": "The main room at Chopper’s",
+      "allowed": {
+        "place": "a2",
+        "area": "seating",
+        "name": "the main room"
+      },
+      "brief": "Paint the specific interior the main room at Chopper’s. Venue description: Formerly a butcher’s shop, now a bar. The meat grinder still works if you want to get rid of a body.. Confirmed visible fixtures: Facing booth seats with a table between them and a booth seat and a table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the main room at Chopper’s. Venue description: Formerly a butcher’s shop, now a bar. The meat grinder still works if you want to get rid of a body.. Confirmed visible fixtures: Facing booth seats with a table between them and a booth seat and a table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/a2-seating.webp",
+      "sourceMaster": "exec-7a48d10b-f75f-4814-850f-a0d32b6adf5b.png",
+      "masterSha256": "b841146df5b87b41824c83e5c957a8565ed0bdb6ab7216b2a614118e7ebcaf6a",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 135442,
+        "512": 39020
+      },
+      "styleReferences": ["public/images/places/choppers.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "a6-meeting",
+      "slot": "life.area.a6.meeting",
+      "subject": "named-place",
+      "alt": "The meeting room at Danger Gal Offices",
+      "allowed": {
+        "place": "a6",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "brief": "Paint the specific interior the meeting room at Danger Gal Offices. Venue description: Home base for Danger Gal, a private investigation and security Neocorp.. Confirmed visible fixtures: A meeting table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the meeting room at Danger Gal Offices. Venue description: Home base for Danger Gal, a private investigation and security Neocorp.. Confirmed visible fixtures: A meeting table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/a6-meeting.webp",
+      "sourceMaster": "exec-ab253b46-4e12-424d-9f54-d3f66e3b5eb5.png",
+      "masterSha256": "c4bf766e3ebacb199b219a840ecec2137832dcf844d8d49596732f1c8b851131",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 184118,
+        "512": 52632
+      },
+      "styleReferences": ["public/images/places/danger-gal-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "a7-seating",
+      "slot": "life.area.a7.seating",
+      "subject": "named-place",
+      "alt": "The main room at Fiddler’s Green",
+      "allowed": {
+        "place": "a7",
+        "area": "seating",
+        "name": "the main room"
+      },
+      "brief": "Paint the specific interior the main room at Fiddler’s Green. Venue description: An “Irish” pub that’s about as Irish as green beer on Saint Patty’s day.. Confirmed visible fixtures: Facing booth seats with a table between them.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the main room at Fiddler’s Green. Venue description: An “Irish” pub that’s about as Irish as green beer on Saint Patty’s day.. Confirmed visible fixtures: Facing booth seats with a table between them.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/a7-seating.webp",
+      "sourceMaster": "exec-c56b7603-7408-43ce-b29c-2aeb2e8c5b87.png",
+      "masterSha256": "ceab85ac0bf984f913f61c7fa1c217bb6916e3d8e6ec95a2d797738d3d5d57ac",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 161580,
+        "512": 49148
+      },
+      "styleReferences": ["public/images/places/fiddlers-green.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b10-reception",
+      "slot": "life.area.b10.reception",
+      "subject": "named-place",
+      "alt": "The front desk at Night City Bubbles",
+      "allowed": {
+        "place": "b10",
+        "area": "reception",
+        "name": "the front desk"
+      },
+      "brief": "Paint the specific interior the front desk at Night City Bubbles. Venue description: A high-end spa. Some employees can be hired as escorts for the evening.. Confirmed visible fixtures: A reception counter and a sofa.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the front desk at Night City Bubbles. Venue description: A high-end spa. Some employees can be hired as escorts for the evening.. Confirmed visible fixtures: A reception counter and a sofa.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/b10-reception.webp",
+      "sourceMaster": "exec-ee52b000-bf95-4fc1-81b0-e3a39b070ff4.png",
+      "masterSha256": "d6e913b80cee7dbb8e0c242f5f88a4605527347371811803dbb21ac0817aaaaf",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 187666,
+        "512": 54378
+      },
+      "styleReferences": ["public/images/places/night-city-bubbles.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b10-treatment",
+      "slot": "life.area.b10.treatment",
+      "subject": "named-place",
+      "alt": "The treatment room at Night City Bubbles",
+      "allowed": {
+        "place": "b10",
+        "area": "treatment",
+        "name": "the treatment room"
+      },
+      "brief": "Paint the specific interior the treatment room at Night City Bubbles. Venue description: A high-end spa. Some employees can be hired as escorts for the evening.. Confirmed visible fixtures: Beds with monitors beside them and cabinets.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the treatment room at Night City Bubbles. Venue description: A high-end spa. Some employees can be hired as escorts for the evening.. Confirmed visible fixtures: Beds with monitors beside them and cabinets.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/b10-treatment.webp",
+      "sourceMaster": "exec-facdd83c-9062-4465-9568-01c55ed8a0cb.png",
+      "masterSha256": "2e76e4458de4de4e0f9bc31290616364373972803caba7c806513b6096bc5135",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 192724,
+        "512": 56786
+      },
+      "styleReferences": ["public/images/places/night-city-bubbles.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b6-bar",
+      "slot": "life.area.b6.bar",
+      "subject": "named-place",
+      "alt": "The bar at La Lune Blue",
+      "allowed": {
+        "place": "b6",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific interior the bar at La Lune Blue. Venue description: A high-end French restaurant.. Confirmed visible fixtures: A bar counter with shelves of bottles behind it.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the bar at La Lune Blue. Venue description: A high-end French restaurant.. Confirmed visible fixtures: A bar counter with shelves of bottles behind it.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/b6-bar.webp",
+      "sourceMaster": "exec-291da0e8-5bc9-47b0-ba8d-31f168f9a5e0.png",
+      "masterSha256": "77907798874782512d6c806a31990fe5ff5c772e392d837cc24918baa1f87c1e",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 152324,
+        "512": 47380
+      },
+      "styleReferences": ["public/images/places/la-lune-blue.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b6-seating",
+      "slot": "life.area.b6.seating",
+      "subject": "named-place",
+      "alt": "The dining room at La Lune Blue",
+      "allowed": {
+        "place": "b6",
+        "area": "seating",
+        "name": "the dining room"
+      },
+      "brief": "Paint the specific interior the dining room at La Lune Blue. Venue description: A high-end French restaurant.. Confirmed visible fixtures: Small tables and chairs.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the dining room at La Lune Blue. Venue description: A high-end French restaurant.. Confirmed visible fixtures: Small tables and chairs.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/b6-seating.webp",
+      "sourceMaster": "exec-3847b3b6-664f-4e4d-b0c2-eaf13fa116f4.png",
+      "masterSha256": "5341486a832d84778f3180b7ffc1f7d7bcb10001848e80ef93cc4afc50107252",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 139412,
+        "512": 42698
+      },
+      "styleReferences": ["public/images/places/la-lune-blue.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "f11-service",
+      "slot": "life.area.f11.service",
+      "subject": "named-place",
+      "alt": "The stockroom at The Co-Op",
+      "allowed": {
+        "place": "f11",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific interior the stockroom at The Co-Op. Venue description: The engineering students’ own shopfront: soldering irons, ex-lab kit and the contents of a Biotechnica skip, sold by people who haggle like they are defending a thesis.. Confirmed visible fixtures: Loaded shelving and shelves and crates of stock.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the stockroom at The Co-Op. Venue description: The engineering students’ own shopfront: soldering irons, ex-lab kit and the contents of a Biotechnica skip, sold by people who haggle like they are defending a thesis.. Confirmed visible fixtures: Loaded shelving and shelves and crates of stock.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/f11-service.webp",
+      "sourceMaster": "exec-afe8190c-f29b-474f-a6c3-b40ea01bb2cd.png",
+      "masterSha256": "7a124cdccd862ae8612a28dac3ec381f6db181525f9e5e631e41c76a615d1840",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 178734,
+        "512": 57372
+      },
+      "styleReferences": ["public/images/places/the-co-op.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "f9-snug",
+      "slot": "life.area.f9.snug",
+      "subject": "named-place",
+      "alt": "The snug at Yewtree",
+      "allowed": {
+        "place": "f9",
+        "area": "snug",
+        "name": "the snug"
+      },
+      "brief": "Paint the specific interior the snug at Yewtree. Venue description: A neo-hipster bar working in collusion with NCU Security to keep students quiet while drinking in the district.. Confirmed visible fixtures: A lounge bench and low tables and a booth seat and a table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the snug at Yewtree. Venue description: A neo-hipster bar working in collusion with NCU Security to keep students quiet while drinking in the district.. Confirmed visible fixtures: A lounge bench and low tables and a booth seat and a table.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/f9-snug.webp",
+      "sourceMaster": "exec-e4e5f28a-fd88-4aba-a491-9f815598b72e.png",
+      "masterSha256": "18ff3fcfdbc069725d94ad8bc3f84af6e39fd20e71dcc696ec4116f8f18f2164",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 169226,
+        "512": 51732
+      },
+      "styleReferences": ["public/images/places/yewtree.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g1-reception",
+      "slot": "life.area.g1.reception",
+      "subject": "named-place",
+      "alt": "The banking hall at 1st Night City Bank",
+      "allowed": {
+        "place": "g1",
+        "area": "reception",
+        "name": "the banking hall"
+      },
+      "brief": "Paint the specific interior the banking hall at 1st Night City Bank. Venue description: The largest bank in Night City and the most likely source of loan money for local projects (usually lent to people with plenty of money of their own).. Confirmed visible fixtures: Tellers behind thick glass, a sofa, a planter and cabinets.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the banking hall at 1st Night City Bank. Venue description: The largest bank in Night City and the most likely source of loan money for local projects (usually lent to people with plenty of money of their own).. Confirmed visible fixtures: Tellers behind thick glass, a sofa, a planter and cabinets.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/g1-reception.webp",
+      "sourceMaster": "exec-4a292225-78fa-4029-8026-023d8f34aa50.png",
+      "masterSha256": "75cebf1ca70cb3e067d5bba03cb4aee985f40d695aea8929147c87e175e2828b",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 155496,
+        "512": 47620
+      },
+      "styleReferences": ["public/images/places/1st-night-city-bank.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g15-fitting",
+      "slot": "life.area.g15.fitting",
+      "subject": "named-place",
+      "alt": "The fitting room at Gentry & Blake",
+      "allowed": {
+        "place": "g15",
+        "area": "fitting",
+        "name": "the fitting room"
+      },
+      "brief": "Paint the specific interior the fitting room at Gentry & Blake. Venue description: A private security outfitter’s showroom: heavy catalogues, serious prices and a salesman who measures you twice and says nothing about why.. Confirmed visible fixtures: Pieces on plinths, a sofa and a wardrobe.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the fitting room at Gentry & Blake. Venue description: A private security outfitter’s showroom: heavy catalogues, serious prices and a salesman who measures you twice and says nothing about why.. Confirmed visible fixtures: Pieces on plinths, a sofa and a wardrobe.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/g15-fitting.webp",
+      "sourceMaster": "exec-b8208db4-6190-4690-9551-8a9bf375891b.png",
+      "masterSha256": "3d52b6a6ec64a72f6cd2572b2e5c76aa3926b8022a6cec74f606c6a1c3aec3c2",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 120378,
+        "512": 39078
+      },
+      "styleReferences": ["public/images/places/gentry-and-blake.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g15-service",
+      "slot": "life.area.g15.service",
+      "subject": "named-place",
+      "alt": "The stockroom at Gentry & Blake",
+      "allowed": {
+        "place": "g15",
+        "area": "service",
+        "name": "the stockroom"
+      },
+      "brief": "Paint the specific interior the stockroom at Gentry & Blake. Venue description: A private security outfitter’s showroom: heavy catalogues, serious prices and a salesman who measures you twice and says nothing about why.. Confirmed visible fixtures: Loaded shelving, rails of clothes and a workbench.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior the stockroom at Gentry & Blake. Venue description: A private security outfitter’s showroom: heavy catalogues, serious prices and a salesman who measures you twice and says nothing about why.. Confirmed visible fixtures: Loaded shelving, rails of clothes and a workbench.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/g15-service.webp",
+      "sourceMaster": "exec-629a31b8-763f-4a90-99cd-11595d9cbd32.png",
+      "masterSha256": "00000eaeda9fc3065df60d4aa1014a67dc4b4e23681600d07da89d2a4f9593e9",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 134204,
+        "512": 41742
+      },
+      "styleReferences": ["public/images/places/gentry-and-blake.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "h1-reception",
+      "slot": "life.area.h1.reception",
+      "subject": "named-place",
+      "alt": "Triage at Crisis Medical Center",
+      "allowed": {
+        "place": "h1",
+        "area": "reception",
+        "name": "triage"
+      },
+      "brief": "Paint the specific interior triage at Crisis Medical Center. Venue description: A no-questions asked medical center supplied with surprisingly advanced technology. Multiple Corps use it as a staging ground to run medical experiments.. Confirmed visible fixtures: A reception counter, a row of seats and vending machines.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. Paint the specific interior triage at Crisis Medical Center. Venue description: A no-questions asked medical center supplied with surprisingly advanced technology. Multiple Corps use it as a staging ground to run medical experiments.. Confirmed visible fixtures: A reception counter, a row of seats and vending machines.. Use the input painting as the exact venue style and architectural character reference. Show a new immersive human-eye view inside this area, with only incidental anonymous people if natural. Keep distinct venue lighting and furnishings. Avoid invented exits, collectible objects, named characters and plot clues.",
+      "asset": "/images/life-wave-three-v1/h1-reception.webp",
+      "sourceMaster": "exec-d27ecb0c-4e29-404b-9adb-f307678a8287.png",
+      "masterSha256": "dd0e8777b3e5732c7872594c64fc8838b0b5dfe37308841f9271a1a27c7b72ed",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 161662,
+        "512": 48398
+      },
+      "styleReferences": ["public/images/places/crisis-medical-center.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bar-dark-ruined",
+      "slot": "life.room.bar.dark.ruined",
+      "subject": "reusable-room",
+      "alt": "Bar interior, dark light, ruined condition",
+      "allowed": {
+        "kind": "bar",
+        "light": "dark",
+        "state": "ruined"
+      },
+      "brief": "An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition. IMPORTANT: make it immediately apparent that this bar is ruined and abandoned: broken or collapsed stools, shattered shelves, peeled walls, debris and cobwebbed darkness. Only one weak practical bulb, no active bar operation or freshly stocked display. Change the composition significantly. The input painting supplies brushwork/style, not the current state.",
+      "asset": "/images/life-wave-three-v1/bar-dark-ruined.webp",
+      "sourceMaster": "exec-c9c29222-e598-4428-b899-0e0d6aae716a.png",
+      "masterSha256": "0ee5b82a250cb88658ccfbbf578467e73e088d55d351be76d4e6d4070285a7b8",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 109728,
+        "512": 32312
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bar-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bar-lamps-kept",
+      "slot": "life.room.bar.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Bar interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "bar",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/bar-lamps-kept.webp",
+      "sourceMaster": "exec-cfa7cada-e8d4-47fa-ba5f-eff4b085e99b.png",
+      "masterSha256": "b4cb3dd2fe8b64eda4bda57fa63c05e8db4920e711e3f0b6b7199e2762fb6d33",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 132116,
+        "512": 39342
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bar-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bar-neon-worn",
+      "slot": "life.room.bar.neon.worn",
+      "subject": "reusable-room",
+      "alt": "Bar interior, neon light, worn condition",
+      "allowed": {
+        "kind": "bar",
+        "light": "neon",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/bar-neon-worn.webp",
+      "sourceMaster": "exec-3aac58fe-5563-4ce0-9c35-65ed4158102f.png",
+      "masterSha256": "bfd928483ddcaf4e4602baccc2a6d7ac7f85af140fc39a0234e041b3e57bb126",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 134194,
+        "512": 42102
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bar-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bar-white-worn",
+      "slot": "life.room.bar.white.worn",
+      "subject": "reusable-room",
+      "alt": "Bar interior, white light, worn condition",
+      "allowed": {
+        "kind": "bar",
+        "light": "white",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type bar: a small bar: a counter, a few seats and a back room. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/bar-white-worn.webp",
+      "sourceMaster": "exec-e877a012-b9fd-4865-9cb5-a1d8dd1191a1.png",
+      "masterSha256": "04fd80b0c9590b151103887dd0e062ea0999cbdc451430ed9f75d623312b90b9",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 145348,
+        "512": 43874
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bar-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bedsit-lamps-kept",
+      "slot": "life.room.bedsit.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Bedsit interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "bedsit",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type bedsit: one small room somebody lives in, with a bed in an alcove and a kitchenette. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type bedsit: one small room somebody lives in, with a bed in an alcove and a kitchenette. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/bedsit-lamps-kept.webp",
+      "sourceMaster": "exec-226807e9-fb56-4a00-ac42-8fab88cdce0c.png",
+      "masterSha256": "6aef928feca16174c14b8b5820ab1acc17bc9c221d1da366381d57a1b9d18cd0",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 137708,
+        "512": 41512
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bedsit-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "chapel-lamps-kept",
+      "slot": "life.room.chapel.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Chapel interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "chapel",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type chapel: a small chapel or temple, with benches and an altar. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type chapel: a small chapel or temple, with benches and an altar. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/chapel-lamps-kept.webp",
+      "sourceMaster": "exec-dc98a95a-9833-4c37-8f33-8486ebcdc313.png",
+      "masterSha256": "c5c55d0a270bcc3c2ad575932d0f1bb53365b5bcd4616fae53293adf884f804b",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 125770,
+        "512": 37528
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/chapel-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "chapel-white-worn",
+      "slot": "life.room.chapel.white.worn",
+      "subject": "reusable-room",
+      "alt": "Chapel interior, white light, worn condition",
+      "allowed": {
+        "kind": "chapel",
+        "light": "white",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type chapel: a small chapel or temple, with benches and an altar. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type chapel: a small chapel or temple, with benches and an altar. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/chapel-white-worn.webp",
+      "sourceMaster": "exec-07103767-9ccd-4d7f-a673-01d4d3f6a230.png",
+      "masterSha256": "0a9ef6434c62589d9b150200db6e64643be7d5416f0b78404733695f0c8a0056",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 140808,
+        "512": 41432
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/chapel-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "diner-neon-worn",
+      "slot": "life.room.diner.neon.worn",
+      "subject": "reusable-room",
+      "alt": "Diner interior, neon light, worn condition",
+      "allowed": {
+        "kind": "diner",
+        "light": "neon",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type diner: somewhere small that feeds people: a counter, a few tables and a kitchen. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type diner: somewhere small that feeds people: a counter, a few tables and a kitchen. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/diner-neon-worn.webp",
+      "sourceMaster": "exec-4fcc0fb7-83c7-4882-bef7-077a17254e70.png",
+      "masterSha256": "950e418d852046da17f54087250f7139d0d61ff5c976f43176cf406e570f9cb7",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 149650,
+        "512": 46862
+      },
+      "styleReferences": ["public/images/life-pilot-v1/diner-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "firehall-neon-worn",
+      "slot": "life.room.firehall.neon.worn",
+      "subject": "reusable-room",
+      "alt": "Firehall interior, neon light, worn condition",
+      "allowed": {
+        "kind": "firehall",
+        "light": "neon",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type firehall: a fire hall, with an engine bay, bunks and a mess. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type firehall: a fire hall, with an engine bay, bunks and a mess. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/firehall-neon-worn.webp",
+      "sourceMaster": "exec-eb01a5c2-649d-4813-8285-2d0ae75f5aab.png",
+      "masterSha256": "faa6ba205b335cebf338b54307c9ba16ec031cc4a49382938e0d7b9332e41a36",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 145848,
+        "512": 43924
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/firehall-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-dark-ruined",
+      "slot": "life.room.flat.dark.ruined",
+      "subject": "reusable-room",
+      "alt": "Flat interior, dark light, ruined condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "dark",
+        "state": "ruined"
+      },
+      "brief": "An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/flat-dark-ruined.webp",
+      "sourceMaster": "exec-4a99f9be-4a7c-4f56-802c-72c922ff13bf.png",
+      "masterSha256": "743c42dfe5615df3b7f7b452169fbc950b4b769dfc8d876fc629eba83f4f01e5",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 120646,
+        "512": 35518
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-lamps-kept",
+      "slot": "life.room.flat.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Flat interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/flat-lamps-kept.webp",
+      "sourceMaster": "exec-f144515b-d796-47b6-b2c4-c68f8396b3ce.png",
+      "masterSha256": "d560cdb2fc0a04f6ea0b8afea4864ea31e13d34a4eba715e94906e07ae0ce202",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 143980,
+        "512": 44032
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-neon-worn",
+      "slot": "life.room.flat.neon.worn",
+      "subject": "reusable-room",
+      "alt": "Flat interior, neon light, worn condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "neon",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/flat-neon-worn.webp",
+      "sourceMaster": "exec-595bd4de-b58d-4775-a89a-a87303b923d6.png",
+      "masterSha256": "d7823dd8bd6aaa0e4edc13d1bd3e31ef9a72058cf99ddc4e348bd3d4e1616c06",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 148504,
+        "512": 44478
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-white-worn",
+      "slot": "life.room.flat.white.worn",
+      "subject": "reusable-room",
+      "alt": "Flat interior, white light, worn condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "white",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type flat: a flat with a hallway, a living room, a bedroom and a kitchen. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/flat-white-worn.webp",
+      "sourceMaster": "exec-c65a2076-ef88-429e-8e06-7ddd941da8dd.png",
+      "masterSha256": "8d1cc348817c1e71716b989914674369d47f1d5bbdc5db772ec9feac809c93bc",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 147616,
+        "512": 44968
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "office-dark-ruined",
+      "slot": "life.room.office.dark.ruined",
+      "subject": "reusable-room",
+      "alt": "Office interior, dark light, ruined condition",
+      "allowed": {
+        "kind": "office",
+        "light": "dark",
+        "state": "ruined"
+      },
+      "brief": "An anonymous, adaptable interior, type office: a small office over or behind something, with a room for whoever runs it. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type office: a small office over or behind something, with a room for whoever runs it. Visual condition: falling apart, or abandoned. Lighting: hardly any light: a bulb, a candle. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/office-dark-ruined.webp",
+      "sourceMaster": "exec-e13f814f-509f-41ad-b46d-ef2bcd3c97b9.png",
+      "masterSha256": "0fc2ac22556ec236ee78bfec5340c4be6f3b00b6e7f7e2868ff8a43041e5b5f3",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 106182,
+        "512": 31450
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/office-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "office-white-worn",
+      "slot": "life.room.office.white.worn",
+      "subject": "reusable-room",
+      "alt": "Office interior, white light, worn condition",
+      "allowed": {
+        "kind": "office",
+        "light": "white",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type office: a small office over or behind something, with a room for whoever runs it. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type office: a small office over or behind something, with a room for whoever runs it. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/office-white-worn.webp",
+      "sourceMaster": "exec-3e9298f5-af92-42ed-9ab4-4025e1e0df4b.png",
+      "masterSha256": "5697f813e13e7aa117ae70012dc1eb0a1033c00dc623532c2e0797e4325be77f",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 143644,
+        "512": 41264
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/office-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "police-lamps-kept",
+      "slot": "life.room.police.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Police interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "police",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type police: a police station, with a desk, a squad room and cells. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type police: a police station, with a desk, a squad room and cells. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/police-lamps-kept.webp",
+      "sourceMaster": "exec-b1e6aefb-2d17-47d2-bafa-baa9ac437476.png",
+      "masterSha256": "0eff394eb80fe30ec3cee61abf6a1bd287843277a90bde082f8b7b0b532087be",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 141878,
+        "512": 41686
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/police-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "workshop-lamps-kept",
+      "slot": "life.room.workshop.lamps.kept",
+      "subject": "reusable-room",
+      "alt": "Workshop interior, lamps light, kept condition",
+      "allowed": {
+        "kind": "workshop",
+        "light": "lamps",
+        "state": "kept"
+      },
+      "brief": "An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: clean and looked after. Lighting: ordinary warm lamps. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/workshop-lamps-kept.webp",
+      "sourceMaster": "exec-59d0eeac-0902-4177-bc12-3d399c295cad.png",
+      "masterSha256": "4c5c946b65ef6a00b4c6643177ab1c5f0c49406ce17b2f891322b700716c4419",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 146610,
+        "512": 43778
+      },
+      "styleReferences": ["public/images/life-pilot-v1/workshop-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "workshop-neon-worn",
+      "slot": "life.room.workshop.neon.worn",
+      "subject": "reusable-room",
+      "alt": "Workshop interior, neon light, worn condition",
+      "allowed": {
+        "kind": "workshop",
+        "light": "neon",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: lived in and a bit tired. Lighting: coloured light off signs or strips. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/workshop-neon-worn.webp",
+      "sourceMaster": "exec-62ece6bb-1aa9-473e-81ce-a409aaa3912d.png",
+      "masterSha256": "e0b07bd33150b6e391166d41463cf3d4b558668435db6de0d209b7acdde62f6f",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 158466,
+        "512": 47842
+      },
+      "styleReferences": ["public/images/life-pilot-v1/workshop-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "workshop-white-worn",
+      "slot": "life.room.workshop.white.worn",
+      "subject": "reusable-room",
+      "alt": "Workshop interior, white light, worn condition",
+      "allowed": {
+        "kind": "workshop",
+        "light": "white",
+        "state": "worn"
+      },
+      "brief": "An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales role-playing game. Input image 1 is the DIRECT reference for our house style. Match its coarse broken-colour impasto, rough hand-painted scumbled shadows, gritty tactile wear, tiny practical light flecks, imperfect human faces and restrained neon reflections. Rich dark cyberpunk palette, recognizable practical world texture; avoid glossy concept art, flat illustration and smooth photographic rendering. Keep the main subject centrally composed for vertical desktop crop and wide phone crop. No UI, captions, logos, watermarks or readable signage. An anonymous, adaptable interior, type workshop: a garage, a lock-up, a workshop or a store. Visual condition: lived in and a bit tired. Lighting: hard white light. Render a distinctly new camera angle and room layout compared with the reference, preserving room type and style. Only ordinary generic fixed furnishings appropriate for the room, no named people, unique valuables, weapons, clues, text or visible readable screens. The room must visibly express the stated light and condition.",
+      "asset": "/images/life-wave-three-v1/workshop-white-worn.webp",
+      "sourceMaster": "exec-30304951-529b-4289-a85b-34b7796e0efe.png",
+      "masterSha256": "e8a561aa144f75d9c8d8b43fe0c7851457b78cf771742a1f95f46db93daab2b2",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 159164,
+        "512": 49316
+      },
+      "styleReferences": ["public/images/life-pilot-v1/workshop-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    }
+  ],
+  "encodedBytes": 6323574
+}
