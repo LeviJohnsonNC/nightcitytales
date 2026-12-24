@@ -158,6 +158,14 @@ describe("reading the GM's reply", () => {
       alcove,
     );
     expect(
+      (await answer({ where: "By the window overlooking the alley", area: "alcove" })).notes.view
+        ?.area,
+    ).toEqual(alcove);
+    expect(
+      (await answer({ where: "On the street outside Club Atlantis", area: "alcove" })).notes.view
+        ?.area,
+    ).toBeUndefined();
+    expect(
       (await answer({ where: "Club Atlantis, near the velvet alcove" })).notes.view?.area,
     ).toBeUndefined();
     expect(

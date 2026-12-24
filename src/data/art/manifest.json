@@ -5036,6 +5036,111 @@
       "src": "/images/life-wave-six-v1/x3-eagle-rock-stadium-day.webp",
       "alt": "Eagle Rock Stadium, day view",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.o3.mamas-stall.day": {
+      "src": "/images/life-outdoor-v1/mamas-stall-day.webp",
+      "alt": "Mama’s hardware stall in daylight",
+      "focalPoint": [0.61, 0.48]
+    },
+    "life.ground.rooftop.day": {
+      "src": "/images/life-outdoor-v1/rooftop-day.webp",
+      "alt": "Rooftop in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.camp.day": {
+      "src": "/images/life-outdoor-v1/camp-day.webp",
+      "alt": "Urban encampment in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.waterfront.day": {
+      "src": "/images/life-outdoor-v1/waterfront-day.webp",
+      "alt": "Waterfront dock in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.stoop.day": {
+      "src": "/images/life-outdoor-v1/woodland-front-stoop-day.webp",
+      "alt": "Burning Bright Bodega front stoop in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.courtyard.day": {
+      "src": "/images/life-outdoor-v1/palms-courtyard-day.webp",
+      "alt": "Palms courtyard in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.alley.day": {
+      "src": "/images/life-outdoor-v1/alley-day.webp",
+      "alt": "Service alley in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.waterfront.night": {
+      "src": "/images/life-outdoor-v1/waterfront-night.webp",
+      "alt": "Waterfront dock in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.market.day": {
+      "src": "/images/life-outdoor-v1/market-day.webp",
+      "alt": "Open-air market in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.containers.day": {
+      "src": "/images/life-outdoor-v1/containers-day.webp",
+      "alt": "Container settlement in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.park.day": {
+      "src": "/images/life-outdoor-v1/park-day.webp",
+      "alt": "Neighborhood park in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.stoop.night": {
+      "src": "/images/life-outdoor-v1/woodland-front-stoop-night.webp",
+      "alt": "Burning Bright Bodega front stoop in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.camp.night": {
+      "src": "/images/life-outdoor-v1/camp-night.webp",
+      "alt": "Urban encampment in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t9.courtyard.night": {
+      "src": "/images/life-outdoor-v1/palms-courtyard-night.webp",
+      "alt": "Palms courtyard in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.lot.day": {
+      "src": "/images/life-outdoor-v1/lot-day.webp",
+      "alt": "Commercial lot in daylight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.alley.night": {
+      "src": "/images/life-outdoor-v1/alley-night.webp",
+      "alt": "Service alley in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.lot.night": {
+      "src": "/images/life-outdoor-v1/lot-night.webp",
+      "alt": "Commercial lot in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.park.night": {
+      "src": "/images/life-outdoor-v1/park-night.webp",
+      "alt": "Neighborhood park in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.rooftop.night": {
+      "src": "/images/life-outdoor-v1/rooftop-night.webp",
+      "alt": "Rooftop in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.containers.night": {
+      "src": "/images/life-outdoor-v1/containers-night.webp",
+      "alt": "Container settlement in the night",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.ground.market.night": {
+      "src": "/images/life-outdoor-v1/market-night.webp",
+      "alt": "Open-air market in the night",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

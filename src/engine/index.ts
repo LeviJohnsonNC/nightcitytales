@@ -98,6 +98,7 @@ export { GRID_HEIGHT, GRID_WIDTH, cityCells } from "./cityGrid";
 export * from "./places";
 export {
   ownGround,
+  placeOpenGround,
   placeRooms,
   plannedRooms,
   placeScene,

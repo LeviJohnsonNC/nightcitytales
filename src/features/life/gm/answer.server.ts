@@ -61,6 +61,7 @@ import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import type { LifeProposedAction } from "../lifeResponse";
 import {
+  confirmedSceneGround,
   matchSceneArea,
   plannedSceneAreas,
   sceneAreaWords,
@@ -474,7 +475,8 @@ function sceneView(
     // Prefer explicitly named whereabouts. A validated authored ID also
     // handles replies whose short description uses only local landmarks.
     const declared =
-      groundIn(turn.where) === "here" && !/^(?:outside|near|leaving|street|alley)\b/.test(where)
+      !confirmedSceneGround(turn.where, ask.place.name) &&
+      !/^(?:outside|near|leaving)\b/.test(where)
         ? areas.find(({ id }) => id === turn.area?.trim())
         : undefined;
     const area = described ?? declared;

@@ -1,4 +1,5 @@
 import {
+  hourAt,
   placeKeyOf,
   readGmNotes,
   readNarrationPlace,
@@ -13,8 +14,10 @@ import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
 import type { SceneArt } from "./sceneArt";
+import { isOutdoorSceneArea } from "./sceneArea";
 import { arrivalScene, environmentScene } from "./sceneEnvironment";
 import {
+  currentWhereabouts,
   lastSceneWhereabouts,
   reportedWhereabouts,
   type SceneWhereabouts,
@@ -51,19 +54,31 @@ function sceneAt(
   location: string,
   minute: number | undefined,
   where: SceneWhereabouts | undefined,
-  fallbackWhere?: string,
+  described = false,
 ): SceneArt {
-  if (!where || "outside" in where)
-    return environmentScene(location, minute, where?.outside ?? fallbackWhere);
+  if (!where || "ground" in where || "indoors" in where)
+    return environmentScene(location, minute, {
+      ground: where && "ground" in where ? where.ground : undefined,
+      indoors: !!where && "indoors" in where,
+      described,
+    });
 
-  const base = environmentScene(location, minute);
   const exactArea = "area" in where;
+  const base = environmentScene(location, minute, {
+    indoors: !exactArea || !isOutdoorSceneArea(location, where.area.id),
+    described: true,
+  });
   const name = exactArea
     ? where.area.name[0]!.toUpperCase() + where.area.name.slice(1)
     : where.room.name;
-  const picture = exactArea
-    ? catalogArt(`life.area.${placeKeyOf(location) ?? location}.${where.area.id}`, name)
-    : (pilotRoomArt(where.room) ?? catalogArt(`life.room.${where.room.kind}`, name));
+  const slot = exactArea
+    ? `life.area.${placeKeyOf(location) ?? location}.${where.area.id}`
+    : `life.room.${where.room.kind}`;
+  const timed =
+    exactArea && minute !== undefined ? catalogArt(`${slot}.${hourAt(minute)}`, name) : null;
+  const picture = timed?.src
+    ? timed
+    : (!exactArea && pilotRoomArt(where.room)) || catalogArt(slot, name);
   return {
     ...base,
     title: name,
@@ -96,7 +111,7 @@ export function roomScene(
   minute?: number,
 ): SceneArt {
   const notes = localSceneNotes(location, event);
-  return sceneAt(location, minute, reportedWhereabouts(location, notes, atHome), notes?.where);
+  return sceneAt(location, minute, reportedWhereabouts(location, notes, atHome), !!notes?.where);
 }
 
 function itemMoment(
@@ -190,8 +205,8 @@ export function lifeSceneMoment(input: {
   const atHome = input.atHome ?? false;
   const reported = reportedWhereabouts(location, notes, atHome);
   const previous = lastSceneWhereabouts(events, location, atHome, current?.seq);
-  const where = reported ?? previous;
-  const scene = sceneAt(location, input.minute, where, notes?.where);
+  const where = currentWhereabouts(location, reported, previous);
+  const scene = sceneAt(location, input.minute, where, !!notes?.where);
   const plain = { scene, portrait: null, item: null };
   if (blocked) return plain;
   const item = itemMoment(events, location, input.day, current);
@@ -209,7 +224,7 @@ export function lifeSceneMoment(input: {
     const prior = sceneAt(location, input.minute, previous);
     if (prior.title !== scene.title || prior.artwork?.src !== scene.artwork.src) return plain;
   }
-  if (arrival && !notes?.view?.speaker && (!where || "outside" in where))
+  if (arrival && !notes?.view?.speaker && (!where || "ground" in where))
     return { ...plain, scene: arrival };
   if ((start && start.seq > current.seq) || looksAround.test(input.player?.trim() ?? ""))
     return plain;

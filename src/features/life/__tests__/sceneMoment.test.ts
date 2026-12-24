@@ -573,13 +573,144 @@ describe("street, travel and hour illustrations", () => {
       "t9",
     );
     expect(roomScene("t9", row, false, 660).artwork?.src).toBe(
-      "/images/life-pilot-v1/woodland-palms-courtyard.webp",
+      "/images/life-outdoor-v1/palms-courtyard-day.webp",
+    );
+    expect(roomScene("t9", row, false, 1320).artwork?.src).toBe(
+      "/images/life-outdoor-v1/palms-courtyard-night.webp",
     );
     const speaker = narration({
       where: "the counter",
       view: { at: "o3", speaker: { id: "street@o3", kind: "person" } },
     });
     expect(lifeSceneMoment({ ...input(speaker), minute: 1320 }).portrait?.name).toBe("Mama Ishii");
+  });
+
+  it("keeps the local view when the street is only visible through a window", () => {
+    for (const where of [
+      "inside the lobby, by a window overlooking the alley",
+      "looking outside at the street",
+      "alley-facing window",
+      "at the street door",
+      "the road below, through the lobby window",
+    ]) {
+      expect(roomScene("a1", narration({ where }, 2, "a1"), false, 660)).toMatchObject({
+        precision: "place",
+        artwork: { src: "/images/life-wave-six-v1/a1-camden-court-day.webp" },
+      });
+    }
+    expect(
+      roomScene(
+        "a1",
+        narration({ where: "just outside Camden Court by the queue" }, 2, "a1"),
+        false,
+        660,
+      ),
+    ).toMatchObject({ artwork: { src: "/images/life-wave-six-v1/little-europe-street-day.webp" } });
+    expect(
+      roomScene("g6", narration({ where: "outside the club by the queue" }, 2, "g6"), false, 1320)
+        .artwork?.src,
+    ).toBe("/images/life-wave-six-v1/the-glen-street-night.webp");
+  });
+
+  it("retires the street when a saved turn establishes that the player is back inside", () => {
+    const street = narration({ where: "on the sidewalk outside Camden Court" }, 1, "a1");
+    const lobby = narration(
+      { where: "inside the lobby, by a window overlooking the alley" },
+      2,
+      "a1",
+    );
+    const next = narration({ where: "by the window" }, 3, "a1");
+    const state = { ...input(next, [street, lobby, next]), location: "a1", minute: 660 };
+    expect(lifeSceneMoment(state).scene.artwork?.src).toBe(
+      "/images/life-wave-six-v1/a1-camden-court-day.webp",
+    );
+    const room = narration(
+      {
+        where: "inside the clinic by a street-facing window",
+        room: {
+          name: "Ruined clinic",
+          kind: "clinic",
+          light: "white",
+          state: "ruined",
+          things: [],
+        },
+      },
+      2,
+      "little_europe",
+    );
+    expect(roomScene("little_europe", room, false, 660)).toMatchObject({
+      title: "Ruined clinic",
+      artwork: { src: "/images/places/little-europe.webp" },
+    });
+  });
+
+  it("uses the confirmed ground and hour when an exact venue view would show the wrong setting", () => {
+    for (const [where, ground] of [
+      ["on the rooftop", "rooftop"],
+      ["in the parking lot", "lot"],
+      ["on the waterfront", "waterfront"],
+      ["in the street market", "market"],
+      ["in the park", "park"],
+      ["among the containers", "containers"],
+      ["in the camp", "camp"],
+    ] as const) {
+      const row = narration({ where }, 2, "a1");
+      expect(roomScene("a1", row, false, 660).artwork?.src).toBe(
+        `/images/life-outdoor-v1/${ground}-day.webp`,
+      );
+      expect(roomScene("a1", row, false, 1320).artwork?.src).toBe(
+        `/images/life-outdoor-v1/${ground}-night.webp`,
+      );
+    }
+    expect(
+      roomScene("g6", narration({ where: "the alley behind Club Atlantis" }, 2, "g6"), false, 1320),
+    ).toMatchObject({
+      artwork: { src: "/images/life-outdoor-v1/alley-night.webp" },
+      viewCaption: "Alley illustration",
+    });
+    expect(roomScene("q4", undefined, false, 660)).toMatchObject({
+      artwork: { src: "/images/life-wave-six-v1/q4-seral-grove-night.webp" },
+      viewCaption: "Sheltered view",
+    });
+  });
+
+  it("keeps the exact outdoor area when its light changes or the next reply omits its name", () => {
+    const courtyard = narration({ where: "Woodland Park, Palms courtyard" }, 2, "t9");
+    const look = narration({ where: "beside the bench" }, 4, "t9");
+    const state = {
+      ...input(look, [courtyard, event(3, "player_input", {}), look]),
+      location: "t9",
+    };
+    expect(lifeSceneMoment({ ...state, minute: 1079 }).scene).toMatchObject({
+      title: "Palms courtyard",
+      artwork: { src: "/images/life-outdoor-v1/palms-courtyard-day.webp" },
+    });
+    expect(lifeSceneMoment({ ...state, minute: 1080 }).scene).toMatchObject({
+      title: "Palms courtyard",
+      artwork: { src: "/images/life-outdoor-v1/palms-courtyard-night.webp" },
+    });
+
+    const stoop = narration({ where: "Front stoop" }, 2, "t9");
+    expect(roomScene("t9", stoop, false, 660).artwork?.src).toBe(
+      "/images/life-outdoor-v1/woodland-front-stoop-day.webp",
+    );
+    expect(roomScene("t9", stoop, false, 1320).artwork?.src).toBe(
+      "/images/life-outdoor-v1/woodland-front-stoop-night.webp",
+    );
+    const stall = narration(
+      {
+        where: "hardware counter",
+        view: { at: "o3", area: { id: "mamas-stall", name: "Mama’s stall" } },
+      },
+      2,
+      "o3",
+    );
+    expect(roomScene("o3", stall, false, 660).artwork?.src).toBe(
+      "/images/life-outdoor-v1/mamas-stall-day.webp",
+    );
+    expect(roomScene("o3", stall, false, 1320).artwork?.src).toBe(
+      "/images/life-pilot-v1/ganymede-mamas-stall.webp",
+    );
   });
 
   it("uses the actual arrival region and recorded travel mode until the next action or boundary", () => {

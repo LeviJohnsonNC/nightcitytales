@@ -16,32 +16,42 @@ const dock = params.get("place") === "j1";
 const shortCircuit = params.get("place") === "a11";
 const waveFiveMarket = params.get("place") === "wave-five-market";
 const waveSix = params.get("wave6");
+const outdoorArt = params.get("outdoorArt");
+const courtyard = outdoorArt?.startsWith("palms-");
+const outdoorsAt = outdoorArt ? (courtyard ? "t9" : "a1") : undefined;
+const fixtureMinute = outdoorArt?.endsWith("-night")
+  ? 1320
+  : outdoorArt || waveSix === "day" || waveSix === "street"
+    ? 660
+    : 1092;
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
-  location: waveSix
-    ? "a1"
-    : apartment
-      ? "p4"
-      : atlantis
-        ? "g6"
-        : afterlife
-          ? "b1"
-          : coop
-            ? "f11"
-            : studio
-              ? "p5"
-              : dock
-                ? "j1"
-                : shortCircuit
-                  ? "a11"
-                  : "o3",
+  location:
+    outdoorsAt ??
+    (waveSix
+      ? "a1"
+      : apartment
+        ? "p4"
+        : atlantis
+          ? "g6"
+          : afterlife
+            ? "b1"
+            : coop
+              ? "f11"
+              : studio
+                ? "p5"
+                : dock
+                  ? "j1"
+                  : shortCircuit
+                    ? "a11"
+                    : "o3"),
   day: coop || dock || waveFiveMarket ? 2 : 1,
 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
-  minute: waveSix === "day" || waveSix === "street" ? 660 : 1092,
+  minute: fixtureMinute,
   known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1", "a11", "a1"],
 });
 Object.assign(db.character.character, {
@@ -64,7 +74,7 @@ if (rollFixture) {
 }
 const clock = {
   day: coop || dock || waveFiveMarket ? 2 : 1,
-  minute: callFixture ? 1194 : waveSix === "day" || waveSix === "street" ? 660 : 1092,
+  minute: callFixture ? 1194 : fixtureMinute,
 };
 const walkOns = apartment
   ? [{ subject: "motel-desk-clerk", gender: "female" }]
@@ -112,7 +122,29 @@ function event(type: string, summary: string, data: Json, roll: Json | null = nu
     created_at: new Date().toISOString(),
   });
 }
-if (waveSix) {
+if (outdoorsAt) {
+  const viewing = outdoorArt === "lobby";
+  event(
+    "life_narration",
+    courtyard
+      ? "You pause beside the tailgate bench in the Palms courtyard."
+      : viewing
+        ? "You look down at the alley from inside the Camden Court lobby."
+        : "You step up to the rooftop parapet.",
+    {
+      at: outdoorsAt,
+      title: courtyard ? "Woodland Park" : "Camden Court",
+      ...gmNotesEventData({
+        where: courtyard
+          ? "the Palms courtyard"
+          : viewing
+            ? "inside the lobby, by a window overlooking the alley"
+            : "on the rooftop",
+        view: { at: outdoorsAt },
+      }),
+    },
+  );
+} else if (waveSix) {
   if (waveSix === "travel") {
     event("travelled", "Travelled to Camden Court by cab (17 min).", {
       from: "g6",

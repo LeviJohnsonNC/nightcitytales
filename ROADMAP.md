@@ -116,9 +116,11 @@ interiors, supplies alternate portraits for 48 existing ambient faces, and
 adds 24 saved turning-point paintings, bringing the dedicated catalog to 792.
 Wave six adds 72 district street and alley views, 48 walking and cab illustrations,
 56 day/night views of named venues, and 24 major turning-point paintings. The
-dedicated Life catalog now contains 992 illustrations. Life holds the last
+dedicated Life catalog reached 992 illustrations. Life holds the last
 confirmed room through dialogue and brings it back when the player surveys the
-scene. Player trials remain the next step in assessing coverage and pacing.
+scene. Outdoor artwork follows confirmed whereabouts and the game clock. The
+21 new outdoor paintings bring the dedicated catalog to 1,013 illustrations.
+Player trials remain the next step in assessing coverage and pacing.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
 [Phase 3 artwork pilot](docs/life-screen/phase-three.md).
@@ -127,6 +129,7 @@ scene. Player trials remain the next step in assessing coverage and pacing.
 [Wave four artwork and gallery](docs/life-screen/wave-four.md).
 [Wave five artwork and gallery](docs/life-screen/wave-five.md).
 [Wave six artwork and gallery](docs/life-screen/wave-six.md).
+[Outdoor artwork selection](docs/life-screen/outdoor-art.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot
