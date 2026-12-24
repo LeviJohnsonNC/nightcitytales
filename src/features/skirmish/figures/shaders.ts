@@ -1,0 +1,136 @@
+import { BONES } from "@/features/play/people/bones";
+import { MATERIALS } from "./look";
+
+/** Lines a person throws shade on themselves with: limbs and trunk, as from, to and thick. */
+export const SHADES = 12;
+/** How many times somebody can be hit and show it. */
+export const WOUNDS = 8;
+export const VERTEX = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPlace;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in float aMade;
+layout(location=3) in float aOpen;
+layout(location=4) in vec4 aBones;
+layout(location=5) in vec4 aPull;
+uniform vec4 uBones[${BONES.length * 3}];
+uniform mat4 uView;
+uniform float uPlace;
+uniform vec3 uKey;
+uniform vec4 uShade[${SHADES * 2}];
+out vec3 vNormal;
+out vec3 vPlace;
+out vec3 vCut;
+out float vOpen;
+out float vShadow;
+flat out int vMade;
+void main() {
+  vec4 p = vec4(aPlace * uPlace, 1.0);
+  vec3 place = vec3(0.0), normal = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    float w = aPull[i];
+    if (w <= 0.0) continue;
+    int b = int(aBones[i] + 0.5) * 3;
+    vec4 r0 = uBones[b], r1 = uBones[b + 1], r2 = uBones[b + 2];
+    place += w * vec3(dot(r0, p), dot(r1, p), dot(r2, p));
+    normal += w * vec3(dot(r0.xyz, aNormal), dot(r1.xyz, aNormal), dot(r2.xyz, aNormal));
+  }
+  vNormal = normalize(normal);
+  vPlace = place;
+  vCut = p.xyz;
+  vMade = int(aMade + 0.5);
+  vOpen = aOpen;
+  // What of themselves is between here and the light: each limb as a rounded stick.
+  float lit = 1.0;
+  vec3 from = place + vNormal * 0.02;
+  for (int i = 0; i < ${SHADES}; i++) {
+    vec4 a = uShade[i * 2], b = uShade[i * 2 + 1];
+    vec3 ab = b.xyz - a.xyz, d = from - a.xyz;
+    // the nearest the ray and the stick come to each other
+    float k = dot(ab, ab), m = dot(ab, uKey), n = dot(ab, d), o = dot(uKey, d);
+    float den = max(k - m * m, 1e-5);
+    float s = clamp((n - m * o) / den, 0.0, 1.0);
+    float t = max(0.0, m * s - o);
+    float far = length(d + uKey * t - ab * s);
+    // Never its own.
+    float away = smoothstep(a.w * 1.3, a.w * 2.4, t);
+    float dark = 1.0 - smoothstep(a.w * 0.62, a.w * 1.32 + t * 0.12, far);
+    lit *= 1.0 - away * dark * 0.8;
+  }
+  vShadow = lit;
+  gl_Position = uView * vec4(place, 1.0);
+}`;
+export const FRAGMENT = `#version 300 es
+precision highp float;
+in vec3 vNormal;
+in vec3 vPlace;
+/** Where on them it is, however they are standing. */
+in vec3 vCut;
+in float vOpen;
+in float vShadow;
+flat in int vMade;
+uniform vec3 uColor[${MATERIALS}];
+uniform vec4 uShine[${MATERIALS}];
+uniform vec3 uKey;
+uniform vec3 uTo;
+/** What the room does to it: dimmer and colored, at the feet and at the head. */
+uniform vec3 uLow;
+uniform vec3 uHigh;
+/** Colored light off the city, each from its own side. */
+uniform vec3 uRimWay[2];
+uniform vec3 uRim[2];
+/** A light that is on for an instant. */
+uniform vec4 uFlash;
+uniform vec3 uFlashAt;
+/** One flat color, for an afterimage, and how much of it. */
+uniform vec4 uFlat;
+uniform float uFade;
+/** Where they have been hit, on them, and how far it has spread. */
+uniform vec4 uWound[${WOUNDS}];
+out vec4 color;
+float grain(vec3 p) {
+  return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
+}
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 own = uColor[vMade];
+  vec4 shine = uShine[vMade];
+  float wet = 0.0;
+  for (int i = 0; i < ${WOUNDS}; i++) {
+    if (uWound[i].w <= 0.0) continue;
+    // It runs down from where it went in.
+    vec3 d = vCut - uWound[i].xyz;
+    d.z *= d.z < 0.0 ? 0.52 : 1.15;
+    float r = length(d) / uWound[i].w + grain(vCut) * 0.34 + grain(vCut * 2.7) * 0.16;
+    wet = max(wet, 1.0 - smoothstep(0.72, 1.0, r));
+  }
+  own = mix(own, mix(vec3(0.33, 0.012, 0.03), vec3(0.16, 0.0, 0.015), wet), wet * 0.93);
+  shine = mix(shine, vec4(0.95, 46.0, 0.0, 0.0), wet);
+  float face = max(0.0, dot(N, uTo)), lit = max(0.0, dot(N, uKey));
+  float open = vOpen;
+  float light = (0.40 + 0.17 * N.z + shine.z) * (0.36 + 0.64 * open)
+    + 0.86 * lit * (0.2 + 0.8 * vShadow) * (0.55 + 0.45 * open);
+  light *= 0.5 + 0.5 * min(1.0, face / 0.42);
+  bool lamp = shine.w > 0.5 && wet < 0.5;
+  bool soft = vMade == 1 || vMade == 14;
+  vec3 cool = soft ? vec3(1.06, 0.97, 0.97) : vec3(0.88, 0.97, 1.18);
+  vec3 room = mix(uLow, uHigh, smoothstep(0.1, 1.5, vPlace.z));
+  vec3 shade = own * light * mix(cool, vec3(1.0), min(1.0, light));
+  float bright = pow(max(0.0, dot(N, normalize(uKey + uTo))), shine.y) * shine.x;
+  shade += vec3(0.9, 0.95, 1.0) * bright * (0.25 + 0.75 * vShadow) * open * 0.55;
+  shade *= room;
+  // The edge the city lights.
+  float edge = pow(1.0 - face, 2.8);
+  for (int i = 0; i < 2; i++)
+    shade += uRim[i] * (own * 0.75 + 0.25) * edge * max(0.0, dot(N, uRimWay[i])) * (0.35 + 0.65 * open);
+  if (uFlash.a > 0.0) {
+    vec3 d = uFlashAt - vPlace;
+    float r = length(d);
+    shade += uFlash.rgb * uFlash.a * (own * 0.8 + 0.2) * (0.25 + 0.75 * max(0.0, dot(N, d / r)))
+      / (0.35 + r * r * 1.4);
+  }
+  if (lamp) shade = own * (1.02 + 0.2 * face) + 0.1 * face;
+  shade = mix(shade, uFlat.rgb, uFlat.a);
+  float a = uFade;
+  color = vec4(min(shade, vec3(1.0)) * a, a);
+}`;

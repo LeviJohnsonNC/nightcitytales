@@ -5,96 +5,81 @@
  * before a shot and a moment after it. It decides nothing. Hit Points, cover and who is down
  * only change here when the round that did it lands, so what is on the screen is always as
  * far as the story has got (`told`). */
-import {
-  centreOf,
-  coverDestroyed,
-  tileOf,
-  type Arena,
-  type CoverPiece,
-  type Point,
-  type Tile,
-} from "@/engine";
+import { centreOf, tileOf, type Arena, type CoverPiece, type Point, type Tile } from "@/engine";
 import {
   groundOf,
   gunOf,
   shieldsAt,
   sightLine,
-  type Fighter,
   type Impact,
   type Skirmish,
   type SkirmishEvent,
 } from "@/engine/skirmish";
-import type {
-  Stage,
-  StageBoard,
-  StageFrame,
-  StagePerson,
-} from "@/features/play/courtyard/boardStage";
-import { facingFor, type Facing } from "@/features/play/courtyard/characterAnimation";
+import type { Stage, StageBoard, StageFrame } from "@/features/play/courtyard/boardStage";
 import { battlefieldProjection } from "@/features/play/battlefieldProjection";
-import type { WeaponKind } from "@/features/play/people/appearance";
-import { holdOf, muzzleAt, STRIDE } from "@/features/play/people/peoplePose";
-import { PERSON_CELL, type PoseName } from "@/features/play/people/peopleSheet";
-import { figureKeyOf, heldBy, lookOf, nameOf, PARTS } from "../skirmishCast";
+import type { V } from "@/features/play/people/frames";
+import { strideOf } from "../figures/gait";
+import {
+  CUT,
+  FINISH,
+  holdIt,
+  JACK,
+  LOB,
+  RELOAD,
+  SLIDE,
+  STUMBLE,
+  SWAP,
+  THROW,
+} from "../figures/moves";
+import { heldBy, nameOf, PARTS } from "../skirmishCast";
 import type { SkirmishSound } from "../sound/skirmishSound";
 import { Camera, type Size } from "./camera";
-import { Effects, unit } from "./effects";
+import { Effects, unit, type Spot } from "./effects";
+import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
+import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
+import { Troupe, type Actor } from "./troupe";
+import { Words, type PopKind } from "./words";
 
 const TALL = 1.8;
-type Actor = {
+/** Metres a second, on foot and with the world slowed down round them. */
+const RUN = 6.4,
+  RUSH = 19;
+type Shot = Extract<SkirmishEvent, { type: "shot" }>;
+type Told = {
   id: string;
-  role: Fighter["role"];
-  kind: WeaponKind | null;
-  at: Point;
-  facing: Facing;
-  /** What they are doing right now, when that is not just waiting. */
-  pose: PoseName | null;
-  shift: Point;
-  angle: number;
-  alpha: number;
-  flashed: number;
-  laid: "dead" | "deadFront" | null;
+  tenths: number;
+  need: number;
+  roll: number | null;
+  grade?: Impact["grade"];
+  mine: boolean;
 };
-export type PopKind = "hurt" | "critical" | "graze" | "miss" | "good" | "bad" | "note";
-/** Metres up that words start, just clear of the plate with somebody's Hit Points on it. */
-const OVER_HEAD = 2.15;
-type Pop = {
-  node: HTMLElement;
-  at: Point;
-  up: number;
-  /** Pixels above that, clear of words already there, and how tall these are. */
-  over: number;
-  tall: number;
-  born: number;
-  life: number;
-};
-const RUN: PoseName[] = [1, 2, 3, 4, 5, 6].flatMap((n) => [`run${n}`, `run${n}b`] as PoseName[]);
-const sum = (impacts: Impact[]) => impacts.reduce((n, i) => n + i.damage, 0);
 
 export class Director implements Stage {
   readonly script = new Script();
   readonly camera: Camera;
   private readonly map;
   private readonly arena: Arena;
-  private readonly actors = new Map<string, Actor>();
+  private readonly troupe: Troupe;
+  private readonly words: Words;
   private effects: Effects | null = null;
+  private lens: Lens | null = null;
   private floor: Parameters<typeof drawPlan>[0] | null = null;
   private last = 0;
   /** Real milliseconds everything is stopped dead for, when something lands. */
   private frozen = 0;
   private pace = 1;
-  private ghosts: { figure: string; at: Point; facing: Facing; pose: PoseName; born: number }[] =
-    [];
-  private pops: Pop[] = [];
-  private lob: { at: Point; up: number } | null = null;
+  private lob: Spot | null = null;
   private aimAt: string | null = null;
   private plan: PlanView | null = null;
+  private cine = false;
   /** Held down, the story hurries. */
   hurried = false;
   /** Which of them is acting, for whoever labels them. */
   acting: string | null = null;
+  /** Whose turn is being told. */
+  theirs = false;
   told: Skirmish;
   private readonly tellers = new Set<() => void>();
   private readonly frames = new Set<() => void>();
@@ -109,11 +94,25 @@ export class Director implements Stage {
     this.arena = state.arena;
     this.map = battlefieldProjection(state.arena.extent.width, state.arena.extent.height);
     this.camera = new Camera(this.map, centreOf(state.fighters["you"]!.tile), calm);
-    for (const id of state.order) this.enter(state.fighters[id]!);
-    for (const actor of this.actors.values()) this.faceTheirWay(actor);
+    this.words = new Words(layer, this.camera);
+    this.troupe = new Troupe(state.arena, () => this.told);
+    for (const id of state.order) this.troupe.enter(state.fighters[id]!);
+    for (const actor of this.troupe.actors.values()) this.settle(actor);
+  }
+  /** Straight to how they would be waiting, before anybody is looking. */
+  private settle(actor: Actor) {
+    const { mode, face } = this.troupe.waiting(actor);
+    actor.body.mode = mode;
+    if (face !== null) actor.body.put(actor.body.at, face);
+    actor.body.settle();
   }
 
   // --- what the screen asks -----------------------------------------------------------------
+  /** Everybody's figures. Throws where nothing can be drawn. */
+  load = () => this.troupe.load(this.told);
+  dispose() {
+    this.troupe.dispose();
+  }
   onTold = (tell: () => void) => {
     this.tellers.add(tell);
     return () => void this.tellers.delete(tell);
@@ -135,8 +134,29 @@ export class Director implements Stage {
   }
   /** Where somebody's feet are, or so high above them, on the screen. */
   placeOf(id: string, up = 0): Point | null {
-    const actor = this.actors.get(id);
-    return actor ? this.camera.toScreen(actor.at, up) : null;
+    const actor = this.troupe.actors.get(id);
+    return actor ? this.camera.toScreen(actor.body.at, up) : null;
+  }
+  /** The box somebody takes up on the screen. */
+  boxOf(id: string) {
+    const actor = this.troupe.actors.get(id);
+    if (!actor) return null;
+    const { at } = actor.body;
+    const [foot, head] = [
+      this.camera.toScreen(at),
+      this.camera.toScreen(
+        actor.body.spot("head", [0, 0, 0.2]),
+        actor.body.spot("head", [0, 0, 0.2]).z,
+      ),
+    ];
+    const tall = foot.y - head.y,
+      width = Math.max(44, this.camera.scale * 1.05);
+    return {
+      x: (foot.x + head.x) / 2 - width / 2,
+      y: head.y - tall * 0.05,
+      width,
+      height: tall * 1.16,
+    };
   }
   tileAt(p: Point): Tile | null {
     const at = this.camera.toFloor(p);
@@ -147,8 +167,8 @@ export class Director implements Stage {
   /** Whoever is under a pixel, with a little kindness for a finger. */
   personAt(p: Point, reach: number): string | null {
     let best: { id: string; far: number } | null = null;
-    for (const { id, laid } of this.actors.values()) {
-      if (laid || id === "you" || this.told.fighters[id]?.down) continue;
+    for (const { id, down } of this.troupe.actors.values()) {
+      if (down || id === "you" || this.told.fighters[id]?.down) continue;
       const foot = this.placeOf(id)!,
         head = this.placeOf(id, TALL)!;
       const half = Math.max(reach, this.camera.scale * 0.36);
@@ -164,33 +184,63 @@ export class Director implements Stage {
   show(plan: PlanView | null) {
     this.plan = plan;
   }
-  /** Raise the gun at somebody and look at the two of them, or put it down again. */
+  /** Raise the gun at somebody and look at the two of them, or put it down again. Whoever has
+   * to lean out to see or be seen does it now, so that the eye agrees with the chance. */
   aim(id: string | null) {
     if (this.aimAt === id) return;
     this.aimAt = id;
-    const you = this.actors.get("you")!;
+    this.relax();
+    const you = this.troupe.get("you");
     if (id && !this.busy) {
-      const target = this.actors.get(id)!;
-      you.facing = this.toward(you, target.at);
-      const both = this.camera.fit([you.at, target.at]) > 0.55;
-      this.camera.frame(both ? [you.at, target.at] : [target.at], both ? 1.45 : 1, 380);
+      const target = this.troupe.get(id);
+      this.square(you, target);
+      const [a, b] = [you.lean ?? you.body.at, target.body.at];
+      const both = this.camera.fit([a, b]) > 0.55;
+      this.camera.frame(both ? [a, b] : [b], both ? 1.5 : 1, 460, { snap: true, roll: -1.1 });
     } else if (!this.busy) this.rest(420);
+  }
+  /** Nobody is aiming at anybody any more. */
+  private relax() {
+    for (const actor of this.troupe.actors.values()) {
+      actor.aiming = false;
+      actor.lean = actor.eye = null;
+    }
+  }
+  /** One of them squares up to another, out from behind whatever is in the way. */
+  private square(shooter: Actor, target: Actor) {
+    const line = this.line(shooter.id, target.id);
+    shooter.aiming = true;
+    shooter.eye = target.id;
+    const out = (actor: Actor, to: Point) => {
+      const home = centreOf(this.told.fighters[actor.id]!.tile);
+      actor.lean = Math.hypot(to.x - home.x, to.y - home.y) > 0.3 ? to : null;
+    };
+    out(shooter, line.from);
+    out(target, line.to);
+    if (target.lean) target.eye = shooter.id;
+    return line;
+  }
+  private line(a: string, b: string) {
+    const { fighters, cover } = this.told;
+    return sightLine(groundOf(this.arena, cover), fighters[a]!.tile, fighters[b]!.tile);
   }
   /** Look at the fight as a whole: everybody still in it. On a small screen, where that would
    * make ants of them, it is the player and whoever is nearest. */
   rest(ms = 620) {
-    const you = this.actors.get("you")!.at;
-    const others = [...this.actors.values()]
-      .filter((a) => !a.laid && a.id !== "you")
-      .map((a) => a.at)
+    const you = this.troupe.get("you").body.at;
+    const others = [...this.troupe.actors.values()]
+      .filter((a) => !a.down && a.id !== "you")
+      .map((a) => a.body.at)
       .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
-    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.66) others.pop();
+    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.56) others.pop();
     this.camera.frame([you, ...others], 1, ms);
   }
 
   // --- the board ----------------------------------------------------------------------------
   begin(board: StageBoard) {
     this.effects = new Effects(board, this.map, this.calm);
+    this.lens = new Lens(board.scene, (at, up) => this.camera.toScreen(at, up), this.calm);
+    this.troupe.begin(board);
     this.floor = {
       paint: board.scene.add.graphics().setDepth(board.depth.floor),
       over: board.scene.add.graphics().setDepth(board.depth.over - 1),
@@ -200,178 +250,71 @@ export class Director implements Stage {
     this.camera.scale = this.camera.resting * 0.8;
     this.rest(1400);
   }
-  frame(now: number, size: Size): StageFrame {
+  frame(now: number, size: Size, ratio = 1): StageFrame {
     const real = Math.min(60, Math.max(0, now - this.last));
     this.last = now;
     this.camera.size = size;
     const stopped = this.frozen > 0;
     this.frozen = Math.max(0, this.frozen - real);
     const rate = stopped ? 0 : this.hurried ? 4 : this.pace;
-    this.script.step(real * rate);
-    this.effects?.step(real * rate);
+    const ms = real * rate;
+    this.script.step(ms);
+    // With the world slowed down, only one of them is still moving at the speed they think.
+    this.troupe.step(ms, this.fast ? 0.12 : 1, this.effects);
+    this.effects?.step(ms * (this.fast && !stopped ? 0.55 : 1));
     this.camera.step(this.hurried ? real * 3 : real);
+    this.lens?.step(real, size, this.camera.seen);
     this.effects?.draw();
-    if (this.floor)
-      drawPlan(this.floor, this.busy ? null : this.plan, this.told, this.camera.scale, now);
-    if (this.lob && this.floor) {
-      const p = this.map.project(this.lob.at),
-        m = this.map.pixelsPerMetre;
-      this.floor.over.fillStyle(0x0c1116, 1).fillCircle(p.x, p.y - this.lob.up * m, 0.11 * m);
-      this.floor.over.fillStyle(0xff4a3a, 1).fillCircle(p.x, p.y - this.lob.up * m, 0.045 * m);
-    }
-    this.placePops(now);
-    for (const tell of this.frames) tell();
-    return { people: this.people(now), cover: this.told.cover, camera: this.camera.view() };
-  }
-  private people(now: number): Record<string, StagePerson> {
-    const people: Record<string, StagePerson> = {};
-    this.ghosts = this.ghosts.filter((g) => this.script.now - g.born < 380);
-    for (const [i, g] of this.ghosts.entries())
-      people[`ghost_${i}`] = {
-        ...g,
-        alpha: 0.55 * (1 - (this.script.now - g.born) / 380),
-        lying: true,
-        echo: true,
-      };
-    for (const actor of this.actors.values()) {
-      const pose = actor.pose ?? this.waiting(actor);
-      const alive = !actor.laid && !actor.pose;
-      people[actor.id] = {
-        figure: figureKeyOf(actor, actor.kind),
-        at: actor.at,
-        facing: actor.facing,
-        pose,
-        angle: actor.angle,
-        alpha: actor.alpha,
-        flash: actor.flashed > now,
-        lying: !!actor.laid,
-        shift: {
-          x: actor.shift.x,
-          y: actor.shift.y + (alive ? Math.sin(now / 620 + actor.id.length * 2) * 0.012 : 0),
-        },
-      };
-    }
-    return people;
-  }
-  private placePops(now: number) {
-    this.pops = this.pops.filter((pop) => {
-      if (now - pop.born > pop.life) {
-        pop.node.remove();
-        return false;
-      }
-      const p = this.camera.toScreen(pop.at, pop.up);
-      pop.node.style.transform = `translate(${p.x}px, ${p.y - pop.over}px)`;
-      return true;
-    });
-  }
-  /** A word or a number over somebody, for a moment. */
-  private pop(id: string, text: string, kind: PopKind, up = OVER_HEAD) {
-    const layer = this.layer();
-    const actor = this.actors.get(id);
-    if (!layer || !actor) return;
-    const node = document.createElement("div");
-    node.className = "sk-pop";
-    const words = document.createElement("span");
-    words.className = `sk-pop-${kind}`;
-    words.textContent = text;
-    node.append(words);
-    layer.append(node);
-    // Whatever is already said over them stays readable: the next words go above it.
-    const tall = words.offsetHeight + 4;
-    const over = this.pops
-      .filter((p) => Math.hypot(p.at.x - actor.at.x, p.at.y - actor.at.y) < 0.6)
-      .reduce(
-        (top, p) => Math.max(top, p.over + (p.tall + tall) / 2),
-        up === OVER_HEAD ? tall / 2 + 6 : 0,
+    if (this.floor) {
+      const you = this.troupe.get("you"),
+        aimed = this.aimAt && this.troupe.actors.get(this.aimAt);
+      drawPlan(
+        this.floor,
+        this.busy ? null : this.plan,
+        this.told,
+        this.camera.scale,
+        now,
+        aimed ? [this.troupe.muzzle(you), this.troupe.heart(aimed)] : null,
       );
-    this.pops.push({
-      node,
-      at: { ...actor.at },
-      up,
-      over,
-      tall,
-      born: this.last,
-      life: kind === "critical" ? 1500 : 1150,
-    });
-  }
-
-  // --- people -------------------------------------------------------------------------------
-  private enter(f: Fighter, at?: Point): Actor {
-    const actor: Actor = {
-      id: f.id,
-      role: f.role,
-      kind: heldBy(f),
-      at: at ?? this.spot(f.tile),
-      facing: f.side === "you" ? "se" : "nw",
-      pose: null,
-      shift: { x: 0, y: 0 },
-      angle: 0,
-      alpha: 1,
-      flashed: 0,
-      laid: null,
-    };
-    this.actors.set(f.id, actor);
-    return actor;
-  }
-  /** Where somebody stands on a square: up against whatever they are hiding behind. */
-  private spot(tile: Tile): Point {
-    const at = centreOf(tile);
-    const sides = shieldsAt(groundOf(this.arena, this.told.cover), tile);
-    if (!sides.length) return at;
-    const lean = { col: 0, row: 0 };
-    for (const { side } of sides) {
-      lean.col += side.col;
-      lean.row += side.row;
+      if (this.lob) this.drawLob(this.lob, now);
     }
-    return { x: at.x + Math.sign(lean.col) * 0.38, y: at.y + Math.sign(lean.row) * 0.38 };
-  }
-  private toward(actor: Actor, at: Point): Facing {
-    return facingFor(this.map.project(actor.at), this.map.project(at), actor.facing);
-  }
-  private faceTheirWay(actor: Actor) {
-    if (actor.laid) return;
-    const others = [...this.actors.values()].filter(
-      (o) => !o.laid && (o.id === "you") !== (actor.id === "you"),
+    this.words.place(now);
+    for (const tell of this.frames) tell();
+    const view = this.camera.view();
+    const near = this.camera.seen * 3;
+    const { people, sheet, metre } = this.troupe.picture(
+      this.script.now,
+      {
+        zoom: (view.zoom * Math.min(size.width / 1100, size.height / 680)) as number,
+        seen: this.camera.seen,
+        perMetre: this.map.pixelsPerMetre,
+        inside: (at) => {
+          const p = this.camera.toScreen(at);
+          return p.x > -near && p.y > -near && p.x < size.width + near && p.y < size.height + near;
+        },
+      },
+      ratio,
+      this.effects,
     );
-    const near = others.sort(
-      (a, b) =>
-        Math.hypot(a.at.x - actor.at.x, a.at.y - actor.at.y) -
-        Math.hypot(b.at.x - actor.at.x, b.at.y - actor.at.y),
-    )[0];
-    if (near) actor.facing = this.toward(actor, near.at);
+    return { people, cover: this.told.cover, camera: view, sheet, metre };
   }
-  private held(actor: Actor, pistol: PoseName, rifle: PoseName, melee: PoseName): PoseName {
-    const hold = holdOf(actor.kind);
-    return hold === "long" ? rifle : hold === "pistol" ? pistol : melee;
+  /** Whether the player is moving through a world that is not. */
+  private get fast() {
+    return this.told.boosted && !this.calm() && (!this.busy || this.acting === "you");
   }
-  /** How somebody stands when nothing is happening to them. */
-  private waiting(actor: Actor): PoseName {
-    if (actor.laid) return actor.laid;
-    const f = this.told.fighters[actor.id];
-    if (!f) return "idle";
-    if (f.staggered) return "kneel";
-    if (actor.id === "you" && this.aimAt) return this.held(actor, "aimPistol", "aimRifle", "guard");
-    const low = shieldsAt(groundOf(this.arena, this.told.cover), f.tile).some(
-      (s) => s.level === "half",
-    );
-    if (low || f.hunkered) return this.held(actor, "crouchPistol", "crouchRifle", "crouchMelee");
-    if (f.watching) return this.held(actor, "aimPistol", "aimRifle", "guard");
-    return this.held(actor, "readyPistol", "readyRifle", "guard");
+  private drawLob(lob: Spot, now: number) {
+    const { over, paint } = this.floor!;
+    const [p, m] = [this.map.project(lob), this.map.pixelsPerMetre];
+    const y = p.y - lob.z * m;
+    paint.fillStyle(0x000000, 0.45).fillEllipse(p.x, p.y, 0.26 * m, 0.14 * m);
+    over.fillStyle(0x10161c, 1).fillCircle(p.x, y, 0.075 * m);
+    over.fillStyle(0x4b5a50, 1).fillCircle(p.x - 0.015 * m, y - 0.015 * m, 0.055 * m);
+    if (Math.sin(now / 38) < -0.2) return;
+    over.fillStyle(0xff3a2a, 0.22).fillCircle(p.x, y, 0.17 * m);
+    over.fillStyle(0xffb09a, 1).fillCircle(p.x, y, 0.034 * m);
   }
-  private muzzle(actor: Actor): Point & { z: number } {
-    const size = (TALL / PERSON_CELL.tall) * lookOf(actor.role).size;
-    const tip = muzzleAt(actor.kind, actor.facing);
-    // Across the picture is a direction on the floor; up the picture is height.
-    const p = this.map.project(actor.at);
-    const out = this.map.unproject({
-      x: p.x + (tip.x * size + actor.shift.x) * this.map.pixelsPerMetre,
-      y: p.y,
-    });
-    return { ...out, z: -tip.y * size - actor.shift.y };
-  }
-  private heart(actor: Actor): Point & { z: number } {
-    const low = this.waiting(actor).startsWith("crouch") && !actor.pose;
-    return { ...actor.at, z: low ? 0.85 : 1.2 };
+  private pop(id: string, text: string, kind: PopKind, up?: number) {
+    this.words.say(this.troupe.get(id).body.at, text, kind, this.last, up);
   }
 
   // --- the story ----------------------------------------------------------------------------
@@ -382,16 +325,28 @@ export class Director implements Stage {
     this.pace = 1;
     this.acting = null;
     this.told = after;
-    for (const actor of this.actors.values()) {
-      actor.pose = null;
-      actor.shift = { x: 0, y: 0 };
-      actor.angle = 0;
-      const f = after.fighters[actor.id];
-      if (f && !f.down) this.faceTheirWay(actor);
+    this.relax();
+    this.cinema(false);
+    for (const actor of this.troupe.actors.values()) {
+      actor.busy = false;
+      actor.body.pace = 0;
     }
+    this.mood();
     // Back to the whole of it, to think.
     if (!after.outcome) this.rest(520);
     for (const tell of this.tellers) tell();
+  }
+  /** What the glass is held at while nothing in particular is happening. */
+  private mood() {
+    const fast = this.told.boosted;
+    this.lens?.set(fast ? { cold: 0.5, dark: 0.42, split: 0.012 } : {});
+  }
+  /** Black at the top and the bottom while something is worth watching. */
+  private cinema(on: boolean) {
+    if (this.cine === on) return;
+    this.cine = on;
+    this.camera.wide = on;
+    this.layer()?.closest(".sk-screen")?.toggleAttribute("data-cine", on);
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
     for (const [i, event] of events.entries()) {
@@ -419,7 +374,7 @@ export class Director implements Stage {
           yield* this.blast(event, after);
           break;
         case "down":
-          yield* this.fall(event.id, events[i - 1]);
+          yield* this.fall(event.id);
           break;
         case "stagger":
           yield* this.stagger(event);
@@ -468,7 +423,8 @@ export class Director implements Stage {
           yield* this.arrive(event, after);
           break;
         case "over":
-          yield event.won ? 500 : 900;
+          this.cinema(false);
+          yield event.won ? 700 : 900;
           break;
       }
     }
@@ -480,11 +436,21 @@ export class Director implements Stage {
   private freeze(ms: number) {
     if (!this.calm() && !this.hurried) this.frozen = ms;
   }
+  private slow(to: number) {
+    this.pace = this.calm() ? 1 : to;
+  }
+  /** Keep the middle of the glass on somebody. */
+  private stare(id: string) {
+    this.lens?.look(this.placeOf(id, 1.1), this.camera.size);
+  }
 
   private *turn(e: { side: "you" | "them"; round: number }): Beat {
+    this.theirs = e.side === "them";
     this.tell(() => {}, { round: e.round });
     if (e.side === "them") {
       this.sound.play("turn_them");
+      if (this.told.boosted) this.tell(() => {}, { boosted: false });
+      this.mood();
       yield 260;
       return;
     }
@@ -499,120 +465,124 @@ export class Director implements Stage {
   }
 
   private *move(e: { id: string; path: Tile[]; fast?: boolean }): Beat {
-    const actor = this.actors.get(e.id)!;
+    const actor = this.troupe.get(e.id);
     this.acting = e.id;
     if (e.id !== "you") {
-      this.camera.frame([actor.at], 1.12, 300);
+      this.camera.frame([actor.body.at], 1.16, 420, { snap: true });
       yield 330;
     }
     yield* this.run(actor, e.path, !!e.fast, true);
   }
   private *run(actor: Actor, tiles: Tile[], fast: boolean, settles: boolean): Beat {
+    const { body } = actor;
     const end = tiles.at(-1)!;
     const way = [
-      { ...actor.at },
+      { ...body.at },
       ...tiles.slice(1, -1).map(centreOf),
-      settles ? this.spot(end) : centreOf(end),
+      settles ? this.troupe.spot(end) : centreOf(end),
     ];
-    const legs = way.slice(1).map((p, i) => Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y));
-    const total = legs.reduce((a, b) => a + b, 0);
-    if (total < 0.05) return;
-    const speed = fast ? 21 : 6.3;
-    // Half a metre to get going and half a metre to stop.
-    const ms = ((total + (fast ? 0 : 1)) / speed) * 1000;
-    const low = shieldsAt(groundOf(this.arena, this.told.cover), end).some(
-      (s) => s.level === "half",
-    );
+    const covered = shieldsAt(groundOf(this.arena, this.told.cover), end).length > 0;
+    const long = way
+      .slice(1)
+      .reduce((n, p, i) => n + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y), 0);
+    if (long < 0.05) return;
+    const slides = settles && covered && long > 2.4;
+    const route = routeOf(way, fast ? RUSH : RUN, slides && !fast);
+    const step = strideOf(RUN) / 2;
+    actor.busy = true;
+    actor.lean = null;
+    body.look = null;
+    body.brisk = fast ? 26 : 15;
+    if (fast) {
+      this.sound.play("sandevistan", this.pan(actor.id), 0.5);
+      this.lens?.set({ cold: 0.8, dark: 0.6, split: 0.05, smear: 0.13 });
+      this.camera.thump(-0.06);
+    }
     let stepped = 0;
-    let ghosted = 0;
-    this.script.tween(ms, (t) => {
-      const gone = total * (fast ? t : run(t, total));
-      let left = gone,
-        i = 0;
-      while (i < legs.length - 1 && left > legs[i]!) left -= legs[i++]!;
-      const [a, b] = [way[i]!, way[i + 1]!];
-      const by = legs[i] ? Math.min(1, left / legs[i]!) : 1;
-      actor.at = { x: a.x + (b.x - a.x) * by, y: a.y + (b.y - a.y) * by };
-      if (legs[i]! > 0.3)
-        actor.facing = facingFor(this.map.project(a), this.map.project(b), actor.facing);
-      const nearly = settles && low && total - gone < 0.62 && total > 1.5;
-      actor.pose =
-        t >= 1
-          ? null
-          : nearly
-            ? "slide"
-            : RUN[Math.floor((gone / STRIDE) * RUN.length) % RUN.length]!;
-      if (gone - stepped > STRIDE / 2) {
-        stepped += STRIDE / 2;
-        this.sound.play("step", this.pan(actor.id), actor.id === "you" ? 0.8 : 1);
-        if (stepped % STRIDE < 0.1) this.effects?.dust(actor.at, 0.6);
+    let slid = false;
+    this.script.tween(route.ms, (t) => {
+      const now = route.at(t * route.ms);
+      body.at = now.point;
+      if (now.heading !== null && (route.total > 0.6 || t < 0.5)) body.face = now.heading;
+      body.crouched = 0.35;
+      if (slides && !slid && now.left < SLID * (fast ? 1.6 : 1)) {
+        slid = true;
+        body.pace = 0;
+        body.mode = "low";
+        body.play(SLIDE, fast ? 1.7 : 1);
+        this.sound.play("cloth", this.pan(actor.id), 1);
+        this.effects?.dust(body.at, 1.1);
       }
-      if (fast && gone - ghosted > 0.75) {
-        ghosted = gone;
-        this.ghosts.push({
-          figure: figureKeyOf(actor, actor.kind),
-          at: actor.at,
-          facing: actor.facing,
-          pose: actor.pose ?? "run1",
-          born: this.script.now,
-        });
+      if (slid) {
+        if (Math.random() < 0.35) this.effects?.dust(body.at, 0.4);
+      } else body.pace = t >= 1 ? 0 : Math.min(9.5, now.speed);
+      const gone = route.total - now.left;
+      if (!slid && gone - stepped > step) {
+        stepped += step;
+        if (!fast || stepped % (step * 3) < step)
+          this.sound.play("step", this.pan(actor.id), actor.id === "you" ? 0.8 : 1);
+        if (Math.random() < 0.4) this.effects?.dust(body.at, 0.5);
       }
-      this.camera.follow(actor.at, actor.id === "you" ? 1.12 : 1.16, 16);
+      if (fast) {
+        this.troupe.ghost(actor, this.script.now);
+        this.stare(actor.id);
+      }
+      this.camera.follow(
+        body.at,
+        fast ? 1.42 : actor.id === "you" ? 1.18 : 1.2,
+        16,
+        fast ? 85 : 190,
+      );
     });
-    yield ms;
+    yield route.ms;
+    body.pace = 0;
+    body.brisk = 11;
+    actor.busy = false;
     this.tell((f) => (f[actor.id]!.tile = end));
-    if (low) this.effects?.dust(actor.at, 0.9);
+    if (slides) {
+      this.effects?.dust(body.at, 1.3);
+      this.camera.shake(3);
+    }
     this.sound.play("cloth", this.pan(actor.id));
-    yield fast ? 40 : 110;
+    if (fast) this.mood();
+    yield fast ? 60 : 130;
   }
 
   /** Lean out, raise the gun, hold it, fire, and see what it did. */
-  private *shot(
-    e: Extract<SkirmishEvent, { type: "shot" }>,
-    after: Skirmish,
-    then: "down" | "stagger" | null,
-  ): Beat {
+  private *shot(e: Shot, after: Skirmish, then: "down" | "stagger" | null): Beat {
     const kills = then === "down";
-    const [shooter, target] = [this.actors.get(e.id)!, this.actors.get(e.targetId)!];
+    const [shooter, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
     const mine = e.id === "you";
     const gun = gunOf(e.gun);
-    const ground = groundOf(this.arena, this.told.cover);
-    const line = sightLine(
-      ground,
-      this.told.fighters[e.id]!.tile,
-      this.told.fighters[e.targetId]!.tile,
-    );
-    const home = { ...shooter.at };
     this.acting = e.id;
-    shooter.facing = this.toward(shooter, target.at);
+    const ready = shooter.aiming && shooter.eye === e.targetId;
+    const line = this.square(shooter, target);
+    const seat = { ...target.body.at };
     // When the two of them will not fit in one picture up close, it starts on the gun and goes
     // with the bullet.
-    const away = !this.calm() && this.camera.fit([line.from, target.at]) < 1.15;
-    const near = Math.min(1, 3.4 / Math.hypot(target.at.x - home.x, target.at.y - home.y));
+    const away = !this.calm() && this.camera.fit([line.from, seat]) < 1.7;
+    const near = Math.min(1, 3.4 / Math.hypot(seat.x - line.from.x, seat.y - line.from.y));
     const ahead = {
-      x: line.from.x + (target.at.x - line.from.x) * near,
-      y: line.from.y + (target.at.y - line.from.y) * near,
+      x: line.from.x + (seat.x - line.from.x) * near,
+      y: line.from.y + (seat.y - line.from.y) * near,
     };
-    this.camera.frame(
-      !away ? [line.from, target.at] : e.reaction ? [target.at] : [line.from, ahead],
-      mine ? 1.62 : 1.5,
-      e.reaction ? 170 : 340,
-    );
     const follows = away && !e.reaction;
+    // Tipped the way the gun points.
+    const roll = this.screenWay(seat.x - line.from.x, seat.y - line.from.y).x > 0 ? -1 : 1;
+    if (!e.reaction) this.cinema(true);
+    this.camera.frame(
+      !away ? [line.from, seat] : e.reaction ? [seat] : [line.from, ahead],
+      mine ? 1.78 : 1.62,
+      e.reaction ? 190 : 430,
+      { snap: true, roll: roll * (mine ? 2.2 : 1.7), creep: 0.05 },
+    );
+    this.lens?.set({ dark: 0.55, split: 0.006, ...(this.told.boosted && { cold: 0.5 }) });
     if (e.reaction) {
-      this.pace = 0.55;
+      this.slow(0.5);
       this.pop(e.id, mine ? "Got you" : "Snap shot", mine ? "good" : "bad");
     }
-    const step = { x: line.from.x - home.x, y: line.from.y - home.y };
-    const leans = Math.hypot(step.x, step.y) > 0.5;
-    this.script.tween(leans ? 210 : 120, (t) => {
-      if (leans)
-        shooter.at = { x: home.x + step.x * ease.out(t), y: home.y + step.y * ease.out(t) };
-    });
-    shooter.pose = this.held(shooter, "raisePistol", "raiseRifle", "guard");
     this.sound.play("raise", this.pan(e.id));
-    yield leans ? 190 : 110;
-    shooter.pose = this.held(shooter, "aimPistol", "aimRifle", "guard");
+    yield e.reaction ? 130 : ready ? 120 : 300;
     // The held breath. The number under the die is still turning.
     const hold = e.reaction ? 130 : mine ? 560 : 420;
     this.chance?.({
@@ -633,42 +603,26 @@ export class Director implements Stage {
       yield* this.round(e, impact, i, kills && last, after, line, follows && !i);
       if (!last) yield 92;
     }
-    this.pace = 1;
+    this.pace = kills ? this.pace : 1;
     const best = e.impacts.some((i) => i.damage);
     if (!best) this.pop(e.targetId, mine ? "Miss" : "Missed you", "miss");
-    if (!kills) yield then ? 90 : best ? 430 : 360;
-    shooter.pose = null;
-    this.script.tween(180, (t) => {
-      if (leans)
-        shooter.at = {
-          x: line.from.x + (home.x - line.from.x) * t,
-          y: line.from.y + (home.y - line.from.y) * t,
-        };
-    });
-    if (!then) {
-      yield 160;
-      target.pose = null;
-    }
-    if (!kills) this.chance?.(null);
+    if (kills) return;
+    // Whatever comes of it is told next, without looking away.
+    if (then) return void (yield 90);
+    yield best ? 460 : 380;
+    this.relax();
+    this.cinema(false);
+    this.mood();
+    yield 180;
+    this.chance?.(null);
     if (gun.rounds > 1) yield 60;
   }
   /** Told what the die is doing, for the chip over whoever is being shot at. */
-  chance:
-    | ((
-        now: {
-          id: string;
-          tenths: number;
-          need: number;
-          roll: number | null;
-          grade?: Impact["grade"];
-          mine: boolean;
-        } | null,
-      ) => void)
-    | null = null;
+  chance: ((now: Told | null) => void) | null = null;
 
   /** One round leaving one gun, and wherever it goes. */
   private *round(
-    e: Extract<SkirmishEvent, { type: "shot" }>,
+    e: Shot,
     impact: Impact,
     index: number,
     kills: boolean,
@@ -677,23 +631,26 @@ export class Director implements Stage {
     /** Whether the picture goes with this one. */
     follows: boolean,
   ): Beat {
-    const [shooter, target] = [this.actors.get(e.id)!, this.actors.get(e.targetId)!];
+    const [shooter, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
     const mine = e.id === "you";
-    const kind = shooter.kind;
+    const kind = shooter.body.kind;
     const heavy = kind === "shotgun" ? 1.7 : kind === "heavyPistol" ? 1.25 : 0.8;
-    const muzzle = this.muzzle(shooter);
-    const heart = this.heart(target);
-    const [dx, dy] = unit(shooter.at, target.at);
-    shooter.pose = this.held(shooter, "firePistol", "fireRifle", "strike");
-    this.effects?.muzzle(muzzle, target.at, heavy);
+    const muzzle = this.troupe.muzzle(shooter);
+    const heart = this.troupe.heart(target);
+    const [dx, dy] = unit(shooter.body.at, target.body.at);
+    this.effects?.muzzle(() => this.troupe.muzzle(shooter), target.body.at, heavy);
     if (kind !== "shotgun") this.effects?.casing(muzzle, { x: dy, y: -dx });
     this.sound.play(
       kind === "heavyPistol" || kind === "shotgun" || kind === "smg" ? kind : "rifle",
       this.pan(e.id),
     );
-    this.camera.shake(mine ? 5 * heavy : 3.4 * heavy);
+    shooter.body.recoil(heavy);
+    this.camera.shake(mine ? 6 * heavy : 4 * heavy);
+    this.camera.thump(0.022 * heavy);
+    this.lens?.look(this.camera.toScreen(muzzle, muzzle.z), this.camera.size);
+    this.lens?.hit({ split: 0.02 * heavy });
     const flight = follows ? 150 : 85;
-    if (follows) this.camera.frame([target.at], mine ? 1.62 : 1.5, 190);
+    if (follows) this.camera.frame([target.body.at], mine ? 1.8 : 1.65, 210, { snap: true });
     this.chance?.({
       id: e.targetId,
       tenths: e.odds.tenths,
@@ -702,54 +659,49 @@ export class Director implements Stage {
       grade: impact.grade,
       mine,
     });
-    const back = this.screenWay(-dx, -dy);
-    this.script.tween(150, (t) => {
-      const kick = Math.sin(t * Math.PI) * 0.09 * heavy;
-      shooter.shift = { x: back.x * kick, y: back.y * kick * 0.5 };
-      if (t > 0.6) shooter.pose = this.held(shooter, "aimPistol", "aimRifle", "guard");
-    });
-
     const color = mine ? 0x9ff6ff : 0xff9a6a;
-    const pellets = kind === "shotgun" ? 6 : 1;
+    const pellets = kind === "shotgun" ? 7 : 1;
     const wide = kind === "shotgun" ? 0.35 : 0;
+    const loose = () => (Math.random() - 0.5) * wide * 2;
     if (impact.damage) {
       for (let p = 0; p < pellets; p++)
         this.effects?.tracer(
           muzzle,
-          {
-            x: heart.x + (p ? (Math.random() - 0.5) * wide * 2 : 0),
-            y: heart.y + (p ? (Math.random() - 0.5) * wide * 2 : 0),
-            z: heart.z + (p ? (Math.random() - 0.5) * wide * 2 : 0),
-          },
+          p ? { x: heart.x + loose(), y: heart.y + loose(), z: heart.z + loose() } : heart,
           color,
           flight,
         );
       yield follows ? 150 : 34;
       const big = impact.grade === "critical" || impact.damage >= 14;
-      target.flashed = this.last + (big ? 75 : 48);
-      this.effects?.blood(heart, { x: dx, y: dy }, Math.min(1, impact.damage / 20));
       this.sound.play(big ? "flesh_big" : "flesh", this.pan(e.targetId));
-      this.sound.play(this.voiceOf(target, kills), this.pan(e.targetId), index ? 0.5 : 0.9);
-      this.freeze(kills ? 110 : big ? 85 : e.impacts.length > 1 ? 24 : 55);
-      this.camera.shake(big ? 13 : 7);
-      this.hit(target, impact, { x: dx, y: dy }, big);
-      if (kills) this.pace = this.calm() ? 1 : 0.32;
+      this.land(target, impact, { x: dx, y: dy }, big, kills, index);
+      this.freeze(kills ? 120 : big ? 90 : e.impacts.length > 1 ? 26 : 60);
+      this.camera.shake(big ? 15 : 8);
+      if (kills) {
+        const far = kind === "shotgun" ? 7.4 : big ? 5 : 3.6;
+        const head = kind !== "shotgun" && Math.random() < 0.4;
+        this.collapse(
+          target,
+          [dx * far, dy * far, kind === "shotgun" ? 2 : 0.8],
+          head ? 1.62 : 1.28,
+          {
+            slack: head ? 0.5 : 0.24,
+            reach: kind === "shotgun" ? 0.6 : 0.36,
+            spin: (Math.random() - 0.5) * 5,
+          },
+        );
+      }
       return;
     }
     // Wide, or into whatever they are behind.
-    const stop = this.stops(e, impact, line, target);
+    const stop = this.stops(impact, line, target);
     for (let p = 0; p < pellets; p++)
-      this.effects?.tracer(
-        muzzle,
-        { ...stop.at, x: stop.at.x + (p ? (Math.random() - 0.5) * 0.6 : 0) },
-        color,
-        flight,
-      );
+      this.effects?.tracer(muzzle, p ? { ...stop, x: stop.x + loose() } : stop, color, flight);
     yield follows ? 155 : 38;
     if (impact.cover) {
       const { id, destroyed } = impact.cover;
       const piece = this.arena.cover!.find((c) => c.id === id)!;
-      this.thud(piece, stop.at, destroyed);
+      this.thud(piece, stop, destroyed, line.from);
       this.tell(() => {}, {
         cover: {
           ...this.told.cover,
@@ -757,21 +709,72 @@ export class Director implements Stage {
         },
       });
       if (destroyed) {
-        this.camera.shake(9);
+        this.camera.shake(11);
         this.pop(e.targetId, "Cover gone", mine ? "good" : "bad", 1.5);
       }
     } else {
-      this.effects?.chips(stop.at, 0xffc36b, 7, true);
+      this.effects?.chips(stop, 0xffc36b, 9, true);
       this.sound.play("ricochet", this.pan(e.targetId), 0.7);
     }
-    if (index === 0) {
-      // Nobody stands still for that.
-      const away = this.screenWay(-dy, dx);
-      this.script.tween(260, (t) => {
-        const duck = Math.sin(t * Math.PI) * 0.1;
-        target.shift = { x: away.x * duck, y: duck * 0.6 };
-      });
+    // Nobody stands still for that.
+    if (!index)
+      target.body.kick({ hip: [0.5, -0.4, -1.8], lean: [170], head: [90, 240], roll: [120] });
+  }
+  /** Something goes into somebody: Hit Points off, now that it has landed, and what it does to
+   * them. */
+  private land(
+    target: Actor,
+    impact: Pick<Impact, "damage" | "hp" | "grade">,
+    way: Point,
+    big: boolean,
+    kills: boolean,
+    index = 0,
+  ) {
+    this.stare(target.id);
+    this.lens?.hit({ split: big ? 0.075 : 0.035, dark: big ? 0.8 : 0.6 });
+    if (target.id === "you") this.lens?.tint(1, 0.16, 0.14, big ? 0.5 : 0.32);
+    this.effects?.blood(this.troupe.heart(target), way, Math.min(1, 0.2 + impact.damage / 20));
+    this.troupe.wound(target, way, big);
+    this.sound.play(this.voiceOf(target, kills), this.pan(target.id), index ? 0.5 : 0.9);
+    this.tell((f) => (f[target.id]!.hp = impact.hp));
+    this.pop(
+      target.id,
+      `${impact.damage}`,
+      impact.grade === "critical" ? "critical" : impact.grade === "graze" ? "graze" : "hurt",
+    );
+    if (impact.grade === "critical") this.pop(target.id, "Critical", "critical");
+    else if (impact.grade === "graze") this.pop(target.id, "Graze", "graze");
+    target.body.jolt(way, big ? 1.15 : index ? 0.5 : 0.75, Math.random() < 0.5 ? 1 : -1);
+    if (!kills) {
+      const by = big ? 0.26 : 0.12;
+      const { at } = target.body;
+      target.body.at = { x: at.x + way.x * by, y: at.y + way.y * by };
     }
+  }
+  /** Nobody is holding them up any more, and everything goes slow. */
+  private collapse(
+    actor: Actor,
+    push: V,
+    high: number,
+    how: { slack?: number; spin?: number; reach?: number },
+    close = actor.id === "you" ? 2.4 : 2.2,
+  ) {
+    if (actor.down) return;
+    actor.down = true;
+    actor.busy = true;
+    actor.lean = null;
+    actor.body.drop(this.troupe.solid, push, [0, 0, high], how);
+    this.slow(0.26);
+    this.stare(actor.id);
+    this.lens?.hit({ split: 0.11, dark: 1, smear: 0.1 });
+    this.lens?.set({ dark: 0.8, split: 0.016 });
+    this.cinema(true);
+    this.camera.frame([actor.body.at], close, 520, {
+      snap: true,
+      tight: true,
+      roll: actor.body.at.x % 2 > 1 ? 3.4 : -3.4,
+      creep: 0.07,
+    });
   }
   private voiceOf(actor: Actor, last: boolean) {
     const high = PARTS[actor.role].voice === "high";
@@ -784,32 +787,8 @@ export class Director implements Stage {
     const far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { x: (b.x - a.x) / far, y: (b.y - a.y) / far };
   }
-  /** Take the Hit Points off, now that it has landed, and rock them back. */
-  private hit(target: Actor, impact: Impact, way: Point, big: boolean) {
-    this.tell((f) => (f[target.id]!.hp = impact.hp));
-    this.pop(
-      target.id,
-      `${impact.damage}`,
-      impact.grade === "critical" ? "critical" : impact.grade === "graze" ? "graze" : "hurt",
-    );
-    if (impact.grade === "critical") this.pop(target.id, "Critical", "critical");
-    else if (impact.grade === "graze") this.pop(target.id, "Graze", "graze");
-    const push = this.screenWay(way.x, way.y);
-    const far = big ? 0.24 : 0.13;
-    target.pose = big ? "reel" : "hurt";
-    this.script.tween(300, (t) => {
-      const back = Math.sin(Math.min(1, t * 1.25) * Math.PI) * far;
-      target.shift = { x: push.x * back, y: push.y * back };
-      target.angle = Math.sin(t * Math.PI) * (push.x > 0 ? 5 : -5) * (big ? 1.5 : 1);
-    });
-  }
   /** Where a round that hit nobody ends up. */
-  private stops(
-    e: Extract<SkirmishEvent, { type: "shot" }>,
-    impact: Impact,
-    line: { from: Point; to: Point },
-    target: Actor,
-  ): { at: Point & { z: number } } {
+  private stops(impact: Impact, line: { from: Point; to: Point }, target: Actor): Spot {
     if (impact.cover) {
       const { rect } = this.arena.cover!.find((c) => c.id === impact.cover!.id)!;
       const near = {
@@ -818,311 +797,304 @@ export class Director implements Stage {
       };
       const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
       return {
-        at: {
-          x: near.x + (middle.x - near.x) * 0.3 * Math.random(),
-          y: near.y + (middle.y - near.y) * 0.3 * Math.random(),
-          z: 0.5 + Math.random() * 0.5,
-        },
+        x: near.x + (middle.x - near.x) * 0.3 * Math.random(),
+        y: near.y + (middle.y - near.y) * 0.3 * Math.random(),
+        z: 0.5 + Math.random() * 0.5,
       };
     }
-    const [dx, dy] = unit(line.from, target.at);
+    const goal = target.body.at;
+    const [dx, dy] = unit(line.from, goal);
     const off = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.5);
     const { width, height } = this.arena.extent;
     let far = 1;
-    const at = (d: number) => ({
-      x: target.at.x + dx * d - dy * off,
-      y: target.at.y + dy * d + dx * off,
-    });
+    const at = (d: number) => ({ x: goal.x + dx * d - dy * off, y: goal.y + dy * d + dx * off });
     while (far < 9) {
       const p = at(far);
       if (p.x < 1.4 || p.y < 1.4 || p.x > width - 1.4 || p.y > height - 1.4) break;
       far += 0.5;
     }
-    return { at: { ...at(far), z: 0.7 + Math.random() * 0.9 } };
+    return { ...at(far), z: 0.7 + Math.random() * 0.9 };
   }
   /** Something other than a person takes it. */
-  private thud(piece: CoverPiece, at: Point & { z: number }, breaks: boolean) {
+  private thud(piece: CoverPiece, at: Spot, breaks: boolean, from: Point) {
     const hard = ["steel", "metal"].includes(piece.material);
     const wood = piece.material === "wood";
-    this.effects?.chips(at, hard ? 0xffc36b : wood ? 0x6d4a32 : 0x8d8a92, breaks ? 22 : 9, hard);
-    if (breaks) this.effects?.dust(at, 1.8);
+    this.effects?.chips(at, hard ? 0xffc36b : wood ? 0x6d4a32 : 0x8d8a92, breaks ? 26 : 11, hard);
+    if (breaks) this.effects?.shatter(piece.id, from, 4.2);
     const pan = (this.camera.toScreen(at).x / this.camera.size.width) * 2 - 1;
     this.sound.play(hard ? "hit_metal" : wood ? "hit_wood" : "hit_stone", pan);
     if (breaks) this.sound.play("break", pan);
   }
 
   private *strike(e: Extract<SkirmishEvent, { type: "strike" }>, kills: boolean): Beat {
-    const [striker, target] = [this.actors.get(e.id)!, this.actors.get(e.targetId)!];
+    const [striker, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
     this.acting = e.id;
-    const home = { ...striker.at };
-    const [dx, dy] = unit(striker.at, target.at);
-    striker.facing = this.toward(striker, target.at);
-    this.camera.frame([striker.at, target.at], 1.75, 260);
-    striker.pose = "windup";
-    this.chance?.({
-      id: e.targetId,
-      tenths: e.tenths,
-      need: e.impact.need,
-      roll: null,
-      mine: false,
+    const { body } = striker;
+    const home = { ...body.at };
+    const [dx, dy] = unit(home, target.body.at);
+    striker.busy = true;
+    body.face = Math.atan2(dy, dx);
+    body.look = target.body.at;
+    target.eye = striker.id;
+    this.cinema(true);
+    this.lens?.set({ dark: 0.6 });
+    this.camera.frame([home, target.body.at], 2.7, 420, {
+      snap: true,
+      tight: true,
+      roll: 3.2,
+      creep: 0.08,
     });
+    const about = { id: e.targetId, tenths: e.tenths, need: e.impact.need, mine: false };
+    this.chance?.({ ...about, roll: null });
     this.sound.play("blade_out", this.pan(e.id));
-    yield 340;
-    const reach = Math.max(0, Math.hypot(target.at.x - home.x, target.at.y - home.y) - 1.15);
+    yield 170;
+    body.play(CUT);
+    yield 262;
+    const reach = Math.max(
+      0,
+      Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y) - 1.12,
+    );
     this.script.tween(120, (t) => {
-      striker.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
+      body.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
     });
+    // The blade leaves its own light behind it.
+    this.script.tween(330, () => this.effects?.slash(...this.troupe.edge(striker)));
     this.sound.play("swing", this.pan(e.id));
-    yield 60;
-    striker.pose = "swing";
-    yield 55;
-    striker.pose = "strike";
+    yield 122;
     const { impact } = e;
-    this.chance?.({
-      id: e.targetId,
-      tenths: e.tenths,
-      need: impact.need,
-      roll: impact.roll,
-      grade: impact.grade,
-      mine: false,
-    });
+    this.chance?.({ ...about, need: impact.need, roll: impact.roll, grade: impact.grade });
     if (impact.damage) {
-      const heart = this.heart(target);
-      target.flashed = this.last + 75;
-      this.effects?.blood(heart, { x: dx, y: dy }, 0.8);
+      // Across them, not through them.
+      const way = { x: dx * 0.75 - dy * 0.66, y: dy * 0.75 + dx * 0.66 };
       this.sound.play("slice", this.pan(e.targetId));
-      this.sound.play(this.voiceOf(target, kills), this.pan(e.targetId));
-      this.freeze(kills ? 120 : 95);
-      this.camera.shake(15);
-      this.hit(target, impact, { x: dx, y: dy }, true);
-      if (kills) this.pace = this.calm() ? 1 : 0.32;
+      this.land(target, impact, way, true, kills);
+      this.freeze(kills ? 130 : 100);
+      this.camera.shake(17);
+      if (kills)
+        this.collapse(target, [way.x * 3.4, way.y * 3.4, 0.7], 1.3, {
+          slack: 0.6,
+          spin: 5,
+          reach: 0.4,
+        });
     } else {
       this.pop(e.targetId, "Missed you", "miss");
-      const away = this.screenWay(dx, dy);
-      this.script.tween(300, (t) => {
-        const duck = Math.sin(t * Math.PI) * 0.22;
-        target.shift = { x: away.x * duck, y: away.y * duck + duck * 0.3 };
-      });
+      target.body.kick({ hip: [0, -3, -0.8], lean: [-420], head: [0, -200], roll: [220] });
+      const { at } = target.body;
+      target.body.at = { x: at.x + dx * 0.24, y: at.y + dy * 0.24 };
     }
-    yield 70;
-    striker.pose = "swingEnd";
-    yield kills ? 60 : 420;
-    striker.pose = null;
-    this.script.tween(200, (t) => {
-      striker.at = {
-        x: home.x + dx * reach * (1 - t),
-        y: home.y + dy * reach * (1 - t),
-      };
+    yield kills ? 60 : 480;
+    this.script.tween(260, (t) => {
+      const back = reach * (1 - ease.both(t));
+      body.at = { x: home.x + dx * back, y: home.y + dy * back };
     });
-    if (!kills) {
-      yield 210;
-      target.pose = null;
-    }
+    if (kills) return;
+    yield 260;
+    this.relax();
+    striker.busy = false;
+    this.cinema(false);
+    this.mood();
     this.chance?.(null);
   }
 
   /** Close, quiet and certain. */
   private *takedown(e: { id: string; targetId: string }): Beat {
-    const [you, target] = [this.actors.get(e.id)!, this.actors.get(e.targetId)!];
+    const [you, target] = [this.troupe.get(e.id), this.troupe.get(e.targetId)];
     this.acting = e.id;
-    const home = { ...you.at };
-    const [dx, dy] = unit(you.at, target.at);
-    you.facing = this.toward(you, target.at);
-    target.facing = this.toward(target, you.at);
-    target.pose = "kneel";
-    this.camera.frame([you.at, target.at], 2.05, 420);
-    const near = Math.max(0, Math.hypot(target.at.x - home.x, target.at.y - home.y) - 1);
-    this.script.tween(300, (t) => {
-      you.at = { x: home.x + dx * near * ease.both(t), y: home.y + dy * near * ease.both(t) };
+    const { body } = you;
+    const home = { ...body.at };
+    const [dx, dy] = unit(home, target.body.at);
+    const long = holdIt(body.kind) !== "pistol";
+    you.busy = target.busy = true;
+    body.face = Math.atan2(dy, dx);
+    target.body.face = Math.atan2(-dy, -dx);
+    target.body.mode = "stagger";
+    this.cinema(true);
+    this.lens?.set({ dark: 0.85, split: 0.01, ...(this.told.boosted && { cold: 0.5 }) });
+    this.camera.frame([home, target.body.at], 3, 640, {
+      snap: true,
+      tight: true,
+      roll: -3.6,
+      creep: 0.09,
     });
-    you.pose = this.held(you, "raisePistol", "raiseRifle", "guard");
+    const near = Math.max(
+      0,
+      Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y) - (long ? 1.12 : 0.92),
+    );
+    body.pace = near > 0.4 ? 3.4 : 0;
+    this.script.tween(300, (t) => {
+      body.at = { x: home.x + dx * near * ease.both(t), y: home.y + dy * near * ease.both(t) };
+      if (t >= 1) body.pace = 0;
+    });
     this.sound.play("cloth", this.pan(e.id));
-    yield 300;
-    you.pose = this.held(you, "downPistol", "downRifle", "strike");
+    yield 250;
+    body.play(FINISH[long ? "long" : "pistol"], 1);
+    yield 420;
     this.sound.play("cock", this.pan(e.id));
     this.sound.play("breath");
-    yield 520;
-    const heart = { ...target.at, z: 0.95 };
-    const from = { x: you.at.x + dx * 0.62, y: you.at.y + dy * 0.62, z: 1.02 };
-    this.effects?.muzzle(from, target.at, 1.5);
-    this.effects?.blood(heart, { x: dx, y: dy }, 0.9);
-    this.sound.play(you.kind === "shotgun" ? "shotgun" : "heavyPistol", this.pan(e.id));
+    yield 420;
+    const muzzle = this.troupe.muzzle(you);
+    const way = { x: dx, y: dy };
+    this.effects?.muzzle(() => this.troupe.muzzle(you), target.body.at, 1.4);
+    this.sound.play(body.kind === "shotgun" ? "shotgun" : "heavyPistol", this.pan(e.id));
     this.sound.play("flesh_big", this.pan(e.targetId));
-    target.flashed = this.last + 90;
-    this.camera.shake(14);
-    this.freeze(130);
+    body.recoil(1.2);
+    const head = target.body.spot("head", [0, 0, 0.05]);
+    this.effects?.blood(head, way, 1);
+    this.troupe.wound(target, way, true);
+    this.stare(e.targetId);
+    this.camera.shake(16);
+    this.camera.thump(0.05);
+    this.freeze(140);
     this.tell((f) => (f[target.id]!.hp = 0));
     this.pop(e.targetId, "Finished", "critical");
-    this.pace = this.calm() ? 1 : 0.42;
-    this.script.tween(260, (t) => {
-      const kick = Math.sin(t * Math.PI) * 0.1;
-      const back = this.screenWay(-dx, -dy);
-      you.shift = { x: back.x * kick, y: back.y * kick };
-    });
+    this.collapse(target, [dx * 3.6, dy * 3.6, 0.2], head.z, { slack: 0.1, reach: 0.3 }, 2.7);
     yield 60;
   }
 
-  /** Go down, for good. */
-  private *fall(id: string, by: SkirmishEvent | undefined): Beat {
-    const actor = this.actors.get(id)!;
-    const beside = by?.type === "takedown";
-    const from = by && "id" in by && by.type !== "down" ? this.actors.get(by.id) : undefined;
-    const [dx, dy] =
-      by?.type === "blast"
-        ? unit(centreOf(by.at), actor.at)
-        : from
-          ? unit(from.at, actor.at)
-          : [0, 0];
-    const hard =
-      by?.type === "blast" || (by?.type === "shot" && by.gun !== "heavy_pistol" ? 1 : 0.7);
-    const home = { ...actor.at };
-    this.camera.frame([actor.at], id === "you" ? 1.9 : 1.62, 300);
-    // Backward off a heavy hit, folding up otherwise.
-    const backward = !beside && (by?.type !== "strike" || Math.random() < 0.5);
-    const steps: [PoseName, number][] = backward
-      ? [
-          ["reel", 80],
-          ["topple", 95],
-          ["fall", 95],
-          ["land", 110],
-        ]
-      : [
-          ["kneel", 130],
-          ["crumple", 150],
-        ];
-    const far = backward ? 0.95 * (hard === true ? 1.6 : Number(hard)) : 0.12;
-    const ms = steps.reduce((n, [, t]) => n + t, 0);
-    actor.shift = { x: 0, y: 0 };
-    actor.angle = 0;
-    if (from && backward) actor.facing = this.toward(actor, from.at);
-    this.script.tween(ms * 1.5, (t) => {
-      const e = ease.out(t);
-      const to = { x: home.x + dx * far * e, y: home.y + dy * far * e };
-      if (this.clearOf(to)) actor.at = to;
-    });
-    for (const [pose, t] of steps) {
-      actor.pose = pose;
-      yield t;
+  /** They are down. Whatever did it has already taken their legs away. */
+  private *fall(id: string): Beat {
+    const actor = this.troupe.get(id);
+    this.collapse(actor, [0, 0, 0], 1.2, { slack: 0.7 });
+    const rag = actor.body.rag!;
+    let [gone, down] = [0, false];
+    while (gone < 950 && !rag.asleep) {
+      yield 24;
+      gone += 24;
+      if (!down && rag.landed > 0.013) {
+        down = true;
+        this.sound.play("body", this.pan(id));
+        this.effects?.dust(actor.body.at, 1);
+        this.camera.shake(7);
+      }
+      // Slow while they are in the air, and not a moment longer.
+      if (gone > 230) this.pace = Math.min(1, this.pace + 0.07);
     }
-    actor.laid = backward ? "dead" : "deadFront";
-    actor.pose = null;
     this.tell((f) => {
       f[id]!.down = true;
       f[id]!.staggered = false;
     });
-    this.sound.play("body", this.pan(id));
-    this.effects?.dust(actor.at, 1.6);
-    this.effects?.pool(actor.at);
-    this.camera.shake(6);
-    yield 150;
+    const chest = actor.body.spot("chest");
+    this.effects?.pool(chest, id === "you" ? 2 : 1.7);
     this.pace = 1;
     if (id !== "you") this.sound.play("down");
-    yield id === "you" ? 900 : 480;
+    yield id === "you" ? 1100 : 330;
+    this.relax();
+    for (const a of this.troupe.actors.values()) if (!a.down) a.busy = false;
+    if (id !== "you") this.cinema(false);
+    this.mood();
     this.chance?.(null);
-  }
-  /** Whether a body can lie there without being inside a wall or a counter. */
-  private clearOf(p: Point) {
-    const solid = [
-      ...(this.arena.environment?.structures.map((s) => s.rect) ?? []),
-      ...(this.arena.cover ?? [])
-        .filter((c) => !coverDestroyed(c, this.told.cover))
-        .map((c) => c.rect),
-    ];
-    return !solid.some(
-      (r) =>
-        p.x > r.x - 0.3 &&
-        p.x < r.x + r.width + 0.3 &&
-        p.y > r.y - 0.3 &&
-        p.y < r.y + r.height + 0.3,
-    );
   }
 
   private *stagger(e: { id: string; to: Tile | null }): Beat {
-    const actor = this.actors.get(e.id)!;
-    const home = { ...actor.at };
-    actor.pose = "reel";
+    const actor = this.troupe.get(e.id);
+    const { body } = actor;
+    const home = { ...body.at };
+    actor.busy = true;
+    this.stare(e.id);
+    this.camera.frame([home], 1.9, 420, { snap: true, roll: 2.4, creep: 0.05 });
+    body.play(STUMBLE);
+    body.mode = "stagger";
     this.sound.play("stagger", this.pan(e.id));
     this.pop(
       e.id,
       e.id === "you" ? "Staggered" : "Staggered: loses a turn",
       e.id === "you" ? "bad" : "good",
     );
-    const to = e.to ? this.spot(e.to) : home;
-    this.script.tween(300, (t) => {
-      actor.at = {
-        x: home.x + (to.x - home.x) * ease.out(t),
-        y: home.y + (to.y - home.y) * ease.out(t),
-      };
+    const to = e.to ? this.troupe.spot(e.to) : home;
+    this.script.tween(330, (t) => {
+      const k = ease.out(t);
+      body.at = { x: home.x + (to.x - home.x) * k, y: home.y + (to.y - home.y) * k };
     });
-    yield 240;
-    actor.pose = "kneel";
+    yield 300;
     this.sound.play("body", this.pan(e.id), 0.5);
+    this.effects?.dust(body.at, 0.8);
     this.tell((f) => {
       f[e.id]!.staggered = true;
       if (e.to) f[e.id]!.tile = e.to;
     });
-    yield 260;
+    yield 340;
+    this.chance?.(null);
+    yield 240;
+    actor.busy = false;
+    this.relax();
+    this.cinema(false);
+    this.mood();
   }
   private *steady(id: string): Beat {
-    const actor = this.actors.get(id)!;
+    const actor = this.troupe.get(id);
     this.acting = id;
-    this.camera.frame([actor.at], 1.2, 280);
+    this.camera.frame([actor.body.at], 1.25, 380, { snap: true });
     yield 300;
     this.pop(id, "Gets back up", "note");
     this.sound.play("cloth", this.pan(id));
-    actor.pose = "hurt";
-    yield 190;
     this.tell((f) => (f[id]!.staggered = false));
-    actor.pose = null;
-    yield 260;
+    yield 520;
   }
+  /** Everybody else stops. */
   private *boost(id: string): Beat {
-    const actor = this.actors.get(id)!;
-    this.camera.frame([actor.at], 1.7, 240);
+    const actor = this.troupe.get(id);
+    const { body } = actor;
+    this.acting = id;
+    this.cinema(true);
+    this.camera.frame([body.at], 2.2, 520, { snap: true, roll: -4.5, creep: 0.14 });
+    this.lens?.set({ dark: 0.9, split: 0.01 });
+    this.sound.play("breath");
+    body.play(JACK);
+    yield 330;
     this.sound.play("sandevistan");
+    this.stare(id);
+    this.freeze(70);
+    this.camera.shake(13);
+    this.camera.thump(-0.14);
+    this.lens?.hit({ split: 0.17, smear: 0.34, cold: 1 });
+    this.lens?.tint(0.55, 1, 1, 0.5);
+    this.lens?.wave(body.at, 0.9, 13, 0.05, 1150);
+    this.effects?.glow({ ...body.at, z: 1.2 }, 2.6, 0x4ffff0, 520, 0.9);
+    this.effects?.glow({ ...body.at, z: 0 }, 7, 0x28d8ff, 900, 0.8, true);
     this.tell(() => {}, { boosted: true });
-    actor.pose = this.held(actor, "raisePistol", "raiseRifle", "guard");
-    this.effects?.glow({ ...actor.at, z: 1 }, 2.4, 0x4ffff0, 520, 0.9);
-    this.effects?.glow({ ...actor.at, z: 0 }, 5, 0x28d8ff, 700, 0.8, true);
-    this.camera.shake(8);
+    this.lens?.set({ cold: 0.85, dark: 0.7, split: 0.03 });
     this.pop(id, "Sandevistan", "good");
-    yield 560;
-    actor.pose = null;
-    this.rest(420);
-    yield 200;
+    // Three of them for an instant, one for each way they could go.
+    this.script.tween(220, (t) => {
+      const at = body.at;
+      const off = Math.sin(t * Math.PI * 3) * 0.34;
+      body.at = { x: at.x + off, y: at.y + off };
+      this.troupe.ghost(actor, this.script.now, 0.1);
+      body.at = at;
+    });
+    yield 620;
+    this.cinema(false);
+    this.mood();
+    this.rest(520);
+    yield 220;
   }
   private *reload(id: string, after: Skirmish): Beat {
-    const actor = this.actors.get(id)!;
-    actor.pose = "reload";
+    const { body } = this.troupe.get(id);
     this.sound.play("reload", this.pan(id));
-    this.script.tween(620, (t) => {
-      actor.shift = { x: 0, y: Math.sin(t * Math.PI * 2) * 0.03 };
-    });
+    body.play(RELOAD[holdIt(body.kind) === "pistol" ? "pistol" : "long"]);
     yield 640;
     this.tell((f) => (f[id]!.loaded = after.fighters[id]!.loaded));
     this.sound.play("cock", this.pan(id));
-    actor.pose = this.held(actor, "raisePistol", "raiseRifle", "guard");
-    yield 140;
-    actor.pose = null;
+    yield 240;
   }
   private *swap(id: string, after: Skirmish): Beat {
-    const actor = this.actors.get(id)!;
-    actor.pose = "reload";
+    const { body } = this.troupe.get(id);
     this.sound.play("cloth", this.pan(id));
-    yield 90;
-    actor.kind = heldBy(after.fighters[id]!);
+    body.play(SWAP);
+    yield 135;
+    body.kind = heldBy(after.fighters[id]!);
     this.tell((f) => (f[id]!.gun = after.fighters[id]!.gun));
     this.sound.play("cock", this.pan(id));
-    yield 110;
-    actor.pose = null;
+    yield 170;
   }
   private *warning(e: { at: Tile; count: number }): Beat {
-    this.camera.frame([centreOf(e.at)], 1.25, 520);
+    this.camera.frame([centreOf(e.at)], 1.35, 620, { snap: true, roll: 2 });
     yield 420;
     for (let i = 0; i < 3; i++) {
       this.sound.play("bang", 0.4, 0.8);
       this.effects?.dust(centreOf(e.at), 1.4);
-      this.camera.shake(6);
+      this.camera.shake(8);
+      this.camera.thump(0.03);
       yield 260;
     }
     this.sound.play("alarm");
@@ -1135,56 +1107,90 @@ export class Director implements Stage {
     this.tell((all) => (all[e.id] = { ...f, tile: e.at }), {
       order: [...this.told.order, e.id],
     });
-    const actor = this.enter(f, centreOf(out));
+    const actor = this.troupe.enter(f, centreOf(out));
+    actor.busy = true;
     actor.alpha = 0;
+    this.settle(actor);
     this.acting = e.id;
-    this.camera.frame([centreOf(door)], 1.35, 320);
+    this.camera.frame([centreOf(door)], 1.6, 420, { snap: true, roll: -2.4 });
     yield 340;
     this.sound.play("bang", 0.4);
-    this.script.tween(220, (t) => (actor.alpha = t));
+    this.effects?.dust(centreOf(door), 1.8);
+    this.camera.shake(9);
+    this.script.tween(200, (t) => (actor.alpha = t));
     const path = tileEq(door, e.at) ? [out, e.at] : [out, door, e.at];
     yield* this.run(actor, path, false, true);
     this.pop(e.id, nameOf(f), "bad");
-    this.faceTheirWay(actor);
     yield 420;
   }
 
   private *blast(e: Extract<SkirmishEvent, { type: "blast" }>, after: Skirmish): Beat {
-    const you = this.actors.get(e.id)!;
+    const you = this.troupe.get(e.id);
+    const { body } = you;
     const at = centreOf(e.at);
-    you.facing = this.toward(you, at);
-    this.camera.frame([you.at, at], 1.32, 300);
-    you.pose = "throwBack";
+    this.acting = e.id;
+    you.busy = true;
+    body.face = Math.atan2(at.y - body.at.y, at.x - body.at.x);
+    body.mode = "ready";
+    body.look = at;
+    this.camera.frame([body.at, at], 1.42, 520, { snap: true, roll: 1.4 });
+    this.cinema(true);
+    this.lens?.set({ dark: 0.5 });
     this.sound.play("pin", this.pan(e.id));
-    yield 330;
-    you.pose = "throwOut";
+    yield 160;
+    you.empty = true;
+    body.play(THROW);
+    this.script.tween(LOB, (t) => t < 1 && (this.lob = this.troupe.hand(you)));
+    yield LOB;
     this.sound.play("swing", this.pan(e.id), 0.6);
-    const from = { ...you.at };
+    const from = this.troupe.hand(you);
     const flight = 380 + Math.hypot(at.x - from.x, at.y - from.y) * 26;
-    const arc = (a: Point, b: Point, high: number, z0: number, ms: number) =>
+    const arc = (a: Spot, b: Spot, high: number, ms: number) =>
       this.script.tween(ms, (t) => {
         this.lob = {
-          at: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
-          up: z0 * (1 - t) + 4 * high * t * (1 - t) + 0.08,
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          z: a.z + (b.z - a.z) * t + 4 * high * t * (1 - t),
         };
       });
     const [dx, dy] = unit(from, at);
-    const first = { x: at.x - dx * 0.8, y: at.y - dy * 0.8 };
-    arc(from, first, 2.1, 1.6, flight);
+    const first = { x: at.x - dx * 0.8, y: at.y - dy * 0.8, z: 0.08 };
+    const rests = { ...at, z: 0.08 };
+    arc(from, first, 1.7, flight);
     yield flight;
-    you.pose = null;
+    you.empty = you.busy = false;
     this.sound.play("bounce", 0, 0.9);
-    arc(first, at, 0.32, 0, 210);
+    arc(first, rests, 0.32, 210);
     yield 210;
     this.sound.play("bounce", 0, 0.6);
-    this.camera.frame([at], 1.45, 300);
-    yield 330;
+    this.camera.frame([at], 1.5, 460, { snap: true, roll: -2, creep: 0.3 });
+    for (const wait of [110, 90, 70, 60]) {
+      this.sound.play("tick", 0, 0.9);
+      yield wait;
+    }
     this.lob = null;
+    yield* this.burst(e, after, at);
+  }
+  /** It goes off, and takes the room with it. */
+  private *burst(e: Extract<SkirmishEvent, { type: "blast" }>, after: Skirmish, at: Point): Beat {
+    for (const { id, destroyed } of e.cover) {
+      const { rect } = this.arena.cover!.find((c) => c.id === id)!;
+      const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, z: 0.6 };
+      if (destroyed) {
+        this.effects?.shatter(id, at, 9);
+        if (Math.random() < 0.7) this.effects?.burn(middle, 3000 + Math.random() * 4000, 0.9);
+      } else this.effects?.chips(middle, 0x8d8a92, 14, false);
+    }
     this.effects?.blast(at, 3.2);
     this.sound.play("explosion");
-    this.freeze(70);
-    this.camera.shake(24);
-    this.pace = this.calm() ? 1 : 0.6;
+    this.lens?.look(this.camera.toScreen(at, 0.5), this.camera.size);
+    this.lens?.wave(at, 0.3, 11, 0.075, 720);
+    this.lens?.hit({ split: 0.15, smear: 0.4 });
+    this.lens?.tint(1, 0.9, 0.7, 0.75);
+    this.freeze(80);
+    this.camera.shake(34);
+    this.camera.thump(0.13);
+    this.slow(0.42);
     const cover = { ...this.told.cover };
     for (const { id } of e.cover) cover[id] = after.cover[id] ?? cover[id] ?? 0;
     this.tell(
@@ -1193,41 +1199,38 @@ export class Director implements Stage {
       },
       { cover, grenades: after.grenades },
     );
-    for (const { id, destroyed } of e.cover)
-      if (destroyed) {
-        const { rect } = this.arena.cover!.find((c) => c.id === id)!;
-        this.effects?.dust({ x: rect.x + 1, y: rect.y + 1 }, 2);
-      }
     for (const h of e.hurt) {
-      const actor = this.actors.get(h.id)!;
-      const [ax, ay] = unit(at, actor.at);
-      actor.flashed = this.last + 90;
-      actor.pose = "reel";
+      const actor = this.troupe.get(h.id);
+      const [ax, ay] = unit(at, actor.body.at);
+      const way = { x: ax, y: ay };
       this.pop(h.id, `${h.damage}`, "critical");
-      this.effects?.blood(this.heart(actor), { x: ax, y: ay }, 0.6);
+      this.effects?.blood(this.troupe.heart(actor), way, 0.8);
+      this.troupe.wound(actor, way, true);
       this.sound.play(this.voiceOf(actor, h.hp <= 0), this.pan(h.id), 0.8);
-      const push = this.screenWay(ax, ay);
-      this.script.tween(320, (t) => {
-        const back = Math.sin(t * Math.PI) * 0.3;
-        actor.shift = { x: push.x * back, y: push.y * back };
-      });
+      if (h.hp <= 0) {
+        // Off their feet, all of them at once.
+        actor.down = actor.busy = true;
+        actor.lean = null;
+        const near = Math.hypot(at.x - actor.body.at.x, at.y - actor.body.at.y);
+        const hard = 8.2 - near;
+        actor.body.drop(this.troupe.solid, [ax * hard, ay * hard, 4.6], [0, 0, 0.9], {
+          slack: 0,
+          reach: 1.5,
+          spin: (Math.random() - 0.5) * 6,
+        });
+      } else {
+        actor.body.jolt(way, 1.6, Math.random() < 0.5 ? 1 : -1);
+        const { at: was } = actor.body;
+        actor.body.at = { x: was.x + ax * 0.4, y: was.y + ay * 0.4 };
+      }
     }
-    yield 420;
+    yield 340;
     this.pace = 1;
-    for (const h of e.hurt) if (h.hp > 0) this.actors.get(h.id)!.pose = null;
-    yield 260;
+    this.lens?.set({ dark: 0.4 });
+    yield 520;
+    this.cinema(false);
+    this.mood();
+    yield 160;
   }
 }
 const tileEq = (a: Tile, b: Tile) => a.col === b.col && a.row === b.row;
-/** Half a metre to get up to speed, half a metre to stop, and steady in between. */
-function run(t: number, total: number): number {
-  const edge = Math.min(0.3, 0.75 / total);
-  const flat = 1 - edge;
-  const reach = (x: number) =>
-    x < edge
-      ? (x * x) / (2 * edge * flat)
-      : x > flat
-        ? 1 - (1 - x) ** 2 / (2 * edge * flat)
-        : (x - edge / 2) / flat;
-  return Math.max(0, Math.min(1, reach(t)));
-}

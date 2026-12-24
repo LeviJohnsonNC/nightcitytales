@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { StageCast } from "./boardStage";
 import type { CourtyardModel, CourtyardRenderer } from "./createCourtyard";
 
 type Props = CourtyardModel & {
   onReady: (ready: boolean) => void;
   onFailure: () => void;
-  /** Whoever is running the board brings its own people, once and for all. */
-  cast?: () => Promise<StageCast>;
+  /** Whoever is running the board brings its own people: this is them getting ready. */
+  cast?: () => Promise<unknown>;
 };
 
 /** Client-only, optional art layer. The accessible SVG above it remains the input surface. */

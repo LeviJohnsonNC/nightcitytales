@@ -2,19 +2,15 @@
  *
  *     bun run tools/art/people/bake.ts               everything (about ten minutes on four cores)
  *     bun run tools/art/people/bake.ts body/nurse    only what starts with that
- *     bun run tools/art/people/bake.ts fight         only the second sheets (`FIGHT_PARTS`)
  *
  * Writes `public/images/people/<kind>/<name>.webp`, how lit each pixel is, and
- * `<name>.made.webp`, what it is made of (and the same pair again as `<name>.fight` for the
- * second sheet, `FIGHT_POSE_NAMES`), plus where every weapon's muzzle is
+ * `<name>.made.webp`, what it is made of, plus where every weapon's muzzle is
  * (`src/features/play/people/muzzles.json`). Nothing here is random: the same shapes
  * always come out as the same pictures. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import sharp from "sharp";
 import {
-  FIGHT_PARTS,
-  FIGHT_POSE_NAMES,
   FULL_SHEETS,
   MADE_STEP,
   PERSON_CELL,
@@ -32,11 +28,7 @@ import { POSES } from "./poses";
 import { holdout, onScreen, render, type Group, type View } from "./sdf";
 import { HEADS, OUTFITS, headOf, outfit } from "./wardrobe";
 
-type Job = {
-  name: string;
-  poses?: readonly PoseName[];
-  draw: (pose: PoseName) => { draw: Group[]; shade?: Group[] } | null;
-};
+type Job = { name: string; draw: (pose: PoseName) => { draw: Group[]; shade?: Group[] } | null };
 const each = <T extends string>(ids: T[], make: (id: T, woman: boolean) => Job): Job[] =>
   ids.flatMap((id) => [make(id, false), make(id, true)]);
 
@@ -67,11 +59,6 @@ const jobs: Job[] = [
           },
   })),
 ];
-jobs.push(
-  ...jobs
-    .filter((j) => (FIGHT_PARTS as readonly string[]).includes(j.name))
-    .map((j) => ({ ...j, name: `${j.name}.fight`, poses: FIGHT_POSE_NAMES })),
-);
 /** A rifle is only ever drawn the way a rifle is held, and a pistol the way a pistol is. */
 function held(kind: WeaponKind, pose: PoseName): boolean {
   const need = WEAPON_POSES[pose];
@@ -87,7 +74,7 @@ async function make(job: Job): Promise<void> {
   const { width: w, height: h } = PERSON_CELL;
   const lit = Buffer.alloc(SHEET.width * SHEET.height * 4);
   const made = Buffer.alloc(SHEET.width * SHEET.height * 3);
-  for (const pose of job.poses ?? POSE_NAMES) {
+  for (const pose of POSE_NAMES) {
     const got = job.draw(pose);
     if (!got) continue;
     for (const view of ["front", "back"] as View[]) {
@@ -124,14 +111,14 @@ async function make(job: Job): Promise<void> {
 
 const only = process.argv[2] ?? "";
 const [part, parts] = (process.env["PART"] ?? "").split("/").map(Number);
-const mine = jobs.filter((j) => (only === "fight" ? !!j.poses : j.name.startsWith(only)));
+const mine = jobs.filter((j) => j.name.startsWith(only));
 if (!parts) {
   for (const kind of ["body", "head", "weapon"])
     mkdirSync(`${FULL_SHEETS}/${kind}`, { recursive: true });
   const muzzles: Record<string, Record<string, number[]>> = {};
   for (const kind of WEAPONS)
-    for (const pose of [...POSE_NAMES, ...FIGHT_POSE_NAMES]) {
-      if (!/^(fire|strike|down)/.test(pose) || !held(kind, pose)) continue;
+    for (const pose of POSE_NAMES) {
+      if (!/^fire|^strike/.test(pose) || !held(kind, pose)) continue;
       const tip = muzzle(kind, POSES[pose]);
       (muzzles[kind] ??= {})[pose] = (["front", "back"] as View[]).flatMap((view) =>
         onScreen(tip, view, PERSON_CELL).map(Math.round),

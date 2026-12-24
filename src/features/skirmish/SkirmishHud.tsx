@@ -20,15 +20,16 @@ import {
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { useFace } from "@/features/play/people/faces";
-import { figureKeyOf, heldBy, nameOf, PARTS } from "./skirmishCast";
+import { nameOf, PARTS } from "./skirmishCast";
 import type { Shot } from "./skirmishModel";
+import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
 
 export function SkirmishHud({ game }: { game: Controller }) {
   const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt } = game;
   const you = youIn(told);
   const mine = youIn(state);
-  const face = useFace(figureKeyOf(you, heldBy({ ...you, gun: 0 })));
+  const face = useFace("skirmish-you");
   const gun = gunOf(gunIn(you));
   const spare = gunOf(you.guns[1 - you.gun]!);
   const loaded = you.loaded[you.gun]!;
@@ -44,25 +45,39 @@ export function SkirmishHud({ game }: { game: Controller }) {
     label: string,
     Icon: LucideIcon,
     action: SkirmishAction | null,
-    more: { on?: boolean; count?: number; tip: string; do?: () => void; hot?: boolean },
+    more: {
+      on?: boolean;
+      count?: number;
+      tip: string;
+      cost?: string;
+      do?: () => void;
+      hot?: boolean;
+    },
   ) => {
     const why = action && refuse(action);
     return (
-      <button
+      <Tip
         key={key}
-        type="button"
-        className="sk-act"
-        aria-pressed={more.on}
-        data-hot={more.hot || undefined}
-        disabled={busy || !!why}
-        title={`${label} (${key.toUpperCase()}). ${why ?? more.tip}`}
-        onClick={more.do ?? (() => action && void act(action))}
+        title={label}
+        hotkey={key}
+        text={more.tip}
+        cost={more.cost ?? "1 action"}
+        why={busy ? null : why}
       >
-        <Icon aria-hidden />
-        <span className="sk-act-label">{label}</span>
-        <kbd aria-hidden>{key}</kbd>
-        {more.count !== undefined && <b>{more.count}</b>}
-      </button>
+        <button
+          type="button"
+          className="sk-act"
+          aria-pressed={more.on}
+          data-hot={more.hot || undefined}
+          disabled={busy || !!why}
+          onClick={more.do ?? (() => action && void act(action))}
+        >
+          <Icon aria-hidden />
+          <span className="sk-act-label">{label}</span>
+          <kbd aria-hidden>{key}</kbd>
+          {more.count !== undefined && <b>{more.count}</b>}
+        </button>
+      </Tip>
     );
   };
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
@@ -106,14 +121,14 @@ export function SkirmishHud({ game }: { game: Controller }) {
                 Skull,
                 { kind: "takedown", targetId: near.foe.id },
                 {
-                  tip: `End it for ${nameOf(near.foe)}, up close.`,
+                  tip: `End it for ${nameOf(near.foe)}, up close. It cannot miss.`,
                   hot: true,
                 },
               )
             : null}
           {button("1", "Shoot", Crosshair, null, {
             on: at.mode === "aim",
-            tip: "Pick somebody and see the chance.",
+            tip: "Pick somebody and see the chance first. Or just click on them.",
             do: () => (at.mode === "aim" ? aimAt(null) : nextTarget(1)),
             hot: anyShot && !near,
           })}
@@ -123,6 +138,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
             Eye,
             { kind: "watch" },
             {
+              cost: "The turn",
               tip: "Hold your fire, and shoot whoever moves first on their turn.",
             },
           )}
@@ -132,6 +148,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
             ShieldHalf,
             { kind: "hunker" },
             {
+              cost: "The turn",
               tip: "Keep your head down: harder to hit, and never by a critical from the open.",
             },
           )}
@@ -141,14 +158,14 @@ export function SkirmishHud({ game }: { game: Controller }) {
             RotateCw,
             { kind: "reload" },
             {
-              tip: "One action.",
+              tip: `Fill the ${gun.name.toLowerCase()} back up.`,
               hot: mine.loaded[mine.gun] === 0,
             },
           )}
           {button("5", "Grenade", Bomb, null, {
             on: at.mode === "throw",
             count: state.grenades,
-            tip: "Goes over cover, and through most of it.",
+            tip: "Goes over cover and blows most of it to pieces. Never misses, and is not fussy about who.",
             do: () =>
               state.grenades
                 ? setMode(at.mode === "throw" ? "move" : "throw")
@@ -161,44 +178,53 @@ export function SkirmishHud({ game }: { game: Controller }) {
             { kind: "boost" },
             {
               count: state.boosts,
-              tip: "Two more actions, and nobody can touch you on the move. Once a fight.",
+              cost: "Once a fight",
+              tip: "The world slows down and you do not. Two more actions, and nobody can touch you on the move.",
             },
           )}
         </div>
       </div>
 
       <div className="sk-kit">
-        <button
-          type="button"
-          className="sk-gun"
-          disabled={busy}
-          onClick={() => void act({ kind: "swap" })}
-          title={`Swap to the ${spare.name.toLowerCase()} (X). Free.`}
+        <Tip
+          title={`Swap to ${spare.name.toLowerCase()}`}
+          hotkey="x"
+          cost="Free"
+          text={`${spare.damage[0]}–${spare.damage[1]} damage, ${you.loaded[1 - you.gun]} of ${spare.magazine} loaded.`}
+          side="right"
         >
-          <span>
-            {gun.name}
-            <small>
-              {gun.damage[0]}–{gun.damage[1]}
+          <button
+            type="button"
+            className="sk-gun"
+            disabled={busy}
+            onClick={() => void act({ kind: "swap" })}
+          >
+            <span>
+              {gun.name}
+              <small>
+                {gun.damage[0]}–{gun.damage[1]}
+              </small>
+            </span>
+            <span className="sk-rounds" aria-label={`${loaded} of ${gun.magazine} loaded`}>
+              {Array.from({ length: gun.magazine }, (_, i) => (
+                <i key={i} data-left={i < loaded || undefined} />
+              ))}
+            </span>
+            <small className="sk-swap">
+              Swap to {spare.name.toLowerCase()} <kbd aria-hidden>x</kbd>
             </small>
-          </span>
-          <span className="sk-rounds" aria-label={`${loaded} of ${gun.magazine} loaded`}>
-            {Array.from({ length: gun.magazine }, (_, i) => (
-              <i key={i} data-left={i < loaded || undefined} />
-            ))}
-          </span>
-          <small className="sk-swap">
-            Swap to {spare.name.toLowerCase()} <kbd aria-hidden>x</kbd>
-          </small>
-        </button>
-        <button
-          type="button"
-          className="sk-end"
-          disabled={busy}
-          onClick={() => void act({ kind: "end" })}
-          title="End your turn (Backspace)"
-        >
-          End turn <ChevronsRight aria-hidden />
-        </button>
+          </button>
+        </Tip>
+        <Tip title="End turn" hotkey="⌫" text="Everybody else gets theirs." side="right">
+          <button
+            type="button"
+            className="sk-end"
+            disabled={busy}
+            onClick={() => void act({ kind: "end" })}
+          >
+            End turn <ChevronsRight aria-hidden />
+          </button>
+        </Tip>
       </div>
     </div>
   );

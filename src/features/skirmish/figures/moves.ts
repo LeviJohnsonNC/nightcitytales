@@ -1,0 +1,825 @@
+/** What everybody does with their body in a fight: how they wait, how they hide, and every
+ * move that is told from beginning to end. Metres and degrees, for somebody 1.8 m tall
+ * facing along y with x to their right (`people/skeleton.ts`). */
+import type { V } from "@/features/play/people/frames";
+import type { WeaponKind } from "@/features/play/people/appearance";
+import { rowOf, type Row, type Stand } from "./pose";
+
+/** What is in their hands, as far as their arms care. */
+export type Hold = "pistol" | "light" | "long" | "melee" | "none";
+export const holdIt = (kind: WeaponKind | null): Hold =>
+  kind === "rifle" || kind === "shotgun" || kind === "launcher" || kind === "bow"
+    ? "long"
+    : kind === "smg"
+      ? "light"
+      : kind === "pistol" || kind === "heavyPistol"
+        ? "pistol"
+        : kind
+          ? "melee"
+          : "none";
+/** How far along it the other hand goes. */
+export const grabOf = (kind: WeaponKind | null) =>
+  kind === "smg" ? 0.17 : kind === "shotgun" ? 0.34 : 0.31;
+
+const BRACED = {
+  hip: [0.01, -0.02, 0.885],
+  rightFoot: [0.17, -0.22, 0.08],
+  leftFoot: [-0.13, 0.19, 0.08],
+  rightToe: [0.55, 1, 0],
+  leftToe: [-0.08, 1, 0],
+} as const satisfies Stand;
+const KNEELING = {
+  hip: [0.01, -0.08, 0.53],
+  rightFoot: [0.13, -0.46, 0.12],
+  leftFoot: [-0.14, 0.24, 0.08],
+  rightToe: [0.15, 0.5, -0.8],
+  leftToe: [-0.1, 1, 0],
+  rightKnee: [0.12, 1, -0.55],
+  leftKnee: [-0.2, 1, 0.5],
+} as const satisfies Stand;
+/** Up on both feet behind something waist high. */
+const RISEN = {
+  hip: [0.01, -0.06, 0.74],
+  rightFoot: [0.17, -0.3, 0.08],
+  leftFoot: [-0.15, 0.24, 0.08],
+  rightToe: [0.55, 1, 0],
+  leftToe: [-0.08, 1, 0],
+  rightKnee: [0.4, 1, 0],
+  leftKnee: [-0.3, 1, 0],
+} as const satisfies Stand;
+
+export type Mode = "ready" | "aim" | "low" | "lowAim" | "tall" | "hunker" | "stagger" | "calm";
+/** How somebody waits, before anything happens. Nobody waits the way anybody else does. */
+export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit";
+
+const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
+  runner: {
+    pistol: {
+      ...BRACED,
+      hip: [0.015, -0.03, 0.9],
+      lean: 6,
+      yaw: -16,
+      head: [12, 0],
+      right: [0.27, 0.16, 0.95],
+      left: [-0.17, 0.3, 1.09],
+      aim: [-0.1, 0.62, -0.76],
+      leftElbow: [-0.9, -0.5, -0.8],
+    },
+    long: {
+      ...BRACED,
+      lean: 5,
+      yaw: -14,
+      head: [14, 1],
+      right: [0.21, 0.15, 1.07],
+      aim: [-0.55, 0.78, -0.42],
+      both: 1,
+    },
+  },
+  rusher: {
+    melee: {
+      hip: [0.02, -0.05, 0.84],
+      lean: 13,
+      yaw: -20,
+      head: [16, -8],
+      right: [0.27, 0.12, 1.33],
+      left: [-0.36, 0.34, 1.06],
+      aim: [0.3, -0.85, 0.42],
+      rightElbow: [0.9, 0.2, -0.9],
+      leftElbow: [-1, -0.3, -0.4],
+      rightFoot: [0.24, -0.28, 0.08],
+      leftFoot: [-0.2, 0.24, 0.08],
+      rightToe: [0.7, 1, 0],
+      leftToe: [-0.1, 1, 0],
+    },
+  },
+  heavy: {
+    long: {
+      hip: [0.0, -0.03, 0.89],
+      lean: 7,
+      yaw: -18,
+      head: [18, 4],
+      right: [0.22, 0.13, 1.03],
+      aim: [-0.35, 0.93, -0.22],
+      both: 1,
+      rightElbow: [1, -0.4, -0.7],
+      rightFoot: [0.23, -0.22, 0.08],
+      leftFoot: [-0.2, 0.17, 0.08],
+      rightToe: [0.6, 1, 0],
+      leftToe: [-0.2, 1, 0],
+    },
+  },
+  ghost: {
+    light: {
+      hip: [0.035, -0.01, 0.92],
+      hipYaw: -12,
+      lean: 2,
+      yaw: -34,
+      roll: 3,
+      head: [32, 2],
+      right: [0.2, 0.2, 1.3],
+      left: [-0.27, 0.1, 0.98],
+      aim: [0.05, 0.3, 0.95],
+      rightElbow: [0.6, -0.2, -1],
+      rightFoot: [0.13, -0.2, 0.08],
+      leftFoot: [-0.1, 0.15, 0.08],
+      rightToe: [0.9, 0.8, 0],
+      leftToe: [0, 1, 0],
+    },
+  },
+  suit: {
+    long: {
+      hip: [0.03, 0, 0.945],
+      lean: -3,
+      yaw: 6,
+      roll: 2,
+      head: [-8, 5],
+      right: [0.21, 0.24, 1.2],
+      left: [-0.235, 0.05, 0.93],
+      aim: [0.06, -0.8, 0.6],
+      rightElbow: [0.8, 0, -1],
+      leftElbow: [-1, -0.7, -0.2],
+      rightFoot: [0.15, -0.04, 0.08],
+      leftFoot: [-0.13, 0.06, 0.08],
+      rightToe: [0.45, 1, 0],
+      leftToe: [-0.35, 1, 0],
+    },
+  },
+};
+
+const AIM: Record<Hold, Stand> = {
+  pistol: {
+    ...BRACED,
+    hip: [0.01, 0, 0.87],
+    lean: 9,
+    yaw: 2,
+    head: [-2, 1],
+    right: [0.045, 0.53, 1.4],
+    left: [-0.035, 0.47, 1.365],
+    aim: [0, 1, 0.0],
+    rightElbow: [0.9, -0.3, -0.9],
+    leftElbow: [-0.9, -0.3, -0.9],
+  },
+  light: {
+    ...BRACED,
+    hip: [0.01, -0.01, 0.87],
+    lean: 9,
+    yaw: -18,
+    head: [18, 4],
+    right: [0.1, 0.3, 1.36],
+    aim: [-0.03, 1, 0],
+    both: 1,
+    rightElbow: [1, -0.4, -0.7],
+  },
+  long: {
+    ...BRACED,
+    hip: [0.01, -0.01, 0.865],
+    lean: 10,
+    yaw: -24,
+    head: [24, 6],
+    right: [0.13, 0.27, 1.365],
+    aim: [-0.03, 1, 0],
+    both: 1,
+    rightElbow: [1, -0.35, -0.55],
+  },
+  melee: {
+    ...BRACED,
+    hip: [0.02, -0.04, 0.82],
+    lean: 12,
+    yaw: -24,
+    head: [20, -4],
+    right: [0.16, 0.22, 1.36],
+    left: [0.07, 0.24, 1.28],
+    aim: [-0.2, 0.42, 0.88],
+  },
+  none: { ...BRACED, right: [0.2, 0.3, 1.2], left: [-0.2, 0.35, 1.2] },
+};
+/** Down behind something, with a shoulder to it and the gun up out of the way. */
+const LOW: Record<Hold, Stand> = {
+  pistol: {
+    ...KNEELING,
+    lean: 6,
+    yaw: 0,
+    roll: -5,
+    head: [0, -4],
+    right: [0.1, 0.24, 1.05],
+    left: [0.015, 0.22, 1.0],
+    aim: [0.04, 0.24, 0.97],
+    rightElbow: [0.8, -0.2, -1],
+    leftElbow: [-0.8, -0.2, -1],
+  },
+  light: {
+    ...KNEELING,
+    lean: 7,
+    yaw: -6,
+    roll: -5,
+    head: [4, -4],
+    right: [0.17, 0.2, 0.97],
+    aim: [-0.1, 0.3, 0.95],
+    left: [-0.12, 0.3, 0.72],
+    rightElbow: [0.7, -0.3, -1],
+  },
+  long: {
+    ...KNEELING,
+    lean: 7,
+    yaw: -8,
+    roll: -4,
+    head: [6, -3],
+    right: [0.18, 0.15, 0.83],
+    aim: [-0.3, 0.42, 0.86],
+    both: 1,
+    rightElbow: [0.8, -0.5, -0.8],
+  },
+  melee: {
+    ...KNEELING,
+    lean: 22,
+    yaw: -14,
+    head: [10, -14],
+    right: [0.3, -0.05, 0.68],
+    left: [-0.2, 0.4, 0.62],
+    aim: [0.3, -0.9, 0.3],
+  },
+  none: { ...KNEELING, lean: 12, right: [0.16, 0.3, 0.8], left: [-0.16, 0.34, 0.8] },
+};
+/** Flat against something taller than they are, listening round the corner of it. */
+const TALL: Record<Hold, Stand> = {
+  pistol: {
+    hip: [0, -0.02, 0.9],
+    lean: -5,
+    yaw: 0,
+    head: [0, 0],
+    right: [0.09, 0.24, 1.34],
+    left: [0.0, 0.22, 1.29],
+    aim: [0.03, 0.2, 0.98],
+    rightElbow: [0.8, -0.1, -1],
+    leftElbow: [-0.8, -0.1, -1],
+    rightFoot: [0.15, 0.08, 0.08],
+    leftFoot: [-0.14, 0.2, 0.08],
+    rightToe: [0.4, 1, 0],
+    leftToe: [-0.2, 1, 0],
+  },
+  light: {
+    hip: [0, -0.02, 0.91],
+    lean: -4,
+    yaw: -4,
+    head: [0, 0],
+    right: [0.17, 0.22, 1.24],
+    left: [-0.25, 0.04, 0.96],
+    aim: [0.0, 0.24, 0.97],
+    rightElbow: [0.8, -0.1, -1],
+    rightFoot: [0.13, 0.05, 0.08],
+    leftFoot: [-0.14, 0.2, 0.08],
+    rightToe: [0.4, 1, 0],
+    leftToe: [-0.2, 1, 0],
+  },
+  long: {
+    hip: [0, -0.02, 0.9],
+    lean: -4,
+    yaw: -4,
+    head: [0, 0],
+    right: [0.17, 0.17, 1.05],
+    aim: [-0.2, 0.28, 0.94],
+    both: 1,
+    rightElbow: [0.9, -0.3, -0.8],
+    rightFoot: [0.17, 0.05, 0.08],
+    leftFoot: [-0.16, 0.18, 0.08],
+    rightToe: [0.45, 1, 0],
+    leftToe: [-0.25, 1, 0],
+  },
+  melee: {
+    hip: [0, -0.02, 0.87],
+    lean: 2,
+    head: [0, 0],
+    right: [0.3, 0.02, 0.98],
+    left: [-0.3, 0.12, 1.0],
+    aim: [0.12, -0.5, -0.86],
+    rightFoot: [0.17, 0.04, 0.08],
+    leftFoot: [-0.16, 0.2, 0.08],
+  },
+  none: { hip: [0, -0.02, 0.91], lean: -4 },
+};
+const STAGGER: Stand = {
+  ...KNEELING,
+  hip: [0, -0.1, 0.49],
+  lean: 34,
+  yaw: 10,
+  roll: 6,
+  head: [4, 18],
+  right: [0.34, 0.2, 0.34],
+  left: [0.05, 0.12, 0.78],
+  rightElbow: [1, -0.4, 0.1],
+  leftElbow: [-1, 0.4, -0.3],
+  aim: [0.55, 0.85, 0.06],
+};
+
+export function stance(mode: Mode, manner: Manner, kind: WeaponKind | null): Row {
+  const hold = holdIt(kind);
+  const grab = grabOf(kind);
+  const say = (pose: Stand) => rowOf({ grab, ...pose });
+  switch (mode) {
+    case "aim":
+      return say(AIM[hold]);
+    case "lowAim":
+      return say({ ...AIM[hold], ...RISEN, ...lowered(AIM[hold], 0.13) });
+    case "low":
+      return say(LOW[hold]);
+    case "hunker":
+      return say({
+        ...LOW[hold],
+        hip: [0.01, -0.1, 0.47],
+        lean: 34,
+        head: [LOW[hold].head?.[0] ?? 0, 22],
+        right: [0.12, 0.26, 0.74],
+        left: [-0.1, 0.3, 0.86],
+        both: 0,
+        aim: [-0.2, 0.7, 0.5],
+      });
+    case "tall":
+      return say(TALL[hold]);
+    case "stagger":
+      return say(STAGGER);
+    case "calm":
+    case "ready":
+      return say(
+        READY[manner][hold] ??
+          READY.runner[hold] ??
+          READY.heavy[hold] ??
+          READY.ghost[hold] ??
+          AIM[hold],
+      );
+  }
+}
+const lowered = (pose: Stand, by: number): Stand => ({
+  ...(pose.right && { right: [pose.right[0], pose.right[1], pose.right[2] - by] as V }),
+  ...(pose.left && { left: [pose.left[0], pose.left[1], pose.left[2] - by] as V }),
+});
+
+// --- moves ------------------------------------------------------------------------------------
+/** Where the body has got to, so many milliseconds in. What a key leaves out stays as the
+ * one before had it. */
+export type Key = readonly [at: number, pose: Stand];
+export type Move = {
+  keys: readonly Key[];
+  /** How tightly the body keeps to it. */
+  firm?: number;
+  /** The feet leave the floor as they please. */
+  loose?: boolean;
+};
+
+/** The leading foot out, a hand down behind, and the rest of the way on one hip. */
+export const SLIDE: Move = {
+  loose: true,
+  firm: 34,
+  keys: [
+    [
+      0,
+      {
+        hip: [0, -0.02, 0.62],
+        lean: -4,
+        yaw: 18,
+        head: [-14, -4],
+        right: [0.34, 0.06, 0.92],
+        left: [-0.36, -0.16, 0.62],
+        rightFoot: [0.1, -0.12, 0.1],
+        leftFoot: [-0.08, 0.56, 0.12],
+        leftToe: [-0.05, 0.9, 0.5],
+        rightToe: [0.3, 0.6, -0.5],
+        aim: [0.1, 0.8, 0.5],
+        both: 0,
+      },
+    ],
+    [
+      120,
+      {
+        hip: [0, -0.16, 0.34],
+        lean: -17,
+        yaw: 26,
+        roll: -6,
+        head: [-20, 4],
+        right: [0.3, 0.16, 0.86],
+        left: [-0.42, -0.42, 0.14],
+        leftElbow: [-1, -0.4, 0.2],
+        rightFoot: [0.16, 0.02, 0.09],
+        leftFoot: [-0.08, 0.7, 0.12],
+        rightKnee: [0.9, 0.5, 0.5],
+        leftKnee: [-0.1, 0.5, 1],
+        leftToe: [-0.05, 0.75, 0.75],
+        rightToe: [0.6, 0.7, 0],
+        aim: [0.05, 0.75, 0.65],
+      },
+    ],
+    [
+      330,
+      {
+        hip: [0, -0.14, 0.36],
+        lean: -9,
+        yaw: 16,
+        head: [-14, 0],
+        left: [-0.38, -0.34, 0.2],
+      },
+    ],
+  ],
+};
+
+export const THROW: Move = {
+  firm: 30,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        lean: 6,
+        yaw: 8,
+        head: [-6, 0],
+        right: [0.1, 0.26, 1.24],
+        left: [-0.06, 0.28, 1.2],
+        both: 0,
+        aim: [0.4, 0.2, 0.9],
+      },
+    ],
+    [170, { right: [0.12, 0.22, 1.26], left: [-0.1, 0.3, 1.22], lean: 4 }],
+    [
+      420,
+      {
+        hip: [0.06, -0.14, 0.82],
+        lean: -14,
+        yaw: 46,
+        roll: 9,
+        head: [-42, -8],
+        right: [0.46, -0.42, 1.5],
+        left: [-0.2, 0.56, 1.52],
+        rightElbow: [0.7, -0.4, -0.6],
+        leftElbow: [-0.8, 0, -0.8],
+        leftFoot: [-0.14, 0.3, 0.12],
+        leftToe: [-0.08, 1, 0.5],
+        rightFoot: [0.18, -0.24, 0.08],
+      },
+    ],
+    [
+      520,
+      {
+        hip: [0.0, 0.06, 0.82],
+        lean: 6,
+        yaw: 4,
+        right: [0.3, 0.12, 1.82],
+        left: [-0.32, 0.2, 1.24],
+        leftFoot: [-0.14, 0.36, 0.08],
+        leftToe: [-0.08, 1, 0],
+        rightElbow: [1, -0.2, 0],
+      },
+    ],
+    [
+      590,
+      {
+        hip: [-0.02, 0.14, 0.8],
+        lean: 26,
+        yaw: -34,
+        roll: -5,
+        head: [24, -14],
+        right: [0.02, 0.62, 1.3],
+        left: [-0.4, -0.12, 1.06],
+        rightFoot: [0.16, -0.26, 0.14],
+        rightToe: [0.3, 1, -0.6],
+      },
+    ],
+    [760, { lean: 30, yaw: -42, right: [-0.14, 0.5, 0.94], hip: [-0.02, 0.15, 0.78] }],
+    [940, { lean: 16, yaw: -20, right: [0.12, 0.3, 1.0], left: [-0.28, 0.1, 1.1] }],
+  ],
+};
+
+/** A step in and one cut across everything, low hips and the whole back in it. */
+export const CUT: Move = {
+  firm: 46,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0.05, -0.12, 0.8],
+        lean: 8,
+        yaw: -30,
+        head: [26, -4],
+        right: [0.26, -0.02, 1.5],
+        left: [0.1, 0.06, 1.44],
+        aim: [0.25, -0.5, 0.83],
+      },
+    ],
+    [
+      260,
+      {
+        hip: [0.07, -0.17, 0.76],
+        lean: 2,
+        yaw: -58,
+        roll: 5,
+        head: [50, -2],
+        right: [0.3, -0.26, 1.56],
+        left: [0.14, -0.1, 1.52],
+        rightElbow: [1, -0.6, 0.1],
+        aim: [0.35, -0.86, 0.36],
+        leftFoot: [-0.12, 0.22, 0.14],
+        leftToe: [-0.05, 1, 0.4],
+      },
+    ],
+    [
+      345,
+      {
+        hip: [0.0, 0.06, 0.74],
+        lean: 14,
+        yaw: -14,
+        roll: -2,
+        head: [10, -6],
+        right: [0.36, 0.34, 1.52],
+        left: [0.06, 0.2, 1.36],
+        aim: [0.7, 0.35, 0.62],
+        leftFoot: [-0.13, 0.46, 0.08],
+        leftToe: [-0.05, 1, 0],
+        rightFoot: [0.17, -0.3, 0.1],
+        rightToe: [0.4, 1, -0.4],
+      },
+    ],
+    [
+      395,
+      {
+        hip: [-0.03, 0.15, 0.71],
+        lean: 26,
+        yaw: 26,
+        head: [-18, -10],
+        right: [0.08, 0.66, 1.2],
+        left: [-0.16, 0.34, 1.16],
+        aim: [-0.05, 1, -0.02],
+        rightElbow: [0.9, 0.2, -0.4],
+      },
+    ],
+    [
+      450,
+      {
+        hip: [-0.05, 0.17, 0.69],
+        lean: 32,
+        yaw: 62,
+        roll: -8,
+        head: [-48, -12],
+        right: [-0.36, 0.46, 0.9],
+        left: [-0.42, -0.04, 1.02],
+        aim: [-0.92, 0.36, -0.2],
+        rightElbow: [0.6, 0.8, 0.1],
+      },
+    ],
+    [
+      640,
+      {
+        hip: [-0.05, 0.14, 0.7],
+        lean: 28,
+        yaw: 68,
+        right: [-0.44, 0.24, 0.92],
+        left: [-0.44, -0.16, 1.02],
+        aim: [-0.86, -0.5, -0.1],
+      },
+    ],
+    [
+      900,
+      {
+        ...BRACED,
+        hip: [0.0, 0, 0.8],
+        lean: 14,
+        yaw: 8,
+        head: [0, -6],
+        right: [0.1, 0.36, 1.02],
+        left: [-0.34, 0.24, 1.04],
+        aim: [-0.5, 0.7, -0.5],
+      },
+    ],
+  ],
+};
+/** Hold of them by the collar, and the end of it against their head. */
+export const FINISH: Record<"pistol" | "long", Move> = {
+  pistol: {
+    firm: 26,
+    keys: [
+      [
+        0,
+        {
+          ...BRACED,
+          lean: 6,
+          right: [0.24, 0.2, 1.06],
+          left: [-0.18, 0.4, 1.1],
+          aim: [0, 0.8, -0.4],
+        },
+      ],
+      [
+        260,
+        {
+          hip: [0, 0.05, 0.86],
+          lean: 15,
+          yaw: 14,
+          head: [-10, 18],
+          left: [-0.05, 0.56, 1.0],
+          right: [0.3, 0.06, 1.34],
+          aim: [-0.2, 0.7, -0.4],
+        },
+      ],
+      [
+        560,
+        {
+          lean: 17,
+          yaw: 20,
+          head: [-16, 22],
+          left: [-0.06, 0.52, 1.02],
+          right: [0.13, 0.3, 1.32],
+          rightElbow: [1, -0.2, 0.1],
+          aim: [-0.16, 0.8, -0.58],
+        },
+      ],
+      [900, { right: [0.12, 0.33, 1.3], lean: 18 }],
+    ],
+  },
+  long: {
+    firm: 26,
+    keys: [
+      [
+        0,
+        { ...BRACED, lean: 6, yaw: -14, right: [0.2, 0.14, 1.12], both: 1, aim: [-0.3, 0.9, -0.2] },
+      ],
+      [
+        300,
+        {
+          hip: [0, 0.04, 0.86],
+          lean: 12,
+          yaw: -24,
+          head: [22, 18],
+          right: [0.16, 0.12, 1.3],
+          aim: [-0.04, 0.9, -0.46],
+          both: 1,
+        },
+      ],
+      [900, { right: [0.15, 0.15, 1.29], lean: 14 }],
+    ],
+  },
+};
+/** Out with the empty one, in with the next, and a round up the spout. */
+export const RELOAD: Record<"pistol" | "long", Move> = {
+  pistol: {
+    firm: 32,
+    keys: [
+      [
+        0,
+        {
+          yaw: -6,
+          head: [2, 16],
+          right: [0.17, 0.26, 1.16],
+          left: [-0.06, 0.24, 1.0],
+          aim: [-0.2, 0.5, 0.84],
+          both: 0,
+        },
+      ],
+      [110, { right: [0.21, 0.24, 1.2], aim: [-0.55, 0.35, 0.76], roll: 3 }],
+      [250, { left: [-0.2, 0.02, 0.9], head: [4, 22] }],
+      [430, { left: [0.07, 0.24, 1.02], right: [0.17, 0.27, 1.14], aim: [-0.35, 0.55, 0.76] }],
+      [480, { left: [0.11, 0.27, 1.1], right: [0.16, 0.28, 1.16] }],
+      [
+        570,
+        { left: [0.07, 0.42, 1.22], aim: [-0.1, 0.9, 0.42], right: [0.13, 0.3, 1.2], head: [0, 8] },
+      ],
+      [640, { left: [0.1, 0.2, 1.24], aim: [-0.05, 0.95, 0.3] }],
+      [
+        760,
+        {
+          left: [-0.02, 0.34, 1.2],
+          right: [0.08, 0.38, 1.22],
+          aim: [0, 1, 0.1],
+          roll: 0,
+          head: [0, 2],
+        },
+      ],
+    ],
+  },
+  long: {
+    firm: 32,
+    keys: [
+      [
+        0,
+        {
+          yaw: -12,
+          head: [12, 18],
+          right: [0.22, 0.12, 1.06],
+          aim: [-0.35, 0.7, 0.62],
+          both: 0,
+          left: [-0.04, 0.34, 1.12],
+        },
+      ],
+      [130, { roll: 4, aim: [-0.6, 0.5, 0.62], left: [0.06, 0.24, 0.98] }],
+      [270, { left: [-0.2, 0.02, 0.9], head: [10, 24] }],
+      [440, { left: [0.08, 0.25, 0.98], right: [0.21, 0.13, 1.05] }],
+      [500, { left: [0.1, 0.27, 1.08], right: [0.21, 0.14, 1.09] }],
+      [610, { left: [0.1, 0.12, 1.14], aim: [-0.4, 0.8, 0.45], head: [12, 10] }],
+      [690, { left: [0.02, 0.36, 1.18] }],
+      [780, { both: 1, roll: 0, aim: [-0.4, 0.88, -0.1], head: [14, 2] }],
+    ],
+  },
+};
+/** The spine lights, everything tightens, and the world goes slow. */
+export const JACK: Move = {
+  firm: 24,
+  keys: [
+    [
+      0,
+      {
+        hip: [0, -0.03, 0.84],
+        lean: 20,
+        yaw: 0,
+        head: [0, 26],
+        right: [0.26, 0.02, 0.94],
+        left: [-0.26, 0.02, 0.94],
+        both: 0,
+        aim: [0.1, 0.5, -0.8],
+      },
+    ],
+    [
+      240,
+      {
+        hip: [0, -0.03, 0.8],
+        lean: 27,
+        head: [0, 32],
+        right: [0.24, -0.04, 0.96],
+        left: [-0.24, -0.04, 0.96],
+      },
+    ],
+    [
+      360,
+      {
+        hip: [0, 0.02, 0.93],
+        lean: -9,
+        head: [0, -22],
+        right: [0.42, -0.14, 0.98],
+        left: [-0.42, -0.14, 0.98],
+        rightElbow: [0.7, -0.8, 0],
+        leftElbow: [-0.7, -0.8, 0],
+        aim: [0.5, 0.3, -0.8],
+      },
+    ],
+    [
+      620,
+      {
+        hip: [0, 0.0, 0.88],
+        lean: 6,
+        head: [0, -4],
+        right: [0.36, -0.06, 0.94],
+        left: [-0.36, -0.02, 0.98],
+      },
+    ],
+  ],
+};
+/** Get the weight of the gun away and something else up. */
+export const SWAP: Move = {
+  firm: 34,
+  keys: [
+    [
+      0,
+      {
+        yaw: 16,
+        head: [-10, 10],
+        right: [0.3, -0.06, 0.94],
+        aim: [0.2, 0.2, -0.95],
+        both: 0,
+        left: [-0.12, 0.3, 1.14],
+      },
+    ],
+    [130, { yaw: 22, right: [0.27, -0.16, 0.98] }],
+    [260, { yaw: -8, right: [0.2, 0.22, 1.12], aim: [-0.1, 0.9, 0.3], head: [6, 4] }],
+  ],
+};
+/** Feet going out from under them, and one knee stopping it. */
+export const STUMBLE: Move = {
+  firm: 20,
+  keys: [
+    [
+      0,
+      {
+        hip: [0.04, -0.14, 0.86],
+        lean: -20,
+        yaw: 24,
+        roll: 10,
+        head: [-14, -16],
+        right: [0.5, 0.06, 1.24],
+        left: [-0.44, 0.2, 1.3],
+        both: 0,
+        aim: [0.75, 0.3, 0.5],
+      },
+    ],
+    [
+      190,
+      {
+        hip: [-0.05, -0.12, 0.74],
+        lean: 12,
+        yaw: -18,
+        roll: -8,
+        head: [6, 10],
+        right: [0.42, 0.18, 0.96],
+        left: [-0.2, 0.26, 1.1],
+        aim: [0.4, 0.85, -0.2],
+      },
+    ],
+    [360, { ...STAGGER }],
+  ],
+};
+/** Whoever kicked that door in was not in the mood to knock. */
+export const LOB = 545;

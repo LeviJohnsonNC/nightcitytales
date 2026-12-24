@@ -59,6 +59,21 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
   });
 }
 
+/** What a thing standing about is called, by how it is drawn. */
+const THING: Record<string, string> = {
+  speaker: "speaker",
+  arcade: "arcade machine",
+  backbar: "back bar",
+  server: "server rack",
+  shelf: "shelf",
+  cabinet: "cabinet",
+  vending: "vending machine",
+};
+export const thingAt = (state: Skirmish, coverId: string | null) => {
+  const art = state.arena.environment?.props.find((p) => p.coverId === coverId)?.art;
+  return `The ${coverId ? (THING[art ?? ""] ?? "furniture") : "wall"} is in the way`;
+};
+
 /** What somebody is about to do, in as few words as it takes. */
 export const INTENT: Record<Plan["kind"], string> = {
   strike: "Katana",

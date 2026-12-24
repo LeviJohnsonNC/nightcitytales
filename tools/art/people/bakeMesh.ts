@@ -1,0 +1,85 @@
+/** Cut the people the fights need into figures that can be moved:
+ *
+ *     bun tools/art/people/bakeMesh.ts [name ...]
+ *
+ * One file to an outfit, a head and a weapon, so that any head goes on any body
+ * (`features/skirmish/figures`). The names are the same as the sheets'. */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { REST } from "@/features/play/people/bones";
+import { packMesh, PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
+import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
+import { body, headOn, slightBody, slightHead, weapon, type WeaponKind } from "./figure";
+import { meshOf, type Mesh } from "./mesh";
+import { headOf, outfit, type HEADS, type OUTFITS } from "./wardrobe";
+
+const OUT = "public/images/people/figures";
+mkdirSync(OUT, { recursive: true });
+const whole = (m: Mesh): MeshData => {
+  // The triangles in the order they lie, and the corners in the order they are used.
+  const order: number[] = [];
+  const to = new Int32Array(m.made.length).fill(-1);
+  const tris = m.tris.map((i) => {
+    if (to[i]! < 0) {
+      to[i] = order.length;
+      order.push(i);
+    }
+    return to[i]!;
+  });
+  const pick = <T extends Int16Array | Int8Array | Uint8Array>(
+    out: T,
+    by: number,
+    get: (i: number) => number,
+  ): T => {
+    order.forEach((from, i) => {
+      for (let c = 0; c < by; c++) out[i * by + c] = get(from * by + c);
+    });
+    return out;
+  };
+  const n = order.length;
+  const pull = pick(new Uint8Array(n * 4), 4, (i) => Math.round(m.pull[i]! * 255));
+  for (let i = 0; i < n; i++)
+    pull[i * 4]! += 255 - (pull[i * 4]! + pull[i * 4 + 1]! + pull[i * 4 + 2]! + pull[i * 4 + 3]!);
+  return {
+    corners: n,
+    place: pick(new Int16Array(n * 3), 3, (i) => Math.round(m.place[i]! * PLACE)),
+    normal: pick(new Int8Array(n * 3), 3, (i) => Math.round(m.normal[i]! * 127)),
+    made: pick(new Uint8Array(n), 1, (i) => m.made[i]!),
+    open: pick(new Uint8Array(n), 1, (i) => Math.round(m.open[i]! * 255)),
+    bones: pick(new Uint8Array(n * 4), 4, (i) => m.bones[i]!),
+    pull,
+    tris,
+  };
+};
+const only = process.argv.slice(2);
+for (const name of FIGURE_PARTS) {
+  if (only.length && !only.includes(name)) continue;
+  const [kind, id, build] = name.split("-") as ["body" | "head" | "held", string, string?];
+  const woman = build === "w";
+  if (kind === "body") {
+    const worn = outfit(id as keyof typeof OUTFITS, woman);
+    if ((worn.build ?? 1) !== BUILT[name]?.build || !!worn.woman !== BUILT[name]?.woman)
+      throw new Error(`${name} is built ${worn.build ?? 1}, which BUILT does not say`);
+  }
+  const mesh =
+    kind === "body"
+      ? meshOf(body(outfit(id as keyof typeof OUTFITS, woman), REST), slightHead(REST), {
+          built: outfit(id as keyof typeof OUTFITS, woman),
+        })
+      : kind === "head"
+        ? meshOf(headOn(headOf(id as keyof typeof HEADS, woman), REST), slightBody(REST, woman), {
+            most: 0.0058,
+          })
+        : meshOf(weapon(id as WeaponKind, REST), [], { only: "grip" });
+  const data = whole(mesh);
+  const packed = packMesh(data);
+  const back = readMesh(packed);
+  if (
+    back.tris.some((v, i) => v !== data.tris[i]) ||
+    back.place.some((v, i) => v !== data.place[i])
+  )
+    throw new Error(`${name} does not read back`);
+  const small = gzipSync(packed, { level: 9 });
+  writeFileSync(`${OUT}/${name}.fig`, small);
+  console.log(name, data.corners, data.tris.length / 3, `${Math.round(small.length / 1024)} KB`);
+}

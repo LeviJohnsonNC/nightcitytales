@@ -1,0 +1,443 @@
+/** Draws the people in a fight, every frame, as they really are at that moment.
+ *
+ * Its own small picture, kept off the page: each person in a patch of it, just big enough.
+ * The board takes the patches and stands them on the floor, so the sorting, the fading and
+ * the room are still the board's. */
+import { BONES, REST, bonesOf, type Bones } from "@/features/play/people/bones";
+import { skeleton } from "@/features/play/people/skeleton";
+import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
+import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
+import { PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
+import { colorsOf, shineTable } from "./look";
+import { FRAGMENT, SHADES, VERTEX, WOUNDS } from "./shaders";
+import type { Colors } from "@/features/play/people/peoplePaint";
+import type { StagePatch } from "@/features/play/courtyard/boardStage";
+
+export type Rgb = readonly [number, number, number];
+export type Dressed = { part: FigurePart; colors: Colors };
+/** Somebody to draw: what they have on, where their bones are and what light is on them. */
+export type Sitter = {
+  id: string;
+  parts: readonly Dressed[];
+  bones: Bones;
+  /** How they stood when they were made. */
+  rest: Bones;
+  /** Only what is in their hand, which has gone its own way. */
+  only?: "grip" | undefined;
+  /** The way they face on the floor, as an angle from the floor's own x. */
+  heading: number;
+  size: number;
+  low: Rgb;
+  high: Rgb;
+  /** Lit for an instant: color, how strongly, and from where round them, in metres. */
+  flash?: { color: Rgb; power: number; at: V } | null | undefined;
+  /** Where they have been hit, as they were cut (`restSpot`), and how far it has spread. */
+  wounds?: readonly (readonly [number, number, number, number])[] | undefined;
+  /** Drawn in one flat color, so far. */
+  flat?: { color: Rgb; by: number } | undefined;
+  /** Their shadow instead of them: how far across the floor it goes for each metre up. */
+  falls?: { x: number; y: number } | undefined;
+  /** Drawn this much smaller than asked, where nobody would see. */
+  fine?: number | undefined;
+};
+export type Patch = StagePatch;
+
+/** The board's own way of looking: from its corner, a third of the way up. */
+const c = Math.SQRT2 / Math.sqrt(3),
+  s = 1 / Math.sqrt(3);
+export const TO: V = [c / Math.SQRT2, -c / Math.SQRT2, s];
+export const RIGHT: V = [Math.SQRT1_2, Math.SQRT1_2, 0];
+export const UP: V = cross(TO, RIGHT);
+/** Pixels across the picture for each pixel a metre of height takes. */
+export const WIDE = Math.sqrt(1.5);
+
+/** Where the light that models everybody comes from. */
+export const KEY = unit([
+  RIGHT[0] * -0.5 + UP[0] * 0.72 + TO[0] * 0.62,
+  RIGHT[1] * -0.5 + UP[1] * 0.72 + TO[1] * 0.62,
+  RIGHT[2] * -0.5 + UP[2] * 0.72 + TO[2] * 0.62,
+]);
+const side = (r: number, u: number, t: number): V =>
+  unit([
+    RIGHT[0] * r + UP[0] * u + TO[0] * t,
+    RIGHT[1] * r + UP[1] * u + TO[1] * t,
+    RIGHT[2] * r + UP[2] * u + TO[2] * t,
+  ]);
+/** A turn on the floor, out of the way a figure is built (y ahead) into the room. */
+const turn = (heading: number) => {
+  const [x, y] = [Math.cos(heading), Math.sin(heading)];
+  // ahead goes to (x, y), and their right hand to (y, -x)
+  return (v: V): V => [v[0] * y + v[1] * x, -v[0] * x + v[1] * y, v[2]];
+};
+
+/** How whatever is held was held when it was cut. */
+const restBones = bonesOf(skeleton(REST, {}));
+const undone = new WeakMap<Bones, number[][][]>();
+/** Undo how somebody stood to be cut: turned back, over its own size squared. */
+const undo = (rest: Bones) => {
+  let made = undone.get(rest);
+  if (!made) {
+    made = BONES.map((name) => {
+      const { o, x, y, z } = rest[name];
+      const k = 1 / dot(x, x);
+      return [x, y, z].map((a) => [a[0] * k, a[1] * k, a[2] * k, -dot(a, o) * k]);
+    });
+    undone.set(rest, made);
+  }
+  return made;
+};
+
+type Loaded = { vao: WebGLVertexArrayObject; count: number; data: MeshData };
+const STICKS: readonly [keyof Bones, V, keyof Bones, V, number][] = [
+  ["pelvis", [0, 0, 0], "chest", [0, 0, 0.1], 0.125],
+  ["head", [0, 0, -0.03], "head", [0, 0, 0.07], 0.095],
+  ["armR", [0, 0, 0], "foreR", [0, 0, 0], 0.052],
+  ["foreR", [0, 0, 0], "handR", [0, 0.06, 0], 0.042],
+  ["armL", [0, 0, 0], "foreL", [0, 0, 0], 0.052],
+  ["foreL", [0, 0, 0], "handL", [0, 0.06, 0], 0.042],
+  ["thighR", [0, 0, 0], "shinR", [0, 0, 0], 0.075],
+  ["shinR", [0, 0, 0], "footR", [0, 0, 0], 0.052],
+  ["thighL", [0, 0, 0], "shinL", [0, 0, 0], 0.075],
+  ["shinL", [0, 0, 0], "footL", [0, 0, 0], 0.052],
+  ["chest", [-0.13, 0, 0.09], "chest", [0.13, 0, 0.09], 0.085],
+  ["grip", [0, -0.05, 0.03], "grip", [0, 0.35, 0.03], 0.02],
+];
+export const spotOn = (f: Frame, p: V): V => [
+  f.o[0] + f.x[0] * p[0] + f.y[0] * p[1] + f.z[0] * p[2],
+  f.o[1] + f.x[1] * p[0] + f.y[1] * p[1] + f.z[1] * p[2],
+  f.o[2] + f.x[2] * p[0] + f.y[2] * p[1] + f.z[2] * p[2],
+];
+
+export class Studio {
+  readonly canvas: HTMLCanvasElement;
+  private readonly gl: WebGL2RenderingContext;
+  private program!: WebGLProgram;
+  private closed = false;
+  private readonly at = new Map<string, WebGLUniformLocation | null>();
+  private readonly parts = new Map<FigurePart, Loaded>();
+  private readonly colors = new Map<Colors, Float32Array>();
+  private readonly bones = new Float32Array(BONES.length * 12);
+  private readonly sticks = new Float32Array(SHADES * 8);
+  /** Light off the city, for everybody: two colors, from behind and either side. */
+  rims: readonly [Rgb, Rgb] = [
+    [1, 0.22, 0.62],
+    [0.16, 0.78, 1],
+  ];
+
+  constructor(width = 1024, height = 1024) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = width;
+    this.canvas.height = height;
+    const gl = this.canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: true,
+      depth: true,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance",
+    });
+    if (!gl) throw new Error("This browser cannot draw the figures");
+    this.gl = gl;
+    this.begin();
+    // A phone takes the card back when the player looks at something else.
+    this.canvas.addEventListener("webglcontextlost", (e) => this.closed || e.preventDefault());
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      if (this.closed) return;
+      this.begin();
+      for (const [part, { data }] of this.parts) this.parts.set(part, this.upload(data));
+    });
+  }
+  private begin() {
+    const { gl } = this;
+    this.at.clear();
+    const shader = (type: number, source: string) => {
+      const made = gl.createShader(type)!;
+      gl.shaderSource(made, source);
+      gl.compileShader(made);
+      if (!gl.getShaderParameter(made, gl.COMPILE_STATUS) && !gl.isContextLost())
+        throw new Error(gl.getShaderInfoLog(made) ?? "shader");
+      return made;
+    };
+    this.program = gl.createProgram();
+    gl.attachShader(this.program, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(this.program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(this.program);
+    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(gl.getProgramInfoLog(this.program) ?? "program");
+    gl.useProgram(this.program);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.uniform4fv(this.where("uShine"), shineTable());
+    gl.uniform1f(this.where("uPlace"), 1 / PLACE);
+    gl.uniform3fv(this.where("uKey"), KEY);
+    gl.uniform3fv(this.where("uTo"), TO);
+    gl.uniform3fv(this.where("uRimWay"), [...side(-1, 0.35, -0.35), ...side(1, 0.3, -0.35)]);
+  }
+  private where(name: string) {
+    let at = this.at.get(name);
+    if (at === undefined) {
+      at = this.gl.getUniformLocation(this.program, name);
+      this.at.set(name, at);
+    }
+    return at;
+  }
+  async load(parts: Iterable<FigurePart>): Promise<void> {
+    await Promise.all(
+      [...new Set(parts)].map(async (part) => {
+        if (this.parts.has(part)) return;
+        const answer = await fetch(figureUrl(part));
+        if (!answer.ok || !answer.body) throw new Error(`No figure ${part}`);
+        const raw = new Uint8Array(await answer.arrayBuffer());
+        // Kept squeezed; a server that says so may already have let it out.
+        const bytes =
+          raw[0] === 0x1f && raw[1] === 0x8b
+            ? new Uint8Array(
+                await new Response(
+                  new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+                ).arrayBuffer(),
+              )
+            : raw;
+        if (!this.closed) this.parts.set(part, this.upload(readMesh(bytes)));
+      }),
+    );
+  }
+  private upload(data: MeshData): Loaded {
+    const { gl } = this;
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const put = (at: number, list: ArrayBufferView, size: number, type: number, whole: boolean) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, type, whole, 0, 0);
+    };
+    // Four to a corner, which is what cards like.
+    const wide = (list: Int16Array | Int8Array) => {
+      const out = new (list.constructor as typeof Int16Array)(data.corners * 4);
+      for (let i = 0; i < data.corners; i++)
+        out.set(list.subarray(i * 3, i * 3 + 3) as Int16Array, i * 4);
+      return out;
+    };
+    put(0, wide(data.place), 4, gl.SHORT, false);
+    put(1, wide(data.normal), 4, gl.BYTE, true);
+    put(2, data.made, 1, gl.UNSIGNED_BYTE, false);
+    put(3, data.open, 1, gl.UNSIGNED_BYTE, true);
+    put(4, data.bones, 4, gl.UNSIGNED_BYTE, false);
+    put(5, data.pull, 4, gl.UNSIGNED_BYTE, true);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    const small = data.corners < 65536;
+    gl.bufferData(
+      gl.ELEMENT_ARRAY_BUFFER,
+      small ? new Uint16Array(data.tris) : data.tris,
+      gl.STATIC_DRAW,
+    );
+    gl.bindVertexArray(null);
+    return { vao, count: small ? data.tris.length : -data.tris.length, data };
+  }
+
+  /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
+  draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
+    const { gl } = this;
+    const fine = (i: number) => sitters[i]!.fine ?? 1;
+    const px = metre * WIDE;
+    // How much of the picture each needs: every joint, and room round it for clothes.
+    const wants = sitters.map((sitter) => {
+      const to = turn(sitter.heading);
+      let [left, right, top, bottom] = [1e9, -1e9, 1e9, -1e9];
+      const { falls } = sitter;
+      const see = (p: V, room: number) => {
+        let q = to(p);
+        if (falls) q = [q[0] + falls.x * q[2], q[1] + falls.y * q[2], 0];
+        const x = dot(q, RIGHT) * sitter.size,
+          y = -dot(q, UP) * sitter.size;
+        left = Math.min(left, x - room);
+        right = Math.max(right, x + room);
+        top = Math.min(top, y - room);
+        bottom = Math.max(bottom, y + room);
+      };
+      const b = sitter.bones;
+      see(spotOn(b.grip, [0, 0.78, 0]), 0.06);
+      see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
+      if (sitter.only) return { left, right, top, bottom, to };
+      for (const name of BONES)
+        if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
+      see(spotOn(b.head, [0, 0, 0.12]), 0.2);
+      for (const hem of ["hemFR", "hemFL", "hemBL", "hemBR"] as const)
+        see(spotOn(b[hem], [0, 0, -0.5]), 0.24);
+      for (const foot of ["footR", "footL"] as const) see(spotOn(b[foot], [0, 0.16, 0]), 0.1);
+      return { left, right, top, bottom, to };
+    });
+    const room = (scale: number) => {
+      const spots: { x: number; y: number }[] = [];
+      let [x, y, row] = [1, 1, 0];
+      for (const [i, w] of wants.entries()) {
+        const [width, height] = [
+          Math.ceil((w.right - w.left) * scale * fine(i)) + 2,
+          Math.ceil((w.bottom - w.top) * scale * fine(i)) + 2,
+        ];
+        if (x + width > this.canvas.width) [x, y, row] = [1, y + row + 1, 0];
+        spots.push({ x, y });
+        x += width + 1;
+        row = Math.max(row, height);
+      }
+      return { spots, tall: y + row };
+    };
+    let scale = px;
+    let fit = room(scale);
+    const widest = Math.max(0.1, ...wants.map((w) => w.right - w.left));
+    while (
+      (fit.tall > this.canvas.height || widest * scale + 4 > this.canvas.width) &&
+      (this.canvas.width < 2048 || scale > px * 0.25)
+    ) {
+      if (this.canvas.width < 2048) {
+        this.canvas.width = this.canvas.height = 2048;
+      } else scale *= 0.88;
+      fit = room(scale);
+    }
+    this.scale = scale / px;
+
+    gl.useProgram(this.program);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    const patches = new Map<string, Patch>();
+    sitters.forEach((sitter, i) => {
+      const w = wants[i]!,
+        spot = fit.spots[i]!;
+      const near = scale * fine(i);
+      const width = Math.ceil((w.right - w.left) * near) + 2,
+        height = Math.ceil((w.bottom - w.top) * near) + 2;
+      const foot = { x: -w.left * near + 1, y: -w.top * near + 1 };
+      patches.set(sitter.id, {
+        x: spot.x,
+        y: spot.y,
+        width,
+        height,
+        footX: foot.x,
+        footY: foot.y,
+        fine: fine(i),
+      });
+      gl.viewport(spot.x, this.canvas.height - spot.y - height, width, height);
+      gl.scissor(spot.x, this.canvas.height - spot.y - height, width, height);
+      this.sit(sitter, w.to, near, width, height, foot);
+    });
+    gl.flush();
+    return patches;
+  }
+  /** How much smaller than asked they had to be drawn to fit. */
+  scale = 1;
+  private sit(
+    sitter: Sitter,
+    to: (v: V) => V,
+    scale: number,
+    width: number,
+    height: number,
+    foot: { x: number; y: number },
+  ) {
+    const { gl } = this;
+    const k = sitter.size;
+    const placed = (f: Frame): Frame => ({ o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) });
+    const where = Object.fromEntries(
+      BONES.map((name) => [name, placed(sitter.bones[name])]),
+    ) as Bones;
+    const rest = undo(sitter.rest);
+    BONES.forEach((name, b) => {
+      const { o, x, y, z } = where[name];
+      const back = rest[b]!;
+      for (let r = 0; r < 3; r++)
+        for (let col = 0; col < 4; col++)
+          this.bones[b * 12 + r * 4 + col] =
+            x[r as 0] * back[0]![col]! +
+            y[r as 0] * back[1]![col]! +
+            z[r as 0] * back[2]![col]! +
+            (col === 3 ? o[r as 0] : 0);
+    });
+    gl.uniform4fv(this.where("uBones"), this.bones);
+    STICKS.forEach(([a, p, b, q, thick], i) => {
+      this.sticks.set([...spotOn(where[a], p), thick, ...spotOn(where[b], q), thick], i * 8);
+    });
+    gl.uniform4fv(this.where("uShade"), this.sticks);
+    // Onto the patch: across, up and how near, each into -1 to 1.
+    const [sx, sy] = [(2 * scale * k) / width, (2 * scale * k) / height];
+    // A shadow is them again, with everything above the floor let down onto it.
+    const { falls } = sitter;
+    const high = falls
+      ? [
+          (RIGHT[0] * falls.x + RIGHT[1] * falls.y) * sx,
+          (UP[0] * falls.x + UP[1] * falls.y) * sy,
+          0,
+          0,
+        ]
+      : [RIGHT[2] * sx, UP[2] * sy, -TO[2] * 0.2, 0];
+    // prettier-ignore
+    gl.uniformMatrix4fv(this.where("uView"), false, [
+      RIGHT[0] * sx, UP[0] * sy, -TO[0] * 0.2, 0,
+      RIGHT[1] * sx, UP[1] * sy, -TO[1] * 0.2, 0,
+      ...high,
+      (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
+    ]);
+    gl.uniform3fv(this.where("uLow"), sitter.low);
+    gl.uniform3fv(this.where("uHigh"), sitter.high);
+    gl.uniform3fv(this.where("uRim"), [...this.rims[0], ...this.rims[1]]);
+    const { flash, flat } = sitter;
+    gl.uniform4f(
+      this.where("uFlash"),
+      ...((flash ? [...flash.color, flash.power] : [0, 0, 0, 0]) as [
+        number,
+        number,
+        number,
+        number,
+      ]),
+    );
+    gl.uniform3fv(this.where("uFlashAt"), flash ? flash.at : [0, 0, 1]);
+    gl.uniform4f(
+      this.where("uFlat"),
+      ...((flat ? [...flat.color, flat.by] : [0, 0, 0, 0]) as [number, number, number, number]),
+    );
+    const wounds = new Float32Array(WOUNDS * 4);
+    sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
+    gl.uniform4fv(this.where("uWound"), wounds);
+    gl.uniform1f(this.where("uFade"), 1);
+    for (const { part, colors } of sitter.parts) {
+      const mesh = this.parts.get(part);
+      if (!mesh) continue;
+      let table = this.colors.get(colors);
+      if (!table) this.colors.set(colors, (table = colorsOf(colors)));
+      gl.uniform3fv(this.where("uColor"), table);
+      gl.bindVertexArray(mesh.vao);
+      gl.drawElements(
+        gl.TRIANGLES,
+        Math.abs(mesh.count),
+        mesh.count > 0 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
+        0,
+      );
+    }
+    gl.bindVertexArray(null);
+  }
+  /** How far along what is in their hand its end is. */
+  tip(part: FigurePart): number {
+    const mesh = this.parts.get(part);
+    if (!mesh) return 0.4;
+    const known = this.tips.get(part);
+    if (known !== undefined) return known;
+    const { o, y } = restBones.grip;
+    let far = 0;
+    const { place, corners } = mesh.data;
+    for (let i = 0; i < corners; i++)
+      far = Math.max(
+        far,
+        (place[i * 3]! / PLACE - o[0]) * y[0] +
+          (place[i * 3 + 1]! / PLACE - o[1]) * y[1] +
+          (place[i * 3 + 2]! / PLACE - o[2]) * y[2],
+      );
+    this.tips.set(part, far);
+    return far;
+  }
+  private readonly tips = new Map<FigurePart, number>();
+  dispose() {
+    this.closed = true;
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+}

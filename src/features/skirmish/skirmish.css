@@ -30,8 +30,13 @@
   overflow: hidden;
 }
 .sk-board[data-mode="aim"],
-.sk-board[data-mode="throw"] {
+.sk-board[data-mode="throw"],
+.sk-board[data-over="shoot"],
+.sk-board[data-over="finish"] {
   cursor: crosshair;
+}
+.sk-board[data-over="nothing"] {
+  cursor: not-allowed;
 }
 .sk-board .courtyard-canvas {
   position: absolute;
@@ -77,6 +82,205 @@
   }
   18% {
     opacity: 1;
+  }
+}
+
+/* A frame for the moments worth one: the picture closes in a little, top and bottom. */
+.sk-over::before,
+.sk-over::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 9vh;
+  background: #000;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sk-over::before {
+  top: 0;
+  transform: translateY(-101%);
+}
+.sk-over::after {
+  bottom: 0;
+  transform: translateY(101%);
+}
+.sk-screen[data-cine] .sk-over::before,
+.sk-screen[data-cine] .sk-over::after {
+  transform: none;
+}
+
+/* Whoever the pointer is on, and what a click would do to them */
+.sk-mark {
+  --mark: var(--sk-soft);
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.sk-mark[data-does="shoot"] {
+  --mark: var(--sk-amber);
+}
+.sk-mark[data-does="finish"] {
+  --mark: var(--sk-red);
+}
+.sk-mark > i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 0 solid var(--mark);
+  filter: drop-shadow(0 0 5px var(--mark)) drop-shadow(0 0 1px #000);
+  animation: sk-close 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sk-mark > i:nth-child(1) {
+  --from: -9px, -9px;
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+}
+.sk-mark > i:nth-child(2) {
+  --from: 9px, -9px;
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+}
+.sk-mark > i:nth-child(3) {
+  --from: 9px, 9px;
+  right: 0;
+  bottom: 0;
+  border-width: 0 3px 3px 0;
+}
+.sk-mark > i:nth-child(4) {
+  --from: -9px, 9px;
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+}
+@keyframes sk-close {
+  from {
+    opacity: 0;
+    transform: translate(var(--from)) scale(1.3);
+  }
+}
+.sk-offer {
+  position: absolute;
+  top: 34%;
+  left: calc(100% + 12px);
+  display: grid;
+  gap: 3px;
+  padding: 7px 11px 8px 9px;
+  white-space: nowrap;
+  background: var(--sk-panel);
+  border-left: 3px solid var(--mark);
+  animation: sk-offered 150ms ease-out;
+}
+.sk-mark[data-flip] .sk-offer {
+  right: calc(100% + 12px);
+  left: auto;
+  border-right: 3px solid var(--mark);
+  border-left: 0;
+}
+.sk-offer strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--mark);
+}
+.sk-offer svg {
+  width: 17px;
+  height: 17px;
+}
+.sk-offer b {
+  font-family: var(--font-mono);
+  color: #fff;
+}
+.sk-offer span {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--sk-soft);
+}
+@keyframes sk-offered {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* What a button does */
+.sk-tipped {
+  position: relative;
+  display: grid;
+}
+.sk-tip {
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 5px;
+  width: 232px;
+  padding: 10px 12px 11px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--sk-soft);
+  background: #0a1019;
+  border: 1px solid rgb(148 170 205 / 0.3);
+  border-top: 2px solid var(--sk-cyan);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 5px);
+  transition:
+    opacity 110ms,
+    transform 110ms,
+    visibility 110ms;
+  pointer-events: none;
+}
+.sk-tip[data-side="right"] {
+  right: 0;
+  left: auto;
+  transform: translateY(5px);
+}
+.sk-tip p:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sk-tip strong {
+  font-size: 14px;
+  color: var(--sk-text);
+}
+.sk-tip p > span {
+  font-size: 12px;
+  color: var(--sk-cyan);
+}
+.sk-tip kbd {
+  margin-left: auto;
+  padding: 1px 6px;
+  color: var(--sk-text);
+  border: 1px solid var(--sk-line);
+}
+.sk-tip-why {
+  color: var(--sk-amber);
+}
+.sk-tipped:has(:focus-visible) .sk-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.sk-tipped:has(:focus-visible) .sk-tip[data-side="right"] {
+  transform: none;
+}
+@media (hover: hover) {
+  .sk-tipped:hover .sk-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition-delay: 260ms;
+  }
+  .sk-tipped:hover .sk-tip[data-side="right"] {
+    transform: none;
   }
 }
 
@@ -169,6 +373,9 @@
   transform: translateX(-50%);
   pointer-events: auto;
   cursor: pointer;
+}
+.sk-screen[data-cine] .sk-plate[data-away] {
+  visibility: hidden;
 }
 .sk-plate:focus-visible {
   outline: none;
@@ -487,6 +694,15 @@
   justify-items: center;
   gap: 10px;
   pointer-events: none;
+  transition:
+    opacity 240ms 160ms,
+    transform 300ms 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Nothing of the screen's own over a moment worth watching. */
+.sk-screen[data-cine] .sk-hud {
+  opacity: 0;
+  transform: translateY(26px);
+  transition-delay: 0s;
 }
 .sk-hud > * {
   pointer-events: auto;
@@ -957,8 +1173,11 @@
   .sk-row {
     width: 100%;
   }
-  .sk-act {
+  .sk-tipped:has(> .sk-act) {
     flex: 1 1 0;
+    min-width: 0;
+  }
+  .sk-act {
     width: auto;
     min-width: 0;
     height: 54px;
@@ -1055,8 +1274,14 @@
   .sk-bar-will,
   .sk-die-face[data-grade],
   .sk-target,
+  .sk-mark > i,
+  .sk-offer,
   .sk-memo-late {
     animation: none;
+  }
+  .sk-over::before,
+  .sk-over::after {
+    display: none;
   }
   .sk-pop > span {
     animation-name: sk-pop-still;

@@ -17,6 +17,8 @@ export type PlanView = {
   plans: Plan[];
   /** Whose plan the player is looking at. */
   focus: string | null;
+  /** From the player to whoever they are pointing at, where there is a shot. */
+  line: { from: Point; to: Point; clear: boolean } | null;
   target: { id: string; shields: Shielded[]; clear: boolean } | null;
   blast: { at: Tile; radius: number; ok: boolean } | null;
 };
@@ -35,6 +37,8 @@ export function drawPlan(
   /** Pixels of the screen to a metre, so that a line is as thick at any distance. */
   scale: number,
   now: number,
+  /** The end of the gun, and what it is on, once it is up. */
+  sights: readonly [Point & { z: number }, Point & { z: number }] | null = null,
 ) {
   paint.clear();
   over.clear();
@@ -130,7 +134,7 @@ export function drawPlan(
       ring(paint, centreOf(end), 0.42, RED, alpha, looked ? 3 : 2);
       ring(paint, centreOf(end), 0.18, RED, alpha, 2);
     }
-    if (plan.odds && !view.target && (looked || !view.focus)) {
+    if (plan.odds && !view.target && !view.line && (looked || !view.focus)) {
       const [a, b] = [at(centreOf(end), 1.2), at(centreOf(mine), 1.1)];
       over.lineStyle((looked ? 2.4 : 1.2) * px, RED, alpha * (0.3 + breath * 0.35));
       over.lineBetween(a.x, a.y, b.x, b.y);
@@ -163,11 +167,22 @@ export function drawPlan(
     ring(paint, centreOf(foe.tile), 0.62, view.target.clear ? AMBER : CYAN, 1, 3);
     ring(paint, centreOf(foe.tile), 0.5 + breath * 0.18, view.target.clear ? AMBER : CYAN, 0.5, 2);
     for (const s of view.target.shields) shield(foe.tile, s, 0xa9b4c4, 0.85);
-    const [a, b] = [at(centreOf(you.tile), 1.25), at(centreOf(foe.tile), 1.15)];
-    over.lineStyle(4 * px, INK, 0.4).lineBetween(a.x, a.y, b.x, b.y);
-    over
-      .lineStyle(1.6 * px, view.target.clear ? AMBER : CYAN, 0.75)
-      .lineBetween(a.x, a.y, b.x, b.y);
+  }
+  if (view.line) {
+    const { from, to } = view.line;
+    const [p, q] = sights ?? [
+      { ...from, z: 1.3 },
+      { ...to, z: 1.2 },
+    ];
+    const [a, b] = [at(p, p.z), at(q, q.z)];
+    const color = view.line.clear ? AMBER : CYAN;
+    over.lineStyle(5 * px, INK, 0.35).lineBetween(a.x, a.y, b.x, b.y);
+    over.lineStyle(1.8 * px, color, sights ? 0.9 : 0.6).lineBetween(a.x, a.y, b.x, b.y);
+    // Running along it, the way it would go.
+    const t = (now / 520) % 1;
+    const spot = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    const [m, n] = [spot(t), spot(Math.min(1, t + 0.09))];
+    over.lineStyle(3.2 * px, 0xffffff, 0.8 * (1 - t * 0.4)).lineBetween(m.x, m.y, n.x, n.y);
   }
   if (view.blast) {
     const { at: tile, radius, ok } = view.blast;

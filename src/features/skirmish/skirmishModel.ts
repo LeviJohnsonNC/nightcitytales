@@ -12,6 +12,7 @@ import {
   blastArea,
   finishable,
   groundOf,
+  inTheWay,
   gunIn,
   gunOf,
   moveCost,
@@ -21,6 +22,7 @@ import {
   refusal,
   shieldsAt,
   shotOdds,
+  sightLine,
   SKIRMISH,
   damageRange,
   standing,
@@ -31,6 +33,7 @@ import {
   type Skirmish,
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { thingAt } from "./skirmishWords";
 import type { PlanView } from "./stage/planning";
 
 /** The club off the atlas whose finish the test floor wears. */
@@ -77,7 +80,31 @@ export function shots(state: Skirmish): Shot[] {
     .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 }
 
+/** What clicking on somebody would do, and what would come of it. */
+export type Offer = {
+  id: string;
+  does: "finish" | "shoot" | null;
+  odds: Odds | null;
+  damage: readonly [number, number];
+  why: string | null;
+};
+export function offerOn(state: Skirmish, id: string): Offer | null {
+  const shot = shots(state).find((s) => s.foe.id === id);
+  if (!shot) return null;
+  const { odds, damage } = shot;
+  const you = youIn(state);
+  if (!refusal(state, { kind: "takedown", targetId: id }))
+    return { id, does: "finish", odds, damage, why: null };
+  const ground = groundOf(state.arena, state.cover);
+  const why = !odds
+    ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
+    : refusal(state, { kind: "shoot", targetId: id });
+  return { id, does: why ? null : "shoot", odds, damage, why };
+}
+
 export type Look = {
+  /** Whoever is under the pointer. */
+  over: Offer | null;
   view: PlanView;
   /** What everybody means to do, given where the player is pointing. */
   plans: Plan[];
@@ -101,7 +128,10 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
   const shields = to ? shieldsAt(ground, to) : [];
   const target = at.mode === "aim" && at.person ? state.fighters[at.person] : null;
   const odds = target ? shotOdds(state, you, target) : null;
+  const over = at.person && at.mode !== "throw" ? offerOn(state, at.person) : null;
+  const seen = over?.odds ? state.fighters[over.id] : null;
   return {
+    over,
     plans: next,
     going: to
       ? {
@@ -137,6 +167,9 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
           }
         : null,
       plans: next,
+      line: seen
+        ? { ...sightLine(ground, you.tile, seen.tile), clear: over?.odds?.shield === "none" }
+        : null,
       focus: at.person,
       target: target
         ? {

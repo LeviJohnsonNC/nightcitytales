@@ -24,6 +24,8 @@ export type Ground = {
   blocked: Set<string>;
   /** What stops a shot. */
   walls: Rect[];
+  /** The ones of those that are things standing about, and which. */
+  tall: { id: string; rect: Rect }[];
   /** What each shut square is worth to somebody standing beside it. */
   shields: Map<string, Shield>;
   seen: Map<string, boolean>;
@@ -54,10 +56,12 @@ export function groundOf(arena: Arena, cover: CoverDamage): Ground {
         : { level: "full", coverId: null },
     );
   }
+  const high = standing.filter((p) => tall(p.id)).map(({ id, rect }) => ({ id, rect }));
   const ground: Ground = {
     arena,
     blocked,
-    walls: [...standing.filter((p) => tall(p.id)).map((p) => p.rect), ...solid.map((s) => s.rect)],
+    tall: high,
+    walls: [...high.map((p) => p.rect), ...solid.map((s) => s.rect)],
     shields,
     seen: new Map(),
   };
@@ -126,6 +130,17 @@ export function sightLine(ground: Ground, a: Tile, b: Tile): { from: Point; to: 
   const peek = eyesAt(ground, b).find((eye) => clear(ground, from, eye));
   return { from, to: peek ?? to };
 }
+/** What is in the way of seeing them, when they cannot be seen: the thing standing nearest,
+ * or nothing by name when it is a wall. */
+export function inTheWay(ground: Ground, a: Tile, b: Tile): string | null {
+  const [from, to] = [centreOf(a), centreOf(b)];
+  const far = (r: Rect) => Math.hypot(r.x + r.width / 2 - from.x, r.y + r.height / 2 - from.y);
+  return (
+    ground.tall
+      .filter(({ rect }) => !misses(from, to, rect))
+      .sort((p, q) => far(p.rect) - far(q.rect))[0]?.id ?? null
+  );
+}
 /** Whether something can be thrown there: over anything but a wall. */
 export function lobs(ground: Ground, a: Tile, b: Tile): boolean {
   const [from, to] = [centreOf(a), centreOf(b)];
@@ -134,6 +149,10 @@ export function lobs(ground: Ground, a: Tile, b: Tile): boolean {
     .every((s) => misses(from, to, s.rect));
 }
 
+const SQUARE = centreOf({ col: 1, row: 0 }).x - centreOf({ col: 0, row: 0 }).x;
+const CORNERS = SIDES.slice(0, 2).flatMap((a) =>
+  SIDES.slice(2).map((b) => ({ col: a.col, row: b.row })),
+);
 const PROTECTS = Math.cos((SKIRMISH.protects.degrees * Math.PI) / 180);
 /** What somebody on `tile` has between them and `from`. */
 export function shieldFrom(ground: Ground, tile: Tile, from: Tile) {
@@ -146,6 +165,15 @@ export function shieldFrom(ground: Ground, tile: Tile, from: Tile) {
     const shield = ground.shields.get(tileKey(step(tile, side)));
     if (!shield) continue;
     if (shield.level === "full" || best.level === "none") best = shield;
+  }
+  if (best.level !== "none") return best;
+  // Something off the corner counts too, when the shot really has to come over it.
+  const [here, there] = [centreOf(tile), centreOf(from)];
+  for (const corner of CORNERS) {
+    const beside = step(tile, corner);
+    const shield = ground.shields.get(tileKey(beside));
+    const box = { x: beside.col * SQUARE, y: beside.row * SQUARE, width: SQUARE, height: SQUARE };
+    if (shield && !misses(there, here, box)) return { ...shield, level: "half" as const };
   }
   return best;
 }

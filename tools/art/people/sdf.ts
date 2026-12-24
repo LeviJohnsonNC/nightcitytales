@@ -4,46 +4,36 @@
  * z up. `render` looks at them from where the fight board does and says, for every pixel,
  * how bright it is and what it is made of. What colour that is comes later
  * (`courtyard/people/peoplePaint.ts`), which is how one drawing makes many people. */
-export type V = readonly [number, number, number];
-export type Frame = { o: V; x: V; y: V; z: V };
-export const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-export const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
-export const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const cross = (a: V, b: V): V => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-export const len = (a: V) => Math.hypot(a[0], a[1], a[2]);
-export const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
-export const mix = (a: V, b: V, t: number): V => add(mul(a, 1 - t), mul(b, t));
-export const WORLD: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
-export const at = (f: Frame, p: V): V =>
-  add(f.o, add(mul(f.x, p[0]), add(mul(f.y, p[1]), mul(f.z, p[2]))));
-const rad = Math.PI / 180;
-
-/** A frame turned in place: `yaw` left, `lean` forward, `roll` to its right, in degrees. */
-export function turned(f: Frame, o: V, yaw: number, lean: number, roll = 0): Frame {
-  const turn = (v: V, axis: V, a: number): V => {
-    const c = Math.cos(a * rad),
-      s = Math.sin(a * rad);
-    return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
-  };
-  let { x, y, z } = f;
-  [x, y] = [turn(x, z, yaw), turn(y, z, yaw)];
-  [y, z] = [turn(y, x, -lean), turn(z, x, -lean)];
-  [x, z] = [turn(x, y, roll), turn(z, y, roll)];
-  return { o, x, y, z };
-}
-/** A frame whose y runs along `dir`, with `up` as near its z as it can be. */
-export function along(o: V, dir: V, up: V = [0, 0, 1]): Frame {
-  const y = unit(dir);
-  let x = cross(y, up);
-  if (len(x) < 0.05) x = cross(y, [1, 0, 0.2]);
-  x = unit(x);
-  return { o, x, y, z: cross(x, y) };
-}
+import {
+  add,
+  at,
+  cross,
+  dot,
+  len,
+  mix,
+  mul,
+  rad,
+  sub,
+  unit,
+  type Frame,
+  type V,
+} from "@/features/play/people/frames";
+export {
+  add,
+  along,
+  at,
+  cross,
+  dot,
+  len,
+  mix,
+  mul,
+  sub,
+  turned,
+  unit,
+  WORLD,
+  type Frame,
+  type V,
+} from "@/features/play/people/frames";
 
 type Dist = (x: number, y: number, z: number) => number;
 export type Shape = {
@@ -53,6 +43,10 @@ export type Shape = {
   /** What it is made of, or how to tell from where on it you are. */
   m: number | ((x: number, y: number, z: number) => number);
   cut?: boolean | undefined;
+  /** Half of its thinnest part, for how finely it has to be cut. */
+  thin?: number;
+  /** Cloth that hangs: how freely it swings here, from 0 where it is held to 1 at the hem. */
+  hang?: (x: number, y: number, z: number) => number;
 };
 export type Group = { k: number; shapes: Shape[]; c: V; r: number; holdout?: boolean };
 /** Stands in the way, and is not drawn. */
@@ -136,6 +130,7 @@ export function ell(f: Frame, c: V, r: V, m: Made, o: Opts = {}): Shape {
     }),
     c: at(f, c),
     r: (Math.max(a, b, h) + fold) * len(f.x),
+    thin: Math.min(a, b, h),
     m,
     cut: o.cut,
   };
@@ -162,6 +157,7 @@ export function limb(a: V, b: V, ra: number, rb: number, m: Made, o: Opts = {}):
     },
     c: mix(a, b, 0.5),
     r: Math.sqrt(l2) / 2 + Math.max(ra, rb) + fold,
+    thin: Math.min(ra, rb),
     m,
     cut: o.cut,
   };
@@ -180,6 +176,7 @@ export function box(f: Frame, c: V, h: V, round: number, m: Made, o: Opts = {}):
     }),
     c: at(f, c),
     r: Math.hypot(a, b, e) * len(f.x),
+    thin: Math.min(a, b, e),
     m,
     cut: o.cut,
   };
@@ -228,6 +225,13 @@ export function drape(
         Math.hypot(sway[0], sway[1]) +
         0.03) *
       len(f.x),
+    thin: thick ? Math.max(0.018, thick * 1.2) : Math.max(0.008, (z1 - z0) / 2),
+    ...(o.sway && {
+      hang: inFrame(f, (_x, _y, z) => {
+        const t = Math.max(0, Math.min(1, (z - z0) / (z1 - z0)));
+        return 1 - t;
+      }),
+    }),
     m,
     cut: o.cut,
   };
@@ -243,7 +247,7 @@ export function group(k: number, shapes: (Shape | false | null | undefined)[]): 
   return { k, shapes: list, c, r: Math.max(0, ...solid.map((s) => len(sub(s.c, c)) + s.r)) + k };
 }
 
-function groupDistance(g: Group, x: number, y: number, z: number): number {
+export function groupDistance(g: Group, x: number, y: number, z: number): number {
   let d = 1e9;
   const { k, shapes } = g;
   for (const s of shapes) {

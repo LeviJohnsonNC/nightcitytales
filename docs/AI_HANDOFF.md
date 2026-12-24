@@ -1,3 +1,16 @@
+# The test fight, second pass · 24 December 2026
+
+- claude/quirky-thompson-6irlym from main 5b4f39e, PR #548. The owner played the first one (#546):
+  "the first combat I actually wanted to play again", and gave a list of what to improve.
+- Built: [moving figures](skirmish.md) in place of drawn poses, blood, blasts that throw furniture,
+  honest cover, a clear target on mouse-over, tooltips, a closer camera. Only `/test-fight`. No
+  account, nothing saved, no migration, no paid call.
+- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye;
+  a whole fight by keyboard in a local browser.
+- NOT checked: whether it is fun, or how smooth it is on a real graphics card or phone.
+- On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
+
 # Illustrated Life art refresh · 24 December 2026
 
 - Goal: replace the twelve priority illustrations flagged in the Life cyberpunk art audit.
@@ -5,19 +18,6 @@
 - Generated and reviewed twelve final paintings against the existing Night City Tales art. The same slots serve 24 versioned WebPs from `public/images/life-refresh-v1`. [Scene list and artwork references](life-screen/art-refresh.md).
 - Verified 6,866 tests, typecheck, lint, a production build, and all 24 images in that build. The Life fixture selected every replacement at desktop and mobile widths. The cab fare units were repositioned after inspecting the mobile crop. Standard Life, outdoor artwork and wave-six browser checks also passed with scripted replies.
 - Next: review the pull request and see the artwork in a hosted campaign after merge.
-
-# The test fight · 24 December 2026
-
-- claude/quirky-thompson-6irlym from main cfa8d6a. The owner said combat "just feels clunky and not
-  fun yet", wants 10 out of 10, and approved a plan: "Build the test fight please".
-- Built: [a new fight at /test-fight](skirmish.md), beside the old one. New rules, enemies, staging,
-  camera, screen, sounds and fight poses. No account, nothing saved, no migration, no paid call.
-- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye; a
-  whole fight by keyboard in a local browser.
-- NOT checked: whether it is fun, how it sounds (made by measurement, unheard), or how smooth it is
-  on a real graphics card.
-- On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
 
 # Illustrated Life outdoor artwork · 23 December 2026
 

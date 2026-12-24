@@ -19,7 +19,14 @@ import { createComposedEnvironment, type ComposedEnvironment } from "./composedE
 import { REFLECTION_MODE_DEFAULT, reflectionView, type ReflectionMode } from "./groundReflection";
 import { applyStreetPropArt } from "./streetPropArt";
 import { OVERLAY, type OverlayMode } from "../overlayModel";
-import { figureShadow, figureTints, lightAt, propTints, tintFor } from "./nightLighting";
+import {
+  figureLight,
+  figureShadow,
+  figureTints,
+  lightAt,
+  propTints,
+  tintFor,
+} from "./nightLighting";
 import { prepareMaterials } from "./surfaceMaterials";
 import { STREET_PROPS } from "./scenicPresentation";
 import type { SceneSources } from "./sceneSources";
@@ -64,13 +71,14 @@ import {
 import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import { facingFor, movementSample, poseFor, SHOT_TIMING, type Facing } from "./characterAnimation";
 
-import type { Stage, StageFrame } from "./boardStage";
+import type { Stage, StageFrame, StagePatch } from "./boardStage";
 import { createPropTextures, propInkBounds } from "./propTextures";
 import { CONTACT, contactCanvas, contactPad } from "./contactShade";
 import { paintedTexture } from "./sedanPaint";
 /** Contact shade lies on the ground: over its light and grade, under the cutaway
  * floors, the grid and everything standing. */
 const CONTACT_DEPTH = -960;
+const STAGE_SHEET = "stage-people";
 import {
   GRID_DEPTH,
   propKind,
@@ -178,6 +186,8 @@ export function createCourtyard(
   let previousLive: LiveEncounter | null = null;
   let previousFrame: PlaybackFrame | null | undefined;
   const units = new Map<string, Unit>();
+  /** Whatever belongs to somebody but is not on them, when a stage runs the board. */
+  const things = new Map<string, Phaser.GameObjects.Image>();
   const scenery: Phaser.GameObjects.Image[] = [];
   /** Each prop's contact shade: on the ground, never sorted, faded or tinted with it. */
   const contacts: Phaser.GameObjects.Image[] = [];
@@ -201,7 +211,10 @@ export function createCourtyard(
       ...structures,
       ...scenery,
       ...[...units.values()].map((u) =>
-        u.container.setData("elevation", { bottom: 0, top: SCENE_PERSON_HEIGHT }),
+        u.container.setData("elevation", {
+          bottom: u.container.getData("up") ?? 0,
+          top: SCENE_PERSON_HEIGHT,
+        }),
       ),
     ].filter((o) => o.visible && o.depth > -500 && !o.getData("destroyed"));
     const items = objects.map((o) => {
@@ -220,6 +233,10 @@ export function createCourtyard(
       const ink = object.getData("inkBounds");
       if (ink) ink.depth = depth;
     });
+    for (const [id, thing] of things) {
+      const whose = units.get(staged?.people[id]?.of ?? "");
+      if (whose) thing.setDepth(whose.container.depth - 0.5);
+    }
   };
   // Phaser's polygon helpers want its own vectors, not plain points.
   const screen = (p: Point) => {
@@ -330,7 +347,26 @@ export function createCourtyard(
       model.stage?.begin({
         scene: this,
         depth: { floor: GRID_DEPTH, over: 1500 },
-        dark: !!night,
+        light: (at) => {
+          const power = night && (blackout && emergency ? emergency : night);
+          if (!power || !dark()) return { low: [0.82, 0.82, 0.86], high: [1, 1, 1] };
+          return figureLight(
+            power.config.ambient,
+            lightsOn()
+              ? lightAt(power.lights, arena.environment!.structures, at).map(
+                  (v) => v * power.config.gain,
+                )
+              : undefined,
+          );
+        },
+        shadow: (at) => {
+          const lamps = blackout && emergency ? emergency.lights : night?.lights;
+          const cast = lamps && lightsOn() ? figureShadow(lamps, at) : null;
+          if (!cast) return null;
+          const [x, y] = [cast.end.x - at.x, cast.end.y - at.y];
+          return { x: x / SCENE_PERSON_HEIGHT, y: y / SCENE_PERSON_HEIGHT, alpha: cast.alpha };
+        },
+        pictureOf: (id) => scenery.find((prop) => prop.getData("coverId") === id) ?? null,
       });
       reconcile(this);
       resize();
@@ -356,37 +392,57 @@ export function createCourtyard(
     /** Put everybody where whoever is running the board says. */
     private follow(stage: Stage) {
       const size = { width: host.clientWidth, height: host.clientHeight };
-      staged = stage.frame(performance.now(), size);
+      staged = stage.frame(performance.now(), size, pixelRatio);
       paintCover(this, staged.cover);
       point(size, staged.camera);
+      const { sheet, metre } = staged;
+      if (sheet) sheetOnBoard(this, sheet);
+      const mine = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
+      // Far away, everybody is drawn larger than they are, as they are on every board.
+      const scale = (mine / metre) * (unitTop / (SCENE_PERSON_HEIGHT * mine));
       for (const [id, unit] of units)
         if (!staged.people[id]) {
           unit.container.destroy();
           units.delete(id);
         }
+      for (const [id, thing] of things)
+        if (!staged.people[id]) {
+          thing.destroy();
+          things.delete(id);
+        }
       for (const [id, person] of Object.entries(staged.people)) {
-        let unit = units.get(id);
-        if (!unit) units.set(id, (unit = createUnit(this, person.figure, project(person.at))));
-        unit.figure = people.get(person.figure) ?? null;
-        unit.sheet = person.figure;
-        unit.facing = person.facing;
         const p = project(person.at);
-        const metre = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
-        unit.container.setPosition(p.x, p.y).setAlpha(person.alpha ?? 1);
+        const patch = person.patch;
+        const frame = patch && this.textures.exists(STAGE_SHEET) ? cutOut(this, id, patch) : null;
+        if (person.of) {
+          let thing = things.get(id);
+          if (!thing) things.set(id, (thing = this.add.image(p.x, p.y, STAGE_SHEET)));
+          thing.setPosition(p.x, p.y).setVisible(!!frame);
+          if (frame && patch) dress(thing, frame, patch, scale);
+          continue;
+        }
+        let unit = units.get(id);
+        if (!unit) units.set(id, (unit = createUnit(this, frame ? STAGE_SHEET : "__DEFAULT", p)));
+        unit.container
+          .setPosition(p.x, p.y)
+          .setAlpha(person.alpha ?? 1)
+          .setData("up", person.up ?? 0);
         if (!composed) unit.container.setDepth(p.y);
-        drawUnit(this, unit, {
-          shown: person.pose,
-          position: person.at,
-          under: 0xffffff,
-          shadowed: !person.lying,
-        });
-        unit.sprite
-          .setPosition((person.shift?.x ?? 0) * metre, (person.shift?.y ?? 0) * metre)
-          .setAngle(person.angle ?? 0)
-          .setTintMode(person.flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
-        if (person.flash) unit.sprite.setTint(0xffffff);
-        unit.sprite.setBlendMode(person.echo ? "ADD" : "NORMAL");
-        if (person.echo) unit.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0x18d8e8);
+        unit.sprite.setVisible(!!frame).setBlendMode(person.echo ? "ADD" : "NORMAL");
+        unit.shadow
+          .setVisible(!person.echo && !person.shade && !!frame)
+          .setSize((person.lying ? 1.25 : 0.72) * mine, (person.lying ? 0.5 : 0.36) * mine);
+        if (!frame || !patch) {
+          unit.cast?.setVisible(false);
+          continue;
+        }
+        dress(unit.sprite, frame, patch, scale);
+        const { shade } = person;
+        unit.cast?.setVisible(!!shade);
+        if (shade && unit.cast) {
+          dress(unit.cast, cutOut(this, `${id} shadow`, shade.patch), shade.patch, scale);
+          unit.cast.setAlpha(shade.alpha);
+        }
       }
     }
     /** Play the saved fight's own beat. */
@@ -745,25 +801,64 @@ export function createCourtyard(
       }
     }
     const metre = size * PERSON_CELL.metre;
-    const lying = ["dead", "fall", "land", "deadFront"].includes(shown);
+    const lying = shown === "dead" || shown === "fall";
     unit.shadow.setSize((lying ? 1.1 : 0.6) * metre, 0.24 * metre);
+  }
+  /** What everybody was just drawn on, as something the board can cut people out of. */
+  function sheetOnBoard(current: Phaser.Scene, sheet: HTMLCanvasElement) {
+    const { textures } = current;
+    let texture = textures.exists(STAGE_SHEET) ? textures.get(STAGE_SHEET) : null;
+    if (
+      texture &&
+      (texture.source[0]!.width !== sheet.width || texture.source[0]!.height !== sheet.height)
+    ) {
+      // It only ever grows, and hardly ever.
+      for (const thing of things.values()) thing.destroy();
+      things.clear();
+      for (const unit of units.values()) unit.container.destroy();
+      units.clear();
+      textures.remove(STAGE_SHEET);
+      texture = null;
+    }
+    if (texture) return void texture.source[0]!.update();
+    texture = textures.create(STAGE_SHEET, sheet, sheet.width, sheet.height)!;
+    texture.add("__BASE", 0, 0, 0, sheet.width, sheet.height);
+  }
+  function cutOut(current: Phaser.Scene, id: string, patch: StagePatch) {
+    const texture = current.textures.get(STAGE_SHEET);
+    const { x, y, width, height } = patch;
+    const frame = texture.has(id) ? texture.get(id) : texture.add(id, 0, x, y, width, height)!;
+    frame.setSize(width, height, x, y);
+    return frame;
+  }
+  function dress(
+    image: Phaser.GameObjects.Image,
+    frame: Phaser.Textures.Frame,
+    patch: StagePatch,
+    scale: number,
+  ) {
+    image
+      .setTexture(STAGE_SHEET, frame.name)
+      .setOrigin(patch.footX / patch.width, patch.footY / patch.height)
+      .setScale(scale / (patch.fine ?? 1));
   }
   /** Somebody new on the board, drawn from this sheet. */
   function createUnit(current: Phaser.Scene, sheet: string, p: Point): Unit {
     const shadow = current.add.ellipse(0, 0, 30, 12, 0x01050a, 0.6);
     const sprite = current.add
-      .image(0, 0, sheet, frameName("idle", false))
+      .image(0, 0, sheet, model.stage ? undefined : frameName("idle", false))
       .setOrigin(0.5, PERSON_CELL.foot / PERSON_CELL.height)
       .setScale(unitScale);
     // Reuse the atlas and the exact pose, anchored at the same foot.
-    const cast = night
-      ? current.add
-          .image(0, 0, sheet, sprite.frame.name)
-          .setOrigin(sprite.originX, sprite.originY)
-          .setTint(0x060915)
-          .setTintMode(Phaser.TintModes.FILL)
-          .setVisible(false)
-      : null;
+    const cast =
+      night || model.stage
+        ? current.add
+            .image(0, 0, sheet, sprite.frame.name)
+            .setOrigin(sprite.originX, sprite.originY)
+            .setTint(0x060915)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setVisible(false)
+        : null;
     const container = current.add
       .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
       .setDepth(p.y);
@@ -1061,7 +1156,10 @@ export function createCourtyard(
         .setFlipX(!procedural && binding?.rotation === 90)
         .setDisplaySize(width, height)
         .setDepth(placement.depth);
-      prop.setData("destroyed", status.destroyed).setData("sortRect", status.piece.rect);
+      prop
+        .setData("destroyed", status.destroyed)
+        .setData("sortRect", status.piece.rect)
+        .setData("coverId", status.piece.id);
       const body = CASTER_HEIGHT[kind];
       if (body)
         prop.setData("elevation", { bottom: 0, top: status.destroyed ? body.wreck : body.height });
@@ -1172,14 +1270,17 @@ export function createCourtyard(
     point({ width: w, height: h }, staged?.camera ?? model.camera);
     paintGrid(scene);
   }
-  function point(size: { width: number; height: number }, at: CourtyardModel["camera"]) {
+  function point(size: { width: number; height: number }, at: StageFrame["camera"]) {
     const camera = courtyardCamera(size.width, size.height, at);
     if (composed) {
       const metrics = composedUnitMetrics(arena, camera.zoom);
       unitScale = metrics.scale;
       unitTop = metrics.top;
     }
-    scene.cameras.main.setZoom(camera.zoom * pixelRatio).centerOn(camera.x, camera.y);
+    scene.cameras.main
+      .setZoom(camera.zoom * pixelRatio)
+      .setRotation(at.roll ?? 0)
+      .centerOn(camera.x, camera.y);
   }
   const game = new Phaser.Game({
     type: Phaser.WEBGL,

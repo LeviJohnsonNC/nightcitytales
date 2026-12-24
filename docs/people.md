@@ -64,6 +64,9 @@ list names a drawing that is not there.
 **Somebody in particular**, such as the player's own likeness, is a head of their own: one name
 in the wardrobe, and `head` on their `PersonLook`. Not built.
 
+The new fight at `/test-fight` cuts moving figures from the same shapes instead of drawing poses:
+[skirmish.md](skirmish.md), "The people move".
+
 ## Not done
 
 - Two builds and one height. Nobody is a child, very big or in a wheelchair.

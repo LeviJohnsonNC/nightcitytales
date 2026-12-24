@@ -55,7 +55,7 @@ export function Plates({ game }: { game: Controller }) {
       )}
       {told.order.map((id) => {
         const foe = told.fighters[id]!;
-        if (foe.side === "you" || foe.down) return null;
+        if (foe.side === "you" || foe.down || foe.hp <= 0) return null;
         const plan = busy ? undefined : look?.plans.find((p) => p.id === id);
         const shot = targets.find((t) => t.foe.id === id);
         const aimed = at.mode === "aim" && at.person === id;
@@ -67,6 +67,7 @@ export function Plates({ game }: { game: Controller }) {
             ref={hold(id)}
             type="button"
             className="sk-plate"
+            data-id={id}
             data-aimed={aimed || undefined}
             data-looked={at.person === id || undefined}
             data-dim={(at.mode === "aim" && !aimed) || undefined}
@@ -139,8 +140,20 @@ export function DieChip({ game: { director, die } }: { game: Controller }) {
     if (!id) return;
     const place = () => {
       const p = director.placeOf(id, 1.25);
-      if (p && node.current)
-        node.current.style.transform = `translate(${p.x + director.camera.scale * 0.75}px, ${p.y}px)`;
+      if (!p || !node.current) return;
+      // On the far side of them from whoever is doing it, so that it covers neither.
+      const by =
+        director.acting && director.acting !== id && director.placeOf(director.acting, 1.25);
+      const left = !!by && by.x > p.x + 4;
+      // While it is still in their own hands, over their head.
+      if (director.acting === id) {
+        const high = director.placeOf(id, 2.35);
+        if (high)
+          node.current.style.transform = `translate(${high.x}px, ${high.y - 26}px) translateX(-50%)`;
+        return;
+      }
+      const off = director.camera.scale * 0.75 * (left ? -1 : 1);
+      node.current.style.transform = `translate(${p.x + off}px, ${p.y}px) translateX(${left ? -100 : 0}%)`;
     };
     place();
     return director.onFrame(place);

@@ -1,0 +1,139 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { seededRng } from "@/engine";
+import { clubFloor, SETUPS, startSkirmish } from "@/engine/skirmish";
+import { BONES, REST } from "@/features/play/people/bones";
+import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
+import { PLACE, readMesh } from "@/features/play/people/meshFile";
+import { MADE } from "@/features/play/people/peopleSheet";
+import { wardrobeOf } from "../../skirmishCast";
+import { Body } from "../body";
+import * as moves from "../moves";
+
+const DIR = "public/images/people/figures";
+
+describe("the figures' files", () => {
+  it("are one for everything anybody is made of, and no others", () => {
+    expect(readdirSync(DIR).sort()).toEqual(FIGURE_PARTS.map((p) => `${p}.fig`).sort());
+  });
+  it("have somebody to wear them: a fight never asks for one that is not there", () => {
+    for (const setup of SETUPS)
+      for (const part of wardrobeOf(startSkirmish(clubFloor(), setup, seededRng(1))))
+        expect(FIGURE_PARTS).toContain(part);
+  });
+  it("read back as something that can be drawn and moved", () => {
+    const matter = new Set<number>(Object.values(MADE));
+    for (const part of FIGURE_PARTS) {
+      const packed = readFileSync(`${DIR}/${part}.fig`);
+      expect(packed.length, part).toBeLessThan(260_000);
+      const m = readMesh(gunzipSync(packed));
+      expect(m.corners, part).toBeGreaterThan(200);
+      expect(m.tris.length % 3, part).toBe(0);
+      expect(
+        m.tris.every((i) => i < m.corners),
+        part,
+      ).toBe(true);
+      expect(
+        m.made.every((k) => matter.has(k)),
+        part,
+      ).toBe(true);
+      expect(
+        m.bones.every((b) => b < BONES.length),
+        part,
+      ).toBe(true);
+      // Every corner is held by its bones exactly once over, or it drifts off as they move.
+      let held = true;
+      for (let i = 0; i < m.corners; i++)
+        held &&=
+          m.pull[i * 4]! + m.pull[i * 4 + 1]! + m.pull[i * 4 + 2]! + m.pull[i * 4 + 3]! === 255;
+      expect(held, part).toBe(true);
+      if (!part.startsWith("held"))
+        for (let i = 2; i < m.place.length; i += 3) {
+          const z = m.place[i]! / PLACE;
+          if (z < -0.05 || z > 2.3) throw new Error(`${part} has a corner at ${z} m`);
+        }
+    }
+  });
+});
+
+const MANNERS = ["runner", "rusher", "heavy", "ghost", "suit"] as const;
+const KINDS = ["heavyPistol", "smg", "shotgun", "rifle", "sword"] as const;
+const MODES = ["ready", "aim", "low", "lowAim", "tall", "hunker", "stagger", "calm"] as const;
+const bodies = MANNERS.map((manner, i) => {
+  const kind = KINDS[i]!;
+  return new Body({ x: 3, y: 5 }, i, Object.values(BUILT)[i]!, manner, kind);
+});
+/** Nobody's joints fly off, their feet stay out of the floor and their head stays on. */
+function whole(body: Body, doing: string) {
+  for (const bone of BONES)
+    for (const n of [...body.bones[bone].o, ...body.bones[bone].y])
+      if (!Number.isFinite(n) || Math.abs(n) > 2.6) throw new Error(`${doing}: ${bone} at ${n}`);
+  const head = body.bones.head.o[2];
+  if (head < 0.35 || head > 2) throw new Error(`${doing}: a head at ${head} m`);
+}
+
+describe("somebody moving", () => {
+  it("holds together however they stand and whatever they do", () => {
+    const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, SWAP, STUMBLE } = moves;
+    const all = { SLIDE, THROW, CUT, JACK, SWAP, STUMBLE, ...FINISH, load: RELOAD.pistol };
+    for (const body of bodies) {
+      for (const mode of MODES) {
+        body.mode = mode;
+        for (let i = 0; i < 40; i++) {
+          body.update(33);
+          whole(body, mode);
+        }
+      }
+      body.mode = "ready";
+      for (const [name, move] of Object.entries(all)) {
+        body.play(move);
+        for (let i = 0; i < 90; i++) {
+          body.update(33);
+          whole(body, name);
+        }
+        expect(body.playing, name).toBe(false);
+      }
+    }
+  });
+  it("runs with one foot or the other near the floor, at any speed", () => {
+    const body = new Body({ x: 0, y: 0 }, 0, BUILT["body-runner-w"]!, "runner", "heavyPistol");
+    for (const speed of [2, 4, 7]) {
+      let lifted = 0;
+      body.pace = speed;
+      for (let i = 0; i < 120; i++) {
+        body.at = { x: body.at.x + speed * 0.016, y: 0 };
+        body.update(16);
+        whole(body, `at ${speed} m/s`);
+        const [r, l] = [body.bones.footR.o[2], body.bones.footL.o[2]];
+        expect(Math.min(r, l)).toBeGreaterThan(-0.05);
+        lifted = Math.max(lifted, r, l);
+      }
+      expect(lifted, `${speed} m/s`).toBeGreaterThan(0.2);
+    }
+  });
+  it("falls down and stays down, and so does what they were holding", () => {
+    for (const [i, kind] of KINDS.entries())
+      for (let turn = 0; turn < 6; turn++) {
+        const body = new Body({ x: 3, y: 5 }, turn, Object.values(BUILT)[i]!, MANNERS[i]!, kind);
+        body.update(200);
+        body.drop(() => null, [Math.cos(turn) * 5, Math.sin(turn) * 5, 1], [0, 0, 1.3]);
+        body.update(3200);
+        const at = Object.entries(body.rag!.at);
+        for (const [name, p] of at) {
+          expect(p.every(Number.isFinite), name).toBe(true);
+          expect(p[2], `${kind} ${turn} ${name}`).toBeLessThan(0.75);
+          expect(p[2], `${kind} ${turn} ${name}`).toBeGreaterThan(-0.05);
+        }
+        // Nothing they held is left standing on its end, on the floor or on the screen.
+        const { down, frame } = body.dropped!;
+        expect(down, `${kind} ${turn}`).toBe(true);
+        expect(Math.abs(frame.y[2])).toBeLessThan(0.05);
+        expect(Math.abs(frame.y[0] - frame.y[1]) * Math.SQRT1_2).toBeLessThan(0.81);
+      }
+  });
+  it("starts from the shape the figures were cut in", () => {
+    expect(REST).toBeTruthy();
+    for (const body of bodies) expect(body.rest.head.o[2]).toBeGreaterThan(1.3);
+  });
+});

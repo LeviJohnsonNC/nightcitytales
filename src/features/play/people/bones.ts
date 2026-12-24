@@ -1,0 +1,113 @@
+/** The bones a moving person is pulled about by, and where each of them is in a pose. */
+import { add, along, at, cross, dot, len, mul, sub, unit, type Frame, type V } from "./frames";
+import type { Pose, Skeleton } from "./skeleton";
+
+/** The order they are numbered in, which is in every file (`tools/art/people/mesh.ts`). */
+export const BONES = [
+  "pelvis",
+  "chest",
+  "head",
+  "armR",
+  "foreR",
+  "handR",
+  "armL",
+  "foreL",
+  "handL",
+  "thighR",
+  "shinR",
+  "footR",
+  "thighL",
+  "shinL",
+  "footL",
+  "hemFR",
+  "hemFL",
+  "hemBL",
+  "hemBR",
+  "grip",
+] as const;
+export type Bone = (typeof BONES)[number];
+export type Bones = Record<Bone, Frame>;
+
+/** How they stand to be cut into triangles: arms out, so nothing touches anything else. */
+export const REST: Pose = {
+  hip: [0, 0, 0.936],
+  right: [0.55, 0.05, 1.07],
+  left: [-0.55, 0.05, 1.07],
+  rightElbow: [0.2, -1, -0.35],
+  leftElbow: [-0.2, -1, -0.35],
+  rightFoot: [0.17, 0, 0.08],
+  leftFoot: [-0.17, 0, 0.08],
+  rightToe: [0.12, 1, 0],
+  leftToe: [-0.12, 1, 0],
+  aim: [0, 1, 0],
+};
+/** How high up the hips a hem is held. */
+const HEM = 0.06;
+
+/** A limb's own frame: y down it, z the way it bends. */
+const bone = (from: V, to: V, bends: V): Frame => along(from, sub(to, from), bends);
+/** Which way a limb bends, or `last` where it is straight and does not say. */
+function bendOf(from: V, joint: V, end: V, last: V): V {
+  const dir = unit(sub(end, from));
+  const out = sub(sub(joint, from), mul(dir, dot(sub(joint, from), dir)));
+  return len(out) > 0.004 ? unit(out) : last;
+}
+
+export type Hems = Record<"FR" | "FL" | "BL" | "BR", readonly [number, number]>;
+/** Where every bone is, from a skeleton and how far each corner of a hem has swung (forward
+ * and to their right, as a slope). */
+export function bonesOf(k: Skeleton, hems?: Hems, bends?: Partial<Record<Bone, V>>): Bones {
+  const limb = (from: V, joint: V, end: V, plane: V) => {
+    const out = bendOf(from, joint, end, plane);
+    return [bone(from, joint, out), bone(joint, end, out)] as const;
+  };
+  const arm = (side: "r" | "l") => {
+    const a = k.arms[side];
+    const s = side === "r" ? 1 : -1;
+    const [upper, fore] = limb(a.from, a.elbow, a.wrist, bends?.armR ?? [s * 0.3, -0.6, -0.6]);
+    return { upper, fore, hand: { ...fore, o: a.wrist } };
+  };
+  const leg = (side: "r" | "l") => {
+    const a = k.legs[side];
+    const [thigh, shin] = limb(a.from, a.knee, a.ankle, k.pelvis.y);
+    return { thigh, shin, foot: along(a.ankle, a.toe) };
+  };
+  const [ar, al, lr, ll] = [arm("r"), arm("l"), leg("r"), leg("l")];
+  const hem = (name: keyof Hems): Frame => {
+    const [forward, right] = hems?.[name] ?? [0, 0];
+    const f = k.pelvis;
+    const down = unit(add(mul(f.z, -1), add(mul(f.y, forward), mul(f.x, right))));
+    const z = mul(down, -1);
+    const x = unit(sub(f.x, mul(z, dot(f.x, z))));
+    return { o: at(f, [0, 0, HEM]), x, y: cross(z, x), z };
+  };
+  const wrist = k.arms.r.wrist,
+    aim = k.aim;
+  const grip = along(
+    add(wrist, mul(unit(sub(wrist, k.arms.r.elbow)), 0.045)),
+    aim,
+    Math.abs(aim[2]) > 0.9 ? cross(aim, [1, 0, 0]) : [0, 0, 1],
+  );
+  return {
+    pelvis: k.pelvis,
+    chest: k.chest,
+    head: k.head,
+    armR: ar.upper,
+    foreR: ar.fore,
+    handR: ar.hand,
+    armL: al.upper,
+    foreL: al.fore,
+    handL: al.hand,
+    thighR: lr.thigh,
+    shinR: lr.shin,
+    footR: lr.foot,
+    thighL: ll.thigh,
+    shinL: ll.shin,
+    footL: ll.foot,
+    hemFR: hem("FR"),
+    hemFL: hem("FL"),
+    hemBL: hem("BL"),
+    hemBR: hem("BR"),
+    grip,
+  };
+}
