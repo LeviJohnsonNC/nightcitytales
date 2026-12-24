@@ -1,5 +1,5 @@
-/** The forty-first floor: open plan, lit like an operating theatre, and nobody home but the
- * people paid to be.
+/** The ground floor of an office tower: open plan, lit like an operating theatre, and nobody
+ * home but the people paid to be.
  *
  * Desks are all there is to hide behind down the middle, so it is quick and open. The glass
  * room and the server racks are the two long ways round. */
@@ -66,7 +66,7 @@ export function towerFloor(): SkirmishFloor {
   const start = MAP.found("Y")[0]!;
   const arena: Arena = {
     key: "skirmish:tower",
-    label: "Forty-first floor",
+    label: "Ground floor",
     extent: MAP.extent,
     playerStart: centreOf(start),
     hostileSlots: [],

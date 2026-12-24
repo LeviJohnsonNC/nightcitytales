@@ -15,6 +15,7 @@ const WAYS: Record<Manner, Way> = {
   heavy: { pace: 4.9, lean: 0.75, knee: 0.72, arms: 0.7, bounce: 1.3 },
   ghost: { pace: 6.2, lean: 1.2, knee: 0.9, arms: 0.8, bounce: 0.55 },
   suit: { pace: 4.5, lean: 0.35, knee: 0.62, arms: 0.65, bounce: 0.6 },
+  shield: { pace: 4.1, lean: 0.6, knee: 0.6, arms: 0.3, bounce: 0.8 },
 };
 /** Metres a second, flat out. */
 export const paceOf = (manner: Manner) => WAYS[manner].pace;
@@ -157,6 +158,15 @@ export function gait(
     pose.yaw = -8 + 9 * swing * far;
     pose.head = [8 - 9 * swing * far, -4 - low * 7];
     pose.rightElbow = [0.8, -0.7, -0.5];
+  } else if (hold === "slung") {
+    // It swings, and they go round it.
+    pose.right = [0.27 + 0.02 * swing, chest.y - 0.13, chest.z - 0.38 - ride * 1.6];
+    pose.aim = [-0.35 + 0.1 * swing, 0.9, -0.12 + 0.06 * twice(0)];
+    pose.both = 1;
+    pose.yaw = -14 + 10 * swing * far;
+    pose.head = [14 - 10 * swing * far, -3];
+    pose.rightElbow = [0.9, -1, -0.1];
+    pose.leftElbow = [-1, 0, -0.5];
   } else if (hold === "light") {
     // Close in and up, with the other arm doing the work.
     pose.right = [0.16, chest.y + 0.1 - 0.05 * swing, chest.z - 0.07 - ride];
@@ -167,6 +177,14 @@ export function gait(
     pose.right = [0.33, chest.y - 0.4 - 0.05 * swing, chest.z - 0.24 - ride];
     pose.aim = [0.5, -1, -0.28 + 0.08 * swing];
     pose.rightElbow = [0.8, -0.7, 0.3];
+  }
+  if (manner === "shield") {
+    // In front of them the whole way.
+    pose.left = [-0.04 + 0.015 * swing, chest.y + 0.3, chest.z - 0.29 - ride];
+    pose.leftElbow = [-1, -0.1, -0.2];
+    pose.right = [0.3, chest.y + 0.06 - 0.05 * swing, chest.z - 0.16 - ride];
+    pose.yaw = -14 + 5 * swing;
+    pose.head = [14 - 5 * swing, -2];
   }
   return rowOf(pose);
 }

@@ -12,8 +12,8 @@ import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
 import { body, headOn, slightBody, slightHead, weapon, type HeldKind } from "./figure";
 import { meshOf, together, type Mesh } from "./mesh";
 import { MADE_AT } from "@/features/skirmish/figures/thing";
-import { car, drone, turret } from "./props";
-import { headOf, outfit, type HEADS, type OUTFITS } from "./wardrobe";
+import { car, drone, hunter, turret } from "./props";
+import { headOf, outfit, type HeadName, type OutfitName } from "./wardrobe";
 
 const OUT = "public/images/people/figures";
 mkdirSync(OUT, { recursive: true });
@@ -53,7 +53,7 @@ const whole = (m: Mesh): MeshData => {
     tris,
   };
 };
-const THINGS = { turret, drone, car };
+const THINGS = { turret, drone, hunter, car };
 /** Every part of it that moves by itself, with the rest of it keeping the light off. */
 function thing(id: keyof typeof THINGS): Mesh {
   const parts = THINGS[id]();
@@ -80,24 +80,29 @@ for (const name of FIGURE_PARTS) {
   ];
   const woman = build === "w";
   if (kind === "body") {
-    const worn = outfit(id as keyof typeof OUTFITS, woman);
+    const worn = outfit(id as OutfitName, woman);
     if ((worn.build ?? 1) !== BUILT[name]?.build || !!worn.woman !== BUILT[name]?.woman)
       throw new Error(`${name} is built ${worn.build ?? 1}, which BUILT does not say`);
   }
   const mesh =
     kind === "body"
-      ? meshOf(body(outfit(id as keyof typeof OUTFITS, woman), REST), slightHead(REST), {
-          built: outfit(id as keyof typeof OUTFITS, woman),
+      ? meshOf(body(outfit(id as OutfitName, woman), REST), slightHead(REST), {
+          built: outfit(id as OutfitName, woman),
         })
       : kind === "head"
-        ? meshOf(headOn(headOf(id as keyof typeof HEADS, woman), REST), slightBody(REST, woman), {
+        ? meshOf(headOn(headOf(id as HeadName, woman), REST), slightBody(REST, woman), {
             most: 0.0058,
           })
         : kind === "thing"
           ? thing(id as keyof typeof THINGS)
           : meshOf(weapon(id as HeldKind, REST), [], {
-              // A blade in each arm goes where that arm does.
-              only: id === "claws" ? (p) => (p[0] > 0 ? "handR" : "handL") : "grip",
+              // A blade in each arm goes where that arm does, and a shield is strapped to one.
+              only:
+                id === "claws"
+                  ? (p) => (p[0] > 0 ? "handR" : "handL")
+                  : id === "shield"
+                    ? "foreL"
+                    : "grip",
             });
   const data = whole(mesh);
   const packed = packMesh(data);

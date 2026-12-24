@@ -5,7 +5,7 @@
  * Metres: x to its right, y the way it points, z up from the floor. */
 import { MADE } from "@/features/play/people/peopleSheet";
 import type { Bone } from "@/features/play/people/bones";
-import { AXLES, CAR_WHEEL, ROTORS, TURRET_NECK } from "@/features/skirmish/figures/thing";
+import { AXLES, CAR_WHEEL, FANS, ROTORS, TURRET_NECK } from "@/features/skirmish/figures/thing";
 import { WORLD, box, ell, group, limb, puck, type Group, type V } from "./sdf";
 
 const M = MADE;
@@ -109,6 +109,97 @@ export function drone(): Moving[] {
       ],
     ],
     ...ROTORS.map(({ bone, at }): Moving => [bone, [blades(at)]]),
+  ];
+}
+
+/** One that was not sent to film anybody: a wedge of armor on four fans, with an eye in the
+ * front of it and a gun slung underneath. */
+export function hunter(): Moving[] {
+  const size = 0.235;
+  const ring = ([x, y]: readonly [number, number]): Group[] => [
+    group(
+      0.006,
+      Array.from({ length: 16 }, (_, i) => {
+        const at = (t: number): V => {
+          const a = (t / 16) * Math.PI * 2;
+          return [x + Math.cos(a) * size, y + Math.sin(a) * size, 0.03];
+        };
+        return limb(at(i), at(i + 1), 0.024, 0.024, M.dark);
+      }),
+    ),
+    // Lit on the outside of it, so that it can be told which way round it is.
+    group(0, [
+      limb(
+        [x + Math.sign(x) * (size + 0.012), y - 0.09, 0.05],
+        [x + Math.sign(x) * (size + 0.012), y + 0.09, 0.05],
+        0.014,
+        0.014,
+        M.glow,
+      ),
+    ]),
+  ];
+  const blades = ([x, y]: readonly [number, number]): Group =>
+    group(0, [
+      b([x, y, 0.036], [0.2, 0.017, 0.005], M.metal, 0.003),
+      b([x, y, 0.036], [0.017, 0.2, 0.005], M.metal, 0.003),
+      ell(WORLD, [x, y, 0.03], [0.036, 0.036, 0.034], M.dark),
+    ]);
+  const nose = (y: number, z: number, tip: number) => ({
+    ...WORLD,
+    y: [0, Math.cos(tip), -Math.sin(tip)] as V,
+    z: [0, Math.sin(tip), Math.cos(tip)] as V,
+    o: [0, y, z] as V,
+  });
+  return [
+    [
+      "pelvis",
+      [
+        group(0.02, [
+          b([0, -0.06, 0.0], [0.13, 0.3, 0.075], M.top, 0.04),
+          box(nose(0.26, 0.0, 0.32), [0, 0, 0], [0.105, 0.17, 0.05], 0.03, M.top),
+        ]),
+        group(0, [b([0, -0.1, 0.082], [0.075, 0.2, 0.02], M.extra, 0.012)]),
+        group(0, [b([0, -0.12, 0.105], [0.018, 0.17, 0.008], M.trim, 0.005)]),
+        // Two fins at the back.
+        ...[1, -1].map((s) =>
+          group(0, [
+            box(
+              { ...WORLD, x: [0.94, 0, s * -0.34], z: [s * 0.34, 0, 0.94] },
+              [s * 0.05, -0.36, 0.13],
+              [0.008, 0.085, 0.1],
+              0.006,
+              M.trim,
+            ),
+          ]),
+        ),
+        ...FANS.map(({ at: [x, y] }) =>
+          group(0.006, [
+            limb([x * 0.24, y * 0.45, 0], [x * 0.5, y * 0.8, 0.018], 0.034, 0.024, M.metal),
+          ]),
+        ),
+        ...FANS.flatMap(({ at }) => ring(at)),
+        // One eye, and it is a big one.
+        group(0, [ell(WORLD, [0, 0.41, -0.03], [0.062, 0.05, 0.05], M.dark)]),
+        group(0, [ell(WORLD, [0, 0.447, -0.032], [0.04, 0.026, 0.032], M.glow)]),
+        group(0, [
+          limb([0.05, -0.33, 0.05], [0.08, -0.46, 0.3], 0.007, 0.003, M.dark),
+          limb([-0.05, -0.33, 0.05], [-0.08, -0.46, 0.3], 0.007, 0.003, M.dark),
+        ]),
+      ],
+    ],
+    [
+      "grip",
+      [
+        group(0.004, [
+          b([0, 0.0, -0.15], [0.045, 0.15, 0.045], M.dark, 0.012),
+          limb([0, 0.12, -0.155], [0, 0.58, -0.155], 0.021, 0.021, M.metal),
+          limb([0, 0.52, -0.155], [0, 0.63, -0.155], 0.033, 0.033, M.dark),
+          b([0.075, -0.02, -0.17], [0.035, 0.075, 0.065], M.extra, 0.012),
+        ]),
+        group(0, [limb([0, -0.02, -0.09], [0, -0.02, -0.03], 0.03, 0.03, M.metal)]),
+      ],
+    ],
+    ...FANS.map(({ bone, at }): Moving => [bone, [blades(at)]]),
   ];
 }
 

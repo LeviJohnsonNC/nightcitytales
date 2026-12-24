@@ -12,32 +12,39 @@ import {
   type CharacterId,
   type Fighter,
   type GunId,
+  type PersonId,
   type Skirmish,
 } from "@/engine/skirmish";
 import type { Appearance } from "@/features/play/people/appearance";
 import { FIGURE_PARTS, type FigurePart, type HeldKind } from "@/features/play/people/figureParts";
 import type { Manner } from "./figures/moves";
 
-type Role = Fighter["role"];
-type Who = Pick<Fighter, "id" | "role">;
+type Who = Pick<Fighter, "id" | "role" | "as">;
 /** Everybody there is a drawing of. */
-export type CastId = CharacterId | Exclude<Role, "you" | "turret"> | "rusherTwo" | "officerTwo";
+export type CastId = CharacterId | PersonId;
+/** Clothes nobody wears who does not move (`tools/art/people/wardrobe.ts`). */
+type Wear = Appearance["wear"] | "breacher" | "hauler" | "sawbones";
+export type Look = Omit<Appearance, "wear"> & { wear: Wear };
 export type Part = {
   name: string;
   /** What they are for, in a line. */
   does: string;
   voice: "low" | "high";
   manner: Manner;
-  look: Appearance;
+  look: Look;
+  /** On their other arm the whole time. */
+  carries?: FigurePart;
+  /** What it is, where it is nobody. */
+  thing?: FigurePart;
 };
 const look = (
-  wear: Appearance["wear"],
+  wear: Wear,
   build: Appearance["build"],
   head: string,
   size: number,
   colors: Appearance["colors"],
   hat: Appearance["hat"] = {},
-): Appearance => ({ wear, build, head, size, colors, hat });
+): Look => ({ wear, build, head, size, colors, hat });
 
 export const CAST: Record<CastId, Part> = {
   // Ten people to be.
@@ -242,8 +249,8 @@ export const CAST: Record<CastId, Part> = {
       { extra: "#23262d" },
     ),
   },
-  // And who is waiting for them.
-  rusher: {
+  // And who is waiting for them. The club's own first.
+  saint: {
     name: "Saint",
     does: "Rusher. Wants to be next to you.",
     voice: "low",
@@ -260,7 +267,7 @@ export const CAST: Record<CastId, Part> = {
       hair: "#f2c230",
     }),
   },
-  rusherTwo: {
+  deacon: {
     name: "Deacon",
     does: "Rusher. More metal than man, and coming.",
     voice: "low",
@@ -278,7 +285,7 @@ export const CAST: Record<CastId, Part> = {
       hair: "#1f1816",
     }),
   },
-  gunner: {
+  bulwark: {
     name: "Bulwark",
     does: "Gunner. Pins you behind whatever you hide behind.",
     voice: "low",
@@ -303,7 +310,7 @@ export const CAST: Record<CastId, Part> = {
       { extra: "#59654c" },
     ),
   },
-  flanker: {
+  wisp: {
     name: "Wisp",
     does: "Flanker. Goes round your cover.",
     voice: "high",
@@ -328,7 +335,7 @@ export const CAST: Record<CastId, Part> = {
       { extra: "#2c2540" },
     ),
   },
-  handler: {
+  lund: {
     name: "Mr. Lund",
     does: "Handler. Close, armored, in no hurry.",
     voice: "low",
@@ -347,8 +354,241 @@ export const CAST: Record<CastId, Part> = {
       hair: "#1f1c1f",
     }),
   },
+  mercy: {
+    name: "Mercy",
+    does: "Medic. Puts the others back on their feet.",
+    voice: "high",
+    manner: "ghost",
+    look: look("sawbones", "w", "scrubcap", 0.99, {
+      top: "#e0568c",
+      inner: "#2a2230",
+      bottom: "#4a3a4e",
+      shoes: "#e9ecef",
+      leather: "#8f1620",
+      extra: "#e0568c",
+      trim: "#54ff9a",
+      glow: "#54ff9a",
+      metal: "#b6bfca",
+      skin: "#8a5a3c",
+      hair: "#2a1713",
+    }),
+  },
+  // The tower's.
+  aegis: {
+    name: "Aegis",
+    does: "Shield. Nothing gets in from the front.",
+    voice: "low",
+    manner: "shield",
+    carries: "held-shield",
+    look: look(
+      "breacher",
+      "m",
+      "riot",
+      1.05,
+      {
+        top: "#2f5f9c",
+        inner: "#1b2433",
+        bottom: "#26344c",
+        shoes: "#16191f",
+        leather: "#1f2733",
+        trim: "#dfe8f2",
+        glow: "#4fe3ff",
+        metal: "#aab8ca",
+        skin: "#c48f6b",
+        hair: "#1f1c1f",
+      },
+      { extra: "#24487a" },
+    ),
+  },
+  trooper: {
+    name: "Kessler",
+    does: "Gunner. Salaried, insured, and a good shot.",
+    voice: "low",
+    manner: "heavy",
+    look: look(
+      "merc",
+      "m",
+      "helmet",
+      1.03,
+      {
+        top: "#77818f",
+        inner: "#262b33",
+        bottom: "#454e5c",
+        shoes: "#1b1d22",
+        leather: "#2c323c",
+        trim: "#d8ff3e",
+        glow: "#d8ff3e",
+        metal: "#c3ccd6",
+        skin: "#e2b08c",
+        hair: "#2a2422",
+      },
+      { extra: "#8d97a5" },
+    ),
+  },
+  oracle: {
+    name: "Oracle",
+    does: "Netrunner. Stays at the back, and goes for your chrome.",
+    voice: "high",
+    manner: "ghost",
+    look: look(
+      "robe",
+      "w",
+      "hoodmask",
+      1,
+      {
+        top: "#1d1a26",
+        inner: "#0f0e14",
+        bottom: "#17151f",
+        shoes: "#0f0e14",
+        leather: "#2a2436",
+        trim: "#8c1f7a",
+        glow: "#ff3df2",
+        metal: "#b9a9d0",
+        skin: "#efc6a6",
+        hair: "#e9edf2",
+      },
+      { extra: "#231f2e" },
+    ),
+  },
+  magpie: {
+    name: "Magpie",
+    does: "Drone. Flies over whatever you hide behind.",
+    voice: "high",
+    manner: "heavy",
+    thing: "thing-hunter",
+    look: look("merc", "m", "riot", 1, {
+      top: "#e9eef3",
+      extra: "#2b3038",
+      trim: "#ff3b30",
+      glow: "#ff2a22",
+      metal: "#9aa6b4",
+      leather: "#2b3038",
+    }),
+  },
+  // And whoever collects on you in the yard.
+  vesper: {
+    name: "Vesper",
+    does: "Sniper. First a red line, then the shot.",
+    voice: "high",
+    manner: "ghost",
+    look: look(
+      "poncho",
+      "w",
+      "hood",
+      1.01,
+      {
+        top: "#cdbb95",
+        inner: "#3a342b",
+        bottom: "#5b5343",
+        shoes: "#2f2820",
+        leather: "#4a3a28",
+        trim: "#a5342b",
+        glow: "#ff3a2e",
+        metal: "#a59b8c",
+        skin: "#6f4630",
+        hair: "#1c1514",
+      },
+      { extra: "#b7a47d" },
+    ),
+  },
+  ox: {
+    name: "Ox",
+    does: "Heavy. Slow, and nothing you hide behind lasts.",
+    voice: "low",
+    manner: "heavy",
+    look: look(
+      "hauler",
+      "m",
+      "welder",
+      1.09,
+      {
+        top: "#d99a17",
+        inner: "#2a2620",
+        bottom: "#4b4438",
+        shoes: "#211d19",
+        leather: "#5a4a35",
+        extra: "#33363b",
+        trim: "#1d1d20",
+        glow: "#ff6a1a",
+        metal: "#9b9488",
+        skin: "#b98763",
+        hair: "#1f1816",
+      },
+      { extra: "#e0a81f" },
+    ),
+  },
+  hound: {
+    name: "Hound",
+    does: "Rusher. Gets paid by the head.",
+    voice: "low",
+    manner: "rusher",
+    look: look("punk", "m", "locs", 1.03, {
+      top: "#2456c8",
+      inner: "#1c1d25",
+      bottom: "#2c3145",
+      shoes: "#1a1a1f",
+      leather: "#2456c8",
+      trim: "#e8ff3a",
+      glow: "#b7ff2a",
+      metal: "#b4bfcc",
+      skin: "#7b513a",
+      hair: "#d9f23c",
+    }),
+  },
+  coyote: {
+    name: "Coyote",
+    does: "Flanker. Goes round your cover.",
+    voice: "high",
+    manner: "ghost",
+    look: look(
+      "nomad",
+      "w",
+      "cap",
+      0.99,
+      {
+        top: "#1f8f8a",
+        inner: "#e8d9b4",
+        bottom: "#5a4636",
+        shoes: "#33261d",
+        leather: "#6b4a2c",
+        extra: "#ff7a35",
+        trim: "#ff7a35",
+        glow: "#ff7a35",
+        metal: "#b0a898",
+        skin: "#d9a784",
+        hair: "#a8431f",
+      },
+      { extra: "#ff7a35" },
+    ),
+  },
+  doc: {
+    name: "Doc Amari",
+    does: "Medic. Keeps the others earning.",
+    voice: "low",
+    manner: "ghost",
+    look: look(
+      "medic",
+      "m",
+      "hoodmask",
+      1,
+      {
+        top: "#46543a",
+        inner: "#2a2e26",
+        bottom: "#3b3f36",
+        shoes: "#22231f",
+        leather: "#c9ccbf",
+        extra: "#e7eadf",
+        trim: "#4dff8d",
+        glow: "#4dff8d",
+        metal: "#a9b2a2",
+        skin: "#c99468",
+        hair: "#26201f",
+      },
+      { extra: "#39452f" },
+    ),
+  },
   // Who comes when a Lawman calls.
-  officer: {
+  boyd: {
     name: "Officer Boyd",
     does: "NCPD. On your side tonight.",
     voice: "low",
@@ -374,7 +614,7 @@ export const CAST: Record<CastId, Part> = {
       { extra: "#223c70" },
     ),
   },
-  officerTwo: {
+  reyes: {
     name: "Officer Reyes",
     does: "NCPD. On your side tonight.",
     voice: "high",
@@ -402,29 +642,18 @@ export const CAST: Record<CastId, Part> = {
   },
 };
 /** Which of them somebody in a fight is. `who` is who the player is. */
-export function castOf(f: Who, who: CharacterId): CastId {
-  switch (f.role) {
-    case "you":
-    case "turret":
-      return who;
-    case "rusher":
-      // There can be two of them, and they are not the same man.
-      return f.id === "foe_1" ? "rusher" : "rusherTwo";
-    case "officer":
-      return f.id === "officer_1" ? "officer" : "officerTwo";
-    default:
-      return f.role;
-  }
-}
+export const castOf = (f: Who, who: CharacterId): CastId => f.as ?? who;
 export const partOf = (f: Who, who: CharacterId): Part => CAST[castOf(f, who)];
 export const nameOf = (f: Who) =>
   f.role === "you" ? "You" : f.role === "turret" ? "Your turret" : partOf(f, "solo").name;
+/** Whether there is nobody in there. */
+export const isThing = (f: Who) => f.role === "turret" || f.role === "drone";
 /** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
 export const faceOf = (who: CharacterId) =>
   `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
 export const kindOf = (id: GunId): HeldKind => gunOf(id).kind;
 export const heldBy = (f: Fighter): HeldKind | null =>
-  f.role === "turret"
+  isThing(f)
     ? null
     : f.guns.length
       ? kindOf(f.guns[f.gun]!)
@@ -446,11 +675,14 @@ export function figureOf(id: CastId, kind: HeldKind | null) {
     held: kind && known(`held-${kind}`),
   };
 }
-const partsOf = (id: CastId, kinds: readonly (HeldKind | null)[]): FigurePart[] =>
-  (kinds.length ? kinds : [null]).flatMap((kind) => {
+const partsOf = (id: CastId, kinds: readonly (HeldKind | null)[]): FigurePart[] => {
+  const { thing, carries } = CAST[id];
+  if (thing) return [thing];
+  return (kinds.length ? kinds : [null]).flatMap((kind) => {
     const { body, head, held } = figureOf(id, kind);
-    return held ? [body, head, held] : [body, head];
+    return [body, head, ...(held ? [held] : []), ...(carries ? [carries] : [])];
   });
+};
 /** What it takes to draw one of the ten, with everything they carry. */
 export const kitOf = (who: CharacterId): FigurePart[] => {
   const { guns, chrome } = characterOf(who);
@@ -461,16 +693,14 @@ export const kitOf = (who: CharacterId): FigurePart[] => {
     ...(who === "fixer" ? ["held-launcher" as const] : []),
     ...(who === "nomad" ? ["thing-car" as const] : []),
     ...(who === "lawman"
-      ? (["officer", "officerTwo"] as const).flatMap((id) =>
-          partsOf(id, [kindOf(specOf("officer").gun!)]),
-        )
+      ? (["boyd", "reyes"] as const).flatMap((id) => partsOf(id, [kindOf(specOf("officer").gun!)]))
       : []),
   ];
 };
 /** Everything anybody in this fight could be wearing or holding, whoever may turn up later
  * included, so that nobody stands at the door waiting for it. */
 export function wardrobeOf(state: Skirmish): FigurePart[] {
-  const later = setupOf(state.setup).second?.foes.map((role, i) => lateFoe(role, i)) ?? [];
+  const later = setupOf(state.setup).second?.foes.map((as, i) => lateFoe(as, i)) ?? [];
   const parts = [...Object.values(state.fighters), ...later]
     .filter((f) => f.side === "them")
     .flatMap((f) =>

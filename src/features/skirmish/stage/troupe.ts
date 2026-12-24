@@ -17,11 +17,12 @@ import type { Bone, Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import type { V } from "@/features/play/people/frames";
 import type { Colors } from "@/features/play/people/peoplePaint";
-import { CAST, castOf, figureOf, heldBy, wardrobeOf, type CastId } from "../skirmishCast";
+import { CAST, castOf, figureOf, heldBy, isThing, wardrobeOf, type CastId } from "../skirmishCast";
 import { Body, SQUARE } from "../figures/body";
 import { CUTS, type Limb, type Piece } from "../figures/gore";
 import type { Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
+import { Flying } from "../figures/flying";
 import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
@@ -33,7 +34,7 @@ export type Actor = {
   side: Fighter["side"];
   /** Who they are drawn as. */
   cast: CastId;
-  /** Nobody: a gun on legs. */
+  /** Nobody: a gun on legs, or one that flies. */
   thing: boolean;
   body: Body;
   /** Told what to do with themselves by the story, and not just waiting. */
@@ -147,11 +148,13 @@ export class Troupe {
       id: f.id,
       side: f.side,
       cast,
-      thing: f.role === "turret",
+      thing: isThing(f),
       body:
         f.role === "turret"
           ? new Standing(stand, heading)
-          : new Body(stand, heading, BUILT[body]!, manner, heldBy(f), look.size),
+          : f.role === "drone"
+            ? new Flying(stand, heading)
+            : new Body(stand, heading, BUILT[body]!, manner, heldBy(f), look.size),
       busy: false,
       aiming: false,
       lean: null,
@@ -210,14 +213,25 @@ export class Troupe {
   /** How somebody waits when nothing is happening to them, and which way they look. */
   waiting(actor: Actor): { mode: Mode; face: number | null; look: Point | null } {
     const f = this.told().fighters[actor.id];
-    const other = (actor.eye && this.actors.get(actor.eye)) || this.minds(actor);
+    const other =
+      (actor.eye && this.actors.get(actor.eye)) ||
+      (f?.marks && this.actors.get(f.marks)) ||
+      this.minds(actor);
     const look = other && !other.down ? other.body.at : null;
     const face = look ? angle(actor.body.at, look) : null;
     if (!f || !other) return { mode: "calm", face, look };
     if (f.staggered) return { mode: "stagger", face, look: null };
+    if (actor.body instanceof Flying) return { mode: "ready", face, look };
+    // A shield points where the rules say it does, whoever is walking round it.
+    if (f.facing && CAST[actor.cast].manner === "shield")
+      return {
+        mode: actor.aiming ? "aim" : "ready",
+        face: Math.atan2(f.facing.row, f.facing.col),
+        look,
+      };
     const by = this.behind(f.tile, look);
     const low = by?.level === "half";
-    if (actor.aiming || f.watching) return { mode: low ? "lowAim" : "aim", face, look };
+    if (actor.aiming || f.watching || f.marks) return { mode: low ? "lowAim" : "aim", face, look };
     // Nobody keeps their back to a wall with a blade coming at them.
     if (actor.eye && look && Math.hypot(look.x - actor.body.at.x, look.y - actor.body.at.y) < 3.2)
       return { mode: "ready", face, look };
@@ -293,7 +307,7 @@ export class Troupe {
     return held && this.studio ? this.studio.tip(held) : actor.body.kind === "sword" ? 0.8 : 0.4;
   }
   muzzle(actor: Actor): Point & { z: number } {
-    if (actor.body instanceof Standing) return actor.body.mouth();
+    if (actor.body instanceof Standing || actor.body instanceof Flying) return actor.body.mouth();
     return actor.body.spot("grip", [0, this.gripLong(actor), 0.05]);
   }
   /** Both ends of the blade that comes out of one of their arms. */
@@ -302,6 +316,7 @@ export class Troupe {
   }
   /** Somewhere over their head. */
   crown(actor: Actor): Point & { z: number } {
+    if (actor.body instanceof Flying) return actor.body.spot("chest", [0, 0, 0.34]);
     return actor.thing
       ? actor.body.spot("pelvis", [0, 0, 0.95])
       : actor.body.spot("head", [0, 0, 0.2]);
@@ -311,6 +326,7 @@ export class Troupe {
     return [actor.body.spot("grip", [0, 0.16, 0]), this.muzzle(actor)];
   }
   heart(actor: Actor): Point & { z: number } {
+    if (actor.body instanceof Flying) return actor.body.spot("chest");
     if (actor.thing) return actor.body.spot("chest", [0, 0, 0.72]);
     return actor.body.spot("chest", [0, 0, -0.03]);
   }
@@ -330,7 +346,10 @@ export class Troupe {
   /** Some of them goes somewhere else. Answers where it came away, if it did. */
   sever(actor: Actor, limb: Limb, speed: V): (Point & { z: number }) | null {
     if (actor.thing) return null;
-    const parts = this.dressed(actor).filter(({ part }) => !part.startsWith("held-"));
+    // A shield is strapped to the arm it goes with.
+    const parts = this.dressed(actor).filter(
+      ({ part }) => !part.startsWith("held-") || part === CAST[actor.cast].carries,
+    );
     const any = (by: number) => (Math.random() - 0.5) * 2 * by;
     const piece = actor.body.sever(limb, speed, [any(9), any(6), any(16)], this.solid);
     if (!piece) return null;
@@ -372,18 +391,20 @@ export class Troupe {
   }
   private wears = new Map<string, Dressed[]>();
   private dressed(actor: Actor): Dressed[] {
-    if (actor.thing) return [{ part: "thing-turret", colors: CAST[actor.cast].look.colors }];
+    const { look, thing, carries } = CAST[actor.cast];
+    if (actor.thing) return [{ part: thing ?? "thing-turret", colors: look.colors }];
     const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
     const key = `${actor.cast} ${kind}`;
     let list = this.wears.get(key);
     if (!list) {
       const { body, head, held } = figureOf(actor.cast, kind);
-      const { colors, hat } = CAST[actor.cast].look;
+      const { colors, hat } = look;
       const topped = { ...colors, ...hat };
       list = [
         { part: body, colors },
         { part: head, colors: topped },
         ...(held ? [{ part: held, colors }] : []),
+        ...(carries ? [{ part: carries, colors }] : []),
       ];
       this.wears.set(key, list);
     }
@@ -509,7 +530,7 @@ export class Troupe {
         flat: { color: [0.004, 0.01, 0.03], by: 1 },
         falls,
       } as const;
-      const room = actor.thing ? ROOM.turret : undefined;
+      const room = body instanceof Flying ? ROOM.hunter : actor.thing ? ROOM.turret : undefined;
       const lost = body.gone.size ? body.gone : undefined;
       sitters.push({
         id: `${actor.id} shade`,
@@ -523,7 +544,8 @@ export class Troupe {
         fine: 0.34,
         ...dark,
       });
-      shades.set(actor.id, 0.34 + (cast?.alpha ?? 0.1) * 0.8);
+      const off = body instanceof Flying && !actor.down ? 0.7 : 1;
+      shades.set(actor.id, (0.34 + (cast?.alpha ?? 0.1) * 0.8) * off);
       sitters.push({
         id: actor.id,
         parts,

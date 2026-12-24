@@ -14,6 +14,13 @@ export const ROTORS: readonly { bone: Bone; at: readonly [number, number] }[] = 
   { bone: "thighR", at: [0.27, -0.22] },
   { bone: "thighL", at: [-0.27, -0.22] },
 ];
+/** The same, on the kind with a gun under it. */
+export const FANS: typeof ROTORS = [
+  { bone: "armR", at: [0.42, 0.33] },
+  { bone: "armL", at: [-0.42, 0.33] },
+  { bone: "thighR", at: [0.42, -0.35] },
+  { bone: "thighL", at: [-0.42, -0.35] },
+];
 /** How big a wheel is, and where each of them is: the front ones first. */
 export const CAR_WHEEL = 0.4;
 export const AXLES: readonly { bone: Bone; at: readonly [number, number] }[] = [
@@ -22,9 +29,14 @@ export const AXLES: readonly { bone: Bone; at: readonly [number, number] }[] = [
   { bone: "footR", at: [0.84, -1.3] },
   { bone: "footL", at: [-0.84, -1.3] },
 ];
-export type Thing = "turret" | "drone" | "car";
+export type Thing = "turret" | "drone" | "hunter" | "car";
 /** How big each of them is in its file, where 1 is as big as it is. */
-export const MADE_AT: Record<Thing, number> = { turret: 1, drone: 1, car: 0.5 };
+export const MADE_AT: Record<Thing, number> = {
+  turret: 1,
+  drone: 1,
+  hunter: 1,
+  car: 0.5,
+};
 const still = (k: number): Bones => {
   const f: Frame = { o: [0, 0, 0], x: [k, 0, 0], y: [0, k, 0], z: [0, 0, k] };
   return Object.fromEntries(BONES.map((b) => [b, f])) as Bones;
@@ -33,6 +45,7 @@ const still = (k: number): Bones => {
 export const STILL: Record<Thing, Bones> = {
   turret: still(MADE_AT.turret),
   drone: still(MADE_AT.drone),
+  hunter: still(MADE_AT.hunter),
   car: still(MADE_AT.car),
 };
 
@@ -80,7 +93,14 @@ export function turretBones(turn: number, kick: readonly [number, number], up = 
   };
 }
 /** Tipped forward and to its right by so many radians, `high` off the floor. */
-export function droneBones(spin: number, high: number, tip: readonly [number, number]): Bones {
+export function droneBones(
+  spin: number,
+  high: number,
+  tip: readonly [number, number],
+  fans = ROTORS,
+  /** How far back its gun is. */
+  kick = 0,
+): Bones {
   const [f, r] = tip;
   const body: Frame = {
     o: [0, 0, high],
@@ -99,8 +119,9 @@ export function droneBones(spin: number, high: number, tip: readonly [number, nu
   return {
     ...(Object.fromEntries(BONES.map((b) => [b, body])) as Bones),
     ...Object.fromEntries(
-      ROTORS.map(({ bone, at }, i) => [bone, on(about(at, i % 2 ? spin : -spin))]),
+      fans.map(({ bone, at }, i) => [bone, on(about(at, i % 2 ? spin : -spin))]),
     ),
+    grip: on(shifted(WORLD, [0, -kick, 0])),
   };
 }
 /** `roll` is how far round its wheels have gone, `steer` which way the front ones point, and
@@ -144,6 +165,16 @@ export const ROOM = {
     [-0.5, 0.45, 0.25],
     [0.5, -0.45, 0.25],
     [-0.5, -0.45, 0.25],
+  ],
+  hunter: [
+    [0.72, 0.75, -0.32],
+    [-0.72, 0.75, -0.32],
+    [0.72, -0.65, -0.32],
+    [-0.72, -0.65, -0.32],
+    [0.72, 0.75, 0.3],
+    [-0.72, 0.75, 0.3],
+    [0.72, -0.65, 0.3],
+    [-0.72, -0.65, 0.3],
   ],
   car: [
     [1.05, 2.35, 0],

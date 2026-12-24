@@ -164,6 +164,6 @@ describe("the words", () => {
     }
     const all = said.join("\n");
     expect(all).not.toMatch(/undefined|NaN|foe_|late_/);
-    expect(all).toContain(nameOf({ id: "foe_1", role: "rusher" }));
+    expect(all).toContain(nameOf({ id: "foe_1", role: "rusher", as: "saint" }));
   });
 });

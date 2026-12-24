@@ -67,6 +67,14 @@ export const SOUNDS = {
   skid: 1,
   crash: 1,
   launch: 1,
+  laser: 1,
+  spool: 1,
+  gatling: 2,
+  vent: 1,
+  bash: 1,
+  breach: 1,
+  revive: 1,
+  rotors: 1,
 } as const;
 export type SoundName = keyof typeof SOUNDS;
 export const soundUrl = (name: SoundName, take: number) =>

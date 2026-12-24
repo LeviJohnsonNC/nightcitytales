@@ -25,6 +25,7 @@ import {
   sameTile,
   shots,
   usualWay,
+  wayOn,
   type Mode,
   type Pointing,
 } from "./skirmishModel";
@@ -222,8 +223,8 @@ export function useSkirmish(
       const ways = waysOf(gunIn(youIn(state))).filter(
         (how) => !refusal(state, { kind: "shoot", targetId, how }),
       );
-      if (ways.length)
-        point({ way: ways[(ways.indexOf(at.way) + by + ways.length) % ways.length]! });
+      const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));
+      if (ways.length) point({ way: ways[(now + by + ways.length) % ways.length]! });
     },
     [at, state, point, gear, choose],
   );
@@ -263,7 +264,11 @@ export function useSkirmish(
     [using, at, act_, say],
   );
   const shoot = useCallback(
-    (targetId: string) => void act_({ kind: "shoot", targetId, how: at.way }),
+    (targetId: string) => {
+      const { fighters } = current.current;
+      const how = wayOn(current.current, fighters[targetId]!, at.way);
+      void act_({ kind: "shoot", targetId, how });
+    },
     [act_, at.way],
   );
   return {

@@ -6,7 +6,7 @@ import type { HeldKind } from "@/features/play/people/figureParts";
 import { rowOf, type Row, type Stand } from "./pose";
 
 /** What is in their hands, as far as their arms care. */
-export type Hold = "pistol" | "light" | "long" | "melee" | "none";
+export type Hold = "pistol" | "light" | "long" | "slung" | "melee" | "none";
 export const holdIt = (kind: HeldKind | null): Hold =>
   kind === "rifle" ||
   kind === "sniper" ||
@@ -18,9 +18,11 @@ export const holdIt = (kind: HeldKind | null): Hold =>
       ? "light"
       : kind === "pistol" || kind === "heavyPistol"
         ? "pistol"
-        : kind
-          ? "melee"
-          : "none";
+        : kind === "gatling"
+          ? "slung"
+          : kind
+            ? "melee"
+            : "none";
 /** How far along it the other hand goes. */
 export const grabOf = (kind: HeldKind | null) =>
   kind === "smg"
@@ -60,9 +62,29 @@ const RISEN = {
 
 export type Mode = "ready" | "aim" | "low" | "lowAim" | "tall" | "hunker" | "stagger" | "calm";
 /** How somebody waits, before anything happens. Nobody waits the way anybody else does. */
-export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit";
+export type Manner = "runner" | "rusher" | "heavy" | "ghost" | "suit" | "shield";
+
+/** Where a shield is while somebody waits behind it: the middle of it, from between their feet.
+ * It is strapped to their left arm, and that is where the arm keeps it. */
+export const SHIELD_AT: V = [-0.1, 0.5, 0.92];
+const BEHIND_IT = { left: [-0.04, 0.4, 1.02], leftElbow: [-1, -0.1, -0.2], both: 0 } as const;
 
 const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
+  shield: {
+    pistol: {
+      ...BRACED,
+      ...BEHIND_IT,
+      hip: [0.02, -0.06, 0.82],
+      lean: 9,
+      yaw: -18,
+      head: [18, 0],
+      right: [0.31, 0.2, 1.2],
+      aim: [-0.08, 0.9, 0.3],
+      rightElbow: [0.8, -0.7, -0.6],
+      rightFoot: [0.19, -0.27, 0.08],
+      leftFoot: [-0.16, 0.2, 0.08],
+    },
+  },
   runner: {
     pistol: {
       ...BRACED,
@@ -103,6 +125,21 @@ const READY: Record<Manner, Partial<Record<Hold, Stand>>> = {
     },
   },
   heavy: {
+    slung: {
+      hip: [0.0, -0.05, 0.885],
+      lean: 0,
+      yaw: -22,
+      head: [22, 5],
+      right: [0.27, -0.02, 0.94],
+      aim: [-0.22, 0.95, -0.2],
+      both: 1,
+      rightElbow: [0.9, -1, -0.1],
+      leftElbow: [-1, 0, -0.5],
+      rightFoot: [0.26, -0.2, 0.08],
+      leftFoot: [-0.23, 0.16, 0.08],
+      rightToe: [0.6, 1, 0],
+      leftToe: [-0.3, 1, 0],
+    },
     long: {
       hip: [0.0, -0.03, 0.89],
       lean: 7,
@@ -192,6 +229,21 @@ const AIM: Record<Hold, Stand> = {
     both: 1,
     rightElbow: [1, -0.35, -0.55],
   },
+  // From the hip, with all of them behind it.
+  slung: {
+    ...BRACED,
+    hip: [0.0, -0.07, 0.85],
+    lean: -3,
+    yaw: -30,
+    head: [30, 6],
+    right: [0.27, 0.0, 0.98],
+    aim: [-0.02, 1, 0.03],
+    both: 1,
+    rightElbow: [0.9, -1, -0.1],
+    leftElbow: [-1, 0, -0.5],
+    rightFoot: [0.27, -0.27, 0.08],
+    leftFoot: [-0.2, 0.24, 0.08],
+  },
   melee: {
     ...BRACED,
     hip: [0.02, -0.04, 0.82],
@@ -240,6 +292,18 @@ const LOW: Record<Hold, Stand> = {
     aim: [-0.3, 0.42, 0.86],
     both: 1,
     rightElbow: [0.8, -0.5, -0.8],
+  },
+  slung: {
+    ...KNEELING,
+    ...RISEN,
+    lean: 12,
+    yaw: -18,
+    head: [16, 0],
+    right: [0.25, 0.02, 0.84],
+    aim: [-0.2, 0.9, 0.28],
+    both: 1,
+    rightElbow: [0.9, -1, -0.1],
+    leftElbow: [-1, 0, -0.5],
   },
   melee: {
     ...KNEELING,
@@ -298,6 +362,21 @@ const TALL: Record<Hold, Stand> = {
     rightToe: [0.45, 1, 0],
     leftToe: [-0.25, 1, 0],
   },
+  slung: {
+    hip: [0, -0.03, 0.9],
+    lean: -3,
+    yaw: -8,
+    head: [0, 0],
+    right: [0.24, 0.02, 0.94],
+    aim: [-0.3, 0.55, 0.68],
+    both: 1,
+    rightElbow: [0.9, -1, -0.1],
+    leftElbow: [-1, 0, -0.5],
+    rightFoot: [0.2, 0.03, 0.08],
+    leftFoot: [-0.18, 0.18, 0.08],
+    rightToe: [0.45, 1, 0],
+    leftToe: [-0.25, 1, 0],
+  },
   melee: {
     hip: [0, -0.02, 0.87],
     lean: 2,
@@ -327,7 +406,22 @@ const STAGGER: Stand = {
 export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
   const hold = holdIt(kind);
   const grab = grabOf(kind);
-  const say = (pose: Stand) => rowOf({ grab, ...pose });
+  const shielded = manner === "shield" && hold === "pistol";
+  const say = (pose: Stand) =>
+    rowOf({
+      grab,
+      ...pose,
+      // Nothing gets them to put it down but falling over.
+      ...(shielded && {
+        ...BEHIND_IT,
+        ...(mode !== "ready" && mode !== "calm" && { right: gunhand(pose, mode === "aim") }),
+        left: [
+          -0.04,
+          0.4,
+          mode === "low" || mode === "hunker" ? 0.8 : mode === "lowAim" ? 0.92 : 1.02,
+        ],
+      }),
+    });
   switch (mode) {
     case "aim":
       return say(AIM[hold]);
@@ -349,7 +443,7 @@ export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
     case "tall":
       return say(TALL[hold]);
     case "stagger":
-      return say(STAGGER);
+      return rowOf({ grab, ...STAGGER });
     case "calm":
     case "ready":
       return say(
@@ -361,6 +455,9 @@ export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
       );
   }
 }
+/** Out past the edge of a shield. */
+const gunhand = ({ right }: Stand, up: boolean): V =>
+  up ? [0.3, 0.42, 1.36] : [0.31, Math.max(0.2, right![1]), right![2] + 0.1];
 const lowered = (pose: Stand, by: number): Stand => ({
   ...(pose.right && { right: [pose.right[0], pose.right[1], pose.right[2] - by] as V }),
   ...(pose.left && { left: [pose.left[0], pose.left[1], pose.left[2] - by] as V }),
@@ -1162,6 +1259,80 @@ export const INJECT: Move = {
   ],
 };
 /** Round the side of the guard and under the jaw. */
+/** All of it behind the plate on their arm, and a step into it. */
+export const BASH: Move = {
+  firm: 40,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0.03, -0.1, 0.79],
+        lean: 10,
+        yaw: -8,
+        head: [8, 2],
+        right: [0.34, -0.06, 1.0],
+        left: [-0.06, 0.32, 1.02],
+        leftElbow: [-1, -0.1, -0.2],
+        both: 0,
+        aim: [0.1, 0.8, 0.5],
+      },
+    ],
+    [210, { hip: [0.05, -0.19, 0.71], lean: 14, yaw: -22, head: [20, 4], left: [-0.1, 0.2, 0.98] }],
+    [
+      305,
+      {
+        hip: [-0.02, 0.17, 0.75],
+        lean: 24,
+        yaw: 30,
+        head: [-26, -6],
+        left: [-0.02, 0.66, 1.16],
+        right: [0.42, -0.22, 0.96],
+        leftFoot: [-0.13, 0.44, 0.08],
+        rightFoot: [0.17, -0.34, 0.1],
+      },
+    ],
+    [430, { left: [-0.02, 0.64, 1.2], lean: 20 }],
+    [
+      760,
+      {
+        ...BRACED,
+        hip: [0.02, -0.06, 0.82],
+        lean: 9,
+        yaw: -18,
+        head: [18, 0],
+        left: [-0.04, 0.4, 1.02],
+        right: [0.31, 0.2, 1.2],
+      },
+    ],
+  ],
+};
+/** Down on one knee with both hands on somebody's chest, twice. */
+export const REVIVE: Move = {
+  firm: 24,
+  keys: [
+    [
+      0,
+      {
+        ...KNEELING,
+        lean: 26,
+        head: [0, 20],
+        right: [0.2, 0.34, 0.72],
+        left: [-0.2, 0.34, 0.72],
+        both: 0,
+        aim: [0.5, 0.6, -0.5],
+      },
+    ],
+    [260, { lean: 44, right: [0.12, 0.6, 0.26], left: [-0.12, 0.6, 0.26], head: [0, 26] }],
+    [580, { lean: 44, right: [0.12, 0.6, 0.24], left: [-0.12, 0.6, 0.24] }],
+    [660, { lean: 34, right: [0.24, 0.48, 0.52], left: [-0.24, 0.48, 0.52] }],
+    [840, { lean: 46, right: [0.12, 0.6, 0.24], left: [-0.12, 0.6, 0.24] }],
+    [1060, { lean: 44 }],
+    [1240, { lean: 20, head: [0, 4], right: [0.3, 0.3, 0.8], left: [-0.3, 0.3, 0.8] }],
+    [1900, { lean: 18, head: [0, -4] }],
+  ],
+};
 export const STAB: Move = {
   firm: 40,
   keys: [

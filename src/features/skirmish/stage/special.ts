@@ -63,14 +63,14 @@ export function* special(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
 }
 
 /** Two of them, face to face, with the picture on both. */
-function face(d: Director, one: Actor, to: Point) {
+export function face(one: Actor, to: Point) {
   const [x, y] = unit(one.body.at, to);
   one.busy = true;
   one.body.face = Math.atan2(y, x);
   return { x, y };
 }
 /** Everybody goes back to what they were doing. */
-function done(d: Director) {
+export function done(d: Director) {
   d.relax();
   for (const a of d.troupe.actors.values()) if (!a.down) a.busy = false;
   d.cinema(false);
@@ -229,7 +229,7 @@ function* lunge(d: Director, e: Of<"lunge">): Beat {
   d.cinema(true);
   d.lens?.set({ dark: 0.6 });
   d.camera.frame([you.body.at, target.body.at], 1.9, 360, { snap: true, roll: 2.6 });
-  face(d, you, target.body.at);
+  face(you, target.body.at);
   yield 170;
   you.body.kind = "claws";
   d.sound.play("claws", d.pan(e.id));
@@ -249,7 +249,7 @@ function* leap(d: Director, e: Of<"leap">): Beat {
   const land = centreOf(e.to);
   d.acting = e.id;
   you.lean = null;
-  face(d, you, land);
+  face(you, land);
   d.cinema(true);
   d.camera.frame([from, land], 1.7, 420, { snap: true, roll: -2.4 });
   yield 200;
@@ -299,7 +299,7 @@ function* hurl(d: Director, e: Of<"hurl">, after: Skirmish): Beat {
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
   const { body } = target;
   const from = { ...body.at };
-  const way = face(d, you, from);
+  const way = face(you, from);
   target.busy = true;
   target.lean = null;
   d.acting = e.id;
@@ -390,7 +390,7 @@ function* volley(d: Director, e: Of<"volley">): Beat {
   you.busy = true;
   you.lean = null;
   you.body.mode = "aim";
-  face(d, you, all[0]!);
+  face(you, all[0]!);
   d.camera.frame([you.body.at, ...all], 1.5, 460, { snap: true, roll: -2.8 });
   d.lens?.set({ dark: 0.35, split: 0.01 });
   d.sound.play("breath");
@@ -408,7 +408,7 @@ function* hack(d: Director, e: Of<"hack">): Beat {
   const color = e.how === "turn" ? HOT : COLD;
   d.acting = e.id;
   d.cinema(true);
-  face(d, you, target.body.at);
+  face(you, target.body.at);
   d.camera.frame([you.body.at, target.body.at], 1.9, 520, { snap: true, roll: 2.2, creep: 0.08 });
   d.lens?.set({ dark: 0.7, cold: 0.45, split: 0.012 });
   yield 170;
@@ -445,7 +445,7 @@ function* deploy(d: Director, e: Of<"deploy">, after: Skirmish): Beat {
   const at = centreOf(e.at);
   const far = Math.hypot(at.x - you.body.at.x, at.y - you.body.at.y);
   d.acting = e.id;
-  face(d, you, at);
+  face(you, at);
   d.camera.frame([you.body.at, at], 1.9, 420, { snap: true, roll: 1.6 });
   yield 160;
   if (far > 3) {
@@ -514,7 +514,7 @@ function* patch(d: Director, e: Of<"patch">): Beat {
 function* dose(d: Director, e: Of<"dose">): Beat {
   const [you, target] = [d.troupe.get(e.id), d.troupe.get(e.targetId)];
   const home = { ...you.body.at };
-  const way = face(d, you, target.body.at);
+  const way = face(you, target.body.at);
   target.busy = true;
   d.acting = e.id;
   d.cinema(true);
@@ -570,7 +570,7 @@ function* noise(d: Director, e: Of<"noise">): Beat {
   d.cinema(true);
   you.busy = true;
   const all = e.hit.map((h) => d.troupe.get(h.id));
-  if (all[0]) face(d, you, all[0].body.at);
+  if (all[0]) face(you, all[0].body.at);
   d.camera.frame([you.body.at], 2.2, 380, { snap: true, roll: -3, creep: 0.12 });
   d.lens?.set({ dark: 0.8 });
   d.sound.play("breath");
@@ -728,7 +728,7 @@ function* paid(d: Director, e: Of<"paid">): Beat {
   const { body } = target;
   d.acting = e.id;
   d.cinema(true);
-  face(d, you, body.at);
+  face(you, body.at);
   target.eye = you.id;
   target.busy = true;
   body.face = Math.atan2(you.body.at.y - body.at.y, you.body.at.x - body.at.x);
@@ -928,7 +928,7 @@ function* launch(d: Director, e: Of<"blast">, after: Skirmish): Beat {
   d.sound.play("grab", d.pan(e.id));
   d.pop(e.id, "There you are", "good");
   yield 330;
-  face(d, you, at);
+  face(you, at);
   body.mode = "aim";
   body.look = at;
   d.lens?.set({ dark: 0.65 });
