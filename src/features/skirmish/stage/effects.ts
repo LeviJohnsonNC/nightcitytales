@@ -26,6 +26,9 @@ type Puff = Spot & {
   to: number;
   color: number;
   alpha: number;
+  /** Burning: it lights what is behind it instead of covering it. */
+  hot?: boolean;
+  turn: number;
 };
 type Line = { a: Spot; b: Spot; age: number; life: number; width: number; color: number };
 type Glow = Spot & {
@@ -52,6 +55,7 @@ export class Effects {
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly bright: Phaser.GameObjects.Graphics;
   private readonly lamps: Phaser.GameObjects.Image[] = [];
+  private readonly clouds: Phaser.GameObjects.Image[] = [];
   private bits: Bit[] = [];
   private marks: Mark[] = [];
   private puffs: Puff[] = [];
@@ -83,6 +87,29 @@ export class Effects {
       made.context.fillRect(0, 0, 256, 256);
       made.refresh();
     }
+    if (!scene.textures.exists("skirmish-cloud")) {
+      // A dozen soft lumps, so that no two edges of it are the same.
+      const made = scene.textures.createCanvas("skirmish-cloud", 192, 192)!;
+      for (let i = 0; i < 14; i++) {
+        const way = i * 2.4,
+          far = i ? 16 + ((i * 37) % 30) : 0;
+        const [x, y, r] = [
+          96 + Math.cos(way) * far,
+          96 + Math.sin(way) * far,
+          34 + ((i * 53) % 20),
+        ];
+        const lump = made.context.createRadialGradient(x, y, 0, x, y, r);
+        lump.addColorStop(0, "rgba(255,255,255,0.4)");
+        lump.addColorStop(0.5, "rgba(255,255,255,0.2)");
+        lump.addColorStop(1, "rgba(255,255,255,0)");
+        made.context.fillStyle = lump;
+        made.context.fillRect(0, 0, 192, 192);
+      }
+      made.refresh();
+    }
+  }
+  private puff(p: Omit<Puff, "turn">) {
+    this.puffs.push({ ...p, turn: this.random() * 360 });
   }
   private at(s: Spot): Point {
     const p = this.map.project(s);
@@ -109,7 +136,7 @@ export class Effects {
       color: 0xfff1c9,
     });
     for (let i = 0; i < 3; i++)
-      this.puffs.push({
+      this.puff({
         x: at.x + dx * (0.2 + i * 0.16),
         y: at.y + dy * (0.2 + i * 0.16),
         z: at.z,
@@ -118,7 +145,7 @@ export class Effects {
         from: 0.05,
         to: 0.24 * big,
         color: COLORS.smoke,
-        alpha: 0.2,
+        alpha: 0.4,
       });
   }
   casing(at: Spot, side: Point) {
@@ -154,14 +181,14 @@ export class Effects {
         kind: "blood",
       });
     }
-    this.puffs.push({
+    this.puff({
       ...at,
       age: 0,
       life: 230,
       from: 0.08,
       to: 0.3 + much * 0.3,
       color: 0xb0202c,
-      alpha: 0.5,
+      alpha: 0.85,
     });
   }
   pool(at: Point) {
@@ -194,36 +221,57 @@ export class Effects {
       });
     }
     if (hard) this.glow(at, 0.5, COLORS.spark, 90, 0.9);
-    this.puffs.push({
+    this.puff({
       ...at,
       age: 0,
       life: 480,
       from: 0.1,
       to: 0.55,
       color: COLORS.smoke,
-      alpha: 0.24,
+      alpha: 0.45,
     });
   }
   blast(at: Point, radius: number) {
     const middle = { ...at, z: 0.35 };
-    this.glow(middle, radius * 1.5, 0xffe2b0, 160);
-    this.glow({ ...at, z: 0 }, radius * 3, 0xff7a2c, 420, 0.75, true);
-    this.glow({ ...at, z: 0.9 }, radius * 0.9, 0xff6a1c, 340);
-    for (let i = 0; i < 26; i++) {
-      const way = this.random() * Math.PI * 2,
-        far = this.random() * radius * 0.7;
-      this.puffs.push({
-        x: at.x + Math.cos(way) * far,
-        y: at.y + Math.sin(way) * far,
-        z: 0.2 + this.random() * 1.5,
-        age: -this.random() * 120,
-        life: 900 + this.random() * 1100,
-        from: 0.25,
-        to: 0.8 + this.random() * 0.7,
-        color: i % 3 ? 0x3a3438 : 0x7a5c48,
-        alpha: 0.42,
-      });
-    }
+    this.glow(middle, radius * 1.9, 0xfff0d0, 150);
+    this.glow({ ...at, z: 0 }, radius * 3.6, 0xff7a2c, 620, 0.85, true);
+    this.glow({ ...at, z: 0.9 }, radius * 1.5, 0xff6a1c, 480, 0.8);
+    const cloud = (n: number, wide: number, make: (i: number) => Partial<Puff>) => {
+      for (let i = 0; i < n; i++) {
+        const way = this.random() * Math.PI * 2,
+          far = this.random() ** 0.7 * radius * wide;
+        this.puff({
+          x: at.x + Math.cos(way) * far,
+          y: at.y + Math.sin(way) * far,
+          z: 0.2 + this.random() * 1.6,
+          age: 0,
+          life: 400,
+          from: 0.5,
+          to: 1.4,
+          color: 0xffffff,
+          alpha: 1,
+          ...make(i),
+        });
+      }
+    };
+    // Smoke first, so the fire is in front of it.
+    cloud(15, 0.85, (i) => ({
+      age: -60 - this.random() * 160,
+      life: 800 + this.random() * 1000,
+      from: 0.7,
+      to: 1.7 + this.random() * 1.1,
+      color: i % 3 ? 0x2a2529 : 0x5b4a42,
+      alpha: 0.4,
+    }));
+    cloud(16, 0.5, (i) => ({
+      age: -this.random() * 70,
+      life: 260 + this.random() * 260,
+      from: 0.5,
+      to: 1.3 + this.random() * 0.7,
+      color: [0xffd27a, 0xff8a2a, 0xe8481a][i % 3]!,
+      alpha: 1,
+      hot: true,
+    }));
     this.chips(middle, 0xffb45c, 34, true);
     this.chips(middle, 0x4a4148, 26, false);
     for (let i = 0; i < 16; i++) {
@@ -242,7 +290,7 @@ export class Effects {
   }
   dust(at: Point, much = 1) {
     for (let i = 0; i < 5; i++)
-      this.puffs.push({
+      this.puff({
         x: at.x + this.spread(0.45),
         y: at.y + this.spread(0.45),
         z: 0.08,
@@ -251,7 +299,7 @@ export class Effects {
         from: 0.12,
         to: 0.5 * much,
         color: 0x8b8791,
-        alpha: 0.17,
+        alpha: 0.34,
       });
   }
 
@@ -316,13 +364,6 @@ export class Effects {
     }
     this.over.clear();
     this.bright.clear();
-    for (const p of this.puffs) {
-      if (p.age < 0) continue;
-      const t = p.age / p.life,
-        at = this.at({ ...p, z: p.z + t * 0.5 });
-      const r = (p.from + (p.to - p.from) * (1 - (1 - t) ** 2)) * m;
-      this.over.fillStyle(p.color, p.alpha * (1 - t)).fillCircle(at.x, at.y, r);
-    }
     for (const b of this.bits) {
       const at = this.at(b);
       if (b.kind === "spark") {
@@ -351,6 +392,24 @@ export class Effects {
       this.bright.lineBetween(from.x, from.y, to.x, to.y);
     }
     const { scene, depth } = this.board;
+    while (this.clouds.length < this.puffs.length)
+      this.clouds.push(scene.add.image(0, 0, "skirmish-cloud").setDepth(depth.over));
+    for (const [i, cloud] of this.clouds.entries()) {
+      const p = this.puffs[i];
+      cloud.setVisible(!!p && p.age >= 0);
+      if (!p || p.age < 0) continue;
+      const t = p.age / p.life,
+        at = this.at({ ...p, z: p.z + t * 0.6 });
+      const r = (p.from + (p.to - p.from) * (1 - (1 - t) ** 2)) * m;
+      cloud
+        .setPosition(at.x, at.y)
+        .setDisplaySize(r * 2.7, r * 2.7)
+        .setAngle(p.turn + t * 30)
+        .setTint(p.color)
+        .setBlendMode(p.hot ? "ADD" : "NORMAL")
+        .setDepth(depth.over + (p.hot ? 1 : 0))
+        .setAlpha(p.alpha * (1 - t) ** 1.2);
+    }
     while (this.lamps.length < this.glows.length)
       this.lamps.push(scene.add.image(0, 0, "skirmish-glow").setBlendMode("ADD"));
     for (const [i, lamp] of this.lamps.entries()) {

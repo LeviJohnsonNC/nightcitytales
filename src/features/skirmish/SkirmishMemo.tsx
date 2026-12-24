@@ -108,12 +108,14 @@ export function Report({
             <dt>Damage taken</dt>
             <dd>{tally.taken}</dd>
           </div>
-          <div>
-            <dt>You walked out with</dt>
-            <dd>
-              {you.hp} of {you.hpMax} HP
-            </dd>
-          </div>
+          {won && (
+            <div>
+              <dt>You walked out with</dt>
+              <dd>
+                {you.hp} of {you.hpMax} HP
+              </dd>
+            </div>
+          )}
         </dl>
         <div className="sk-memo-go">
           <button ref={first} type="button" data-first onClick={() => onAgain(setup)}>

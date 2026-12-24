@@ -1,0 +1,281 @@
+"""Makes the test fight's sounds out of public-domain recordings.
+
+    python3 -I tools/sound/fight_sounds.py <folder of unpacked sources> public/audio/skirmish
+
+Which pack each recording came from is in docs/fight-sounds.md, with the folder name this expects
+it under. Needs numpy and ffmpeg. Nothing here is random between runs, so a second run writes the
+same sounds; src/features/skirmish/sound/skirmishSound.ts lists the names and how many takes.
+"""
+
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+SR = 44100
+SRC, OUT = sys.argv[1], sys.argv[2]
+ONLY = set(sys.argv[3:])
+rng = np.random.default_rng(7)
+GUNS = "guns/Prepared SFX Library/"
+
+
+def load(path, start=0.0, long=None):
+    cmd = ["ffmpeg", "-v", "error", "-ss", str(start)]
+    if long:
+        cmd += ["-t", str(long)]
+    cmd += ["-i", os.path.join(SRC, path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    data = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32)
+    if not len(data):
+        raise SystemExit(f"nothing in {path}")
+    return data.astype(np.float64)
+
+
+def band(x, low=0.0, high=1e9, soft=0.5):
+    """Everything between two pitches, rolled off gently at each end."""
+    f = np.fft.rfftfreq(len(x) * 2, 1 / SR)
+    keep = np.ones_like(f)
+    if low:
+        keep *= 1 / (1 + (low / np.maximum(f, 1e-3)) ** (4 * soft + 2))
+    if high < SR / 2:
+        keep *= 1 / (1 + (f / high) ** (4 * soft + 2))
+    return np.fft.irfft(np.fft.rfft(x, len(x) * 2) * keep)[: len(x)]
+
+
+def pitch(x, by, to=None):
+    """Played slower or faster, sliding from `by` to `to` if both are given."""
+    n = int(len(x) / ((by + (to or by)) / 2))
+    rate = np.linspace(by, to or by, n)
+    return np.interp(np.cumsum(rate) - rate[0], np.arange(len(x)), x, right=0)
+
+
+def shape(x, rise=0.001, fall=0.05, hold=None):
+    """In quickly, and out: a straight fade at the end, or a natural dying away from `hold`."""
+    x = x.copy()
+    a, b = max(1, int(rise * SR)), min(len(x), max(1, int(fall * SR)))
+    x[:a] *= np.linspace(0, 1, a)[: len(x)]
+    if hold is None:
+        x[-b:] *= np.linspace(1, 0, b) ** 1.5
+        return x
+    t = np.maximum(0, np.arange(len(x)) / SR - hold)
+    x *= np.exp(-t / fall)
+    end = min(len(x), int(0.02 * SR))
+    x[-end:] *= np.linspace(1, 0, end)
+    return x
+
+
+def unit(x):
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def drive(x, by):
+    return np.tanh(unit(x) * by) / np.tanh(by)
+
+
+def mix(*parts):
+    """(sound, how loud, when)."""
+    n = max(int(at * SR) + len(x) for x, _, at in parts)
+    out = np.zeros(n)
+    for x, gain, at in parts:
+        i = int(at * SR)
+        out[i : i + len(x)] += unit(x) * gain
+    return out
+
+
+def tone(a, b, long, fall, curve=0.35):
+    """A note sliding from one pitch to another and dying away."""
+    t = np.arange(int(long * SR)) / SR
+    f = b + (a - b) * np.exp(-t / (long * curve))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / fall)
+
+
+def hiss(long, low, high):
+    return band(rng.standard_normal(int(long * SR)), low, high)
+
+
+def attack(x, before=0.002, share=0.3):
+    """From just before the loud part begins."""
+    i = int(np.argmax(np.abs(x) > share * np.abs(x).max()))
+    return x[max(0, i - int(before * SR)) :]
+
+
+def loudness(x):
+    w = int(0.05 * SR)
+    if len(x) < w:
+        x = np.pad(x, (0, w - len(x)))
+    return np.sqrt(np.convolve(x * x, np.ones(w) / w, "valid").max())
+
+
+def save(name, take, takes, x, level):
+    """`level` is how loud its loudest twentieth of a second is, in dB under full."""
+    x = band(unit(x), 28)
+    x *= 10 ** (level / 20) / (loudness(x) + 1e-9)
+    # Peaks are rounded over rather than cut off.
+    hot = np.abs(x) > 0.7
+    x[hot] = np.sign(x[hot]) * (0.7 + 0.27 * np.tanh((np.abs(x[hot]) - 0.7) / 0.27))
+    path = os.path.join(OUT, f"{name}{f'-{take + 1}' if takes > 1 else ''}.mp3")
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
+         "-c:a", "libmp3lame", "-b:a", "96k", "-map_metadata", "-1", path],
+        input=x.astype(np.float32).tobytes(), check=True,
+    )  # fmt: skip
+
+
+def shot(near, near_at, mid, mid_at, slow, thump, long, body):
+    """A gun: the crack from beside it, the bang from further off, and the push in the chest."""
+    crack = attack(load(GUNS + near, near_at - 0.05, 0.7))
+    crack = shape(pitch(crack, slow), fall=body, hold=0.03)
+    bang = attack(load(GUNS + mid, mid_at, 2.2))[: int(long * SR)]
+    bang = shape(pitch(bang, slow), fall=long * 0.42, hold=0.05)
+    return mix(
+        (drive(crack, 2.2), 0.8, 0),
+        # The part a small speaker can still play.
+        (band(drive(crack, 5), 1700, 11000), 0.8, 0),
+        (shape(hiss(0.12, 2200, 12000), fall=body * 0.45, hold=0.004), 0.5, 0),
+        (drive(bang, 1.6), 0.6, 0.004),
+        (band(drive(bang, 3), 900, 7000), 0.3, 0.004),
+        (tone(thump, thump * 0.36, 0.42, 0.09), 0.55, 0.001),
+    )
+
+
+def onset(path, nth):
+    """Where the nth shot in a recording begins."""
+    x = np.abs(load(GUNS + path))
+    h = SR // 100
+    e = x[: len(x) // h * h].reshape(-1, h).max(1)
+    found, last = [], -100
+    for i in range(1, len(e)):
+        if e[i] > 0.3 * e.max() and i - last > 40 and e[i] > 2.5 * (e[max(0, i - 6) : i].mean() + 1e-6):
+            found.append(i / 100)
+            last = i
+    return max(0.05, found[nth % len(found)])
+
+
+def gun(near, mid, slow, thump, long, body):
+    def take(i):
+        a, na = near[i % len(near)]
+        b, nb = mid[i % len(mid)]
+        return shot(a, onset(a, na), b, max(0, onset(b, nb) - 0.03), slow * (1, 0.965, 1.03)[i], thump, long, body)
+    return take
+
+
+def wet(i, slow, long):
+    a = [("crack11", 0.52), ("crack11", 4.04), ("crack12", 0.59), ("crack11", 5.58), ("crack12", 4.43)][i]
+    return shape(pitch(load(f"splat/extreme_splatter/{a[0]}.mp3.flac", a[1] - 0.03, long), slow), fall=long * 0.5, hold=0.05)
+
+
+def punch(n, slow=1.0):
+    return attack(pitch(load(f"punches/hits/hit{n:02d}.mp3.flac"), slow))
+
+
+def one(path, slow=1.0, low=0, high=1e9, long=None, fall=0.05):
+    x = attack(pitch(load(path, 0, long), slow), share=0.12)
+    return shape(band(x, low, high), fall=fall)
+
+
+cc0b = "cc0b/sfx100v2_"
+brk = "breaking/bfh1_"
+
+
+def voice(path, a, b, slow=1.0):
+    x = attack(band(pitch(load(path, a, b - a), slow), 90, 9000), before=0.03)
+    return shape(x, rise=0.004, fall=0.06)
+
+
+def ricochet(i):
+    ping = pitch(load(f"ding/ding.{i + 1}.ogg"), (2.3, 2.9, 2.0)[i], (1.25, 1.5, 1.05)[i])[: int(0.55 * SR)]
+    return mix((shape(band(ping, 900), fall=0.12, hold=0.03), 1, 0), (shape(hiss(0.09, 2500, 9000), fall=0.02, hold=0.0), 0.7, 0))
+
+
+def explosion(_):
+    return mix(
+        (shape(drive(load("dl/boomfar.wav", 0, 3), 4), fall=0.9, hold=0.15), 1, 0),
+        (shape(drive(pitch(load("cc0a/explosion.ogg"), 0.8), 3), fall=0.5, hold=0.1), 0.8, 0),
+        (shape(hiss(0.3, 700, 12000), fall=0.05, hold=0.01), 0.8, 0),
+        (tone(95, 26, 1.4, 0.45), 1.1, 0),
+        (shape(load(brk + "rock_falling_02.ogg"), fall=0.3), 0.3, 0.5),
+        (shape(load(brk + "glass_falling_01.ogg"), fall=0.3), 0.28, 0.35),
+    )
+
+
+def breath(_):
+    t = np.linspace(0, 1, int(0.5 * SR))
+    return hiss(0.5, 500, 2600) * np.sin(np.pi * t**0.6) ** 2
+
+
+def rush(_):
+    long = 1.1
+    t = np.linspace(0, 1, int(long * SR))
+    return mix((hiss(long, 120, 900) * t**3 * np.exp(-np.maximum(0, t - 0.92) * 60), 1, 0), (tone(70, 34, 0.7, 0.25), 0.9, 0.95))
+
+
+def sandevistan(_):
+    fall = pitch(load("scifi/teleport_02.ogg"), 1.1, 0.35)[: int(1.5 * SR)]
+    return mix((shape(fall, fall=0.5), 0.8, 0), (tone(240, 30, 1.3, 0.5, 0.2), 1, 0), (shape(hiss(0.5, 3000, 11000), rise=0.2, fall=0.2), 0.22, 0))
+
+
+def alarm(_):
+    beep = np.concatenate([np.sign(tone(f, f, 0.16, 9)) * 0.5 + tone(f, f, 0.16, 9) for f in (660, 495, 660, 495)])
+    return shape(band(beep, 300, 3200), fall=0.12)
+
+
+def note(a, b, gap, low):
+    def make(_):
+        return mix((band(np.sign(tone(a, a, 0.5, 0.16)), low, 1800), 1, 0), (band(np.sign(tone(b, b, 0.6, 0.2)), low, 1800), 0.9, gap))
+    return make
+
+
+def heart(_):
+    return mix((tone(74, 40, 0.22, 0.06), 1, 0), (tone(62, 36, 0.24, 0.07), 0.72, 0.2))
+
+
+f1911, f_ar, f_ppsh = "1911/A_42P.wav", "AR-15/D_32P.wav", "PPSh/P_30P.wav"
+SOUNDS = {
+    "heavyPistol": (3, -9, gun([(f1911, 0), (f1911, 1), (f1911, 0)], [("1911/A_34P.wav", 0), ("1911/A_34P.wav", 1)], 0.86, 118, 0.95, 0.07)),
+    "shotgun": (3, -7, gun([("Mossberg/N_30P.wav", 0), ("Nova/O_21P.wav", 0), ("Model 12/K_22P.wav", 0)],
+                           [("Mossberg/N_26P.wav", 0), ("Nova/O_17P.wav", 0), ("Model 12/K_17P.wav", 0)], 0.82, 96, 1.3, 0.11)),
+    "smg": (3, -12, gun([(f_ppsh, 0), (f_ppsh, 2), (f_ppsh, 3)], [("PPSh/P_30P.wav", 1)], 0.95, 135, 0.5, 0.045)),
+    "rifle": (3, -9.5, gun([(f_ar, 0), (f_ar, 1), (f_ar, 0)], [("AR-15/D_24P.wav", 0), ("AR-15/D_24P.wav", 1)], 0.9, 125, 0.7, 0.05)),
+    "flesh": (3, -13, lambda i: mix((punch((4, 12, 21)[i], 0.85), 1, 0), (wet(i, 1.0, 0.4), 0.75, 0.01), (tone(110, 45, 0.2, 0.05), 0.4, 0))),
+    "flesh_big": (2, -10, lambda i: mix((punch((9, 30)[i], 0.7), 1, 0), (wet(i + 3, 0.75, 0.6), 1, 0.01), (tone(90, 34, 0.35, 0.1), 0.9, 0))),
+    "slice": (2, -11, lambda i: mix((one(f"rpg/blade_0{i + 2}.ogg", 0.9), 0.8, 0), (wet(i + 1, 0.9, 0.5), 1, 0.05), (punch(17 + i, 0.8), 0.6, 0.05))),
+    "hurt_low": (4, -15, lambda i: voice(f"hit5/ogg/hit{(1, 2, 3, 5)[i]}.ogg", 0, 0.45, 0.94)),
+    "hurt_high": (4, -16, lambda i: voice("dl/female.ogg", *((0.48, 1.1), (2.09, 2.68), (3.71, 4.12), (7.35, 8.08))[i])),
+    "die_low": (2, -14, lambda i: voice(*(("dl/death.wav", 47.5, 48.85, 0.95), ("hit5/ogg/die1.ogg", 0, 0.65, 0.92))[i])),
+    "die_high": (2, -15, lambda i: voice("dl/female.ogg", *((4.97, 6.1), (11.7, 12.56))[i])),
+    "body": (2, -13, lambda i: mix((punch((2, 26)[i], 0.6), 1, 0), (one(brk + f"falling_0{i + 1}.ogg", 0.8, 0, 2600), 0.6, 0.03), (tone(80, 38, 0.25, 0.07), 0.8, 0))),
+    "step": (6, -25, lambda i: one((cc0b + "footstep_01.ogg", cc0b + "footstep_02.ogg", *(cc0b + f"footstep_wood_0{n}.ogg" for n in (1, 2, 3, 4)))[i], 0.92, 60, 4200)),
+    "cloth": (2, -29, lambda i: one(cc0b + "air_03.ogg", (0.8, 1.05)[i], 500, 6000)),
+    "raise": (1, -25, lambda _: mix((one("cc0a/key_open_02.ogg", 1.2, 500), 0.8, 0.05), (one(cc0b + "air_03.ogg", 0.9, 400, 5000), 0.6, 0))),
+    "cock": (2, -20, lambda i: one(f"dl/clip{i + 1}.wav", 1.0, 150, long=1.2)),
+    "reload": (1, -18, lambda _: one("reload/gun_reload.2.ogg", 0.95, 80)),
+    "empty": (1, -22, lambda _: one("cc0a/switch_01.ogg", 1.1, 300)),
+    "blade_out": (1, -20, lambda _: mix((one("rpg/blade_01.ogg", 0.75, 600), 1, 0), (shape(band(pitch(load("ding/ding.2.ogg"), 1.6), 1800), fall=0.2, hold=0.02), 0.35, 0.06))),
+    "swing": (2, -19, lambda i: one(cc0b + f"air_0{(3, 2)[i]}.ogg", (0.9, 1.7)[i], 250, 7000, fall=0.1)),
+    "ricochet": (3, -20, ricochet),
+    "hit_metal": (3, -16, lambda i: mix((one(brk + f"metal_hit_0{i + 1}.ogg", 0.9), 1, 0), (tone(130, 60, 0.12, 0.03), 0.5, 0))),
+    "hit_wood": (3, -16, lambda i: mix((one(brk + f"wood_hit_0{i + 1}.ogg", 0.9), 1, 0), (shape(hiss(0.1, 1200, 8000), fall=0.025, hold=0), 0.4, 0))),
+    "hit_stone": (2, -16, lambda i: mix((one(brk + ("rock_hit_01.ogg", "rock_breaking_02.ogg")[i]), 1, 0), (shape(hiss(0.12, 1500, 9000), fall=0.03, hold=0), 0.5, 0))),
+    "break": (2, -12, lambda i: mix((one(brk + f"wood_breaking_0{i + 1}.ogg", 0.8), 1, 0), (one(brk + f"glass_breaking_0{i + 1}.ogg"), 0.5, 0.04), (tone(90, 40, 0.3, 0.07), 0.35, 0))),
+    "pin": (1, -21, lambda _: mix((one("cc0a/switch_02.ogg", 1.2, 700), 1, 0), (shape(band(pitch(load("ding/ding.3.ogg"), 2.2), 2500), fall=0.1, hold=0.01), 0.3, 0.05))),
+    "bounce": (2, -19, lambda i: one(brk + f"metal_hit_0{(4, 5)[i]}.ogg", 1.35, 300, long=0.4)),
+    "explosion": (1, -6, explosion),
+    "bang": (1, -13, lambda _: mix((one("cc0a/slam_03.ogg", 0.7), 1, 0), (tone(85, 40, 0.3, 0.09), 0.8, 0))),
+    "stagger": (1, -15, lambda _: mix((punch(14, 0.6), 1, 0), (tone(300, 60, 0.4, 0.12), 0.5, 0))),
+    "tick": (1, -24, lambda _: one("cc0a/switch_01.ogg", 1.8, 900, long=0.12, fall=0.03)),
+    "breath": (1, -31, breath),
+    "rush": (1, -17, rush),
+    "down": (1, -12, lambda _: tone(120, 28, 1.1, 0.36)),
+    "sandevistan": (1, -12, sandevistan),
+    "alarm": (1, -20, alarm),
+    "turn_you": (1, -25, note(440, 587.3, 0.09, 200)),
+    "turn_them": (1, -22, note(146.8, 138.6, 0.12, 80)),
+    "heart": (1, -15, heart),
+}  # fmt: skip
+
+os.makedirs(OUT, exist_ok=True)
+for name, (takes, level, make) in SOUNDS.items():
+    if ONLY and name not in ONLY:
+        continue
+    for take in range(takes):
+        save(name, take, takes, make(take), level)

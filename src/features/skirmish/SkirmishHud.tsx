@@ -283,7 +283,7 @@ function Fire({ shot, empty, onFire }: { shot: Shot; empty: boolean; onFire: () 
   );
 }
 const SHIELD = {
-  none: "In the open: hits bite deeper",
+  none: `In the open: critical on ${SKIRMISH.critical.openFrom} or better`,
   half: "Behind half cover",
   full: "Behind full cover",
 } as const;

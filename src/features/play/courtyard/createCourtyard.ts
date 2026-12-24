@@ -385,6 +385,8 @@ export function createCourtyard(
           .setAngle(person.angle ?? 0)
           .setTintMode(person.flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
         if (person.flash) unit.sprite.setTint(0xffffff);
+        unit.sprite.setBlendMode(person.echo ? "ADD" : "NORMAL");
+        if (person.echo) unit.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0x18d8e8);
       }
     }
     /** Play the saved fight's own beat. */

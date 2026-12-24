@@ -142,7 +142,11 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
         ? {
             id: target.id,
             clear: odds?.shield === "none",
-            shields: shieldsAt(ground, target.tile).filter((s) => s.coverId === odds?.coverId),
+            // Only what is really between the two of them.
+            shields:
+              odds && odds.shield !== "none"
+                ? shieldsAt(ground, target.tile).filter((s) => s.coverId === odds.coverId)
+                : [],
           }
         : null,
       blast:

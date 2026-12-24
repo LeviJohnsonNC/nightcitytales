@@ -130,7 +130,7 @@ export function drawPlan(
       ring(paint, centreOf(end), 0.42, RED, alpha, looked ? 3 : 2);
       ring(paint, centreOf(end), 0.18, RED, alpha, 2);
     }
-    if (plan.odds && (looked || !view.focus)) {
+    if (plan.odds && !view.target && (looked || !view.focus)) {
       const [a, b] = [at(centreOf(end), 1.2), at(centreOf(mine), 1.1)];
       over.lineStyle((looked ? 2.4 : 1.2) * px, RED, alpha * (0.3 + breath * 0.35));
       over.lineBetween(a.x, a.y, b.x, b.y);
@@ -163,6 +163,11 @@ export function drawPlan(
     ring(paint, centreOf(foe.tile), 0.62, view.target.clear ? AMBER : CYAN, 1, 3);
     ring(paint, centreOf(foe.tile), 0.5 + breath * 0.18, view.target.clear ? AMBER : CYAN, 0.5, 2);
     for (const s of view.target.shields) shield(foe.tile, s, 0xa9b4c4, 0.85);
+    const [a, b] = [at(centreOf(you.tile), 1.25), at(centreOf(foe.tile), 1.15)];
+    over.lineStyle(4 * px, INK, 0.4).lineBetween(a.x, a.y, b.x, b.y);
+    over
+      .lineStyle(1.6 * px, view.target.clear ? AMBER : CYAN, 0.75)
+      .lineBetween(a.x, a.y, b.x, b.y);
   }
   if (view.blast) {
     const { at: tile, radius, ok } = view.blast;

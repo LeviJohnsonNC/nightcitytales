@@ -214,8 +214,9 @@ export class Director implements Stage {
     for (const [i, g] of this.ghosts.entries())
       people[`ghost_${i}`] = {
         ...g,
-        alpha: 0.34 * (1 - (this.script.now - g.born) / 380),
+        alpha: 0.55 * (1 - (this.script.now - g.born) / 380),
         lying: true,
+        echo: true,
       };
     for (const actor of this.actors.values()) {
       const pose = actor.pose ?? this.waiting(actor);

@@ -24,6 +24,8 @@ export type StagePerson = {
   alpha?: number;
   /** Lit white, for the instant they are hit. */
   flash?: boolean;
+  /** An afterimage: light where they were, instead of them. */
+  echo?: boolean;
   /** Out cold: no shadow thrown by the lamps. */
   lying?: boolean;
 };
