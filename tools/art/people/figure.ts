@@ -3,6 +3,7 @@
  * three hang on the same bones (`skeleton`), which nothing about a person moves but how
  * wide their shoulders are. */
 import { MADE } from "@/features/play/people/peopleSheet";
+import { bonesOf } from "@/features/play/people/bones";
 import { skeleton, type Pose } from "@/features/play/people/skeleton";
 import {
   WORLD,
@@ -632,7 +633,7 @@ export function body(spec: Outfit, pose: Pose): Group[] {
       pose.palms ? mix(fore, [0, 0.2, pose.lean && pose.lean > 40 ? -0.4 : 0.9], 0.45) : fore,
     );
     push(
-      0.012,
+      pose.palms ? 0.012 : 0.004,
       pose.palms
         ? [
             ell(palm, [0, 0.045, 0], [0.04, 0.05, 0.02], gloved),
@@ -654,12 +655,39 @@ export function body(spec: Outfit, pose: Pose): Group[] {
             ),
           ]
         : [
-            ell(palm, [0, 0.044, 0], [0.041, 0.054, 0.039], gloved),
+            // Four fingers shut round it and a thumb over the top of them.
+            ell(palm, [s * 0.004, 0.036, 0], [0.03, 0.044, 0.038], gloved),
+            ...[0.027, 0.009, -0.009, -0.026].flatMap((z, i) => {
+              const long = [0.082, 0.088, 0.085, 0.076][i]!;
+              return [
+                limb(
+                  at(palm, [s * 0.026, 0.05, z]),
+                  at(palm, [s * 0.017, long, z]),
+                  0.0115,
+                  0.0112,
+                  gloved,
+                ),
+                limb(
+                  at(palm, [s * 0.017, long, z]),
+                  at(palm, [-s * 0.022, long - 0.008, z]),
+                  0.0112,
+                  0.0102,
+                  gloved,
+                ),
+              ];
+            }),
             limb(
-              at(palm, [-s * 0.024, 0.02, 0.018]),
-              at(palm, [-s * 0.012, 0.062, 0.028]),
-              0.013,
-              0.011,
+              at(palm, [-s * 0.022, 0.018, 0.022]),
+              at(palm, [-s * 0.03, 0.05, 0.034]),
+              0.0135,
+              0.012,
+              gloved,
+            ),
+            limb(
+              at(palm, [-s * 0.03, 0.05, 0.034]),
+              at(palm, [-s * 0.012, 0.074, 0.037]),
+              0.012,
+              0.0105,
               gloved,
             ),
           ],
@@ -1756,6 +1784,8 @@ export const WEAPONS = [
   "bow",
 ] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
+/** What only the moving figures are ever given, so there is no sheet of it. */
+export type HeldKind = WeaponKind | "sniper" | "claws";
 
 function grip(pose: Pose): Frame {
   const { elbow, wrist } = skeleton(pose, {}).arms.r;
@@ -1784,7 +1814,7 @@ export function muzzle(kind: WeaponKind, pose: Pose): V {
 }
 
 /** What is in the right hand, with the hand round it. */
-export function weapon(kind: WeaponKind, pose: Pose): Group[] {
+export function weapon(kind: HeldKind, pose: Pose): Group[] {
   const g = grip(pose);
   const b = (c: V, h: V, m: number, r = 0.005) => box(g, c, h, r, m);
   const tube = (y0: number, y1: number, z: number, r: number, m: number) =>
@@ -1842,6 +1872,44 @@ export function weapon(kind: WeaponKind, pose: Pose): Group[] {
           b([0, 0.2, 0.082], [0.009, 0.1, 0.006], M.trim),
         ]),
       ];
+    case "sniper":
+      return [
+        group(0, [
+          b([0, 0.04, 0.045], [0.026, 0.19, 0.038], M.dark, 0.01),
+          b([0, 0.36, 0.046], [0.03, 0.15, 0.024], M.metal, 0.008),
+          b([0, 0.36, 0.074], [0.014, 0.17, 0.008], M.dark),
+          tube(0.48, 1.02, 0.05, 0.0125, M.metal),
+          b([0, 1.05, 0.05], [0.026, 0.055, 0.02], M.dark, 0.006),
+          b([0, 0.13, -0.03], [0.016, 0.04, 0.05], M.metal),
+          // Glass as long as a forearm.
+          tube(-0.06, 0.2, 0.118, 0.026, M.dark),
+          tube(0.16, 0.25, 0.118, 0.036, M.dark),
+          ell(g, [0, 0.262, 0.118], [0.03, 0.01, 0.03], M.glow),
+          b([0, 0.06, 0.088], [0.01, 0.05, 0.014], M.metal),
+          // A stock with a hole through it.
+          b([0, -0.24, 0.058], [0.015, 0.13, 0.014], M.dark),
+          b([0, -0.22, -0.012], [0.012, 0.11, 0.011], M.dark),
+          b([0, -0.36, 0.024], [0.02, 0.018, 0.056], M.leather, 0.01),
+          b([0, 0.2, 0.082], [0.012, 0.09, 0.006], M.trim),
+          limb(at(g, [0.02, 0.5, 0.03]), at(g, [0.026, 0.27, -0.004]), 0.008, 0.007, M.metal),
+          limb(at(g, [-0.02, 0.5, 0.03]), at(g, [-0.026, 0.27, -0.004]), 0.008, 0.007, M.metal),
+        ]),
+      ];
+    case "claws": {
+      // One out of each forearm, over the back of the hand, folded open.
+      const { handR, handL } = bonesOf(skeleton(pose, {}));
+      return [handR, handL].map((h) =>
+        group(0, [
+          box(h, [0, -0.13, 0.052], [0.021, 0.1, 0.016], 0.008, M.metal),
+          ell(h, [0, -0.02, 0.066], [0.03, 0.034, 0.034], M.dark),
+          box(h, [0, 0.1, 0.082], [0.0062, 0.13, 0.03], 0.004, M.white),
+          box(h, [0, 0.3, 0.076], [0.0058, 0.12, 0.026], 0.004, M.white),
+          limb(at(h, [0, 0.4, 0.072]), at(h, [0, 0.62, 0.03]), 0.017, 0.005, M.white),
+          limb(at(h, [0, 0.02, 0.05]), at(h, [0, 0.42, 0.048]), 0.0075, 0.0075, M.glow),
+          limb(at(h, [0, 0.42, 0.048]), at(h, [0, 0.6, 0.022]), 0.0075, 0.005, M.glow),
+        ]),
+      );
+    }
     case "launcher":
       return [
         group(0, [

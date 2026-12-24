@@ -21,6 +21,13 @@ export type PlanView = {
   line: { from: Point; to: Point; clear: boolean } | null;
   target: { id: string; shields: Shielded[]; clear: boolean } | null;
   blast: { at: Tile; radius: number; ok: boolean } | null;
+  /** What is hidden in the room, for whoever hid it. */
+  stash: Tile | null;
+  /** Where whatever is being pointed could go, which of those it is over, and everything it
+   * would cross to get there. */
+  spots: Tile[];
+  spot: Tile | null;
+  lane: Tile[] | null;
 };
 type Pen = Phaser.GameObjects.Graphics;
 export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
@@ -127,16 +134,18 @@ export function drawPlan(
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
   for (const plan of view.plans) {
     const looked = view.focus === plan.id;
+    const color = state.fighters[plan.id]!.turned ? CYAN : RED;
+    const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;
     if (plan.path.length > 1) {
-      dashes(paint, plan.path.map(centreOf), RED, alpha * 0.9, looked ? 3 : 2, now / 900);
-      ring(paint, centreOf(end), 0.42, RED, alpha, looked ? 3 : 2);
-      ring(paint, centreOf(end), 0.18, RED, alpha, 2);
+      dashes(paint, plan.path.map(centreOf), color, alpha * 0.9, looked ? 3 : 2, now / 900);
+      ring(paint, centreOf(end), 0.42, color, alpha, looked ? 3 : 2);
+      ring(paint, centreOf(end), 0.18, color, alpha, 2);
     }
     if (plan.odds && !view.target && !view.line && (looked || !view.focus)) {
-      const [a, b] = [at(centreOf(end), 1.2), at(centreOf(mine), 1.1)];
-      over.lineStyle((looked ? 2.4 : 1.2) * px, RED, alpha * (0.3 + breath * 0.35));
+      const [a, b] = [at(centreOf(end), 1.2), at(centreOf(after), 1.1)];
+      over.lineStyle((looked ? 2.4 : 1.2) * px, color, alpha * (0.3 + breath * 0.35));
       over.lineBetween(a.x, a.y, b.x, b.y);
     }
   }
@@ -183,6 +192,47 @@ export function drawPlan(
     const spot = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
     const [m, n] = [spot(t), spot(Math.min(1, t + 0.09))];
     over.lineStyle(3.2 * px, 0xffffff, 0.8 * (1 - t * 0.4)).lineBetween(m.x, m.y, n.x, n.y);
+  }
+  if (view.stash) {
+    const c = centreOf(view.stash);
+    for (const [r, alpha] of [
+      [0.5, 0.9],
+      [0.75 + breath * 0.3, 0.6 * (1 - breath)],
+    ] as const)
+      ring(over, c, r, AMBER, alpha, 2.4);
+    const top = at(c, 1.5 + breath * 0.12);
+    const w = 0.17 * map.pixelsPerMetre;
+    over.fillStyle(AMBER, 0.95).beginPath();
+    over.moveTo(top.x - w, top.y - w * 1.3).lineTo(top.x + w, top.y - w * 1.3);
+    over.lineTo(top.x, top.y).closePath().fillPath();
+  }
+  for (const t of view.spots) shape(paint, square(t), AMBER, 0.07 + breath * 0.03, 0.5, 1.2);
+  if (view.lane) {
+    const [first, last] = [view.lane[0]!, view.lane.at(-1)!];
+    const y = first.row * 2;
+    const lane = [
+      { x: last.col * 2, y: y + 0.1 },
+      { x: state.arena.extent.width, y: y + 0.1 },
+      { x: state.arena.extent.width, y: y + 1.9 },
+      { x: last.col * 2, y: y + 1.9 },
+    ].map((p) => at(p));
+    shape(paint, lane, RED, 0.16 + breath * 0.06, 0.95, 2.4);
+    const mid = y + 1;
+    dashes(
+      paint,
+      [
+        { x: state.arena.extent.width, y: mid },
+        { x: last.col * 2 + 0.4, y: mid },
+      ],
+      RED,
+      0.95,
+      3,
+      now / 300,
+    );
+  }
+  if (view.spot && !view.lane) {
+    const ok = view.spots.some((t) => t.col === view.spot!.col && t.row === view.spot!.row);
+    shape(paint, square(view.spot), ok ? AMBER : RED, 0.25, 1, 2.6);
   }
   if (view.blast) {
     const { at: tile, radius, ok } = view.blast;

@@ -97,8 +97,10 @@ const chainsOf = (): Chain[] =>
 /** Which bones pull on a point, and how hard. What lies over something else is pulled just
  * as it is, however thick the two of them are, so that a coat never goes through a shirt:
  * how hard goes by how far along a limb a thing is, never by how far from the bone. */
-function pulls(p: V, hang: number, only?: Bone): [number, number][] {
-  if (only) return [[BONES.indexOf(only), 1]];
+/** One bone for all of it, or which one from where on it you are. */
+type Only = Bone | ((p: V) => Bone);
+function pulls(p: V, hang: number, only?: Only): [number, number][] {
+  if (only) return [[BONES.indexOf(typeof only === "string" ? only : only(p)), 1]];
   const far = new Map<string, number>();
   for (const [bone, a, b, thick] of LINES) {
     const chain = CHAINS.findIndex((c) => c.names.includes(bone));
@@ -344,9 +346,10 @@ export function meshOf(
   /** What else is there, which hides what it covers and keeps the light off. */
   beside: Group[] = [],
   o: {
-    only?: Bone;
+    only?: Only;
     fine?: number;
     most?: number;
+    least?: number;
     /** Whose shoulders these are. */
     built?: { woman?: boolean | undefined; build?: number | undefined };
   } = {},
@@ -376,7 +379,8 @@ export function meshOf(
     const solid = g.shapes.filter((s) => !s.cut);
     if (!solid.length) continue;
     const thin = Math.min(...solid.map((s) => s.thin ?? 0.03));
-    const cell = Math.max(CELL.least, Math.min(o.most ?? CELL.most, thin * 0.75)) * (o.fine ?? 1);
+    const cell =
+      Math.max(o.least ?? CELL.least, Math.min(o.most ?? CELL.most, thin * 0.75)) * (o.fine ?? 1);
     const { points, tris: raw } = skin(g, cell);
     const normals = points.map((p) => unit(slope(g, p, Math.min(0.003, cell * 0.4))));
     const what = points.map((p) => {
@@ -422,5 +426,37 @@ export function meshOf(
     bones: new Uint8Array(bones),
     pull: new Float32Array(pull),
     tris: new Uint32Array(tris),
+  };
+}
+/** Several of them as one. */
+export function together(list: readonly Mesh[]): Mesh {
+  const join = <T extends Float32Array | Uint8Array>(made: T, get: (m: Mesh) => T): T => {
+    let n = 0;
+    for (const m of list) {
+      made.set(get(m), n);
+      n += get(m).length;
+    }
+    return made;
+  };
+  const size = (get: (m: Mesh) => { length: number }) =>
+    list.reduce((n, m) => n + get(m).length, 0);
+  const tris = new Uint32Array(size((m) => m.tris));
+  let [at, from] = [0, 0];
+  for (const m of list) {
+    tris.set(
+      m.tris.map((i) => i + from),
+      at,
+    );
+    at += m.tris.length;
+    from += m.made.length;
+  }
+  return {
+    place: join(new Float32Array(size((m) => m.place)), (m) => m.place),
+    normal: join(new Float32Array(size((m) => m.normal)), (m) => m.normal),
+    made: join(new Uint8Array(size((m) => m.made)), (m) => m.made),
+    open: join(new Float32Array(size((m) => m.open)), (m) => m.open),
+    bones: join(new Uint8Array(size((m) => m.bones)), (m) => m.bones),
+    pull: join(new Float32Array(size((m) => m.pull)), (m) => m.pull),
+    tris,
   };
 }

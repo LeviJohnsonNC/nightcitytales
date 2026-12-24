@@ -5,8 +5,15 @@
  * one thing runs into the next, a knock goes through all of them, and a hand arrives after
  * the shoulder that threw it. Feet stay where they were put until they have to step. */
 import type { Point } from "@/engine";
-import type { WeaponKind } from "@/features/play/people/appearance";
-import { BONES, REST, bonesOf, type Bones, type Hems } from "@/features/play/people/bones";
+import type { HeldKind } from "@/features/play/people/figureParts";
+import {
+  BONES,
+  REST,
+  bonesOf,
+  type Bone,
+  type Bones,
+  type Hems,
+} from "@/features/play/people/bones";
 import {
   add,
   along,
@@ -19,11 +26,12 @@ import {
   type Frame,
   type V,
 } from "@/features/play/people/frames";
-import { skeleton } from "@/features/play/people/skeleton";
+import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skeleton";
 import { gait, strideOf } from "./gait";
-import { holdIt, stance, type Manner, type Mode, type Move } from "./moves";
+import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
 import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row } from "./pose";
-import { Ragdoll, spotsOf, type Solid } from "./ragdoll";
+import { CUTS, Piece, within, type Limb } from "./gore";
+import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { spotOn } from "./studio";
 
 export type Build = { woman: boolean; build: number };
@@ -57,12 +65,26 @@ for (const [c, n, by] of [
 ] as [Channel, number, number][])
   for (let i = 0; i < n; i++) QUICK[AT[c] + i] = by;
 
+/** How far a wrist turns to point what is in it, as a cosine: a pistol goes nearly where the
+ * arm does, and a blade can be laid right back. */
+const WRIST: Record<Hold, number> = { pistol: 0.5, light: 0.1, long: 0, melee: -0.45, none: -1 };
+
+/** How far a back bends each way, and how low a knock sends them, in the channels' own units. */
+const SPINE: Partial<Record<number, readonly [number, number]>> = {
+  [AT.hip + 2]: [0.6, 0.98],
+  [AT.lean]: [-24, 58],
+  [AT.roll]: [-22, 22],
+  [AT.yaw]: [-58, 58],
+  [AT.head]: [-76, 76],
+  [AT.head + 1]: [-34, 42],
+};
+
 type Foot = {
   at: V;
   toe: V;
   step: { from: V; toe: V; t: number; ms: number } | null;
 };
-type Loose = { frame: Frame; speed: V; spin: V; down: boolean };
+type Loose = { kind: HeldKind; frame: Frame; speed: V; spin: V; down: boolean };
 
 export class Body {
   heading: number;
@@ -77,6 +99,10 @@ export class Body {
   private turn = 0;
   private now: Row;
   private readonly speed = new Float64Array(CHANNELS);
+  /** Dragging a leg. */
+  lame = false;
+  /** Metres off the floor, all of them, when something has put them there. */
+  lift = 0;
   private feet: { r: Foot; l: Foot };
   private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
   private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
@@ -99,13 +125,15 @@ export class Body {
   dropped: Loose | null = null;
   bones: Bones;
   readonly rest: Bones;
+  /** What they have not got any more. */
+  readonly gone = new Set<Bone>();
 
   constructor(
     public at: Point,
     heading: number,
     readonly spec: Build,
     readonly manner: Manner,
-    public kind: WeaponKind | null,
+    public kind: HeldKind | null,
     public size = 1,
   ) {
     this.heading = this.face = heading;
@@ -115,7 +143,7 @@ export class Body {
     const foot = (): Foot => ({ at: [0, 0, 0], toe: [0, 1, 0], step: null });
     this.feet = { r: foot(), l: foot() };
     this.plant();
-    this.bones = bonesOf(skeleton(poseOf(this.now), spec));
+    this.bones = bonesOf(this.frame(), undefined, WRIST[holdIt(kind)]);
   }
 
   // --- what they are told -----------------------------------------------------------------
@@ -156,14 +184,14 @@ export class Body {
     const [right, ahead] = backBy(this.heading)([way.x, way.y, 0]);
     this.limp = Math.max(this.limp, 0.1 + power * 0.12);
     this.kick({
-      hip: [right * 2.6 * power, ahead * 2.6 * power, -1.1 * power],
-      lean: [ahead * 760 * power],
-      roll: [right * 640 * power],
-      yaw: [(side || (right > 0 ? 1 : -1)) * 860 * power],
-      head: [side * 260 * power, ahead * -760 * power],
-      right: [right * 4.4 * power, ahead * 3.4 * power, 3.4 * power],
-      left: [right * 3.4 * power - 2.4 * power, ahead * 2.6 * power, 4.6 * power],
-      aim: [5 * power, -3 * power, 9 * power],
+      hip: [right * 1.7 * power, ahead * 1.7 * power, -0.9 * power],
+      lean: [ahead * 420 * power],
+      roll: [right * 360 * power],
+      yaw: [(side || (right > 0 ? 1 : -1)) * 620 * power],
+      head: [side * 220 * power, ahead * -420 * power],
+      right: [right * 3 * power, ahead * 2.4 * power, 1.9 * power],
+      left: [right * 2.4 * power - 1.5 * power, ahead * 1.8 * power, 2.6 * power],
+      aim: [4 * power, -2 * power, 6 * power],
     });
   }
   /** The gun going off in their hands. */
@@ -201,14 +229,23 @@ export class Body {
       }),
     ) as Bones;
     const spots = spotsOf(world);
+    // What they were doing as it hit them carries on in the arms and legs. It is not what
+    // throws them: that is the push.
     const going = this.spotSpeed;
+    const names = Object.keys(spots) as RagPoint[];
+    const drift = going
+      ? mul(
+          names.reduce<V>((sum, n) => add(sum, going[n]), [0, 0, 0]),
+          1 / names.length,
+        )
+      : ([0, 0, 0] as V);
     const base = this.velocity;
     const where: Solid = (x, y, z, by) => solid(x + this.at.x, y + this.at.y, z, by);
     this.rag = new Ragdoll(
       spots,
       (name) => {
-        const own = going ? to(going[name]) : ([0, 0, 0] as V);
-        const k = Math.min(1, 6 / (len(own) || 1));
+        const own = going ? to(sub(going[name], mul(drift, 0.8))) : ([0, 0, 0] as V);
+        const k = Math.min(1, 2.6 / (len(own) || 1));
         return add(mul(own, k * 0.7), base);
       },
       where,
@@ -223,20 +260,28 @@ export class Body {
         const p = this.rag.at[name] as unknown as V;
         this.rag.push(p, mul(world.chest.y, s * o.spin), 0.15);
       }
-    if (this.kind)
-      this.dropped = {
-        frame: world.grip,
-        speed: add(add(mul(push, 0.18), base), [
-          (Math.random() - 0.5) * 1.6,
-          (Math.random() - 0.5) * 1.6,
-          1.6 + Math.random() * 1.2,
-        ]),
-        spin: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10],
-        down: false,
-      };
+    this.lose(add(mul(push, 0.18), base), world.grip);
     this.bones = this.rag.bones(world.grip);
     this.heading = this.face = SQUARE;
     this.move = null;
+  }
+
+  /** What was in their hands is not in them any more. */
+  lose(speed: V, frame?: Frame) {
+    if (!this.kind || this.dropped) return;
+    const to = turnBy(this.heading);
+    const f = this.bones.grip;
+    this.dropped = {
+      kind: this.kind,
+      frame: frame ?? { o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) },
+      speed: add(speed, [
+        (Math.random() - 0.5) * 1.6,
+        (Math.random() - 0.5) * 1.6,
+        1.6 + Math.random() * 1.2,
+      ]),
+      spin: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10],
+      down: false,
+    };
   }
 
   // --- time going by ----------------------------------------------------------------------
@@ -257,6 +302,15 @@ export class Body {
     }
     const n = Math.ceil(dt / (1 / 120));
     this.velocity = [(this.at.x - this.wasAt.x) / dt, (this.at.y - this.wasAt.y) / dt, 0];
+    if (this.dropped) {
+      // It stays where it fell, wherever they go.
+      const f = this.dropped.frame;
+      this.dropped.frame = {
+        ...f,
+        o: [f.o[0] - this.velocity[0] * dt, f.o[1] - this.velocity[1] * dt, f.o[2]],
+      };
+      this.fallen(dt);
+    }
     this.wasAt = { ...this.at };
     const turned = wrap(this.face - this.heading);
     const by = turned * (1 - Math.exp(-dt * this.brisk));
@@ -287,6 +341,14 @@ export class Body {
         const damp = running ? 1 : 0.74;
         this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
         this.now[i]! += this.speed[i]! * h;
+        const most = SPINE[i];
+        if (!most) continue;
+        // A back only goes so far, however hard they are hit.
+        const [lo, hi] = [Math.min(most[0], want[i]!), Math.max(most[1], want[i]!)];
+        if (this.now[i]! < lo || this.now[i]! > hi) {
+          this.now[i] = Math.max(lo, Math.min(hi, this.now[i]!));
+          this.speed[i] = 0;
+        }
       }
     if (free) this.plant();
     this.pull(dt);
@@ -304,6 +366,22 @@ export class Body {
       this.dropped.frame = { ...f, o: [f.o[0] - x, f.o[1] - y, f.o[2]] };
     }
     this.bones = rag.bones(this.bones.grip);
+  }
+  /** Some of them comes off, and goes its own way from here. */
+  sever(limb: Limb, speed: V, spin: V, solid: Solid): Piece | null {
+    if (within(limb, this.gone)) return null;
+    const to = turnBy(this.heading);
+    const { x, y } = this.at;
+    const size = this.size;
+    const world = Object.fromEntries(
+      BONES.map((b) => {
+        const f = this.bones[b];
+        const o = mul(to(f.o), size);
+        return [b, { o: [o[0] + x, o[1] + y, o[2]], x: to(f.x), y: to(f.y), z: to(f.z) }];
+      }),
+    ) as unknown as Bones;
+    for (const b of CUTS[limb].bones) this.gone.add(b);
+    return new Piece(limb, world, add(speed, this.velocity), spin, solid);
   }
   /** What was in their hand, on its own way down. */
   private fallen(dt: number) {
@@ -348,7 +426,15 @@ export class Body {
     let row: Row;
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
-    else if (this.pace > 0.3) row = gait(this.turn, this.pace, holdIt(this.kind), this.crouched);
+    else if (this.pace > 0.3)
+      row = gait(
+        this.turn,
+        this.pace,
+        holdIt(this.kind),
+        this.crouched,
+        this.manner,
+        this.lame ? 1 : 0,
+      );
     else {
       row = stance(this.mode, this.manner, this.kind);
       this.breathe(row);
@@ -462,9 +548,21 @@ export class Body {
       }
     }
   }
+  private bent: Bent | null = null;
+  /** The skeleton as it is now, with every limb bent much as it was a moment ago. */
+  private frame(): Skeleton {
+    const k = skeleton({ ...poseOf(this.now), give: 1, bent: this.bent }, this.spec);
+    this.bent = {
+      ar: k.arms.r.bent,
+      al: k.arms.l.bent,
+      lr: k.legs.r.bent,
+      ll: k.legs.l.bent,
+    };
+    return k;
+  }
   /** Bones out of all that, and cloth after them. */
   private pull(dt: number) {
-    const k = skeleton(poseOf(this.now), this.spec);
+    const k = this.frame();
     const [right, ahead] = backBy(this.heading)(this.velocity);
     const f = k.pelvis;
     const down: V = [0, 0, -1];
@@ -500,7 +598,11 @@ export class Body {
       p[0] = Math.max(-1.9, Math.min(1.9, p[0]));
       p[1] = Math.max(-1, Math.min(1, p[1]));
     }
-    this.bones = bonesOf(k, this.hem);
+    this.bones = bonesOf(k, this.hem, WRIST[holdIt(this.kind)]);
+    if (this.lift)
+      this.bones = Object.fromEntries(
+        Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),
+      ) as Bones;
     const spots = spotsOf(this.bones);
     if (this.wasSpots) {
       const was = this.wasSpots;

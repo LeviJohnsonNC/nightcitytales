@@ -181,6 +181,20 @@ export function box(f: Frame, c: V, h: V, round: number, m: Made, o: Opts = {}):
     cut: o.cut,
   };
 }
+/** A thick coin on edge, facing along x: `r` across and `h` to each side of its middle. */
+export function puck(f: Frame, c: V, r: number, h: number, round: number, m: Made): Shape {
+  return {
+    d: local(f, c, (x, y, z) => {
+      const u = Math.hypot(y, z) - r + round,
+        v = Math.abs(x) - h + round;
+      return Math.min(Math.max(u, v), 0) + Math.hypot(Math.max(u, 0), Math.max(v, 0)) - round;
+    }),
+    c: at(f, c),
+    r: Math.hypot(r, h) * len(f.x),
+    thin: Math.min(r, h),
+    m,
+  };
+}
 /** Cloth that hangs: an oval tube from `z0` up to `z1`, wider at one end than the other.
  * `thick` leaves it hollow, `sway` moves its hem, `slit` opens it up the front. */
 export function drape(

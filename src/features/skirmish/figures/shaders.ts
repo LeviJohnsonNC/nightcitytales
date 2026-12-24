@@ -23,14 +23,19 @@ out vec3 vPlace;
 out vec3 vCut;
 out float vOpen;
 out float vShadow;
+/** Which of their bones are not there, and how much of this belongs to one of those. */
+uniform float uOff[${BONES.length}];
+out float vOff;
 flat out int vMade;
 void main() {
   vec4 p = vec4(aPlace * uPlace, 1.0);
   vec3 place = vec3(0.0), normal = vec3(0.0);
+  vOff = 0.0;
   for (int i = 0; i < 4; i++) {
     float w = aPull[i];
     if (w <= 0.0) continue;
     int b = int(aBones[i] + 0.5) * 3;
+    vOff += w * uOff[b / 3];
     vec4 r0 = uBones[b], r1 = uBones[b + 1], r2 = uBones[b + 2];
     place += w * vec3(dot(r0, p), dot(r1, p), dot(r2, p));
     normal += w * vec3(dot(r0.xyz, aNormal), dot(r1.xyz, aNormal), dot(r2.xyz, aNormal));
@@ -68,6 +73,9 @@ in vec3 vPlace;
 in vec3 vCut;
 in float vOpen;
 in float vShadow;
+in float vOff;
+/** Whether some of them has come off. */
+uniform float uCut;
 flat in int vMade;
 uniform vec3 uColor[${MATERIALS}];
 uniform vec4 uShine[${MATERIALS}];
@@ -92,10 +100,16 @@ float grain(vec3 p) {
   return sin(p.x * 61.0 + sin(p.y * 47.0) * 1.7) * sin(p.y * 53.0 + p.z * 23.0) * sin(p.z * 71.0 - p.x * 31.0);
 }
 void main() {
+  // Torn, not sawn.
+  float torn = vOff + (vOff > 0.003 ? grain(vCut * 1.4) * 0.13 : 0.0);
+  if (torn > 0.5) discard;
   vec3 N = normalize(vNormal);
   vec3 own = uColor[vMade];
   vec4 shine = uShine[vMade];
-  float wet = 0.0;
+  float wet = uCut * smoothstep(0.004, 0.2, torn);
+  // What is inside them, where it can be seen into.
+  bool raw = uCut > 0.5 && !gl_FrontFacing;
+  if (raw) N = -N;
   for (int i = 0; i < ${WOUNDS}; i++) {
     if (uWound[i].w <= 0.0) continue;
     // It runs down from where it went in.
@@ -103,6 +117,11 @@ void main() {
     d.z *= d.z < 0.0 ? 0.52 : 1.15;
     float r = length(d) / uWound[i].w + grain(vCut) * 0.34 + grain(vCut * 2.7) * 0.16;
     wet = max(wet, 1.0 - smoothstep(0.72, 1.0, r));
+  }
+  if (raw) {
+    own = mix(vec3(0.62, 0.07, 0.08), vec3(0.27, 0.0, 0.02), 0.5 + 0.5 * grain(vCut * 1.9));
+    wet = 0.0;
+    shine = vec4(1.0, 24.0, 0.25, 0.0);
   }
   own = mix(own, mix(vec3(0.33, 0.012, 0.03), vec3(0.16, 0.0, 0.015), wet), wet * 0.93);
   shine = mix(shine, vec4(0.95, 46.0, 0.0, 0.0), wet);

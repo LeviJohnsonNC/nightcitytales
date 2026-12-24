@@ -1,0 +1,406 @@
+/** What the player's chrome does, and the one thing only somebody of their Role can. */
+import type { CoverPiece } from "../battlefield";
+import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
+import { reachOf, standing, walkTo, youIn } from "./foes";
+import { groundOf, lobs, sees, shieldFrom } from "./ground";
+import { beside, metresOf, shotOdds, soak } from "./odds";
+import { characterOf, chromeOf, roleCostOf, SKIRMISH } from "./rules";
+import { away, gunIn, made, type Turn } from "./turn";
+import type { Fighter, Skirmish, SkirmishAction } from "./types";
+
+type Chrome = Extract<SkirmishAction, { kind: "chrome" }>;
+type Role = Extract<SkirmishAction, { kind: "role" }>;
+const { chrome: C, roleMoves: R } = SKIRMISH;
+const SPENT = "It needs time to cool down.";
+
+const foeAt = (state: Skirmish, id: string | undefined): Fighter | null => {
+  const f = id ? state.fighters[id] : undefined;
+  return f && !f.down && f.side === "them" ? f : null;
+};
+const inView = (state: Skirmish, f: Fighter) =>
+  sees(groundOf(state.arena, state.cover), youIn(state).tile, f.tile);
+export const foesInView = (state: Skirmish) =>
+  standing(state, "them").filter((f) => inView(state, f));
+export const heardBy = (state: Skirmish) =>
+  standing(state, "them").filter((f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres);
+
+/** Every square beside somebody that a lunge would reach, and the way there. */
+function lungeTo(state: Skirmish, foe: Fighter): Tile[] | null {
+  const you = youIn(state);
+  if (beside(you.tile, foe.tile)) return [you.tile];
+  const field = reachOf(state, { ...you, move: C.wolvers.squares }, 1);
+  const at = [...field.values()]
+    .filter((r) => beside(r.tile, foe.tile))
+    .sort((a, b) => a.cost - b.cost)[0];
+  return at ? pathTo(field, at.tile) : null;
+}
+/** Where a leap would come down: anywhere open with no wall in the way. */
+const leaps = (state: Skirmish, at: Tile) => {
+  const ground = groundOf(state.arena, state.cover);
+  const you = youIn(state);
+  return (
+    metresOf(you.tile, at) <= C.boosters.metres &&
+    !ground.blocked.has(tileKey(at)) &&
+    !state.order.some((id) => {
+      const f = state.fighters[id]!;
+      return !f.down && tileKey(f.tile) === tileKey(at);
+    }) &&
+    at.col >= 0 &&
+    at.row >= 0 &&
+    at.col < state.arena.extent.width / 2 &&
+    at.row < state.arena.extent.height / 2 &&
+    lobs(ground, you.tile, at)
+  );
+};
+export const leapSpots = (state: Skirmish) => tilesFor(state.arena).filter((t) => leaps(state, t));
+/** Where a turret can be set down. */
+export const turretSpots = (state: Skirmish) => {
+  const you = youIn(state);
+  return [...reachOf(state, { ...you, move: R.tech.squares }, 1).values()]
+    .filter((r) => r.cost > 0)
+    .map((r) => r.tile);
+};
+
+export function chromeRefusal(state: Skirmish, action: Chrome): string | null {
+  const { chrome } = characterOf(state.who);
+  if (state.chrome < 1) return SPENT;
+  if (state.actions < chromeOf(chrome).cost) return "No actions left.";
+  const foe = foeAt(state, action.targetId);
+  switch (chrome) {
+    case "sandevistan":
+      return null;
+    case "reflex":
+      return youIn(state).dodging ? "Already moving." : null;
+    case "wolvers":
+      if (!foe) return "Pick somebody.";
+      return lungeTo(state, foe) ? null : "Too far to reach them.";
+    case "cyberarm":
+      if (!foe) return "Pick somebody.";
+      return beside(youIn(state).tile, foe.tile) ? null : "You have to be beside them.";
+    case "boosters":
+      if (!action.at) return "Pick a square.";
+      return leaps(state, action.at) ? null : "You can't come down there.";
+  }
+}
+export function doChrome(turn: Turn, action: Chrome) {
+  const { state, you } = turn;
+  const { chrome } = characterOf(state.who);
+  turn.spend(chromeOf(chrome).cost);
+  state.chrome--;
+  const foe = foeAt(state, action.targetId)!;
+  switch (chrome) {
+    case "sandevistan":
+      state.boosted = true;
+      state.actions += C.sandevistan.actions;
+      if (you.pinnedBy) turn.free(you.pinnedBy);
+      turn.say({ type: "boost", id: you.id });
+      break;
+    case "reflex":
+      you.dodging = true;
+      if (you.pinnedBy) turn.free(you.pinnedBy);
+      turn.say({ type: "dodge", id: you.id });
+      break;
+    case "wolvers": {
+      const path = lungeTo(state, foe)!;
+      you.tile = path.at(-1)!;
+      if (path.length > 1) state.moved = true;
+      turn.say({ type: "lunge", id: you.id, targetId: foe.id, path });
+      turn.strike(you, foe, "wolvers");
+      break;
+    }
+    case "boosters": {
+      const [from, to] = [you.tile, action.at!];
+      you.tile = to;
+      state.moved = true;
+      if (you.pinnedBy) turn.free(you.pinnedBy);
+      turn.say({ type: "leap", id: you.id, from, to });
+      const under = standing(state, "them").find((f) => beside(f.tile, to));
+      if (under) turn.stagger(under, to, false);
+      break;
+    }
+    case "cyberarm":
+      hurl(turn, foe);
+  }
+}
+/** Straight away from the player, until something stops them. */
+function hurl(turn: Turn, foe: Fighter) {
+  const { state, you } = turn;
+  const { cyberarm } = C;
+  const [dx, dy] = away(you.tile, foe.tile);
+  const path = [foe.tile];
+  const cover: { id: string; destroyed: boolean }[] = [];
+  let into: "wall" | "cover" | "person" | null = null;
+  let hit: Fighter | null = null;
+  for (let i = 0; i < cyberarm.squares && !into; i++) {
+    const last = path.at(-1)!;
+    const next = { col: last.col + dx, row: last.row + dy };
+    hit = turn.at(next);
+    if (hit) into = "person";
+    else if (turn.floor(next)) path.push(next);
+    else {
+      const piece = turn.piece(next);
+      const broken = piece && turn.breakCover(piece.id, SKIRMISH.grenade.cover);
+      into = broken ? "cover" : "wall";
+      if (broken) cover.push(broken);
+      // Through it, and down on the far side of where it was.
+      if (broken?.destroyed && turn.open(next)) path.push(next);
+    }
+  }
+  foe.tile = path.at(-1)!;
+  const hard = turn.between(cyberarm.damage) + (into ? cyberarm.into : 0);
+  const damage = soak(hard, foe.armor);
+  turn.hurt(foe, damage, you);
+  let other = null;
+  if (hit) {
+    const felt = soak(turn.between(cyberarm.damage), hit.armor);
+    turn.hurt(hit, felt, you);
+    other = { id: hit.id, damage: felt, hp: hit.hp };
+  }
+  turn.say({
+    type: "hurl",
+    id: you.id,
+    targetId: foe.id,
+    path,
+    into,
+    cover,
+    damage,
+    hp: foe.hp,
+    other,
+  });
+  for (const f of [foe, ...(hit ? [hit] : [])]) {
+    turn.settleDown(f, you);
+    turn.stagger(f, you.tile, false);
+  }
+}
+
+export function roleRefusal(state: Skirmish, action: Role): string | null {
+  if (state.special < 1) return "You only get to do that once.";
+  if (state.actions < roleCostOf(state.who)) return "That takes your whole turn.";
+  const you = youIn(state);
+  const foe = foeAt(state, action.targetId);
+  switch (state.who) {
+    case "solo":
+      if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
+      return foesInView(state).some((f) => shotOdds(state, you, f)) ? null : "Nobody in sight.";
+    case "netrunner": {
+      if (!foe) return "Pick somebody.";
+      const how = action.how;
+      if (how !== "jam" && how !== "blind" && how !== "turn") return "Pick what to do to them.";
+      if (how === "jam" && !foe.guns.length) return "They have no gun to jam.";
+      if (state.special < R.netrunner[how].uses) return "Not enough left for that.";
+      if (metresOf(you.tile, foe.tile) > R.netrunner.metres) return "Too far to reach them.";
+      if (!inView(state, foe)) return "You have to see them.";
+      return how === "turn" && standing(state, "them").length < 2
+        ? "There is nobody left for them to turn on."
+        : null;
+    }
+    case "tech":
+      if (!action.at) return "Pick a square.";
+      return turretSpots(state).some((t) => tileKey(t) === tileKey(action.at!))
+        ? null
+        : "Too far to set it down.";
+    case "medtech":
+      if (action.how === "dose") {
+        if (!foe) return "Pick somebody.";
+        return beside(you.tile, foe.tile) ? null : "You have to be beside them.";
+      }
+      return you.hp < you.hpMax ? null : "You're not hurt.";
+    case "rockerboy":
+      // Walls and furniture do not stop it. That is the point of it.
+      return heardBy(state).length ? null : "Nobody near enough to hear it.";
+    case "media":
+      return state.lit ? "You're already live." : null;
+    case "lawman":
+      return null;
+    case "exec":
+      if (!foe) return "Pick somebody.";
+      if (foe.hp < foe.hpMax) return "You've hurt them. It's personal now.";
+      return inView(state, foe) ? null : "They have to see you.";
+    case "fixer":
+      if (!state.stash || !beside(you.tile, state.stash)) return "It's hidden across the room.";
+      if (!action.at) return "Pick where it lands.";
+      if (metresOf(you.tile, action.at) > R.fixer.range) return "Too far.";
+      return lobs(groundOf(state.arena, state.cover), you.tile, action.at)
+        ? null
+        : "There's a wall in the way.";
+    case "nomad":
+      if (!action.at) return "Pick where it stops.";
+      return ridePath(state, action.at)
+        ? ridePath(state, action.at)!.some((t) => tileKey(t) === tileKey(you.tile))
+          ? "You're standing in the way."
+          : null
+        : "It can't get there.";
+  }
+}
+/** Everything it drives over: in through the near wall, along one row, to where it stops. */
+export function ridePath(state: Skirmish, at: Tile): Tile[] | null {
+  const wide = state.arena.extent.width / 2;
+  // It needs room behind it, and somewhere to come from.
+  if (at.col < 1 || at.col > wide - 4 || at.row < 1 || at.row > state.arena.extent.height / 2 - 2)
+    return null;
+  const { blocked, shields } = groundOf(state.arena, state.cover);
+  const path = Array.from({ length: wide - 1 - at.col }, (_, i) => ({
+    col: wide - 2 - i,
+    row: at.row,
+  }));
+  // Furniture gives way. A wall does not.
+  return path.some((t) => blocked.has(tileKey(t)) && !shields.get(tileKey(t))?.coverId)
+    ? null
+    : path;
+}
+
+export function doRole(turn: Turn, action: Role) {
+  const { state, you } = turn;
+  turn.spend(roleCostOf(state.who));
+  const foe = foeAt(state, action.targetId)!;
+  const spend = (n = 1) => (state.special -= n);
+  switch (state.who) {
+    case "solo": {
+      spend();
+      const all = foesInView(state)
+        .map((f) => ({ f, odds: shotOdds(state, you, f) }))
+        .filter((x) => x.odds)
+        .sort((a, b) => b.odds!.tenths - a.odds!.tenths)
+        .slice(0, you.loaded[you.gun]!);
+      turn.say({ type: "volley", id: you.id, targets: all.map(({ f }) => f.id) });
+      for (const { f } of all) if (!f.down) turn.fire(you, f, { volley: true });
+      state.shots++;
+      break;
+    }
+    case "netrunner": {
+      const how = action.how as "jam" | "blind" | "turn";
+      spend(R.netrunner[how].uses);
+      turn.say({ type: "hack", id: you.id, targetId: foe.id, how });
+      turn.trouble(foe, how === "jam" ? "jammed" : how === "turn" ? "turned" : "blind");
+      break;
+    }
+    case "tech": {
+      spend();
+      const turret = made("turret", "turret", action.at!, "you");
+      turn.join(turret);
+      turn.say({ type: "deploy", id: you.id, made: turret.id, at: action.at! });
+      break;
+    }
+    case "medtech":
+      spend();
+      if (action.how === "dose") {
+        const { damage } = R.medtech.dose;
+        turn.hurt(foe, damage, you);
+        turn.say({ type: "dose", id: you.id, targetId: foe.id, damage, hp: foe.hp });
+        turn.settleDown(foe, you);
+        turn.stagger(foe, you.tile, false);
+      } else {
+        const healed = Math.min(R.medtech.patch.heals, you.hpMax - you.hp);
+        you.hp += healed;
+        turn.say({ type: "patch", id: you.id, healed, hp: you.hp });
+      }
+      break;
+    case "rockerboy":
+      spend();
+      noise(turn);
+      break;
+    case "media":
+      spend();
+      state.lit = R.media.rounds;
+      turn.say({ type: "live", id: you.id });
+      break;
+    case "lawman": {
+      spend();
+      const officers = Array.from({ length: R.lawman.officers }, (_, i) => {
+        const at = turn.near(state.street)[0]!;
+        const one = made("officer", `officer_${i + 1}`, at, "you");
+        turn.join(one);
+        return { id: one.id, at };
+      });
+      turn.say({ type: "backup", id: you.id, officers });
+      break;
+    }
+    case "exec": {
+      spend();
+      const field = walkTo(state, foe.tile);
+      const path = pathTo(field, state.door) ?? [foe.tile];
+      foe.down = foe.gone = true;
+      turn.say({ type: "paid", id: you.id, targetId: foe.id, path });
+      turn.free(foe.id);
+      turn.check();
+      break;
+    }
+    case "nomad":
+      spend();
+      ride(turn, action.at!);
+  }
+}
+/** Everybody near enough is shoved to where there is nothing between them and the player. */
+function noise(turn: Turn) {
+  const { state, you } = turn;
+  const { squares, damage } = R.rockerboy;
+  const hit = heardBy(state).map((f) => {
+    const ground = groundOf(state.arena, state.cover);
+    const from = f.tile;
+    const to = tilesFor(state.arena)
+      .filter(
+        (t) =>
+          turn.open(t) &&
+          Math.max(Math.abs(t.col - from.col), Math.abs(t.row - from.row)) <= squares &&
+          metresOf(you.tile, t) >= metresOf(you.tile, from) - 0.5 &&
+          sees(ground, you.tile, t) &&
+          shieldFrom(ground, t, you.tile).level === "none",
+      )
+      .sort((a, b) => metresOf(a, from) - metresOf(b, from))[0];
+    const already = shieldFrom(ground, from, you.tile).level === "none";
+    if (to && !already) f.tile = to;
+    const done = soak(turn.between(damage), f.armor);
+    turn.hurt(f, done, you);
+    return { id: f.id, damage: done, hp: f.hp, to: to && !already ? to : null };
+  });
+  turn.say({ type: "noise", id: you.id, hit });
+  for (const { id } of hit) {
+    const f = state.fighters[id]!;
+    turn.settleDown(f, you);
+    turn.trouble(f, "deaf");
+  }
+}
+/** It comes through the wall, goes over whatever is there, and stays where it stops. */
+function ride(turn: Turn, at: Tile) {
+  const { state, you } = turn;
+  const path = ridePath(state, at)!;
+  const cover = path.flatMap((t) => {
+    const piece = turn.piece(t);
+    return (piece && turn.breakCover(piece.id, 999)) ?? [];
+  });
+  const under = path.flatMap((t) => turn.at(t) ?? []);
+  const hit = under.map((f) => {
+    const damage = soak(turn.between(R.nomad.damage), f.armor);
+    turn.hurt(f, damage, you);
+    // Off to one side of it, whichever is clear.
+    const side = [1, -1]
+      .map((s) => ({ col: f.tile.col, row: f.tile.row + s }))
+      .find((t) => turn.open(t));
+    const to = side ?? turn.near(f.tile).find((t) => t.row !== at.row) ?? f.tile;
+    f.tile = to;
+    return { id: f.id, damage, hp: f.hp, to };
+  });
+  turn.say({ type: "ride", id: you.id, path, hit, cover });
+  // What is left of it is something to hide behind.
+  const piece = (i: number): CoverPiece => {
+    const c = centreOf({ col: at.col + i, row: at.row });
+    return {
+      id: `ride_${i}`,
+      label: "Your car",
+      material: "steel",
+      thickness: "thick",
+      rect: { x: c.x - 1, y: c.y - 1, width: 2, height: 2 },
+    };
+  };
+  state.arena = { ...state.arena, cover: [...(state.arena.cover ?? []), piece(0), piece(1)] };
+  for (const { id } of hit) {
+    const f = state.fighters[id]!;
+    turn.settleDown(f, you);
+    turn.stagger(f, you.tile, false);
+  }
+}
+/** Whether the gun in hand could be fired at all. */
+export const armed = (state: Skirmish) => {
+  const you = youIn(state);
+  return !!gunIn(you) && you.loaded[you.gun]! > 0;
+};

@@ -13,21 +13,28 @@ import type { StageBoard, StagePerson } from "@/features/play/courtyard/boardSta
 import { composedUnitMetrics } from "@/features/play/courtyard/courtyardPresentation";
 import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
 import { SCENE_PERSON_HEIGHT } from "@/features/play/courtyard/sceneArtMetrics";
-import type { WeaponKind } from "@/features/play/people/appearance";
-import type { Bones } from "@/features/play/people/bones";
-import { BUILT } from "@/features/play/people/figureParts";
-import { showFace } from "@/features/play/people/faces";
+import type { Bone, Bones } from "@/features/play/people/bones";
+import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
 import type { V } from "@/features/play/people/frames";
-import { figureOf, heldBy, lookOf, MANNERS, wardrobeOf } from "../skirmishCast";
+import type { Colors } from "@/features/play/people/peoplePaint";
+import { CAST, castOf, figureOf, heldBy, wardrobeOf, type CastId } from "../skirmishCast";
 import { Body, SQUARE } from "../figures/body";
+import { CUTS, type Limb, type Piece } from "../figures/gore";
 import type { Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
+import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
+import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
+import { ease } from "./script";
 
 export type Actor = {
   id: string;
-  role: Fighter["role"];
+  side: Fighter["side"];
+  /** Who they are drawn as. */
+  cast: CastId;
+  /** Nobody: a gun on legs. */
+  thing: boolean;
   body: Body;
   /** Told what to do with themselves by the story, and not just waiting. */
   busy: boolean;
@@ -45,8 +52,32 @@ export type Actor = {
   down: boolean;
   /** Blood left behind since the last of it. */
   walked: number;
+  /** What has come off them, in what they were wearing. */
+  pieces: { piece: Piece; parts: Dressed[] }[];
+  /** Where it is still coming out of them, and for how much longer. */
+  open: { bone: Bone; left: number; beat: number }[];
 };
-type Ghost = { sitter: Omit<Sitter, "low" | "high">; at: Point; born: number };
+/** Something that is not in the fight and is on the floor: a camera in the air, a car. */
+export type Prop = {
+  kind: "drone" | "car";
+  at: Point;
+  heading: number;
+  colors: Colors;
+  alpha: number;
+  /** How far it has turned its fans or its wheels, how high it is, and how far it is tipped. */
+  spin: number;
+  high: number;
+  tip: [number, number];
+  steer: number;
+};
+type Ghost = {
+  sitter: Omit<Sitter, "low" | "high">;
+  at: Point;
+  born: number;
+  color?: readonly [number, number, number];
+  /** How far from where it was left it ends up. */
+  off?: Point;
+};
 /** Milliseconds an afterimage hangs in the air. */
 const LINGER = 620;
 /** What color it goes, from the moment it is left behind. */
@@ -65,15 +96,28 @@ export class Troupe {
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
   private ghosted: Point = { x: -9, y: -9 };
-  private faced = false;
+  private loading: Promise<void> = Promise.resolve();
+  readonly props = new Map<string, Prop>();
 
   constructor(
-    private readonly arena: Arena,
+    /** The room as it was before anything happened to it. */
+    private readonly room: Arena,
     /** The fight, as far as it has been told. */
     private readonly told: () => Skirmish,
   ) {}
+  private get arena() {
+    return this.told().arena;
+  }
   /** Fetch everything anybody could be wearing. Throws where nothing can be drawn. */
-  async load(state: Skirmish) {
+  load(state: Skirmish) {
+    return (this.loading = this.open(state));
+  }
+  /** And what somebody else would be, on top of that. */
+  async fetch(state: Skirmish) {
+    await this.loading;
+    await this.studio?.load(wardrobeOf(state));
+  }
+  private async open(state: Skirmish) {
     this.closed = false;
     const studio = new Studio();
     try {
@@ -87,8 +131,6 @@ export class Troupe {
   }
   begin(board: StageBoard) {
     this.board = board;
-    // The board forgets everybody's face as it is made, so this comes after.
-    this.face();
   }
   dispose() {
     this.closed = true;
@@ -97,20 +139,19 @@ export class Troupe {
   }
 
   enter(f: Fighter, at?: Point): Actor {
-    const { body } = figureOf(f.role, null);
-    const held = heldBy(f);
-    const made = new Body(
-      at ?? this.spot(f.tile),
-      f.side === "you" ? 0 : Math.PI,
-      BUILT[body]!,
-      MANNERS[f.role],
-      held,
-      lookOf(f.role).size,
-    );
+    const cast = castOf(f, this.told().who);
+    const { body } = figureOf(cast, null);
+    const { manner, look } = CAST[cast];
+    const [stand, heading] = [at ?? this.spot(f.tile), f.side === "you" ? 0 : Math.PI];
     const actor: Actor = {
       id: f.id,
-      role: f.role,
-      body: made,
+      side: f.side,
+      cast,
+      thing: f.role === "turret",
+      body:
+        f.role === "turret"
+          ? new Standing(stand, heading)
+          : new Body(stand, heading, BUILT[body]!, manner, heldBy(f), look.size),
       busy: false,
       aiming: false,
       lean: null,
@@ -120,7 +161,10 @@ export class Troupe {
       empty: false,
       down: false,
       walked: 0,
+      pieces: [],
+      open: [],
     };
+    actor.body.lame = f.lame;
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -157,7 +201,7 @@ export class Troupe {
     let best: Actor | null = null,
       least = Infinity;
     for (const o of this.actors.values()) {
-      if (o.down || (o.id === "you") === (actor.id === "you")) continue;
+      if (o.down || o.side === actor.side) continue;
       const far = Math.hypot(o.body.at.x - actor.body.at.x, o.body.at.y - actor.body.at.y);
       if (far < least) [best, least] = [o, far];
     }
@@ -217,15 +261,17 @@ export class Troupe {
     return null;
   };
   private kept: {
+    arena: Arena;
     cover: CoverDamage;
     list: { x: number; y: number; width: number; height: number; top: number }[];
   } | null = null;
   private boxes(cover: CoverDamage) {
-    if (this.kept?.cover === cover) return this.kept.list;
-    const art = new Map(this.arena.environment?.props.map((p) => [p.coverId, p.art]) ?? []);
+    const { arena } = this;
+    if (this.kept?.cover === cover && this.kept.arena === arena) return this.kept.list;
+    const art = new Map(arena.environment?.props.map((p) => [p.coverId, p.art]) ?? []);
     const list = [
-      ...(this.arena.environment?.structures ?? []).map((s) => ({ ...s.rect, top: 9 })),
-      ...(this.arena.cover ?? []).map((c) => {
+      ...(arena.environment?.structures ?? []).map((s) => ({ ...s.rect, top: 9 })),
+      ...(arena.cover ?? []).map((c) => {
         const known = CASTER_HEIGHT[art.get(c.id) ?? ""];
         const broken = coverDestroyed(c, cover);
         return {
@@ -237,29 +283,42 @@ export class Troupe {
         };
       }),
     ];
-    this.kept = { cover, list };
+    this.kept = { arena, cover, list };
     return list;
   }
 
   // --- parts of them ------------------------------------------------------------------------
   private gripLong(actor: Actor) {
-    const { held } = figureOf(actor.role, actor.body.kind);
+    const { held } = figureOf(actor.cast, actor.body.kind);
     return held && this.studio ? this.studio.tip(held) : actor.body.kind === "sword" ? 0.8 : 0.4;
   }
   muzzle(actor: Actor): Point & { z: number } {
+    if (actor.body instanceof Standing) return actor.body.mouth();
     return actor.body.spot("grip", [0, this.gripLong(actor), 0.05]);
+  }
+  /** Both ends of the blade that comes out of one of their arms. */
+  claw(actor: Actor, bone: "handR" | "handL"): [Point & { z: number }, Point & { z: number }] {
+    return [actor.body.spot(bone, [0, 0.06, 0.08]), actor.body.spot(bone, [0, 0.6, 0.03])];
+  }
+  /** Somewhere over their head. */
+  crown(actor: Actor): Point & { z: number } {
+    return actor.thing
+      ? actor.body.spot("pelvis", [0, 0, 0.95])
+      : actor.body.spot("head", [0, 0, 0.2]);
   }
   /** The edge of what they are holding, from the guard to the point. */
   edge(actor: Actor): [Point & { z: number }, Point & { z: number }] {
     return [actor.body.spot("grip", [0, 0.16, 0]), this.muzzle(actor)];
   }
   heart(actor: Actor): Point & { z: number } {
+    if (actor.thing) return actor.body.spot("chest", [0, 0, 0.72]);
     return actor.body.spot("chest", [0, 0, -0.03]);
   }
   hand(actor: Actor): Point & { z: number } {
     return actor.body.spot("handR", [0, 0.09, 0]);
   }
   wound(actor: Actor, way: Point, big: boolean) {
+    if (actor.thing) return;
     actor.wounds.push({
       at: actor.body.mark(way),
       r: 0.02,
@@ -268,16 +327,41 @@ export class Troupe {
     if (big)
       actor.wounds.push({ at: actor.body.mark(way), r: 0.01, to: 0.05 + Math.random() * 0.04 });
   }
+  /** Some of them goes somewhere else. Answers where it came away, if it did. */
+  sever(actor: Actor, limb: Limb, speed: V): (Point & { z: number }) | null {
+    if (actor.thing) return null;
+    const parts = this.dressed(actor).filter(({ part }) => !part.startsWith("held-"));
+    const any = (by: number) => (Math.random() - 0.5) * 2 * by;
+    const piece = actor.body.sever(limb, speed, [any(9), any(6), any(16)], this.solid);
+    if (!piece) return null;
+    actor.pieces.push({ piece, parts });
+    const bone = CUTS[limb].joint;
+    actor.open.push({ bone, left: limb === "legs" ? 5200 : 4200, beat: 0 });
+    return actor.body.spot(bone);
+  }
+  /** There is no head any more, and nothing of it to see. */
+  burst(actor: Actor): (Point & { z: number }) | null {
+    if (actor.thing || actor.body.gone.has("head")) return null;
+    const at = actor.body.spot("head", [0, 0, 0.08]);
+    actor.body.gone.add("head");
+    actor.open.push({ bone: "head", left: 4600, beat: 0 });
+    return at;
+  }
   /** Leave a picture of them behind, as they are this instant. */
   ghost(actor: Actor, now: number, gap = 0.62) {
     const { at } = actor.body;
     if (Math.hypot(at.x - this.ghosted.x, at.y - this.ghosted.y) < gap) return;
     this.ghosted = { ...at };
+    this.leave(actor, now);
+  }
+  /** One of them going its own way, in its own color. */
+  leave(actor: Actor, now: number, own: Pick<Ghost, "color" | "off"> = {}) {
     this.ghosts.push({
       at: { ...actor.body.at },
       born: now,
+      ...own,
       sitter: {
-        id: `ghost_${Math.round(now)}`,
+        id: `ghost_${Math.round(now)}_${this.ghosts.length}`,
         parts: this.dressed(actor),
         bones: structuredClone(actor.body.bones) as Bones,
         rest: actor.body.rest,
@@ -288,12 +372,13 @@ export class Troupe {
   }
   private wears = new Map<string, Dressed[]>();
   private dressed(actor: Actor): Dressed[] {
-    const kind: WeaponKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
-    const key = `${actor.role} ${kind}`;
+    if (actor.thing) return [{ part: "thing-turret", colors: CAST[actor.cast].look.colors }];
+    const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
+    const key = `${actor.cast} ${kind}`;
     let list = this.wears.get(key);
     if (!list) {
-      const { body, head, held } = figureOf(actor.role, kind);
-      const { colors, hat } = lookOf(actor.role);
+      const { body, head, held } = figureOf(actor.cast, kind);
+      const { colors, hat } = CAST[actor.cast].look;
       const topped = { ...colors, ...hat };
       list = [
         { part: body, colors },
@@ -327,8 +412,9 @@ export class Troupe {
       }
       const was = body.at;
       body.update(ms);
+      this.leak(actor, ms, effects);
       for (const w of actor.wounds) w.r += (w.to - w.r) * (1 - Math.exp(-ms / 420));
-      if (actor.down || !effects) continue;
+      if (actor.down || !effects || actor.thing) continue;
       // Somebody badly hurt leaves some of it behind them.
       const f = this.told().fighters[actor.id];
       actor.walked += Math.hypot(body.at.x - was.x, body.at.y - was.y) + body.pace * (ms / 1000);
@@ -336,6 +422,37 @@ export class Troupe {
         actor.walked = Math.random() * 0.2;
         effects.drip(body.at);
       }
+    }
+  }
+  /** What is coming out of them, and what has come off them. */
+  private leak(actor: Actor, ms: number, effects: Effects | null) {
+    for (const { piece } of actor.pieces) {
+      if (piece.asleep) continue;
+      piece.step(ms / 1000);
+      const { at } = piece.now();
+      const spot = { x: at[0], y: at[1], z: at[2] };
+      const hard = piece.hit();
+      if (hard > 0.012) effects?.slap(spot, hard);
+      else if (Math.random() < ms / 26) effects?.drop(spot);
+    }
+    for (const o of actor.open) {
+      if (o.left <= 0) continue;
+      o.left -= ms;
+      o.beat += ms;
+      if (!effects) continue;
+      // It comes with every beat, and there is less of it each time.
+      const beat = Math.max(0, Math.sin((o.beat / 380) * Math.PI * 2));
+      const much = beat * Math.min(1, o.left / 3600);
+      if (much < 0.12) continue;
+      const { x, y } = actor.body.spot(o.bone);
+      const at = actor.body.spot(o.bone);
+      const on =
+        o.bone === "head"
+          ? actor.body.spot(o.bone, [0, -0.02, 0.2])
+          : o.bone === "pelvis"
+            ? actor.body.spot(o.bone, [0, 0, -0.2])
+            : actor.body.spot(o.bone, [0, 0.2, 0]);
+      effects.spurt(at, { x: (on.x - x) * 5, y: (on.y - y) * 5, z: (on.z - at.z) * 5 }, much, ms);
     }
   }
   /** Draw everybody, and say where each of them is. */
@@ -349,7 +466,7 @@ export class Troupe {
     const { studio, board } = this;
     // As many pixels as will really be looked at, and no more.
     const grown =
-      composedUnitMetrics(this.arena, camera.zoom).top / (SCENE_PERSON_HEIGHT * camera.perMetre);
+      composedUnitMetrics(this.room, camera.zoom).top / (SCENE_PERSON_HEIGHT * camera.perMetre);
     const metre = Math.min(420, camera.seen * ratio * grown);
     this.ghosts = this.ghosts.filter((g) => now - g.born < LINGER);
     const sitters: Sitter[] = [];
@@ -360,10 +477,12 @@ export class Troupe {
       const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
       const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
       const k = i % 1;
-      const color = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k) as [number, number, number];
+      const mixed = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k);
+      const color = [...(g.color ?? mixed)] as [number, number, number];
+      const far = g.off ? ease.out(Math.min(1, t * 1.6)) : 0;
       sitters.push({ ...g.sitter, low: [1, 1, 1], high: [1, 1, 1], flat: { color, by: 0.86 } });
       people[g.sitter.id] = {
-        at: g.at,
+        at: { x: g.at.x + (g.off?.x ?? 0) * far, y: g.at.y + (g.off?.y ?? 0) * far },
         patch: null,
         echo: true,
         lying: true,
@@ -383,6 +502,15 @@ export class Troupe {
       };
       const parts = this.dressed(actor);
       const cast = board?.shadow(body.at) ?? null;
+      const falls = cast ?? { x: -KEY[0] * 0.42, y: -KEY[1] * 0.42 };
+      const dark = {
+        low: [0, 0, 0],
+        high: [0, 0, 0],
+        flat: { color: [0.004, 0.01, 0.03], by: 1 },
+        falls,
+      } as const;
+      const room = actor.thing ? ROOM.turret : undefined;
+      const lost = body.gone.size ? body.gone : undefined;
       sitters.push({
         id: `${actor.id} shade`,
         parts,
@@ -390,11 +518,10 @@ export class Troupe {
         rest: body.rest,
         heading: body.heading,
         size: body.size,
-        falls: cast ?? { x: -KEY[0] * 0.42, y: -KEY[1] * 0.42 },
+        room,
+        gone: lost,
         fine: 0.34,
-        low: [0, 0, 0],
-        high: [0, 0, 0],
-        flat: { color: [0.004, 0.01, 0.03], by: 1 },
+        ...dark,
       });
       shades.set(actor.id, 0.34 + (cast?.alpha ?? 0.1) * 0.8);
       sitters.push({
@@ -404,25 +531,68 @@ export class Troupe {
         rest: body.rest,
         heading: body.heading,
         size: body.size,
+        room,
+        gone: lost,
         ...lit,
         flash,
         wounds: actor.wounds.map((w) => [...w.at, w.r] as const),
       });
-      const gone = body.dropped;
-      const { held } = figureOf(actor.role, body.kind);
-      if (!gone || !held) continue;
+      actor.pieces.forEach(({ piece, parts: worn }, i) => {
+        const { at, bones } = piece.now();
+        const id = `${actor.id} piece${i}`;
+        people[id] = { at: { x: at[0], y: at[1] }, patch: null, lying: true, up: at[2] };
+        const self = {
+          parts: worn,
+          bones,
+          rest: body.rest,
+          only: CUTS[piece.limb].bones,
+          heading: SQUARE,
+          size: body.size,
+        };
+        sitters.push({ ...self, id, ...lit, flash });
+        sitters.push({ ...self, id: `${id} shade`, fine: 0.34, ...dark });
+        shades.set(id, shades.get(actor.id)! * 0.9);
+      });
+      const loose = body.dropped;
+      const held = loose && figureOf(actor.cast, loose.kind).held;
+      if (!loose || !held) continue;
       const id = `${actor.id} gun`;
       people[id] = { at: body.at, patch: null, of: actor.id };
       sitters.push({
         id,
-        parts: [{ part: held, colors: lookOf(actor.role).colors }],
-        bones: { ...body.bones, grip: gone.frame },
+        parts: [{ part: held, colors: CAST[actor.cast].look.colors }],
+        bones: { ...body.bones, grip: loose.frame },
         rest: body.rest,
-        only: "grip",
+        only: ["grip"],
         heading: SQUARE,
         size: body.size,
         ...lit,
       });
+    }
+    for (const [id, prop] of this.props) {
+      const { at, heading, colors, spin, high, tip, steer } = prop;
+      const lit = light(at) as { low: V; high: V };
+      const falls = board?.shadow(at) ?? { x: -KEY[0] * 0.42, y: -KEY[1] * 0.42 };
+      const self = {
+        parts: [{ part: `thing-${prop.kind}` as const, colors }],
+        bones: prop.kind === "car" ? carBones(spin, steer, tip) : droneBones(spin, high, tip),
+        rest: STILL[prop.kind],
+        room: ROOM[prop.kind],
+        heading,
+        size: 1,
+      };
+      people[id] = { at, patch: null, alpha: prop.alpha, lying: true };
+      sitters.push({ ...self, id, ...lit, flash: effects?.lightOn(at) ?? null });
+      sitters.push({
+        ...self,
+        id: `${id} shade`,
+        fine: 0.3,
+        falls: { x: falls.x, y: falls.y },
+        low: [0, 0, 0],
+        high: [0, 0, 0],
+        flat: { color: [0.004, 0.01, 0.03], by: 1 },
+      });
+      shades.set(id, prop.kind === "car" ? 0.6 : 0.34);
     }
     if (!studio) return { people, sheet: null, metre };
     const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
@@ -434,62 +604,5 @@ export class Troupe {
       if (people[id]) people[id].patch = patch;
       else whose(id).shade = { patch, alpha: shades.get(id.slice(0, -6))! };
     return { people, sheet: studio.canvas, metre: metre * studio.scale };
-  }
-  /** The player's own face, for the corner of the screen. */
-  private face() {
-    const { studio } = this;
-    const you = this.actors.get("you");
-    if (!studio || !you || this.faced) return;
-    this.faced = true;
-    const body = new Body({ x: 0, y: 0 }, -Math.PI / 4 + 0.35, you.body.spec, "runner", null, 1);
-    body.mode = "ready";
-    body.settle();
-    const { head, body: wears } = figureOf(you.role, null);
-    const { colors, hat } = lookOf(you.role);
-    const metre = 420;
-    const patch = studio
-      .draw(
-        [
-          {
-            id: "face",
-            parts: [
-              { part: wears, colors },
-              { part: head, colors: { ...colors, ...hat } },
-            ],
-            bones: body.bones,
-            rest: body.rest,
-            heading: body.heading,
-            size: 1,
-            low: [1, 1, 1.05],
-            high: [1.1, 1.08, 1.12],
-          },
-        ],
-        metre,
-      )
-      .get("face")!;
-    const out = document.createElement("canvas");
-    out.width = 168;
-    out.height = 192;
-    const pen = out.getContext("2d");
-    if (!pen) return;
-    const k = studio.scale;
-    // From the crown to the collarbone.
-    const [wide, high] = [0.42 * metre * k, 0.48 * metre * k];
-    const at = body.spot("head", [0, 0, 0.02]);
-    const across = ((at.x + at.y) / Math.SQRT2) * Math.sqrt(1.5) * metre * k;
-    const up =
-      (((at.y - at.x) / Math.SQRT2) * (1 / Math.sqrt(3)) * Math.sqrt(1.5) + at.z) * metre * k;
-    pen.drawImage(
-      studio.canvas,
-      patch.x + patch.footX + across - wide / 2,
-      patch.y + patch.footY - up - high * 0.52,
-      wide,
-      high,
-      0,
-      0,
-      out.width,
-      out.height,
-    );
-    showFace("skirmish-you", out.toDataURL());
   }
 }

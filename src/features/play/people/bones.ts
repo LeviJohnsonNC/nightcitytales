@@ -53,10 +53,24 @@ function bendOf(from: V, joint: V, end: V, last: V): V {
   return len(out) > 0.004 ? unit(out) : last;
 }
 
+/** `to`, or as near it as a turn away from `from` with this cosine goes. */
+function within(from: V, to: V, cos: number): V {
+  const by = dot(from, to);
+  if (by >= cos) return to;
+  const side = unit(sub(to, mul(from, by)));
+  return add(mul(from, cos), mul(side, Math.sqrt(1 - cos * cos)));
+}
+
 export type Hems = Record<"FR" | "FL" | "BL" | "BR", readonly [number, number]>;
 /** Where every bone is, from a skeleton and how far each corner of a hem has swung (forward
  * and to their right, as a slope). */
-export function bonesOf(k: Skeleton, hems?: Hems, bends?: Partial<Record<Bone, V>>): Bones {
+export function bonesOf(
+  k: Skeleton,
+  hems?: Hems,
+  /** How far their right wrist can turn to point what is in it, as a cosine. Without one it
+   * points wherever it is told and the hand stays in line with the arm. */
+  wrist?: number,
+): Bones {
   const limb = (from: V, joint: V, end: V, plane: V) => {
     const out = bendOf(from, joint, end, plane);
     return [bone(from, joint, out), bone(joint, end, out)] as const;
@@ -64,7 +78,7 @@ export function bonesOf(k: Skeleton, hems?: Hems, bends?: Partial<Record<Bone, V
   const arm = (side: "r" | "l") => {
     const a = k.arms[side];
     const s = side === "r" ? 1 : -1;
-    const [upper, fore] = limb(a.from, a.elbow, a.wrist, bends?.armR ?? [s * 0.3, -0.6, -0.6]);
+    const [upper, fore] = limb(a.from, a.elbow, a.wrist, [s * 0.3, -0.6, -0.6]);
     return { upper, fore, hand: { ...fore, o: a.wrist } };
   };
   const leg = (side: "r" | "l") => {
@@ -81,10 +95,18 @@ export function bonesOf(k: Skeleton, hems?: Hems, bends?: Partial<Record<Bone, V
     const x = unit(sub(f.x, mul(z, dot(f.x, z))));
     return { o: at(f, [0, 0, HEM]), x, y: cross(z, x), z };
   };
-  const wrist = k.arms.r.wrist,
-    aim = k.aim;
+  const held = k.arms.r.wrist,
+    fore = unit(sub(held, k.arms.r.elbow));
+  let aim = k.aim;
+  let hand = fore;
+  if (wrist !== undefined) {
+    aim = within(fore, aim, wrist);
+    // The hand goes some of the way with it, and the gun the rest.
+    hand = within(fore, unit(add(fore, mul(aim, 1.2))), 0.7);
+    ar.hand = along(held, hand, ar.fore.z);
+  }
   const grip = along(
-    add(wrist, mul(unit(sub(wrist, k.arms.r.elbow)), 0.045)),
+    add(held, mul(hand, 0.045)),
     aim,
     Math.abs(aim[2]) > 0.9 ? cross(aim, [1, 0, 0]) : [0, 0, 1],
   );

@@ -44,17 +44,28 @@ export type Pose = {
   grab?: number;
   /** How the hem of a long coat moves. */
   sway?: readonly [number, number];
+  /** How far a shoulder goes with the hand it is reaching with, for somebody who moves. */
+  give?: number;
+  /** Which way each limb was bent a moment ago, so that a straight one does not flip over. */
+  bent?: Bent | null;
 };
+export type Bent = Record<"ar" | "al" | "lr" | "ll", V>;
 
 /** Two bones from `a` reaching for `b`, bending towards `pole`. */
-function bend(a: V, b: V, l1: number, l2: number, pole: V): { joint: V; end: V } {
+function bend(a: V, b: V, l1: number, l2: number, pole: V, last?: V) {
   const to = sub(b, a);
   const reach = Math.min(len(to), (l1 + l2) * 0.996);
   const dir = unit(to);
+  if (last) {
+    // The nearer it is asked to bend along itself, the more it stays as it was.
+    const way = unit(pole);
+    const said = len(sub(way, mul(dir, dot(way, dir))));
+    pole = add(way, mul(last, Math.max(0, 0.6 - said) * 1.6));
+  }
   const x = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach);
   const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   const side = unit(sub(pole, mul(dir, dot(pole, dir))));
-  return { joint: add(a, add(mul(dir, x), mul(side, h))), end: add(a, mul(dir, reach)) };
+  return { joint: add(a, add(mul(dir, x), mul(side, h))), end: add(a, mul(dir, reach)), side };
 }
 
 export type Skeleton = ReturnType<typeof skeleton>;
@@ -91,15 +102,47 @@ export function skeleton(
   const leftHand = both
     ? mix(pose.left, add(pose.right, add(mul(aim, pose.grab ?? 0.3), [0, 0, 0.005])), both)
     : pose.left;
+  /** A shoulder goes forward and up after its own hand. */
+  const girdle = (from: V, hand: V): V => {
+    if (!pose.give) return from;
+    const d = sub(hand, from),
+      far = len(d) || 1;
+    const by = (pose.give * Math.min(1, far / 0.5)) / far;
+    const ahead = Math.max(-0.6, dot(d, chest.y) * by),
+      up = Math.max(-0.12, dot(d, chest.z) * by);
+    return add(from, add(mul(chest.y, ahead * 0.052), mul(chest.z, up * 0.05)));
+  };
   const arm = (side: 1 | -1, hand: V, pole?: V) => {
-    const from = side > 0 ? shoulders.r : shoulders.l;
-    const { joint, end } = bend(from, hand, 0.285, 0.262, pole ?? [side * 0.55, -0.55, -1]);
-    return { from, elbow: joint, wrist: end };
+    const from = girdle(side > 0 ? shoulders.r : shoulders.l, hand);
+    const {
+      joint,
+      end,
+      side: bent,
+    } = bend(
+      from,
+      hand,
+      0.285,
+      0.262,
+      pole ?? [side * 0.55, -0.55, -1],
+      pose.bent?.[side > 0 ? "ar" : "al"],
+    );
+    return { from, elbow: joint, wrist: end, bent };
   };
   const leg = (side: 1 | -1, foot: V, pole?: V, toe?: V) => {
     const from = at(pelvis, [side * hipWide, 0, -0.015]);
-    const { joint, end } = bend(from, foot, 0.435, 0.425, pole ?? [side * 0.14, 1, 0]);
-    return { from, knee: joint, ankle: end, toe: toe ?? ([side * 0.2, 1, 0] as V) };
+    const {
+      joint,
+      end,
+      side: bent,
+    } = bend(
+      from,
+      foot,
+      0.435,
+      0.425,
+      pole ?? [side * 0.14, 1, 0],
+      pose.bent?.[side > 0 ? "lr" : "ll"],
+    );
+    return { from, knee: joint, ankle: end, toe: toe ?? ([side * 0.2, 1, 0] as V), bent };
   };
   return {
     pelvis,

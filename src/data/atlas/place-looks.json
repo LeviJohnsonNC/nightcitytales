@@ -1406,9 +1406,9 @@
       "lamp": "bulb",
       "light": "#ff7a62",
       "door": "#ff2f3c",
-      "ambient": "#50425e",
+      "ambient": "#4a4550",
       "glow": "#ff2f3c",
-      "stage": ["#ff2a44", "#c43cff"]
+      "stage": ["#ff2a38", "#2fc4b4"]
     },
     "d5": {
       "name": "Dead Reckoning",

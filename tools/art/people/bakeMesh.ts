@@ -9,8 +9,10 @@ import { gzipSync } from "node:zlib";
 import { REST } from "@/features/play/people/bones";
 import { packMesh, PLACE, readMesh, type MeshData } from "@/features/play/people/meshFile";
 import { BUILT, FIGURE_PARTS } from "@/features/play/people/figureParts";
-import { body, headOn, slightBody, slightHead, weapon, type WeaponKind } from "./figure";
-import { meshOf, type Mesh } from "./mesh";
+import { body, headOn, slightBody, slightHead, weapon, type HeldKind } from "./figure";
+import { meshOf, together, type Mesh } from "./mesh";
+import { MADE_AT } from "@/features/skirmish/figures/thing";
+import { car, drone, turret } from "./props";
 import { headOf, outfit, type HEADS, type OUTFITS } from "./wardrobe";
 
 const OUT = "public/images/people/figures";
@@ -51,10 +53,31 @@ const whole = (m: Mesh): MeshData => {
     tris,
   };
 };
+const THINGS = { turret, drone, car };
+/** Every part of it that moves by itself, with the rest of it keeping the light off. */
+function thing(id: keyof typeof THINGS): Mesh {
+  const parts = THINGS[id]();
+  const made = together(
+    parts.map(([bone, groups]) =>
+      meshOf(
+        groups,
+        parts.flatMap(([b, g]) => (b === bone ? [] : g)),
+        { only: bone, ...(id === "car" && { most: 0.05, least: 0.013 }) },
+      ),
+    ),
+  );
+  // A file only reaches so far.
+  const by = MADE_AT[id];
+  return { ...made, place: made.place.map((v) => v * by) };
+}
 const only = process.argv.slice(2);
 for (const name of FIGURE_PARTS) {
   if (only.length && !only.includes(name)) continue;
-  const [kind, id, build] = name.split("-") as ["body" | "head" | "held", string, string?];
+  const [kind, id, build] = name.split("-") as [
+    "body" | "head" | "held" | "thing",
+    string,
+    string?,
+  ];
   const woman = build === "w";
   if (kind === "body") {
     const worn = outfit(id as keyof typeof OUTFITS, woman);
@@ -70,7 +93,12 @@ for (const name of FIGURE_PARTS) {
         ? meshOf(headOn(headOf(id as keyof typeof HEADS, woman), REST), slightBody(REST, woman), {
             most: 0.0058,
           })
-        : meshOf(weapon(id as WeaponKind, REST), [], { only: "grip" });
+        : kind === "thing"
+          ? thing(id as keyof typeof THINGS)
+          : meshOf(weapon(id as HeldKind, REST), [], {
+              // A blade in each arm goes where that arm does.
+              only: id === "claws" ? (p) => (p[0] > 0 ? "handR" : "handL") : "grip",
+            });
   const data = whole(mesh);
   const packed = packMesh(data);
   const back = readMesh(packed);

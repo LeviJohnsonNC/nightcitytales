@@ -6,10 +6,18 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { Link } from "@tanstack/react-router";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { setupOf, youIn, type SetupId } from "@/engine/skirmish";
+import {
+  CHARACTERS,
+  gunIn,
+  setupOf,
+  waysOf,
+  youIn,
+  type CharacterId,
+  type SetupId,
+} from "@/engine/skirmish";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
-import { caught, roomOf, sameTile } from "./skirmishModel";
+import { gearAction, roomOf, sameTile, wouldDo } from "./skirmishModel";
 import { SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
@@ -25,10 +33,21 @@ const remembered = (key: string) => {
     return null;
   }
 };
-/** A fight can be asked for again exactly: `/test-fight?seed=12`. */
+const keep = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* Private storage is optional. */
+  }
+};
+/** A fight can be asked for again exactly: `/test-fight?seed=12&who=tech`. */
 const asked = () => {
   const seed = Number(new URLSearchParams(location.search).get("seed") ?? "");
   return Number.isInteger(seed) && seed > 0 ? seed : null;
+};
+const somebody = (): CharacterId => {
+  const id = new URLSearchParams(location.search).get("who") ?? remembered("skirmish-who");
+  return CHARACTERS.find((c) => c === id) ?? "solo";
 };
 const fresh = () => asked() ?? 1 + Math.floor(Math.random() * 1e6);
 
@@ -39,6 +58,7 @@ export function SkirmishScreen() {
     key: 0,
   }));
   const [started, setStarted] = useState(false);
+  const [who, setWho] = useState(somebody);
   const [sound] = useState(() => new SkirmishSound());
   const [muted, setMuted] = useState(() => remembered("combat-muted") === "true");
   useEffect(() => sound.mute(muted), [sound, muted]);
@@ -55,6 +75,11 @@ export function SkirmishScreen() {
     );
     setStarted(true);
   };
+  /** Back to the file, with the room as it was. */
+  const again = () => {
+    setGame((was) => ({ ...was, seed: fresh(), key: was.key + 1 }));
+    setStarted(false);
+  };
   return (
     <main className="sk-screen">
       <h1 className="sr-only">Test fight</h1>
@@ -62,10 +87,22 @@ export function SkirmishScreen() {
         key={game.key}
         setup={game.setup}
         seed={game.seed}
+        who={who}
         sound={sound}
         started={started}
         onAgain={begin}
+        onFile={again}
       />
+      {!started && (
+        <Brief
+          who={who}
+          onWho={(id) => {
+            setWho(id);
+            keep("skirmish-who", id);
+          }}
+          onBegin={begin}
+        />
+      )}
       <div className="sk-corner">
         <button
           type="button"
@@ -74,11 +111,7 @@ export function SkirmishScreen() {
           aria-label={muted ? "Turn sound on" : "Turn sound off"}
           onClick={() => {
             setMuted(!muted);
-            try {
-              localStorage.setItem("combat-muted", String(!muted));
-            } catch {
-              /* Private storage is optional. */
-            }
+            keep("combat-muted", String(!muted));
           }}
         >
           {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
@@ -94,17 +127,21 @@ export function SkirmishScreen() {
 function Fight({
   setup,
   seed,
+  who,
   sound,
   started,
   onAgain,
+  onFile,
 }: {
   setup: SetupId;
   seed: number;
+  who: CharacterId;
   sound: SkirmishSound;
   started: boolean;
   onAgain: (setup: SetupId) => void;
+  onFile: () => void;
 }) {
-  const game = useSkirmish(setup, seed, sound);
+  const game = useSkirmish({ setup, seed, who }, sound);
   const { director, state, told, busy, layer } = game;
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -175,8 +212,7 @@ function Fight({
       <p className="sr-only" role="status" aria-live="polite">
         {game.no?.text ?? game.log.at(-1) ?? ""}
       </p>
-      {!started && <Brief onBegin={onAgain} />}
-      {started && over && <Report state={state} setup={setup} onAgain={onAgain} />}
+      {started && over && <Report state={state} setup={setup} onAgain={onAgain} onFile={onFile} />}
     </>
   );
 }
@@ -207,9 +243,9 @@ function Banner({ game: { told, busy, director, no } }: { game: Controller }) {
 
 /** What going to the square under the pointer comes to. */
 function Going({ game }: { game: Controller }) {
-  const { look, busy, at, state, director } = game;
+  const { look, busy, at, state, director, using, refuse } = game;
   const node = useRef<HTMLDivElement>(null);
-  const tile = busy ? null : at.mode === "throw" ? at.tile : (look?.going?.tile ?? null);
+  const tile = busy ? null : at.mode === "move" ? (look?.going?.tile ?? null) : at.tile;
   useEffect(() => {
     if (!tile) return;
     const place = () => {
@@ -223,8 +259,8 @@ function Going({ game }: { game: Controller }) {
   }, [director, tile]);
   if (!tile || !look) return null;
   const lines =
-    at.mode === "throw"
-      ? thrown(game)
+    at.mode !== "move"
+      ? wouldDo(state, at, using)
       : look.going && [
           `${look.going.actions === 1 ? "1 action" : "2 actions"}`,
           look.going.cover === "full"
@@ -234,6 +270,11 @@ function Going({ game }: { game: Controller }) {
               : "In the open",
         ];
   if (!lines) return null;
+  const ready =
+    at.mode === "move" ||
+    (at.mode === "throw"
+      ? !refuse({ kind: "throw", at: tile })
+      : !!using && !!gearAction(using, at));
   return (
     <div
       ref={node}
@@ -250,17 +291,10 @@ function Going({ game }: { game: Controller }) {
         {!!look.going?.finishes.length && state.actions > look.going.actions && (
           <span className="sk-good">Can finish them from here</span>
         )}
+        {ready && <span className="sk-again">Tap again</span>}
       </div>
     </div>
   );
-}
-function thrown({ at, state, refuse }: Controller) {
-  if (!at.tile) return null;
-  const why = refuse({ kind: "throw", at: at.tile });
-  if (why) return [why];
-  const ids = caught(state, at.tile);
-  const them = ids.filter((id) => id !== "you").length;
-  return [ids.includes("you") ? "Catches you too" : them ? `Catches ${them}` : "Catches nobody"];
 }
 
 /** The floor: everything done to it with a mouse, a finger or a wheel. */
@@ -273,7 +307,8 @@ function Board({
   live: boolean;
   children: React.ReactNode;
 }) {
-  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse } = game;
+  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse, using, go } = game;
+  const placing = at.mode === "throw" || using?.needs === "square";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -289,23 +324,27 @@ function Board({
   const hover = (p: Point, e: React.PointerEvent) => {
     const person = under(p, e, 14);
     const tile = director.tileAt(p);
-    if (at.mode === "aim") return;
-    if (at.mode === "throw") return point({ tile, person: null });
+    if (at.mode === "aim" || using?.needs === "person") return;
+    if (placing) return point({ tile, person: null });
     point({ person, tile: person ? null : tile });
   };
   const choose = (p: Point, touch: boolean) => {
     const person = director.personAt(p, touch ? 24 : 14);
-    if (at.mode === "throw") {
+    if (placing) {
       const tile = director.tileAt(p);
       if (!tile) return;
       if (touch && !sameTile(tile, at.tile)) return point({ tile });
-      return void act({ kind: "throw", at: tile });
+      return at.mode === "throw" ? void act({ kind: "throw", at: tile }) : go({ tile });
+    }
+    if (using) {
+      if (!person) return setMode("move");
+      return person === at.person ? go() : point({ person });
     }
     if (person) {
       const end = { kind: "takedown", targetId: person } as const;
       if (!touch && !refuse(end)) return void act(end);
       if (at.mode === "aim" && at.person === person)
-        return void act({ kind: "shoot", targetId: person });
+        return void act({ kind: "shoot", targetId: person, how: at.way });
       return aimAt(person);
     }
     if (at.mode === "aim") return setMode("move");
@@ -322,7 +361,7 @@ function Board({
     <div
       ref={board}
       className="sk-board"
-      data-mode={live && !busy ? at.mode : undefined}
+      data-mode={live && !busy ? (at.mode === "move" ? "move" : "aim") : undefined}
       data-over={live && !busy && look?.over ? (look.over.does ?? "nothing") : undefined}
       onPointerDown={(e) => {
         if (!live) return;
@@ -371,7 +410,7 @@ function Board({
       }}
       onPointerLeave={(e) => {
         if (!press.current && e.pointerType === "mouse" && at.mode !== "aim")
-          point({ tile: null, person: null });
+          point(using?.needs === "person" ? { tile: null } : { tile: null, person: null });
       }}
     >
       {children}
@@ -410,6 +449,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
+      const { using, pick, go, nextWay, shoot } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -435,7 +475,8 @@ function useKeys(game: Controller, live: boolean) {
           col: Math.max(0, Math.min(width / 2 - 1, from.col + move[key][0])),
           row: Math.max(0, Math.min(height / 2 - 1, from.row + move[key][1])),
         };
-        return point({ mode: at.mode === "throw" ? "throw" : "move", tile, person: null });
+        const placing = at.mode === "throw" || using?.needs === "square";
+        return point({ mode: placing ? at.mode : "move", tile, person: null });
       }
       const near = latest.current.targets.find(
         ({ foe }) => !latest.current.refuse({ kind: "takedown", targetId: foe.id }),
@@ -448,13 +489,17 @@ function useKeys(game: Controller, live: boolean) {
         "3": () => void act({ kind: "hunker" }),
         "4": () => void act({ kind: "reload" }),
         "5": () => (at.mode === "throw" ? setMode("move") : setMode("throw")),
-        "6": () => void act({ kind: "boost" }),
+        "6": () => pick("chrome"),
+        "7": () => pick("role"),
+        w: () => nextWay(1),
+        s: () => nextWay(-1),
         x: () => void act({ kind: "swap" }),
         f: () => near && void act({ kind: "takedown", targetId: near.foe.id }),
         escape: () => aimAt(null),
         backspace: () => void act({ kind: "end" }),
         enter: () => {
-          if (at.mode === "aim" && at.person) void act({ kind: "shoot", targetId: at.person });
+          if (using) go();
+          else if (at.mode === "aim" && at.person) shoot(at.person);
           else if (at.mode === "throw" && at.tile) void act({ kind: "throw", at: at.tile });
           else if (look?.going) void act({ kind: "move", to: look.going.tile });
         },

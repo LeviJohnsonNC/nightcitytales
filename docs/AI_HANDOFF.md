@@ -1,15 +1,24 @@
+# More toys for the test fight, first half · 24 December 2026
+
+- claude/quirky-thompson-6irlym from main ebeea52. The owner after the second pass (#548): "love it!",
+  go on to the next phase, gore "all the way", an injury may last, "the running, the death animations,
+  the limbs seem a bit strange too".
+- Built, only at `/test-fight`: [ten characters](skirmish.md), one for each Role, with two guns, a
+  piece of chrome and a Role move each; aiming for the head, arm or leg, bursts, pinning fire; one
+  injury a fight; new running, falls and limbs; limbs that come off; a dirtier room; 25 new sounds.
+  No account, nothing saved, no migration, no paid call.
+- Checked: the suite, types, lint, build; simulated fights for balance; every move by eye in a local
+  browser; desktop and phone; a whole fight by keyboard.
+- NOT checked: whether it is fun, how smooth it is on a real graphics card or phone, how the new
+  sounds sound.
+- Next: the second half. Six enemies, each beaten a different way (sniper, shield, heavy, netrunner,
+  drone, medic), and three fights (the club, an office tower, a container yard). Then into the game.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Build the second half."
+
 # The test fight, second pass · 24 December 2026
 
-- claude/quirky-thompson-6irlym from main 5b4f39e, PR #548. The owner played the first one (#546):
-  "the first combat I actually wanted to play again", and gave a list of what to improve.
-- Built: [moving figures](skirmish.md) in place of drawn poses, blood, blasts that throw furniture,
-  honest cover, a clear target on mouse-over, tooltips, a closer camera. Only `/test-fight`. No
-  account, nothing saved, no migration, no paid call.
-- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye;
-  a whole fight by keyboard in a local browser.
-- NOT checked: whether it is fun, or how smooth it is on a real graphics card or phone.
-- On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
+- Merged as #548 (the first one was #546): moving figures, blood, blasts that throw furniture, honest
+  cover, a clear target on mouse-over, tooltips, a closer camera.
 
 # Illustrated Life art refresh · 24 December 2026
 
@@ -47,7 +56,6 @@
 - NOT checked: a live GM running a job, or a signed-in hosted game. What to watch is in one-gm.md,
   "Not yet".
 - Next: the owner plays one. Then the other kinds of job, one at a time.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback on the job."
 
 # People who remember · 23 December 2026
 
