@@ -3881,6 +3881,161 @@
       "src": "/images/life-wave-five-v1/walkon-street-vendor-male-older-2.webp",
       "alt": "Street vendor, alternate conversation portrait",
       "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a12.bar": {
+      "src": "/images/life-wave-five-v1/a12-bar.webp",
+      "alt": "The bar at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.hall": {
+      "src": "/images/life-wave-five-v1/d4-hall.webp",
+      "alt": "The hallway at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.performance": {
+      "src": "/images/life-wave-five-v1/d4-performance.webp",
+      "alt": "The stage at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.service": {
+      "src": "/images/life-wave-five-v1/g5-service.webp",
+      "alt": "The armoury at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.service": {
+      "src": "/images/life-wave-five-v1/g9-service.webp",
+      "alt": "The back room at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n15.service": {
+      "src": "/images/life-wave-five-v1/n15-service.webp",
+      "alt": "The store room at Picket Line Clinic",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.6": {
+      "src": "/images/life-wave-five-v1/target-recovered-6.webp",
+      "alt": "Target recovered, symbolic moment illustration 6",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.service": {
+      "src": "/images/life-wave-five-v1/b1-service.webp",
+      "alt": "The back room at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c5.mess": {
+      "src": "/images/life-wave-five-v1/c5-mess.webp",
+      "alt": "The mess at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c6.reception": {
+      "src": "/images/life-wave-five-v1/c6-reception.webp",
+      "alt": "The front at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.cells": {
+      "src": "/images/life-wave-five-v1/g5-cells.webp",
+      "alt": "The cells at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.seating": {
+      "src": "/images/life-wave-five-v1/n8-seating.webp",
+      "alt": "The lounge at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.service": {
+      "src": "/images/life-wave-five-v1/a10-service.webp",
+      "alt": "The kitchen at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.reception": {
+      "src": "/images/life-wave-five-v1/e2-reception.webp",
+      "alt": "The front at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.service": {
+      "src": "/images/life-wave-five-v1/g12-service.webp",
+      "alt": "The equipment room at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.service": {
+      "src": "/images/life-wave-five-v1/n8-service.webp",
+      "alt": "The back room at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.office": {
+      "src": "/images/life-wave-five-v1/g12-office.webp",
+      "alt": "The offices at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.service": {
+      "src": "/images/life-wave-five-v1/n7-service.webp",
+      "alt": "The back room at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.office": {
+      "src": "/images/life-wave-five-v1/b3-office.webp",
+      "alt": "The doctors’ office at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.service": {
+      "src": "/images/life-wave-five-v1/d4-service.webp",
+      "alt": "The back room at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.clean": {
+      "src": "/images/life-wave-five-v1/g12-clean.webp",
+      "alt": "The clean room at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.reception": {
+      "src": "/images/life-wave-five-v1/s4-reception.webp",
+      "alt": "The front at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.service": {
+      "src": "/images/life-wave-five-v1/b2-service.webp",
+      "alt": "The kitchen at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.reception": {
+      "src": "/images/life-wave-five-v1/d4-reception.webp",
+      "alt": "The entrance at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.hall": {
+      "src": "/images/life-wave-five-v1/u4-hall.webp",
+      "alt": "The corridor at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.service": {
+      "src": "/images/life-wave-five-v1/b3-service.webp",
+      "alt": "The dispensary at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.service": {
+      "src": "/images/life-wave-five-v1/e2-service.webp",
+      "alt": "The back room at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.reception": {
+      "src": "/images/life-wave-five-v1/g9-reception.webp",
+      "alt": "The front at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.service": {
+      "src": "/images/life-wave-five-v1/u4-service.webp",
+      "alt": "The equipment room at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.reception": {
+      "src": "/images/life-wave-five-v1/b2-reception.webp",
+      "alt": "The front at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t8.service": {
+      "src": "/images/life-wave-five-v1/t8-service.webp",
+      "alt": "The store room at Night City Animal Shelter",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {
