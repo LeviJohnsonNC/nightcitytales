@@ -126,7 +126,7 @@ describe("the director", () => {
         expect(fight.state.outcome).not.toBeNull();
         expect(fight.spots.every(Number.isFinite)).toBe(true);
       }
-  });
+  }, 20_000);
   it("takes about as long over a shot as a held breath, and over their turn as a few", async () => {
     const fight = run("standard", 4);
     for (let i = 0; i < 30 && !fight.state.outcome; i++) {

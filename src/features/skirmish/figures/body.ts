@@ -241,7 +241,7 @@ export class Body {
 
   // --- time going by ----------------------------------------------------------------------
   update(ms: number) {
-    for (let left = ms; left > 0.01; left -= 34) this.go(Math.min(34, left));
+    for (let left = ms; left > 0.01; left -= 42) this.go(Math.min(42, left));
   }
   private go(ms: number) {
     const dt = ms / 1000;

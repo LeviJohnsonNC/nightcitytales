@@ -229,6 +229,26 @@ function cloud(roll: Dice, holes: boolean) {
   return made;
 }
 
+/** Smooth however small it is drawn: these are seen from right across a room. */
+function finish(scene: Phaser.Scene, made: Phaser.Textures.CanvasTexture) {
+  made.refresh();
+  const { gl } = scene.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  const t = made.source[0]!.glTexture;
+  if (!t || !gl) return;
+  const smooth = gl.LINEAR_MIPMAP_LINEAR;
+  t.update(
+    made.canvas,
+    made.width,
+    made.height,
+    t.flipY,
+    t.wrapS,
+    t.wrapT,
+    smooth,
+    t.magFilter,
+    t.format,
+  );
+}
+
 /** Paint all of it, the first time anybody needs it. */
 export function paintStains(scene: Phaser.Scene) {
   const { textures } = scene;
@@ -242,17 +262,13 @@ export function paintStains(scene: Phaser.Scene) {
     light.addColorStop(1, "rgba(255,255,255,0)");
     made.context.fillStyle = light;
     made.context.fillRect(0, 0, 256, 256);
-    made.refresh();
+    finish(scene, made);
   }
   if (!textures.exists(STAINS)) {
     const all = Object.entries(STAIN).flatMap(([name, n]) =>
       Array.from({ length: n }, (_, i) => [name, i] as const),
     );
-    const made = textures.createCanvas(
-      STAINS,
-      CELL * COLUMNS,
-      CELL * Math.ceil(all.length / COLUMNS),
-    )!;
+    const made = textures.createCanvas(STAINS, 1024, 1024)!;
     all.forEach(([name, i], n) => {
       const [x, y] = [(n % COLUMNS) * CELL, Math.floor(n / COLUMNS) * CELL];
       const pen = made.context;
@@ -269,15 +285,15 @@ export function paintStains(scene: Phaser.Scene) {
       pen.restore();
       made.add(`${name}${i}`, 0, x, y, CELL, CELL);
     });
-    made.refresh();
+    finish(scene, made);
   }
   if (!textures.exists(CLOUDS)) {
-    const made = textures.createCanvas(CLOUDS, CELL * CLOUD.smoke, CELL * 2)!;
+    const made = textures.createCanvas(CLOUDS, 1024, 512)!;
     for (const [row, name] of (["smoke", "fire"] as const).entries())
       for (let i = 0; i < CLOUD[name]; i++) {
         made.context.putImageData(cloud(roll, name === "fire"), i * CELL, row * CELL);
         made.add(`${name}${i}`, 0, i * CELL, row * CELL, CELL, CELL);
       }
-    made.refresh();
+    finish(scene, made);
   }
 }

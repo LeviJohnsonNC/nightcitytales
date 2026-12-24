@@ -38,7 +38,7 @@ type Puff = Spot & {
   spin: number;
 };
 type Line = { a: Spot; b: Spot; age: number; life: number; width: number; color: number };
-type Star = { at: Spot; way: Spot; big: number; age: number; life: number; turn: number };
+type Star = { at: () => Spot; way: Spot; big: number; age: number; life: number; turn: number };
 type Glow = Spot & {
   r: number;
   color: number;
@@ -194,13 +194,14 @@ export class Effects {
     this.glows.push({ ...at, r, color, life, alpha, floor, age: 0 });
   }
   /** A gun going off, from the end of the barrel along where it points. */
-  muzzle(at: Spot, toward: Point, big: number) {
+  muzzle(end: () => Spot, toward: Point, big: number) {
+    const at = end();
     const [dx, dy] = unit(at, toward);
     this.glow(at, 1 * big, COLORS.flash, 80);
     this.glow({ ...at, z: 0 }, 3.6 * big, 0xff9a48, 110, 0.55, true);
     this.light(at, [1, 0.72, 0.4], 2.6 * big, 95);
     this.stars.push({
-      at,
+      at: end,
       way: { x: dx, y: dy, z: 0 },
       big,
       age: 0,
@@ -253,7 +254,7 @@ export class Effects {
   }
   /** Out of the far side of them, the way it was going. */
   blood(at: Spot, toward: Point, much: number) {
-    const n = Math.round(14 + much * 34);
+    const n = Math.round(22 + much * 52);
     for (let i = 0; i < n; i++) {
       // Most of it goes with the round. Some comes straight back out.
       const back = i % 6 === 5 ? -0.45 : 1;
@@ -266,7 +267,7 @@ export class Effects {
         vz: 0.2 + this.random() * (1.8 + much * 1.3),
         age: 0,
         life: 3000,
-        size: 0.014 + this.random() ** 2 * (0.03 + much * 0.03),
+        size: 0.007 + this.random() ** 2.4 * (0.02 + much * 0.018),
         color: i % 3 ? COLORS.blood : 0x7d0c16,
         kind: "blood",
       });
@@ -289,7 +290,7 @@ export class Effects {
     const far = 0.7 + much * 0.7 + this.random() * 0.4;
     const spot = { x: at.x + toward.x * far, y: at.y + toward.y * far };
     this.later(150, () =>
-      this.stain("streak", spot, 0.75 + much * 0.7, {
+      this.stain("streak", spot, 0.9 + much * 0.85, {
         way: { x: toward.x + this.spread(0.15), y: toward.y + this.spread(0.15) },
         long: 1.25 + much * 0.5,
         alpha: 0.96,
@@ -551,15 +552,11 @@ export class Effects {
       if (b.z > 0 || b.vz >= 0) return b.age < b.life;
       if (b.kind === "blood") {
         const fast = Math.hypot(b.vx, b.vy);
-        this.stain(
-          b.size > 0.04 && fast < 2.6 ? "splat" : "drop",
-          b,
-          b.size * (b.size > 0.04 ? 7 : 3.4),
-          {
-            way: { x: b.vx, y: b.vy },
-            long: 1 + Math.min(1.9, fast * 0.28),
-          },
-        );
+        const big = b.size > 0.019;
+        this.stain(big ? "splat" : "drop", b, b.size * (big ? 11 : 5.5), {
+          way: { x: b.vx, y: b.vy },
+          long: 1 + Math.min(big ? 0.7 : 1.3, fast * 0.2),
+        });
         return false;
       }
       if (b.kind === "spark" || b.kind === "ember") return false;
@@ -693,7 +690,7 @@ export class Effects {
     bright.clear();
     for (const b of this.bits) {
       const at = this.at(b);
-      const long = b.kind === "blood" ? 0.024 : b.kind === "ember" ? 0.02 : 0.035;
+      const long = b.kind === "blood" ? 0.03 : b.kind === "ember" ? 0.02 : 0.035;
       const back = this.at({ x: b.x - b.vx * long, y: b.y - b.vy * long, z: b.z - b.vz * long });
       if (b.kind === "spark" || b.kind === "ember") {
         const fade = (1 - b.age / b.life) ** 0.7;
@@ -707,8 +704,18 @@ export class Effects {
         const [x, y] = [Math.cos(way) * b.size * m, Math.sin(way) * b.size * m];
         over.lineStyle(0.034 * m, b.color, 1).lineBetween(at.x - x, at.y - y, at.x + x, at.y + y);
       } else {
-        over.lineStyle(b.size * 1.7 * m, b.color, 0.96).lineBetween(back.x, back.y, at.x, at.y);
-        over.fillStyle(b.color, 1).fillCircle(at.x, at.y, b.size * m);
+        // A drop of it, round at the front and drawn out behind.
+        const [nx, ny] = unit(back, at);
+        const w = b.size * m;
+        over.fillStyle(b.color, 1).fillCircle(at.x, at.y, w);
+        over.fillTriangle(
+          back.x,
+          back.y,
+          at.x - ny * w,
+          at.y + nx * w,
+          at.x + ny * w,
+          at.y - nx * w,
+        );
       }
     }
     // A blade's edge, brightest where it has just been.
@@ -757,8 +764,9 @@ export class Effects {
   private star(s: Star, m: number) {
     const t = s.age / s.life;
     const grow = (0.65 + 0.35 * Math.min(1, t * 4)) * (1 - t * 0.55);
-    const o = this.at(s.at);
-    const f = this.at({ x: s.at.x + s.way.x, y: s.at.y + s.way.y, z: s.at.z });
+    const end = s.at();
+    const o = this.at(end);
+    const f = this.at({ x: end.x + s.way.x, y: end.y + s.way.y, z: end.z });
     const [dx, dy] = [f.x - o.x, f.y - o.y];
     const way = Math.atan2(dy, dx);
     const long = Math.max(0.6, Math.hypot(dx, dy) / m);

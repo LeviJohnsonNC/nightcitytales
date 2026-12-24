@@ -22,7 +22,7 @@ import { figureOf, heldBy, lookOf, MANNERS, wardrobeOf } from "../skirmishCast";
 import { Body, SQUARE } from "../figures/body";
 import type { Mode } from "../figures/moves";
 import type { Solid } from "../figures/ragdoll";
-import { Studio, type Dressed, type Sitter } from "../figures/studio";
+import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
 import { unit, type Effects } from "./effects";
 
 export type Actor = {
@@ -63,7 +63,7 @@ export class Troupe {
   private studio: Studio | null = null;
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
-  private ghosted = 0;
+  private ghosted: Point = { x: -9, y: -9 };
   private faced = false;
 
   constructor(
@@ -76,10 +76,11 @@ export class Troupe {
     const studio = new Studio();
     await studio.load(wardrobeOf(state));
     this.studio = studio;
-    this.face();
   }
   begin(board: StageBoard) {
     this.board = board;
+    // The board forgets everybody's face as it is made, so this comes after.
+    this.face();
   }
   dispose() {
     this.studio?.dispose();
@@ -256,9 +257,10 @@ export class Troupe {
       actor.wounds.push({ at: actor.body.mark(way), r: 0.01, to: 0.05 + Math.random() * 0.04 });
   }
   /** Leave a picture of them behind, as they are this instant. */
-  ghost(actor: Actor, now: number) {
-    if (now - this.ghosted < 24) return;
-    this.ghosted = now;
+  ghost(actor: Actor, now: number, gap = 0.62) {
+    const { at } = actor.body;
+    if (Math.hypot(at.x - this.ghosted.x, at.y - this.ghosted.y) < gap) return;
+    this.ghosted = { ...at };
     this.ghosts.push({
       at: { ...actor.body.at },
       born: now,
@@ -339,6 +341,7 @@ export class Troupe {
     const metre = Math.min(420, camera.seen * ratio * grown);
     this.ghosts = this.ghosts.filter((g) => now - g.born < LINGER);
     const sitters: Sitter[] = [];
+    const shades = new Map<string, number>();
     const light = (at: Point) => board?.light(at) ?? { low: [1, 1, 1], high: [1, 1, 1] };
     for (const g of this.ghosts) {
       const t = (now - g.born) / LINGER;
@@ -367,6 +370,21 @@ export class Troupe {
         up: body.rag ? Math.max(0, body.rag.lowest) : 0,
       };
       const parts = this.dressed(actor);
+      const cast = board?.shadow(body.at) ?? null;
+      sitters.push({
+        id: `${actor.id} shade`,
+        parts,
+        bones: body.bones,
+        rest: body.rest,
+        heading: body.heading,
+        size: body.size,
+        falls: cast ?? { x: -KEY[0] * 0.42, y: -KEY[1] * 0.42 },
+        fine: 0.34,
+        low: [0, 0, 0],
+        high: [0, 0, 0],
+        flat: { color: [0.004, 0.01, 0.03], by: 1 },
+      });
+      shades.set(actor.id, 0.34 + (cast?.alpha ?? 0.1) * 0.8);
       sitters.push({
         id: actor.id,
         parts,
@@ -395,9 +413,14 @@ export class Troupe {
       });
     }
     if (!studio) return { people, sheet: null, metre };
-    const seen = sitters.filter((s) => camera.inside(people[s.id]!.at));
-    const patches = studio.draw(seen, metre);
-    for (const [id, patch] of patches) people[id]!.patch = patch;
+    const whose = (id: string) => people[id.replace(/ shade$/, "")]!;
+    const patches = studio.draw(
+      sitters.filter((s) => camera.inside(whose(s.id).at)),
+      metre,
+    );
+    for (const [id, patch] of patches)
+      if (people[id]) people[id].patch = patch;
+      else whose(id).shade = { patch, alpha: shades.get(id.slice(0, -6))! };
     return { people, sheet: studio.canvas, metre: metre * studio.scale };
   }
   /** The player's own face, for the corner of the screen. */

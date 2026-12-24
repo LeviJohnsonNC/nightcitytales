@@ -277,7 +277,9 @@ export class Director implements Stage {
     paint.fillStyle(0x000000, 0.45).fillEllipse(p.x, p.y, 0.26 * m, 0.14 * m);
     over.fillStyle(0x10161c, 1).fillCircle(p.x, y, 0.075 * m);
     over.fillStyle(0x4b5a50, 1).fillCircle(p.x - 0.015 * m, y - 0.015 * m, 0.055 * m);
-    if (Math.sin(now / 38) > -0.2) over.fillStyle(0xff3a2a, 1).fillCircle(p.x, y, 0.03 * m);
+    if (Math.sin(now / 38) < -0.2) return;
+    over.fillStyle(0xff3a2a, 0.22).fillCircle(p.x, y, 0.17 * m);
+    over.fillStyle(0xffb09a, 1).fillCircle(p.x, y, 0.034 * m);
   }
   private pop(id: string, text: string, kind: PopKind, up?: number) {
     this.words.say(this.troupe.get(id).body.at, text, kind, this.last, up);
@@ -602,7 +604,7 @@ export class Director implements Stage {
     const muzzle = this.troupe.muzzle(shooter);
     const heart = this.troupe.heart(target);
     const [dx, dy] = unit(shooter.body.at, target.body.at);
-    this.effects?.muzzle(muzzle, target.body.at, heavy);
+    this.effects?.muzzle(() => this.troupe.muzzle(shooter), target.body.at, heavy);
     if (kind !== "shotgun") this.effects?.casing(muzzle, { x: dy, y: -dx });
     this.sound.play(
       kind === "heavyPistol" || kind === "shotgun" || kind === "smg" ? kind : "rifle",
@@ -730,7 +732,7 @@ export class Director implements Stage {
     this.slow(0.26);
     this.stare(actor.id);
     this.lens?.hit({ split: 0.11, dark: 1, smear: 0.1 });
-    this.lens?.set({ dark: 0.8, split: 0.016, cold: 0.22 });
+    this.lens?.set({ dark: 0.8, split: 0.016 });
     this.camera.frame([actor.body.at], actor.id === "you" ? 2.1 : 1.95, 520, {
       snap: true,
       roll: actor.body.at.x % 2 > 1 ? 3.4 : -3.4,
@@ -886,7 +888,7 @@ export class Director implements Stage {
     yield 420;
     const muzzle = this.troupe.muzzle(you);
     const way = { x: dx, y: dy };
-    this.effects?.muzzle(muzzle, target.body.at, 1.4);
+    this.effects?.muzzle(() => this.troupe.muzzle(you), target.body.at, 1.4);
     this.sound.play(body.kind === "shotgun" ? "shotgun" : "heavyPistol", this.pan(e.id));
     this.sound.play("flesh_big", this.pan(e.targetId));
     body.recoil(1.2);
@@ -909,13 +911,13 @@ export class Director implements Stage {
     this.collapse(actor, [0, 0, 0], 1.2, { slack: 0.7 });
     const rag = actor.body.rag!;
     let [gone, down] = [0, false];
-    while (gone < 1100 && !rag.asleep) {
+    while (gone < 950 && !rag.asleep) {
       yield 24;
       gone += 24;
       if (!down && rag.landed > 0.013) {
         down = true;
         this.sound.play("body", this.pan(id));
-        this.effects?.dust(actor.body.at, 1.8);
+        this.effects?.dust(actor.body.at, 1);
         this.camera.shake(7);
       }
       // Slow while they are in the air, and not a moment longer.
@@ -929,7 +931,7 @@ export class Director implements Stage {
     this.effects?.pool(chest, id === "you" ? 2 : 1.7);
     this.pace = 1;
     if (id !== "you") this.sound.play("down");
-    yield id === "you" ? 1100 : 420;
+    yield id === "you" ? 1100 : 330;
     this.relax();
     for (const a of this.troupe.actors.values()) if (!a.down) a.busy = false;
     if (id !== "you") this.cinema(false);
@@ -1004,7 +1006,7 @@ export class Director implements Stage {
       const at = body.at;
       const off = Math.sin(t * Math.PI * 3) * 0.34;
       body.at = { x: at.x + off, y: at.y + off };
-      this.troupe.ghost(actor, this.script.now);
+      this.troupe.ghost(actor, this.script.now, 0.1);
       body.at = at;
     });
     yield 620;

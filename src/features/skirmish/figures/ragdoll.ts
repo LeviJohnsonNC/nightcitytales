@@ -180,6 +180,13 @@ export class Ragdoll {
         p[i] += v - (i === 2 ? G * h * h : 0);
       }
     }
+    // Nobody lies there with a hand in the air.
+    for (const side of ["R", "L"] as const) {
+      const [hand, elbow, belly] = [at[`wrist${side}`], at[`elbow${side}`], at.belly];
+      if (elbow[2] > 0.32 || hand[2] < elbow[2] + 0.05) continue;
+      const out = unit([hand[0] - belly[0] || 0.01, hand[1] - belly[1], 0]);
+      for (const i of [0, 1] as const) hand[i] += out[i] * 5 * h * h;
+    }
     // Knees give before backs do: for a moment they are still trying to stay up.
     if (this.slack > 0) {
       this.slack -= h * 1.9;
@@ -203,7 +210,8 @@ export class Ragdoll {
           // Along the floor it drags.
           for (const i of [0, 1] as const) q[i] += (p[i] - q[i]) * 0.16;
         }
-        const out = this.solid(p[0], p[1], p[2], r);
+        // Settled with each other first, and then with what is round them.
+        const out = n < 5 ? null : this.solid(p[0], p[1], p[2], r);
         if (out) {
           for (const i of [0, 1, 2] as const) {
             p[i] += out[i];

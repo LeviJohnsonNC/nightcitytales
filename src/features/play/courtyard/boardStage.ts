@@ -17,6 +17,8 @@ export type StagePatch = {
   height: number;
   footX: number;
   footY: number;
+  /** Drawn this much smaller than the rest of the sheet, where nobody would see. */
+  fine?: number;
 };
 export type StagePerson = {
   /** Where their feet are, in metres. */
@@ -32,6 +34,8 @@ export type StagePerson = {
   of?: string;
   /** How far off the floor the lowest of them is, in metres. */
   up?: number;
+  /** Their shadow on the floor, drawn as they are, and how dark it is. */
+  shade?: { patch: StagePatch; alpha: number };
 };
 export type StageFrame = {
   people: Record<string, StagePerson>;
@@ -52,6 +56,9 @@ export type StageBoard = {
   /** Where the floor's own drawing goes, and what is drawn over everybody. */
   depth: { floor: number; over: number };
   light: (at: Point) => StageLight;
+  /** Which way shadows fall there, in metres across the floor for each metre up, and how
+   * dark. Nothing where no lamp is strong enough to throw one. */
+  shadow: (at: Point) => { x: number; y: number; alpha: number } | null;
   /** The picture of something standing about, by the id of the cover it is, for whatever
    * comes off it. */
   pictureOf: (coverId: string) => Phaser.GameObjects.Image | null;

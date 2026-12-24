@@ -35,6 +35,10 @@ export type Sitter = {
   wounds?: readonly (readonly [number, number, number, number])[] | undefined;
   /** Drawn in one flat color, so far. */
   flat?: { color: Rgb; by: number } | undefined;
+  /** Their shadow instead of them: how far across the floor it goes for each metre up. */
+  falls?: { x: number; y: number } | undefined;
+  /** Drawn this much smaller than asked, where nobody would see. */
+  fine?: number | undefined;
 };
 export type Patch = StagePatch;
 
@@ -47,7 +51,8 @@ export const UP: V = cross(TO, RIGHT);
 /** Pixels across the picture for each pixel a metre of height takes. */
 export const WIDE = Math.sqrt(1.5);
 
-const KEY = unit([
+/** Where the light that models everybody comes from. */
+export const KEY = unit([
   RIGHT[0] * -0.5 + UP[0] * 0.72 + TO[0] * 0.62,
   RIGHT[1] * -0.5 + UP[1] * 0.72 + TO[1] * 0.62,
   RIGHT[2] * -0.5 + UP[2] * 0.72 + TO[2] * 0.62,
@@ -221,13 +226,16 @@ export class Studio {
   /** Draw everybody, `metre` pixels to a metre of height, and say where each of them is. */
   draw(sitters: readonly Sitter[], metre: number): Map<string, Patch> {
     const { gl } = this;
+    const fine = (i: number) => sitters[i]!.fine ?? 1;
     const px = metre * WIDE;
     // How much of the picture each needs: every joint, and room round it for clothes.
     const wants = sitters.map((sitter) => {
       const to = turn(sitter.heading);
       let [left, right, top, bottom] = [1e9, -1e9, 1e9, -1e9];
+      const { falls } = sitter;
       const see = (p: V, room: number) => {
-        const q = to(p);
+        let q = to(p);
+        if (falls) q = [q[0] + falls.x * q[2], q[1] + falls.y * q[2], 0];
         const x = dot(q, RIGHT) * sitter.size,
           y = -dot(q, UP) * sitter.size;
         left = Math.min(left, x - room);
@@ -250,10 +258,10 @@ export class Studio {
     const room = (scale: number) => {
       const spots: { x: number; y: number }[] = [];
       let [x, y, row] = [1, 1, 0];
-      for (const w of wants) {
+      for (const [i, w] of wants.entries()) {
         const [width, height] = [
-          Math.ceil((w.right - w.left) * scale) + 2,
-          Math.ceil((w.bottom - w.top) * scale) + 2,
+          Math.ceil((w.right - w.left) * scale * fine(i)) + 2,
+          Math.ceil((w.bottom - w.top) * scale * fine(i)) + 2,
         ];
         if (x + width > this.canvas.width) [x, y, row] = [1, y + row + 1, 0];
         spots.push({ x, y });
@@ -285,9 +293,10 @@ export class Studio {
     sitters.forEach((sitter, i) => {
       const w = wants[i]!,
         spot = fit.spots[i]!;
-      const width = Math.ceil((w.right - w.left) * scale) + 2,
-        height = Math.ceil((w.bottom - w.top) * scale) + 2;
-      const foot = { x: -w.left * scale + 1, y: -w.top * scale + 1 };
+      const near = scale * fine(i);
+      const width = Math.ceil((w.right - w.left) * near) + 2,
+        height = Math.ceil((w.bottom - w.top) * near) + 2;
+      const foot = { x: -w.left * near + 1, y: -w.top * near + 1 };
       patches.set(sitter.id, {
         x: spot.x,
         y: spot.y,
@@ -295,10 +304,11 @@ export class Studio {
         height,
         footX: foot.x,
         footY: foot.y,
+        fine: fine(i),
       });
       gl.viewport(spot.x, this.canvas.height - spot.y - height, width, height);
       gl.scissor(spot.x, this.canvas.height - spot.y - height, width, height);
-      this.sit(sitter, w.to, scale, width, height, foot);
+      this.sit(sitter, w.to, near, width, height, foot);
     });
     gl.flush();
     return patches;
@@ -338,11 +348,21 @@ export class Studio {
     gl.uniform4fv(this.where("uShade"), this.sticks);
     // Onto the patch: across, up and how near, each into -1 to 1.
     const [sx, sy] = [(2 * scale * k) / width, (2 * scale * k) / height];
+    // A shadow is them again, with everything above the floor let down onto it.
+    const { falls } = sitter;
+    const high = falls
+      ? [
+          (RIGHT[0] * falls.x + RIGHT[1] * falls.y) * sx,
+          (UP[0] * falls.x + UP[1] * falls.y) * sy,
+          0,
+          0,
+        ]
+      : [RIGHT[2] * sx, UP[2] * sy, -TO[2] * 0.2, 0];
     // prettier-ignore
     gl.uniformMatrix4fv(this.where("uView"), false, [
       RIGHT[0] * sx, UP[0] * sy, -TO[0] * 0.2, 0,
       RIGHT[1] * sx, UP[1] * sy, -TO[1] * 0.2, 0,
-      RIGHT[2] * sx, UP[2] * sy, -TO[2] * 0.2, 0,
+      ...high,
       (2 * foot.x) / width - 1, 1 - (2 * foot.y) / height, 0, 1,
     ]);
     gl.uniform3fv(this.where("uLow"), sitter.low);

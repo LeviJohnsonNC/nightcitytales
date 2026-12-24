@@ -38,8 +38,11 @@ void main() {
   float far = length(out_ * vec2(uAspect, 1.0));
   vec2 along = out_ * (uSmear.x * far + uSmear.y * (0.25 + far)) + push * 0.5;
   vec3 sum = vec3(0.0), much = vec3(0.0);
+  // A different place to start from at every pixel, so that a smear is a smear and not a
+  // row of copies.
+  float start = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
   for (int i = 0; i < 8; i++) {
-    float t = (float(i) + 0.5) / 8.0;
+    float t = (float(i) + start) / 8.0;
     // Red comes in nearest the middle and blue furthest out.
     vec3 w = max(vec3(0.02), 1.0 - abs(vec3(t) - vec3(0.2, 0.5, 0.8)) * 3.0);
     vec3 seen = boundedSampler(uMainSampler, uv + push + along * (t - 0.5)).rgb;

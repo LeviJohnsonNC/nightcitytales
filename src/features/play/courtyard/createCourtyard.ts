@@ -359,6 +359,13 @@ export function createCourtyard(
               : undefined,
           );
         },
+        shadow: (at) => {
+          const lamps = blackout && emergency ? emergency.lights : night?.lights;
+          const cast = lamps && lightsOn() ? figureShadow(lamps, at) : null;
+          if (!cast) return null;
+          const [x, y] = [cast.end.x - at.x, cast.end.y - at.y];
+          return { x: x / SCENE_PERSON_HEIGHT, y: y / SCENE_PERSON_HEIGHT, alpha: cast.alpha };
+        },
         pictureOf: (id) => scenery.find((prop) => prop.getData("coverId") === id) ?? null,
       });
       reconcile(this);
@@ -423,26 +430,18 @@ export function createCourtyard(
         if (!composed) unit.container.setDepth(p.y);
         unit.sprite.setVisible(!!frame).setBlendMode(person.echo ? "ADD" : "NORMAL");
         unit.shadow
-          .setVisible(!person.echo && !!frame)
+          .setVisible(!person.echo && !person.shade && !!frame)
           .setSize((person.lying ? 1.25 : 0.72) * mine, (person.lying ? 0.5 : 0.36) * mine);
         if (!frame || !patch) {
           unit.cast?.setVisible(false);
           continue;
         }
         dress(unit.sprite, frame, patch, scale);
-        const cast =
-          unit.cast && night && lightsOn() && !person.lying && !person.echo
-            ? figureShadow(blackout && emergency ? emergency.lights : night.lights, person.at)
-            : null;
-        unit.cast?.setVisible(!!cast);
-        if (cast && unit.cast) {
-          const end = project(cast.end);
-          const [dx, dy] = [end.x - p.x, end.y - p.y];
-          dress(unit.cast, frame, patch, scale);
-          unit.cast
-            .setScale(scale * 0.78, Math.hypot(dx, dy) / (SCENE_PERSON_HEIGHT * metre))
-            .setRotation(Math.atan2(dx, -dy))
-            .setAlpha(cast.alpha);
+        const { shade } = person;
+        unit.cast?.setVisible(!!shade);
+        if (shade && unit.cast) {
+          dress(unit.cast, cutOut(this, `${id} shadow`, shade.patch), shade.patch, scale);
+          unit.cast.setAlpha(shade.alpha);
         }
       }
     }
@@ -841,7 +840,7 @@ export function createCourtyard(
     image
       .setTexture(STAGE_SHEET, frame.name)
       .setOrigin(patch.footX / patch.width, patch.footY / patch.height)
-      .setScale(scale);
+      .setScale(scale / (patch.fine ?? 1));
   }
   /** Somebody new on the board, drawn from this sheet. */
   function createUnit(current: Phaser.Scene, sheet: string, p: Point): Unit {
@@ -851,14 +850,15 @@ export function createCourtyard(
       .setOrigin(0.5, PERSON_CELL.foot / PERSON_CELL.height)
       .setScale(unitScale);
     // Reuse the atlas and the exact pose, anchored at the same foot.
-    const cast = night
-      ? current.add
-          .image(0, 0, sheet, sprite.frame.name)
-          .setOrigin(sprite.originX, sprite.originY)
-          .setTint(0x060915)
-          .setTintMode(Phaser.TintModes.FILL)
-          .setVisible(false)
-      : null;
+    const cast =
+      night || model.stage
+        ? current.add
+            .image(0, 0, sheet, sprite.frame.name)
+            .setOrigin(sprite.originX, sprite.originY)
+            .setTint(0x060915)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setVisible(false)
+        : null;
     const container = current.add
       .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
       .setDepth(p.y);
