@@ -3,35 +3,9 @@
  * Metres, for somebody 1.8 m tall: x to their right, y the way they face, z up. The order
  * is the order of the cells in every sheet (`people/peopleSheet.ts` names them). */
 import type { PoseName } from "@/features/play/people/peopleSheet";
-import type { V } from "./sdf";
-
-export type Pose = {
-  hip: V;
-  hipYaw?: number;
-  lean?: number;
-  yaw?: number;
-  roll?: number;
-  /** Turn and nod, on top of the way the chest is going. */
-  head?: readonly [number, number];
-  right: V;
-  left: V;
-  /** Which way each elbow goes. */
-  rightElbow?: V;
-  leftElbow?: V;
-  rightFoot: V;
-  leftFoot: V;
-  rightToe?: V;
-  leftToe?: V;
-  rightKnee?: V;
-  leftKnee?: V;
-  palms?: boolean;
-  /** Which way whatever is in the right hand points. */
-  aim?: V;
-  /** Held in both hands. */
-  both?: boolean;
-  /** How the hem of a long coat moves. */
-  sway?: readonly [number, number];
-};
+import type { V } from "@/features/play/people/frames";
+import type { Pose } from "@/features/play/people/skeleton";
+export type { Pose };
 
 const stand = {
   hip: [0, 0, 0.945],

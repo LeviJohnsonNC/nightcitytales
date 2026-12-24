@@ -40,7 +40,7 @@
   },
   "sight": {
     "note": "Metres a leaning shooter puts their head past the edge of tall cover.",
-    "lean": 1.3
+    "lean": 0.68
   },
   "protects": {
     "note": "Cover stops what comes from within this many degrees of straight across it.",
@@ -166,7 +166,7 @@
     "radius": 3.2,
     "damage": [11, 15],
     "edge": 0.6,
-    "cover": 40
+    "cover": 100
   },
   "player": { "hp": 40, "armor": 3, "skill": 12, "move": 5, "guns": ["heavy_pistol", "shotgun"] },
   "sandevistan": { "actions": 2, "uses": 1 },

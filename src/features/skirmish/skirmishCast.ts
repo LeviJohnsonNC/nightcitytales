@@ -33,7 +33,7 @@ export const PARTS: Record<Role, Part> = {
 export const nameOf = (f: Pick<Fighter, "id" | "role">) =>
   f.role === "rusher" && f.id.startsWith("late_") ? "Deacon" : PARTS[f.role].name;
 
-const LOOKS: Record<Role, Appearance> = {
+export const LOOKS: Record<Role, Appearance> = {
   you: {
     build: "w",
     wear: "runner",

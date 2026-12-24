@@ -3,7 +3,7 @@
  * three hang on the same bones (`skeleton`), which nothing about a person moves but how
  * wide their shoulders are. */
 import { MADE } from "@/features/play/people/peopleSheet";
-import type { Pose } from "./poses";
+import { skeleton, type Pose } from "@/features/play/people/skeleton";
 import {
   WORLD,
   add,
@@ -135,73 +135,6 @@ export type Head = {
   /** What has been put in: a plate at the temple, a jaw, lit eyes, seams down the cheek. */
   chrome?: "temple" | "jaw" | "eyes" | "seams" | "antenna";
 };
-
-/** Two bones from `a` reaching for `b`, bending towards `pole`. */
-function bend(a: V, b: V, l1: number, l2: number, pole: V): { joint: V; end: V } {
-  const to = sub(b, a);
-  const reach = Math.min(len(to), (l1 + l2) * 0.996);
-  const dir = unit(to);
-  const x = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach);
-  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
-  const side = unit(sub(pole, mul(dir, dot(pole, dir))));
-  return { joint: add(a, add(mul(dir, x), mul(side, h))), end: add(a, mul(dir, reach)) };
-}
-
-export type Skeleton = ReturnType<typeof skeleton>;
-export function skeleton(
-  pose: Pose,
-  spec: { woman?: boolean | undefined; build?: number | undefined },
-) {
-  const { woman } = spec;
-  const wide = 1 + ((spec.build ?? 1) - 1) * 0.55;
-  const shoulder = (woman ? 0.163 : 0.192) * wide,
-    hipWide = woman ? 0.098 : 0.094;
-  const lean = pose.lean ?? 0;
-  const pelvis = turned(WORLD, pose.hip, pose.hipYaw ?? 0, lean * 0.45, 0);
-  const spine = turned(WORLD, pose.hip, pose.yaw ?? 0, lean, pose.roll ?? 0);
-  const chest: Frame = { ...spine, o: at(spine, [0, -0.012, 0.405]) };
-  const neck = at(chest, [0, -0.012, 0.175]);
-  const [turn = 0, nod = 0] = pose.head ?? [];
-  // The head stays closer to level than the back it is on.
-  const face = turned(chest, neck, turn, nod - lean * (Math.abs(lean) < 60 ? 0.62 : 0));
-  // A little big for the body: it is what tells people apart from across a street.
-  const big = 1.09;
-  const head: Frame = {
-    o: at(face, [0, 0.022, 0.15]),
-    x: mul(face.x, big),
-    y: mul(face.y, big),
-    z: mul(face.z, big),
-  };
-  const shoulders = {
-    r: at(chest, [shoulder, -0.01, 0.108]),
-    l: at(chest, [-shoulder, -0.01, 0.108]),
-  };
-  const aim = unit(pose.aim ?? [0, 1, 0]);
-  const leftHand = pose.both ? add(pose.right, add(mul(aim, 0.3), [0, 0, 0.005])) : pose.left;
-  const arm = (side: 1 | -1, hand: V, pole?: V) => {
-    const from = side > 0 ? shoulders.r : shoulders.l;
-    const { joint, end } = bend(from, hand, 0.285, 0.262, pole ?? [side * 0.55, -0.55, -1]);
-    return { from, elbow: joint, wrist: end };
-  };
-  const leg = (side: 1 | -1, foot: V, pole?: V, toe?: V) => {
-    const from = at(pelvis, [side * hipWide, 0, -0.015]);
-    const { joint, end } = bend(from, foot, 0.435, 0.425, pole ?? [side * 0.14, 1, 0]);
-    return { from, knee: joint, ankle: end, toe: toe ?? ([side * 0.2, 1, 0] as V) };
-  };
-  return {
-    pelvis,
-    chest,
-    neck,
-    head,
-    shoulder,
-    aim,
-    arms: { r: arm(1, pose.right, pose.rightElbow), l: arm(-1, leftHand, pose.leftElbow) },
-    legs: {
-      r: leg(1, pose.rightFoot, pose.rightKnee, pose.rightToe),
-      l: leg(-1, pose.leftFoot, pose.leftKnee, pose.leftToe),
-    },
-  };
-}
 
 export function body(spec: Outfit, pose: Pose): Group[] {
   const k = skeleton(pose, spec);

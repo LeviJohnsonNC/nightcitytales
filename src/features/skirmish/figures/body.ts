@@ -1,0 +1,540 @@
+/** Somebody in a fight, as a body: where they are, what they are trying to do with
+ * themselves, and what that looks like on the way there.
+ *
+ * Nothing is played back. Every part is pulled towards where it ought to be on a spring, so
+ * one thing runs into the next, a knock goes through all of them, and a hand arrives after
+ * the shoulder that threw it. Feet stay where they were put until they have to step. */
+import type { Point } from "@/engine";
+import type { WeaponKind } from "@/features/play/people/appearance";
+import {
+  BONES,
+  REST,
+  bonesOf,
+  type Bones,
+  type Hems,
+} from "@/features/play/people/bones";
+import { add, along, dot, len, mul, rad, sub, unit, type Frame, type V } from "@/features/play/people/frames";
+import { skeleton } from "@/features/play/people/skeleton";
+import { gait, strideOf } from "./gait";
+import { holdIt, stance, type Manner, type Mode, type Move } from "./moves";
+import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row } from "./pose";
+import { Ragdoll, spotsOf, type Solid } from "./ragdoll";
+import { spotOn } from "./studio";
+
+export type Build = { woman: boolean; build: number };
+export const restOf = (spec: Build): Bones => bonesOf(skeleton(REST, spec));
+/** Out of the way somebody is built, y ahead, into the room. */
+export const turnBy = (heading: number) => {
+  const [x, y] = [Math.cos(heading), Math.sin(heading)];
+  return (v: V): V => [v[0] * y + v[1] * x, -v[0] * x + v[1] * y, v[2]];
+};
+const backBy = (heading: number) => {
+  const [x, y] = [Math.cos(heading), Math.sin(heading)];
+  return (v: V): V => [v[0] * y - v[1] * x, v[0] * x + v[1] * y, v[2]];
+};
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** The way a heading reads when there is nothing to turn: the room's own. */
+export const SQUARE = Math.PI / 2;
+
+const FEET = new Set<number>();
+for (const c of ["rightFoot", "leftFoot", "rightToe", "leftToe"] as const)
+  for (let i = 0; i < 3; i++) FEET.add(AT[c] + i);
+/** Hands lead, hips and heads follow. */
+const QUICK = new Float64Array(CHANNELS).fill(1);
+for (const [c, n, by] of [
+  ["hip", 3, 0.86],
+  ["lean", 1, 0.86],
+  ["roll", 1, 0.8],
+  ["head", 2, 0.72],
+  ["right", 3, 1.12],
+  ["left", 3, 1.05],
+  ["aim", 3, 1.15],
+] as [Channel, number, number][])
+  for (let i = 0; i < n; i++) QUICK[AT[c] + i] = by;
+
+type Foot = {
+  at: V;
+  toe: V;
+  step: { from: V; toe: V; t: number; ms: number } | null;
+};
+type Loose = { frame: Frame; speed: V; spin: V; down: boolean };
+
+export class Body {
+  heading: number;
+  /** Where they are turning to, and how briskly. */
+  face: number;
+  brisk = 11;
+  mode: Mode = "ready";
+  look: Point | null = null;
+  /** Metres a second, and how far bent over, while they are running. */
+  pace = 0;
+  crouched = 0;
+  private turn = 0;
+  private now: Row;
+  private readonly speed = new Float64Array(CHANNELS);
+  private feet: { r: Foot; l: Foot };
+  private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
+  private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
+    keyof Hems,
+    [number, number]
+  >;
+  private readonly hemSpeed = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
+    keyof Hems,
+    [number, number]
+  >;
+  private clock = Math.random() * 5000;
+  private wasAt: Point;
+  private wasSpots: ReturnType<typeof spotsOf> | null = null;
+  private velocity: V = [0, 0, 0];
+  private spotSpeed: ReturnType<typeof spotsOf> | null = null;
+  /** Seconds in which nothing holds the arms up much. */
+  private limp = 0;
+  rag: Ragdoll | null = null;
+  /** What they were holding, once they are not. */
+  dropped: Loose | null = null;
+  bones: Bones;
+  readonly rest: Bones;
+
+  constructor(
+    public at: Point,
+    heading: number,
+    readonly spec: Build,
+    readonly manner: Manner,
+    public kind: WeaponKind | null,
+    public size = 1,
+  ) {
+    this.heading = this.face = heading;
+    this.rest = restOf(spec);
+    this.now = stance("ready", manner, kind);
+    this.wasAt = { ...at };
+    const foot = (): Foot => ({ at: [0, 0, 0], toe: [0, 1, 0], step: null });
+    this.feet = { r: foot(), l: foot() };
+    this.plant();
+    this.bones = bonesOf(skeleton(poseOf(this.now), spec));
+  }
+
+  // --- what they are told -----------------------------------------------------------------
+  /** Do something from beginning to end, and then go back to waiting. */
+  play(move: Move, rate = 1) {
+    let last = stance(this.mode === "ready" ? "aim" : this.mode, this.manner, this.kind);
+    const rows = move.keys.map(([, pose]) => (last = rowOf(pose, last)));
+    this.move = { move, rows, t: 0, rate };
+  }
+  stop() {
+    this.move = null;
+  }
+  get playing() {
+    return !!this.move;
+  }
+  /** Where they stand now, without going there. */
+  put(at: Point, heading = this.heading) {
+    this.at = { ...at };
+    this.wasAt = { ...at };
+    this.heading = this.face = heading;
+    this.plant();
+  }
+  /** Straight to how they would be standing. */
+  settle() {
+    this.now = this.wanted();
+    this.speed.fill(0);
+    this.plant();
+    this.pull(1 / 60);
+  }
+  /** A jolt: so much a second onto each of these. */
+  kick(by: Partial<Record<Channel, readonly number[]>>) {
+    for (const [name, list] of Object.entries(by) as [Channel, readonly number[]][])
+      list.forEach((v, i) => (this.speed[AT[name] + i]! += v));
+  }
+  /** Knocked by something coming from `way` (on the floor), so hard, at such a height. */
+  jolt(way: Point, hard: number, side = 0) {
+    const power = hard * 1.35;
+    const [right, ahead] = backBy(this.heading)([way.x, way.y, 0]);
+    this.limp = Math.max(this.limp, 0.1 + power * 0.12);
+    this.kick({
+      hip: [right * 2.6 * power, ahead * 2.6 * power, -1.1 * power],
+      lean: [ahead * 760 * power],
+      roll: [right * 640 * power],
+      yaw: [(side || (right > 0 ? 1 : -1)) * 860 * power],
+      head: [side * 260 * power, ahead * -760 * power],
+      right: [right * 4.4 * power, ahead * 3.4 * power, 3.4 * power],
+      left: [right * 3.4 * power - 2.4 * power, ahead * 2.6 * power, 4.6 * power],
+      aim: [5 * power, -3 * power, 9 * power],
+    });
+  }
+  /** The gun going off in their hands. */
+  recoil(power: number) {
+    const long = holdIt(this.kind) === "long" || holdIt(this.kind) === "light";
+    this.kick(
+      long
+        ? {
+            right: [0.5 * power, -4.6 * power, 1.7 * power],
+            aim: [0, -1 * power, 7.5 * power],
+            lean: [-250 * power],
+            yaw: [-280 * power],
+            hip: [0, -1.2 * power, -0.2 * power],
+            head: [0, -110 * power],
+          }
+        : {
+            right: [0.6 * power, -4.4 * power, 7 * power],
+            left: [0.3 * power, -4 * power, 6 * power],
+            aim: [0.8 * power, -2 * power, 24 * power],
+            lean: [-230 * power],
+            yaw: [-150 * power],
+            hip: [0, -0.9 * power, 0],
+            head: [0, -90 * power],
+          },
+    );
+  }
+  /** Nobody is holding them up any more. */
+  drop(solid: Solid, push: V, at: V, o: { slack?: number; spin?: number; reach?: number } = {}) {
+    if (this.rag) return;
+    const to = turnBy(this.heading);
+    const world = Object.fromEntries(
+      BONES.map((b) => {
+        const f = this.bones[b];
+        return [b, { o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) }];
+      }),
+    ) as Bones;
+    const spots = spotsOf(world);
+    const going = this.spotSpeed;
+    const base = this.velocity;
+    const where: Solid = (x, y, z, by) => solid(x + this.at.x, y + this.at.y, z, by);
+    this.rag = new Ragdoll(
+      spots,
+      (name) => {
+        const own = going ? to(going[name]) : ([0, 0, 0] as V);
+        const k = Math.min(1, 6 / (len(own) || 1));
+        return add(mul(own, k * 0.7), base);
+      },
+      where,
+      o.slack ?? 0.5,
+    );
+    this.rag.push(at, push, o.reach ?? 0.42);
+    if (o.spin)
+      for (const [name, s] of [
+        ["shoulderR", 1],
+        ["shoulderL", -1],
+      ] as const) {
+        const p = this.rag.at[name] as unknown as V;
+        this.rag.push(p, mul(world.chest.y, s * o.spin), 0.15);
+      }
+    if (this.kind)
+      this.dropped = {
+        frame: world.grip,
+        speed: add(add(mul(push, 0.18), base), [
+          (Math.random() - 0.5) * 1.6,
+          (Math.random() - 0.5) * 1.6,
+          1.6 + Math.random() * 1.2,
+        ]),
+        spin: [
+          (Math.random() - 0.5) * 16,
+          (Math.random() - 0.5) * 16,
+          (Math.random() - 0.5) * 10,
+        ],
+        down: false,
+      };
+    this.bones = this.rag.bones(world.grip);
+    this.heading = this.face = SQUARE;
+    this.move = null;
+  }
+
+  // --- time going by ----------------------------------------------------------------------
+  update(ms: number) {
+    const dt = Math.min(0.06, ms / 1000);
+    if (dt <= 0) return;
+    this.clock += ms;
+    if (this.rag) {
+      this.rag.step(dt);
+      this.fallen(dt);
+      this.bones = this.rag.bones(this.bones.grip);
+      // Sorted and shaded by where they really are.
+      const [x, y] = this.rag.middle();
+      if (Math.hypot(x, y) > 0.05) this.rebase(x, y);
+      return;
+    }
+    const n = Math.ceil(dt / (1 / 120));
+    this.velocity = [(this.at.x - this.wasAt.x) / dt, (this.at.y - this.wasAt.y) / dt, 0];
+    this.wasAt = { ...this.at };
+    const turned = wrap(this.face - this.heading);
+    const by = turned * (1 - Math.exp(-dt * this.brisk));
+    this.heading = wrap(this.heading + by);
+    if (this.pace > 0.3) this.turn += (this.pace * dt) / strideOf(this.pace);
+    if (this.move) {
+      this.move.t += ms * this.move.rate;
+      if (this.move.t > this.move.move.keys.at(-1)![0]) this.move = null;
+    }
+    this.limp = Math.max(0, this.limp - dt);
+    const want = this.wanted();
+    // Into a corner like a motorbike.
+    if (this.pace > 0.3) want[AT.roll]! += Math.max(-14, Math.min(14, (-by / dt) * 2.2));
+    const running = this.pace > 0.3;
+    const firm = running ? 52 : (this.move?.move.firm ?? 16);
+    const free = running || !!this.move?.move.loose;
+    if (!free) this.stepOn(want, dt);
+    const h = dt / n;
+    for (let s = 0; s < n; s++)
+      for (let i = 0; i < CHANNELS; i++) {
+        if (FEET.has(i)) {
+          if (free) this.now[i]! += (want[i]! - this.now[i]!) * (1 - Math.exp(-h * (running ? 95 : 42)));
+          continue;
+        }
+        const arm = i >= AT.right && i < AT.right + 6;
+        const w = firm * QUICK[i]! * (arm && this.limp ? 0.6 : 1);
+        const damp = running ? 1 : 0.74;
+        this.speed[i]! += (w * w * (want[i]! - this.now[i]!) - 2 * damp * w * this.speed[i]!) * h;
+        this.now[i]! += this.speed[i]! * h;
+      }
+    if (free) this.plant();
+    this.pull(dt);
+  }
+  private rebase(x: number, y: number) {
+    this.at = { x: this.at.x + x, y: this.at.y + y };
+    const rag = this.rag!;
+    for (const p of Object.values(rag.at)) {
+      p[0] -= x;
+      p[1] -= y;
+    }
+    rag.shift(x, y);
+    if (this.dropped) {
+      const f = this.dropped.frame;
+      this.dropped.frame = { ...f, o: [f.o[0] - x, f.o[1] - y, f.o[2]] };
+    }
+    this.bones = rag.bones(this.bones.grip);
+  }
+  /** What was in their hand, on its own way down. */
+  private fallen(dt: number) {
+    const d = this.dropped;
+    if (!d || d.down) return;
+    d.speed = add(d.speed, [0, 0, -9.81 * dt]);
+    const f = d.frame;
+    const o = add(f.o, mul(d.speed, dt));
+    const turn = (v: V): V => {
+      const w = d.spin;
+      return add(v, mul([w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]], dt));
+    };
+    const y = unit(turn(f.y));
+    let z = turn(f.z);
+    z = unit(sub(z, mul(y, dot(z, y))));
+    const next = along(o, y, z);
+    if (o[2] < 0.05 && d.speed[2] < 0) {
+      if (Math.abs(d.speed[2]) < 1.3) {
+        // On its side, and still.
+        const flat = unit([y[0], y[1], 0]);
+        d.frame = { o: [o[0], o[1], 0.03], ...lay(flat) };
+        d.down = true;
+        return;
+      }
+      d.speed = [d.speed[0] * 0.5, d.speed[1] * 0.5, -d.speed[2] * 0.32];
+      d.spin = mul(d.spin, 0.45);
+      next.o = [o[0], o[1], 0.05];
+    }
+    d.frame = next;
+  }
+  private wanted(): Row {
+    let row: Row;
+    const clip = this.move;
+    if (clip) row = along2(clip.move, clip.rows, clip.t);
+    else if (this.pace > 0.3)
+      row = gait(this.turn, this.pace, holdIt(this.kind), this.crouched);
+    else {
+      row = stance(this.mode, this.manner, this.kind);
+      this.breathe(row);
+    }
+    if (this.look && !(clip && !this.softLook)) {
+      const angle = Math.atan2(this.look.y - this.at.y, this.look.x - this.at.x);
+      const off = wrap(angle - this.heading) / rad - row[AT.yaw]!;
+      const wide = ((((off + 180) % 360) + 360) % 360) - 180;
+      if (Math.abs(wide) < 128) row[AT.head] = Math.max(-74, Math.min(74, wide));
+    }
+    return row;
+  }
+  private softLook = false;
+  /** Alive, even when nothing is happening to them. */
+  private breathe(row: Row) {
+    const t = this.clock / 1000;
+    const hard = this.mode === "stagger" ? 2.6 : this.mode === "calm" ? 0.7 : 1;
+    const fast = this.mode === "stagger" ? 6.4 : this.manner === "rusher" ? 3.4 : 2.05;
+    const breath = Math.sin(t * fast);
+    row[AT.hip + 2]! += breath * 0.005 * hard;
+    row[AT.lean]! += breath * 0.9 * hard;
+    row[AT.right + 2]! += breath * 0.007 * hard;
+    if (!row[AT.both]) row[AT.left + 2]! += breath * 0.008 * hard;
+    // Weight from one foot to the other, never in time with it.
+    const sway = Math.sin(t * 0.71) + 0.6 * Math.sin(t * 1.13 + 2);
+    row[AT.hip]! += sway * 0.011 * hard;
+    row[AT.yaw]! += sway * 1.3;
+    row[AT.roll]! -= sway * 0.5;
+    if (this.manner === "rusher" && this.mode === "ready") {
+      // Cannot stand still.
+      const bounce = Math.abs(Math.sin(t * 4.4));
+      row[AT.hip + 2]! += bounce * 0.022;
+      row[AT.left]! += Math.sin(t * 4.4) * 0.03;
+      row[AT.aim + 2]! += Math.sin(t * 2.2) * 0.12;
+    }
+  }
+  private plant() {
+    const to = turnBy(this.heading);
+    for (const [side, foot, toe] of [
+      ["r", "rightFoot", "rightToe"],
+      ["l", "leftFoot", "leftToe"],
+    ] as const) {
+      const p = to(at3(this.now, AT[foot]));
+      this.feet[side] = {
+        at: [p[0] * this.size + this.at.x, p[1] * this.size + this.at.y, p[2]],
+        toe: to(at3(this.now, AT[toe])),
+        step: null,
+      };
+    }
+  }
+  /** Keep the feet where they are till that will not do, and then one at a time. */
+  private stepOn(want: Row, dt: number) {
+    const to = turnBy(this.heading),
+      from = backBy(this.heading);
+    const sides = [
+      ["r", "rightFoot", "rightToe", "l"],
+      ["l", "leftFoot", "leftToe", "r"],
+    ] as const;
+    const far = Object.fromEntries(
+      sides.map(([side, foot, toe]) => {
+        const p = to(at3(want, AT[foot]));
+        const goal: V = [p[0] * this.size + this.at.x, p[1] * this.size + this.at.y, p[2]];
+        const way = unit(to(at3(want, AT[toe])));
+        const f = this.feet[side];
+        const off =
+          Math.hypot(goal[0] - f.at[0], goal[1] - f.at[1]) +
+          Math.abs(goal[2] - f.at[2]) * 0.8 +
+          Math.max(0, 0.9 - dot(way, unit(f.toe))) * 0.3;
+        return [side, { goal, way, off }];
+      }),
+    ) as Record<"r" | "l", { goal: V; way: V; off: number }>;
+    for (const [side, foot, toe, other] of sides) {
+      const f = this.feet[side];
+      const { goal, way, off } = far[side];
+      if (!f.step && off > 0.1 && (!this.feet[other].step || off > 0.42)) {
+        if (this.feet[other].step || off >= far[other].off - 0.02)
+          f.step = { from: f.at, toe: f.toe, t: 0, ms: 135 + Math.min(120, off * 170) };
+      }
+      if (f.step) {
+        const s = f.step;
+        s.t = Math.min(1, s.t + (dt * 1000) / s.ms);
+        const e = s.t * s.t * (3 - 2 * s.t);
+        const lift = Math.sin(s.t * Math.PI) * Math.min(0.13, 0.035 + off * 0.2);
+        const mixTo = (a: V, b: V): V => [
+          a[0] + (b[0] - a[0]) * e,
+          a[1] + (b[1] - a[1]) * e,
+          a[2] + (b[2] - a[2]) * e,
+        ];
+        f.at = add(mixTo(s.from, goal), [0, 0, lift]);
+        f.toe = mixTo(s.toe, way);
+        if (s.t >= 1) {
+          f.at = goal;
+          f.toe = way;
+          f.step = null;
+        }
+      } else if (off < 0.1) {
+        // Heels settle.
+        f.at = [f.at[0], f.at[1], f.at[2] + (goal[2] - f.at[2]) * Math.min(1, dt * 14)];
+      }
+      const p = from([
+        (f.at[0] - this.at.x) / this.size,
+        (f.at[1] - this.at.y) / this.size,
+        f.at[2],
+      ]);
+      const q = from(f.toe);
+      for (let i = 0; i < 3; i++) {
+        this.now[AT[foot] + i] = p[i]!;
+        this.now[AT[toe] + i] = q[i]!;
+        this.speed[AT[foot] + i] = 0;
+        this.speed[AT[toe] + i] = 0;
+      }
+    }
+  }
+  /** Bones out of all that, and cloth after them. */
+  private pull(dt: number) {
+    const k = skeleton(poseOf(this.now), this.spec);
+    const [right, ahead] = backBy(this.heading)(this.velocity);
+    const f = k.pelvis;
+    const down: V = [0, 0, -1];
+    const hang = [
+      dot(down, f.y) / Math.max(0.35, -dot(down, f.z)),
+      dot(down, f.x) / Math.max(0.35, -dot(down, f.z)),
+    ] as const;
+    const thigh = (leg: "r" | "l") => {
+      const d = sub(k.legs[leg].knee, k.legs[leg].from);
+      return dot(d, f.y) / Math.max(0.12, -dot(d, f.z));
+    };
+    const [tr, tl] = [thigh("r"), thigh("l")];
+    for (const name of ["FR", "FL", "BL", "BR"] as const) {
+      const front = name[0] === "F",
+        leg = name[1] === "R" ? tr : tl,
+        out = name[1] === "R" ? 1 : -1;
+      const p = this.hem[name],
+        v = this.hemSpeed[name];
+      const want = [hang[0] - ahead * 0.13, hang[1] - right * 0.13 + out * 0.03];
+      const n = Math.max(1, Math.ceil(dt * 120)),
+        h = dt / n;
+      for (let i = 0; i < n; i++)
+        for (const a of [0, 1] as const) {
+          v[a] += (120 * (want[a]! - p[a]) - 6.5 * v[a]) * h;
+          p[a] += v[a] * h;
+        }
+      // A leg goes in front of its half of the coat, never through it.
+      const edge = front ? leg + 0.1 : leg - 0.12;
+      if (front ? p[0] < edge : p[0] > edge) {
+        v[0] += (edge - p[0]) * 6;
+        p[0] = edge;
+      }
+      p[0] = Math.max(-1.9, Math.min(1.9, p[0]));
+      p[1] = Math.max(-1, Math.min(1, p[1]));
+    }
+    this.bones = bonesOf(k, this.hem);
+    const spots = spotsOf(this.bones);
+    if (this.wasSpots) {
+      const was = this.wasSpots;
+      this.spotSpeed = Object.fromEntries(
+        Object.entries(spots).map(([name, p]) => [
+          name,
+          mul(sub(p, was[name as keyof typeof was]), 1 / dt),
+        ]),
+      ) as ReturnType<typeof spotsOf>;
+    }
+    this.wasSpots = spots;
+  }
+
+  /** A spot on one of their bones, in the room: on the floor, and how high off it. */
+  spot(bone: keyof Bones, p: V = [0, 0, 0]): Point & { z: number } {
+    const [x, y, z] = turnBy(this.heading)(spotOn(this.bones[bone], p));
+    return { x: this.at.x + x * this.size, y: this.at.y + y * this.size, z: z * this.size };
+  }
+}
+const at3 = (row: Row, i: number): V => [row[i]!, row[i + 1]!, row[i + 2]!];
+/** Lying on its side, pointing along `y`. */
+const lay = (y: V) => {
+  const z: V = [-y[1], y[0], 0];
+  return { x: [0, 0, 1] as V, y, z };
+};
+/** Where a move has got to: on the curve through its keys. */
+function along2(move: Move, rows: readonly Row[], t: number): Row {
+  const keys = move.keys;
+  let i = 0;
+  while (i < keys.length - 2 && t >= keys[i + 1]![0]) i++;
+  if (keys.length < 2 || t >= keys.at(-1)![0]) return rows.at(-1)!.slice();
+  const [t1, t2] = [keys[i]![0], keys[i + 1]![0]];
+  const [t0, t3] = [keys[i - 1]?.[0] ?? t1 - (t2 - t1), keys[i + 2]?.[0] ?? t2 + (t2 - t1)];
+  const [a, b, c, d] = [rows[i - 1] ?? rows[i]!, rows[i]!, rows[i + 1]!, rows[i + 2] ?? rows[i + 1]!];
+  const u = Math.max(0, Math.min(1, (t - t1) / (t2 - t1))),
+    u2 = u * u,
+    u3 = u2 * u,
+    w = t2 - t1;
+  const out = new Float64Array(CHANNELS);
+  for (let n = 0; n < CHANNELS; n++) {
+    const m1 = ((c[n]! - a[n]!) / (t2 - t0)) * w,
+      m2 = ((d[n]! - b[n]!) / (t3 - t1)) * w;
+    out[n] =
+      (2 * u3 - 3 * u2 + 1) * b[n]! +
+      (u3 - 2 * u2 + u) * m1 +
+      (-2 * u3 + 3 * u2) * c[n]! +
+      (u3 - u2) * m2;
+  }
+  return out;
+}
