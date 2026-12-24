@@ -26,6 +26,7 @@ import { Standing } from "../figures/standing";
 import { KEY, Studio, type Dressed, type Sitter } from "../figures/studio";
 import { carBones, droneBones, ROOM, STILL } from "../figures/thing";
 import { unit, type Effects } from "./effects";
+import { ease } from "./script";
 
 export type Actor = {
   id: string;
@@ -69,7 +70,14 @@ export type Prop = {
   tip: [number, number];
   steer: number;
 };
-type Ghost = { sitter: Omit<Sitter, "low" | "high">; at: Point; born: number };
+type Ghost = {
+  sitter: Omit<Sitter, "low" | "high">;
+  at: Point;
+  born: number;
+  color?: readonly [number, number, number];
+  /** How far from where it was left it ends up. */
+  off?: Point;
+};
 /** Milliseconds an afterimage hangs in the air. */
 const LINGER = 620;
 /** What color it goes, from the moment it is left behind. */
@@ -344,11 +352,16 @@ export class Troupe {
     const { at } = actor.body;
     if (Math.hypot(at.x - this.ghosted.x, at.y - this.ghosted.y) < gap) return;
     this.ghosted = { ...at };
+    this.leave(actor, now);
+  }
+  /** One of them going its own way, in its own color. */
+  leave(actor: Actor, now: number, own: Pick<Ghost, "color" | "off"> = {}) {
     this.ghosts.push({
       at: { ...actor.body.at },
       born: now,
+      ...own,
       sitter: {
-        id: `ghost_${Math.round(now)}`,
+        id: `ghost_${Math.round(now)}_${this.ghosts.length}`,
         parts: this.dressed(actor),
         bones: structuredClone(actor.body.bones) as Bones,
         rest: actor.body.rest,
@@ -464,10 +477,12 @@ export class Troupe {
       const i = Math.min(FADE.length - 1.001, t * (FADE.length - 1));
       const [a, b] = [FADE[Math.floor(i)]!, FADE[Math.floor(i) + 1]!];
       const k = i % 1;
-      const color = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k) as [number, number, number];
+      const mixed = [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * k);
+      const color = [...(g.color ?? mixed)] as [number, number, number];
+      const far = g.off ? ease.out(Math.min(1, t * 1.6)) : 0;
       sitters.push({ ...g.sitter, low: [1, 1, 1], high: [1, 1, 1], flat: { color, by: 0.86 } });
       people[g.sitter.id] = {
-        at: g.at,
+        at: { x: g.at.x + (g.off?.x ?? 0) * far, y: g.at.y + (g.off?.y ?? 0) * far },
         patch: null,
         echo: true,
         lying: true,

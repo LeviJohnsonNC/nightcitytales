@@ -47,6 +47,15 @@ import { Troupe, type Actor } from "./troupe";
 import { Words, type PopKind } from "./words";
 
 const TALL = 1.8;
+/** What a Sandevistan pulls somebody apart into, from one side to the other. */
+const SPLIT: readonly (readonly [number, number, number])[] = [
+  [1, 0.05, 0.45],
+  [0.75, 0.1, 0.95],
+  [0.35, 0.25, 1],
+  [0.05, 0.55, 1],
+  [0, 0.85, 0.95],
+  [0.1, 1, 0.6],
+];
 /** Metres a second with the world slowed down round them. */
 const RUSH = 19;
 /** What each kind of thing does to somebody it puts down: how it pushes them (on past, across,
@@ -1303,20 +1312,23 @@ export class Director implements Stage {
     this.lens?.hit({ split: 0.17, smear: 0.34, cold: 1 });
     this.lens?.tint(0.55, 1, 1, 0.5);
     this.lens?.wave(body.at, 0.9, 13, 0.05, 1150);
-    this.effects?.glow({ ...body.at, z: 1.2 }, 2.6, 0x4ffff0, 520, 0.9);
-    this.effects?.glow({ ...body.at, z: 0 }, 7, 0x28d8ff, 900, 0.8, true);
+    this.effects?.glow({ ...body.at, z: 1.2 }, 2, 0x4ffff0, 180, 0.3);
+    this.effects?.glow({ ...body.at, z: 0 }, 7, 0x28d8ff, 900, 0.5, true);
     this.tell(() => {}, { boosted: true });
     this.lens?.set({ cold: 0.85, dark: 0.7, split: 0.03 });
     this.pop(id, "Sandevistan", "good");
-    // Three of them for an instant, one for each way they could go.
-    this.script.tween(220, (t) => {
-      const at = body.at;
-      const off = Math.sin(t * Math.PI * 3) * 0.34;
-      body.at = { x: at.x + off, y: at.y + off };
-      this.troupe.ghost(actor, this.script.now, 0.1);
-      body.at = at;
-    });
-    yield 620;
+    // Six of them for an instant, one for each way they could go, twice over.
+    const beat = () => {
+      for (const [n, color] of SPLIT.entries()) {
+        const off = (n - (SPLIT.length - 1) / 2) * 0.62;
+        this.troupe.leave(actor, this.script.now, { color, off: { x: off, y: off } });
+      }
+    };
+    beat();
+    yield 190;
+    this.lens?.hit({ split: 0.07 });
+    beat();
+    yield 430;
     this.cinema(false);
     this.mood();
     this.rest(520);

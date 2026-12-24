@@ -631,7 +631,7 @@ function* live(d: Director, id: string, after: Skirmish): Beat {
   d.camera.frame([you.body.at], 2.1, 420, { snap: true, roll: 2, creep: 0.06 });
   yield 200;
   you.body.play(CALL);
-  yield 520;
+  yield 360;
   const them = [...d.troupe.actors.values()].filter((a) => !a.down && a.side === "them");
   const to = them.length
     ? {
