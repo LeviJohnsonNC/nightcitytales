@@ -58,15 +58,15 @@ test("gives somebody else their own chrome and their own move", async ({ page })
 
 test("can be played to its end with the keyboard", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");
-  test.setTimeout(240_000);
-  // A small picture, because a runner draws it without a graphics card.
-  await page.setViewportSize({ width: 820, height: 520 });
-  const wrong = await begin(page);
+  test.setTimeout(420_000);
+  // A small picture and a short fight, because a runner draws it without a graphics card.
+  await page.setViewportSize({ width: 700, height: 460 });
+  const wrong = await begin(page, "Exec");
   const report = page.getByText("Incident report 77-1140");
   const end = page.getByRole("button", { name: /End turn/ });
   // Held, Space hurries whatever is being shown.
   await page.keyboard.down(" ");
-  const until = Date.now() + 150_000;
+  const until = Date.now() + 300_000;
   while (Date.now() < until && !(await report.isVisible())) {
     if (!(await end.isEnabled().catch(() => false))) {
       await page.waitForTimeout(150);

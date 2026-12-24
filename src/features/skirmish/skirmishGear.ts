@@ -132,7 +132,7 @@ export const ROLE_MOVE: Record<CharacterId, Words> = {
     label: "Black case",
     needs: "person",
     verb: "Do it",
-    does: `One dose left. It puts ${R.medtech.patch.heals} HP back in you, or takes ${R.medtech.dose.damage} out of somebody beside you.`,
+    does: `One dose puts ${R.medtech.patch.heals} HP back in you, or takes ${R.medtech.dose.damage} out of somebody beside you.`,
   },
   rockerboy: {
     label: "Noise",
