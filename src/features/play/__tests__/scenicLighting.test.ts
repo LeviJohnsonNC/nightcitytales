@@ -4,7 +4,14 @@ import { lightPassages, interiorThresholds } from "../courtyard/interiorThreshol
 import { streetWindows } from "../courtyard/streetWindows";
 import { faceOpenings } from "../courtyard/buildingFaces";
 import { exposedSpans, edgeFrame } from "../courtyard/frontage";
-import { nightFor, propTints, lightAmount, type PoolLight } from "../courtyard/nightLighting";
+import {
+  lengthTints,
+  lightAmount,
+  nightFor,
+  propTints,
+  type PoolLight,
+} from "../courtyard/nightLighting";
+import { containerPaints } from "../courtyard/openPropArt";
 import { pointLights, lightOnFace, type PointLight } from "../courtyard/wallLight";
 import { industrialLights } from "../courtyard/industrialFinish";
 import { nightclubLights } from "../courtyard/nightclubFinish";
@@ -96,6 +103,51 @@ describe("lighting the saved scene", () => {
     expect(right & 255).toBeGreaterThan(left & 255);
     expect(base >> 16).toBeLessThan(left >> 16);
     expect(propTints(night, [warm, cool], [], rect, true)[0] >> 16).toBeLessThan(left >> 16);
+  });
+});
+
+describe("something long, lit a length at a time", () => {
+  const night = nightFor(composeScene("garage", 4).layout.arena.environment!)!;
+  const lamp: PoolLight = {
+    kind: "pool",
+    centre: { x: 5, y: 5 },
+    color: [1, 0.6, 0.3],
+    intensity: 0.24,
+    radius: 5,
+  };
+  it.each(["x", "y"] as const)("agrees where one length meets the next, along %s", (along) => {
+    // The next one is drawn half a picture across, and this much of one down.
+    const down = along === "x" ? 0.2 : -0.2;
+    const rects = [0, 1, 2].map((i) => ({
+      x: along === "x" ? 2 + i * 2 : 4,
+      y: along === "y" ? 2 + i * 2 : 4,
+      width: 2,
+      height: 2,
+    }));
+    const red = (tints: readonly number[], u: number, v: number) => {
+      const [a, b, c, d] = tints.map((t) => t >> 16) as [number, number, number, number];
+      return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    };
+    const seams = (tints: (readonly number[])[]) =>
+      [0, 1].flatMap((i) =>
+        [0.4, 0.6, 0.8].map((v) =>
+          Math.abs(red(tints[i]!, 0.5, v) - red(tints[i + 1]!, 0, v - down)),
+        ),
+      );
+    const most = Math.max(
+      ...seams(rects.map((r) => lengthTints(night, [lamp], [], r, false, along, down))),
+    );
+    // Each lit by itself, as a desk is, the same box is three different colors.
+    const alone = Math.max(...seams(rects.map((r) => propTints(night, [lamp], [], r, false))));
+    expect(most).toBeLessThan(alone);
+    expect(most).toBeLessThan(20);
+  });
+  it("paints every box in a yard one color from end to end", () => {
+    const box = (clusterId: string) =>
+      (["container-a", "container-b", "container-c"] as const).map((art) => ({ art, clusterId }));
+    const paints = containerPaints([...box("one"), ...box("two"), { art: "desk", clusterId: "d" }]);
+    expect([...paints.keys()]).toEqual(["one", "two"]);
+    expect(paints.get("one")).not.toBe(paints.get("two"));
   });
 });
 

@@ -630,7 +630,7 @@
       "wants": [11, 20]
     },
     "drone": {
-      "hp": 10,
+      "hp": 8,
       "armor": 1,
       "skill": 10,
       "move": 7,

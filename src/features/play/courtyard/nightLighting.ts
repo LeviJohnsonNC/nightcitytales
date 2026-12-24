@@ -363,8 +363,10 @@ export function lengthTints(
       structures,
       along === "x" ? { x: r.x + m, y: r.y + r.height / 2 } : { x: r.x + r.width / 2, y: r.y + m },
     );
+  // The next length begins half way across this one's picture, so it is there that they agree.
   const left = sample(0),
-    right = sample(r.width + r.height);
+    seam = sample(along === "x" ? r.width : r.height);
+  const right = seam.map((c, i) => Math.max(0, 2 * c - left[i]!));
   return [
     exposed(night, wreck, left, down),
     exposed(night, wreck, right, -down),
