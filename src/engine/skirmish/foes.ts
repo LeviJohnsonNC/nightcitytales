@@ -3,9 +3,10 @@
  * Nothing here rolls a die: the same ground and the same people always give the same
  * plans. So the plans the player is shown, and the ones they would face from a square they
  * have not walked to yet, are the ones that will be carried out. */
-import { reachableTiles, centreOf, pathTo, tileKey, type ReachField, type Tile } from "../grid";
+import { pathTo, tileKey, type ReachField, type Tile } from "../grid";
 import { groundOf, shieldFrom } from "./ground";
 import { beside, damageRange, metresOf, shotOdds, strikeOdds } from "./odds";
+import { reach } from "./reach";
 import { bladeOf, gunOf, SKIRMISH, specOf } from "./rules";
 import type { Fighter, Odds, Plan, Skirmish } from "./types";
 
@@ -15,21 +16,19 @@ export const standing = (state: Skirmish, side: Fighter["side"]) =>
 
 /** Every square somebody can get to for so many actions, and the way there. */
 export function reachOf(state: Skirmish, who: Fighter, actions: number): ReachField {
-  return reachableTiles({
-    arena: state.arena,
-    cover: state.cover,
-    from: who.tile,
-    allowance: who.move * actions,
-    occupied: state.order
+  return reach(
+    groundOf(state.arena, state.cover),
+    who.tile,
+    who.move * actions,
+    state.order
       .map((id) => state.fighters[id]!)
       .filter((f) => f.id !== who.id && !f.down)
-      .map((f) => centreOf(f.tile)),
-  });
+      .map((f) => f.tile),
+  );
 }
 /** How far everywhere is from somebody on foot, people aside. */
-export function walkTo(state: Skirmish, tile: Tile): ReachField {
-  return reachableTiles({ arena: state.arena, cover: state.cover, from: tile, allowance: 99 });
-}
+export const walkTo = (state: Skirmish, tile: Tile): ReachField =>
+  reach(groundOf(state.arena, state.cover), tile, 99);
 /** Whoever somebody would shoot at, the player first. Not their own side, unless somebody
  * else has their hands. */
 const rivals = (state: Skirmish, who: Fighter) =>

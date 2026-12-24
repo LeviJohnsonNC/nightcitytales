@@ -28,8 +28,12 @@ export type Ground = {
   tall: { id: string; rect: Rect }[];
   /** What each shut square is worth to somebody standing beside it. */
   shields: Map<string, Shield>;
-  seen: Map<string, boolean>;
+  /** What has been asked of it already. */
+  seen: Map<number, boolean>;
+  hidden: Map<number, { level: ShieldLevel; coverId: string | null }>;
 };
+/** One number for a square and another it is asked about. */
+const pair = (a: Tile, b: Tile) => ((a.row * 64 + a.col) << 12) + b.row * 64 + b.col;
 
 const made = new WeakMap<Arena, { cover: CoverDamage; ground: Ground }>();
 const inside = (p: Point, r: Rect) =>
@@ -64,6 +68,7 @@ export function groundOf(arena: Arena, cover: CoverDamage): Ground {
     walls: [...high.map((p) => p.rect), ...solid.map((s) => s.rect)],
     shields,
     seen: new Map(),
+    hidden: new Map(),
   };
   made.set(arena, { cover, ground });
   return ground;
@@ -112,7 +117,7 @@ export function eyesAt(ground: Ground, tile: Tile): Point[] {
 
 /** Whether two people can see each other. Always the same both ways. */
 export function sees(ground: Ground, a: Tile, b: Tile): boolean {
-  const key = [tileKey(a), tileKey(b)].sort().join("/");
+  const key = Math.min(pair(a, b), pair(b, a));
   const known = ground.seen.get(key);
   if (known !== undefined) return known;
   const [from, to] = [centreOf(a), centreOf(b)];
@@ -156,6 +161,14 @@ const CORNERS = SIDES.slice(0, 2).flatMap((a) =>
 const PROTECTS = Math.cos((SKIRMISH.protects.degrees * Math.PI) / 180);
 /** What somebody on `tile` has between them and `from`. */
 export function shieldFrom(ground: Ground, tile: Tile, from: Tile) {
+  const key = pair(tile, from);
+  const known = ground.hidden.get(key);
+  if (known) return known;
+  const made = between(ground, tile, from);
+  ground.hidden.set(key, made);
+  return made;
+}
+function between(ground: Ground, tile: Tile, from: Tile) {
   const [dx, dy] = [from.col - tile.col, from.row - tile.row];
   const far = Math.hypot(dx, dy);
   let best: { level: ShieldLevel; coverId: string | null } = { level: "none", coverId: null };

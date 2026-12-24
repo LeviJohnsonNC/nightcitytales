@@ -193,15 +193,31 @@ export function useSkirmish(
           : targets.filter((t) => t.odds).map((t) => t.foe.id);
       if (!ids.length) return using ? undefined : say("Nobody in sight from here.");
       const i = at.person ? ids.indexOf(at.person) : by > 0 ? -1 : 0;
-      const id = ids[(i + by + ids.length) % ids.length]!;
+      // Whoever the pointer is already on comes first.
+      const id = at.mode === "move" && i >= 0 ? ids[i]! : ids[(i + by + ids.length) % ids.length]!;
       if (using) point({ person: id });
       else aimAt(id);
     },
     [targets, at, aimAt, using, point, say],
   );
-  /** Another way of shooting at whoever is being aimed at, that there are rounds for. */
+  /** Which of the things a Role can do, and whoever it could be done to. */
+  const choose = useCallback(
+    (how: RoleWay) => {
+      const all = gear.role.can.filter((a) => a.kind === "role" && a.how === how);
+      const same = all.find((a) => a.targetId === at.person) ?? all[0];
+      if (same) point({ how, person: same.targetId ?? null });
+    },
+    [gear, at.person, point],
+  );
+  /** Another way of doing it: of shooting at whoever is being aimed at, that there are rounds
+   * for, or of whatever it is their Role does. */
   const nextWay = useCallback(
     (by: 1 | -1) => {
+      if (at.mode === "role" && at.how) {
+        const can = gear.role.can.flatMap((a) => (a.kind === "role" ? (a.how ?? []) : []));
+        const ways = gear.role.ways.filter((how) => can.includes(how));
+        return choose(ways[(ways.indexOf(at.how) + by + ways.length) % ways.length]!);
+      }
       if (at.mode !== "aim" || !at.person) return;
       const targetId = at.person;
       const ways = waysOf(gunIn(youIn(state))).filter(
@@ -210,7 +226,7 @@ export function useSkirmish(
       if (ways.length)
         point({ way: ways[(ways.indexOf(at.way) + by + ways.length) % ways.length]! });
     },
-    [at, state, point],
+    [at, state, point, gear, choose],
   );
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
   const use = useCallback(
@@ -228,15 +244,6 @@ export function useSkirmish(
       });
     },
     [gear, at.mode, setMode, say, act_, point],
-  );
-  /** Which of the things a Role can do, and whoever it could be done to. */
-  const choose = useCallback(
-    (how: RoleWay) => {
-      const all = gear.role.can.filter((a) => a.kind === "role" && a.how === how);
-      const same = all.find((a) => a.targetId === at.person) ?? all[0];
-      if (same) point({ how, person: same.targetId ?? null });
-    },
-    [gear, at.person, point],
   );
   /** Do what is being pointed. */
   const go = useCallback(

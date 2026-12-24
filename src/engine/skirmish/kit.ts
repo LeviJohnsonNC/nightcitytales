@@ -4,7 +4,7 @@ import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { reachOf, standing, walkTo, youIn } from "./foes";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
-import { characterOf, chromeOf, SKIRMISH } from "./rules";
+import { characterOf, chromeOf, roleCostOf, SKIRMISH } from "./rules";
 import { away, gunIn, made, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
 
@@ -22,9 +22,7 @@ const inView = (state: Skirmish, f: Fighter) =>
 export const foesInView = (state: Skirmish) =>
   standing(state, "them").filter((f) => inView(state, f));
 const heardBy = (state: Skirmish) =>
-  standing(state, "them").filter(
-    (f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres,
-  );
+  standing(state, "them").filter((f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres);
 
 /** Every square beside somebody that a lunge would reach, and the way there. */
 function lungeTo(state: Skirmish, foe: Fighter): Tile[] | null {
@@ -177,6 +175,7 @@ function hurl(turn: Turn, foe: Fighter) {
 
 export function roleRefusal(state: Skirmish, action: Role): string | null {
   if (state.special < 1) return "You only get to do that once.";
+  if (state.actions < roleCostOf(state.who)) return "That takes your whole turn.";
   const you = youIn(state);
   const foe = foeAt(state, action.targetId);
   switch (state.who) {
@@ -187,6 +186,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       if (!foe) return "Pick somebody.";
       const how = action.how;
       if (how !== "jam" && how !== "blind" && how !== "turn") return "Pick what to do to them.";
+      if (how === "jam" && !foe.guns.length) return "They have no gun to jam.";
       if (state.special < R.netrunner[how].uses) return "Not enough left for that.";
       if (metresOf(you.tile, foe.tile) > R.netrunner.metres) return "Too far to reach them.";
       if (!inView(state, foe)) return "You have to see them.";
@@ -207,9 +207,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       return you.hp < you.hpMax ? null : "You're not hurt.";
     case "rockerboy":
       // Walls and furniture do not stop it. That is the point of it.
-      return heardBy(state).length
-        ? null
-        : "Nobody near enough to hear it.";
+      return heardBy(state).length ? null : "Nobody near enough to hear it.";
     case "media":
       return state.lit ? "You're already live." : null;
     case "lawman":
@@ -253,7 +251,7 @@ export function ridePath(state: Skirmish, at: Tile): Tile[] | null {
 
 export function doRole(turn: Turn, action: Role) {
   const { state, you } = turn;
-  turn.spend(1);
+  turn.spend(roleCostOf(state.who));
   const foe = foeAt(state, action.targetId)!;
   const spend = (n = 1) => (state.special -= n);
   switch (state.who) {

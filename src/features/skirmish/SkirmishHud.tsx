@@ -39,6 +39,7 @@ import {
   type SkirmishAction,
 } from "@/engine/skirmish";
 import { faceOf, nameOf, partOf } from "./skirmishCast";
+import { inWords } from "./skirmishWords";
 import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear } from "./skirmishGear";
 import { gearAction, gearShot, shotAt } from "./skirmishModel";
 import { Tip } from "./SkirmishTip";
@@ -239,7 +240,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
 
       <div className="sk-kit">
         <Tip
-          title={`Swap to ${spare.name.toLowerCase()}`}
+          title={`Swap to ${inWords(spare.name)}`}
           hotkey="x"
           cost="Free"
           text={`${spare.damage[0]}–${spare.damage[1]} damage, ${you.loaded[1 - you.gun]} of ${spare.magazine} loaded.`}
@@ -263,7 +264,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
               ))}
             </span>
             <small className="sk-swap">
-              Swap to {spare.name.toLowerCase()} <kbd aria-hidden>x</kbd>
+              Swap to {inWords(spare.name)} <kbd aria-hidden>x</kbd>
             </small>
           </button>
         </Tip>

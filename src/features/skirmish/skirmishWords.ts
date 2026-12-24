@@ -27,7 +27,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
           ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)}${AT[e.how]} for ${hurt}`
           : `${e.id === "you" ? "miss" : "misses"} ${whom(e.targetId)}`;
         return [
-          `${who(e.id)} ${verb} with the ${gunOf(e.gun).name.toLowerCase()}. (${e.odds.tenths * 10}%: ${dice(e.impacts)})`,
+          `${who(e.id)} ${verb} with the ${inWords(gunOf(e.gun).name)}. (${e.odds.tenths * 10}%: ${dice(e.impacts)})`,
         ];
       }
       case "strike":
@@ -145,6 +145,8 @@ export function intentOf(plan: Plan, state: Skirmish): string {
     return INTENT[plan.kind];
   return `${plan.kind === "shoot" ? "Shoots" : "After"} ${nameOf(state.fighters[plan.targetId]!)}`;
 }
+/** A gun's name in the middle of a sentence. */
+export const inWords = (name: string) => (name === name.toUpperCase() ? name : name.toLowerCase());
 /** Everything the matter with them besides being hurt. */
 export const ailing = (f: Fighter): string[] =>
   [

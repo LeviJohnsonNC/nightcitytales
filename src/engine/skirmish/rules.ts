@@ -71,5 +71,10 @@ export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;
 export const characterOf = (id: CharacterId) => data.characters[id] as unknown as Character;
 export const chromeOf = (id: ChromeId) => data.chrome[id];
 export const roleMoveOf = (id: CharacterId) => data.roleMoves[id];
+/** The actions a Role move takes: one, unless it says otherwise. */
+export const roleCostOf = (id: CharacterId): number => {
+  const move = roleMoveOf(id);
+  return "cost" in move ? move.cost : 1;
+};
 export const SETUPS = Object.keys(data.setups) as SetupId[];
 export const CHARACTERS = Object.keys(data.characters) as CharacterId[];

@@ -907,10 +907,12 @@
 }
 .sk-rounds {
   display: flex;
+  max-width: 100%;
   gap: 3px;
 }
 .sk-rounds i {
-  width: 6px;
+  flex: 0 1 6px;
+  min-width: 2px;
   height: 11px;
   border-radius: 2px 2px 0 0;
   background: rgb(148 170 205 / 0.2);

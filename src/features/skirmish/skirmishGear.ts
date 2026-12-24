@@ -5,6 +5,7 @@ import {
   chromeOf,
   gunOf,
   refusal,
+  roleCostOf,
   roleMoveOf,
   SKIRMISH,
   standing,
@@ -225,7 +226,11 @@ export function gearOf(state: Skirmish, id: GearId): Gear {
     can,
     name: id === "chrome" ? chromeOf(chrome).name : roleMoveOf(state.who).name,
     left: id === "chrome" ? state.chrome : state.special,
-    cost: free ? "Free" : "1 action",
+    cost: free
+      ? "Free"
+      : id === "role" && roleCostOf(state.who) > 1
+        ? "Your whole turn"
+        : "1 action",
     // Whatever stops the last thing tried stops all of them.
     why: can.length ? null : ((all[0] && refusal(state, nearest(state, all))) ?? "Not now."),
   };

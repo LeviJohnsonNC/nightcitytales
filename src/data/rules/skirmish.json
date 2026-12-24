@@ -168,9 +168,9 @@
       "ways": ["burst", "body", "leg", "pin"],
       "bands": [
         [5, 2],
-        [10, 0],
-        [15, -2],
-        [26, -4]
+        [12, 0],
+        [18, -1],
+        [26, -3]
       ]
     },
     "sniper_rifle": {
@@ -203,7 +203,7 @@
     "turret_gun": {
       "name": "Turret",
       "kind": "rifle",
-      "damage": [4, 6],
+      "damage": [5, 7],
       "rounds": 3,
       "magazine": 90,
       "bands": [
@@ -285,76 +285,76 @@
     "solo": { "name": "Clear the room", "uses": 1, "tenths": 1 },
     "netrunner": {
       "name": "Get in their head",
-      "uses": 3,
+      "uses": 4,
       "metres": 22,
       "jam": { "name": "Jam the gun", "uses": 1 },
       "blind": { "name": "Kill the eyes", "uses": 1 },
       "turn": { "name": "Turn them", "uses": 2 }
     },
-    "tech": { "name": "Turret", "uses": 1, "squares": 3 },
+    "tech": { "name": "Turret", "uses": 1, "squares": 4 },
     "medtech": {
       "name": "The black case",
-      "uses": 1,
+      "uses": 2,
       "patch": { "name": "Patch yourself up", "heals": 16 },
       "dose": { "name": "Give them all of it", "damage": 28 }
     },
     "rockerboy": {
       "name": "Wall of noise",
       "uses": 1,
-      "metres": 11,
+      "metres": 13,
       "squares": 2,
-      "damage": [3, 6]
+      "damage": [5, 9]
     },
-    "media": { "name": "Go live", "uses": 1, "rounds": 2 },
+    "media": { "name": "Go live", "uses": 1, "rounds": 3 },
     "lawman": { "name": "Backup", "uses": 1, "officers": 2 },
-    "exec": { "name": "Buy them out", "uses": 1 },
+    "exec": { "name": "Buy them out", "uses": 1, "cost": 2 },
     "fixer": { "name": "The stash", "uses": 1, "radius": 3.6, "damage": [18, 24], "range": 30 },
     "nomad": { "name": "Bring the car round", "uses": 1, "damage": [22, 30] }
   },
   "characters": {
     "solo": {
-      "hp": 42,
-      "armor": 4,
+      "hp": 40,
+      "armor": 3,
       "skill": 13,
       "move": 5,
       "guns": ["assault_rifle", "heavy_pistol"],
       "chrome": "sandevistan"
     },
     "netrunner": {
-      "hp": 36,
-      "armor": 2,
-      "skill": 12,
+      "hp": 40,
+      "armor": 3,
+      "skill": 13,
       "move": 6,
       "guns": ["smg", "heavy_pistol"],
       "chrome": "reflex"
     },
     "tech": {
-      "hp": 40,
-      "armor": 4,
+      "hp": 44,
+      "armor": 5,
       "skill": 12,
       "move": 5,
       "guns": ["shotgun", "smg"],
       "chrome": "cyberarm"
     },
     "medtech": {
-      "hp": 38,
-      "armor": 3,
-      "skill": 12,
+      "hp": 42,
+      "armor": 4,
+      "skill": 13,
       "move": 5,
       "guns": ["heavy_pistol", "shotgun"],
       "chrome": "reflex"
     },
     "rockerboy": {
-      "hp": 38,
-      "armor": 2,
+      "hp": 40,
+      "armor": 3,
       "skill": 12,
       "move": 6,
       "guns": ["shotgun", "heavy_pistol"],
       "chrome": "wolvers"
     },
     "media": {
-      "hp": 36,
-      "armor": 2,
+      "hp": 40,
+      "armor": 3,
       "skill": 12,
       "move": 6,
       "guns": ["heavy_pistol", "smg"],
@@ -369,8 +369,8 @@
       "chrome": "sandevistan"
     },
     "exec": {
-      "hp": 38,
-      "armor": 3,
+      "hp": 34,
+      "armor": 2,
       "skill": 12,
       "move": 5,
       "guns": ["heavy_pistol", "smg"],
@@ -394,7 +394,7 @@
     }
   },
   "friends": {
-    "turret": { "hp": 16, "armor": 4, "skill": 11, "move": 0, "gun": "turret_gun" },
+    "turret": { "hp": 22, "armor": 4, "skill": 11, "move": 0, "gun": "turret_gun" },
     "officer": {
       "hp": 16,
       "armor": 2,
