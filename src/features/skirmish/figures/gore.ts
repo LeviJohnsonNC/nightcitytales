@@ -4,7 +4,17 @@
  * and being drawn on its own instead, from the same skin, the way it was at that moment
  * (`Sitter.gone`, `Sitter.only`). What is thrown is a hard lump of about the right size. */
 import { BONES, type Bone, type Bones } from "@/features/play/people/bones";
-import { add, cross, dot, len, mul, sub, unit, type Frame, type V } from "@/features/play/people/frames";
+import {
+  add,
+  cross,
+  dot,
+  len,
+  mul,
+  sub,
+  unit,
+  type Frame,
+  type V,
+} from "@/features/play/people/frames";
 import type { Solid } from "./ragdoll";
 
 type Cut = {

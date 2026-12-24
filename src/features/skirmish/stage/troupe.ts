@@ -15,7 +15,6 @@ import { CASTER_HEIGHT } from "@/features/play/courtyard/lampShadow";
 import { SCENE_PERSON_HEIGHT } from "@/features/play/courtyard/sceneArtMetrics";
 import type { Bone, Bones } from "@/features/play/people/bones";
 import { BUILT, type HeldKind } from "@/features/play/people/figureParts";
-import { showFace } from "@/features/play/people/faces";
 import type { V } from "@/features/play/people/frames";
 import type { Colors } from "@/features/play/people/peoplePaint";
 import { CAST, castOf, figureOf, heldBy, wardrobeOf, type CastId } from "../skirmishCast";
@@ -89,7 +88,7 @@ export class Troupe {
   private board: StageBoard | null = null;
   private ghosts: Ghost[] = [];
   private ghosted: Point = { x: -9, y: -9 };
-  private faced = false;
+  private loading: Promise<void> = Promise.resolve();
   readonly props = new Map<string, Prop>();
 
   constructor(
@@ -102,7 +101,15 @@ export class Troupe {
     return this.told().arena;
   }
   /** Fetch everything anybody could be wearing. Throws where nothing can be drawn. */
-  async load(state: Skirmish) {
+  load(state: Skirmish) {
+    return (this.loading = this.open(state));
+  }
+  /** And what somebody else would be, on top of that. */
+  async fetch(state: Skirmish) {
+    await this.loading;
+    await this.studio?.load(wardrobeOf(state));
+  }
+  private async open(state: Skirmish) {
     this.closed = false;
     const studio = new Studio();
     try {
@@ -116,8 +123,6 @@ export class Troupe {
   }
   begin(board: StageBoard) {
     this.board = board;
-    // The board forgets everybody's face as it is made, so this comes after.
-    this.face();
   }
   dispose() {
     this.closed = true;
@@ -151,6 +156,7 @@ export class Troupe {
       pieces: [],
       open: [],
     };
+    actor.body.lame = f.lame;
     this.actors.set(f.id, actor);
     return actor;
   }
@@ -324,6 +330,14 @@ export class Troupe {
     const bone = CUTS[limb].joint;
     actor.open.push({ bone, left: limb === "legs" ? 5200 : 4200, beat: 0 });
     return actor.body.spot(bone);
+  }
+  /** There is no head any more, and nothing of it to see. */
+  burst(actor: Actor): (Point & { z: number }) | null {
+    if (actor.thing || actor.body.gone.has("head")) return null;
+    const at = actor.body.spot("head", [0, 0, 0.08]);
+    actor.body.gone.add("head");
+    actor.open.push({ bone: "head", left: 4600, beat: 0 });
+    return at;
   }
   /** Leave a picture of them behind, as they are this instant. */
   ghost(actor: Actor, now: number, gap = 0.62) {
@@ -548,7 +562,7 @@ export class Troupe {
         parts: [{ part: `thing-${prop.kind}` as const, colors }],
         bones: prop.kind === "car" ? carBones(spin, steer, tip) : droneBones(spin, high, tip),
         rest: STILL[prop.kind],
-        room: ROOM[prop.kind],
+        room: ROOM[prop.kind].map(([x, y, z]): V => [x, y, z + high]),
         heading,
         size: 1,
       };
@@ -575,62 +589,5 @@ export class Troupe {
       if (people[id]) people[id].patch = patch;
       else whose(id).shade = { patch, alpha: shades.get(id.slice(0, -6))! };
     return { people, sheet: studio.canvas, metre: metre * studio.scale };
-  }
-  /** The player's own face, for the corner of the screen. */
-  private face() {
-    const { studio } = this;
-    const you = this.actors.get("you");
-    if (!studio || !you || this.faced) return;
-    this.faced = true;
-    const body = new Body({ x: 0, y: 0 }, -Math.PI / 4 + 0.35, you.body.spec, "runner", null, 1);
-    body.mode = "ready";
-    body.settle();
-    const { head, body: wears } = figureOf(you.cast, null);
-    const { colors, hat } = CAST[you.cast].look;
-    const metre = 420;
-    const patch = studio
-      .draw(
-        [
-          {
-            id: "face",
-            parts: [
-              { part: wears, colors },
-              { part: head, colors: { ...colors, ...hat } },
-            ],
-            bones: body.bones,
-            rest: body.rest,
-            heading: body.heading,
-            size: 1,
-            low: [1, 1, 1.05],
-            high: [1.1, 1.08, 1.12],
-          },
-        ],
-        metre,
-      )
-      .get("face")!;
-    const out = document.createElement("canvas");
-    out.width = 168;
-    out.height = 192;
-    const pen = out.getContext("2d");
-    if (!pen) return;
-    const k = studio.scale;
-    // From the crown to the collarbone.
-    const [wide, high] = [0.42 * metre * k, 0.48 * metre * k];
-    const at = body.spot("head", [0, 0, 0.02]);
-    const across = ((at.x + at.y) / Math.SQRT2) * Math.sqrt(1.5) * metre * k;
-    const up =
-      (((at.y - at.x) / Math.SQRT2) * (1 / Math.sqrt(3)) * Math.sqrt(1.5) + at.z) * metre * k;
-    pen.drawImage(
-      studio.canvas,
-      patch.x + patch.footX + across - wide / 2,
-      patch.y + patch.footY - up - high * 0.52,
-      wide,
-      high,
-      0,
-      0,
-      out.width,
-      out.height,
-    );
-    showFace("skirmish-you", out.toDataURL());
   }
 }

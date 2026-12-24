@@ -1,35 +1,83 @@
 /** The strip along the bottom: the player, what they can do, and what is in their hands. */
 import {
+  AudioWaveform,
+  Banknote,
   Bomb,
+  Bot,
+  Car,
   ChevronsRight,
+  ChevronsUp,
+  Cpu,
   Crosshair,
   Eye,
+  Grab,
+  Package,
   RotateCw,
   ShieldHalf,
+  Siren,
   Skull,
+  Swords,
+  Syringe,
+  Users,
+  Video,
+  Wind,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import {
+  characterOf,
   gunIn,
   gunOf,
   groundOf,
+  metresOf,
   shieldsAt,
   SKIRMISH,
+  waysOf,
   youIn,
+  type CharacterId,
+  type ChromeId,
   type SkirmishAction,
 } from "@/engine/skirmish";
-import { useFace } from "@/features/play/people/faces";
-import { nameOf, PARTS } from "./skirmishCast";
-import type { Shot } from "./skirmishModel";
+import { faceOf, nameOf, partOf } from "./skirmishCast";
+import { INJURY, ROLE_WAY, usesOf, WAYS, type Gear } from "./skirmishGear";
+import { gearAction, gearShot, shotAt } from "./skirmishModel";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
 
+export const CHROME_ICON: Record<ChromeId, LucideIcon> = {
+  sandevistan: Zap,
+  wolvers: Swords,
+  boosters: ChevronsUp,
+  cyberarm: Grab,
+  reflex: Wind,
+};
+export const ROLE_ICON: Record<CharacterId, LucideIcon> = {
+  solo: Users,
+  netrunner: Cpu,
+  tech: Bot,
+  medtech: Syringe,
+  rockerboy: AudioWaveform,
+  media: Video,
+  exec: Banknote,
+  lawman: Siren,
+  fixer: Package,
+  nomad: Car,
+};
+
+type More = {
+  on?: boolean;
+  count?: number;
+  tip: string;
+  cost?: string;
+  do?: () => void;
+  hot?: boolean;
+  why?: string | null;
+};
 export function SkirmishHud({ game }: { game: Controller }) {
-  const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt } = game;
+  const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, use } =
+    game;
   const you = youIn(told);
   const mine = youIn(state);
-  const face = useFace("skirmish-you");
   const gun = gunOf(gunIn(you));
   const spare = gunOf(you.guns[1 - you.gun]!);
   const loaded = you.loaded[you.gun]!;
@@ -40,21 +88,20 @@ export function SkirmishHud({ game }: { game: Controller }) {
     : sides.length
       ? "Half cover"
       : "In the open";
+  const how = [
+    you.pinnedBy ? null : you.hunkered ? "Head down" : cover,
+    you.watching > 0 && "Overwatch",
+    you.dodging && "Reflexes up",
+    told.lit > 0 && `Live, ${told.lit} more`,
+  ].filter(Boolean);
   const button = (
     key: string,
     label: string,
     Icon: LucideIcon,
     action: SkirmishAction | null,
-    more: {
-      on?: boolean;
-      count?: number;
-      tip: string;
-      cost?: string;
-      do?: () => void;
-      hot?: boolean;
-    },
+    more: More,
   ) => {
-    const why = action && refuse(action);
+    const why = more.why ?? (action && refuse(action));
     return (
       <Tip
         key={key}
@@ -69,6 +116,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
           className="sk-act"
           aria-pressed={more.on}
           data-hot={more.hot || undefined}
+          data-key={key}
           disabled={busy || !!why}
           onClick={more.do ?? (() => action && void act(action))}
         >
@@ -80,11 +128,23 @@ export function SkirmishHud({ game }: { game: Controller }) {
       </Tip>
     );
   };
+  const special = (key: string, it: Gear, Icon: LucideIcon) =>
+    button(key, it.label, Icon, null, {
+      on: at.mode === it.id,
+      count: it.left,
+      cost: it.cost,
+      tip: it.does,
+      why: it.why,
+      do: () => use(it.id),
+    });
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
+  const { chrome } = characterOf(state.who);
   return (
     <div className="sk-strip">
       <div className="sk-me">
-        <span className="sk-face">{face && <img src={face} alt="" />}</span>
+        <span className="sk-face">
+          <img src={faceOf(state.who)} alt="" />
+        </span>
         <div>
           <p className="sk-hp">
             <strong>{you.hp}</strong>
@@ -98,8 +158,9 @@ export function SkirmishHud({ game }: { game: Controller }) {
             <i className="sk-bar-now" style={{ width: `${(you.hp / you.hpMax) * 100}%` }} />
           </span>
           <p className="sk-state">
-            {you.pinnedBy ? <em>Pinned</em> : you.hunkered ? "Head down" : cover}
-            {you.watching > 0 && " · Overwatch"}
+            {you.pinnedBy && <em>Pinned</em>}
+            {how.join(" · ")}
+            {told.injury && <em>{INJURY[told.injury].name}</em>}
           </p>
         </div>
       </div>
@@ -171,17 +232,8 @@ export function SkirmishHud({ game }: { game: Controller }) {
                 ? setMode(at.mode === "throw" ? "move" : "throw")
                 : game.say("None left."),
           })}
-          {button(
-            "6",
-            "Sandevistan",
-            Zap,
-            { kind: "boost" },
-            {
-              count: state.boosts,
-              cost: "Once a fight",
-              tip: "The world slows down and you do not. Two more actions, and nobody can touch you on the move.",
-            },
-          )}
+          {special("6", gear.chrome, CHROME_ICON[chrome])}
+          {special("7", gear.role, ROLE_ICON[state.who])}
         </div>
       </div>
 
@@ -230,19 +282,36 @@ export function SkirmishHud({ game }: { game: Controller }) {
   );
 }
 
-/** Whoever is being aimed at: the chance, what it would do, and why, if anybody asks. */
+/** What is up, whoever it is on, and what would come of it. */
 export function TargetCard({ game }: { game: Controller }) {
-  const { at, targets, busy, act, nextTarget, aimAt, state } = game;
-  const shot = at.mode === "aim" ? targets.find((t) => t.foe.id === at.person) : undefined;
-  if (busy || at.mode === "throw")
-    return busy ? null : (
+  const { at, busy, using, aimAt } = game;
+  if (busy) return null;
+  if (at.mode === "aim") return <Aiming game={game} />;
+  if (at.mode === "throw" || using?.needs === "square")
+    return (
       <p className="sk-hint">
-        Pick where it lands. <button onClick={() => aimAt(null)}>Never mind</button>
+        {at.mode === "throw" ? "Pick where it lands." : using!.hint}{" "}
+        <button onClick={() => aimAt(null)}>Never mind</button>
       </p>
     );
-  if (!shot) return null;
-  const { foe, odds, damage, kills } = shot;
-  const empty = youIn(state).loaded[youIn(state).gun]! < 1;
+  return using ? <Using game={game} gear={using} /> : null;
+}
+
+/** Whoever is being aimed at: the ways to shoot them, and what each is worth. */
+function Aiming({ game }: { game: Controller }) {
+  const { at, act, nextTarget, state, setWay, refuse } = game;
+  const foe = at.person ? state.fighters[at.person] : undefined;
+  if (!foe || foe.down) return null;
+  const you = youIn(state);
+  const gun = gunIn(you);
+  const ways = waysOf(gun).map((how) => ({
+    how,
+    why: refuse({ kind: "shoot", targetId: foe.id, how }),
+    ...shotAt(state, foe, how),
+  }));
+  const shot = ways.find((w) => w.how === at.way) ?? ways[0]!;
+  const { odds } = shot;
+  const empty = you.loaded[you.gun]! < 1;
   return (
     <section className="sk-target" aria-label={`Aiming at ${nameOf(foe)}`}>
       <button className="sk-side" onClick={() => nextTarget(-1)} aria-label="Previous target">
@@ -250,31 +319,45 @@ export function TargetCard({ game }: { game: Controller }) {
       </button>
       <div className="sk-who">
         <h2>{nameOf(foe)}</h2>
-        <p>{PARTS[foe.role].does}</p>
+        <p>{partOf(foe, state.who).does}</p>
         <p className="sk-cover" data-open={odds?.shield === "none" || undefined}>
-          {odds ? SHIELD[odds.shield] : "No line to them from here"}
+          {odds
+            ? state.lit
+              ? "Lit up, nowhere to hide"
+              : SHIELD[odds.shield]
+            : "No line to them from here"}
           {foe.staggered && " · Staggered"}
         </p>
       </div>
       {odds && (
-        <dl className="sk-figures">
-          <div>
-            <dt>Chance</dt>
-            <dd>{odds.tenths * 10}%</dd>
-          </div>
-          <div>
-            <dt>Damage</dt>
-            <dd data-kills={kills || undefined}>
-              {damage[0]}–{damage[1]}
-            </dd>
-          </div>
-        </dl>
+        <div className="sk-ways" role="group" aria-label="Where to shoot them">
+          {ways.map((w) => (
+            <button
+              key={w.how}
+              type="button"
+              aria-pressed={w === shot}
+              disabled={!!w.why}
+              onClick={() => setWay(w.how)}
+              title={w.why ?? undefined}
+            >
+              <span>{WAYS[w.how].name}</span>
+              <strong>{w.odds!.tenths * 10}%</strong>
+              <small data-kills={w.kills || undefined}>
+                {w.each[0]}–{w.each[1]}
+                {w.rounds > 1 && ` ×${w.rounds}`}
+              </small>
+            </button>
+          ))}
+          <p>{WAYS[shot.how].does(gun)}</p>
+        </div>
       )}
-      <Fire
-        shot={shot}
-        empty={empty}
-        onFire={() => void act({ kind: "shoot", targetId: foe.id })}
-      />
+      <button
+        className="sk-fire"
+        disabled={!odds || !!shot.why}
+        onClick={() => void act({ kind: "shoot", targetId: foe.id, how: shot.how })}
+      >
+        {empty ? "Empty" : "Fire"} <kbd aria-hidden>Enter</kbd>
+      </button>
       <button className="sk-side" onClick={() => nextTarget(1)} aria-label="Next target">
         ›
       </button>
@@ -301,13 +384,74 @@ export function TargetCard({ game }: { game: Controller }) {
     </section>
   );
 }
-function Fire({ shot, empty, onFire }: { shot: Shot; empty: boolean; onFire: () => void }) {
+
+/** Something only this one can do, with somebody picked to do it to. */
+function Using({ game, gear }: { game: Controller; gear: Gear }) {
+  const { at, state, nextTarget, choose, go } = game;
+  const foe = at.person ? state.fighters[at.person] : undefined;
+  const does = foe && gearShot(state, foe, gear, at.how);
+  const others = gear.can.filter((a) => a.targetId && a.targetId !== at.person).length > 0;
   return (
-    <button className="sk-fire" disabled={!shot.odds || empty} onClick={onFire}>
-      {empty ? "Empty" : "Fire"} <kbd aria-hidden>Enter</kbd>
-    </button>
+    <section className="sk-target" aria-label={gear.name}>
+      {others && at.how !== "patch" && (
+        <button className="sk-side" onClick={() => nextTarget(-1)} aria-label="Previous target">
+          ‹
+        </button>
+      )}
+      <div className="sk-who">
+        <h2>{foe ? nameOf(foe) : "You"}</h2>
+        <p>{gear.name}</p>
+        <p className="sk-cover">{foe ? told(state, foe) : `${youIn(state).hp} HP`}</p>
+      </div>
+      {gear.ways.length > 0 && (
+        <div className="sk-ways" role="group" aria-label="What to do">
+          {gear.ways.map((how) => {
+            const can = gear.can.some((a) => a.kind === "role" && a.how === how);
+            return (
+              <button
+                key={how}
+                type="button"
+                aria-pressed={at.how === how}
+                disabled={!can}
+                onClick={() => choose(how)}
+              >
+                <span>{ROLE_WAY[how].name}</span>
+                {gear.left > 1 && <small>Takes {usesOf(how)}</small>}
+              </button>
+            );
+          })}
+          {at.how && <p>{ROLE_WAY[at.how].does}</p>}
+        </div>
+      )}
+      {does && (
+        <dl className="sk-figures">
+          <div>
+            <dt>Chance</dt>
+            <dd>{does.tenths * 10}%</dd>
+          </div>
+          <div>
+            <dt>Damage</dt>
+            <dd data-kills={(foe && does.damage[0] >= foe.hp) || undefined}>
+              {does.damage[0] === does.damage[1]
+                ? does.damage[0]
+                : `${does.damage[0]}–${does.damage[1]}`}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <button className="sk-fire" disabled={!gearAction(gear, at)} onClick={() => go()}>
+        {gear.verb} <kbd aria-hidden>Enter</kbd>
+      </button>
+      {others && at.how !== "patch" && (
+        <button className="sk-side" onClick={() => nextTarget(1)} aria-label="Next target">
+          ›
+        </button>
+      )}
+    </section>
   );
 }
+const told = (state: Controller["state"], foe: Controller["state"]["fighters"][string]) =>
+  `${foe.hp} HP, ${Math.round(metresOf(youIn(state).tile, foe.tile))} metres away`;
 const SHIELD = {
   none: `In the open: critical on ${SKIRMISH.critical.openFrom} or better`,
   half: "Behind half cover",

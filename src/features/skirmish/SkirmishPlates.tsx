@@ -1,6 +1,15 @@
 /** What floats over people's heads: how they are, and what they are about to do. */
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { Crosshair, Footprints, Hourglass, Pin, Redo2, Sparkle, Swords } from "lucide-react";
+import {
+  Crosshair,
+  Footprints,
+  Hourglass,
+  Pin,
+  Redo2,
+  Sparkle,
+  Swords,
+  Wrench,
+} from "lucide-react";
 import type { Plan } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
 import { INTENT } from "./skirmishWords";
@@ -14,11 +23,12 @@ export const INTENT_ICON = {
   flank: Redo2,
   circle: Redo2,
   reel: Sparkle,
+  fetch: Wrench,
   wait: Hourglass,
 } satisfies Record<Plan["kind"], unknown>;
 
 export function Plates({ game }: { game: Controller }) {
-  const { director, told, look, targets, at, busy, aimAt, act } = game;
+  const { director, told, look, targets, at, busy, aimAt, shoot, using, go, point } = game;
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
     const place = () => {
@@ -55,10 +65,18 @@ export function Plates({ game }: { game: Controller }) {
       )}
       {told.order.map((id) => {
         const foe = told.fighters[id]!;
-        if (foe.side === "you" || foe.down || foe.hp <= 0) return null;
+        if (id === "you" || foe.down || foe.hp <= 0) return null;
+        if (foe.side === "you")
+          return (
+            <div key={id} ref={hold(id)} className="sk-plate sk-you" aria-hidden>
+              <span className="sk-name">{nameOf(foe)}</span>
+              <Bar hp={foe.hp} most={foe.hpMax} />
+            </div>
+          );
         const plan = busy ? undefined : look?.plans.find((p) => p.id === id);
         const shot = targets.find((t) => t.foe.id === id);
-        const aimed = at.mode === "aim" && at.person === id;
+        const aiming = at.mode === "aim" || using?.needs === "person";
+        const aimed = aiming && at.person === id;
         const Icon = plan && INTENT_ICON[plan.kind];
         const open = plan?.odds?.shield === "none" && plan.kind !== "strike";
         return (
@@ -70,16 +88,18 @@ export function Plates({ game }: { game: Controller }) {
             data-id={id}
             data-aimed={aimed || undefined}
             data-looked={at.person === id || undefined}
-            data-dim={(at.mode === "aim" && !aimed) || undefined}
+            data-dim={(aiming && !aimed) || undefined}
             disabled={busy}
             aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${INTENT[plan.kind]}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
-            onClick={() => (aimed ? void act({ kind: "shoot", targetId: id }) : aimAt(id))}
+            onClick={() =>
+              using ? (aimed ? go() : point({ person: id })) : aimed ? shoot(id) : aimAt(id)
+            }
           >
             <span className="sk-name">{nameOf(foe)}</span>
             <Bar
               hp={foe.hp}
               most={foe.hpMax}
-              loses={aimed && shot?.odds ? shot.damage : undefined}
+              loses={aimed && !using && shot?.odds ? shot.damage : undefined}
             />
             {plan && Icon && !aimed && (
               <span

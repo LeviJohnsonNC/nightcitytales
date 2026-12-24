@@ -229,6 +229,88 @@ def heart(_):
     return mix((tone(74, 40, 0.22, 0.06), 1, 0), (tone(62, 36, 0.24, 0.07), 0.72, 0.2))
 
 
+def saw(f, long):
+    """A rough note that can slide; `f` is in Hz, one number or one for every sample."""
+    n = int(long * SR)
+    at = np.cumsum(np.broadcast_to(f, n)) / SR
+    return 2 * (at % 1) - 1
+
+
+def noise(_):
+    """An amplifier with everything on it turned all the way up."""
+    long = 1.7
+    t = np.arange(int(long * SR)) / SR
+    bend = 1 - 0.05 * np.exp(-t * 9) + 0.004 * np.sin(t * 34)
+    chord = sum(saw(f * bend, long) for f in (55, 82.6, 110.4, 164.4, 219.2))
+    chord = drive(band(drive(chord, 9), 60, 5200), 3) * np.exp(-np.maximum(0, t - 0.35) * 2.6)
+    squeal = tone(1900, 2350, 1.5, 0.5) * np.minimum(1, np.linspace(0, 6, int(1.5 * SR)))
+    return mix((shape(chord, fall=0.25), 1, 0), (tone(110, 28, 0.9, 0.3), 1, 0), (squeal, 0.1, 0.18), (shape(hiss(0.2, 900, 9000), fall=0.05, hold=0), 0.5, 0))
+
+
+def zap(i):
+    long = (0.42, 0.34)[i]
+    t = np.arange(int(long * SR)) / SR
+    gate = np.repeat(rng.random(int(long * 60) + 2) > 0.38, SR // 60)[: len(t)]
+    buzz = drive(saw(118 + 30 * i, long) + 0.8 * rng.standard_normal(len(t)), 4) * gate
+    return mix((shape(band(buzz, 700, 8000), fall=0.12, hold=0.06), 1, 0), (tone(420, 60, 0.3, 0.07), 0.6, 0))
+
+
+def drone(_):
+    long = 1.9
+    t = np.arange(int(long * SR)) / SR
+    f = 120 + 105 * np.minimum(1, t * 1.8)
+    rotor = saw(f, long) + saw(f * 1.012, long) + 0.6 * saw(f * 2.03, long)
+    return shape(band(drive(rotor, 2) * (0.75 + 0.25 * np.sin(t * 190)), 180, 3200), rise=0.12, fall=0.9)
+
+
+def engine(_):
+    long = 2.0
+    t = np.arange(int(long * SR)) / SR
+    # Up through one gear and into the next.
+    f = np.where(t < 1.0, 34 + 62 * t, 58 + 60 * (t - 1.0))
+    beat = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(f * 0.5) / SR))
+    roar = drive((saw(f, long) + saw(f * 2.01, long) + 0.5 * rng.standard_normal(len(t))) * beat, 4)
+    return shape(band(roar, 40, 2100) * (0.25 + 0.75 * (t / long) ** 1.3), rise=0.15, fall=0.25)
+
+
+def skid(_):
+    long = 0.75
+    t = np.arange(int(long * SR)) / SR
+    wander = 1 + 0.03 * np.interp(t, np.linspace(0, long, 40), rng.standard_normal(40))
+    cry = saw((1150 - 260 * t) * wander, long) + saw((1490 - 330 * t) * wander, long) + 1.4 * rng.standard_normal(len(t))
+    return shape(band(cry, 750, 5200), rise=0.03, fall=0.35)
+
+
+def crash(_):
+    return mix(
+        (one(brk + "rock_breaking_01.ogg", 0.6), 1, 0),
+        (one(brk + "rock_breaking_03.ogg", 0.75), 0.8, 0.05),
+        (one(brk + "metal_hit_06.ogg", 0.6), 0.9, 0.01),
+        (one(brk + "glass_breaking_04.ogg", 0.9), 0.55, 0.09),
+        (one(brk + "metal_falling_02.ogg", 0.8), 0.35, 0.3),
+        (one(brk + "rock_falling_04.ogg"), 0.3, 0.4),
+        (shape(drive(load("dl/boomfar.wav", 0, 1.6), 3), fall=0.5, hold=0.1), 0.6, 0),
+        (tone(90, 26, 0.9, 0.3), 1.1, 0),
+    )
+
+
+def siren(_):
+    long = 1.5
+    t = np.arange(int(long * SR)) / SR
+    f = 640 + 260 * np.sin(2 * np.pi * (t * 1.55 - 0.2))
+    return shape(band(drive(saw(f, long), 1.5), 420, 1900), rise=0.12, fall=0.7)
+
+
+def radio(_):
+    fuzz = band(hiss(0.62, 300, 5000), 700, 2600)
+    beep = tone(1180, 1180, 0.09, 9)
+    return mix((shape(fuzz, rise=0.004, fall=0.05), 0.5, 0.03), (one("cc0a/switch_02.ogg", 1.4, 500), 0.7, 0), (band(np.sign(beep), 600, 3200), 0.4, 0.5), (one("cc0a/switch_01.ogg", 1.4, 500), 0.6, 0.62))
+
+
+def servo(a, b, long):
+    return shape(band(saw(np.linspace(a, b, int(long * SR)), long), 300, 3600), rise=0.02, fall=0.06)
+
+
 f1911, f_ar, f_ppsh = "1911/A_42P.wav", "AR-15/D_32P.wav", "PPSh/P_30P.wav"
 SOUNDS = {
     "heavyPistol": (3, -9, gun([(f1911, 0), (f1911, 1), (f1911, 0)], [("1911/A_34P.wav", 0), ("1911/A_34P.wav", 1)], 0.86, 118, 0.95, 0.07)),
@@ -271,6 +353,27 @@ SOUNDS = {
     "turn_you": (1, -25, note(440, 587.3, 0.09, 200)),
     "turn_them": (1, -22, note(146.8, 138.6, 0.12, 80)),
     "heart": (1, -15, heart),
+    "sniper": (2, -7, gun([(f_ar, 0), (f_ar, 1)], [("AR-15/D_24P.wav", 0), ("AR-15/D_24P.wav", 1)], 0.68, 104, 1.7, 0.13)),
+    "tear": (3, -11, lambda i: mix((wet((2, 0, 4)[i], 0.72, 0.6), 1, 0), (one(brk + f"wood_breaking_0{i + 2}.ogg", 1.5, 500, 6000, long=0.3), 0.55, 0), (punch((9, 30, 4)[i], 0.7), 0.6, 0))),
+    "crack": (1, -15, lambda _: mix((one(brk + "wood_breaking_03.ogg", 1.7, 600, 7000, long=0.25), 1, 0), (punch(12, 0.7), 0.6, 0))),
+    "claws": (1, -16, lambda _: mix((one("rpg/blade_01.ogg", 1.15, 700), 1, 0), (one("rpg/blade_03.ogg", 1.3, 700), 0.8, 0.07), (shape(band(pitch(load("ding/ding.2.ogg"), 2.1), 2200), fall=0.3, hold=0.02), 0.35, 0.1), (servo(500, 1300, 0.13), 0.12, 0))),
+    "reflex": (1, -17, lambda _: mix((shape(pitch(load("scifi/teleport_01.ogg"), 1.3, 2.0)[: int(0.6 * SR)], fall=0.25), 0.8, 0), (tone(90, 420, 0.4, 0.2), 0.5, 0), (shape(hiss(0.3, 3000, 11000), rise=0.12, fall=0.12), 0.3, 0))),
+    "leap": (1, -14, lambda _: mix((shape(hiss(0.6, 300, 6000), rise=0.01, fall=0.16, hold=0.12), 1, 0), (tone(70, 190, 0.35, 0.15), 0.8, 0), (one("cc0a/slam_03.ogg", 1.2, long=0.3), 0.4, 0))),
+    "land": (1, -11, lambda _: mix((punch(26, 0.5), 1, 0), (one(brk + "rock_hit_01.ogg", 0.7), 0.7, 0), (tone(105, 32, 0.5, 0.13), 1, 0), (one(brk + "rock_falling_01.ogg"), 0.18, 0.08))),
+    "grab": (1, -16, lambda _: mix((punch(2, 0.8), 1, 0), (one(brk + "metal_hit_05.ogg", 0.8, 200, long=0.3), 0.6, 0.01), (servo(180, 420, 0.3), 0.3, 0.03))),
+    "hack": (1, -20, lambda _: mix((one("scifi/terminal_06.ogg", 1.2, 300, long=0.8), 0.8, 0), (shape(band(np.sign(tone(300, 1500, 0.6, 9, 2)), 400, 4000), rise=0.2, fall=0.05), 0.3, 0), (zap(1), 0.35, 0.3))),
+    "zap": (2, -14, zap),
+    "deploy": (1, -14, lambda _: mix((one(brk + "metal_hit_03.ogg", 0.7), 1, 0), (servo(210, 620, 0.32), 0.35, 0.08), (one("dl/clip1.wav", 0.9, 150, long=0.6), 0.8, 0.4))),
+    "inject": (1, -18, lambda _: mix((one("cc0a/switch_02.ogg", 1.0, 400), 0.8, 0), (shape(hiss(0.4, 1800, 9000), rise=0.01, fall=0.1, hold=0.06), 0.7, 0.03), (wet(0, 1.5, 0.15), 0.4, 0.01))),
+    "noise": (1, -7, noise),
+    "drone": (1, -21, drone),
+    "radio": (1, -21, radio),
+    "siren": (1, -21, siren),
+    "cash": (1, -19, lambda _: mix((one("rpg/item_coins_02.ogg", 1.1, 500), 0.8, 0), (shape(pitch(load("ding/ding.1.ogg"), 1.7), fall=0.25, hold=0.03), 0.6, 0.08), (shape(pitch(load("ding/ding.1.ogg"), 2.27), fall=0.3, hold=0.03), 0.6, 0.17))),
+    "engine": (1, -10, engine),
+    "skid": (1, -15, skid),
+    "crash": (1, -6, crash),
+    "launch": (1, -8, lambda _: mix((tone(170, 34, 0.6, 0.16), 1.1, 0), (shape(drive(pitch(load("cc0a/explosion.ogg"), 1.3), 2), fall=0.18, hold=0.03), 0.9, 0), (shape(band(pitch(load("scifi/rocket_01.ogg"), 1.1), 200, 7000), fall=0.35, hold=0.12), 0.7, 0.04))),
 }  # fmt: skip
 
 os.makedirs(OUT, exist_ok=True)

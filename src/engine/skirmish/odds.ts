@@ -40,12 +40,8 @@ export function shotOdds(
   if (!band) return null;
   const you = shooter.id === "you";
   const lit = state.lit > 0 && shooter.side === "you" && target.side === "them";
-  const shield = lit
-    ? ({ level: "none", coverId: null } as const)
-    : shieldFrom(ground, at, from);
-  const parts = [
-    { label: you ? "Your aim" : "Their aim", tenths: O.base + shooter.skill - O.at },
-  ];
+  const shield = lit ? ({ level: "none", coverId: null } as const) : shieldFrom(ground, at, from);
+  const parts = [{ label: you ? "Your aim" : "Their aim", tenths: O.base + shooter.skill - O.at }];
   const add = (label: string, tenths: number) => {
     if (tenths) parts.push({ label, tenths });
   };

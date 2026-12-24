@@ -373,9 +373,7 @@ export class Studio {
     });
     gl.uniform4fv(this.where("uBones"), this.bones);
     const lost = (name: Bone) =>
-      !!sitter.room ||
-      sitter.gone?.has(name) ||
-      (sitter.only && !sitter.only.includes(name));
+      !!sitter.room || sitter.gone?.has(name) || (sitter.only && !sitter.only.includes(name));
     STICKS.forEach(([a, p, b, q, wide], i) => {
       // What is not there throws no shade.
       const thick = lost(a) ? 0.0001 : wide;

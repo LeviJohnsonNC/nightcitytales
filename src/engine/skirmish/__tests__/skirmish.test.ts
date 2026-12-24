@@ -7,7 +7,7 @@ import {
   clubFloor,
   damageRange,
   finishable,
-  foeSpec,
+  specOf,
   gradeOf,
   groundOf,
   gunOf,
@@ -190,7 +190,7 @@ describe("a shot", () => {
   });
   it("puts an ordinary enemy down in one to three good hits", () => {
     for (const who of ["rusher", "gunner", "flanker"] as const) {
-      const { hp, armor } = foeSpec(who);
+      const { hp, armor } = specOf(who);
       const [least] = damageRange(gunOf("heavy_pistol").damage, armor);
       const [, most] = damageRange(gunOf("shotgun").damage, armor);
       expect(Math.ceil(hp / least)).toBeLessThanOrEqual(4);

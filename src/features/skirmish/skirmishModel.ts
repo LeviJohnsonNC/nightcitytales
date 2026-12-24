@@ -15,24 +15,34 @@ import {
   inTheWay,
   gunIn,
   gunOf,
+  metresOf,
   moveCost,
   plans,
   plansFrom,
   reachOf,
   refusal,
+  ridePath,
   shieldsAt,
   shotOdds,
   sightLine,
   SKIRMISH,
+  soak,
+  strikeOdds,
   damageRange,
   standing,
+  wayOf,
+  waysOf,
   youIn,
   type Fighter,
   type Odds,
   type Plan,
+  type RoleWay,
   type Skirmish,
+  type SkirmishAction,
+  type Way,
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
+import { gearRadius, type Gear, type GearAction, type GearId } from "./skirmishGear";
 import { thingAt } from "./skirmishWords";
 import type { PlanView } from "./stage/planning";
 
@@ -51,9 +61,13 @@ export const roomOf = (arena: Arena, cover: CoverDamage): LiveEncounter =>
     data: {},
   }) as unknown as LiveEncounter;
 
-export type Mode = "move" | "aim" | "throw";
+/** What the pointer is for: walking, a gun, a grenade, or something only this one has. */
+export type Mode = "move" | "aim" | "throw" | GearId;
 export type Pointing = {
   mode: Mode;
+  /** Where on them a shot is meant to go, or which of the things a Role can do. */
+  way: Way;
+  how: RoleWay | null;
   /** The square under the pointer, or picked with the keys. */
   tile: Tile | null;
   /** Whoever is aimed at, or being looked at. */
@@ -62,23 +76,42 @@ export type Pointing = {
 export type Shot = {
   foe: Fighter;
   odds: Odds | null;
+  /** What each round of it does, and how many there are. */
+  each: readonly [number, number];
+  rounds: number;
   damage: readonly [number, number];
   /** What it would do on a good one, for the bar over their head. */
   kills: boolean;
 };
 
-/** Everybody standing, and the chance of hitting each from here with what is in hand. */
-export function shots(state: Skirmish): Shot[] {
+/** The way a gun is fired when nobody has said otherwise. */
+export const usualWay = (state: Skirmish): Way => waysOf(gunIn(youIn(state)))[0]!;
+/** Shooting at one of them, one way. */
+export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot {
   const you = youIn(state);
   const gun = gunOf(gunIn(you));
-  return standing(state, "them")
-    .map((foe) => {
-      const each = damageRange(gun.damage, foe.armor);
-      const damage = [each[0] * gun.rounds, each[1] * gun.rounds] as const;
-      return { foe, odds: shotOdds(state, you, foe), damage, kills: damage[0] >= foe.hp };
-    })
-    .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
+  const { times } = wayOf(how);
+  const [least, most] = damageRange(gun.damage, foe.armor);
+  const each = [
+    Math.max(1, Math.round(least * times)),
+    Math.max(1, Math.round(most * times)),
+  ] as const;
+  const rounds = how === "burst" || how === "pin" ? (gun.burst ?? gun.rounds) : gun.rounds;
+  const damage = [each[0] * rounds, each[1] * rounds] as const;
+  return {
+    foe,
+    odds: shotOdds(state, you, foe, { how }),
+    each,
+    rounds,
+    damage,
+    kills: damage[0] >= foe.hp,
+  };
 }
+/** Everybody standing, and the chance of hitting each from here with what is in hand. */
+export const shots = (state: Skirmish, how: Way): Shot[] =>
+  standing(state, "them")
+    .map((foe) => shotAt(state, foe, how))
+    .sort((a, b) => (b.odds?.tenths ?? 0) - (a.odds?.tenths ?? 0));
 
 /** What clicking on somebody would do, and what would come of it. */
 export type Offer = {
@@ -88,9 +121,10 @@ export type Offer = {
   damage: readonly [number, number];
   why: string | null;
 };
-export function offerOn(state: Skirmish, id: string): Offer | null {
-  const shot = shots(state).find((s) => s.foe.id === id);
-  if (!shot) return null;
+export function offerOn(state: Skirmish, id: string, how: Way = usualWay(state)): Offer | null {
+  const foe = standing(state, "them").find((f) => f.id === id);
+  if (!foe) return null;
+  const shot = shotAt(state, foe, how);
   const { odds, damage } = shot;
   const you = youIn(state);
   if (!refusal(state, { kind: "takedown", targetId: id }))
@@ -98,8 +132,40 @@ export function offerOn(state: Skirmish, id: string): Offer | null {
   const ground = groundOf(state.arena, state.cover);
   const why = !odds
     ? thingAt(state, inTheWay(ground, you.tile, shot.foe.tile))
-    : refusal(state, { kind: "shoot", targetId: id });
+    : refusal(state, { kind: "shoot", targetId: id, how });
   return { id, does: why ? null : "shoot", odds, damage, why };
+}
+
+/** What pressing the button, or the square, or the person, would do as things are pointed. */
+export function gearAction(gear: Gear, at: Pointing): GearAction | null {
+  return (
+    gear.can.find((a) =>
+      gear.needs === "nothing"
+        ? true
+        : gear.needs === "square"
+          ? sameTile(a.at ?? null, at.tile)
+          : (a.kind !== "role" || !gear.ways.length || a.how === at.how) &&
+            (a.targetId === undefined || a.targetId === at.person),
+    ) ?? null
+  );
+}
+/** What a piece of kit used on somebody would come to: the chance, and what it would do. */
+export function gearShot(state: Skirmish, foe: Fighter, gear: Gear, how: RoleWay | null) {
+  const { wolvers } = SKIRMISH.blades,
+    { cyberarm } = SKIRMISH.chrome,
+    { dose } = SKIRMISH.roleMoves.medtech;
+  const range = (r: readonly number[], more = 0): readonly [number, number] => [
+    soak(r[0]!, foe.armor),
+    soak(r[1]! + more, foe.armor),
+  ];
+  if (gear.id === "chrome" && gear.label === "Wolvers")
+    return {
+      tenths: strikeOdds({ ...youIn(state), blade: "wolvers" }, foe)!.tenths,
+      damage: range(wolvers.damage),
+    };
+  if (gear.id === "chrome") return { tenths: 10, damage: range(cyberarm.damage, cyberarm.into) };
+  if (how === "dose") return { tenths: 10, damage: [dose.damage, dose.damage] as const };
+  return null;
 }
 
 export type Look = {
@@ -115,7 +181,7 @@ export type Look = {
     finishes: string[];
   } | null;
 };
-export function lookAt(state: Skirmish, at: Pointing): Look {
+export function lookAt(state: Skirmish, at: Pointing, gear: Gear | null = null): Look {
   const you = youIn(state);
   const ground = groundOf(state.arena, state.cover);
   const field = reachOf(state, you, state.actions);
@@ -128,7 +194,11 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
   const shields = to ? shieldsAt(ground, to) : [];
   const target = at.mode === "aim" && at.person ? state.fighters[at.person] : null;
   const odds = target ? shotOdds(state, you, target) : null;
-  const over = at.person && at.mode !== "throw" ? offerOn(state, at.person) : null;
+  const shooting = at.mode === "move" || at.mode === "aim";
+  const over = at.person && shooting ? offerOn(state, at.person, at.way) : null;
+  const square = gear?.needs === "square";
+  const wide = at.mode === "throw" ? SKIRMISH.grenade.radius : square ? gearRadius(state) : null;
+  const picked = square && gear && at.tile ? gearAction(gear, at) : null;
   const seen = over?.odds ? state.fighters[over.id] : null;
   return {
     over,
@@ -156,6 +226,12 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
       near,
       far,
       quiet: at.mode !== "move",
+      stash: state.stash,
+      // Where it could go: everywhere a throw could reach is most of the room, so not that.
+      spots: square && !wide ? gear!.can.flatMap((a) => a.at ?? []) : [],
+      lane:
+        picked && state.who === "nomad" && at.mode === "role" ? ridePath(state, at.tile!) : null,
+      spot: square && !wide ? at.tile : null,
       going: to
         ? {
             path: pathTo(field, to) ?? [you.tile, to],
@@ -183,17 +259,41 @@ export function lookAt(state: Skirmish, at: Pointing): Look {
           }
         : null,
       blast:
-        at.mode === "throw" && at.tile
+        wide && at.tile
           ? {
               at: at.tile,
-              radius: SKIRMISH.grenade.radius,
-              ok: !refusal(state, { kind: "throw", at: at.tile }),
+              radius: wide,
+              ok: at.mode === "throw" ? !refusal(state, { kind: "throw", at: at.tile }) : !!picked,
             }
           : null,
     },
   };
 }
-/** Who a grenade there would catch, for the words beside it. */
-export const caught = (state: Skirmish, at: Tile) => blastArea(state, at).people;
+/** What going off there, landing there or driving through there would do, in a few words. */
+export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): string[] | null {
+  const { tile, mode } = at;
+  if (!tile) return null;
+  if (mode === "throw" || (gear && gearRadius(state) && mode === "role")) {
+    const action: SkirmishAction =
+      mode === "throw" ? { kind: "throw", at: tile } : { kind: "role", at: tile };
+    const why = refusal(state, action);
+    if (why) return [why];
+    const radius = mode === "throw" ? undefined : gearRadius(state)!;
+    const ids = blastArea(state, tile, radius).people;
+    const them = ids.filter((id) => state.fighters[id]!.side === "them").length;
+    return [ids.includes("you") ? "Catches you too" : them ? `Catches ${them}` : "Catches nobody"];
+  }
+  if (gear?.needs !== "square") return null;
+  const action = gearAction(gear, at);
+  if (!action) return [refusal(state, { kind: gear.id, at: tile }) ?? "Not there."];
+  const near = standing(state, "them").filter((f) => metresOf(f.tile, tile) < 3).length;
+  if (mode === "chrome") return [near ? "Knocks one of them back" : "Come down here"];
+  if (state.who === "tech") return ["Set it down here"];
+  const lane = ridePath(state, tile) ?? [];
+  const hit = lane.filter((t) =>
+    standing(state, "them").some((f) => tileKey(f.tile) === tileKey(t)),
+  ).length;
+  return [hit ? `Goes over ${hit}` : "Goes over nobody"];
+}
 export const sameTile = (a: Tile | null, b: Tile | null) =>
   a === b || (!!a && !!b && tileKey(a) === tileKey(b));

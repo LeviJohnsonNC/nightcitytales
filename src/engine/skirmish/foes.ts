@@ -100,8 +100,7 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
         off * 0.9 -
         cost * 0.35 -
         rank(target) * 3;
-      if (!best || score > best.score + 1e-9)
-        best = { target, path: way(near, tile), odds, score };
+      if (!best || score > best.score + 1e-9) best = { target, path: way(near, tile), odds, score };
     }
   const after = best?.target ?? prey(state, who, closest);
   // A poor shot now is worth less than a clear one next turn.
@@ -203,6 +202,4 @@ export const finishable = (state: Skirmish, foe: Fighter) =>
   !foe.down &&
   foe.side === "them" &&
   beside(youIn(state).tile, foe.tile) &&
-  (foe.staggered ||
-    foe.trouble === "dropped" ||
-    foe.hp <= foe.hpMax * SKIRMISH.takedown.share);
+  (foe.staggered || foe.trouble === "dropped" || foe.hp <= foe.hpMax * SKIRMISH.takedown.share);

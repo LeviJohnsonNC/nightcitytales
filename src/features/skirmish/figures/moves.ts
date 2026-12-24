@@ -8,7 +8,11 @@ import { rowOf, type Row, type Stand } from "./pose";
 /** What is in their hands, as far as their arms care. */
 export type Hold = "pistol" | "light" | "long" | "melee" | "none";
 export const holdIt = (kind: HeldKind | null): Hold =>
-  kind === "rifle" || kind === "sniper" || kind === "shotgun" || kind === "launcher" || kind === "bow"
+  kind === "rifle" ||
+  kind === "sniper" ||
+  kind === "shotgun" ||
+  kind === "launcher" ||
+  kind === "bow"
     ? "long"
     : kind === "smg"
       ? "light"
@@ -830,5 +834,454 @@ export const STUMBLE: Move = {
     [360, { ...STAGGER }],
   ],
 };
-/** Whoever kicked that door in was not in the mood to knock. */
+/** When a thrown thing leaves the hand. */
 export const LOB = 545;
+
+// --- what chrome and a Role do ----------------------------------------------------------------
+/** Both arms open: one blade across, and the other back the way it came. */
+export const RIP: Move = {
+  firm: 46,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0, -0.08, 0.78],
+        lean: 24,
+        yaw: -30,
+        head: [28, -6],
+        right: [0.48, -0.2, 1.24],
+        left: [-0.36, 0.2, 1.0],
+        both: 0,
+        aim: [0.7, -0.3, 0.5],
+      },
+    ],
+    [
+      130,
+      {
+        hip: [0.03, -0.1, 0.75],
+        yaw: -54,
+        head: [48, -4],
+        right: [0.46, -0.32, 1.5],
+        left: [-0.16, 0.4, 1.16],
+        aim: [0.6, -0.6, 0.5],
+        rightElbow: [1, -0.4, 0],
+      },
+    ],
+    [
+      215,
+      {
+        hip: [-0.02, 0.12, 0.72],
+        lean: 22,
+        yaw: 34,
+        head: [-26, -8],
+        right: [-0.14, 0.62, 1.2],
+        left: [-0.52, 0.02, 1.34],
+        aim: [-0.75, 0.66, -0.1],
+        leftFoot: [-0.13, 0.44, 0.08],
+        rightFoot: [0.17, -0.3, 0.1],
+      },
+    ],
+    [
+      300,
+      {
+        yaw: 54,
+        head: [-44, -6],
+        right: [-0.42, 0.42, 0.94],
+        left: [-0.56, -0.18, 1.52],
+        leftElbow: [-1, -0.4, 0.1],
+        aim: [-1, 0.1, -0.2],
+      },
+    ],
+    [
+      400,
+      {
+        hip: [0.03, 0.18, 0.7],
+        lean: 28,
+        yaw: -24,
+        head: [20, -10],
+        left: [0.14, 0.64, 1.14],
+        right: [0.2, 0.1, 1.0],
+        rightFoot: [0.16, 0.2, 0.09],
+      },
+    ],
+    [500, { yaw: -58, head: [46, -8], left: [0.46, 0.36, 0.88], right: [0.44, -0.14, 1.06] }],
+    [
+      820,
+      {
+        ...BRACED,
+        hip: [0, 0, 0.8],
+        lean: 16,
+        yaw: 0,
+        head: [0, -6],
+        right: [0.38, 0.14, 0.94],
+        left: [-0.38, 0.14, 0.94],
+        aim: [0.3, 0.7, -0.6],
+      },
+    ],
+  ],
+};
+/** Down, up with everything, and whatever is under them on the way back. */
+export const LEAP = { crouch: 230, fly: 620, land: 260 } as const;
+export const JUMP: Move = {
+  firm: 36,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0, -0.1, 0.62],
+        lean: 34,
+        yaw: 0,
+        head: [0, 20],
+        right: [0.34, -0.3, 0.86],
+        left: [-0.34, -0.3, 0.86],
+        both: 0,
+        aim: [0.2, -0.5, -0.8],
+      },
+    ],
+    [LEAP.crouch - 30, { hip: [0, -0.12, 0.54], lean: 40 }],
+    [
+      LEAP.crouch + 90,
+      {
+        hip: [0, 0.06, 0.98],
+        lean: 8,
+        head: [0, 2],
+        right: [0.4, 0.3, 1.5],
+        left: [-0.42, 0.24, 1.56],
+        rightFoot: [0.12, -0.34, 0.04],
+        leftFoot: [-0.12, -0.2, 0.0],
+        rightToe: [0.1, 0.4, -1],
+        leftToe: [-0.1, 0.4, -1],
+        aim: [0.3, 0.7, 0.4],
+      },
+    ],
+    [
+      LEAP.crouch + 340,
+      {
+        hip: [0, -0.06, 0.9],
+        lean: 34,
+        head: [0, 14],
+        right: [0.4, 0.14, 1.3],
+        left: [-0.46, 0.2, 1.42],
+        rightFoot: [0.16, -0.34, 0.44],
+        leftFoot: [-0.14, 0.34, 0.5],
+        leftToe: [-0.05, 1, 0.2],
+        rightToe: [0.1, 0.5, -0.9],
+      },
+    ],
+    [
+      LEAP.crouch + LEAP.fly - 40,
+      {
+        hip: [0, -0.04, 0.88],
+        lean: 14,
+        rightFoot: [0.2, -0.1, 0.06],
+        leftFoot: [-0.18, 0.24, 0.06],
+        rightToe: [0.4, 1, 0],
+        leftToe: [-0.1, 1, 0],
+      },
+    ],
+    [
+      LEAP.crouch + LEAP.fly + 70,
+      {
+        ...KNEELING,
+        hip: [0, -0.06, 0.46],
+        lean: 40,
+        head: [0, 26],
+        right: [0.44, -0.24, 0.92],
+        left: [-0.16, 0.36, 0.16],
+        aim: [0.6, -0.5, 0.4],
+      },
+    ],
+    [LEAP.crouch + LEAP.fly + LEAP.land, { hip: [0, -0.06, 0.5], lean: 30 }],
+  ],
+};
+/** Hold of them, all the way round, and gone. */
+export const HURL = { grab: 330, go: 640 } as const;
+export const FLING: Move = {
+  firm: 34,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        lean: 14,
+        yaw: 24,
+        head: [-20, 0],
+        right: [0.24, 0.04, 1.06],
+        left: [-0.24, 0.3, 1.1],
+        both: 0,
+        aim: [0.4, 0.4, -0.8],
+      },
+    ],
+    [
+      170,
+      {
+        hip: [0, 0.1, 0.82],
+        lean: 18,
+        yaw: -10,
+        head: [8, 6],
+        right: [0.06, 0.66, 1.4],
+        left: [-0.12, 0.58, 1.12],
+        leftFoot: [-0.14, 0.34, 0.08],
+      },
+    ],
+    [
+      HURL.grab + 90,
+      {
+        hip: [0.04, -0.1, 0.76],
+        lean: -10,
+        yaw: -46,
+        roll: 8,
+        head: [40, -10],
+        right: [0.36, 0.24, 1.42],
+        left: [0.16, 0.34, 1.2],
+      },
+    ],
+    [HURL.go - 90, { hip: [0.05, -0.14, 0.74], yaw: -54, right: [0.42, 0.14, 1.5] }],
+    [
+      HURL.go,
+      {
+        hip: [-0.02, 0.16, 0.8],
+        lean: 24,
+        yaw: 34,
+        roll: -6,
+        head: [-28, -8],
+        right: [-0.02, 0.76, 1.42],
+        left: [-0.44, 0.1, 1.06],
+        rightFoot: [0.16, -0.26, 0.12],
+        rightToe: [0.3, 1, -0.5],
+      },
+    ],
+    [HURL.go + 220, { lean: 28, yaw: 46, right: [-0.18, 0.64, 1.1] }],
+    [HURL.go + 440, { ...BRACED, lean: 10, yaw: 4, right: [0.26, 0.26, 1.0] }],
+  ],
+};
+/** On their way through the furniture, back first. */
+export const FLUNG: Move = {
+  firm: 26,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        hip: [0, -0.2, 0.9],
+        lean: -34,
+        head: [0, 26],
+        right: [0.42, 0.42, 1.34],
+        left: [-0.42, 0.46, 1.3],
+        both: 0,
+        aim: [0.6, 0.6, 0.5],
+        rightFoot: [0.18, 0.52, 0.52],
+        leftFoot: [-0.16, 0.6, 0.72],
+        rightToe: [0.2, 0.6, 0.8],
+        leftToe: [-0.2, 0.6, 0.8],
+      },
+    ],
+    [180, { hip: [0, -0.24, 0.86], lean: -52, leftFoot: [-0.2, 0.62, 1.0] }],
+    [420, { lean: -58 }],
+  ],
+};
+/** One hand out, open, and everything else forgotten. */
+export const REACH: Move = {
+  firm: 22,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        lean: 2,
+        yaw: 8,
+        head: [-6, 8],
+        right: [0.28, 0.02, 0.94],
+        left: [-0.16, 0.2, 1.5],
+        leftElbow: [-1, -0.2, -0.3],
+        both: 0,
+        aim: [0.2, 0.3, -0.9],
+      },
+    ],
+    [240, { left: [-0.14, 0.12, 1.56], head: [-4, 14], hip: [0, -0.04, 0.86] }],
+    [
+      420,
+      {
+        hip: [-0.01, 0.05, 0.86],
+        lean: 11,
+        yaw: 30,
+        head: [-30, 4],
+        left: [-0.06, 0.68, 1.46],
+        right: [0.34, -0.12, 0.98],
+      },
+    ],
+    [980, { left: [-0.05, 0.7, 1.48] }],
+    [1080, { lean: -4, yaw: 18, left: [-0.18, 0.4, 1.6], head: [-18, -8] }],
+  ],
+};
+/** Down on one knee with something, and up again without it. */
+export const PLACE: Move = {
+  firm: 24,
+  keys: [
+    [
+      0,
+      {
+        ...KNEELING,
+        lean: 26,
+        head: [0, 22],
+        right: [0.16, 0.36, 0.62],
+        left: [-0.18, 0.36, 0.62],
+        both: 0,
+        aim: [0.5, 0.6, -0.5],
+      },
+    ],
+    [240, { lean: 42, right: [0.16, 0.5, 0.26], left: [-0.18, 0.5, 0.26] }],
+    [440, { lean: 40, right: [0.2, 0.46, 0.34], left: [-0.1, 0.52, 0.3] }],
+    [620, { lean: 22, head: [0, 10], right: [0.22, 0.24, 0.8], left: [-0.2, 0.3, 0.76] }],
+  ],
+};
+/** Straight into the neck. */
+export const INJECT: Move = {
+  firm: 26,
+  keys: [
+    [
+      0,
+      {
+        lean: 6,
+        head: [10, 12],
+        left: [-0.3, 0.06, 0.92],
+        right: [0.26, 0.08, 0.96],
+        both: 0,
+        aim: [0.2, 0.4, -0.9],
+      },
+    ],
+    [190, { left: [-0.24, 0.24, 1.3], leftElbow: [-1, 0.2, 0.2] }],
+    [310, { left: [-0.09, 0.05, 1.5], head: [26, -6], roll: 5 }],
+    [360, { left: [-0.07, 0.04, 1.51], lean: -3, head: [30, -18] }],
+    [640, { lean: -8, head: [14, -26] }],
+    [800, { left: [-0.32, 0.1, 0.98], lean: 5, roll: 0, head: [0, 2] }],
+  ],
+};
+/** Round the side of the guard and under the jaw. */
+export const STAB: Move = {
+  firm: 40,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        lean: 10,
+        yaw: 24,
+        head: [-20, 0],
+        left: [-0.42, -0.04, 1.16],
+        right: [0.2, 0.3, 1.1],
+        both: 0,
+        aim: [0.3, 0.6, 0.4],
+      },
+    ],
+    [150, { yaw: 34, left: [-0.5, -0.12, 1.3], hip: [0, -0.06, 0.82] }],
+    [
+      240,
+      {
+        hip: [0, 0.14, 0.82],
+        lean: 20,
+        yaw: -22,
+        head: [18, 0],
+        left: [-0.02, 0.66, 1.44],
+        leftFoot: [-0.13, 0.36, 0.08],
+      },
+    ],
+    [620, { left: [-0.01, 0.64, 1.43] }],
+    [780, { ...BRACED, lean: 4, yaw: 0, left: [-0.3, 0.2, 1.04] }],
+  ],
+};
+/** Everything they have got, thrown at the back of the room. */
+export const SHOUT: Move = {
+  firm: 26,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0, -0.05, 0.8],
+        lean: 28,
+        head: [0, 28],
+        right: [0.16, 0.2, 1.02],
+        left: [-0.16, 0.2, 1.02],
+        both: 0,
+        aim: [0.1, 0.5, -0.8],
+      },
+    ],
+    [260, { hip: [0, -0.06, 0.74], lean: 34 }],
+    [
+      370,
+      {
+        hip: [0, 0.06, 0.92],
+        lean: -14,
+        head: [0, -16],
+        right: [0.62, 0.1, 1.44],
+        left: [-0.62, 0.1, 1.44],
+        rightElbow: [0.7, -0.4, -0.6],
+        leftElbow: [-0.7, -0.4, -0.6],
+        rightFoot: [0.26, -0.16, 0.08],
+        leftFoot: [-0.26, 0.2, 0.08],
+        aim: [0.8, 0.2, 0.5],
+      },
+    ],
+    [900, { lean: -11, right: [0.6, 0.12, 1.38], left: [-0.6, 0.12, 1.38] }],
+    [1080, { lean: 6, head: [0, 2], right: [0.32, 0.12, 0.98], left: [-0.34, 0.12, 1.0] }],
+  ],
+};
+/** Two fingers to the ear, a word, and there. */
+export const CALL: Move = {
+  firm: 22,
+  keys: [
+    [
+      0,
+      {
+        lean: 3,
+        yaw: 10,
+        head: [-22, 12],
+        left: [-0.15, 0.06, 1.55],
+        leftElbow: [-1, 0.3, -0.3],
+        right: [0.26, 0.08, 0.96],
+        both: 0,
+        aim: [0.2, 0.4, -0.9],
+      },
+    ],
+    [520, { left: [-0.14, 0.05, 1.56], head: [-26, 14] }],
+    [680, { yaw: 22, lean: 7, head: [-20, 0], left: [-0.2, 0.66, 1.4], leftElbow: [-1, 0, -0.4] }],
+    [960, { left: [-0.19, 0.68, 1.42] }],
+  ],
+};
+/** Nothing up the sleeve but money. */
+export const OFFER: Move = {
+  firm: 17,
+  keys: [
+    [
+      0,
+      {
+        hip: [0.02, 0, 0.93],
+        lean: -3,
+        yaw: 8,
+        head: [-8, -4],
+        left: [-0.28, 0.2, 1.08],
+        right: [0.24, 0.02, 0.9],
+        both: 0,
+        aim: [0.1, 0.1, -1],
+      },
+    ],
+    [360, { left: [-0.2, 0.5, 1.26], yaw: 18, head: [-18, 2] }],
+    [720, { left: [-0.12, 0.6, 1.32], lean: 4 }],
+    [1100, { left: [-0.16, 0.56, 1.3], head: [-14, -6] }],
+  ],
+};
+/** Never quite where they were. */
+export const WEAVE: Move = {
+  firm: 40,
+  keys: [
+    [0, { ...BRACED, hip: [-0.14, -0.02, 0.78], roll: -16, lean: 12, yaw: 14, head: [-10, 0] }],
+    [110, { hip: [0.16, 0, 0.76], roll: 18, yaw: -18, head: [16, 0] }],
+    [230, { hip: [-0.12, 0.04, 0.72], roll: -14, lean: 20, yaw: 12, head: [-8, 6] }],
+    [360, { hip: [0.02, -0.02, 0.8], roll: 0, lean: 12, yaw: 0, head: [0, 0] }],
+  ],
+};

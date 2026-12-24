@@ -239,7 +239,7 @@ export const CAST: Record<CastId, Part> = {
         skin: "#a9724d",
         hair: "#2d221c",
       },
-      { extra: "#c8471f" },
+      { extra: "#23262d" },
     ),
   },
   // And who is waiting for them.
@@ -419,6 +419,9 @@ export function castOf(f: Who, who: CharacterId): CastId {
 export const partOf = (f: Who, who: CharacterId): Part => CAST[castOf(f, who)];
 export const nameOf = (f: Who) =>
   f.role === "you" ? "You" : f.role === "turret" ? "Your turret" : partOf(f, "solo").name;
+/** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
+export const faceOf = (who: CharacterId) =>
+  `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
 export const kindOf = (id: GunId): HeldKind => gunOf(id).kind;
 export const heldBy = (f: Fighter): HeldKind | null =>
   f.role === "turret"

@@ -67,7 +67,17 @@ type Flying = Spot & {
   down: boolean;
 };
 type Fire = { at: Point; left: number; next: number; big: number };
-type Blade = { a: Spot; b: Spot; age: number };
+type Blade = { a: Spot; b: Spot; age: number; color: Edge };
+/** What a blade leaves behind it, from the edge of it inwards. */
+type Edge = readonly [number, number, number];
+type Arc = { a: () => Spot; b: () => Spot; color: number; wild: number; age: number; life: number };
+type Ring = { at: Point; far: number; color: number; wide: number; age: number; life: number };
+/** A light held on somewhere, for as long as it is asked for. */
+export type Beam = { from: Spot; to: Point; wide: number; color: number; alpha: number };
+export const EDGE = {
+  steel: [0xff2d55, 0xff5a78, 0xfff1f4],
+  claw: [0xb23cff, 0xe07bff, 0xfdf0ff],
+} as const satisfies Record<string, Edge>;
 
 const GRAVITY = 9.8;
 export const COLORS = {
@@ -112,6 +122,11 @@ export class Effects {
   private flying: Flying[] = [];
   private fires: Fire[] = [];
   private blade: Blade[] = [];
+  private arcs: Arc[] = [];
+  private rings: Ring[] = [];
+  private skids: Scrap[] = [];
+  /** What is being lit from above just now. */
+  beams: readonly Beam[] = [];
   /** Never the same spray twice, and never anything the rules look at. */
   private readonly random = Math.random;
 
@@ -311,6 +326,92 @@ export class Effects {
     if (much > 0.45)
       this.later(230, () => this.stain("splat", { x: at.x, y: at.y }, 0.5 + much * 0.5));
   }
+  /** Somebody comes apart there: bits as well as blood. */
+  gib(at: Spot, toward: Point, much = 1) {
+    this.blood(at, toward, 1);
+    this.blood(at, { x: -toward.y * 0.7, y: toward.x * 0.7 }, 0.5 * much);
+    this.blood(at, { x: toward.y * 0.7, y: -toward.x * 0.7 }, 0.5 * much);
+    for (let i = 0; i < 16 * much; i++) {
+      const speed = 0.8 + this.random() * 4.6;
+      this.bits.push({
+        ...at,
+        vx: toward.x * speed + this.spread(1.8),
+        vy: toward.y * speed + this.spread(1.8),
+        vz: 0.8 + this.random() * 3.4,
+        age: 0,
+        life: 3200,
+        size: 0.022 + this.random() * 0.04,
+        color: [0x7d0c16, 0x9c1a22, 0x5a0810, 0xc9a596][i % 4]!,
+        kind: "chip",
+      });
+    }
+    for (let i = 0; i < 5 * much; i++)
+      this.puff({
+        ...at,
+        vx: this.spread(1.6) + toward.x,
+        vy: this.spread(1.6) + toward.y,
+        vz: 0.5 + this.random(),
+        life: 420 + this.random() * 260,
+        from: 0.14,
+        to: 0.62,
+        colors: [0xe02836, 0x7c0f1c],
+        alpha: 0.72,
+      });
+    this.stain("splat", at, 0.95 * much + this.random() * 0.4);
+  }
+  /** It comes with every beat of a heart, so much of it, along `way`. */
+  spurt(at: Spot, way: Spot, much: number, ms: number) {
+    const far = Math.hypot(way.x, way.y, way.z) || 1;
+    const count = much * ms * 0.17 + this.random();
+    for (let i = 1; i < count; i++) {
+      const speed = (0.9 + much * 2) * (0.7 + this.random() * 0.5);
+      this.bits.push({
+        ...at,
+        vx: (way.x / far) * speed + this.spread(0.28),
+        vy: (way.y / far) * speed + this.spread(0.28),
+        vz: (way.z / far) * speed + 0.5 + this.spread(0.3),
+        age: 0,
+        life: 3000,
+        size: 0.008 + this.random() ** 2 * 0.016,
+        color: i % 3 ? COLORS.blood : 0x7d0c16,
+        kind: "blood",
+      });
+    }
+  }
+  /** A drop off something going through the air. */
+  drop(at: Spot) {
+    this.bits.push({
+      ...at,
+      vx: this.spread(0.5),
+      vy: this.spread(0.5),
+      vz: this.spread(0.4),
+      age: 0,
+      life: 3000,
+      size: 0.008 + this.random() * 0.012,
+      color: COLORS.blood,
+      kind: "blood",
+    });
+  }
+  /** What has come off somebody reaches the floor. */
+  slap(at: Spot, hard: number) {
+    const much = Math.min(1, hard * 22);
+    this.stain("splat", at, 0.24 + much * 0.4);
+    for (let i = 0; i < 5 + much * 12; i++) {
+      const way = this.random() * 7;
+      this.bits.push({
+        ...at,
+        z: 0.05,
+        vx: Math.cos(way) * (0.5 + this.random() * 1.6),
+        vy: Math.sin(way) * (0.5 + this.random() * 1.6),
+        vz: 0.5 + this.random() * 1.4,
+        age: 0,
+        life: 3000,
+        size: 0.008 + this.random() * 0.012,
+        color: COLORS.blood,
+        kind: "blood",
+      });
+    }
+  }
   /** A drop or two, off somebody who is still on their feet. */
   drip(at: Point) {
     this.stain(
@@ -331,11 +432,46 @@ export class Effects {
     this.pools.push({ image, age: 0, ms: 5200, wide: wide * (0.85 + this.random() * 0.3) });
   }
   /** The edge of a blade going past: call it every frame it is moving. */
-  slash(a: Spot, b: Spot) {
+  slash(a: Spot, b: Spot, color: Edge = EDGE.steel) {
     const last = this.blade.at(-1);
     // Told more often than anybody moves.
     if (last && Math.hypot(last.b.x - b.x, last.b.y - b.y, last.b.z - b.z) < 0.03) return;
-    this.blade.push({ a, b, age: 0 });
+    this.blade.push({ a, b, age: 0, color });
+  }
+  /** Where one cut ends and the next begins. */
+  sheathe() {
+    this.blade = [];
+  }
+  /** Current jumping from one place to another, never the same way twice. */
+  arc(a: () => Spot, b: () => Spot, color: number, life: number, wild = 0.16) {
+    this.arcs.push({ a, b, color, wild, life, age: 0 });
+  }
+  /** Something going out along the floor, `far` metres. */
+  ring(at: Point, far: number, color: number, life: number, wide = 0.1) {
+    this.rings.push({ at, far, color, life, wide, age: 0 });
+  }
+  /** Rubber on the floor. */
+  skid(a: Point, b: Point, width = 0.24) {
+    this.skids.push({ a, b, width, color: 0x0c0a0e });
+    if (this.skids.length > 260) this.skids.shift();
+  }
+  /** Whatever was coming out of an engine, a box or a burnt wire. */
+  smoke(at: Spot, n = 6, big = 1, colors: readonly number[] = [COLORS.smoke]) {
+    for (let i = 0; i < n; i++)
+      this.puff({
+        ...at,
+        x: at.x + this.spread(0.12),
+        y: at.y + this.spread(0.12),
+        vx: this.spread(0.5),
+        vy: this.spread(0.5),
+        vz: 0.5 + this.random() * 0.7,
+        age: -i * 30,
+        life: 700 + this.random() * 700,
+        from: 0.08,
+        to: 0.45 * big,
+        colors,
+        alpha: 0.45,
+      });
   }
   /** What comes off something that has been hit instead of somebody. */
   chips(at: Spot, color: number, n: number, hard: boolean) {
@@ -683,6 +819,8 @@ export class Effects {
     this.glows = older(this.glows);
     this.lights = older(this.lights);
     this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
+    this.arcs = older(this.arcs);
+    this.rings = older(this.rings);
   }
   private dim(color: number, at: Point) {
     const by = this.shaded(at, 1.3);
@@ -697,6 +835,10 @@ export class Effects {
     const { pixelsPerMetre: m } = this.map;
     const { over, bright, scraps } = this;
     scraps.clear();
+    for (const s of this.skids) {
+      const [p, q] = [this.map.project(s.a), this.map.project(s.b)];
+      scraps.lineStyle(s.width * m, s.color, 0.34).lineBetween(p.x, p.y, q.x, q.y);
+    }
     for (const s of this.brass) {
       const [p, q] = [this.map.project(s.a), this.map.project(s.b)];
       scraps.lineStyle(s.width * m, s.color, 1).lineBetween(p.x, p.y, q.x, q.y);
@@ -736,6 +878,7 @@ export class Effects {
     // The light a blade leaves: a curve through everywhere its point has been, thin at the
     // tail and widest where it has just been.
     const swept = this.blade.map((p) => ({ tip: this.at(p.b), grip: this.at(p.a), age: p.age }));
+    const [far, inner, edge] = this.blade.at(-1)?.color ?? EDGE.steel;
     let last: { tip: Point; edge: Point; mid: Point; deep: Point; fade: number } | null = null;
     for (let i = 1; i < swept.length; i++)
       for (let k = i > 1 ? 1 : 0; k <= 6; k++) {
@@ -762,11 +905,11 @@ export class Effects {
             bright
               .fillTriangle(p.x, p.y, q.x, q.y, r.x, r.y)
               .fillTriangle(p.x, p.y, r.x, r.y, s.x, s.y);
-          bright.fillStyle(0xff2d55, 0.22 * fade);
+          bright.fillStyle(far, 0.22 * fade);
           quad(last.tip, now.tip, now.deep, last.deep);
-          bright.fillStyle(0xff5a78, 0.4 * fade);
+          bright.fillStyle(inner, 0.4 * fade);
           quad(last.tip, now.tip, now.mid, last.mid);
-          bright.fillStyle(0xfff1f4, 0.95 * fade ** 0.6);
+          bright.fillStyle(edge, 0.95 * fade ** 0.6);
           quad(last.tip, now.tip, now.edge, last.edge);
         }
         last = now;
@@ -794,9 +937,62 @@ export class Effects {
           .fillTriangle(from.x, from.y, to.x + ox, to.y + oy, to.x - ox, to.y - oy);
       }
     }
+    for (const r of this.rings) this.ripple(r, m);
+    for (const a of this.arcs) this.crackle(a, m);
+    for (const b of this.beams) this.shaft(b, m);
     for (const s of this.stars) this.star(s, m);
     this.fly(m);
     this.shine(m);
+  }
+  private ripple(r: Ring, m: number) {
+    const t = r.age / r.life;
+    const far = (1 - (1 - t) ** 2.2) * r.far;
+    const round = Array.from({ length: 49 }, (_, i) => {
+      const way = (i / 48) * Math.PI * 2;
+      return this.map.project({ x: r.at.x + Math.cos(way) * far, y: r.at.y + Math.sin(way) * far });
+    });
+    for (const [w, alpha] of [
+      [3.4, 0.16],
+      [1, 0.8],
+    ] as const)
+      this.bright
+        .lineStyle(r.wide * w * m * (1 - t * 0.6), r.color, alpha * (1 - t) ** 1.2)
+        .strokePoints(round as Phaser.Math.Vector2[]);
+  }
+  private crackle(c: Arc, m: number) {
+    const [a, b] = [this.at(c.a()), this.at(c.b())];
+    const fade = 1 - (c.age / c.life) ** 2;
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = Math.max(3, Math.round(long / (0.22 * m)));
+    for (let k = 0; k < 2; k++) {
+      const points = Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n;
+        const by = i && i < n ? c.wild * m : 0;
+        return {
+          x: a.x + (b.x - a.x) * t + this.spread(by),
+          y: a.y + (b.y - a.y) * t + this.spread(by) - Math.sin(t * Math.PI) * long * 0.06,
+        };
+      });
+      this.bright
+        .lineStyle(0.075 * m, c.color, 0.26 * fade)
+        .strokePoints(points as Phaser.Math.Vector2[]);
+      this.bright
+        .lineStyle(0.02 * m, k ? 0xffffff : c.color, 0.95 * fade)
+        .strokePoints(points as Phaser.Math.Vector2[]);
+    }
+  }
+  /** Light coming down through the smoke, and the round of it on the floor. */
+  private shaft(b: Beam, m: number) {
+    const tip = this.at(b.from);
+    const at = this.map.project(b.to);
+    const [w, h] = [b.wide * m * 1.2247, b.wide * m * 0.7071];
+    for (const k of [1, 0.72, 0.44]) {
+      this.bright
+        .fillStyle(b.color, b.alpha * 0.3)
+        .fillTriangle(tip.x, tip.y, at.x - w * k, at.y, at.x + w * k, at.y)
+        .fillStyle(b.color, b.alpha * 0.55)
+        .fillEllipse(at.x, at.y, w * 2 * k, h * 2 * k, 40);
+    }
   }
   /** What comes out of the end of a barrel: a tongue forward and spikes off it. */
   private star(s: Star, m: number) {

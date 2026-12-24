@@ -1,44 +1,138 @@
 /** The paperwork on either side of it. Somebody at a desk ordered this. */
-import { useEffect, useRef } from "react";
-import type { SetupId, Skirmish } from "@/engine/skirmish";
-import { standing, youIn } from "@/engine/skirmish";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Crosshair } from "lucide-react";
+import {
+  characterOf,
+  CHARACTERS,
+  gunOf,
+  roleMoveOf,
+  standing,
+  youIn,
+  type CharacterId,
+  type SetupId,
+  type Skirmish,
+} from "@/engine/skirmish";
+import { Portrait } from "./figures/portrait";
+import { CAST, faceOf } from "./skirmishCast";
+import { CHROME, GUN, INJURY, ROLE, ROLE_MOVE } from "./skirmishGear";
+import { CHROME_ICON, ROLE_ICON } from "./SkirmishHud";
 
 const SETUP: Record<SetupId, { name: string; words: string }> = {
-  standard: { name: "Three of them", words: "One team. About five minutes." },
+  standard: { name: "One team", words: "Four of them. About five minutes." },
   bad_night: { name: "A bad night", words: "Three, then two more through the back." },
 };
 
-export function Brief({ onBegin }: { onBegin: (setup: SetupId) => void }) {
+/** Whoever has been picked, alive, in the photograph on their file. */
+function Photograph({ who }: { who: CharacterId }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const portrait = useRef<Portrait | null>(null);
+  const [bare, setBare] = useState(false);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node) return;
+    const { width, height } = node.getBoundingClientRect();
+    const sharp = Math.min(2, devicePixelRatio || 1);
+    [node.width, node.height] = [Math.round(width * sharp), Math.round(height * sharp)];
+    try {
+      portrait.current = new Portrait(node, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch {
+      setBare(true);
+    }
+    return () => {
+      portrait.current?.dispose();
+      portrait.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    portrait.current?.show(who).catch(() => setBare(true));
+  }, [who]);
+  return (
+    <div className="sk-photo" aria-hidden>
+      {bare ? <img src={faceOf(who)} alt="" /> : <canvas ref={canvas} />}
+    </div>
+  );
+}
+function Carries({
+  Icon,
+  name,
+  children,
+}: {
+  Icon: LucideIcon;
+  name: string;
+  children: ReactNode;
+}) {
+  return (
+    <li>
+      <Icon aria-hidden />
+      <p>
+        <strong>{name}</strong> {children}
+      </p>
+    </li>
+  );
+}
+
+export function Brief({
+  who,
+  onWho,
+  onBegin,
+}: {
+  who: CharacterId;
+  onWho: (who: CharacterId) => void;
+  onBegin: (setup: SetupId) => void;
+}) {
+  const { guns, chrome, hp } = characterOf(who);
   return (
     <div className="sk-memo-wrap">
-      <article className="sk-memo">
+      <article className="sk-memo sk-file">
         <header>
           <p>Asset Recovery</p>
           <p>Work order 77-1140</p>
         </header>
-        <dl>
-          <div>
-            <dt>Item</dt>
-            <dd>Neural coprocessor, prototype. One.</dd>
-          </div>
-          <div>
-            <dt>Location</dt>
-            <dd>Behind your left ear.</dd>
-          </div>
-          <div>
-            <dt>Client</dt>
-            <dd>Withheld.</dd>
-          </div>
-          <div>
-            <dt>Note</dt>
-            <dd>Recover the item undamaged. The container is not required.</dd>
-          </div>
-        </dl>
-        <p className="sk-memo-how">
-          The team is inside the club and has seen you. You have two actions a turn: move, shoot, or
-          both. Keep something between you and each of them, and go round whatever is between them
-          and you.
+        <p className="sk-file-order">
+          <strong>Item:</strong> neural coprocessor, prototype, one. <strong>Location:</strong>{" "}
+          behind the left ear of the container shown. <strong>Note:</strong> recover the item
+          undamaged. The container is not required.
         </p>
+        <div className="sk-file-who">
+          <Photograph who={who} />
+          <div>
+            <p className="sk-file-role">
+              {ROLE[who]} <span>{hp} HP</span>
+            </p>
+            <h2>{CAST[who].name}</h2>
+            <p>{CAST[who].does}</p>
+            <ul className="sk-carries">
+              <Carries Icon={ROLE_ICON[who]} name={`${roleMoveOf(who).name}.`}>
+                {ROLE_MOVE[who].does}
+              </Carries>
+              <Carries Icon={CHROME_ICON[chrome]} name={`${CHROME[chrome].label}.`}>
+                {CHROME[chrome].does}
+              </Carries>
+              {guns.map((id) => (
+                <Carries key={id} Icon={Crosshair} name={`${gunOf(id).name}.`}>
+                  {GUN[id]}
+                </Carries>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <fieldset className="sk-roster">
+          <legend className="sr-only">Who you are</legend>
+          {CHARACTERS.map((id) => (
+            <label key={id}>
+              <input
+                type="radio"
+                name="who"
+                className="sr-only"
+                checked={id === who}
+                onChange={() => onWho(id)}
+              />
+              <img src={faceOf(id)} alt="" width={84} height={96} />
+              <span>{ROLE[id]}</span>
+            </label>
+          ))}
+        </fieldset>
         <div className="sk-memo-go">
           {(Object.keys(SETUP) as SetupId[]).map((id) => (
             <button
@@ -53,7 +147,8 @@ export function Brief({ onBegin }: { onBegin: (setup: SetupId) => void }) {
           ))}
         </div>
         <p className="sk-memo-small">
-          A test fight. Nothing here is saved, and it touches no campaign.
+          Two actions a turn: move, shoot, or both. Keep something between you and them, and go
+          round whatever is between them and you. A test fight, and nothing in it is saved.
         </p>
       </article>
     </div>
@@ -64,15 +159,19 @@ export function Report({
   state,
   setup,
   onAgain,
+  onFile,
 }: {
   state: Skirmish;
   setup: SetupId;
   onAgain: (setup: SetupId) => void;
+  onFile: () => void;
 }) {
   const won = state.outcome === "won";
   const you = youIn(state);
-  const { tally } = state;
-  const lost = state.order.length - 1 - standing(state, "them").length;
+  const { tally, injury } = state;
+  const all = Object.values(state.fighters).filter((f) => f.side === "them");
+  const lost = all.length - standing(state, "them").length;
+  const paid = all.filter((f) => f.gone).length;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus({ preventScroll: true }), []);
   const other: SetupId = setup === "standard" ? "bad_night" : "standard";
@@ -86,7 +185,7 @@ export function Report({
         <h2>{won ? "Item not recovered" : "Item recovered"}</h2>
         <p className="sk-memo-line">
           {won
-            ? `Team of ${lost} written off. The item is still in use. A second work order has been raised.`
+            ? `Team of ${lost} written off${paid ? ", one of them to a better offer" : ""}. The item is still in use. A second work order has been raised.`
             : `Container discarded on site. ${lost ? `${lost === 1 ? "One operative" : `${lost} operatives`} written off. Within budget.` : "No losses. Well within budget."}`}
         </p>
         <dl className="sk-memo-tally">
@@ -117,6 +216,12 @@ export function Report({
             </div>
           )}
         </dl>
+        {won && injury && (
+          <p className="sk-memo-hurt">
+            <strong>{INJURY[injury].name}.</strong> {INJURY[injury].does} In the game this stays
+            with you until a ripperdoc sees to it.
+          </p>
+        )}
         <div className="sk-memo-go">
           <button ref={first} type="button" data-first onClick={() => onAgain(setup)}>
             <strong>Again</strong>
@@ -127,6 +232,9 @@ export function Report({
             <span>{SETUP[other].words}</span>
           </button>
         </div>
+        <button type="button" className="sk-memo-other" onClick={onFile}>
+          Be somebody else
+        </button>
       </article>
     </div>
   );

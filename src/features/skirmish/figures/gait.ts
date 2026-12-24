@@ -142,7 +142,11 @@ export function gait(
     pose.roll = 2.5 * wave(0.5) + 11 * sore;
     pose.lean = lean + 9 * limp + 6 * sore;
     // And it never quite comes off the floor.
-    pose.rightFoot = [0.09, r[0] * (1 - 0.35 * limp) - 0.05, 0.08 + (r[1] - 0.08) * (1 - 0.6 * limp)];
+    pose.rightFoot = [
+      0.09,
+      r[0] * (1 - 0.35 * limp) - 0.05,
+      0.08 + (r[1] - 0.08) * (1 - 0.6 * limp),
+    ];
   }
   const ride = 0.022 * twice(-0.05) * way.bounce;
   if (hold === "long") {

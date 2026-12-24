@@ -3,6 +3,7 @@
 import type { Impact, Plan, Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { gunOf } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
+import { INJURY } from "./skirmishGear";
 
 const landed = (i: Impact) =>
   i.damage
@@ -14,6 +15,8 @@ const dice = (all: Impact[]) =>
 export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
   const who = (id: string) => (id === "you" ? "You" : nameOf(after.fighters[id]!));
   const whom = (id: string) => (id === "you" ? "you" : who(id));
+  const did = (id: string, you: string, they: string) =>
+    id === "you" ? `You ${you}` : `${who(id)} ${they}`;
   return events.flatMap((e): string[] => {
     switch (e.type) {
       case "turn":
@@ -21,7 +24,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "shot": {
         const hurt = e.impacts.reduce((n, i) => n + i.damage, 0);
         const verb = hurt
-          ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)} for ${hurt}`
+          ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)}${AT[e.how]} for ${hurt}`
           : `${e.id === "you" ? "miss" : "misses"} ${whom(e.targetId)}`;
         return [
           `${who(e.id)} ${verb} with the ${gunOf(e.gun).name.toLowerCase()}. (${e.odds.tenths * 10}%: ${dice(e.impacts)})`,
@@ -43,7 +46,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [e.id === "you" ? "You are down." : `${who(e.id)} is down.`];
       case "blast":
         return [
-          `Your grenade goes off. ${e.hurt.length ? e.hurt.map((h) => `${who(h.id)} takes ${h.damage}`).join(", ") : "It catches nobody"}.`,
+          `${e.by === "launcher" ? "What was in the stash" : "Your grenade"} goes off. ${e.hurt.length ? e.hurt.map((h) => `${who(h.id)} takes ${h.damage}`).join(", ") : "It catches nobody"}.`,
         ];
       case "rush":
         return ["You have one more action."];
@@ -51,6 +54,50 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return ["Somebody is at the service door. More of them are coming."];
       case "arrive":
         return [`${who(e.id)} comes through the service door.`];
+      case "trouble":
+        return [`${who(e.id)} ${TROUBLE[e.what]}.`];
+      case "recover":
+        return [
+          `${who(e.id)} ${e.what === "dropped" ? "picks their gun back up" : "clears the jam"}.`,
+        ];
+      case "injury":
+        return [`${INJURY[e.part].name}. That one stays with you.`];
+      case "boost":
+        return ["Everything slows down but you."];
+      case "dodge":
+        return [`${did(e.id, "are", "is")} very hard to hit.`];
+      case "lunge":
+        return [`${did(e.id, "go", "goes")} for ${whom(e.targetId)} with both blades out.`];
+      case "leap":
+        return ["You leap."];
+      case "hurl":
+        return [
+          `You throw ${whom(e.targetId)}${e.into ? ` into ${e.into === "wall" ? "the wall" : e.into === "cover" ? "the furniture" : whom(e.other!.id)}` : ""} for ${e.damage}.`,
+        ];
+      case "volley":
+        return [`You take a shot at every one of them you can see: ${e.targets.length}.`];
+      case "hack":
+        return [`You get into ${whom(e.targetId)}'s chrome.`];
+      case "deploy":
+        return ["Your turret is up."];
+      case "patch":
+        return [`You get ${e.healed} Hit Points back.`];
+      case "dose":
+        return [`You give ${whom(e.targetId)} all of it, for ${e.damage}.`];
+      case "noise":
+        return [`The noise hits ${e.hit.map((h) => `${whom(h.id)} for ${h.damage}`).join(", ")}.`];
+      case "live":
+        return ["You are live. None of them has any cover from you."];
+      case "dark":
+        return ["The light goes out."];
+      case "backup":
+        return ["Two officers come in off the street, on your side."];
+      case "paid":
+        return [`${who(e.targetId)} takes the money and leaves.`];
+      case "ride":
+        return [
+          `Your car comes through the wall${e.hit.length ? ` and over ${e.hit.map((h) => `${whom(h.id)} for ${h.damage}`).join(", ")}` : ""}.`,
+        ];
       case "over":
         return [e.won ? "It is over. You are still standing." : "It is over."];
       default:
@@ -58,6 +105,24 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
     }
   });
 }
+
+const AT = {
+  body: "",
+  head: " in the head",
+  arm: " in the arm",
+  leg: " in the leg",
+  burst: "",
+  pin: "",
+} as const;
+const TROUBLE = {
+  dropped: "drops their gun",
+  jammed: "has a jammed gun",
+  blind: "cannot see",
+  deaf: "cannot hear",
+  turned: "is yours for a turn",
+  lame: "can hardly walk",
+  maimed: "loses an arm",
+} as const;
 
 /** What a thing standing about is called, by how it is drawn. */
 const THING: Record<string, string> = {
@@ -83,5 +148,6 @@ export const INTENT: Record<Plan["kind"], string> = {
   flank: "Goes round you",
   circle: "Circling",
   reel: "Loses this turn",
+  fetch: "Sees to their gun",
   wait: "Waits",
 };

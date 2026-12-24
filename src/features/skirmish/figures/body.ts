@@ -6,7 +6,14 @@
  * the shoulder that threw it. Feet stay where they were put until they have to step. */
 import type { Point } from "@/engine";
 import type { HeldKind } from "@/features/play/people/figureParts";
-import { BONES, REST, bonesOf, type Bone, type Bones, type Hems } from "@/features/play/people/bones";
+import {
+  BONES,
+  REST,
+  bonesOf,
+  type Bone,
+  type Bones,
+  type Hems,
+} from "@/features/play/people/bones";
 import {
   add,
   along,
@@ -94,6 +101,8 @@ export class Body {
   private readonly speed = new Float64Array(CHANNELS);
   /** Dragging a leg. */
   lame = false;
+  /** Metres off the floor, all of them, when something has put them there. */
+  lift = 0;
   private feet: { r: Foot; l: Foot };
   private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
   private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
@@ -590,6 +599,10 @@ export class Body {
       p[1] = Math.max(-1, Math.min(1, p[1]));
     }
     this.bones = bonesOf(k, this.hem, WRIST[holdIt(this.kind)]);
+    if (this.lift)
+      this.bones = Object.fromEntries(
+        Object.entries(this.bones).map(([b, f]) => [b, { ...f, o: add(f.o, [0, 0, this.lift]) }]),
+      ) as Bones;
     const spots = spotsOf(this.bones);
     if (this.wasSpots) {
       const was = this.wasSpots;

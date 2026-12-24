@@ -223,7 +223,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
     case "nomad":
       if (!action.at) return "Pick where it stops.";
       return ridePath(state, action.at)
-        ? carWay(state, action.at).some((t) => tileKey(t) === tileKey(you.tile))
+        ? ridePath(state, action.at)!.some((t) => tileKey(t) === tileKey(you.tile))
           ? "You're standing in the way."
           : null
         : "It can't get there.";
@@ -235,9 +235,16 @@ export function ridePath(state: Skirmish, at: Tile): Tile[] | null {
   // It needs room behind it, and somewhere to come from.
   if (at.col < 1 || at.col > wide - 4 || at.row < 1 || at.row > state.arena.extent.height / 2 - 2)
     return null;
-  return Array.from({ length: wide - 1 - at.col }, (_, i) => ({ col: wide - 2 - i, row: at.row }));
+  const { blocked, shields } = groundOf(state.arena, state.cover);
+  const path = Array.from({ length: wide - 1 - at.col }, (_, i) => ({
+    col: wide - 2 - i,
+    row: at.row,
+  }));
+  // Furniture gives way. A wall does not.
+  return path.some((t) => blocked.has(tileKey(t)) && !shields.get(tileKey(t))?.coverId)
+    ? null
+    : path;
 }
-const carWay = (state: Skirmish, at: Tile) => ridePath(state, at) ?? [];
 
 export function doRole(turn: Turn, action: Role) {
   const { state, you } = turn;
@@ -378,11 +385,10 @@ function ride(turn: Turn, at: Tile) {
     return {
       id: `ride_${i}`,
       label: "Your car",
-      material: "metal",
+      material: "steel",
       thickness: "thick",
       rect: { x: c.x - 1, y: c.y - 1, width: 2, height: 2 },
-      blocksMovement: true,
-    } as CoverPiece;
+    };
   };
   state.arena = { ...state.arena, cover: [...(state.arena.cover ?? []), piece(0), piece(1)] };
   for (const { id } of hit) {
