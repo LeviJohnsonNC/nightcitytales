@@ -12,7 +12,7 @@ import { CASTER_HEIGHT } from "./lampShadow";
 import { SCENE_PERSON_HEIGHT } from "./sceneArtMetrics";
 import { sceneryOrder } from "./sceneryOrder";
 import { atlasPropRegistration } from "./atlasPropRegistration";
-import { isInteriorProp } from "./interiorPropArt";
+import { containerTexture, isInteriorProp } from "./interiorPropArt";
 import { isDead } from "./openFloor";
 import { sceneryOccludes } from "./sceneryOcclusion";
 import { createComposedEnvironment, type ComposedEnvironment } from "./composedEnvironment";
@@ -74,6 +74,7 @@ import { facingFor, movementSample, poseFor, SHOT_TIMING, type Facing } from "./
 import type { Stage, StageFrame, StagePatch } from "./boardStage";
 import { createPropTextures, propInkBounds } from "./propTextures";
 import { CONTACT, contactCanvas, contactPad } from "./contactShade";
+import { containerPaints, isContainer } from "./openPropArt";
 import { paintedTexture } from "./sedanPaint";
 /** Contact shade lies on the ground: over its light and grade, under the cutaway
  * floors, the grid and everything standing. */
@@ -253,6 +254,7 @@ export function createCourtyard(
       { x, y: y + TILE_METRES },
     ].map(screen);
   };
+  const boxPaints = containerPaints(arena.environment?.props ?? []);
   let renderedCover: LiveEncounter["cover"] | null = null;
   /** What whoever is running the board last asked for. */
   let staged: StageFrame | null = null;
@@ -1138,6 +1140,16 @@ export function createCourtyard(
       const paint = binding?.clusterId ? carPaints.get(binding.clusterId) : undefined;
       const painted = paint ? paintedTexture(own, paint) : own;
       let texture = current.textures.exists(painted) ? painted : own;
+      if (isContainer(kind) && binding?.clusterId)
+        texture = containerTexture(
+          current,
+          own,
+          kind,
+          condition,
+          binding.rotation === 90 ? 90 : 0,
+          boxPaints.get(binding.clusterId)!,
+          !contactShading,
+        );
       if (isVendorStock(arena.environment, binding))
         texture = vendorStockTexture(current, texture, condition, storefrontArt.awning);
       const image = current.textures.get(texture).getSourceImage() as HTMLCanvasElement;

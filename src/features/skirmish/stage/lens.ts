@@ -98,9 +98,10 @@ export class Lens {
   }
   /** Where the smearing is toward. */
   look(at: Point | null, size: { width: number; height: number }) {
-    this.middle = at
-      ? { x: at.x / size.width, y: 1 - at.y / size.height }
-      : { x: this.middle.x, y: this.middle.y };
+    if (!at) return;
+    // Never off the edge of the picture, or whoever is still in it is left in the dark.
+    const within = (n: number) => Math.max(0.24, Math.min(0.76, n));
+    this.middle = { x: within(at.x / size.width), y: within(1 - at.y / size.height) };
   }
   private uniforms: { name: string; value: number | number[] }[] = [];
   step(ms: number, size: { width: number; height: number }, scale: number) {

@@ -97,7 +97,11 @@ export class Camera {
   ) {
     const { x, y, scale } = this.around(points, tight);
     this.go(
-      { x, y, scale: Math.max(this.resting * 0.5, Math.min(this.resting * close, scale)) },
+      {
+        x,
+        y,
+        scale: Math.max(Math.min(27, this.resting * 0.5), Math.min(this.resting * close, scale)),
+      },
       ms,
       snap ? ease.snap : ease.both,
     );

@@ -2,7 +2,13 @@ import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
 import { paintSofa } from "./sofaArt";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
-import { isOpenProp, OPEN_PROP_KINDS, openGlows, paintOpenProp } from "./openPropArt";
+import {
+  isOpenProp,
+  OPEN_PROP_KINDS,
+  openGlows,
+  paintOpenProp,
+  type ContainerPaint,
+} from "./openPropArt";
 import { givesLight, isOutdoorProp, OUTDOOR_PROP_KINDS, paintOutdoorProp } from "./outdoorPropArt";
 import {
   fittedGlows,
@@ -69,6 +75,28 @@ export function interiorPropPoint(x: number, y: number, z = 0, rotation: 0 | 90 
   if (rotation === 90) [x, y] = [2 - y, x];
   const rise = 64 / Math.sqrt(3);
   return { x: (x + y) * 64, y: PROP_CANVAS.groundY - 2 * rise + (x - y) * rise - z };
+}
+
+/** A container in a color of its own, made the first time one is stood on the board. */
+export function containerTexture(
+  scene: Phaser.Scene,
+  own: string,
+  kind: PropKind,
+  condition: PropCondition,
+  rotation: 0 | 90,
+  paint: ContainerPaint,
+  bakedShadow: boolean,
+): string {
+  const key = `${own}~${paint}`;
+  if (paint === "teal" || !isOpenProp(kind)) return own;
+  if (scene.textures.exists(key)) return key;
+  const texture = scene.textures.createCanvas(key, 256, PROP_CANVAS.height)!;
+  const at = (x: number, y: number, z = 0) =>
+    interiorPropPoint(x, y, propHeightMetres(kind, z * 50) * PROP_PIXELS_PER_METRE, rotation);
+  paintOpenProp({ ctx: texture.context, at, rotation }, kind, condition, false, paint);
+  if (!bakedShadow) finishStreetProp(own, texture.context);
+  texture.refresh();
+  return key;
 }
 
 export function createInteriorPropTextures(

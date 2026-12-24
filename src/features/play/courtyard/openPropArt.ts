@@ -36,7 +36,12 @@ export const isOpenProp = (kind: PropKind): kind is OpenPropKind =>
   (OPEN_PROP_KINDS as readonly string[]).includes(kind);
 
 type Span = readonly [number, number];
-type Painter = (kit: OutdoorKit, condition: PropCondition, lit: boolean) => void;
+type Painter = (
+  kit: OutdoorKit,
+  condition: PropCondition,
+  lit: boolean,
+  paint?: ContainerPaint,
+) => void;
 /** The same scatter every time, off a number. */
 const spin = (n: number) => {
   const v = Math.sin(n * 78.233) * 43758.5453;
@@ -986,11 +991,30 @@ const stall =
 
 /* ------------------------------------------------------------------ docks and yards */
 
-const BOX_COLOR = "#2f6a70";
+/** What a container can have been painted, by whoever shipped things in it. */
+export const CONTAINER_PAINTS = {
+  teal: "#2f6a70",
+  rust: "#8a3f2e",
+  sand: "#9c7236",
+  navy: "#36507c",
+  grey: "#6d7472",
+} as const;
+export type ContainerPaint = keyof typeof CONTAINER_PAINTS;
+export const isContainer = (kind: PropKind) => kind.startsWith("container-");
+/** One paint for the whole of each container, and as many different ones in a yard as there
+ * are. The same yard is always painted the same. */
+export function containerPaints(
+  props: readonly { art: PropKind; clusterId?: string }[],
+): Map<string, ContainerPaint> {
+  const paints = Object.keys(CONTAINER_PAINTS) as ContainerPaint[];
+  const ids = [...new Set(props.flatMap((p) => (isContainer(p.art) && p.clusterId) || []))].sort();
+  return new Map(ids.map((id, i) => [id, paints[(i * 2) % paints.length]!]));
+}
 /** A two-metre length of shipping container; the last one has the doors on it. */
 const container =
   (part: "a" | "b" | "c"): Painter =>
-  (kit, condition, lit) => {
+  (kit, condition, lit, paint = "teal") => {
+    const BOX_COLOR = CONTAINER_PAINTS[paint];
     const { at, rotation, ctx } = kit;
     const { box, sheet, fill, shadow, line, poly } = pens(kit);
     if (lit) return;
@@ -1039,10 +1063,11 @@ const container =
         ctx.lineWidth = w;
         ctx.stroke();
       };
-      if (part === "a")
+      // Somebody has been round some of them with a can.
+      if (part === "a" && (paint === "teal" || paint === "grey"))
         for (const [c, w] of [
           ["#1a1420", 0.16],
-          ["#ff5fa8", 0.09],
+          [paint === "teal" ? "#ff5fa8" : "#7ae0c8", 0.09],
         ] as const)
           spray(c, w, [
             [0.4, 0.5],
@@ -1068,13 +1093,13 @@ const container =
     const end = rotation === 90 ? x0 : x1;
     if ((part === "c") === (rotation === 0) && part !== "b") {
       // The end anybody can see: two leaves and four locking bars.
-      line([at(end, 1, 0.16), at(end, 1, H - 0.1)], "#14292c", 2.6);
+      line([at(end, 1, 0.16), at(end, 1, H - 0.1)], shade(BOX_COLOR, 0.38), 2.6);
       for (const y of [0.34, 0.76, 1.24, 1.66]) {
         line([at(end, y, 0.14), at(end, y, H - 0.1)], "#aab4b1", 2.4);
         line([at(end, y, 1.0), at(end, y + 0.16, 1.04)], "#d2d8d4", 3);
       }
       for (const y of [0.1, 1.9])
-        for (const z of [0.5, 1.2, 1.9]) line([at(end, y, z), at(end, y, z + 0.12)], "#1a2d30", 4);
+        for (const z of [0.5, 1.2, 1.9]) line([at(end, y, z), at(end, y, z + 0.12)], shade(BOX_COLOR, 0.42), 4);
     }
     for (let y = 0.2; y < 1.9; y += 0.2)
       line([at(x0, y, H), at(x1, y, H)], (y * 10) & 1 ? "#ffffff22" : "#00000038", 2.4);
@@ -1411,4 +1436,5 @@ export const paintOpenProp = (
   kind: OpenPropKind,
   condition: PropCondition,
   lit = false,
-) => PAINTERS[kind](kit, condition, lit);
+  paint?: ContainerPaint,
+) => PAINTERS[kind](kit, condition, lit, paint);

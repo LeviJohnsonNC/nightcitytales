@@ -92,7 +92,7 @@ export function* bash(d: Director, e: Of<"strike">, kills: boolean): Beat {
   if (impact.damage) {
     d.sound.play("bash", d.pan(e.targetId));
     d.land(target, impact, way, true, kills ? 1.5 : null);
-    d.effects?.ring(target.body.at, 1.6, 0xbfe6ff, 300);
+    d.effects?.ring(target.body.at, 1.5, 0xbfe6ff, 260, 0.05);
     d.freeze(110);
     d.camera.shake(19);
     if (kills)
@@ -101,14 +101,15 @@ export function* bash(d: Director, e: Of<"strike">, kills: boolean): Beat {
     d.pop(e.targetId, "Missed you", "miss");
     target.body.kick({ hip: [0, -3, -0.8], lean: [-420], roll: [240] });
   }
-  yield kills ? 60 : 130;
+  // Whoever it was meant for is already on the way back from it.
+  yield 60;
   d.script.tween(300, (t) => {
     const back = reach * (1 - ease.both(t));
     body.at = { x: home.x + way.x * back, y: home.y + way.y * back };
+    if (t >= 1) who.busy = false;
   });
   if (kills) return;
-  yield 200;
-  who.busy = false;
+  if (!impact.damage) yield 260;
   d.chance?.(null);
 }
 function* shove(d: Director, e: Of<"shove">): Beat {
@@ -270,7 +271,6 @@ function* raise(d: Director, e: Of<"raise">): Beat {
   target.down = false;
   target.busy = true;
   target.open.length = 0;
-  body.dropped = null;
   body.rise(at, RISES);
   d.sound.play(d.voiceOf(target, false), d.pan(e.targetId));
   d.tell((f) => {
@@ -288,7 +288,9 @@ function* raise(d: Director, e: Of<"raise">): Beat {
     body.at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
     if (Math.random() < 0.05) d.effects?.drip(body.at);
   });
-  yield RISES * 0.55;
+  yield RISES * 0.4;
+  body.dropped = null;
+  yield RISES * 0.15;
   d.pop(e.targetId, "Back up", "bad");
   d.sound.play("cloth", d.pan(e.targetId));
   yield RISES * 0.45 + 60;

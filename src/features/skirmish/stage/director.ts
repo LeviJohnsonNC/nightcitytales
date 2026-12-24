@@ -279,7 +279,9 @@ export class Director implements Stage {
       .filter((a) => !a.down && a.id !== "you")
       .map((a) => a.body.at)
       .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
-    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.56) others.pop();
+    // Big enough to make out, on a screen with the room for it, is far enough away.
+    const least = Math.min(0.56, 27 / this.camera.resting);
+    while (others.length > 1 && this.camera.fit([you, ...others]) < least) others.pop();
     this.camera.frame([you, ...others], 1, ms);
   }
 
@@ -770,6 +772,13 @@ export class Director implements Stage {
       yield 70;
     }
 
+    if (gun.kind === "gatling") {
+      // It is a while before anybody can look away from the end of that.
+      this.sound.play("gatling", this.pan(e.id));
+      this.hose(shooter, this.troupe.heart(target), 9);
+      this.camera.shake(9);
+      yield 250;
+    }
     for (const [i, impact] of e.impacts.entries()) {
       const last = i === e.impacts.length - 1;
       yield* this.round(e, impact, i, kills && last, after, line, follows && !i);
@@ -848,7 +857,7 @@ export class Director implements Stage {
           : "rifle",
         this.pan(e.id),
       );
-    else if (!index) this.sound.play("gatling", this.pan(e.id));
+    else if (index % 3 === 1) this.sound.play("gatling", this.pan(e.targetId), 0.8);
     shooter.body.recoil(heavy);
     this.camera.shake(mine ? 6 * heavy : 4 * heavy);
     this.camera.thump(0.022 * heavy);
@@ -865,8 +874,11 @@ export class Director implements Stage {
       mine,
     });
     const color = mine ? 0x9ff6ff : 0xff9a6a;
+    const hoses = kind === "gatling";
     const pellets = kind === "shotgun" ? 7 : 1;
     const wide = kind === "shotgun" ? 0.35 : 0;
+    // Every one that counts has a great many round it that only fill the air.
+    if (hoses) this.hose(shooter, heart, 5);
     const loose = () => (Math.random() - 0.5) * wide * 2;
     if (impact.damage) {
       for (let p = 0; p < pellets; p++)
@@ -1064,7 +1076,10 @@ export class Director implements Stage {
       if (Math.random() < 0.7) this.effects?.smoke(at, 2, 0.7);
       if (Math.random() < 0.6) this.effects?.chips(at, 0xffc36b, 2, true);
       if (t < 1) return;
-      this.effects?.blast(body.at, 0.4);
+      // Enough to finish it, and not enough to look as if it reached anybody.
+      this.effects?.glow(at, 1.7, 0xffc27a, 260, 1);
+      this.effects?.ring(body.at, 1.3, 0xffa860, 240, 0.06);
+      this.effects?.smoke(at, 12, 1.4);
       this.effects?.chips(at, 0xc3ccd6, 18, false);
       this.effects?.burn(body.at, 7000, 0.7);
       this.sound.play("explosion", this.pan(actor.id), 0.35);
@@ -1084,6 +1099,26 @@ export class Director implements Stage {
     return { x: (b.x - a.x) / far, y: (b.y - a.y) / far };
   }
   /** Where a round that hit nobody ends up. */
+  /** Rounds that nobody is counting, one after another, all round where they are meant. */
+  private hose(shooter: Actor, to: Spot, n: number) {
+    let shot = 0;
+    this.script.tween(26 * n, (t) => {
+      for (; shot < Math.min(n, Math.ceil(t * n)); shot++) {
+        const loose = (by: number) => (Math.random() - 0.5) * by;
+        const end = {
+          x: to.x + loose(1.3),
+          y: to.y + loose(1.3),
+          z: Math.max(0.05, to.z + loose(1.3)),
+        };
+        const from = this.troupe.muzzle(shooter);
+        this.effects?.muzzle(() => this.troupe.muzzle(shooter), end, 0.85 + Math.random() * 0.5);
+        this.effects?.tracer(from, end, 0xffb46a, 90, 0.07);
+        this.effects?.casing(from, { x: Math.random() - 0.5, y: Math.random() - 0.5 });
+        if (shot % 2) this.effects?.chips(end, 0xffc36b, 5, true);
+        shooter.body.recoil(0.5);
+      }
+    });
+  }
   private stops(impact: Impact, line: { from: Point; to: Point }, target: Actor): Spot {
     if (impact.cover) {
       const { rect } = this.arena.cover!.find((c) => c.id === impact.cover!.id)!;

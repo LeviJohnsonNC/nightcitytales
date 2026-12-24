@@ -25,7 +25,6 @@ const FROM: readonly (readonly [Bone, Bone | null, number])[] = [
   ["armL", "chest", 0.08],
   ["foreL", "armL", 0.04],
   ["handL", "foreL", 0.04],
-  ["grip", "handR", 0.16],
 ];
 /** The last of them has this much of the time left to do it in. */
 const SPREAD = 0.62;
@@ -84,5 +83,9 @@ export function risen(from: Bones, to: Bones, t: number): Bones {
     }
     bones[bone] = { o, ...turned };
   }
+  // What they pick up on the way is in their hand however far up they are.
+  const [hand, had, grip] = [bones.handR, to.handR, to.grip];
+  const on = (v: V): V => sub(out(hand, inside(had, add(had.o, v))), hand.o);
+  bones.grip = { o: out(hand, inside(had, grip.o)), x: on(grip.x), y: on(grip.y), z: on(grip.z) };
   return bones;
 }
