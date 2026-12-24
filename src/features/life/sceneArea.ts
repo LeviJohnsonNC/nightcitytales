@@ -1,4 +1,5 @@
-import { placeKeyOf, roomKey } from "@/engine";
+import { placeKeyOf, placeRooms, plannedRooms, roomNames, roomKey } from "@/engine";
+import type { PlaceRoom } from "@/engine/placeLayout";
 
 export type SceneArea = { id: string; name: string };
 
@@ -51,12 +52,33 @@ export function matchSceneArea(
   return { id, name };
 }
 
+/** The public floor plan only supplies IDs for rooms that actually exist.
+ * A plan can give several zones the same name (for example a corridor); keep
+ * its first stable ID for that one place. */
+export function sceneAreasForRooms(location: string, rooms: readonly PlaceRoom[]): SceneArea[] {
+  const names = Object.entries(roomNames(placeKeyOf(location) ?? location));
+  return rooms.flatMap(({ name }) => {
+    const match = names.find(([, room]) => room === name);
+    return match ? [{ id: match[0], name }] : [];
+  });
+}
+
+export function plannedSceneAreas(location: string, casing = false): SceneArea[] {
+  const key = placeKeyOf(location) ?? location;
+  const rooms = placeRooms(key) ?? (casing ? plannedRooms(key) : null);
+  return rooms ? sceneAreasForRooms(key, rooms) : [];
+}
+
 /** Recover a missing presentation reference in an older saved narration. Only
- * public, authored pilot area names at the same venue can select a painting. */
+ * public, authored and confirmed floor-plan areas at the same venue can select a painting. */
 export function savedPilotArea(
   location: string,
   venueName: string,
   where: string,
 ): SceneArea | undefined {
-  return matchSceneArea(where, venueName, pilotAreas[placeKeyOf(location) ?? ""] ?? []);
+  return matchSceneArea(
+    where,
+    venueName,
+    pilotAreas[placeKeyOf(location) ?? ""] ?? plannedSceneAreas(location),
+  );
 }

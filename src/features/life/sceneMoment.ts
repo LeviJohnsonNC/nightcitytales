@@ -63,7 +63,7 @@ export function roomScene(
   const area = savedArea?.id === "home-workbench" && !atHome ? undefined : savedArea;
   if (!room && !area) return base;
   const exactArea = area && (!room || area.id === "home-workbench");
-  const name = exactArea ? area.name : room!.name;
+  const name = exactArea ? area.name[0]!.toUpperCase() + area.name.slice(1) : room!.name;
   const picture = exactArea
     ? catalogArt(`life.area.${placeKeyOf(location) ?? location}.${area.id}`, name)
     : (pilotRoomArt(room!) ?? catalogArt(`life.room.${room!.kind}`, name));
@@ -145,6 +145,27 @@ function itemMoment(
   return art.src ? { name, role, artwork: { src: art.src, srcSet: art.srcSet ?? "" } } : null;
 }
 
+/** On entry, show the new illustrated area once before a conversational
+ * close-up can take over. A follow-up in the same room may feature its speaker. */
+function enteredIllustratedArea(
+  events: readonly CampaignEvent[],
+  current: CampaignEvent,
+  location: string,
+  scene: SceneArt,
+  atHome = false,
+): boolean {
+  if (!scene.artwork || scene.artwork.src === sceneArt(location).artwork?.src) return false;
+  const before = [...events]
+    .reverse()
+    .find(
+      (event) =>
+        event.seq < current.seq && (event.type === "life_narration" || boundaries.has(event.type)),
+    );
+  if (!before || boundaries.has(before.type)) return true;
+  const last = roomScene(location, before, atHome);
+  return last.title !== scene.title || last.artwork?.src !== scene.artwork.src;
+}
+
 export function lifeSceneMoment(input: {
   campaignId: string;
   location: string;
@@ -177,14 +198,15 @@ export function lifeSceneMoment(input: {
   const start = [...events]
     .reverse()
     .find((event) => boundaries.has(event.type) || event.type === "player_input");
-  const result = pilotOutcome({ events, start, narration: current, scene });
+  const result = pilotOutcome({ events, start, narration: current, scene, day: input.day });
   if (result) return { ...plain, scene: result };
+  if (enteredIllustratedArea(events, current, location, scene, input.atHome)) return plain;
 
   const keepers = notes?.room
     ? []
     : shopsAt(location).flatMap((shop) => {
         const keeper = keeperOf(shop, input.dead);
-        const portrait = keeper && portraitOfKeeper(shop.id, keeper.name);
+        const portrait = keeper && portraitOfKeeper(shop.id, keeper.name, input.day);
         return portrait ? [{ id: shop.id, portrait }] : [];
       });
   const speaker = notes?.view?.at === location ? notes.view.speaker : undefined;
@@ -195,7 +217,7 @@ export function lifeSceneMoment(input: {
       if (contact)
         return { ...plain, portrait: portraitOfContact(input.campaignId, contact, input.day) };
       const local = input.localPerson?.key === speaker.id ? input.localPerson : null;
-      return { ...plain, portrait: local ? portraitOfCastName(local.name) : null };
+      return { ...plain, portrait: local ? portraitOfCastName(local.name, input.day) : null };
     }
     const keeper = speaker.kind === "person" && keepers.find((person) => person.id === speaker.id);
     if (keeper) return { ...plain, portrait: keeper.portrait };
@@ -209,12 +231,12 @@ export function lifeSceneMoment(input: {
       if (portrait) return { ...plain, portrait };
     }
     const walkon = faces.find((face) => face.kind === "walkon" && face.subject === speaker.id);
-    return { ...plain, portrait: walkon ? portraitOfFace(walkon, true) : null };
+    return { ...plain, portrait: walkon ? portraitOfFace(walkon, true, input.day) : null };
   }
   const candidates = [
     ...keepers.map(({ portrait }) => portrait),
     ...faces.flatMap((face) => {
-      const portrait = portraitOfFace(face);
+      const portrait = portraitOfFace(face, false, input.day);
       return portrait ? [portrait] : [];
     }),
   ];

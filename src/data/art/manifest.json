@@ -316,6 +316,726 @@
       "src": "/images/life-pilot-v1/workshop-dark-worn.webp",
       "alt": "Worn workshop under dim light",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.dark.worn": {
+      "src": "/images/life-wave-two-v1/bar-dark-worn.webp",
+      "alt": "Worn bar under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.lamps.worn": {
+      "src": "/images/life-wave-two-v1/bar-lamps-worn.webp",
+      "alt": "Worn bar under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.white.kept": {
+      "src": "/images/life-wave-two-v1/bar-white-kept.webp",
+      "alt": "Kept bar under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.dark.worn": {
+      "src": "/images/life-wave-two-v1/bedsit-dark-worn.webp",
+      "alt": "Worn bedsit under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.lamps.worn": {
+      "src": "/images/life-wave-two-v1/bedsit-lamps-worn.webp",
+      "alt": "Worn bedsit under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.white.kept": {
+      "src": "/images/life-wave-two-v1/bedsit-white-kept.webp",
+      "alt": "Kept bedsit under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.dark.worn": {
+      "src": "/images/life-wave-two-v1/chapel-dark-worn.webp",
+      "alt": "Worn chapel under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.lamps.worn": {
+      "src": "/images/life-wave-two-v1/chapel-lamps-worn.webp",
+      "alt": "Worn chapel under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.white.kept": {
+      "src": "/images/life-wave-two-v1/chapel-white-kept.webp",
+      "alt": "Kept chapel under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.dark.worn": {
+      "src": "/images/life-wave-two-v1/clinic-dark-worn.webp",
+      "alt": "Worn clinic under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.lamps.worn": {
+      "src": "/images/life-wave-two-v1/clinic-lamps-worn.webp",
+      "alt": "Worn clinic under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.white.kept": {
+      "src": "/images/life-wave-two-v1/clinic-white-kept.webp",
+      "alt": "Kept clinic under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.dark.worn": {
+      "src": "/images/life-wave-two-v1/firehall-dark-worn.webp",
+      "alt": "Worn firehall under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.lamps.worn": {
+      "src": "/images/life-wave-two-v1/firehall-lamps-worn.webp",
+      "alt": "Worn firehall under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.white.kept": {
+      "src": "/images/life-wave-two-v1/firehall-white-kept.webp",
+      "alt": "Kept firehall under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.dark.worn": {
+      "src": "/images/life-wave-two-v1/hospital-dark-worn.webp",
+      "alt": "Worn hospital under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.lamps.worn": {
+      "src": "/images/life-wave-two-v1/hospital-lamps-worn.webp",
+      "alt": "Worn hospital under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.white.kept": {
+      "src": "/images/life-wave-two-v1/hospital-white-kept.webp",
+      "alt": "Kept hospital under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.dark.worn": {
+      "src": "/images/life-wave-two-v1/hostel-dark-worn.webp",
+      "alt": "Worn hostel under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.lamps.worn": {
+      "src": "/images/life-wave-two-v1/hostel-lamps-worn.webp",
+      "alt": "Worn hostel under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.white.kept": {
+      "src": "/images/life-wave-two-v1/hostel-white-kept.webp",
+      "alt": "Kept hostel under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.dark.worn": {
+      "src": "/images/life-wave-two-v1/hotel-dark-worn.webp",
+      "alt": "Worn hotel under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.lamps.worn": {
+      "src": "/images/life-wave-two-v1/hotel-lamps-worn.webp",
+      "alt": "Worn hotel under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.white.kept": {
+      "src": "/images/life-wave-two-v1/hotel-white-kept.webp",
+      "alt": "Kept hotel under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.dark.worn": {
+      "src": "/images/life-wave-two-v1/landing-dark-worn.webp",
+      "alt": "Worn landing under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.lamps.worn": {
+      "src": "/images/life-wave-two-v1/landing-lamps-worn.webp",
+      "alt": "Worn landing under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.white.kept": {
+      "src": "/images/life-wave-two-v1/landing-white-kept.webp",
+      "alt": "Kept landing under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.dark.worn": {
+      "src": "/images/life-wave-two-v1/office-dark-worn.webp",
+      "alt": "Worn office under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.lamps.worn": {
+      "src": "/images/life-wave-two-v1/office-lamps-worn.webp",
+      "alt": "Worn office under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.white.kept": {
+      "src": "/images/life-wave-two-v1/office-white-kept.webp",
+      "alt": "Kept office under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.dark.worn": {
+      "src": "/images/life-wave-two-v1/police-dark-worn.webp",
+      "alt": "Worn police under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.lamps.worn": {
+      "src": "/images/life-wave-two-v1/police-lamps-worn.webp",
+      "alt": "Worn police under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.white.kept": {
+      "src": "/images/life-wave-two-v1/police-white-kept.webp",
+      "alt": "Kept police under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.dark.worn": {
+      "src": "/images/life-wave-two-v1/shop-dark-worn.webp",
+      "alt": "Worn shop under dim light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.lamps.worn": {
+      "src": "/images/life-wave-two-v1/shop-lamps-worn.webp",
+      "alt": "Worn shop under warm lamplight",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.white.kept": {
+      "src": "/images/life-wave-two-v1/shop-white-kept.webp",
+      "alt": "Kept shop under white lighting",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.bar": {
+      "src": "/images/life-wave-two-v1/a10-bar.webp",
+      "alt": "The bar at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.seating": {
+      "src": "/images/life-wave-two-v1/a10-seating.webp",
+      "alt": "The dining room at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.snug": {
+      "src": "/images/life-wave-two-v1/a10-snug.webp",
+      "alt": "The back tables at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a11.bar": {
+      "src": "/images/life-wave-two-v1/a11-bar.webp",
+      "alt": "The bar at Short Circuit",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a11.seating": {
+      "src": "/images/life-wave-two-v1/a11-seating.webp",
+      "alt": "The main room at Short Circuit",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a11.snug": {
+      "src": "/images/life-wave-two-v1/a11-snug.webp",
+      "alt": "The snug at Short Circuit",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a13.fitting": {
+      "src": "/images/life-wave-two-v1/a13-fitting.webp",
+      "alt": "The fitting room at Torrell and Chiang’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a13.reception": {
+      "src": "/images/life-wave-two-v1/a13-reception.webp",
+      "alt": "The showroom at Torrell and Chiang’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a13.service": {
+      "src": "/images/life-wave-two-v1/a13-service.webp",
+      "alt": "The stockroom at Torrell and Chiang’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a14.reception": {
+      "src": "/images/life-wave-two-v1/a14-reception.webp",
+      "alt": "The front at Sacred Heart Pharmacy",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a14.service": {
+      "src": "/images/life-wave-two-v1/a14-service.webp",
+      "alt": "The store room at Sacred Heart Pharmacy",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a14.surgery": {
+      "src": "/images/life-wave-two-v1/a14-surgery.webp",
+      "alt": "The surgery at Sacred Heart Pharmacy",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.bar": {
+      "src": "/images/life-wave-two-v1/b1-bar.webp",
+      "alt": "The bar at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.seating": {
+      "src": "/images/life-wave-two-v1/b1-seating.webp",
+      "alt": "The main room at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.snug": {
+      "src": "/images/life-wave-two-v1/b1-snug.webp",
+      "alt": "The snug at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b5.back": {
+      "src": "/images/life-wave-two-v1/b5-back.webp",
+      "alt": "The back room at GraffitiX",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b5.reception": {
+      "src": "/images/life-wave-two-v1/b5-reception.webp",
+      "alt": "The gallery at GraffitiX",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b5.service": {
+      "src": "/images/life-wave-two-v1/b5-service.webp",
+      "alt": "The store room at GraffitiX",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.bar": {
+      "src": "/images/life-wave-two-v1/c4-bar.webp",
+      "alt": "The bar at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.dance": {
+      "src": "/images/life-wave-two-v1/c4-dance.webp",
+      "alt": "The dance floor at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.seating": {
+      "src": "/images/life-wave-two-v1/c4-seating.webp",
+      "alt": "The lounge at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.bar": {
+      "src": "/images/life-wave-two-v1/d4-bar.webp",
+      "alt": "The bar at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.dance": {
+      "src": "/images/life-wave-two-v1/d4-dance.webp",
+      "alt": "The dance floor at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.seating": {
+      "src": "/images/life-wave-two-v1/d4-seating.webp",
+      "alt": "The lounge at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e3.bar": {
+      "src": "/images/life-wave-two-v1/e3-bar.webp",
+      "alt": "The bar at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e3.seating": {
+      "src": "/images/life-wave-two-v1/e3-seating.webp",
+      "alt": "The main room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e3.snug": {
+      "src": "/images/life-wave-two-v1/e3-snug.webp",
+      "alt": "The snug at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e7.reception": {
+      "src": "/images/life-wave-two-v1/e7-reception.webp",
+      "alt": "The shop, either side of the counter at Dragon’s Tooth Pawn",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e7.service": {
+      "src": "/images/life-wave-two-v1/e7-service.webp",
+      "alt": "The stockroom at Dragon’s Tooth Pawn",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e7.workshop": {
+      "src": "/images/life-wave-two-v1/e7-workshop.webp",
+      "alt": "The workroom at Dragon’s Tooth Pawn",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i3.reception": {
+      "src": "/images/life-wave-two-v1/i3-reception.webp",
+      "alt": "The waiting room at Savage Docs",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i3.recovery": {
+      "src": "/images/life-wave-two-v1/i3-recovery.webp",
+      "alt": "The recovery room at Savage Docs",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i3.surgery": {
+      "src": "/images/life-wave-two-v1/i3-surgery.webp",
+      "alt": "The surgery at Savage Docs",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n14.reception": {
+      "src": "/images/life-wave-two-v1/n14-reception.webp",
+      "alt": "The shop, either side of the counter at Hachiman Arms",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n14.service": {
+      "src": "/images/life-wave-two-v1/n14-service.webp",
+      "alt": "The stockroom at Hachiman Arms",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n14.workshop": {
+      "src": "/images/life-wave-two-v1/n14-workshop.webp",
+      "alt": "The workroom at Hachiman Arms",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n15.reception": {
+      "src": "/images/life-wave-two-v1/n15-reception.webp",
+      "alt": "The waiting room at Picket Line Clinic",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n15.recovery": {
+      "src": "/images/life-wave-two-v1/n15-recovery.webp",
+      "alt": "The recovery room at Picket Line Clinic",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n15.surgery": {
+      "src": "/images/life-wave-two-v1/n15-surgery.webp",
+      "alt": "The surgery at Picket Line Clinic",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.bar": {
+      "src": "/images/life-wave-two-v1/s4-bar.webp",
+      "alt": "The bar at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.seating": {
+      "src": "/images/life-wave-two-v1/s4-seating.webp",
+      "alt": "The main room at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.service": {
+      "src": "/images/life-wave-two-v1/s4-service.webp",
+      "alt": "The back room at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.meeting": {
+      "src": "/images/life-wave-two-v1/u4-meeting.webp",
+      "alt": "The meeting room at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.reception": {
+      "src": "/images/life-wave-two-v1/u4-reception.webp",
+      "alt": "Reception at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.work": {
+      "src": "/images/life-wave-two-v1/u4-work.webp",
+      "alt": "The open office at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w1.reception": {
+      "src": "/images/life-wave-two-v1/w1-reception.webp",
+      "alt": "The shop, either side of the counter at Bits’n’Bolts",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w1.service": {
+      "src": "/images/life-wave-two-v1/w1-service.webp",
+      "alt": "The stockroom at Bits’n’Bolts",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w1.workshop": {
+      "src": "/images/life-wave-two-v1/w1-workshop.webp",
+      "alt": "The workroom at Bits’n’Bolts",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.dr-ana-srenson.2": {
+      "src": "/images/life-wave-two-v1/cast-dr-ana-srenson-2.webp",
+      "alt": "Dr. Ana Sørenson, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.dr-ana-srenson.3": {
+      "src": "/images/life-wave-two-v1/cast-dr-ana-srenson-3.webp",
+      "alt": "Dr. Ana Sørenson, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.ilsa-braun.2": {
+      "src": "/images/life-wave-two-v1/cast-ilsa-braun-2.webp",
+      "alt": "Ilsa Bräun, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.ilsa-braun.3": {
+      "src": "/images/life-wave-two-v1/cast-ilsa-braun-3.webp",
+      "alt": "Ilsa Bräun, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.meiling-zhou.2": {
+      "src": "/images/life-wave-two-v1/cast-meiling-zhou-2.webp",
+      "alt": "Meiling Zhou, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.meiling-zhou.3": {
+      "src": "/images/life-wave-two-v1/cast-meiling-zhou-3.webp",
+      "alt": "Meiling Zhou, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.odalys-kimura.2": {
+      "src": "/images/life-wave-two-v1/cast-odalys-kimura-2.webp",
+      "alt": "Odalys Kimura, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.odalys-kimura.3": {
+      "src": "/images/life-wave-two-v1/cast-odalys-kimura-3.webp",
+      "alt": "Odalys Kimura, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.teodora-teo-vasquez.2": {
+      "src": "/images/life-wave-two-v1/cast-teodora-teo-vasquez-2.webp",
+      "alt": "Teodora \"Teo\" Vasquez, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.teodora-teo-vasquez.3": {
+      "src": "/images/life-wave-two-v1/cast-teodora-teo-vasquez-3.webp",
+      "alt": "Teodora \"Teo\" Vasquez, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.yuri-pastrana.2": {
+      "src": "/images/life-wave-two-v1/cast-yuri-pastrana-2.webp",
+      "alt": "Yuri Pastrana, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.cast.yuri-pastrana.3": {
+      "src": "/images/life-wave-two-v1/cast-yuri-pastrana-3.webp",
+      "alt": "Yuri Pastrana, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-e7.2": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-e7-2.webp",
+      "alt": "Mr. Leung, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-e7.3": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-e7-3.webp",
+      "alt": "Mr. Leung, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-n14.2": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-n14-2.webp",
+      "alt": "Mr. Hachiman, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-n14.3": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-n14-3.webp",
+      "alt": "Mr. Hachiman, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-s4.2": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-s4-2.webp",
+      "alt": "Skiv, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-s4.3": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-s4-3.webp",
+      "alt": "Skiv, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-w1.2": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-w1-2.webp",
+      "alt": "Faisal, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.gun_shop-w1.3": {
+      "src": "/images/life-wave-two-v1/keeper-gun_shop-w1-3.webp",
+      "alt": "Faisal, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-h4.2": {
+      "src": "/images/life-wave-two-v1/keeper-street-h4-2.webp",
+      "alt": "Mrs. Suzuki, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-h4.3": {
+      "src": "/images/life-wave-two-v1/keeper-street-h4-3.webp",
+      "alt": "Mrs. Suzuki, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-o3.2": {
+      "src": "/images/life-wave-two-v1/keeper-street-o3-2.webp",
+      "alt": "Mama Ishii, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-o3.3": {
+      "src": "/images/life-wave-two-v1/keeper-street-o3-3.webp",
+      "alt": "Mama Ishii, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-v7.2": {
+      "src": "/images/life-wave-two-v1/keeper-street-v7-2.webp",
+      "alt": "Woodchipper, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-v7.3": {
+      "src": "/images/life-wave-two-v1/keeper-street-v7-3.webp",
+      "alt": "Woodchipper, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-w1.2": {
+      "src": "/images/life-wave-two-v1/keeper-street-w1-2.webp",
+      "alt": "Lenny Ostrowski, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.keeper.street-w1.3": {
+      "src": "/images/life-wave-two-v1/keeper-street-w1-3.webp",
+      "alt": "Lenny Ostrowski, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.lenora.alternate": {
+      "src": "/images/life-wave-two-v1/venue-g6-lenora-alternate.webp",
+      "alt": "Off-duty Exec, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.g6.lenora.primary": {
+      "src": "/images/life-wave-two-v1/venue-g6-lenora-primary.webp",
+      "alt": "Off-duty Exec, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t10.winnie.alternate": {
+      "src": "/images/life-wave-two-v1/venue-t10-winnie-alternate.webp",
+      "alt": "Muses roller derby skater, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t10.winnie.primary": {
+      "src": "/images/life-wave-two-v1/venue-t10-winnie-primary.webp",
+      "alt": "Muses roller derby skater, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t10.zuzu.alternate": {
+      "src": "/images/life-wave-two-v1/venue-t10-zuzu-alternate.webp",
+      "alt": "Muses blocker, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t10.zuzu.primary": {
+      "src": "/images/life-wave-two-v1/venue-t10-zuzu-primary.webp",
+      "alt": "Muses blocker, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.ayu.alternate": {
+      "src": "/images/life-wave-two-v1/venue-t9-ayu-alternate.webp",
+      "alt": "Palms gardener, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.person.t9.ayu.primary": {
+      "src": "/images/life-wave-two-v1/venue-t9-ayu-primary.webp",
+      "alt": "Palms gardener, conversation portrait",
+      "focalPoint": [0.5, 0.3]
+    },
+    "life.moment.bills-paid.1": {
+      "src": "/images/life-wave-two-v1/bills-paid-1.webp",
+      "alt": "A closed ledger and payment token",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.bills-paid.2": {
+      "src": "/images/life-wave-two-v1/bills-paid-2.webp",
+      "alt": "A settled-status indicator beside a neutral keyring",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.bills-paid.3": {
+      "src": "/images/life-wave-two-v1/bills-paid-3.webp",
+      "alt": "A closed blank statement in warm light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.1": {
+      "src": "/images/life-wave-two-v1/cash-gained-1.webp",
+      "alt": "A positive credit indicator and neutral token",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.2": {
+      "src": "/images/life-wave-two-v1/cash-gained-2.webp",
+      "alt": "A plain credit token in warm light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.3": {
+      "src": "/images/life-wave-two-v1/cash-gained-3.webp",
+      "alt": "An unmarked credit token in an open palm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-repaid.4": {
+      "src": "/images/life-wave-two-v1/debt-repaid-4.webp",
+      "alt": "Unmarked payment reader and token in reflected light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-repaid.5": {
+      "src": "/images/life-wave-two-v1/debt-repaid-5.webp",
+      "alt": "An empty balanced metal scale",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-repaid.6": {
+      "src": "/images/life-wave-two-v1/debt-repaid-6.webp",
+      "alt": "Completed payment indicator under amber light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.4": {
+      "src": "/images/life-wave-two-v1/handoff-4.webp",
+      "alt": "Two empty hands seen from above",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.5": {
+      "src": "/images/life-wave-two-v1/handoff-5.webp",
+      "alt": "Hands passing one another in cool light",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.handoff.6": {
+      "src": "/images/life-wave-two-v1/handoff-6.webp",
+      "alt": "An anonymous empty palm after an exchange",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.plan-completed.1": {
+      "src": "/images/life-wave-two-v1/plan-completed-1.webp",
+      "alt": "Three aligned metal pieces",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.plan-completed.2": {
+      "src": "/images/life-wave-two-v1/plan-completed-2.webp",
+      "alt": "A completed arrangement of plain tokens",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.plan-completed.3": {
+      "src": "/images/life-wave-two-v1/plan-completed-3.webp",
+      "alt": "A fitted generic connector",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-kept.4": {
+      "src": "/images/life-wave-two-v1/promise-kept-4.webp",
+      "alt": "Two securely joined wooden pieces",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-kept.5": {
+      "src": "/images/life-wave-two-v1/promise-kept-5.webp",
+      "alt": "Two plain meshing steel gears",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-kept.6": {
+      "src": "/images/life-wave-two-v1/promise-kept-6.webp",
+      "alt": "Two plain metal pieces fitting together",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.4": {
+      "src": "/images/life-wave-two-v1/repair-4.webp",
+      "alt": "Fresh reinforced stitching in protective fabric",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.5": {
+      "src": "/images/life-wave-two-v1/repair-5.webp",
+      "alt": "A repaired fastening and seam",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.repair.6": {
+      "src": "/images/life-wave-two-v1/repair-6.webp",
+      "alt": "A newly stitched protective fabric patch",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.1": {
+      "src": "/images/life-wave-two-v1/target-recovered-1.webp",
+      "alt": "An anonymous completed latch",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.2": {
+      "src": "/images/life-wave-two-v1/target-recovered-2.webp",
+      "alt": "Gloved hands withdrawing from a dark surface",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.3": {
+      "src": "/images/life-wave-two-v1/target-recovered-3.webp",
+      "alt": "A fastened clasp in cool light",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

@@ -60,7 +60,12 @@ import { snapDv } from "@/features/narration/narratorRules";
 import { MAX_TURN_PROMPT_CHARS, meterTurn } from "@/lib/aiMeter";
 import { createOpenAIProvider, textGenerationError, textModelFor } from "@/lib/openai.server";
 import type { LifeProposedAction } from "../lifeResponse";
-import { matchSceneArea, sceneAreaWords } from "../sceneArea";
+import {
+  matchSceneArea,
+  plannedSceneAreas,
+  sceneAreaWords,
+  sceneAreasForRooms,
+} from "../sceneArea";
 import { ONE_GM, ONE_GM_VERSION } from "./prompt";
 import { turnSchema, type GmAnswer, type GmAsk, type GmCheck, type GmTurn } from "./schema";
 import { offers, tidy } from "./words";
@@ -147,6 +152,11 @@ export function gmPacket(ask: GmAsk) {
     .filter(({ id }) => !people.some((p) => p.id === id))
     .map(({ alsoId: _______, ...c }) => c);
   const { here, now, elsewhere } = madeUpHere(ask);
+  const key = placeKeyOf(ask.location) ?? ask.location;
+  // Casing a building can reveal its existing floor plan. Ordinary turns use
+  // only a plan whose rooms agree with the public venue description.
+  const plan = written ? null : (placeRooms(key) ?? (job?.here ? plannedRooms(key) : null));
+  const knownAreas = plan ? sceneAreasForRooms(key, plan) : [];
   const rooms =
     written?.areas.map(({ id, name, description, details }) => ({
       id,
@@ -154,9 +164,10 @@ export function gmPacket(ask: GmAsk) {
       description,
       details,
     })) ??
-    placeRooms(ask.location) ??
-    // Somebody casing a building needs its floor plan, whoever drew it.
-    (job?.here ? plannedRooms(ask.location) : null);
+    plan?.map((room) => {
+      const area = knownAreas.find(({ name }) => name === room.name);
+      return area ? { ...room, id: area.id } : room;
+    });
   return {
     you: {
       ...you,
@@ -457,18 +468,14 @@ function sceneView(
   if (travelling || turn.fight) return view;
   const { written, people } = whoAndWhat(ask);
   if (!room) {
-    const areas =
-      written?.areas ??
-      (placeRooms(ask.location) || ask.job?.here
-        ? Object.entries(roomNames(ask.location)).map(([id, name]) => ({ id, name }))
-        : []);
+    const areas = written?.areas ?? plannedSceneAreas(ask.location, !!ask.job?.here);
     const described = matchSceneArea(turn.where, ask.place.name, areas);
     const where = sceneAreaWords(turn.where, ask.place.name);
     // Prefer explicitly named whereabouts. A validated authored ID also
     // handles replies whose short description uses only local landmarks.
     const declared =
       groundIn(turn.where) === "here" && !/^(?:outside|near|leaving|street|alley)\b/.test(where)
-        ? written?.areas.find(({ id }) => id === turn.area?.trim())
+        ? areas.find(({ id }) => id === turn.area?.trim())
         : undefined;
     const area = described ?? declared;
     if (area) view.area = { id: area.id, name: area.name };

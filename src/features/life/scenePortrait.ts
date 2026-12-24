@@ -5,8 +5,9 @@ import type { SceneFace } from "./sceneFaceModel";
 import { acquaintanceOf } from "@/features/campaign/people";
 import type { CampaignNpc } from "@/lib/backend";
 import { artOfContact, keeperOfContact } from "./alsoHere";
-import { keeperImage } from "./shop/keeperArt";
+import { keeperImage, keeperSlug } from "./shop/keeperArt";
 import { pilotContact } from "./scenePilot";
+import { sceneArt as catalogArt } from "@/features/chargen/art";
 
 export type ScenePortrait = {
   name: string;
@@ -14,25 +15,56 @@ export type ScenePortrait = {
   artwork: PlaceArtwork;
 };
 
-export function portraitOfFace(face: SceneFace, allowUnnamed = false): ScenePortrait | null {
+/** Existing identities keep their canonical portrait on the first day of
+ * each three-day cycle, then use the two reference-matched framings. */
+function laterPortrait(key: string, name: string, day: number): PlaceArtwork | null {
+  const variant = ((Math.max(1, day) - 1) % 3) + 1;
+  if (variant === 1) return null;
+  const art = catalogArt(`${key}.${variant}`, name);
+  return art.src ? { src: art.src, srcSet: art.srcSet ?? "" } : null;
+}
+
+export function portraitOfFace(
+  face: SceneFace,
+  allowUnnamed = false,
+  day = 1,
+): ScenePortrait | null {
   if (face.kind === "person")
-    return { name: face.npc.name, role: face.npc.role, artwork: npcArtwork(face.npc) };
+    return {
+      name: face.npc.name,
+      role: face.npc.role,
+      artwork:
+        laterPortrait(`life.cast.${face.npc.id}`, face.npc.name, day) ?? npcArtwork(face.npc),
+    };
   const art = flavorArt(face.subject, face.gender, face.face);
   return art && (face.name || allowUnnamed)
     ? { name: face.name ?? face.label, role: face.name ? face.label : "Here", artwork: art }
     : null;
 }
 
-export function portraitOfKeeper(vendorId: string, name: string): ScenePortrait | null {
+export function portraitOfKeeper(vendorId: string, name: string, day = 1): ScenePortrait | null {
   const small = keeperImage(vendorId);
   if (!small) return null;
   const src = small.replace("-512.webp", ".webp");
-  return { name, role: "Shopkeeper", artwork: { src, srcSet: `${small} 512w, ${src} 1024w` } };
+  return {
+    name,
+    role: "Shopkeeper",
+    artwork: laterPortrait(`life.keeper.${keeperSlug(vendorId)}`, name, day) ?? {
+      src,
+      srcSet: `${small} 512w, ${src} 1024w`,
+    },
+  };
 }
 
-export function portraitOfCastName(name: string): ScenePortrait | null {
+export function portraitOfCastName(name: string, day = 1): ScenePortrait | null {
   const npc = NPC_DIRECTORY.find((entry) => entry.name === name);
-  return npc && isPerson(npc) ? { name: npc.name, role: npc.role, artwork: npcArtwork(npc) } : null;
+  return npc && isPerson(npc)
+    ? {
+        name: npc.name,
+        role: npc.role,
+        artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
+      }
+    : null;
 }
 
 export function portraitOfContact(
@@ -47,12 +79,18 @@ export function portraitOfContact(
   const art = artOfContact(campaignId, contact);
   if (art) return { name: contact.name, role: met?.is ?? "Contact", artwork: art };
   const keeper = keeperOfContact(contact);
-  if (keeper && met) return portraitOfKeeper(met.was.who, contact.name);
+  if (keeper && met) return portraitOfKeeper(met.was.who, contact.name, day);
   if (met) return null;
   const npc = NPC_DIRECTORY.find(
     (entry) => entry.id === contact.npc_id || entry.name === contact.name,
   );
-  return npc && isPerson(npc) ? { name: npc.name, role: npc.role, artwork: npcArtwork(npc) } : null;
+  return npc && isPerson(npc)
+    ? {
+        name: npc.name,
+        role: npc.role,
+        artwork: laterPortrait(`life.cast.${npc.id}`, npc.name, day) ?? npcArtwork(npc),
+      }
+    : null;
 }
 
 /** An explicit attribution in the saved prose can foreground a person already

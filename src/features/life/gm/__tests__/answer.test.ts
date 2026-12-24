@@ -119,6 +119,25 @@ describe("reading the GM's reply", () => {
     }
   });
 
+  it("exposes and validates real floor-plan areas at expanded venues", async () => {
+    const context = {
+      location: "b1",
+      place: { name: "The Afterlife", district: "Watson", visits: 1 },
+    };
+    expect(gmPacket(ask(context)).place.rooms).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "snug" })]),
+    );
+    expect(
+      (await answer({ where: "By the booth", area: "snug" }, context)).notes.view?.area?.id,
+    ).toBe("snug");
+    expect(
+      (await answer({ where: "Outside", area: "snug" }, context)).notes.view?.area,
+    ).toBeUndefined();
+    expect(
+      (await answer({ where: "By the booth", area: "made-up" }, context)).notes.view?.area,
+    ).toBeUndefined();
+  });
+
   it("validates the declared area ID and accepts a confirmed area written with a locative", async () => {
     const alcove = { id: "alcove", name: "Velvet alcove" };
     expect(

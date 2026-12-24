@@ -9,14 +9,18 @@ import { freshDb } from "@/features/life/__tests__/lifeTurnHarness";
 const params = new URLSearchParams(location.search);
 const apartment = params.get("place") === "p4";
 const atlantis = params.get("place") === "g6";
+const afterlife = params.get("place") === "b1";
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
-const db = freshDb({ location: apartment ? "p4" : atlantis ? "g6" : "o3", day: 1 });
+const db = freshDb({
+  location: apartment ? "p4" : atlantis ? "g6" : afterlife ? "b1" : "o3",
+  day: 1,
+});
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
   minute: 1092,
-  known_places: ["o3", "p4", "h8", "g6"],
+  known_places: ["o3", "p4", "h8", "g6", "b1"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -89,7 +93,9 @@ event(
     ? "A scrap alternator lies on the workbench, its copper winding exposed."
     : atlantis
       ? "Blue light shifts over the dance floor. Gio sets a glass on the bar."
-      : passage,
+      : afterlife
+        ? "The Afterlife hums with low conversation."
+        : passage,
   atlantis
     ? {
         title: "Club Atlantis",
@@ -99,7 +105,9 @@ event(
           view: { at: "g6", area: { id: "floor", name: "Dance floor" } },
         }),
       }
-    : { title, walkOns },
+    : afterlife
+      ? { title: "The Afterlife", at: "b1" }
+      : { title, walkOns },
 );
 if (callFixture === "incoming") writeCall("incoming");
 
@@ -159,17 +167,38 @@ export async function liveTurn(
   input: string,
   turn: { options?: boolean; minutes?: number; spend?: { amount: number } },
 ) {
+  if (afterlife && !turn.options) {
+    event("player_input", input, {});
+    event("life_narration", "You settle into the snug away from the crowd.", {
+      title: "The Afterlife",
+      at: "b1",
+      ...gmNotesEventData({
+        where: "The Afterlife, the snug",
+        view: { at: "b1", area: { id: "snug", name: "the snug" } },
+      }),
+    });
+    return;
+  }
   if (atlantis && !turn.options) {
     event("player_input", input, {});
-    if (input === "I walk into the velvet alcove.") {
-      event("life_narration", "You step behind the curtain. Lenora Winn looks up.", {
-        title: "Club Atlantis",
-        at: "g6",
-        ...gmNotesEventData({
-          where: "Club Atlantis, Velvet alcove",
-          view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
-        }),
-      });
+    if (
+      input === "I walk into the velvet alcove." ||
+      input === "I ask Lenora about the paper fish."
+    ) {
+      event(
+        "life_narration",
+        input.includes("paper fish")
+          ? "Lenora Winn smiles. “They keep the place company.”"
+          : "You step behind the curtain. Lenora Winn looks up.",
+        {
+          title: "Club Atlantis",
+          at: "g6",
+          ...gmNotesEventData({
+            where: "Club Atlantis, Velvet alcove",
+            view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
+          }),
+        },
+      );
       return;
     }
     event("life_narration", "Gio Katz looks up. “Slow until the next set.”", {
@@ -243,6 +272,19 @@ export async function liveTurn(
       ...gmNotesEventData({
         where: "Workshop",
         room: { name: "Workshop", kind: "workshop", state: "kept", light: "white", things: [] },
+        view: { at: "o3" },
+      }),
+    });
+    return;
+  }
+  if (!turn.options && input === "I step into the clean clinic.") {
+    event("player_input", input, {});
+    event("life_narration", "White task lighting illuminates the exam chair.", {
+      title,
+      at: "o3",
+      ...gmNotesEventData({
+        where: "Clinic",
+        room: { name: "Clinic", kind: "clinic", state: "kept", light: "white", things: [] },
         view: { at: "o3" },
       }),
     });
