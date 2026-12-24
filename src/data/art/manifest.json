@@ -2226,6 +2226,336 @@
       "src": "/images/life-wave-four-v1/hostel-neon-kept.webp",
       "alt": "Hostel interior, neon light, kept condition",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.service": {
+      "src": "/images/life-wave-four-v1/b13-service.webp",
+      "alt": "The equipment room at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.reception": {
+      "src": "/images/life-wave-four-v1/n1-reception.webp",
+      "alt": "The front desk at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.reception": {
+      "src": "/images/life-wave-four-v1/p7-reception.webp",
+      "alt": "The watch room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.performance": {
+      "src": "/images/life-wave-four-v1/q2-performance.webp",
+      "alt": "The stage at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.workshop": {
+      "src": "/images/life-wave-four-v1/u8-workshop.webp",
+      "alt": "The workroom at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.work": {
+      "src": "/images/life-wave-four-v1/v2-work.webp",
+      "alt": "The squad room at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.sunny-okafor.2": {
+      "src": "/images/life-wave-four-v1/cast-sunny-okafor-2.webp",
+      "alt": "Sunny Okafor, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.sunny-okafor.3": {
+      "src": "/images/life-wave-four-v1/cast-sunny-okafor-3.webp",
+      "alt": "Sunny Okafor, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-t2.2": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-t2-2.webp",
+      "alt": "Quartermaster Inés Ruiz, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-t2.2": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-t2-2.webp",
+      "alt": "Sergeant Doyle Haskins, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.dark.kept": {
+      "src": "/images/life-wave-four-v1/bedsit-dark-kept.webp",
+      "alt": "Bedsit interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/den-lamps-filthy.webp",
+      "alt": "Den interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/hostel-lamps-filthy.webp",
+      "alt": "Hostel interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.neon.kept": {
+      "src": "/images/life-wave-four-v1/workshop-neon-kept.webp",
+      "alt": "Workshop interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.work": {
+      "src": "/images/life-wave-four-v1/b13-work.webp",
+      "alt": "The open office at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.hall": {
+      "src": "/images/life-wave-four-v1/c3-hall.webp",
+      "alt": "The corridor at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.work": {
+      "src": "/images/life-wave-four-v1/g10-work.webp",
+      "alt": "The open office at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.hall": {
+      "src": "/images/life-wave-four-v1/n1-hall.webp",
+      "alt": "The corridor at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.service": {
+      "src": "/images/life-wave-four-v1/p5-service.webp",
+      "alt": "The equipment room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.seating": {
+      "src": "/images/life-wave-four-v1/q2-seating.webp",
+      "alt": "The lounge at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.service": {
+      "src": "/images/life-wave-four-v1/q2-service.webp",
+      "alt": "The back room at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.hall": {
+      "src": "/images/life-wave-four-v1/v2-hall.webp",
+      "alt": "The corridor at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.emil-onobrakpeya.2": {
+      "src": "/images/life-wave-four-v1/cast-emil-onobrakpeya-2.webp",
+      "alt": "Emil Onobrakpeya, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.mirela-ionescu.2": {
+      "src": "/images/life-wave-four-v1/cast-mirela-ionescu-2.webp",
+      "alt": "Mirela Ionescu, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-t2.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-t2-3.webp",
+      "alt": "Sergeant Doyle Haskins, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-k3.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-k3-2.webp",
+      "alt": "Marrow, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/clinic-lamps-filthy.webp",
+      "alt": "Clinic interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.neon.kept": {
+      "src": "/images/life-wave-four-v1/den-neon-kept.webp",
+      "alt": "Den interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.seating": {
+      "src": "/images/life-wave-four-v1/k1-seating.webp",
+      "alt": "The chapel at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.private": {
+      "src": "/images/life-wave-four-v1/m2-private.webp",
+      "alt": "The private office at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.fitting": {
+      "src": "/images/life-wave-four-v1/q5-fitting.webp",
+      "alt": "The fitting room at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.service": {
+      "src": "/images/life-wave-four-v1/u8-service.webp",
+      "alt": "The stockroom at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.emil-onobrakpeya.3": {
+      "src": "/images/life-wave-four-v1/cast-emil-onobrakpeya-3.webp",
+      "alt": "Emil Onobrakpeya, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-t2.3": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-t2-3.webp",
+      "alt": "Quartermaster Inés Ruiz, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.den.dark.kept": {
+      "src": "/images/life-wave-four-v1/den-dark-kept.webp",
+      "alt": "Den interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.dark.kept": {
+      "src": "/images/life-wave-four-v1/hostel-dark-kept.webp",
+      "alt": "Hostel interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.work": {
+      "src": "/images/life-wave-four-v1/c3-work.webp",
+      "alt": "The open office at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.reception": {
+      "src": "/images/life-wave-four-v1/g10-reception.webp",
+      "alt": "Reception at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.service": {
+      "src": "/images/life-wave-four-v1/n1-service.webp",
+      "alt": "The armoury at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.bay": {
+      "src": "/images/life-wave-four-v1/p7-bay.webp",
+      "alt": "The engine bay at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.interview": {
+      "src": "/images/life-wave-four-v1/v2-interview.webp",
+      "alt": "The interview room at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.service": {
+      "src": "/images/life-wave-four-v1/v2-service.webp",
+      "alt": "The armoury at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.song-ha-eun.3": {
+      "src": "/images/life-wave-four-v1/cast-song-ha-eun-3.webp",
+      "alt": "Song Ha-eun, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-d3.2": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-d3-2.webp",
+      "alt": "Toggle, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-d3.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-d3-3.webp",
+      "alt": "Toggle, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bar.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/bar-lamps-filthy.webp",
+      "alt": "Bar interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.neon.kept": {
+      "src": "/images/life-wave-four-v1/diner-neon-kept.webp",
+      "alt": "Diner interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.neon.kept": {
+      "src": "/images/life-wave-four-v1/hotel-neon-kept.webp",
+      "alt": "Hotel interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.private": {
+      "src": "/images/life-wave-four-v1/c3-private.webp",
+      "alt": "The private office at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.reception": {
+      "src": "/images/life-wave-four-v1/l1-reception.webp",
+      "alt": "Triage at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.control": {
+      "src": "/images/life-wave-four-v1/p5-control.webp",
+      "alt": "The control room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.reception": {
+      "src": "/images/life-wave-four-v1/q5-reception.webp",
+      "alt": "The showroom at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.keeper.gun_shop-i10.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-i10-3.webp",
+      "alt": "Cutter, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.hospital.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/hospital-lamps-filthy.webp",
+      "alt": "Hospital interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.neon.kept": {
+      "src": "/images/life-wave-four-v1/landing-neon-kept.webp",
+      "alt": "Landing interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.service": {
+      "src": "/images/life-wave-four-v1/k1-service.webp",
+      "alt": "The furnace room at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.work": {
+      "src": "/images/life-wave-four-v1/n1-work.webp",
+      "alt": "The squad room at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.cells": {
+      "src": "/images/life-wave-four-v1/v2-cells.webp",
+      "alt": "The cells at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.dark.kept": {
+      "src": "/images/life-wave-four-v1/hotel-dark-kept.webp",
+      "alt": "Hotel interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f10.reception": {
+      "src": "/images/life-wave-four-v1/f10-reception.webp",
+      "alt": "The lobby at The Annex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.service": {
+      "src": "/images/life-wave-four-v1/p7-service.webp",
+      "alt": "The kit room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.seating": {
+      "src": "/images/life-wave-four-v1/t6-seating.webp",
+      "alt": "The main room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.mirela-ionescu.3": {
+      "src": "/images/life-wave-four-v1/cast-mirela-ionescu-3.webp",
+      "alt": "Mirela Ionescu, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-c2.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-c2-2.webp",
+      "alt": "Marisol Vega, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.neon.kept": {
+      "src": "/images/life-wave-four-v1/bedsit-neon-kept.webp",
+      "alt": "Bedsit interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/police-lamps-filthy.webp",
+      "alt": "Police interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

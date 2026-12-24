@@ -176,6 +176,8 @@ try {
       ["g6", "pilot-atlantis", "Ask Gio how the night is going."],
       ["b1", "wave-two-afterlife", "I move to the snug."],
       ["f11", "wave-three-coop", "I move to the workroom."],
+      ["p5", "wave-four-network54", "I move onto the studio floor."],
+      ["j1", "wave-four-dock", "I ask Willy Maze about stock."],
     ]) {
       for (const [width, height] of [
         [1366, 768],
@@ -200,7 +202,11 @@ try {
                     ? "The Afterlife"
                     : place === "f11"
                       ? "The Co-Op"
-                      : "Evergreen Apartments",
+                      : place === "p5"
+                        ? "Network 54 Offices"
+                        : place === "j1"
+                          ? "Dock 13"
+                          : "Evergreen Apartments",
             exact: true,
           })
           .waitFor();
@@ -216,6 +222,26 @@ try {
         assert.ok(
           (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
         );
+        if (["p5", "j1", "p4"].includes(place)) {
+          const [action, heading, filename, asset] =
+            place === "p5"
+              ? [draft, "The studio floor", "wave-four-studio", /life-wave-four-v1\/p5-studio/]
+              : place === "j1"
+                ? [draft, "Willy Maze", "wave-four-willy", /life-wave-four-v1\/keeper-street-j1-2/]
+                : [
+                    "I turn off the lamps in my tidy flat.",
+                    "My flat",
+                    "wave-four-flat",
+                    /life-wave-four-v1\/flat-dark-kept/,
+                  ];
+          await input.fill(action);
+          await input.press("Enter");
+          await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          assert.match(await page.locator(".life-hero img").getAttribute("src"), asset);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: join(out, filename + "-" + width + ".png") });
+        }
         if (place === "f11") {
           for (const [action, heading, filename, asset] of [
             [draft, "The workroom", "wave-three-workroom", /life-wave-three-v1\/f11-workshop/],

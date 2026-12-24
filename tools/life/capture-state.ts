@@ -11,17 +11,31 @@ const apartment = params.get("place") === "p4";
 const atlantis = params.get("place") === "g6";
 const afterlife = params.get("place") === "b1";
 const coop = params.get("place") === "f11";
+const studio = params.get("place") === "p5";
+const dock = params.get("place") === "j1";
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
-  location: apartment ? "p4" : atlantis ? "g6" : afterlife ? "b1" : coop ? "f11" : "o3",
-  day: coop ? 2 : 1,
+  location: apartment
+    ? "p4"
+    : atlantis
+      ? "g6"
+      : afterlife
+        ? "b1"
+        : coop
+          ? "f11"
+          : studio
+            ? "p5"
+            : dock
+              ? "j1"
+              : "o3",
+  day: coop || dock ? 2 : 1,
 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
   minute: 1092,
-  known_places: ["o3", "p4", "h8", "g6", "b1", "f11"],
+  known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -41,7 +55,7 @@ if (rollFixture) {
   db.character.skills.find((skill) => skill.skill_id === "persuasion")!.level = 6;
   db.vitals.luck_current = rollFixture === "empty" ? 0 : 5;
 }
-const clock = { day: coop ? 2 : 1, minute: callFixture ? 1194 : 1092 };
+const clock = { day: coop || dock ? 2 : 1, minute: callFixture ? 1194 : 1092 };
 const walkOns = apartment
   ? [{ subject: "motel-desk-clerk", gender: "female" }]
   : [{ subject: "noodle-bar-cook", gender: "male", face: "noodle-bar-cook-male-older" }];
@@ -98,7 +112,11 @@ event(
         ? "The Afterlife hums with low conversation."
         : coop
           ? "You arrive at the Co-Op. Tools click against the wall behind the counter."
-          : passage,
+          : studio
+            ? "The lobby of Network 54 hums with production traffic."
+            : dock
+              ? "The water slaps the side of the dock."
+              : passage,
   atlantis
     ? {
         title: "Club Atlantis",
@@ -112,7 +130,11 @@ event(
       ? { title: "The Afterlife", at: "b1" }
       : coop
         ? { title: "The Co-Op", at: "f11" }
-        : { title, walkOns },
+        : studio
+          ? { title: "Network 54 Offices", at: "p5" }
+          : dock
+            ? { title: "Dock 13", at: "j1" }
+            : { title, walkOns },
 );
 if (callFixture === "incoming") writeCall("incoming");
 
@@ -172,6 +194,51 @@ export async function liveTurn(
   input: string,
   turn: { options?: boolean; minutes?: number; spend?: { amount: number } },
 ) {
+  if (studio && !turn.options) {
+    event("player_input", input, {});
+    event("life_narration", "You step onto the studio floor as a technician checks a camera.", {
+      title: "Network 54 Offices",
+      at: "p5",
+      ...gmNotesEventData({
+        where: "Network 54 Offices, the studio floor",
+        view: { at: "p5", area: { id: "studio", name: "the studio floor" } },
+      }),
+    });
+    return;
+  }
+  if (dock && !turn.options) {
+    event("player_input", input, {});
+    event(
+      "life_narration",
+      "Willy Maze puts his hands on the counter. “What are you looking for?”",
+      {
+        title: "Dock 13",
+        at: "j1",
+        ...gmNotesEventData({
+          where: "the counter",
+          view: { at: "j1", speaker: { id: "street@j1", kind: "person" } },
+        }),
+      },
+    );
+    return;
+  }
+  if (apartment && input === "I turn off the lamps in my tidy flat." && !turn.options) {
+    event("player_input", input, {});
+    event(
+      "life_narration",
+      "The tidy apartment is quiet. A little light leaks in from the window.",
+      {
+        title: "Evergreen Apartments",
+        at: "p4",
+        ...gmNotesEventData({
+          where: "My flat",
+          room: { name: "My flat", kind: "flat", state: "kept", light: "dark", things: [] },
+          view: { at: "p4" },
+        }),
+      },
+    );
+    return;
+  }
   if (coop && !turn.options) {
     event("player_input", input, {});
     const speaking = input.includes("Theo");
