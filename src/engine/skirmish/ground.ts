@@ -118,6 +118,14 @@ export function sees(ground: Ground, a: Tile, b: Tile): boolean {
   ground.seen.set(key, answer);
   return answer;
 }
+/** The line a shot really takes: leaning out if that is what it needs. */
+export function sightLine(ground: Ground, a: Tile, b: Tile): { from: Point; to: Point } {
+  const [from, to] = [centreOf(a), centreOf(b)];
+  const out = eyesAt(ground, a).find((eye) => clear(ground, eye, to));
+  if (out) return { from: out, to };
+  const peek = eyesAt(ground, b).find((eye) => clear(ground, from, eye));
+  return { from, to: peek ?? to };
+}
 /** Whether something can be thrown there: over anything but a wall. */
 export function lobs(ground: Ground, a: Tile, b: Tile): boolean {
   const [from, to] = [centreOf(a), centreOf(b)];

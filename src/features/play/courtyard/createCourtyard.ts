@@ -37,7 +37,7 @@ import {
 import type { Figure } from "../people/peopleAtlas";
 import { forgetFaces, showFaces } from "../people/faces";
 import { muzzleAt, personPose, viewOf } from "../people/peoplePose";
-import { PERSON_CELL } from "../people/peopleSheet";
+import { PERSON_CELL, type PoseName } from "../people/peopleSheet";
 import { dispatchLighting, emergencyTint } from "./dispatchLighting";
 import Phaser from "phaser";
 import {
@@ -64,6 +64,7 @@ import {
 import { courtyardCamera, composedUnitMetrics, scenicPixelRatio } from "./courtyardPresentation";
 import { facingFor, movementSample, poseFor, SHOT_TIMING, type Facing } from "./characterAnimation";
 
+import type { Stage, StageFrame } from "./boardStage";
 import { createPropTextures, propInkBounds } from "./propTextures";
 import { CONTACT, contactCanvas, contactPad } from "./contactShade";
 import { paintedTexture } from "./sedanPaint";
@@ -124,6 +125,8 @@ export type CourtyardModel = {
   playerWeapon?: WeaponKind | null;
   camera: { x: number; y: number; zoom: number };
   grid?: GridOverlay | null;
+  /** Whoever is running the board instead of the saved fight (`boardStage.ts`). */
+  stage?: Stage | undefined;
 };
 export type CourtyardRenderer = { sync: (model: CourtyardModel) => void; destroy: () => void };
 
@@ -234,6 +237,9 @@ export function createCourtyard(
     ].map(screen);
   };
   let renderedCover: LiveEncounter["cover"] | null = null;
+  /** What whoever is running the board last asked for. */
+  let staged: StageFrame | null = null;
+  const coverNow = () => staged?.cover ?? model.live.cover;
 
   class CourtyardScene extends Phaser.Scene {
     grid!: Phaser.GameObjects.Graphics;
@@ -267,7 +273,7 @@ export function createCourtyard(
       if (!street) this.textures.addImage("source-ground", sheets.get("ground")!);
       sheets.clear();
       for (const [id, figure] of people) {
-        uploadFigure(this, sheetOf(id, figure.weapon), figure);
+        uploadFigure(this, model.stage ? id : sheetOf(id, figure.weapon), figure);
         yield;
       }
       forgetFaces();
@@ -321,6 +327,11 @@ export function createCourtyard(
       this.flash = this.add.graphics().setDepth(1500);
       yield;
       ready = true;
+      model.stage?.begin({
+        scene: this,
+        depth: { floor: GRID_DEPTH, over: 1500 },
+        dark: !!night,
+      });
       reconcile(this);
       resize();
       this.scene.setVisible(true);
@@ -335,6 +346,49 @@ export function createCourtyard(
     }
     override update(time: number) {
       if (!ready || disposed) return;
+      if (model.stage) this.follow(model.stage);
+      else this.play(time);
+      this.settle();
+      this.weather.clear();
+      this.flash.clear();
+      if (!model.stage) this.effects(time);
+    }
+    /** Put everybody where whoever is running the board says. */
+    private follow(stage: Stage) {
+      const size = { width: host.clientWidth, height: host.clientHeight };
+      staged = stage.frame(performance.now(), size);
+      paintCover(this, staged.cover);
+      point(size, staged.camera);
+      for (const [id, unit] of units)
+        if (!staged.people[id]) {
+          unit.container.destroy();
+          units.delete(id);
+        }
+      for (const [id, person] of Object.entries(staged.people)) {
+        let unit = units.get(id);
+        if (!unit) units.set(id, (unit = createUnit(this, person.figure, project(person.at))));
+        unit.figure = people.get(person.figure) ?? null;
+        unit.sheet = person.figure;
+        unit.facing = person.facing;
+        const p = project(person.at);
+        const metre = battlefieldProjection(arena.extent.width, arena.extent.height).pixelsPerMetre;
+        unit.container.setPosition(p.x, p.y).setAlpha(person.alpha ?? 1);
+        if (!composed) unit.container.setDepth(p.y);
+        drawUnit(this, unit, {
+          shown: person.pose,
+          position: person.at,
+          under: 0xffffff,
+          shadowed: !person.lying,
+        });
+        unit.sprite
+          .setPosition((person.shift?.x ?? 0) * metre, (person.shift?.y ?? 0) * metre)
+          .setAngle(person.angle ?? 0)
+          .setTintMode(person.flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
+        if (person.flash) unit.sprite.setTint(0xffffff);
+      }
+    }
+    /** Play the saved fight's own beat. */
+    private play(time: number) {
       const frame = model.playback;
       const elapsed = Math.max(0, Date.now() - (frame?.startedAt ?? started));
       const duration = frame ? frameDuration(frame) : 0;
@@ -416,19 +470,6 @@ export function createCourtyard(
                 : bystanderMood(data.key),
           given: !!data.contactOutcome,
         });
-        const { back, flipX: flip } = viewOf(unit.facing);
-        // Small on the screen, they are drawn from the smaller sheet: one that is shrunk
-        // too far at once goes ragged.
-        const size = unitScale * (unit.figure?.look.size ?? 1);
-        const small = size * this.cameras.main.zoom < 0.6;
-        const texture = figureKey(unit.sheet, small);
-        const scale = size * (small ? 2 : 1);
-        const poseIndex = frameName(shown, back);
-        if (unit.sprite.texture.key !== texture) {
-          unit.sprite.setTexture(texture, poseIndex);
-          unit.cast?.setTexture(texture, poseIndex);
-        }
-        unit.sprite.setScale(scale).setFrame(poseIndex).setFlipX(flip);
         const animated = !motion.matches && frame?.animate !== false;
         // A small recoil/settle supports the authored pose; feet never drive position.
         const recoil =
@@ -460,32 +501,17 @@ export function createCourtyard(
           .setAngle(pose === "hurt" && animated ? -side * 4 : 0);
         unit.sprite.setAlpha(actor.defeated && !departure && data.exitReason !== "dead" ? 0.6 : 1);
         const under = actor.defeated && data.exitReason !== "dead" ? 0x879aa5 : 0xffffff;
-        const cast =
-          night && lightsOn() && (!actor.defeated || departure) && pose !== "fall"
-            ? figureShadow(blackout && emergency ? emergency.lights : night.lights, position)
-            : null;
-        const end = cast && project(cast.end);
-        const shade = figureTint(position, under, end ? (end.x - p.x) / unitTop : 0);
-        if (shade) unit.sprite.setTint(...shade);
-        else if (under !== 0xffffff) unit.sprite.setTint(under);
-        else unit.sprite.clearTint();
-        if (unit.cast) {
-          unit.cast.setVisible(!!cast);
-          if (cast && end) {
-            const dx = end.x - p.x,
-              dy = end.y - p.y;
-            unit.cast
-              .setFrame(poseIndex)
-              .setFlipX(flip)
-              .setScale(scale * 0.78, (Math.hypot(dx, dy) / PERSON_CELL.tall) * (small ? 2 : 1))
-              .setRotation(Math.atan2(dx, -dy))
-              .setAlpha(cast.alpha);
-          }
-        }
-        const metre = size * PERSON_CELL.metre;
-        const lying = shown === "dead" || shown === "fall";
-        unit.shadow.setSize((lying ? 1.1 : 0.6) * metre, 0.24 * metre);
+        drawUnit(this, unit, {
+          shown,
+          position,
+          under,
+          shadowed: (!actor.defeated || !!departure) && pose !== "fall",
+        });
       }
+    }
+    /** Everything that follows from where people are: what is cut away, what is in front of
+     * what, what fades, and the night. */
+    private settle() {
       const activeUnits = [...units.values()].filter((u) => u.container.visible);
       const actionPoints = foregroundRoute(model.grid?.route ?? []);
       if (model.grid?.chosen)
@@ -598,7 +624,10 @@ export function createCourtyard(
         if (parent) prop.setAlpha(Math.min(prop.alpha, parent.alpha));
       }
       applyNight();
-      this.weather.clear();
+    }
+    private effects(time: number) {
+      const frame = model.playback;
+      const elapsed = Math.max(0, Date.now() - (frame?.startedAt ?? started));
       const pouring = arena.environment?.outdoors?.weather === "rain";
       if (pouring && !motion.matches) rainOver(this.weather, this.cameras.main, time);
       if (!street && !motion.matches) {
@@ -610,7 +639,6 @@ export function createCourtyard(
           this.weather.lineBetween(x, y, x - 4, y + 13);
         }
       }
-      this.flash.clear();
       if (
         frame &&
         ["attack", "cover"].includes(frame.kind) &&
@@ -671,11 +699,79 @@ export function createCourtyard(
       }
     }
   }
+  /** Put one drawing of somebody on their spot, in the light that is there. */
+  function drawUnit(
+    current: Phaser.Scene,
+    unit: Unit,
+    how: { shown: PoseName; position: Point; under: number; shadowed: boolean },
+  ) {
+    const { shown, position, under } = how;
+    const { back, flipX: flip } = viewOf(unit.facing);
+    const p = project(position);
+    // Small on the screen, they are drawn from the smaller sheet: one that is shrunk
+    // too far at once goes ragged.
+    const size = unitScale * (unit.figure?.look.size ?? 1);
+    const small = size * current.cameras.main.zoom < 0.6;
+    const texture = figureKey(unit.sheet, small);
+    const scale = size * (small ? 2 : 1);
+    const poseIndex = frameName(shown, back);
+    if (unit.sprite.texture.key !== texture) {
+      unit.sprite.setTexture(texture, poseIndex);
+      unit.cast?.setTexture(texture, poseIndex);
+    }
+    unit.sprite.setScale(scale).setFrame(poseIndex).setFlipX(flip);
+    const cast =
+      night && lightsOn() && how.shadowed
+        ? figureShadow(blackout && emergency ? emergency.lights : night.lights, position)
+        : null;
+    const end = cast && project(cast.end);
+    const shade = figureTint(position, under, end ? (end.x - p.x) / unitTop : 0);
+    if (shade) unit.sprite.setTint(...shade);
+    else if (under !== 0xffffff) unit.sprite.setTint(under);
+    else unit.sprite.clearTint();
+    if (unit.cast) {
+      unit.cast.setVisible(!!cast);
+      if (cast && end) {
+        const dx = end.x - p.x,
+          dy = end.y - p.y;
+        unit.cast
+          .setFrame(poseIndex)
+          .setFlipX(flip)
+          .setScale(scale * 0.78, (Math.hypot(dx, dy) / PERSON_CELL.tall) * (small ? 2 : 1))
+          .setRotation(Math.atan2(dx, -dy))
+          .setAlpha(cast.alpha);
+      }
+    }
+    const metre = size * PERSON_CELL.metre;
+    const lying = ["dead", "fall", "land", "deadFront"].includes(shown);
+    unit.shadow.setSize((lying ? 1.1 : 0.6) * metre, 0.24 * metre);
+  }
+  /** Somebody new on the board, drawn from this sheet. */
+  function createUnit(current: Phaser.Scene, sheet: string, p: Point): Unit {
+    const shadow = current.add.ellipse(0, 0, 30, 12, 0x01050a, 0.6);
+    const sprite = current.add
+      .image(0, 0, sheet, frameName("idle", false))
+      .setOrigin(0.5, PERSON_CELL.foot / PERSON_CELL.height)
+      .setScale(unitScale);
+    // Reuse the atlas and the exact pose, anchored at the same foot.
+    const cast = night
+      ? current.add
+          .image(0, 0, sheet, sprite.frame.name)
+          .setOrigin(sprite.originX, sprite.originY)
+          .setTint(0x060915)
+          .setTintMode(Phaser.TintModes.FILL)
+          .setVisible(false)
+      : null;
+    const container = current.add
+      .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
+      .setDepth(p.y);
+    return { figure: null, sheet, container, sprite, shadow, cast, facing: "se" };
+  }
   const dark = () => !!night && model.night !== false;
   function destroyedCover() {
     return new Set(
       (arena.cover ?? [])
-        .filter((piece) => coverDestroyed(piece, model.live.cover))
+        .filter((piece) => coverDestroyed(piece, coverNow()))
         .map((piece) => piece.id),
     );
   }
@@ -751,7 +847,7 @@ export function createCourtyard(
   }
   const scene = new CourtyardScene({ key: "courtyard" });
   function reconcile(current: CourtyardScene) {
-    if (!ready) return;
+    if (!ready || model.stage) return;
     if (previousLive === model.live && previousFrame === model.playback) return;
     if (
       previousFrame?.sequence !== model.playback?.sequence ||
@@ -782,45 +878,22 @@ export function createCourtyard(
       if (!actor || !data) continue;
       if (units.has(id)) continue;
       const p = project(data.position);
-      const shadow = current.add.ellipse(0, 0, 30, 12, 0x01050a, 0.6);
       const figure = people.get(id) ?? null;
       const sheet = figure ? sheetOf(id, figure.weapon) : anySheet();
       if (!figure) newcomers.push(id);
-      const sprite = current.add
-        .image(0, 0, sheet, frameName("idle", false))
-        .setOrigin(0.5, PERSON_CELL.foot / PERSON_CELL.height)
-        .setScale(unitScale)
-        // Somebody who has just arrived is drawn first and seen after.
-        .setVisible(!!figure);
-      // Reuse the atlas and the exact pose, anchored at the same foot.
-      const cast = night
-        ? current.add
-            .image(0, 0, sheet, sprite.frame.name)
-            .setOrigin(sprite.originX, sprite.originY)
-            .setTint(0x060915)
-            .setTintMode(Phaser.TintModes.FILL)
-            .setVisible(false)
-        : null;
-      const container = current.add
-        .container(p.x, p.y, cast ? [cast, shadow, sprite] : [shadow, sprite])
-        .setDepth(p.y);
+      const unit = createUnit(current, sheet, p);
+      // Somebody who has just arrived is drawn first and seen after.
+      unit.sprite.setVisible(!!figure);
       const other = model.live.state.order.find((otherId) => {
         const otherActor = model.live.state.combatants[otherId];
         return otherActor && !otherActor.defeated && otherActor.side !== actor.side;
       });
       const toward = other ? model.live.data[other]?.position : null;
+      const ahead = actor.isPlayer ? "ne" : "sw";
       units.set(id, {
+        ...unit,
         figure,
-        sheet,
-        container,
-        sprite,
-        shadow,
-        cast,
-        facing: toward
-          ? facingFor(p, project(toward), actor.isPlayer ? "ne" : "sw")
-          : actor.isPlayer
-            ? "ne"
-            : "sw",
+        facing: toward ? facingFor(p, project(toward), ahead) : ahead,
       });
     }
     if (newcomers.length) void drawNewcomers(current, newcomers);
@@ -1094,14 +1167,17 @@ export function createCourtyard(
     }
     game.canvas.style.width = "100%";
     game.canvas.style.height = "100%";
-    const camera = courtyardCamera(w, h, model.camera);
+    point({ width: w, height: h }, staged?.camera ?? model.camera);
+    paintGrid(scene);
+  }
+  function point(size: { width: number; height: number }, at: CourtyardModel["camera"]) {
+    const camera = courtyardCamera(size.width, size.height, at);
     if (composed) {
       const metrics = composedUnitMetrics(arena, camera.zoom);
       unitScale = metrics.scale;
       unitTop = metrics.top;
     }
     scene.cameras.main.setZoom(camera.zoom * pixelRatio).centerOn(camera.x, camera.y);
-    paintGrid(scene);
   }
   const game = new Phaser.Game({
     type: Phaser.WEBGL,

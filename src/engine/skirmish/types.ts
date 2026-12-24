@@ -93,7 +93,14 @@ export type SkirmishEvent =
       reaction?: boolean;
       pins?: boolean;
     }
-  | { type: "strike"; id: string; targetId: string; blade: BladeId; impact: Impact }
+  | {
+      type: "strike";
+      id: string;
+      targetId: string;
+      blade: BladeId;
+      tenths: number;
+      impact: Impact;
+    }
   | { type: "takedown"; id: string; targetId: string }
   | { type: "stagger"; id: string; to: Tile | null }
   | { type: "steady"; id: string }

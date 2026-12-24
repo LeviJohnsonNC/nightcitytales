@@ -1,0 +1,186 @@
+/** What the floor says while the player is making up their mind: how far they can go, what
+ * is worth hiding behind when they get there, and what everybody else is about to do. */
+import type Phaser from "phaser";
+import type { Point } from "@/engine";
+import {
+  centreOf,
+  type Plan,
+  type ShieldLevel,
+  type Side,
+  type Skirmish,
+  type Tile,
+} from "@/engine/skirmish";
+import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
+import { squaresOutline } from "@/features/play/overlayModel";
+
+type Shielded = { side: Side; level: Exclude<ShieldLevel, "none"> };
+export type PlanView = {
+  /** Squares a single action reaches, and the ones it takes the whole turn to get to. */
+  near: Tile[];
+  far: Tile[];
+  /** Quiet while a gun or a grenade is up. */
+  quiet: boolean;
+  going: { path: Tile[]; actions: number; shields: Shielded[]; open: string[] } | null;
+  plans: Plan[];
+  /** Whose plan the player is looking at. */
+  focus: string | null;
+  target: { id: string; shields: Shielded[]; clear: boolean } | null;
+  blast: { at: Tile; radius: number; ok: boolean } | null;
+};
+type Pen = Phaser.GameObjects.Graphics;
+export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
+
+const CYAN = 0x5ff0ff,
+  AMBER = 0xffbe5c,
+  RED = 0xff4d4d,
+  INK = 0x04090d;
+
+export function drawPlan(
+  { paint, over, map }: PlanFloor,
+  view: PlanView | null,
+  state: Skirmish,
+  /** Pixels of the screen to a metre, so that a line is as thick at any distance. */
+  scale: number,
+  now: number,
+) {
+  paint.clear();
+  over.clear();
+  if (!view) return;
+  const px = map.pixelsPerMetre / scale;
+  const at = (p: Point, up = 0): Point => {
+    const q = map.project(p);
+    return { x: q.x, y: q.y - up * map.pixelsPerMetre };
+  };
+  const shape = (pen: Pen, points: Point[], color: number, fill: number, line: number, w = 1.4) => {
+    if (fill) {
+      pen.fillStyle(color, fill).beginPath();
+      points.forEach((p, i) => (i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)));
+      pen.closePath().fillPath();
+    }
+    if (line) {
+      pen.lineStyle(w * px, color, line).beginPath();
+      points.forEach((p, i) => (i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)));
+      pen.closePath().strokePath();
+    }
+  };
+  const square = (t: Tile, inset = 0.06) => {
+    const [x, y] = [t.col * 2 + inset, t.row * 2 + inset];
+    const w = 2 - inset * 2;
+    return [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + w },
+      { x, y: y + w },
+    ].map((p) => at(p));
+  };
+  const dashes = (pen: Pen, points: Point[], color: number, alpha: number, w: number, flow = 0) => {
+    const [on, off] = [0.42, 0.3];
+    let left = -((flow * 1.1) % (on + off));
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!];
+      const long = Math.hypot(b.x - a.x, b.y - a.y);
+      const spot = (d: number) => at({ x: a.x + ((b.x - a.x) * d) / long, y: a.y + ((b.y - a.y) * d) / long });
+      while (left < long) {
+        const [from, to] = [Math.max(0, left), Math.min(long, left + on)];
+        if (to > from) {
+          const [p, q] = [spot(from), spot(to)];
+          pen.lineStyle((w + 2) * px, INK, alpha * 0.5).lineBetween(p.x, p.y, q.x, q.y);
+          pen.lineStyle(w * px, color, alpha).lineBetween(p.x, p.y, q.x, q.y);
+        }
+        left += on + off;
+      }
+      left -= long;
+    }
+  };
+  const ring = (pen: Pen, p: Point, r: number, color: number, alpha: number, w = 2) => {
+    const q = at(p),
+      m = map.pixelsPerMetre;
+    pen.lineStyle(w * px, color, alpha).strokeEllipse(q.x, q.y, r * 2.449 * m, r * 1.414 * m);
+  };
+  /** Something to hide behind, stood up on the edge of the square it covers. */
+  const shield = (t: Tile, s: Shielded, color: number, alpha: number) => {
+    const c = centreOf(t);
+    const [ox, oy] = [s.side.col * 0.92, s.side.row * 0.92];
+    const [wx, wy] = [s.side.row ? 0.78 : 0, s.side.col ? 0.78 : 0];
+    const high = s.level === "full" ? 1.75 : 0.85;
+    const [a, b] = [
+      { x: c.x + ox - wx, y: c.y + oy - wy },
+      { x: c.x + ox + wx, y: c.y + oy + wy },
+    ];
+    shape(over, [at(a, 0.05), at(b, 0.05), at(b, high), at(a, high)], color, alpha * 0.3, alpha, 2);
+  };
+
+  const loud = view.quiet ? 0.35 : 1;
+  const breath = 0.5 + 0.5 * Math.sin(now / 420);
+  for (const [tiles, color, fill, line] of [
+    [view.far, AMBER, 0.035, 0.4],
+    [view.near, CYAN, 0.075, 0.75],
+  ] as const) {
+    for (const t of tiles) shape(paint, square(t, 0), color, fill * loud, 0);
+    const all = color === AMBER ? [...view.near, ...view.far] : tiles;
+    for (const [a, b] of squaresOutline(all)) {
+      const [p, q] = [at(a), at(b)];
+      paint.lineStyle(1.6 * px, color, line * loud).lineBetween(p.x, p.y, q.x, q.y);
+    }
+  }
+
+  // What they mean to do. Whoever the player is looking at is drawn out in full.
+  const you = state.fighters["you"]!;
+  const mine = view.going ? view.going.path.at(-1)! : you.tile;
+  for (const plan of view.plans) {
+    const looked = view.focus === plan.id;
+    const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
+    const end = plan.path.at(-1)!;
+    if (plan.path.length > 1) {
+      dashes(paint, plan.path.map(centreOf), RED, alpha * 0.9, looked ? 3 : 2, now / 900);
+      ring(paint, centreOf(end), 0.42, RED, alpha, looked ? 3 : 2);
+      ring(paint, centreOf(end), 0.18, RED, alpha, 2);
+    }
+    if (plan.odds && (looked || !view.focus)) {
+      const [a, b] = [at(centreOf(end), 1.2), at(centreOf(mine), 1.1)];
+      over.lineStyle((looked ? 2.4 : 1.2) * px, RED, alpha * (0.3 + breath * 0.35));
+      over.lineBetween(a.x, a.y, b.x, b.y);
+    }
+  }
+
+  if (view.going) {
+    const { path, actions, shields, open } = view.going;
+    const end = path.at(-1)!;
+    const color = actions > 1 ? AMBER : CYAN;
+    shape(paint, square(end), color, 0.2 + breath * 0.08, 1, 2.4);
+    const line = path.map(centreOf).map((p) => at(p));
+    for (const [w, c, a] of [
+      [6, INK, 0.45],
+      [2.8, color, 1],
+    ] as const) {
+      paint.lineStyle(w * px, c, a).beginPath();
+      line.forEach((p, i) => (i ? paint.lineTo(p.x, p.y) : paint.moveTo(p.x, p.y)));
+      paint.strokePath();
+    }
+    for (const s of shields) shield(end, s, CYAN, 0.95);
+    // Whoever would have a clean shot at them there.
+    for (const id of open) {
+      const [a, b] = [
+        at(centreOf(state.fighters[id]!.tile), 1.2),
+        at(centreOf(end), 1),
+      ];
+      over.lineStyle(2 * px, RED, 0.45 + breath * 0.4).lineBetween(a.x, a.y, b.x, b.y);
+    }
+  }
+  if (view.target) {
+    const foe = state.fighters[view.target.id]!;
+    ring(paint, centreOf(foe.tile), 0.62, view.target.clear ? AMBER : CYAN, 1, 3);
+    ring(paint, centreOf(foe.tile), 0.5 + breath * 0.18, view.target.clear ? AMBER : CYAN, 0.5, 2);
+    for (const s of view.target.shields) shield(foe.tile, s, 0xa9b4c4, 0.85);
+  }
+  if (view.blast) {
+    const { at: tile, radius, ok } = view.blast;
+    const q = at(centreOf(tile)),
+      m = map.pixelsPerMetre;
+    const color = ok ? AMBER : RED;
+    paint.fillStyle(color, 0.13 + breath * 0.05);
+    paint.fillEllipse(q.x, q.y, radius * 2.449 * m, radius * 1.414 * m);
+    ring(paint, centreOf(tile), radius, color, 0.95, 2.6);
+    ring(paint, centreOf(tile), 0.2, color, 0.95, 2.6);
+  }
+}

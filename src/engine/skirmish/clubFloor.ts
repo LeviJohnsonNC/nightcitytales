@@ -10,6 +10,7 @@ import type { EnvironmentArt, SceneEnvironment, SceneZone, ZoneKind } from "../s
 import type { SkirmishFloor } from "./fight";
 import type { FoeRole } from "./rules";
 
+/** Far wall first, the way the board shows it: up the page is away from the camera. */
 const MAP = [
   "###############",
   "#A..BBBB...R..#",
@@ -23,7 +24,7 @@ const MAP = [
   "#..t.T..t.T.f.#",
   "#..t.T..t.T.V.#",
   "###############",
-];
+].reverse();
 const THINGS: Record<string, [prop: string, art: EnvironmentArt, label: string]> = {
   A: ["arcade_cabinet", "arcade", "Arcade machine"],
   B: ["office_storage", "backbar", "Back bar"],
@@ -32,19 +33,19 @@ const THINGS: Record<string, [prop: string, art: EnvironmentArt, label: string]>
   R: ["server_rack", "server", "Lighting rack"],
   S: ["audio_stack", "speaker", "Speaker stack"],
   J: ["dj_console", "dj", "DJ booth"],
-  T: ["lounge_seat", "seat", "Booth"],
-  t: ["lounge_seat", "seat-reverse", "Booth"],
+  T: ["lounge_seat", "seat-reverse", "Booth"],
+  t: ["lounge_seat", "seat", "Booth"],
   V: ["arcade_cabinet", "arcade", "Arcade machine"],
 };
 const ZONES: [id: string, kind: ZoneKind, col: number, row: number, cols: number, rows: number][] =
   [
-    ["bar", "service", 1, 1, 9, 3],
-    ["performance", "performance", 10, 1, 4, 8],
-    ["reception", "reception", 1, 4, 3, 5],
-    ["dance", "dance", 4, 4, 6, 5],
-    ["seating", "seating", 1, 9, 13, 2],
-    ["door_street", "doorway", 0, 7, 1, 2],
-    ["door_back", "doorway", 14, 2, 1, 1],
+    ["bar", "service", 1, 8, 9, 3],
+    ["performance", "performance", 10, 3, 4, 8],
+    ["reception", "reception", 1, 3, 3, 5],
+    ["dance", "dance", 4, 3, 6, 5],
+    ["seating", "seating", 1, 1, 13, 2],
+    ["door_street", "doorway", 0, 3, 1, 2],
+    ["door_back", "doorway", 14, 9, 1, 1],
   ];
 const POSTS: Record<string, FoeRole> = { r: "rusher", g: "gunner", f: "flanker", h: "handler" };
 
@@ -118,5 +119,5 @@ export function clubFloor(): SkirmishFloor {
   const posts = Object.fromEntries(
     Object.entries(POSTS).map(([mark, role]) => [role, found(mark)]),
   ) as Record<FoeRole, Tile[]>;
-  return { arena, start: start!, posts, door: { col: 13, row: 2 } };
+  return { arena, start: start!, posts, door: { col: 13, row: 9 } };
 }

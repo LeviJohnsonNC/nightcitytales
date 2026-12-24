@@ -314,6 +314,7 @@ class Turn {
       id: striker.id,
       targetId: target.id,
       blade: striker.blade!,
+      tenths: odds.tenths,
       impact: { roll, need: odds.need, grade, damage, soaked: raw - damage, hp: target.hp },
     });
     this.settleDown(target, striker);
