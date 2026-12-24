@@ -29,6 +29,9 @@ const roomVariants = [
   { light: "neon", state: "kept" },
   { light: "lamps", state: "filthy" },
   { light: "dark", state: "kept" },
+  { light: "white", state: "filthy" },
+  { light: "neon", state: "filthy" },
+  { light: "lamps", state: "ruined" },
 ] as const;
 
 /** A specific condition never falls through to a contradictory painting. */
@@ -123,6 +126,12 @@ const momentTitles = {
   "bills-paid": "Bills paid",
   "target-recovered": "Target recovered",
   "plan-completed": "Plan completed",
+  "debt-settled": "Debt settled",
+  "promise-broken": "Promise broken",
+  "lead-uncovered": "Lead uncovered",
+  "obstacle-cleared": "Obstacle cleared",
+  "target-lost": "Target lost",
+  "job-sold": "Target sold",
 } as const;
 type MomentKind = keyof typeof momentTitles;
 
@@ -149,25 +158,34 @@ function receiptKind(
   if (event.type === "job_moved") {
     const move = readJobMoved(event.data);
     if (move?.ended === "delivered") return "handoff";
-    if (move?.taken && !move.lost) return "target-recovered";
+    if (move?.ended === "sold") return "job-sold";
+    if (move?.lost || move?.ended === "gone") return "target-lost";
+    if (move?.taken) return "target-recovered";
+    if (move?.learned?.length) return "lead-uncovered";
+    if (move?.past?.length) return "obstacle-cleared";
   }
   if (event.type === "life_action" && readCashFound(event.data)) return "cash-gained";
   if (event.type === "downtime_bills" && typeof data?.["total"] === "number" && data["total"] > 0)
     return "bills-paid";
-  if (
-    event.type === "people_remember" &&
-    readPeopleRemember(event.data)?.changes.some(
-      (change) => change.how === "kept" && memories.get(change.id)?.kind === "promise",
+  if (event.type === "people_remember") {
+    const changes = readPeopleRemember(event.data)?.changes ?? [];
+    if (
+      changes.some((change) => change.how === "kept" && memories.get(change.id)?.kind === "promise")
     )
-  )
-    return "promise-kept";
-  if (
-    event.type === "people_remember" &&
-    readPeopleRemember(event.data)?.changes.some(
-      (change) => change.how === "kept" && memories.get(change.id)?.kind === "plan",
+      return "promise-kept";
+    if (changes.some((change) => change.how === "kept" && memories.get(change.id)?.kind === "plan"))
+      return "plan-completed";
+    if (
+      changes.some(
+        (change) => change.how === "broken" && memories.get(change.id)?.kind === "promise",
+      )
     )
-  )
-    return "plan-completed";
+      return "promise-broken";
+    if (
+      changes.some((change) => change.how === "kept" && memories.get(change.id)?.kind === "you_owe")
+    )
+      return "debt-settled";
+  }
   return null;
 }
 
