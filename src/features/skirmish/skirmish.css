@@ -606,6 +606,17 @@
 .sk-going .sk-good {
   color: var(--sk-cyan);
 }
+/* A finger cannot hover, so the first tap only shows. */
+.sk-going .sk-again,
+.sk-going .sk-good ~ .sk-again {
+  display: none;
+}
+@media (hover: none) {
+  .sk-going .sk-again {
+    display: inline;
+    color: var(--sk-cyan);
+  }
+}
 
 /* Top */
 .sk-top {

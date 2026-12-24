@@ -31,7 +31,7 @@ still runs on the old rules.** Nothing moves into the game until the owner says 
 - "One team" is four of them. "A bad night" is three, a warning at round 3 and two more at round 5.
 
 Desktop: point and click, or keys (1 to 7, arrows, W and S for where to aim, Enter, Backspace, F, X),
-and hold Space to hurry. Phone: tap a square or a person, then the button.
+and hold Space to hurry. Phone: tap a square once to see and again to go; tap a person, then the button.
 
 ## Who you are
 

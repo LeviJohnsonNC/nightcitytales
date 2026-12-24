@@ -17,7 +17,7 @@ import {
 } from "@/engine/skirmish";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
-import { roomOf, sameTile, wouldDo } from "./skirmishModel";
+import { gearAction, roomOf, sameTile, wouldDo } from "./skirmishModel";
 import { SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
@@ -243,7 +243,7 @@ function Banner({ game: { told, busy, director, no } }: { game: Controller }) {
 
 /** What going to the square under the pointer comes to. */
 function Going({ game }: { game: Controller }) {
-  const { look, busy, at, state, director, using } = game;
+  const { look, busy, at, state, director, using, refuse } = game;
   const node = useRef<HTMLDivElement>(null);
   const tile = busy ? null : at.mode === "move" ? (look?.going?.tile ?? null) : at.tile;
   useEffect(() => {
@@ -270,6 +270,11 @@ function Going({ game }: { game: Controller }) {
               : "In the open",
         ];
   if (!lines) return null;
+  const ready =
+    at.mode === "move" ||
+    (at.mode === "throw"
+      ? !refuse({ kind: "throw", at: tile })
+      : !!using && !!gearAction(using, at));
   return (
     <div
       ref={node}
@@ -286,6 +291,7 @@ function Going({ game }: { game: Controller }) {
         {!!look.going?.finishes.length && state.actions > look.going.actions && (
           <span className="sk-good">Can finish them from here</span>
         )}
+        {ready && <span className="sk-again">Tap again</span>}
       </div>
     </div>
   );
