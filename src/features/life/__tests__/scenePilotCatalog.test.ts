@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+import refresh from "../../../../docs/life-screen/art-refresh/catalog.json";
 import waveSix from "../../../../docs/life-screen/wave-six/catalog.json";
 import outdoorArt from "../../../../docs/life-screen/outdoor-art/catalog.json";
 import { resolve } from "node:path";
@@ -15,9 +16,18 @@ import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
 import { pilotRoomArt, pilotPerson } from "../scenePilot";
 import { portraitOfCastName, portraitOfKeeper, portraitOfFace } from "../scenePortrait";
 import { AREAS, DISTRICTS, getPlace, placeOpenGround, type MadeUpRoom } from "@/engine";
-import { environmentScene } from "../sceneEnvironment";
+import { arrivalScene, environmentScene } from "../sceneEnvironment";
+import type { CampaignEvent } from "@/lib/backend";
 import catalog from "../../../../docs/life-screen/phase-three/catalog.json";
 import { sceneArt } from "@/features/chargen/art";
+
+const replacements = new Map(refresh.images.map((entry) => [entry.slot, entry]));
+
+function currentAsset(entry: { slot: string; asset: string; alt: string }) {
+  const replacement = replacements.get(entry.slot);
+  if (replacement) expect(replacement.previousAsset).toBe(entry.asset);
+  return replacement ?? entry;
+}
 
 describe("Life pilot artwork catalog", () => {
   it("has 48 unique illustration slots, each with two local responsive files", () => {
@@ -27,8 +37,9 @@ describe("Life pilot artwork catalog", () => {
       expect(catalog.images.filter((entry) => entry.subject === subject)).toHaveLength(12);
     for (const entry of catalog.images) {
       const art = sceneArt(entry.slot, "");
-      expect(art.src).toEqual(entry.asset);
-      expect(art.alt).toEqual(entry.alt);
+      const current = currentAsset(entry);
+      expect(art.src).toEqual(current.asset);
+      expect(art.alt).toEqual(current.alt);
       for (const [width, suffix, budget] of [
         [1024, "", 350_000],
         [512, "-512", 150_000],
@@ -38,7 +49,9 @@ describe("Life pilot artwork catalog", () => {
         const bytes = statSync(file).size;
         expect(bytes).toBe(entry.bytes[width]);
         expect(bytes).toBeLessThanOrEqual(budget);
-        expect(art.srcSet).toContain(`${url} ${width}w`);
+        expect(art.srcSet).toContain(
+          `${current.asset.replace(".webp", suffix + ".webp")} ${width}w`,
+        );
       }
     }
   });
@@ -62,8 +75,9 @@ describe("Life wave two artwork", () => {
     let bytes = 0;
     for (const entry of waveTwo.images) {
       const art = sceneArt(entry.slot, "");
-      expect(art.src).toBe(entry.asset);
-      expect(art.alt).toBe(entry.alt);
+      const current = currentAsset(entry);
+      expect(art.src).toBe(current.asset);
+      expect(art.alt).toBe(current.alt);
       expect(
         entry.styleReferences.some(
           (ref) => ref.startsWith("public/images/") && statSync(resolve(ref)).isFile(),
@@ -77,7 +91,9 @@ describe("Life wave two artwork", () => {
         const size = statSync(resolve(process.cwd(), "public" + url)).size;
         expect(size).toBe(entry.bytes[width]);
         expect(size).toBeLessThanOrEqual(limit);
-        expect(art.srcSet).toContain(`${url} ${width}w`);
+        expect(art.srcSet).toContain(
+          `${current.asset.replace(".webp", suffix + ".webp")} ${width}w`,
+        );
         bytes += size;
       }
       const allowed = entry.allowed;
@@ -89,7 +105,7 @@ describe("Life wave two artwork", () => {
         expect(savedPilotArea(place, venue, `${venue}, ${area.name}`)).toEqual(area);
       } else if (entry.subject === "reusable-room") {
         const room = { ...allowed, name: "Test room", things: [] } as MadeUpRoom;
-        expect(pilotRoomArt(room)?.src).toBe(entry.asset);
+        expect(pilotRoomArt(room)?.src).toBe(current.asset);
       }
     }
     expect(bytes).toBe(waveTwo.encodedBytes);
@@ -172,7 +188,7 @@ describe("Life wave three artwork", () => {
 
   it("uses additional room conditions only when they match saved descriptions", () => {
     const workshop: MadeUpRoom = { name: "Workshop", kind: "workshop", things: [] };
-    expect(pilotRoomArt(workshop)?.src).toBe("/images/life-pilot-v1/workshop-lamps-worn.webp");
+    expect(pilotRoomArt(workshop)?.src).toBe("/images/life-refresh-v1/workshop-lamps-worn.webp");
     expect(pilotRoomArt({ ...workshop, light: "neon", state: "worn" })?.src).toBe(
       "/images/life-wave-three-v1/workshop-neon-worn.webp",
     );
@@ -271,7 +287,7 @@ describe("Life wave four artwork", () => {
       "/images/life-wave-four-v1/flat-lamps-filthy.webp",
     );
     expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
-    expect(pilotRoomArt(flat)?.src).toBe("/images/life-pilot-v1/flat-lamps-worn.webp");
+    expect(pilotRoomArt(flat)?.src).toBe("/images/life-refresh-v1/flat-lamps-worn.webp");
   });
 });
 
@@ -398,8 +414,9 @@ describe("Life wave six artwork", () => {
     let bytes = 0;
     for (const entry of waveSix.images) {
       const art = sceneArt(entry.slot, "");
-      expect(art.src).toBe(entry.asset);
-      expect(art.alt).toBe(entry.alt);
+      const current = currentAsset(entry);
+      expect(art.src).toBe(current.asset);
+      expect(art.alt).toBe(current.alt);
       expect(entry.styleReferences.every((ref) => statSync(resolve(ref)).isFile())).toBe(true);
       for (const [width, suffix, limit] of [
         [1024, "", 350_000],
@@ -409,7 +426,9 @@ describe("Life wave six artwork", () => {
         const size = statSync(resolve(process.cwd(), "public" + url)).size;
         expect(size).toBe(entry.bytes[width]);
         expect(size).toBeLessThanOrEqual(limit);
-        expect(art.srcSet).toContain(`${url} ${width}w`);
+        expect(art.srcSet).toContain(
+          `${current.asset.replace(".webp", suffix + ".webp")} ${width}w`,
+        );
         bytes += size;
       }
     }
@@ -508,6 +527,78 @@ describe("Life outdoor artwork", () => {
       );
       expect(sceneArt(`life.ground.${ground}.night`, "").src).toBe(
         `/images/life-outdoor-v1/${ground}-night.webp`,
+      );
+    }
+  });
+});
+
+describe("Life refresh artwork", () => {
+  it("replaces 12 existing slots with one responsive painting each", () => {
+    const previous = new Map(
+      [...catalog.images, ...waveTwo.images, ...waveSix.images].map((entry) => [entry.slot, entry]),
+    );
+    expect(refresh.images).toHaveLength(12);
+    expect(replacements.size).toBe(12);
+    expect(new Set(refresh.images.map((entry) => entry.masterSha256)).size).toBe(12);
+    let totalBytes = 0;
+    for (const entry of refresh.images) {
+      expect(previous.get(entry.slot)?.asset).toBe(entry.previousAsset);
+      const art = sceneArt(entry.slot, "");
+      expect(art).toMatchObject({ src: entry.asset, alt: entry.alt, focalPoint: entry.focalPoint });
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const asset = entry.asset.replace(".webp", suffix + ".webp");
+        const bytes = statSync(resolve(process.cwd(), "public" + asset)).size;
+        expect(bytes).toBe(entry.bytes[width]);
+        expect(bytes).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${asset} ${width}w`);
+        totalBytes += bytes;
+      }
+    }
+    expect(totalBytes).toBe(refresh.encodedBytes);
+  });
+
+  it("selects the eight replacements when a saved room has no bespoke look", () => {
+    for (const kind of [
+      "flat",
+      "bedsit",
+      "landing",
+      "diner",
+      "bar",
+      "shop",
+      "workshop",
+      "den",
+    ] as const) {
+      expect(pilotRoomArt({ kind, name: kind, things: [] })?.src).toBe(
+        `/images/life-refresh-v1/${kind}-lamps-worn.webp`,
+      );
+    }
+  });
+
+  it("serves the three cab variants on matching daylight trips", () => {
+    for (const [from, to, image] of [
+      ["o3", "p4", "mainland-cab-day-2"],
+      ["g6", "x3", "southside-cab-day-1"],
+      ["o3", "x3", "southside-cab-day-3"],
+    ] as const) {
+      const receipt: CampaignEvent = {
+        type: "travelled",
+        seq: 1,
+        data: { from, to, minutes: 17 },
+        id: "trip",
+        campaign_id: "campaign",
+        beat_id: null,
+        created_at: "2026-12-24T00:00:00Z",
+        roll: null,
+        summary: null,
+      };
+      expect(arrivalScene(to, 660, receipt, environmentScene(to, 660))?.artwork?.src).toBe(
+        `/images/life-refresh-v1/${image}.webp`,
+      );
+      expect(arrivalScene(to, 1320, receipt, environmentScene(to, 1320))?.artwork?.src).toMatch(
+        /life-wave-six-v1.*cab-night/,
       );
     }
   });

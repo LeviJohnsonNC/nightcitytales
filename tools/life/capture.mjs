@@ -169,23 +169,40 @@ try {
   } else if (process.argv.includes("--call")) {
     const { captureCall } = await import("./capture-call.mjs");
     await captureCall(browser, url, out);
-  } else if (process.argv.includes("--wave-six") || process.argv.includes("--outdoor-art")) {
+  } else if (
+    process.argv.includes("--wave-six") ||
+    process.argv.includes("--outdoor-art") ||
+    process.argv.includes("--art-refresh")
+  ) {
+    const refresh = process.argv.includes("--art-refresh");
     const outdoorArt = process.argv.includes("--outdoor-art");
-    const cases = outdoorArt
+    const cases = refresh
       ? [
-          ["lobby", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
-          ["roof-day", "Camden Court", /life-outdoor-v1\/rooftop-day/],
-          ["roof-night", "Camden Court", /life-outdoor-v1\/rooftop-night/],
-          ["palms-day", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-day/],
-          ["palms-night", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-night/],
+          ...["flat", "bedsit", "landing", "diner", "bar", "shop", "workshop", "den"].map(
+            (kind) => [kind, `The ${kind}`, new RegExp(`life-refresh-v1/${kind}-lamps-worn`)],
+          ),
+          ["little-europe-street-day", "Camden Court", /life-refresh-v1\/little-europe-street-day/],
+          ["mainland-cab-day-2", "Evergreen Apartments", /life-refresh-v1\/mainland-cab-day-2/],
+          ["southside-cab-day-1", "Eagle Rock Stadium", /life-refresh-v1\/southside-cab-day-1/],
+          ["southside-cab-day-3", "Eagle Rock Stadium", /life-refresh-v1\/southside-cab-day-3/],
         ]
-      : [
-          ["day", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
-          ["night", "Camden Court", /life-wave-six-v1\/a1-camden-court-night/],
-          ["street", "Camden Court", /life-wave-six-v1\/little-europe-street-day/],
-          ["travel", "Camden Court", /life-wave-six-v1\/island-cab-night-[123]/],
-          ["moment", "Job abandoned", /life-wave-six-v1\/job-quit-1/],
-        ];
+      : outdoorArt
+        ? [
+            ["lobby", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
+            ["roof-day", "Camden Court", /life-outdoor-v1\/rooftop-day/],
+            ["roof-night", "Camden Court", /life-outdoor-v1\/rooftop-night/],
+            ["palms-day", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-day/],
+            ["palms-night", "Palms courtyard", /life-outdoor-v1\/palms-courtyard-night/],
+          ]
+        : [
+            ["day", "Camden Court", /life-wave-six-v1\/a1-camden-court-day/],
+            ["night", "Camden Court", /life-wave-six-v1\/a1-camden-court-night/],
+            ["street", "Camden Court", /life-refresh-v1\/little-europe-street-day/],
+            ["travel", "Camden Court", /life-wave-six-v1\/island-cab-night-[123]/],
+            ["moment", "Job abandoned", /life-wave-six-v1\/job-quit-1/],
+          ];
+    const query = refresh ? "refreshArt" : outdoorArt ? "outdoorArt" : "wave6";
+    const series = refresh ? "art-refresh" : outdoorArt ? "outdoor-art" : "wave-six";
     for (const [fixture, heading, asset] of cases) {
       for (const [width, height] of [
         [1366, 768],
@@ -198,16 +215,25 @@ try {
         await page.route("**/*", (route) =>
           new URL(route.request().url()).origin === url ? route.continue() : route.abort(),
         );
-        const query = outdoorArt ? "outdoorArt" : "wave6";
         await page.goto(url + "/?" + query + "=" + fixture);
-        await page.getByRole("heading", { name: heading, exact: true }).waitFor();
-        const image = page.locator(".life-hero img");
-        await image.evaluate((img) => img.decode());
+        const hero = page.locator(".life-hero");
+        await hero.getByRole("heading", { name: heading, exact: true }).waitFor();
+        const image = hero.locator("img");
+        const currentSrc = await image.evaluate(async (img) => {
+          await img.decode();
+          return img.currentSrc;
+        });
         assert.match(await image.getAttribute("src"), asset);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         const act = await page.getByRole("button", { name: "Act", exact: true }).boundingBox();
         assert.ok(act && act.y < height);
-        const series = outdoorArt ? "outdoor-art" : "wave-six";
+        if (refresh) {
+          assert.match(currentSrc, asset);
+          assert.equal(currentSrc.endsWith("-512.webp"), width === 390);
+          await hero.screenshot({
+            path: join(out, series + "-panel-" + fixture + "-" + width + ".png"),
+          });
+        }
         await page.screenshot({ path: join(out, series + "-" + fixture + "-" + width + ".png") });
         await page.close();
       }
