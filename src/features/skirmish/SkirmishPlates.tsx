@@ -22,12 +22,19 @@ export function Plates({ game }: { game: Controller }) {
   const plates = useRef(new Map<string, HTMLElement>());
   useLayoutEffect(() => {
     const place = () => {
+      const put: { x: number; y: number }[] = [];
       for (const [id, node] of plates.current) {
         const over = director.placeOf(id, id === "you" ? 2.05 : 2.1);
         if (!over) continue;
         // Somebody out of the picture is still about to do something, so their plate stays in it.
         const p = id === "you" ? over : director.camera.inside(over, 44);
-        node.toggleAttribute("data-away", Math.hypot(p.x - over.x, p.y - over.y) > 30);
+        const away = Math.hypot(p.x - over.x, p.y - over.y) > 30;
+        // Two people close together never share a label.
+        for (const q of put)
+          if (Math.abs(q.x - p.x) < 62 && Math.abs(q.y - p.y) < 38)
+            p.y = q.y + (p.y < q.y ? -38 : 38);
+        put.push(p);
+        node.toggleAttribute("data-away", away);
         node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
       }
     };

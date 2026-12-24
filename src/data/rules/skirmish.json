@@ -132,7 +132,7 @@
     "machine_pistol": {
       "name": "Machine pistol",
       "kind": "smg",
-      "damage": [6, 9],
+      "damage": [5, 8],
       "rounds": 1,
       "magazine": 12,
       "bands": [
@@ -157,7 +157,7 @@
     }
   },
   "blades": {
-    "katana": { "name": "Mono-katana", "kind": "sword", "damage": [9, 12], "tenths": 8 }
+    "katana": { "name": "Mono-katana", "kind": "sword", "damage": [8, 11], "tenths": 8 }
   },
   "grenade": {
     "name": "Frag grenade",
@@ -168,7 +168,7 @@
     "edge": 0.6,
     "cover": 40
   },
-  "player": { "hp": 40, "armor": 2, "skill": 12, "move": 5, "guns": ["heavy_pistol", "shotgun"] },
+  "player": { "hp": 40, "armor": 3, "skill": 12, "move": 5, "guns": ["heavy_pistol", "shotgun"] },
   "sandevistan": { "actions": 2, "uses": 1 },
   "foes": {
     "rusher": { "hp": 22, "armor": 1, "skill": 10, "move": 5, "blade": "katana" },

@@ -161,16 +161,20 @@ export class Director implements Stage {
     if (id && !this.busy) {
       const target = this.actors.get(id)!;
       you.facing = this.toward(you, target.at);
-      this.camera.frame([you.at, target.at], 1.45, 380);
+      const both = this.camera.fit([you.at, target.at]) > 0.55;
+      this.camera.frame(both ? [you.at, target.at] : [target.at], both ? 1.45 : 1, 380);
     } else if (!this.busy) this.rest(420);
   }
-  /** Look at the fight as a whole: everybody still in it. */
+  /** Look at the fight as a whole: everybody still in it. On a small screen, where that would
+   * make ants of them, it is the player and whoever is nearest. */
   rest(ms = 620) {
-    this.camera.frame(
-      [...this.actors.values()].filter((a) => !a.laid || a.id === "you").map((a) => a.at),
-      1,
-      ms,
-    );
+    const you = this.actors.get("you")!.at;
+    const others = [...this.actors.values()]
+      .filter((a) => !a.laid && a.id !== "you")
+      .map((a) => a.at)
+      .sort((a, b) => Math.hypot(a.x - you.x, a.y - you.y) - Math.hypot(b.x - you.x, b.y - you.y));
+    while (others.length > 1 && this.camera.fit([you, ...others]) < 0.66) others.pop();
+    this.camera.frame([you, ...others], 1, ms);
   }
 
   // --- the board ----------------------------------------------------------------------------

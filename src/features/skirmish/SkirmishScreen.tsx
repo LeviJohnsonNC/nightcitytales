@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { Link } from "@tanstack/react-router";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { youIn, type SetupId } from "@/engine/skirmish";
+import { setupOf, youIn, type SetupId } from "@/engine/skirmish";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { paintCast } from "./skirmishCast";
@@ -106,7 +106,6 @@ function Fight({
 }) {
   const game = useSkirmish(setup, seed, sound);
   const { director, state, told, busy, layer } = game;
-  if (import.meta.env.DEV) (window as unknown as { sk: unknown }).sk = game; // TEMP
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [room] = useState(() => roomOf(state.arena, state.cover));
@@ -184,14 +183,18 @@ function Fight({
 /** Whose turn it is, and what is about to come through the door. */
 function Banner({ game: { told, busy, director, no } }: { game: Controller }) {
   const theirs = busy && director.acting !== null && director.acting !== "you";
-  const coming = told.setup === "bad_night" && told.round >= 2 && told.round < 4;
+  const second = setupOf(told.setup).second;
+  const coming =
+    second && told.round >= second.warned && !told.order.some((id) => id.startsWith("late_"))
+      ? Math.max(1, second.round - told.round)
+      : 0;
   return (
     <div className="sk-top">
       <p className="sk-round" data-theirs={theirs || undefined}>
         <span>Round {told.round}</span>
         <strong>{theirs ? "Their turn" : "Your turn"}</strong>
       </p>
-      {coming && <p className="sk-coming">More of them in {4 - told.round}</p>}
+      {coming > 0 && <p className="sk-coming">More of them in {coming}</p>}
       {no && (
         <p key={no.key} className="sk-no">
           {no.text}
@@ -210,7 +213,9 @@ function Going({ game }: { game: Controller }) {
     if (!tile) return;
     const place = () => {
       const p = director.camera.toScreen({ x: tile.col * 2 + 1, y: tile.row * 2 + 1 });
-      if (node.current) node.current.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      const half = (node.current?.firstElementChild?.clientWidth ?? 0) / 2 + 10;
+      const x = Math.max(half, Math.min(innerWidth - half, p.x));
+      if (node.current) node.current.style.transform = `translate(${x}px, ${p.y}px)`;
     };
     place();
     return director.onFrame(place);
