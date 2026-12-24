@@ -1,6 +1,8 @@
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import waveFive from "../../../../docs/life-screen/wave-five/catalog.json";
+import { flavorArt, type FlavorGender } from "@/features/cast/flavorArt";
 import waveFour from "../../../../docs/life-screen/wave-four/catalog.json";
 import { PLACES_WITH_ROOMS } from "@/engine/placeLayout";
 import { NPC_DIRECTORY } from "@/features/cast/npcDirectory";
@@ -9,7 +11,7 @@ import waveThree from "../../../../docs/life-screen/wave-three/catalog.json";
 import waveTwo from "../../../../docs/life-screen/wave-two/catalog.json";
 import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
 import { pilotRoomArt, pilotPerson } from "../scenePilot";
-import { portraitOfCastName, portraitOfKeeper } from "../scenePortrait";
+import { portraitOfCastName, portraitOfKeeper, portraitOfFace } from "../scenePortrait";
 import { getPlace, type MadeUpRoom } from "@/engine";
 import catalog from "../../../../docs/life-screen/phase-three/catalog.json";
 import { sceneArt } from "@/features/chargen/art";
@@ -265,7 +267,107 @@ describe("Life wave four artwork", () => {
     expect(pilotRoomArt({ ...flat, light: "lamps", state: "filthy" })?.src).toBe(
       "/images/life-wave-four-v1/flat-lamps-filthy.webp",
     );
-    expect(pilotRoomArt({ ...flat, light: "white", state: "filthy" })).toBeUndefined();
+    expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
     expect(pilotRoomArt(flat)?.src).toBe("/images/life-pilot-v1/flat-lamps-worn.webp");
+  });
+});
+
+describe("Life wave five artwork", () => {
+  it("adds 200 unique images through actual area, room, face and receipt slots", () => {
+    const previous = [
+      ...catalog.images,
+      ...waveTwo.images,
+      ...waveThree.images,
+      ...waveFour.images,
+    ];
+    expect(waveFive.images).toHaveLength(200);
+    expect(new Set([...previous, ...waveFive.images].map(({ slot }) => slot)).size).toBe(792);
+    expect(new Set(waveFive.images.map(({ masterSha256 }) => masterSha256)).size).toBe(200);
+    for (const [subject, count] of Object.entries({
+      "named-place": 80,
+      "reusable-room": 48,
+      "recurring-person": 48,
+      "turning-point": 24,
+    })) {
+      expect(waveFive.images.filter((entry) => entry.subject === subject)).toHaveLength(count);
+    }
+    let bytes = 0;
+    for (const entry of waveFive.images) {
+      const art = sceneArt(entry.slot, "");
+      expect(art.src).toBe(entry.asset);
+      expect(art.alt).toBe(entry.alt);
+      expect(
+        entry.styleReferences.some(
+          (ref) => ref.startsWith("public/images/") && statSync(resolve(ref)).isFile(),
+        ),
+      ).toBe(true);
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const url = entry.asset.replace(".webp", suffix + ".webp");
+        const size = statSync(resolve(process.cwd(), "public" + url)).size;
+        expect(size).toBe(entry.bytes[width]);
+        expect(size).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${url} ${width}w`);
+        bytes += size;
+      }
+      const allowed = entry.allowed;
+      if (entry.subject === "named-place") {
+        const place = allowed.place!;
+        const area = { id: allowed.area!, name: allowed.name! };
+        expect(plannedSceneAreas(place)).toContainEqual(area);
+        expect(
+          savedPilotArea(place, getPlace(place)!.name, `${getPlace(place)!.name}, ${area.name}`),
+        ).toEqual(area);
+      } else if (entry.subject === "reusable-room") {
+        const room = { ...allowed, name: "Test room", things: [] } as MadeUpRoom;
+        expect(pilotRoomArt(room)?.src).toBe(entry.asset);
+      } else if (entry.subject === "recurring-person") {
+        const face = {
+          kind: "walkon" as const,
+          key: "walkon:test",
+          subject: allowed.subject!,
+          gender: allowed.gender as FlavorGender,
+          face: allowed.id!,
+          label: "Contact",
+          name: "Someone",
+        };
+        expect(flavorArt(face.subject, face.gender, face.face)?.id).toBe(allowed.id);
+        expect(portraitOfFace(face, false, 1)?.artwork.src).toBe(
+          `/images/flavor/${allowed.id}.webp`,
+        );
+        expect(portraitOfFace(face, false, 2)?.artwork.src).toBe(entry.asset);
+        expect(portraitOfFace(face, false, 3)?.artwork.src).toBe(
+          `/images/flavor/${allowed.id}.webp`,
+        );
+      }
+    }
+    expect(bytes).toBe(waveFive.encodedBytes);
+  });
+
+  it("illustrates every confirmed public floor-plan area", () => {
+    for (const place of PLACES_WITH_ROOMS) {
+      for (const area of plannedSceneAreas(place)) {
+        expect(
+          sceneArt(`life.area.${place}.${area.id}`, "").src,
+          `${place}: ${area.name}`,
+        ).toBeTruthy();
+      }
+    }
+  });
+
+  it("matches additional dirty and ruined room conditions without changing earlier defaults", () => {
+    const flat: MadeUpRoom = { name: "Home", kind: "flat", things: [] };
+    expect(pilotRoomArt({ ...flat, light: "white", state: "filthy" })?.src).toBe(
+      "/images/life-wave-five-v1/flat-white-filthy.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "neon", state: "filthy" })?.src).toBe(
+      "/images/life-wave-five-v1/flat-neon-filthy.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "lamps", state: "ruined" })?.src).toBe(
+      "/images/life-wave-five-v1/flat-lamps-ruined.webp",
+    );
+    expect(pilotRoomArt({ ...flat, light: "white", state: "ruined" })).toBeUndefined();
   });
 });

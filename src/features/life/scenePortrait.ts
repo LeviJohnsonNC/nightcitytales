@@ -1,4 +1,4 @@
-import { flavorArt } from "@/features/cast/flavorArt";
+import { flavorArt, type FlavorArtwork } from "@/features/cast/flavorArt";
 import { isPerson, NPC_DIRECTORY, npcArtwork } from "@/features/cast/npcDirectory";
 import type { PlaceArtwork } from "@/features/atlas/placeDossiers";
 import type { SceneFace } from "./sceneFaceModel";
@@ -24,6 +24,14 @@ function laterPortrait(key: string, name: string, day: number): PlaceArtwork | n
   return art.src ? { src: art.src, srcSet: art.srcSet ?? "" } : null;
 }
 
+/** Only the already resolved canonical walk-on identity can select an alternate.
+ * The face picker, saved portrait id and contact thumbnail remain stable. */
+function walkOnPortrait(art: FlavorArtwork, day: number): PlaceArtwork {
+  if (day % 2 !== 0) return art;
+  const alternate = catalogArt(`life.walkon.${art.id}.2`, art.alt);
+  return alternate.src ? { src: alternate.src, srcSet: alternate.srcSet ?? "" } : art;
+}
+
 export function portraitOfFace(
   face: SceneFace,
   allowUnnamed = false,
@@ -38,7 +46,11 @@ export function portraitOfFace(
     };
   const art = flavorArt(face.subject, face.gender, face.face);
   return art && (face.name || allowUnnamed)
-    ? { name: face.name ?? face.label, role: face.name ? face.label : "Here", artwork: art }
+    ? {
+        name: face.name ?? face.label,
+        role: face.name ? face.label : "Here",
+        artwork: walkOnPortrait(art, day),
+      }
     : null;
 }
 
@@ -77,7 +89,8 @@ export function portraitOfContact(
   if (illustrated) return illustrated;
   const met = acquaintanceOf(contact);
   const art = artOfContact(campaignId, contact);
-  if (art) return { name: contact.name, role: met?.is ?? "Contact", artwork: art };
+  if (art)
+    return { name: contact.name, role: met?.is ?? "Contact", artwork: walkOnPortrait(art, day) };
   const keeper = keeperOfContact(contact);
   if (keeper && met) return portraitOfKeeper(met.was.who, contact.name, day);
   if (met) return null;

@@ -178,6 +178,8 @@ try {
       ["f11", "wave-three-coop", "I move to the workroom."],
       ["p5", "wave-four-network54", "I move onto the studio floor."],
       ["j1", "wave-four-dock", "I ask Willy Maze about stock."],
+      ["a11", "wave-five-short-circuit", "I head into the back room."],
+      ["wave-five-market", "wave-five-market", "I ask Kai how he is doing."],
     ]) {
       for (const [width, height] of [
         [1366, 768],
@@ -194,7 +196,7 @@ try {
         await page
           .getByRole("heading", {
             name:
-              place === "o3"
+              place === "o3" || place === "wave-five-market"
                 ? "Ganymede Street Market"
                 : place === "g6"
                   ? "Dance floor"
@@ -206,7 +208,9 @@ try {
                         ? "Network 54 Offices"
                         : place === "j1"
                           ? "Dock 13"
-                          : "Evergreen Apartments",
+                          : place === "a11"
+                            ? "Short Circuit"
+                            : "Evergreen Apartments",
             exact: true,
           })
           .waitFor();
@@ -222,6 +226,34 @@ try {
         assert.ok(
           (await page.getByRole("button", { name: "Act", exact: true }).boundingBox()).y < height,
         );
+        if (place === "a11" || place === "wave-five-market") {
+          const scenes =
+            place === "a11"
+              ? [[draft, "The back room", "wave-five-back-room", /life-wave-five-v1\/a11-service/]]
+              : [
+                  [
+                    draft,
+                    "Kai",
+                    "wave-five-kai",
+                    /life-wave-five-v1\/walkon-noodle-bar-cook-male-older-2/,
+                  ],
+                  [
+                    "I repay the loan.",
+                    "Debt settled",
+                    "wave-five-debt",
+                    /life-wave-five-v1\/debt-settled-1/,
+                  ],
+                ];
+          for (const [action, heading, filename, asset] of scenes) {
+            await input.fill(action);
+            await input.press("Enter");
+            await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+            await page.locator(".life-hero img").evaluate((img) => img.decode());
+            assert.match(await page.locator(".life-hero img").getAttribute("src"), asset);
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.screenshot({ path: join(out, filename + "-" + width + ".png") });
+          }
+        }
         if (["p5", "j1", "p4"].includes(place)) {
           const [action, heading, filename, asset] =
             place === "p5"

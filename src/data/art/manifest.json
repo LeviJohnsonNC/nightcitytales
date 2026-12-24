@@ -3036,6 +3036,1006 @@
       "src": "/images/life-wave-four-v1/w8-performance.webp",
       "alt": "The stage at The XX (The Twenty)",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.reception": {
+      "src": "/images/life-wave-five-v1/a10-reception.webp",
+      "alt": "The front at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a2.reception": {
+      "src": "/images/life-wave-five-v1/a2-reception.webp",
+      "alt": "The front at Chopper’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a6.hall": {
+      "src": "/images/life-wave-five-v1/a6-hall.webp",
+      "alt": "The corridor at Danger Gal Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a6.service": {
+      "src": "/images/life-wave-five-v1/a6-service.webp",
+      "alt": "The equipment room at Danger Gal Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a7.reception": {
+      "src": "/images/life-wave-five-v1/a7-reception.webp",
+      "alt": "The front at Fiddler’s Green",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b10.service": {
+      "src": "/images/life-wave-five-v1/b10-service.webp",
+      "alt": "The changing room at Night City Bubbles",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b11.service": {
+      "src": "/images/life-wave-five-v1/b11-service.webp",
+      "alt": "The supply room at REO Meatwagon Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b6.reception": {
+      "src": "/images/life-wave-five-v1/b6-reception.webp",
+      "alt": "The front at La Lune Blue",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b6.service": {
+      "src": "/images/life-wave-five-v1/b6-service.webp",
+      "alt": "The kitchen at La Lune Blue",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.hall": {
+      "src": "/images/life-wave-five-v1/c4-hall.webp",
+      "alt": "The hallway at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e3.reception": {
+      "src": "/images/life-wave-five-v1/e3-reception.webp",
+      "alt": "The front at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e3.service": {
+      "src": "/images/life-wave-five-v1/e3-service.webp",
+      "alt": "The back room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f9.service": {
+      "src": "/images/life-wave-five-v1/f9-service.webp",
+      "alt": "The back room at Yewtree",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g1.loans": {
+      "src": "/images/life-wave-five-v1/g1-loans.webp",
+      "alt": "The side office at 1st Night City Bank",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g1.service": {
+      "src": "/images/life-wave-five-v1/g1-service.webp",
+      "alt": "The deposit room at 1st Night City Bank",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h1.office": {
+      "src": "/images/life-wave-five-v1/h1-office.webp",
+      "alt": "The doctors’ office at Crisis Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.h1.service": {
+      "src": "/images/life-wave-five-v1/h1-service.webp",
+      "alt": "The dispensary at Crisis Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i3.service": {
+      "src": "/images/life-wave-five-v1/i3-service.webp",
+      "alt": "The store room at Savage Docs",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.hall": {
+      "src": "/images/life-wave-five-v1/i5-hall.webp",
+      "alt": "The hallway at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-settled.1": {
+      "src": "/images/life-wave-five-v1/debt-settled-1.webp",
+      "alt": "Debt settled, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-settled.2": {
+      "src": "/images/life-wave-five-v1/debt-settled-2.webp",
+      "alt": "Debt settled, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.debt-settled.3": {
+      "src": "/images/life-wave-five-v1/debt-settled-3.webp",
+      "alt": "Debt settled, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.lead-uncovered.2": {
+      "src": "/images/life-wave-five-v1/lead-uncovered-2.webp",
+      "alt": "Lead uncovered, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.lead-uncovered.3": {
+      "src": "/images/life-wave-five-v1/lead-uncovered-3.webp",
+      "alt": "Lead uncovered, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.obstacle-cleared.1": {
+      "src": "/images/life-wave-five-v1/obstacle-cleared-1.webp",
+      "alt": "Obstacle cleared, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-broken.1": {
+      "src": "/images/life-wave-five-v1/promise-broken-1.webp",
+      "alt": "Promise broken, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-broken.2": {
+      "src": "/images/life-wave-five-v1/promise-broken-2.webp",
+      "alt": "Promise broken, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.promise-broken.3": {
+      "src": "/images/life-wave-five-v1/promise-broken-3.webp",
+      "alt": "Promise broken, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/bedsit-lamps-ruined.webp",
+      "alt": "Bedsit interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.neon.filthy": {
+      "src": "/images/life-wave-five-v1/bedsit-neon-filthy.webp",
+      "alt": "Bedsit interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bedsit.white.filthy": {
+      "src": "/images/life-wave-five-v1/bedsit-white-filthy.webp",
+      "alt": "Bedsit interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.dark.kept": {
+      "src": "/images/life-wave-five-v1/chapel-dark-kept.webp",
+      "alt": "Chapel interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.neon.filthy": {
+      "src": "/images/life-wave-five-v1/chapel-neon-filthy.webp",
+      "alt": "Chapel interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.chapel.white.filthy": {
+      "src": "/images/life-wave-five-v1/chapel-white-filthy.webp",
+      "alt": "Chapel interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.neon.filthy": {
+      "src": "/images/life-wave-five-v1/clinic-neon-filthy.webp",
+      "alt": "Clinic interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/diner-lamps-ruined.webp",
+      "alt": "Diner interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.neon.filthy": {
+      "src": "/images/life-wave-five-v1/diner-neon-filthy.webp",
+      "alt": "Diner interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/flat-lamps-ruined.webp",
+      "alt": "Flat interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.neon.filthy": {
+      "src": "/images/life-wave-five-v1/flat-neon-filthy.webp",
+      "alt": "Flat interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.white.filthy": {
+      "src": "/images/life-wave-five-v1/flat-white-filthy.webp",
+      "alt": "Flat interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.neon.filthy": {
+      "src": "/images/life-wave-five-v1/hostel-neon-filthy.webp",
+      "alt": "Hostel interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.white.filthy": {
+      "src": "/images/life-wave-five-v1/hostel-white-filthy.webp",
+      "alt": "Hostel interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.neon.filthy": {
+      "src": "/images/life-wave-five-v1/hotel-neon-filthy.webp",
+      "alt": "Hotel interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.white.filthy": {
+      "src": "/images/life-wave-five-v1/hotel-white-filthy.webp",
+      "alt": "Hotel interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.white.filthy": {
+      "src": "/images/life-wave-five-v1/shop-white-filthy.webp",
+      "alt": "Shop interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.neon.filthy": {
+      "src": "/images/life-wave-five-v1/workshop-neon-filthy.webp",
+      "alt": "Workshop interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.white.filthy": {
+      "src": "/images/life-wave-five-v1/workshop-white-filthy.webp",
+      "alt": "Workshop interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.clinic-nurse-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-female-older-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.clinic-nurse-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-female-young-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.clinic-nurse-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-female-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.clinic-nurse-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-male-older-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.clinic-nurse-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-male-young-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.clinic-nurse-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-clinic-nurse-male-2.webp",
+      "alt": "Clinic nurse, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.club-bouncer-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-female-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.club-bouncer-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-male-older-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.club-bouncer-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-male-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.convenience-clerk-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-convenience-clerk-female-2.webp",
+      "alt": "Convenience clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-female-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-male-older-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-male-young-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.dive-bar-tender-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-dive-bar-tender-female-young-2.webp",
+      "alt": "Dive bar tender, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.dive-bar-tender-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-dive-bar-tender-male-young-2.webp",
+      "alt": "Dive bar tender, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.motel-desk-clerk-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-motel-desk-clerk-male-young-2.webp",
+      "alt": "Motel desk clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.noodle-bar-cook-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-female-older-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.pawn-shop-owner-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-pawn-shop-owner-male-2.webp",
+      "alt": "Pawn shop owner, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-female-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-male-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a2.service": {
+      "src": "/images/life-wave-five-v1/a2-service.webp",
+      "alt": "The back room at Chopper’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a7.service": {
+      "src": "/images/life-wave-five-v1/a7-service.webp",
+      "alt": "The back room at Fiddler’s Green",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.reception": {
+      "src": "/images/life-wave-five-v1/c4-reception.webp",
+      "alt": "The entrance at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f9.reception": {
+      "src": "/images/life-wave-five-v1/f9-reception.webp",
+      "alt": "The front at Yewtree",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.reception": {
+      "src": "/images/life-wave-five-v1/i5-reception.webp",
+      "alt": "The entrance at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.lead-uncovered.1": {
+      "src": "/images/life-wave-five-v1/lead-uncovered-1.webp",
+      "alt": "Lead uncovered, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.obstacle-cleared.2": {
+      "src": "/images/life-wave-five-v1/obstacle-cleared-2.webp",
+      "alt": "Obstacle cleared, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.obstacle-cleared.3": {
+      "src": "/images/life-wave-five-v1/obstacle-cleared-3.webp",
+      "alt": "Obstacle cleared, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.white.filthy": {
+      "src": "/images/life-wave-five-v1/clinic-white-filthy.webp",
+      "alt": "Clinic interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/landing-lamps-ruined.webp",
+      "alt": "Landing interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.white.filthy": {
+      "src": "/images/life-wave-five-v1/landing-white-filthy.webp",
+      "alt": "Landing interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.dark.kept": {
+      "src": "/images/life-wave-five-v1/police-dark-kept.webp",
+      "alt": "Police interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.neon.filthy": {
+      "src": "/images/life-wave-five-v1/police-neon-filthy.webp",
+      "alt": "Police interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/workshop-lamps-ruined.webp",
+      "alt": "Workshop interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.club-bouncer-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-male-young-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.convenience-clerk-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-convenience-clerk-female-older-2.webp",
+      "alt": "Convenience clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.convenience-clerk-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-convenience-clerk-male-2.webp",
+      "alt": "Convenience clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-male-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.dive-bar-tender-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-dive-bar-tender-male-2.webp",
+      "alt": "Dive bar tender, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.motel-desk-clerk-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-motel-desk-clerk-female-young-2.webp",
+      "alt": "Motel desk clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.motel-desk-clerk-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-motel-desk-clerk-male-older-2.webp",
+      "alt": "Motel desk clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.noodle-bar-cook-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-female-young-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a9.service": {
+      "src": "/images/life-wave-five-v1/a9-service.webp",
+      "alt": "The back room at Holy Angels Church",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b11.ward": {
+      "src": "/images/life-wave-five-v1/b11-ward.webp",
+      "alt": "The holding ward at REO Meatwagon Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g1.work": {
+      "src": "/images/life-wave-five-v1/g1-work.webp",
+      "alt": "The back office at 1st Night City Bank",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.performance": {
+      "src": "/images/life-wave-five-v1/i5-performance.webp",
+      "alt": "The stage at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.i5.service": {
+      "src": "/images/life-wave-five-v1/i5-service.webp",
+      "alt": "The back room at The Slammer",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-lost.2": {
+      "src": "/images/life-wave-five-v1/target-lost-2.webp",
+      "alt": "Target lost, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-lost.3": {
+      "src": "/images/life-wave-five-v1/target-lost-3.webp",
+      "alt": "Target lost, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.white.filthy": {
+      "src": "/images/life-wave-five-v1/bar-white-filthy.webp",
+      "alt": "Bar interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.white.filthy": {
+      "src": "/images/life-wave-five-v1/firehall-white-filthy.webp",
+      "alt": "Firehall interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.dark.kept": {
+      "src": "/images/life-wave-five-v1/hospital-dark-kept.webp",
+      "alt": "Hospital interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.neon.filthy": {
+      "src": "/images/life-wave-five-v1/landing-neon-filthy.webp",
+      "alt": "Landing interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/shop-lamps-ruined.webp",
+      "alt": "Shop interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.dark.kept": {
+      "src": "/images/life-wave-five-v1/workshop-dark-kept.webp",
+      "alt": "Workshop interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.club-bouncer-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-female-young-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-female-older-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.pawn-shop-owner-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-pawn-shop-owner-male-older-2.webp",
+      "alt": "Pawn shop owner, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a11.reception": {
+      "src": "/images/life-wave-five-v1/a11-reception.webp",
+      "alt": "The front at Short Circuit",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.service": {
+      "src": "/images/life-wave-five-v1/c4-service.webp",
+      "alt": "The back room at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c5.service": {
+      "src": "/images/life-wave-five-v1/c5-service.webp",
+      "alt": "The kit room at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g2.reception": {
+      "src": "/images/life-wave-five-v1/g2-reception.webp",
+      "alt": "The front at Air",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g2.service": {
+      "src": "/images/life-wave-five-v1/g2-service.webp",
+      "alt": "The back room at Air",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l2.service": {
+      "src": "/images/life-wave-five-v1/l2-service.webp",
+      "alt": "The back room at Jesse James’ Kosher Deli",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.job-sold.2": {
+      "src": "/images/life-wave-five-v1/job-sold-2.webp",
+      "alt": "Target sold, symbolic moment illustration 2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-lost.1": {
+      "src": "/images/life-wave-five-v1/target-lost-1.webp",
+      "alt": "Target lost, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/den-lamps-ruined.webp",
+      "alt": "Den interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.white.filthy": {
+      "src": "/images/life-wave-five-v1/hospital-white-filthy.webp",
+      "alt": "Hospital interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.neon.filthy": {
+      "src": "/images/life-wave-five-v1/office-neon-filthy.webp",
+      "alt": "Office interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.club-bouncer-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-club-bouncer-female-older-2.webp",
+      "alt": "Club bouncer, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.motel-desk-clerk-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-motel-desk-clerk-male-2.webp",
+      "alt": "Motel desk clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.noodle-bar-cook-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-young-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.noodle-bar-cook-male.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a6.work": {
+      "src": "/images/life-wave-five-v1/a6-work.webp",
+      "alt": "The open office at Danger Gal Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c4.performance": {
+      "src": "/images/life-wave-five-v1/c4-performance.webp",
+      "alt": "The stage at Delirium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.job-sold.3": {
+      "src": "/images/life-wave-five-v1/job-sold-3.webp",
+      "alt": "Target sold, symbolic moment illustration 3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.clinic.dark.kept": {
+      "src": "/images/life-wave-five-v1/clinic-dark-kept.webp",
+      "alt": "Clinic interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.neon.filthy": {
+      "src": "/images/life-wave-five-v1/den-neon-filthy.webp",
+      "alt": "Den interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.neon.filthy": {
+      "src": "/images/life-wave-five-v1/firehall-neon-filthy.webp",
+      "alt": "Firehall interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.neon.filthy": {
+      "src": "/images/life-wave-five-v1/hospital-neon-filthy.webp",
+      "alt": "Hospital interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.convenience-clerk-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-convenience-clerk-male-young-2.webp",
+      "alt": "Convenience clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.corpo-lobby-receptionist-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-corpo-lobby-receptionist-female-young-2.webp",
+      "alt": "Corpo lobby receptionist, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.motel-desk-clerk-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-motel-desk-clerk-female-2.webp",
+      "alt": "Motel desk clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-male-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-male-young-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a12.reception": {
+      "src": "/images/life-wave-five-v1/a12-reception.webp",
+      "alt": "The front at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g3.service": {
+      "src": "/images/life-wave-five-v1/g3-service.webp",
+      "alt": "The back room at Bear’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l2.reception": {
+      "src": "/images/life-wave-five-v1/l2-reception.webp",
+      "alt": "The front at Jesse James’ Kosher Deli",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.6": {
+      "src": "/images/life-wave-five-v1/cash-gained-6.webp",
+      "alt": "Cash gained, symbolic moment illustration 6",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.job-sold.1": {
+      "src": "/images/life-wave-five-v1/job-sold-1.webp",
+      "alt": "Target sold, symbolic moment illustration 1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.white.filthy": {
+      "src": "/images/life-wave-five-v1/den-white-filthy.webp",
+      "alt": "Den interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.white.filthy": {
+      "src": "/images/life-wave-five-v1/police-white-filthy.webp",
+      "alt": "Police interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.dark.kept": {
+      "src": "/images/life-wave-five-v1/shop-dark-kept.webp",
+      "alt": "Shop interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.convenience-clerk-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-convenience-clerk-male-older-2.webp",
+      "alt": "Convenience clerk, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.dive-bar-tender-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-dive-bar-tender-female-2.webp",
+      "alt": "Dive bar tender, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.pawn-shop-owner-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-pawn-shop-owner-female-2.webp",
+      "alt": "Pawn shop owner, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-female-older-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-female-young.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-female-young-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.c5.bunks": {
+      "src": "/images/life-wave-five-v1/c5-bunks.webp",
+      "alt": "The bunk room at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.work": {
+      "src": "/images/life-wave-five-v1/g5-work.webp",
+      "alt": "The squad room at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.reception": {
+      "src": "/images/life-wave-five-v1/n7-reception.webp",
+      "alt": "The front at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.5": {
+      "src": "/images/life-wave-five-v1/cash-gained-5.webp",
+      "alt": "Cash gained, symbolic moment illustration 5",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.neon.filthy": {
+      "src": "/images/life-wave-five-v1/bar-neon-filthy.webp",
+      "alt": "Bar interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.dark.kept": {
+      "src": "/images/life-wave-five-v1/firehall-dark-kept.webp",
+      "alt": "Firehall interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.neon.filthy": {
+      "src": "/images/life-wave-five-v1/shop-neon-filthy.webp",
+      "alt": "Shop interior, neon light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.noodle-bar-cook-female.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-female-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.noodle-bar-cook-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-older-2.webp",
+      "alt": "Noodle bar cook, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a11.service": {
+      "src": "/images/life-wave-five-v1/a11-service.webp",
+      "alt": "The back room at Short Circuit",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g3.reception": {
+      "src": "/images/life-wave-five-v1/g3-reception.webp",
+      "alt": "The front at Bear’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.reception": {
+      "src": "/images/life-wave-five-v1/n8-reception.webp",
+      "alt": "The entrance at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.white.filthy": {
+      "src": "/images/life-wave-five-v1/diner-white-filthy.webp",
+      "alt": "Diner interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.white.filthy": {
+      "src": "/images/life-wave-five-v1/office-white-filthy.webp",
+      "alt": "Office interior, white light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.reception": {
+      "src": "/images/life-wave-five-v1/b1-reception.webp",
+      "alt": "The front at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c6.service": {
+      "src": "/images/life-wave-five-v1/c6-service.webp",
+      "alt": "The back room at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.lockers": {
+      "src": "/images/life-wave-five-v1/g5-lockers.webp",
+      "alt": "The locker room at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.snug": {
+      "src": "/images/life-wave-five-v1/s4-snug.webp",
+      "alt": "The snug at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.cash-gained.4": {
+      "src": "/images/life-wave-five-v1/cash-gained-4.webp",
+      "alt": "Cash gained, symbolic moment illustration 4",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.4": {
+      "src": "/images/life-wave-five-v1/target-recovered-4.webp",
+      "alt": "Target recovered, symbolic moment illustration 4",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.5": {
+      "src": "/images/life-wave-five-v1/target-recovered-5.webp",
+      "alt": "Target recovered, symbolic moment illustration 5",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.bar.lamps.ruined": {
+      "src": "/images/life-wave-five-v1/bar-lamps-ruined.webp",
+      "alt": "Bar interior, lamps light, ruined condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.dark.kept": {
+      "src": "/images/life-wave-five-v1/office-dark-kept.webp",
+      "alt": "Office interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.walkon.pawn-shop-owner-female-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-pawn-shop-owner-female-older-2.webp",
+      "alt": "Pawn shop owner, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.walkon.street-vendor-male-older.2": {
+      "src": "/images/life-wave-five-v1/walkon-street-vendor-male-older-2.webp",
+      "alt": "Street vendor, alternate conversation portrait",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.area.a12.bar": {
+      "src": "/images/life-wave-five-v1/a12-bar.webp",
+      "alt": "The bar at Soprano’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.hall": {
+      "src": "/images/life-wave-five-v1/d4-hall.webp",
+      "alt": "The hallway at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.performance": {
+      "src": "/images/life-wave-five-v1/d4-performance.webp",
+      "alt": "The stage at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.service": {
+      "src": "/images/life-wave-five-v1/g5-service.webp",
+      "alt": "The armoury at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.service": {
+      "src": "/images/life-wave-five-v1/g9-service.webp",
+      "alt": "The back room at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n15.service": {
+      "src": "/images/life-wave-five-v1/n15-service.webp",
+      "alt": "The store room at Picket Line Clinic",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.moment.target-recovered.6": {
+      "src": "/images/life-wave-five-v1/target-recovered-6.webp",
+      "alt": "Target recovered, symbolic moment illustration 6",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b1.service": {
+      "src": "/images/life-wave-five-v1/b1-service.webp",
+      "alt": "The back room at The Afterlife",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c5.mess": {
+      "src": "/images/life-wave-five-v1/c5-mess.webp",
+      "alt": "The mess at Night City Firestation #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c6.reception": {
+      "src": "/images/life-wave-five-v1/c6-reception.webp",
+      "alt": "The front at The Ledger",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g5.cells": {
+      "src": "/images/life-wave-five-v1/g5-cells.webp",
+      "alt": "The cells at City Police Precinct #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.seating": {
+      "src": "/images/life-wave-five-v1/n8-seating.webp",
+      "alt": "The lounge at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.a10.service": {
+      "src": "/images/life-wave-five-v1/a10-service.webp",
+      "alt": "The kitchen at Paradiso Terrestre",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.reception": {
+      "src": "/images/life-wave-five-v1/e2-reception.webp",
+      "alt": "The front at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.service": {
+      "src": "/images/life-wave-five-v1/g12-service.webp",
+      "alt": "The equipment room at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n8.service": {
+      "src": "/images/life-wave-five-v1/n8-service.webp",
+      "alt": "The back room at Smash/Cut",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.office": {
+      "src": "/images/life-wave-five-v1/g12-office.webp",
+      "alt": "The offices at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n7.service": {
+      "src": "/images/life-wave-five-v1/n7-service.webp",
+      "alt": "The back room at Sakura’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.office": {
+      "src": "/images/life-wave-five-v1/b3-office.webp",
+      "alt": "The doctors’ office at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.service": {
+      "src": "/images/life-wave-five-v1/d4-service.webp",
+      "alt": "The back room at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g12.clean": {
+      "src": "/images/life-wave-five-v1/g12-clean.webp",
+      "alt": "The clean room at Raven Microcybernetics",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.s4.reception": {
+      "src": "/images/life-wave-five-v1/s4-reception.webp",
+      "alt": "The front at Skiv's Counter",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.service": {
+      "src": "/images/life-wave-five-v1/b2-service.webp",
+      "alt": "The kitchen at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.d4.reception": {
+      "src": "/images/life-wave-five-v1/d4-reception.webp",
+      "alt": "The entrance at Totentanz",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.hall": {
+      "src": "/images/life-wave-five-v1/u4-hall.webp",
+      "alt": "The corridor at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b3.service": {
+      "src": "/images/life-wave-five-v1/b3-service.webp",
+      "alt": "The dispensary at City Medical Center",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.e2.service": {
+      "src": "/images/life-wave-five-v1/e2-service.webp",
+      "alt": "The back room at Chrome Cross",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g9.reception": {
+      "src": "/images/life-wave-five-v1/g9-reception.webp",
+      "alt": "The front at Kasim’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u4.service": {
+      "src": "/images/life-wave-five-v1/u4-service.webp",
+      "alt": "The equipment room at Zhirafa Office Park",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b2.reception": {
+      "src": "/images/life-wave-five-v1/b2-reception.webp",
+      "alt": "The front at Buffalo’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t8.service": {
+      "src": "/images/life-wave-five-v1/t8-service.webp",
+      "alt": "The store room at Night City Animal Shelter",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {

@@ -3,7 +3,7 @@ import { gmNotesEventData, readGmNotes, type GmNotes } from "@/engine";
 import type { CampaignEvent, CampaignNpc, Json } from "@/lib/backend";
 import { lifeSceneMoment, roomScene } from "../sceneMoment";
 import { faceOfContact } from "../alsoHere";
-import { portraitOfContact } from "../scenePortrait";
+import { portraitOfContact, portraitOfFace } from "../scenePortrait";
 
 const event = (seq: number, type: string, data: Json, summary = ""): CampaignEvent => ({
   seq,
@@ -207,6 +207,119 @@ describe("saved scene illustration", () => {
         day: 2,
       }).scene.artwork?.src,
     ).toBe("/images/life-wave-two-v1/debt-repaid-4.webp");
+  });
+
+  it("changes a confirmed walk-on framing without changing the saved identity", () => {
+    const walkon = {
+      kind: "walkon" as const,
+      key: "walkon:noodle-bar-cook",
+      subject: "noodle-bar-cook",
+      gender: "male" as const,
+      label: "Noodle cook",
+      name: "Kai",
+      face: "noodle-bar-cook-male-older",
+    };
+    const row = narration({
+      where: "counter",
+      view: { at: "o3", speaker: { id: "noodle-bar-cook", kind: "walkon" } },
+    });
+    const state = { ...input(row), faces: [walkon], day: 2 };
+    expect(lifeSceneMoment(state).portrait).toMatchObject({
+      name: "Kai",
+      artwork: { src: "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-older-2.webp" },
+    });
+    expect(lifeSceneMoment({ ...state, day: 1 }).portrait?.artwork.src).toBe(
+      "/images/flavor/noodle-bar-cook-male-older.webp",
+    );
+    expect(lifeSceneMoment({ ...state, checking: true }).portrait).toBeNull();
+    const contact = {
+      npc_id: "kai",
+      name: "Kai",
+      status: "alive",
+      data: {
+        met: { is: "Noodle cook", was: { at: "o3", who: "noodle-bar-cook" }, day: 1 },
+        portraitFace: walkon.face,
+      },
+    } as unknown as CampaignNpc;
+    expect(faceOfContact("fixture", contact)).toBe(
+      "/images/flavor/noodle-bar-cook-male-older-face.webp",
+    );
+    expect(portraitOfContact("fixture", contact, 2)?.artwork.src).toBe(
+      "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-older-2.webp",
+    );
+    const { face: savedFace, ...legacyFace } = walkon;
+    expect(savedFace).toBe("noodle-bar-cook-male-older");
+    expect(portraitOfFace(legacyFace, false, 2)?.artwork.src).toBe(
+      "/images/life-wave-five-v1/walkon-noodle-bar-cook-male-2.webp",
+    );
+  });
+
+  it("selects new turning points only from completed saved job steps and memory outcomes", () => {
+    const row = narration({ where: "counter" }, 3);
+    const player = event(2, "player_input", {});
+    const prior = event(1, "people_remember", {
+      people: {
+        memories: [
+          {
+            id: "p",
+            who: "friend",
+            name: "Friend",
+            at: "o3",
+            day: 1,
+            kind: "promise",
+            fact: "Meet by eight",
+          },
+          {
+            id: "d",
+            who: "friend",
+            name: "Friend",
+            at: "o3",
+            day: 1,
+            kind: "you_owe",
+            fact: "Pay them back",
+          },
+        ],
+        changes: [],
+        warmer: [],
+      },
+    });
+    const change = (id: string, how: string) =>
+      event(4, "people_remember", {
+        people: { memories: [], changes: [{ id, how, day: 1 }], warmer: [] },
+      });
+    const job = (move: Record<string, Json>) =>
+      event(4, "job_moved", { job: { missionId: "job", day: 1, ...move } });
+    for (const [receipt, title, id] of [
+      [change("p", "broken"), "Promise broken", "promise-broken-1"],
+      [change("d", "kept"), "Debt settled", "debt-settled-1"],
+      [job({ learned: ["eyes"] }), "Lead uncovered", "lead-uncovered-1"],
+      [job({ past: ["way"] }), "Obstacle cleared", "obstacle-cleared-1"],
+      [job({ lost: true }), "Target lost", "target-lost-1"],
+      [job({ ended: "sold" }), "Target sold", "job-sold-1"],
+    ] as const) {
+      const state = input(row, [prior, player, row, receipt]);
+      expect(lifeSceneMoment(state).scene).toMatchObject({
+        title,
+        artwork: { src: `/images/life-wave-five-v1/${id}.webp` },
+      });
+      expect(lifeSceneMoment({ ...state, checking: true }).scene.title).not.toBe(title);
+      expect(
+        lifeSceneMoment(input(row, [prior, player, row, receipt, event(5, "player_input", {})]))
+          .scene.title,
+      ).not.toBe(title);
+    }
+    expect(
+      lifeSceneMoment(input(row, [prior, player, row, change("p", "raised")])).scene.title,
+    ).not.toBe("Promise broken");
+    expect(
+      lifeSceneMoment(input(row, [prior, player, row, job({ alarm: 1 })])).scene.title,
+    ).not.toBe("Obstacle cleared");
+    expect(
+      lifeSceneMoment({
+        ...input(row, [player, row, event(4, "life_action", { found: 12, day: 2 })]),
+        day: 2,
+      }).scene.artwork?.src,
+    ).toBe("/images/life-wave-five-v1/cash-gained-4.webp");
   });
 
   it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {

@@ -13,6 +13,8 @@ const afterlife = params.get("place") === "b1";
 const coop = params.get("place") === "f11";
 const studio = params.get("place") === "p5";
 const dock = params.get("place") === "j1";
+const shortCircuit = params.get("place") === "a11";
+const waveFiveMarket = params.get("place") === "wave-five-market";
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
@@ -28,14 +30,16 @@ const db = freshDb({
             ? "p5"
             : dock
               ? "j1"
-              : "o3",
-  day: coop || dock ? 2 : 1,
+              : shortCircuit
+                ? "a11"
+                : "o3",
+  day: coop || dock || waveFiveMarket ? 2 : 1,
 });
 Object.assign(db.campaign, {
   name: "Fixer in Night City",
   home_place_key: "p4",
   minute: 1092,
-  known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1"],
+  known_places: ["o3", "p4", "h8", "g6", "b1", "f11", "p5", "j1", "a11"],
 });
 Object.assign(db.character.character, {
   name: "Ren",
@@ -55,7 +59,7 @@ if (rollFixture) {
   db.character.skills.find((skill) => skill.skill_id === "persuasion")!.level = 6;
   db.vitals.luck_current = rollFixture === "empty" ? 0 : 5;
 }
-const clock = { day: coop || dock ? 2 : 1, minute: callFixture ? 1194 : 1092 };
+const clock = { day: coop || dock || waveFiveMarket ? 2 : 1, minute: callFixture ? 1194 : 1092 };
 const walkOns = apartment
   ? [{ subject: "motel-desk-clerk", gender: "female" }]
   : [{ subject: "noodle-bar-cook", gender: "male", face: "noodle-bar-cook-male-older" }];
@@ -116,7 +120,9 @@ event(
             ? "The lobby of Network 54 hums with production traffic."
             : dock
               ? "The water slaps the side of the dock."
-              : passage,
+              : shortCircuit
+                ? "People crowd around the tech bar at Short Circuit."
+                : passage,
   atlantis
     ? {
         title: "Club Atlantis",
@@ -134,9 +140,29 @@ event(
           ? { title: "Network 54 Offices", at: "p5" }
           : dock
             ? { title: "Dock 13", at: "j1" }
-            : { title, walkOns },
+            : shortCircuit
+              ? { title: "Short Circuit", at: "a11" }
+              : { title, walkOns },
 );
 if (callFixture === "incoming") writeCall("incoming");
+if (waveFiveMarket)
+  event("people_remember", "You owe the noodle cook 20eb.", {
+    people: {
+      memories: [
+        {
+          id: "fixture-debt",
+          who: "noodle-bar-cook",
+          name: "Kai",
+          at: "o3",
+          day: 1,
+          kind: "you_owe",
+          fact: "Pay back 20eb",
+        },
+      ],
+      changes: [],
+      warmer: [],
+    },
+  });
 
 function writeCall(direction: AgentCall["direction"], answer?: string) {
   const call: AgentCall = {
@@ -194,6 +220,57 @@ export async function liveTurn(
   input: string,
   turn: { options?: boolean; minutes?: number; spend?: { amount: number } },
 ) {
+  if (shortCircuit && !turn.options) {
+    event("player_input", input, {});
+    event(
+      "life_narration",
+      "The shelves and crates behind Short Circuit are quieter than the bar.",
+      {
+        title: "Short Circuit",
+        at: "a11",
+        ...gmNotesEventData({
+          where: "Short Circuit, the back room",
+          view: { at: "a11", area: { id: "service", name: "the back room" } },
+        }),
+      },
+    );
+    return;
+  }
+  if (waveFiveMarket && !turn.options) {
+    event("player_input", input, {});
+    const paid = input.includes("repay");
+    event(
+      "life_narration",
+      paid
+        ? "Kai checks the payment and settles the account."
+        : "Kai looks up from the noodle counter. “Good to see you again.”",
+      {
+        title,
+        at: "o3",
+        walkOns: [
+          {
+            subject: "noodle-bar-cook",
+            gender: "male",
+            face: "noodle-bar-cook-male-older",
+            name: "Kai",
+          },
+        ],
+        ...gmNotesEventData({
+          where: "Noodle counter",
+          view: { at: "o3", speaker: { id: "noodle-bar-cook", kind: "walkon" } },
+        }),
+      },
+    );
+    if (paid)
+      event("people_remember", "You settled the debt.", {
+        people: {
+          memories: [],
+          changes: [{ id: "fixture-debt", how: "kept", day: 2 }],
+          warmer: [],
+        },
+      });
+    return;
+  }
   if (studio && !turn.options) {
     event("player_input", input, {});
     event("life_narration", "You step onto the studio floor as a technician checks a camera.", {

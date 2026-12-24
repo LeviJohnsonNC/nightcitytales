@@ -110,14 +110,19 @@ Life catalog contains 392 illustrations after wave three. Wave four adds 200
 paintings, covering every remaining public floor-plan venue with dedicated
 area artwork, completing the standing cast and illustrated shopkeeper alternate
 portrait coverage, and adding 40 more condition-matched interiors. The dedicated
-Life catalog now contains 592 illustrations. Player trials remain the next step
-in assessing coverage and pacing.
+Life catalog contains 592 illustrations after wave four. Wave five completes
+the remaining 80 public floor-plan room views, adds 48 condition-matched
+interiors, supplies alternate portraits for 48 existing ambient faces, and
+adds 24 saved turning-point paintings. The dedicated Life catalog now contains
+792 illustrations. Player trials remain the next step in assessing coverage and
+pacing.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
 [Phase 3 artwork pilot](docs/life-screen/phase-three.md).
 [Wave two artwork and gallery](docs/life-screen/wave-two.md).
 [Wave three artwork and gallery](docs/life-screen/wave-three.md).
 [Wave four artwork and gallery](docs/life-screen/wave-four.md).
+[Wave five artwork and gallery](docs/life-screen/wave-five.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot
