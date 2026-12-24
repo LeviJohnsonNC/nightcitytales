@@ -161,7 +161,11 @@ function nightclub(variant: number): InteriorPlan {
     ],
   };
 }
-function walls(spaces: SceneZone[], extent: Arena["extent"]): SceneEnvironment["structures"] {
+/** The walls round whatever floor there is: every square no zone covers is solid. */
+export function walls(
+  spaces: SceneZone[],
+  extent: Arena["extent"],
+): SceneEnvironment["structures"] {
   const result: SceneEnvironment["structures"] = [];
   const solid = (x: number, y: number) =>
     x >= 0 &&

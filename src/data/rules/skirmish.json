@@ -1,0 +1,180 @@
+{
+  "houseRule": true,
+  "note": "The rules of the new fight. The book is written for a table of players with a crew each and a Game Master playing everybody else; this is one person against several, on a screen. A d10 still decides every shot, at STAT + Skill against how hard the shot is, but cover comes in halves, going round it beats it, armor softens a hit and never cancels one, and nobody shoots before the player has had a turn. None of these numbers comes from the book.",
+  "actions": 2,
+  "rush": {
+    "note": "Dropping somebody gives one action back, once a turn.",
+    "actions": 1
+  },
+  "odds": {
+    "note": "Tenths: 8 is 80%, which on the die is 3 or better. `at` is the STAT + Skill that `base` is for, and every point either side of it is worth a tenth.",
+    "base": 8,
+    "at": 12,
+    "least": 1,
+    "open": 1,
+    "half": 2,
+    "full": 4,
+    "hunkered": 2,
+    "pinned": 2,
+    "reaction": 1,
+    "again": 1
+  },
+  "graze": { "note": "One short on the die still draws blood.", "short": 1, "share": 0.5 },
+  "critical": {
+    "note": "A 10 always bites. Somebody with nothing between you and them is hit badly from an 8.",
+    "from": 10,
+    "openFrom": 8,
+    "times": 1.5
+  },
+  "armor": { "note": "Armor takes its number off a hit, and never more than half of it.", "most": 0.5 },
+  "stagger": {
+    "note": "A single hit worth this share of somebody's Hit Points knocks the plan out of them.",
+    "share": 0.45
+  },
+  "takedown": {
+    "note": "Beside somebody who is staggered, or under this share of their Hit Points, it is over.",
+    "share": 0.4
+  },
+  "sight": { "note": "Metres a leaning shooter puts their head past the edge of tall cover.", "lean": 1.3 },
+  "protects": {
+    "note": "Cover stops what comes from within this many degrees of straight across it.",
+    "degrees": 62
+  },
+  "tall": [
+    "speaker",
+    "backbar",
+    "server",
+    "shelf",
+    "cabinet",
+    "vending",
+    "locker",
+    "wardrobe",
+    "bookcase",
+    "cooler",
+    "arcade",
+    "capsule",
+    "console",
+    "gear-rack",
+    "furnace",
+    "tv",
+    "rail",
+    "plinth",
+    "camera",
+    "mailboxes",
+    "junction-box",
+    "tree",
+    "water-tank",
+    "fuel-pump",
+    "stall-tech",
+    "stall-greens",
+    "stall-cloth",
+    "camper-a",
+    "camper-b",
+    "container-a",
+    "container-b",
+    "container-c",
+    "boat-b",
+    "engine-cab",
+    "engine-pump",
+    "engine-body",
+    "engine-rear",
+    "ambulance-cab",
+    "ambulance-body",
+    "ambulance-rear"
+  ],
+  "guns": {
+    "heavy_pistol": {
+      "name": "Heavy pistol",
+      "kind": "heavyPistol",
+      "damage": [9, 13],
+      "rounds": 1,
+      "magazine": 6,
+      "bands": [
+        [4, 1],
+        [14, 0],
+        [20, -1],
+        [40, -3]
+      ]
+    },
+    "shotgun": {
+      "name": "Shotgun",
+      "kind": "shotgun",
+      "damage": [15, 21],
+      "rounds": 1,
+      "magazine": 3,
+      "knocks": 6,
+      "bands": [
+        [4, 2],
+        [7, 0],
+        [10, -3],
+        [14, -6]
+      ]
+    },
+    "carbine": {
+      "name": "Carbine",
+      "kind": "smg",
+      "damage": [4, 6],
+      "rounds": 3,
+      "magazine": 30,
+      "bands": [
+        [4, 0],
+        [16, 0],
+        [24, -1],
+        [40, -3]
+      ]
+    },
+    "silenced_pistol": {
+      "name": "Machine pistol",
+      "kind": "pistol",
+      "damage": [6, 9],
+      "rounds": 1,
+      "magazine": 12,
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -1],
+        [40, -3]
+      ]
+    },
+    "riot_gun": {
+      "name": "Riot gun",
+      "kind": "shotgun",
+      "damage": [9, 13],
+      "rounds": 1,
+      "magazine": 4,
+      "bands": [
+        [4, 1],
+        [8, 0],
+        [12, -2],
+        [18, -5]
+      ]
+    }
+  },
+  "blades": {
+    "machete": { "name": "Machete", "kind": "sword", "damage": [9, 12], "tenths": 8 }
+  },
+  "grenade": {
+    "name": "Frag grenade",
+    "carried": 2,
+    "range": 14,
+    "radius": 3.2,
+    "damage": [11, 15],
+    "edge": 0.6,
+    "cover": 40
+  },
+  "player": { "hp": 40, "armor": 2, "skill": 12, "move": 5, "guns": ["heavy_pistol", "shotgun"] },
+  "sandevistan": { "actions": 2, "uses": 1 },
+  "foes": {
+    "rusher": { "hp": 22, "armor": 1, "skill": 10, "move": 5, "blade": "machete" },
+    "gunner": { "hp": 26, "armor": 2, "skill": 9, "move": 4, "gun": "carbine", "wants": [8, 16] },
+    "flanker": { "hp": 19, "armor": 0, "skill": 10, "move": 6, "gun": "silenced_pistol", "wants": [4, 12] },
+    "handler": { "hp": 36, "armor": 3, "skill": 11, "move": 4, "gun": "riot_gun", "wants": [2, 7] }
+  },
+  "setups": {
+    "standard": { "foes": ["rusher", "gunner", "flanker"], "second": null },
+    "bad_night": {
+      "foes": ["rusher", "gunner", "flanker"],
+      "second": { "warned": 2, "round": 4, "foes": ["handler", "rusher"] }
+    }
+  }
+}
