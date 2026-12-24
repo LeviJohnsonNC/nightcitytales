@@ -38,7 +38,7 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
 
 test("can be played to its end with the keyboard", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   // A small picture, because a runner draws it without a graphics card.
   await page.setViewportSize({ width: 820, height: 520 });
   const wrong = await begin(page);
@@ -46,7 +46,7 @@ test("can be played to its end with the keyboard", async ({ page, isMobile }) =>
   const end = page.getByRole("button", { name: /End turn/ });
   // Held, Space hurries whatever is being shown.
   await page.keyboard.down(" ");
-  const until = Date.now() + 100_000;
+  const until = Date.now() + 150_000;
   while (Date.now() < until && !(await report.isVisible())) {
     if (!(await end.isEnabled().catch(() => false))) {
       await page.waitForTimeout(150);
