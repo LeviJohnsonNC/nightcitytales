@@ -1,20 +1,54 @@
-/** Every outfit, head and weapon there is a moving figure of. */
+import type { WeaponKind } from "./appearance";
+
+/** What a moving figure can have in its hands: anything a drawn one can, and two more. */
+export type HeldKind = WeaponKind | "sniper" | "claws";
+/** Every outfit, head and weapon there is a moving figure of, and what is not a person. */
 export const FIGURE_PARTS = [
   "body-runner-w",
+  "body-runner-m",
   "body-ganger-m",
   "body-merc-m",
   "body-longcoat-w",
+  "body-longcoat-m",
   "body-suit-m",
+  "body-suit-w",
+  "body-tech-w",
+  "body-medic-m",
+  "body-rocker-m",
+  "body-media-w",
+  "body-cop-m",
+  "body-cop-w",
+  "body-furcoat-w",
+  "body-nomad-m",
+  "body-chromer-m",
   "head-undercut-w",
   "head-mohawk-m",
   "head-riot-m",
   "head-visor-w",
   "head-shades-m",
+  "head-shades-w",
+  "head-patch-m",
+  "head-bun-w",
+  "head-goggles-w",
+  "head-glasses-m",
+  "head-long-m",
+  "head-afro-w",
+  "head-brim-m",
+  "head-peaked-m",
+  "head-helmet-w",
+  "head-bandana-m",
+  "head-baldbeard-m",
   "held-heavyPistol",
   "held-smg",
   "held-shotgun",
   "held-rifle",
+  "held-sniper",
+  "held-launcher",
   "held-sword",
+  "held-claws",
+  "thing-turret",
+  "thing-drone",
+  "thing-car",
 ] as const;
 export type FigurePart = (typeof FIGURE_PARTS)[number];
 export const figureUrl = (part: FigurePart) => `/images/people/figures/${part}.fig`;
@@ -22,8 +56,20 @@ export const figureUrl = (part: FigurePart) => `/images/people/figures/${part}.f
  * same way, and the tool that cuts them refuses to disagree. */
 export const BUILT: Partial<Record<FigurePart, { woman: boolean; build: number }>> = {
   "body-runner-w": { woman: true, build: 1 },
+  "body-runner-m": { woman: false, build: 1 },
   "body-ganger-m": { woman: false, build: 1.08 },
   "body-merc-m": { woman: false, build: 1.14 },
   "body-longcoat-w": { woman: true, build: 1 },
+  "body-longcoat-m": { woman: false, build: 1 },
   "body-suit-m": { woman: false, build: 1 },
+  "body-suit-w": { woman: true, build: 1 },
+  "body-tech-w": { woman: true, build: 1 },
+  "body-medic-m": { woman: false, build: 1 },
+  "body-rocker-m": { woman: false, build: 1 },
+  "body-media-w": { woman: true, build: 1 },
+  "body-cop-m": { woman: false, build: 1.08 },
+  "body-cop-w": { woman: true, build: 1 },
+  "body-furcoat-w": { woman: true, build: 1 },
+  "body-nomad-m": { woman: false, build: 1 },
+  "body-chromer-m": { woman: false, build: 1.2 },
 };

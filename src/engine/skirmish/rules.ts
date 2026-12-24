@@ -3,24 +3,33 @@ import data from "@/data/rules/skirmish.json";
 
 /** Metres up to, and what that far is worth in tenths. Past the last it cannot be shot. */
 export type Band = readonly [metres: number, tenths: number];
+/** Where a shot is aimed, or how it is fired. */
+export type Way = "body" | "head" | "arm" | "leg" | "burst" | "pin";
 export type Gun = {
   name: string;
   /** What it is drawn as and sounds like. */
-  kind: "pistol" | "heavyPistol" | "smg" | "shotgun" | "rifle";
+  kind: "pistol" | "heavyPistol" | "smg" | "shotgun" | "rifle" | "sniper";
   damage: readonly [number, number];
   rounds: number;
+  /** How many go out of it at once with the trigger held down. */
+  burst?: number;
   magazine: number;
   /** Within this many metres a hit puts somebody back a square and off their stride. */
   knocks?: number;
+  /** Worse for somebody who has moved this turn. */
+  steady?: boolean;
+  /** What the player can do with it, the ordinary one first. */
+  ways?: readonly Way[];
   bands: readonly Band[];
 };
 export type Blade = {
   name: string;
-  kind: "sword" | "knife" | "club";
+  kind: "sword" | "knife" | "club" | "claws";
   damage: readonly [number, number];
   tenths: number;
 };
-export type FoeRole = "rusher" | "gunner" | "flanker" | "handler";
+export type FoeRole = keyof typeof data.foes;
+export type FriendRole = keyof typeof data.friends;
 export type FoeSpec = {
   hp: number;
   armor: number;
@@ -31,6 +40,16 @@ export type FoeSpec = {
   /** The metres it likes to be from whoever it is after. */
   wants?: readonly [number, number];
 };
+export type CharacterId = keyof typeof data.characters;
+export type ChromeId = "sandevistan" | "wolvers" | "boosters" | "cyberarm" | "reflex";
+export type Character = {
+  hp: number;
+  armor: number;
+  skill: number;
+  move: number;
+  guns: GunId[];
+  chrome: ChromeId;
+};
 export type SetupId = keyof typeof data.setups;
 export type Setup = {
   foes: FoeRole[];
@@ -38,11 +57,19 @@ export type Setup = {
 };
 export type GunId = keyof typeof data.guns;
 export type BladeId = keyof typeof data.blades;
+export type Injury = "arm" | "leg" | "eye";
 
 export const SKIRMISH = data;
 export const SKIRMISH_IS_HOUSE_RULE: boolean = data.houseRule;
 export const gunOf = (id: GunId) => data.guns[id] as unknown as Gun;
+export const waysOf = (id: GunId): readonly Way[] => gunOf(id).ways ?? ["body"];
+export const wayOf = (way: Way) => data.ways[way];
 export const bladeOf = (id: BladeId) => data.blades[id] as unknown as Blade;
-export const foeSpec = (role: FoeRole) => data.foes[role] as unknown as FoeSpec;
+export const specOf = (role: FoeRole | FriendRole) =>
+  ({ ...data.foes, ...data.friends })[role] as unknown as FoeSpec;
 export const setupOf = (id: SetupId) => data.setups[id] as unknown as Setup;
+export const characterOf = (id: CharacterId) => data.characters[id] as unknown as Character;
+export const chromeOf = (id: ChromeId) => data.chrome[id];
+export const roleMoveOf = (id: CharacterId) => data.roleMoves[id];
 export const SETUPS = Object.keys(data.setups) as SetupId[];
+export const CHARACTERS = Object.keys(data.characters) as CharacterId[];

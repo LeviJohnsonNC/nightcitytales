@@ -1,0 +1,458 @@
+/** One fight being changed. */
+import type { CoverPiece } from "../battlefield";
+import { applyCoverDamage } from "../cover";
+import { rollDie } from "../dice";
+import { tileKey, tilesFor, type Tile } from "../grid";
+import type { RNG } from "../types";
+import { planFor, standing, youIn } from "./foes";
+import { groundOf } from "./ground";
+import { gradeOf, metresOf, rollDamage, shotOdds, soak, strikeOdds } from "./odds";
+import {
+  bladeOf,
+  gunOf,
+  setupOf,
+  SKIRMISH,
+  specOf,
+  wayOf,
+  type BladeId,
+  type FoeRole,
+  type FriendRole,
+  type GunId,
+  type Injury,
+  type Way,
+} from "./rules";
+import type { Fighter, Impact, Odds, Skirmish, SkirmishEvent, Trouble } from "./types";
+
+export const gunIn = (f: Fighter): GunId => f.guns[f.gun]!;
+export const fresh = (
+  id: string,
+  side: Fighter["side"],
+  role: Fighter["role"],
+  tile: Tile,
+  spec: { hp: number; armor: number; skill: number; move: number },
+): Omit<Fighter, "guns" | "loaded" | "blade"> => ({
+  id,
+  side,
+  role,
+  tile,
+  hp: spec.hp,
+  hpMax: spec.hp,
+  armor: spec.armor,
+  skill: spec.skill,
+  move: spec.move,
+  gun: 0,
+  down: false,
+  staggered: false,
+  hunkered: false,
+  pinnedBy: null,
+  watching: 0,
+  dodging: false,
+  trouble: null,
+  dazed: null,
+  turned: false,
+  lame: false,
+  maimed: false,
+  gone: false,
+});
+/** Somebody who is not the player. */
+export function made(
+  role: FoeRole | FriendRole,
+  id: string,
+  tile: Tile,
+  side: Fighter["side"] = "them",
+): Fighter {
+  const spec = specOf(role);
+  return {
+    ...fresh(id, side, role, tile, spec),
+    guns: spec.gun ? [spec.gun] : [],
+    loaded: spec.gun ? [gunOf(spec.gun).magazine] : [],
+    blade: spec.blade ?? null,
+  };
+}
+/** One of the second lot, before anybody knows where they will be standing. */
+export const lateFoe = (role: FoeRole, i: number, at: Tile = { col: 0, row: 0 }) =>
+  made(role, `late_${i + 1}`, at);
+
+/** Everything below writes to the fight it holds and says what it did. */
+export class Turn {
+  readonly events: SkirmishEvent[] = [];
+  readonly state: Skirmish;
+  constructor(
+    before: Skirmish,
+    readonly rng: RNG,
+  ) {
+    this.state = {
+      ...before,
+      tally: { ...before.tally },
+      fighters: Object.fromEntries(
+        Object.entries(before.fighters).map(([id, f]) => [id, { ...f, loaded: [...f.loaded] }]),
+      ),
+    };
+  }
+  say(event: SkirmishEvent) {
+    this.events.push(event);
+  }
+  get you() {
+    return youIn(this.state);
+  }
+  between([least, most]: readonly [number, number] | readonly number[]) {
+    return least! + rollDie(most! - least! + 1, this.rng) - 1;
+  }
+  spend(actions: number) {
+    this.state.actions -= actions;
+  }
+
+  /** Take Hit Points off somebody. `settleDown` sees to it if that was the last of them. */
+  hurt(target: Fighter, damage: number, by: Fighter) {
+    target.hp = Math.max(0, target.hp - damage);
+    const { tally } = this.state;
+    if (target.id === "you") tally.taken += damage;
+    else if (by.id === "you" && target.side === "them") {
+      tally.dealt += damage;
+      tally.best = Math.max(tally.best, damage);
+    }
+  }
+  settleDown(target: Fighter, by: Fighter, reaction = false) {
+    if (target.hp > 0 || target.down) return;
+    target.down = true;
+    target.staggered = false;
+    this.say({ type: "down", id: target.id, by: by.id });
+    this.free(target.id);
+    const { state } = this;
+    if (target.id === "you") state.outcome = "lost";
+    else if (by.id === "you" && target.side === "them" && !reaction && !state.rushed) {
+      state.rushed = true;
+      state.actions += SKIRMISH.rush.actions;
+      this.say({ type: "rush", id: by.id });
+    }
+    this.check();
+  }
+  /** Whether that was the last of them. */
+  check() {
+    const { state } = this;
+    if (!state.outcome && !standing(state, "them").length && !this.coming()) state.outcome = "won";
+  }
+  /** Whether more of them are still on the way. */
+  coming() {
+    const { second } = setupOf(this.state.setup);
+    return !!second && !this.state.order.some((id) => id.startsWith("late_"));
+  }
+  /** Whoever was pinned by somebody no longer is. */
+  free(by: string) {
+    for (const f of Object.values(this.state.fighters))
+      if (f.pinnedBy === by) {
+        f.pinnedBy = null;
+        this.say({ type: "freed", id: f.id });
+      }
+  }
+  stagger(target: Fighter, from: Tile, pushed: boolean) {
+    if (target.down || target.role === "turret") return;
+    target.staggered = true;
+    target.watching = 0;
+    let to: Tile | null = null;
+    if (pushed) {
+      const [dx, dy] = away(from, target.tile);
+      const back = { col: target.tile.col + dx, row: target.tile.row + dy };
+      if (this.open(back)) to = target.tile = back;
+    }
+    this.say({ type: "stagger", id: target.id, to });
+    this.free(target.id);
+  }
+  /** Something is wrong with them, besides being hurt. */
+  trouble(target: Fighter, what: Trouble) {
+    if (target.down) return;
+    if (what === "dropped" || what === "jammed") target.trouble = what;
+    else if (what === "blind" || what === "deaf") target.dazed = what;
+    else if (what === "turned") target.turned = true;
+    else if (what === "lame") {
+      if (target.lame) return;
+      target.lame = true;
+      target.move = Math.max(SKIRMISH.maimed.least, Math.floor(target.move / 2));
+    } else {
+      if (target.maimed) return;
+      target.maimed = true;
+      target.skill -= SKIRMISH.maimed.skill;
+    }
+    target.watching = 0;
+    this.say({ type: "trouble", id: target.id, what });
+  }
+  /** Whether that is a square somebody could stand on, people aside. */
+  floor(tile: Tile) {
+    const { arena, cover } = this.state;
+    return (
+      tile.col >= 0 &&
+      tile.row >= 0 &&
+      tile.col < arena.extent.width / 2 &&
+      tile.row < arena.extent.height / 2 &&
+      !groundOf(arena, cover).blocked.has(tileKey(tile))
+    );
+  }
+  at(tile: Tile): Fighter | null {
+    const key = tileKey(tile);
+    return (
+      Object.values(this.state.fighters).find((f) => !f.down && tileKey(f.tile) === key) ?? null
+    );
+  }
+  open(tile: Tile) {
+    return this.floor(tile) && !this.at(tile);
+  }
+  /** The open squares nearest somewhere. */
+  near(tile: Tile) {
+    return tilesFor(this.state.arena)
+      .filter((t) => this.open(t))
+      .sort((a, b) => metresOf(a, tile) - metresOf(b, tile));
+  }
+  /** What is standing on a square. */
+  piece(tile: Tile): CoverPiece | null {
+    const id = groundOf(this.state.arena, this.state.cover).shields.get(tileKey(tile))?.coverId;
+    return this.state.arena.cover?.find((c) => c.id === id) ?? null;
+  }
+  breakCover(id: string, damage: number): { id: string; destroyed: boolean } | null {
+    const piece = this.state.arena.cover?.find((c) => c.id === id);
+    if (!piece) return null;
+    const hit = applyCoverDamage(piece, this.state.cover, damage);
+    if (!hit.applied) return null;
+    this.state.cover = hit.damageMap;
+    if (hit.destroyed) this.state.tally.broken++;
+    return { id, destroyed: hit.destroyed };
+  }
+  join(fighter: Fighter) {
+    this.state.fighters[fighter.id] = fighter;
+    this.state.order = [...this.state.order, fighter.id];
+  }
+
+  fire(
+    shooter: Fighter,
+    target: Fighter,
+    as: { how?: Way; reaction?: boolean; pins?: boolean; volley?: boolean } = {},
+  ) {
+    const how = as.how ?? "body";
+    const odds = shotOdds(this.state, shooter, target, as);
+    if (!odds) return;
+    const id = gunIn(shooter);
+    const gun = gunOf(id);
+    const { times } = wayOf(how);
+    const rounds = how === "burst" || how === "pin" ? (gun.burst ?? gun.rounds) : gun.rounds;
+    const hard = target.hunkered || target.dodging;
+    const impacts: Impact[] = [];
+    let now: Odds = odds;
+    let knocked = false;
+    let worst = 0;
+    let best: Impact["grade"] = "miss";
+    for (let i = 0; i < rounds && target.hp > 0; i++) {
+      const roll = rollDie(10, this.rng);
+      const grade = gradeOf(roll, now, hard);
+      const raw = rollDamage(gun.damage, grade, this.rng);
+      // The book doubles what gets through to a head, not what was fired at it.
+      const damage = raw
+        ? Math.max(1, Math.round(soak(raw, target.armor) * (grade === "graze" ? 1 : times)))
+        : 0;
+      const impact: Impact = {
+        roll,
+        need: now.need,
+        grade,
+        damage,
+        soaked: Math.max(0, raw - soak(raw || 1, target.armor)),
+        hp: target.hp,
+      };
+      if (damage) {
+        this.hurt(target, damage, shooter);
+        impact.hp = target.hp;
+        worst = Math.max(worst, damage);
+        if (grade === "critical" || best !== "critical") best = grade;
+        if (gun.knocks && now.metres <= gun.knocks && grade !== "graze") knocked = true;
+      } else if (now.coverId && now.shield !== "none") {
+        // It would have hit but for what is in the way, so what is in the way takes it.
+        if (roll + SKIRMISH.odds[now.shield] >= now.need) {
+          const cover = this.breakCover(now.coverId, gun.damage[1] * (rounds > 1 ? 1 : 1.2));
+          if (cover) {
+            impact.cover = cover;
+            if (cover.destroyed) now = shotOdds(this.state, shooter, target, as) ?? now;
+          }
+        }
+      }
+      impacts.push(impact);
+    }
+    if (shooter.id === "you") {
+      shooter.loaded[shooter.gun]! -= how === "burst" || how === "pin" ? rounds : 1;
+      const { tally } = this.state;
+      tally.fired++;
+      if (impacts.some((i) => i.damage)) tally.hits++;
+      if (odds.shield === "none") tally.exposed++;
+    }
+    const { reaction, volley } = as;
+    const pins = as.pins || how === "pin";
+    this.say({
+      type: "shot",
+      id: shooter.id,
+      targetId: target.id,
+      gun: id,
+      odds,
+      impacts,
+      how,
+      ...(reaction && { reaction }),
+      ...(pins && { pins }),
+      ...(volley && { volley }),
+    });
+    this.settleDown(target, shooter, reaction);
+    if (target.down) return;
+    if (best === "hit" || best === "critical") {
+      if (how === "arm") {
+        this.trouble(target, "dropped");
+        if (best === "critical") this.trouble(target, "maimed");
+      }
+      if (how === "leg") {
+        this.trouble(target, "lame");
+        if (best === "critical") knocked = true;
+      }
+    }
+    if (knocked || worst >= target.hpMax * SKIRMISH.stagger.share)
+      this.stagger(target, shooter.tile, knocked && how !== "leg");
+    this.scar(target, best, worst);
+    if (pins) {
+      target.pinnedBy = shooter.id;
+      this.say({ type: "pinned", id: target.id, by: shooter.id });
+    }
+  }
+  /** The worst of it does not always heal. */
+  scar(target: Fighter, grade: Impact["grade"], damage: number) {
+    const { state } = this;
+    const { injury } = SKIRMISH;
+    if (target.id !== "you" || target.down || state.injury || grade !== "critical") return;
+    if (damage < target.hpMax * injury.share) return;
+    const part = (["arm", "leg", "eye"] as Injury[])[Math.ceil(rollDie(6, this.rng) / 2) - 1]!;
+    state.injury = part;
+    if (part === "leg") target.move -= injury.leg.move;
+    this.say({ type: "injury", id: target.id, part });
+  }
+  strike(striker: Fighter, target: Fighter, blade: BladeId = striker.blade!) {
+    const odds = strikeOdds({ ...striker, blade }, target)!;
+    const roll = rollDie(10, this.rng);
+    const grade = gradeOf(roll, { ...odds, shield: "half" }, target.dodging);
+    const raw = rollDamage(bladeOf(blade).damage, grade, this.rng);
+    const damage = raw ? soak(raw, target.armor) : 0;
+    if (damage) this.hurt(target, damage, striker);
+    this.say({
+      type: "strike",
+      id: striker.id,
+      targetId: target.id,
+      blade,
+      tenths: odds.tenths,
+      impact: { roll, need: odds.need, grade, damage, soaked: raw - damage, hp: target.hp },
+    });
+    this.settleDown(target, striker);
+    if (target.down) return;
+    if (striker.id === "you" && damage >= target.hpMax * SKIRMISH.stagger.share)
+      this.stagger(target, striker.tile, false);
+    this.scar(target, grade, damage);
+  }
+
+  /** Walk somebody along a path, with whoever is waiting for them taking their shot.
+   * Answers whether they got where they were going on their feet. */
+  walk(who: Fighter, path: Tile[]): boolean {
+    let leg: Tile[] = [path[0]!];
+    const flush = () => {
+      if (leg.length > 1)
+        this.say({
+          type: "move",
+          id: who.id,
+          path: leg,
+          ...(who.id === "you" && this.state.boosted && { fast: true }),
+        });
+      leg = [leg.at(-1)!];
+    };
+    for (const tile of path.slice(1)) {
+      who.tile = tile;
+      leg.push(tile);
+      for (const other of standing(this.state, who.side === "you" ? "them" : "you")) {
+        const pinned = who.pinnedBy === other.id;
+        const loaded = other.id !== "you" || other.loaded[other.gun]! > 0;
+        const waiting = other.watching > 0 || (pinned && !(who.id === "you" && this.state.boosted));
+        if (!waiting || !loaded || !other.guns.length || other.trouble) continue;
+        if (!shotOdds(this.state, other, who, { reaction: true })) continue;
+        flush();
+        if (pinned) {
+          who.pinnedBy = null;
+          this.say({ type: "freed", id: who.id });
+        } else other.watching--;
+        this.fire(other, who, { reaction: true });
+        if (who.down || (who.side === "them" && who.staggered)) return false;
+      }
+    }
+    flush();
+    return true;
+  }
+
+  /** Somebody does what they meant to. */
+  go(who: Fighter) {
+    const { state } = this;
+    this.free(who.id);
+    const plan = planFor(state, who);
+    if (who.staggered) {
+      who.staggered = false;
+      this.say({ type: "steady", id: who.id });
+      return;
+    }
+    if (who.trouble) {
+      this.say({ type: "recover", id: who.id, what: who.trouble });
+      who.trouble = null;
+      return;
+    }
+    if (!this.walk(who, plan.path)) return;
+    const target = state.fighters[plan.targetId]!;
+    if (target.down) return;
+    if (plan.kind === "strike") this.strike(who, target);
+    else if (plan.odds) this.fire(who, target, plan.kind === "pin" ? { pins: true } : {});
+  }
+  everybodyElse() {
+    const { state } = this;
+    for (const { id, role } of standing(state, "you")) {
+      if (role === "you") continue;
+      if (state.outcome) return;
+      if (!state.fighters[id]!.down) this.go(state.fighters[id]!);
+    }
+    if (state.outcome) return;
+    this.say({ type: "turn", side: "them", round: state.round });
+    for (const { id } of standing(state, "them")) {
+      if (state.outcome) return;
+      const foe = state.fighters[id]!;
+      if (foe.down) continue;
+      this.go(foe);
+      foe.dazed = null;
+      foe.turned = false;
+    }
+  }
+  newRound() {
+    const { state, you } = this;
+    if (state.outcome) return;
+    state.round++;
+    state.actions = SKIRMISH.actions;
+    state.shots = 0;
+    state.rushed = state.boosted = state.moved = false;
+    you.hunkered = you.dodging = false;
+    you.watching = 0;
+    this.free("you");
+    if (state.lit > 0 && --state.lit === 0) this.say({ type: "dark" });
+    const { second } = setupOf(state.setup);
+    if (second && this.coming()) {
+      if (state.round >= second.round || !standing(state, "them").length) this.reinforce(second);
+      else if (state.round === second.warned)
+        this.say({ type: "warning", at: state.door, count: second.foes.length });
+    }
+    this.say({ type: "turn", side: "you", round: state.round });
+  }
+  reinforce(second: { foes: FoeRole[] }) {
+    for (const [i, role] of second.foes.entries()) {
+      const at = this.near(this.state.door)[0]!;
+      const foe = lateFoe(role, i, at);
+      this.join(foe);
+      this.say({ type: "arrive", id: foe.id, at });
+    }
+  }
+}
+/** One square on, straight away from somewhere. */
+export function away(from: Tile, to: Tile): [number, number] {
+  const [dx, dy] = [to.col - from.col, to.row - from.row];
+  const big = Math.max(Math.abs(dx), Math.abs(dy)) || 1;
+  return [Math.round(dx / big), Math.round(dy / big)];
+}

@@ -82,6 +82,8 @@ export function gait(
   hold: Hold,
   low = 0,
   manner: Manner = "runner",
+  /** How much of their weight one leg will not take. */
+  limp = 0,
 ): Row {
   const way = WAYS[manner];
   const hard = Math.min(1, speed / 5.4);
@@ -133,6 +135,15 @@ export function gait(
     aim: [-0.1, 1, -0.25 + 0.35 * rs],
     both: 0,
   };
+  if (limp) {
+    // Down onto it, over it, and off it again as soon as they can.
+    const sore = Math.max(0, wave(0)) ** 1.4 * limp;
+    pose.hip = [hip[0] + 0.05 * sore, hip[1], hip[2] - 0.075 * sore];
+    pose.roll = 2.5 * wave(0.5) + 11 * sore;
+    pose.lean = lean + 9 * limp + 6 * sore;
+    // And it never quite comes off the floor.
+    pose.rightFoot = [0.09, r[0] * (1 - 0.35 * limp) - 0.05, 0.08 + (r[1] - 0.08) * (1 - 0.6 * limp)];
+  }
   const ride = 0.022 * twice(-0.05) * way.bounce;
   if (hold === "long") {
     // Across the chest, and it rides with the shoulders.

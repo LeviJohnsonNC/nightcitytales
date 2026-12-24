@@ -2,13 +2,13 @@
  * move that is told from beginning to end. Metres and degrees, for somebody 1.8 m tall
  * facing along y with x to their right (`people/skeleton.ts`). */
 import type { V } from "@/features/play/people/frames";
-import type { WeaponKind } from "@/features/play/people/appearance";
+import type { HeldKind } from "@/features/play/people/figureParts";
 import { rowOf, type Row, type Stand } from "./pose";
 
 /** What is in their hands, as far as their arms care. */
 export type Hold = "pistol" | "light" | "long" | "melee" | "none";
-export const holdIt = (kind: WeaponKind | null): Hold =>
-  kind === "rifle" || kind === "shotgun" || kind === "launcher" || kind === "bow"
+export const holdIt = (kind: HeldKind | null): Hold =>
+  kind === "rifle" || kind === "sniper" || kind === "shotgun" || kind === "launcher" || kind === "bow"
     ? "long"
     : kind === "smg"
       ? "light"
@@ -18,7 +18,7 @@ export const holdIt = (kind: WeaponKind | null): Hold =>
           ? "melee"
           : "none";
 /** How far along it the other hand goes. */
-export const grabOf = (kind: WeaponKind | null) =>
+export const grabOf = (kind: HeldKind | null) =>
   kind === "smg"
     ? 0.17
     : kind === "shotgun"
@@ -320,7 +320,7 @@ const STAGGER: Stand = {
   aim: [0.55, 0.85, 0.06],
 };
 
-export function stance(mode: Mode, manner: Manner, kind: WeaponKind | null): Row {
+export function stance(mode: Mode, manner: Manner, kind: HeldKind | null): Row {
   const hold = holdIt(kind);
   const grab = grabOf(kind);
   const say = (pose: Stand) => rowOf({ grab, ...pose });

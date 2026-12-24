@@ -1,12 +1,21 @@
 import type { Arena } from "../battlefield";
 import type { CoverDamage } from "../cover";
 import type { Tile } from "../grid";
-import type { BladeId, FoeRole, GunId, SetupId } from "./rules";
+import type {
+  BladeId,
+  CharacterId,
+  FoeRole,
+  FriendRole,
+  GunId,
+  Injury,
+  SetupId,
+  Way,
+} from "./rules";
 
 export type Fighter = {
   id: string;
   side: "you" | "them";
-  role: "you" | FoeRole;
+  role: "you" | FoeRole | FriendRole;
   tile: Tile;
   hp: number;
   hpMax: number;
@@ -26,11 +35,26 @@ export type Fighter = {
   pinnedBy: string | null;
   /** Shots held for whoever moves first. */
   watching: number;
+  /** Too quick to be hit well, until their next turn. */
+  dodging: boolean;
+  /** Why their next turn goes on their own weapon. */
+  trouble: "dropped" | "jammed" | null;
+  /** What is wrong with their aim, until they have had a turn. */
+  dazed: "blind" | "deaf" | null;
+  /** Somebody else has their hands: they go for their own side next. */
+  turned: boolean;
+  lame: boolean;
+  /** Short of an arm. */
+  maimed: boolean;
+  /** Not down: walked out. */
+  gone: boolean;
 };
 
 export type Skirmish = {
   arena: Arena;
   setup: SetupId;
+  /** Who the player is. */
+  who: CharacterId;
   cover: CoverDamage;
   round: number;
   /** What the player has left this turn. */
@@ -41,13 +65,25 @@ export type Skirmish = {
   rushed: boolean;
   /** Moving too fast to be shot at on the way. */
   boosted: boolean;
-  boosts: number;
+  /** Whether the player has shifted their feet this turn. */
+  moved: boolean;
+  /** Uses left of their chrome, and of what only their Role can do. */
+  chrome: number;
+  special: number;
+  /** Turns left of everybody being lit up from above, with nowhere to hide. */
+  lit: number;
+  /** What is lying hidden, for the one who knows where. */
+  stash: Tile | null;
+  /** What this fight has done to the player for good. */
+  injury: Injury | null;
   grenades: number;
   fighters: Record<string, Fighter>;
   order: string[];
   outcome: "won" | "lost" | null;
   /** Where the second lot come in, if there is one. */
   door: Tile;
+  /** The way the player came in. */
+  street: Tile;
   tally: Tally;
 };
 
@@ -80,6 +116,11 @@ export type Impact = {
   cover?: { id: string; destroyed: boolean };
 };
 
+/** What a move did to somebody besides knocking them down. */
+export type Trouble = "dropped" | "jammed" | "blind" | "deaf" | "turned" | "lame" | "maimed";
+type Hurt = { id: string; damage: number; hp: number };
+type Broken = { id: string; destroyed: boolean };
+
 export type SkirmishEvent =
   | { type: "turn"; side: "you" | "them"; round: number }
   | { type: "move"; id: string; path: Tile[]; fast?: boolean }
@@ -90,8 +131,11 @@ export type SkirmishEvent =
       gun: GunId;
       odds: Odds;
       impacts: Impact[];
+      how: Way;
       reaction?: boolean;
       pins?: boolean;
+      /** One of several at once. */
+      volley?: boolean;
     }
   | {
       type: "strike";
@@ -112,11 +156,51 @@ export type SkirmishEvent =
       id: string;
       from: Tile;
       at: Tile;
-      hurt: { id: string; damage: number; hp: number }[];
-      cover: { id: string; destroyed: boolean }[];
+      hurt: Hurt[];
+      cover: Broken[];
+      /** Thrown by hand, or out of the thing in the stash. */
+      by: "hand" | "launcher";
     }
   | { type: "rush"; id: string }
+  | { type: "trouble"; id: string; what: Trouble }
+  | { type: "recover"; id: string; what: "dropped" | "jammed" }
+  | { type: "injury"; id: string; part: Injury }
+  // Chrome.
   | { type: "boost"; id: string }
+  | { type: "dodge"; id: string }
+  | { type: "lunge"; id: string; targetId: string; path: Tile[] }
+  | { type: "leap"; id: string; from: Tile; to: Tile }
+  | {
+      type: "hurl";
+      id: string;
+      targetId: string;
+      /** The squares they go through, theirs first. */
+      path: Tile[];
+      into: "wall" | "cover" | "person" | null;
+      cover: Broken[];
+      damage: number;
+      hp: number;
+      other: Hurt | null;
+    }
+  // What only one Role can do.
+  | { type: "volley"; id: string; targets: string[] }
+  | { type: "hack"; id: string; targetId: string; how: "jam" | "blind" | "turn" }
+  | { type: "deploy"; id: string; made: string; at: Tile }
+  | { type: "patch"; id: string; healed: number; hp: number }
+  | { type: "dose"; id: string; targetId: string; damage: number; hp: number }
+  | { type: "noise"; id: string; hit: (Hurt & { to: Tile | null })[] }
+  | { type: "live"; id: string }
+  | { type: "dark" }
+  | { type: "backup"; id: string; officers: { id: string; at: Tile }[] }
+  | { type: "paid"; id: string; targetId: string; path: Tile[] }
+  | {
+      type: "ride";
+      id: string;
+      /** Every square it crosses, from the wall it comes through to where it stops. */
+      path: Tile[];
+      hit: (Hurt & { to: Tile })[];
+      cover: Broken[];
+    }
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string }
@@ -139,20 +223,25 @@ export type Odds = {
 
 export type SkirmishAction =
   | { kind: "move"; to: Tile }
-  | { kind: "shoot"; targetId: string }
+  | { kind: "shoot"; targetId: string; how?: Way }
   | { kind: "takedown"; targetId: string }
   | { kind: "throw"; at: Tile }
   | { kind: "hunker" }
   | { kind: "watch" }
   | { kind: "reload" }
   | { kind: "swap" }
-  | { kind: "boost" }
+  | { kind: "chrome"; targetId?: string; at?: Tile }
+  | { kind: "role"; targetId?: string; at?: Tile; how?: RoleWay }
   | { kind: "end" };
+/** The ones that can be done more than one way. */
+export type RoleWay = "jam" | "blind" | "turn" | "patch" | "dose";
 
 /** What somebody means to do on their turn, if nothing changes. */
 export type Plan = {
   id: string;
-  kind: "strike" | "close" | "shoot" | "pin" | "flank" | "circle" | "reel" | "wait";
+  /** Whoever they are after. */
+  targetId: string;
+  kind: "strike" | "close" | "shoot" | "pin" | "flank" | "circle" | "reel" | "fetch" | "wait";
   /** The squares they will walk, theirs first. One square when they are staying put. */
   path: Tile[];
   /** The chance they will have from there, when they attack. */

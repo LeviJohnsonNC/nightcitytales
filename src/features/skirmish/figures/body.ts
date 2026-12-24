@@ -5,7 +5,7 @@
  * one thing runs into the next, a knock goes through all of them, and a hand arrives after
  * the shoulder that threw it. Feet stay where they were put until they have to step. */
 import type { Point } from "@/engine";
-import type { WeaponKind } from "@/features/play/people/appearance";
+import type { HeldKind } from "@/features/play/people/figureParts";
 import { BONES, REST, bonesOf, type Bone, type Bones, type Hems } from "@/features/play/people/bones";
 import {
   add,
@@ -77,7 +77,7 @@ type Foot = {
   toe: V;
   step: { from: V; toe: V; t: number; ms: number } | null;
 };
-type Loose = { frame: Frame; speed: V; spin: V; down: boolean };
+type Loose = { kind: HeldKind; frame: Frame; speed: V; spin: V; down: boolean };
 
 export class Body {
   heading: number;
@@ -92,6 +92,8 @@ export class Body {
   private turn = 0;
   private now: Row;
   private readonly speed = new Float64Array(CHANNELS);
+  /** Dragging a leg. */
+  lame = false;
   private feet: { r: Foot; l: Foot };
   private move: { move: Move; rows: Row[]; t: number; rate: number } | null = null;
   private readonly hem = { FR: [0, 0], FL: [0, 0], BL: [0, 0], BR: [0, 0] } as Record<
@@ -122,7 +124,7 @@ export class Body {
     heading: number,
     readonly spec: Build,
     readonly manner: Manner,
-    public kind: WeaponKind | null,
+    public kind: HeldKind | null,
     public size = 1,
   ) {
     this.heading = this.face = heading;
@@ -249,20 +251,28 @@ export class Body {
         const p = this.rag.at[name] as unknown as V;
         this.rag.push(p, mul(world.chest.y, s * o.spin), 0.15);
       }
-    if (this.kind)
-      this.dropped = {
-        frame: world.grip,
-        speed: add(add(mul(push, 0.18), base), [
-          (Math.random() - 0.5) * 1.6,
-          (Math.random() - 0.5) * 1.6,
-          1.6 + Math.random() * 1.2,
-        ]),
-        spin: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10],
-        down: false,
-      };
+    this.lose(add(mul(push, 0.18), base), world.grip);
     this.bones = this.rag.bones(world.grip);
     this.heading = this.face = SQUARE;
     this.move = null;
+  }
+
+  /** What was in their hands is not in them any more. */
+  lose(speed: V, frame?: Frame) {
+    if (!this.kind || this.dropped) return;
+    const to = turnBy(this.heading);
+    const f = this.bones.grip;
+    this.dropped = {
+      kind: this.kind,
+      frame: frame ?? { o: to(f.o), x: to(f.x), y: to(f.y), z: to(f.z) },
+      speed: add(speed, [
+        (Math.random() - 0.5) * 1.6,
+        (Math.random() - 0.5) * 1.6,
+        1.6 + Math.random() * 1.2,
+      ]),
+      spin: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10],
+      down: false,
+    };
   }
 
   // --- time going by ----------------------------------------------------------------------
@@ -283,6 +293,15 @@ export class Body {
     }
     const n = Math.ceil(dt / (1 / 120));
     this.velocity = [(this.at.x - this.wasAt.x) / dt, (this.at.y - this.wasAt.y) / dt, 0];
+    if (this.dropped) {
+      // It stays where it fell, wherever they go.
+      const f = this.dropped.frame;
+      this.dropped.frame = {
+        ...f,
+        o: [f.o[0] - this.velocity[0] * dt, f.o[1] - this.velocity[1] * dt, f.o[2]],
+      };
+      this.fallen(dt);
+    }
     this.wasAt = { ...this.at };
     const turned = wrap(this.face - this.heading);
     const by = turned * (1 - Math.exp(-dt * this.brisk));
@@ -351,7 +370,7 @@ export class Body {
         const o = mul(to(f.o), size);
         return [b, { o: [o[0] + x, o[1] + y, o[2]], x: to(f.x), y: to(f.y), z: to(f.z) }];
       }),
-    ) as Bones;
+    ) as unknown as Bones;
     for (const b of CUTS[limb].bones) this.gone.add(b);
     return new Piece(limb, world, add(speed, this.velocity), spin, solid);
   }
@@ -399,7 +418,14 @@ export class Body {
     const clip = this.move;
     if (clip) row = along2(clip.move, clip.rows, clip.t);
     else if (this.pace > 0.3)
-      row = gait(this.turn, this.pace, holdIt(this.kind), this.crouched, this.manner);
+      row = gait(
+        this.turn,
+        this.pace,
+        holdIt(this.kind),
+        this.crouched,
+        this.manner,
+        this.lame ? 1 : 0,
+      );
     else {
       row = stance(this.mode, this.manner, this.kind);
       this.breathe(row);

@@ -39,6 +39,8 @@ export type Sitter = {
   flat?: { color: Rgb; by: number } | undefined;
   /** Their shadow instead of them: how far across the floor it goes for each metre up. */
   falls?: { x: number; y: number } | undefined;
+  /** Not a person: the corners of the box it needs, as it was made. */
+  room?: readonly V[] | undefined;
   /** Drawn this much smaller than asked, where nobody would see. */
   fine?: number | undefined;
 };
@@ -261,8 +263,12 @@ export class Studio {
       };
       const b = sitter.bones;
       const { only } = sitter;
+      if (sitter.room) {
+        for (const p of sitter.room) see(spotOn(b.pelvis, p), 0.06);
+        return { left, right, top, bottom, to };
+      }
       if (!only || only.includes("grip")) {
-        see(spotOn(b.grip, [0, 0.78, 0]), 0.06);
+        see(spotOn(b.grip, [0, this.longest(sitter.parts), 0]), 0.06);
         see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
       }
       if (only) {
@@ -272,6 +278,8 @@ export class Studio {
       for (const name of BONES)
         if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
+      if (sitter.parts.some(({ part }) => part === "held-claws"))
+        for (const hand of [b.handR, b.handL]) see(spotOn(hand, [0, 0.62, 0]), 0.05);
       for (const hem of ["hemFR", "hemFL", "hemBL", "hemBR"] as const)
         see(spotOn(b[hem], [0, 0, -0.5]), 0.24);
       for (const foot of ["footR", "footL"] as const) see(spotOn(b[foot], [0, 0.16, 0]), 0.1);
@@ -365,7 +373,9 @@ export class Studio {
     });
     gl.uniform4fv(this.where("uBones"), this.bones);
     const lost = (name: Bone) =>
-      sitter.gone?.has(name) || (sitter.only && !sitter.only.includes(name));
+      !!sitter.room ||
+      sitter.gone?.has(name) ||
+      (sitter.only && !sitter.only.includes(name));
     STICKS.forEach(([a, p, b, q, wide], i) => {
       // What is not there throws no shade.
       const thick = lost(a) ? 0.0001 : wide;
@@ -436,6 +446,10 @@ export class Studio {
       );
     }
     gl.bindVertexArray(null);
+  }
+  private longest(parts: readonly Dressed[]) {
+    const held = parts.find(({ part }) => part.startsWith("held-"));
+    return held ? Math.max(0.78, this.tip(held.part) + 0.04) : 0.78;
   }
   /** How far along what is in their hand its end is. */
   tip(part: FigurePart): number {

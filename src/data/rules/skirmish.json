@@ -17,7 +17,32 @@
     "hunkered": 2,
     "pinned": 2,
     "reaction": 1,
-    "again": 1
+    "again": 1,
+    "blind": 4,
+    "deaf": 2,
+    "dodging": 3,
+    "unsteady": 2
+  },
+  "ways": {
+    "note": "Where and how a shot is aimed. The book's Aimed Shot costs 8 on a d10 and does the same three things: the head doubles what gets through, an arm drops what it holds, a leg breaks.",
+    "body": { "tenths": 0, "times": 1 },
+    "head": { "tenths": 4, "times": 2 },
+    "arm": { "tenths": 2, "times": 0.5 },
+    "leg": { "tenths": 1, "times": 0.5 },
+    "burst": { "tenths": 2, "times": 1 },
+    "pin": { "tenths": 4, "times": 1 }
+  },
+  "maimed": {
+    "note": "Somebody who has lost an arm shoots this much worse for the rest of the fight. A bad leg halves how far they get, and never below `least` squares.",
+    "skill": 3,
+    "least": 2
+  },
+  "injury": {
+    "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
+    "share": 0.24,
+    "arm": { "name": "Ruined arm", "tenths": 2 },
+    "leg": { "name": "Ruined leg", "move": 2 },
+    "eye": { "name": "Lost eye", "tenths": 1, "far": 2, "past": 8 }
   },
   "graze": { "note": "One short on the die still draws blood.", "short": 1, "share": 0.5 },
   "critical": {
@@ -95,6 +120,7 @@
       "damage": [9, 13],
       "rounds": 1,
       "magazine": 6,
+      "ways": ["body", "head", "arm", "leg"],
       "bands": [
         [4, 1],
         [14, 0],
@@ -109,11 +135,81 @@
       "rounds": 1,
       "magazine": 3,
       "knocks": 6,
+      "ways": ["body", "leg"],
       "bands": [
         [4, 2],
         [7, 0],
         [10, -3],
         [14, -6]
+      ]
+    },
+    "assault_rifle": {
+      "name": "Assault rifle",
+      "kind": "rifle",
+      "damage": [7, 11],
+      "rounds": 1,
+      "burst": 3,
+      "magazine": 9,
+      "ways": ["body", "burst", "head", "pin"],
+      "bands": [
+        [4, -1],
+        [18, 0],
+        [26, -1],
+        [40, -2]
+      ]
+    },
+    "smg": {
+      "name": "SMG",
+      "kind": "smg",
+      "damage": [6, 9],
+      "rounds": 1,
+      "burst": 3,
+      "magazine": 12,
+      "ways": ["burst", "body", "leg", "pin"],
+      "bands": [
+        [5, 2],
+        [10, 0],
+        [15, -2],
+        [26, -4]
+      ]
+    },
+    "sniper_rifle": {
+      "name": "Sniper rifle",
+      "kind": "sniper",
+      "damage": [15, 21],
+      "rounds": 1,
+      "magazine": 2,
+      "steady": true,
+      "ways": ["body", "head", "arm", "leg"],
+      "bands": [
+        [4, -4],
+        [7, -2],
+        [40, 0]
+      ]
+    },
+    "service_pistol": {
+      "name": "Service pistol",
+      "kind": "heavyPistol",
+      "damage": [7, 10],
+      "rounds": 1,
+      "magazine": 12,
+      "bands": [
+        [4, 1],
+        [14, 0],
+        [22, -2],
+        [40, -4]
+      ]
+    },
+    "turret_gun": {
+      "name": "Turret",
+      "kind": "rifle",
+      "damage": [4, 6],
+      "rounds": 3,
+      "magazine": 90,
+      "bands": [
+        [14, 0],
+        [20, -2],
+        [40, -4]
       ]
     },
     "carbine": {
@@ -157,7 +253,8 @@
     }
   },
   "blades": {
-    "katana": { "name": "Mono-katana", "kind": "sword", "damage": [8, 11], "tenths": 8 }
+    "katana": { "name": "Mono-katana", "kind": "sword", "damage": [8, 11], "tenths": 8 },
+    "wolvers": { "name": "Wolvers", "kind": "claws", "damage": [15, 20], "tenths": 9 }
   },
   "grenade": {
     "name": "Frag grenade",
@@ -168,8 +265,145 @@
     "edge": 0.6,
     "cover": 100
   },
-  "player": { "hp": 40, "armor": 3, "skill": 12, "move": 5, "guns": ["heavy_pistol", "shotgun"] },
-  "sandevistan": { "actions": 2, "uses": 1 },
+  "chrome": {
+    "note": "What each piece does, off the book's own list: Sandevistan, Wolvers, Jump Boosters, a Cyberarm and the Reflex Co-Processor.",
+    "sandevistan": { "name": "Sandevistan", "uses": 1, "cost": 0, "actions": 2 },
+    "wolvers": { "name": "Wolvers", "uses": 2, "cost": 1, "squares": 4 },
+    "boosters": { "name": "Jump boosters", "uses": 2, "cost": 1, "metres": 11 },
+    "cyberarm": {
+      "name": "Hydraulic arm",
+      "uses": 2,
+      "cost": 1,
+      "squares": 3,
+      "damage": [7, 10],
+      "into": 6
+    },
+    "reflex": { "name": "Reflex co-processor", "uses": 2, "cost": 0 }
+  },
+  "roleMoves": {
+    "note": "One for each Role, once a fight.",
+    "solo": { "name": "Clear the room", "uses": 1, "tenths": 1 },
+    "netrunner": {
+      "name": "Get in their head",
+      "uses": 3,
+      "metres": 22,
+      "jam": { "name": "Jam the gun", "uses": 1 },
+      "blind": { "name": "Kill the eyes", "uses": 1 },
+      "turn": { "name": "Turn them", "uses": 2 }
+    },
+    "tech": { "name": "Turret", "uses": 1, "squares": 3 },
+    "medtech": {
+      "name": "The black case",
+      "uses": 1,
+      "patch": { "name": "Patch yourself up", "heals": 16 },
+      "dose": { "name": "Give them all of it", "damage": 28 }
+    },
+    "rockerboy": {
+      "name": "Wall of noise",
+      "uses": 1,
+      "metres": 11,
+      "squares": 2,
+      "damage": [3, 6]
+    },
+    "media": { "name": "Go live", "uses": 1, "rounds": 2 },
+    "lawman": { "name": "Backup", "uses": 1, "officers": 2 },
+    "exec": { "name": "Buy them out", "uses": 1 },
+    "fixer": { "name": "The stash", "uses": 1, "radius": 3.6, "damage": [18, 24], "range": 30 },
+    "nomad": { "name": "Bring the car round", "uses": 1, "damage": [22, 30] }
+  },
+  "characters": {
+    "solo": {
+      "hp": 42,
+      "armor": 4,
+      "skill": 13,
+      "move": 5,
+      "guns": ["assault_rifle", "heavy_pistol"],
+      "chrome": "sandevistan"
+    },
+    "netrunner": {
+      "hp": 36,
+      "armor": 2,
+      "skill": 12,
+      "move": 6,
+      "guns": ["smg", "heavy_pistol"],
+      "chrome": "reflex"
+    },
+    "tech": {
+      "hp": 40,
+      "armor": 4,
+      "skill": 12,
+      "move": 5,
+      "guns": ["shotgun", "smg"],
+      "chrome": "cyberarm"
+    },
+    "medtech": {
+      "hp": 38,
+      "armor": 3,
+      "skill": 12,
+      "move": 5,
+      "guns": ["heavy_pistol", "shotgun"],
+      "chrome": "reflex"
+    },
+    "rockerboy": {
+      "hp": 38,
+      "armor": 2,
+      "skill": 12,
+      "move": 6,
+      "guns": ["shotgun", "heavy_pistol"],
+      "chrome": "wolvers"
+    },
+    "media": {
+      "hp": 36,
+      "armor": 2,
+      "skill": 12,
+      "move": 6,
+      "guns": ["heavy_pistol", "smg"],
+      "chrome": "boosters"
+    },
+    "lawman": {
+      "hp": 42,
+      "armor": 4,
+      "skill": 12,
+      "move": 5,
+      "guns": ["assault_rifle", "shotgun"],
+      "chrome": "sandevistan"
+    },
+    "exec": {
+      "hp": 38,
+      "armor": 3,
+      "skill": 12,
+      "move": 5,
+      "guns": ["heavy_pistol", "smg"],
+      "chrome": "wolvers"
+    },
+    "fixer": {
+      "hp": 38,
+      "armor": 3,
+      "skill": 12,
+      "move": 6,
+      "guns": ["heavy_pistol", "assault_rifle"],
+      "chrome": "boosters"
+    },
+    "nomad": {
+      "hp": 44,
+      "armor": 3,
+      "skill": 12,
+      "move": 5,
+      "guns": ["sniper_rifle", "shotgun"],
+      "chrome": "cyberarm"
+    }
+  },
+  "friends": {
+    "turret": { "hp": 16, "armor": 4, "skill": 11, "move": 0, "gun": "turret_gun" },
+    "officer": {
+      "hp": 16,
+      "armor": 2,
+      "skill": 10,
+      "move": 5,
+      "gun": "service_pistol",
+      "wants": [5, 12]
+    }
+  },
   "foes": {
     "rusher": { "hp": 22, "armor": 1, "skill": 10, "move": 5, "blade": "katana" },
     "gunner": { "hp": 26, "armor": 2, "skill": 9, "move": 4, "gun": "carbine", "wants": [8, 16] },
@@ -184,7 +418,7 @@
     "handler": { "hp": 30, "armor": 3, "skill": 11, "move": 4, "gun": "riot_gun", "wants": [2, 7] }
   },
   "setups": {
-    "standard": { "foes": ["rusher", "gunner", "flanker"], "second": null },
+    "standard": { "foes": ["rusher", "gunner", "flanker", "rusher"], "second": null },
     "bad_night": {
       "foes": ["rusher", "gunner", "flanker"],
       "second": { "warned": 3, "round": 5, "foes": ["handler", "rusher"] }

@@ -3,5 +3,7 @@ export * from "./types";
 export * from "./ground";
 export * from "./odds";
 export * from "./foes";
+export * from "./turn";
+export * from "./kit";
 export * from "./fight";
 export * from "./clubFloor";
