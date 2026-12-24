@@ -1359,6 +1359,10 @@ function CampaignLife({
     );
   const illustrated = !lucyHook;
   const exchange = lifeExchange(bundle.events, passage?.event, !!passage?.before);
+  const artExchange =
+    passage?.event === life.narration?.event
+      ? exchange
+      : lifeExchange(bundle.events, life.narration?.event, !!life.narration?.before);
   const moment = lifeSceneMoment({
     campaignId: bundle.campaign.id,
     location: locationKey,
@@ -1371,7 +1375,7 @@ function CampaignLife({
     dead: bundle.dead,
     localPerson,
     atHome: !!atHome,
-    player: exchange.player?.summary ? playerWords(exchange.player.summary) : null,
+    player: artExchange.player?.summary ? playerWords(artExchange.player.summary) : null,
     blocked: !illustrated || !!call || !!life.narration?.before || !!life.fight,
     checking: !!canRoll || life.checkBusy || (!!checkResult && !outcome),
   });
@@ -1492,7 +1496,7 @@ function CampaignLife({
                 locationKey={locationKey}
                 clock={bundle.clock}
                 illustrated
-                portrait={featured}
+                portrait={submitted ? null : featured}
                 item={moment.item}
                 scene={moment.scene}
               />

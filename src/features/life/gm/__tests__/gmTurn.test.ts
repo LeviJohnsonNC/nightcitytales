@@ -15,6 +15,7 @@ import {
   generateJob,
   getSkill,
   readArcState,
+  readGmNotes,
   readGmStakes,
   shopsAt,
 } from "@/engine";
@@ -189,6 +190,67 @@ beforeEach(() => {
 });
 
 describe("typing in Life", () => {
+  it("saves the established art room through omitted references and drops it after departure", async () => {
+    const savedNotes = () =>
+      readGmNotes(db.events.filter((row) => row.type === "life_narration").at(-1)?.data);
+    turns = [
+      said({
+        where: "the Velvet alcove",
+        area: "alcove",
+        scene: "Lenora Winn sits beside the window.",
+      }),
+      said({
+        where: "by the crescent seat",
+        speaker: "lenora",
+        scene: "Lenora Winn says, “They keep the place company.”",
+      }),
+      said({ where: "on the street outside Club Atlantis", scene: "You step out into the night." }),
+      said({ where: "by a lamppost", scene: "You pause under the light." }),
+    ];
+    await say("I walk into the Velvet alcove.");
+    await say("I ask Lenora about the paper fish.");
+    expect(savedNotes()).toMatchObject({
+      where: "by the crescent seat",
+      view: { at: "g6", area: { id: "alcove", name: "Velvet alcove" }, speaker: { id: "lenora" } },
+    });
+    await say("I step outside.");
+    expect(savedNotes()?.view?.area).toBeUndefined();
+    await say("I look around.");
+    expect(savedNotes()?.view?.area).toBeUndefined();
+  });
+
+  it("keeps a made-up room in the saved art view even after its entry row falls out of the loaded window", async () => {
+    const room: NonNullable<GmTurn["room"]> = {
+      name: "Rina's screening room",
+      kind: "den",
+      light: "lamps",
+      walls: "plaster",
+      color: "grey",
+      state: "kept",
+      things: [],
+    };
+    turns = [
+      said({ where: room.name, room, scene: "You step into the screening room." }),
+      said({ where: "by a chair", scene: "You count the rows of chairs." }),
+    ];
+    await say("I walk into Rina's screening room.");
+    await say("I look around.");
+    const newest = db.events.filter((row) => row.type === "life_narration").at(-1)!;
+    const notes = readGmNotes(newest.data);
+    expect(notes?.room).toBeUndefined();
+    expect(notes?.view?.room).toMatchObject({
+      name: room.name,
+      kind: "den",
+      light: "lamps",
+      state: "kept",
+    });
+    const { roomScene } = await import("../../sceneMoment");
+    expect(roomScene("g6", newest)).toMatchObject({
+      title: room.name,
+      artwork: { src: "/images/life-wave-three-v1/den-lamps-kept.webp" },
+    });
+  });
+
   it("answers in Life's own log, at the menu's price, with no question asked", async () => {
     turns = [
       said({

@@ -2013,6 +2013,8 @@ export const isEveningAction = (data: unknown): boolean =>
 export type GmSceneView = {
   at: string;
   area?: { id: string; name: string };
+  /** A previously established room for the illustration only. */
+  room?: MadeUpRoom;
   speaker?: { id: string; kind: "contact" | "person" | "walkon" };
 };
 
@@ -2021,6 +2023,7 @@ function readSceneView(raw: unknown): GmSceneView | undefined {
   const at = str(d["at"]);
   if (!at || at.length > 120) return undefined;
   const area = payloadOf({ data: d["area"] });
+  const room = readRoom(d["room"]);
   const speaker = payloadOf({ data: d["speaker"] });
   const [areaId, name, id, kind] = [
     str(area["id"]),
@@ -2036,6 +2039,7 @@ function readSceneView(raw: unknown): GmSceneView | undefined {
       name.length <= 80 && {
         area: { id: areaId, name },
       }),
+    ...(room && { room }),
     ...(id &&
       id.length <= 120 &&
       (kind === "contact" || kind === "person" || kind === "walkon") && {

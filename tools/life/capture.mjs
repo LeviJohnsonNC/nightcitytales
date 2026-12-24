@@ -374,6 +374,32 @@ try {
           );
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: join(out, "wave-two-lenora-" + width + ".png") });
+          await input.fill("I look out the window.");
+          await input.press("Enter");
+          await page.getByText(/Seafoam flickers across the street/).waitFor();
+          await page.getByRole("heading", { name: "Velvet alcove", exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /atlantis-velvet-alcove/,
+          );
+          await page.evaluate(() => window.fixtureRefresh());
+          await page.getByRole("heading", { name: "Velvet alcove", exact: true }).waitFor();
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /atlantis-velvet-alcove/,
+          );
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: join(out, "alcove-look-around-" + width + ".png") });
+          await input.fill("I step out onto the street.");
+          await input.press("Enter");
+          await page.getByText("You step out beneath the streetlights.", { exact: true }).waitFor();
+          await page.getByRole("heading", { name: "Club Atlantis", exact: true }).waitFor();
+          await page.locator(".life-hero img").evaluate((img) => img.decode());
+          assert.match(
+            await page.locator(".life-hero img").getAttribute("src"),
+            /the-glen-street-night/,
+          );
         }
         if (place === "o3") {
           await input.press("Enter");

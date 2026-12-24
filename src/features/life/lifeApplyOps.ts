@@ -100,6 +100,7 @@ import { commitmentsStatus, dayBrief } from "@/features/status/statusModel";
 import { travelTo } from "@/features/atlas/travel";
 import { applyPlaceObservations, notePlaceVisit } from "@/features/campaign/placeState";
 import { recognitionRecord } from "@/features/campaign/recognition";
+import { carrySceneRoom } from "./sceneWhereabouts";
 import {
   applyPressure,
   readObservations,
@@ -217,6 +218,13 @@ export async function applyResponse(
   for (const person of [...knownFaces.values(), ...walkOns])
     if (person.face) portraitFaces.set(person.subject, person.face);
 
+  const home = bundle.campaign.home_place_key ?? bundle.character.finance?.home_place_key;
+  const atHome = !!home && standingAt(bundle.campaign) === home;
+  const notes =
+    !gm || turn.options || leaving
+      ? gm?.notes
+      : carrySceneRoom(gm.notes, at, atHome, bundle.events);
+
   await appendCampaignEvent({
     campaign_id: campaignId,
     // Options are answered on a row of their own: the scene has not moved, and
@@ -240,7 +248,7 @@ export async function applyResponse(
       // Which prompt, at which version, asked which model — and who answered.
       // Built here rather than spelled out, per ledger.ts.
       ...turnProvenanceDataIfAny(response.provenance),
-      ...(gm ? gmNotesEventData(gm.notes) : {}),
+      ...(notes ? gmNotesEventData(notes) : {}),
       ...(turn.recognition ? recognitionRecord(turn.recognition) : {}),
     } as unknown as Json,
   });
