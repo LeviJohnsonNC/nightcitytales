@@ -18,6 +18,11 @@ export class Camera {
   roll = 0;
   /** The room the controls take up, in pixels of the screen. */
   margin = { top: 64, bottom: 148, side: 40 };
+  /** Nothing of the screen's own is showing, so the whole of the glass is for looking at. */
+  wide = false;
+  private get clear() {
+    return this.wide ? { top: 84, bottom: 84, side: 40 } : this.margin;
+  }
   /** Who asked for the picture last. Whatever the player asked for stays until the next beat. */
   held = false;
   private goal: Look;
@@ -53,7 +58,7 @@ export class Camera {
   }
   /** The box around these people on the board, heads included, and the closest it can be seen
    * from with all of it in the picture. */
-  private around(points: Point[]) {
+  private around(points: Point[], tight = false) {
     const spots = points.flatMap((p) => {
       const at = this.map.project(p);
       return [at, { x: at.x, y: at.y - HEAD * this.perMetre }];
@@ -61,14 +66,14 @@ export class Camera {
     const [xs, ys] = [spots.map((p) => p.x), spots.map((p) => p.y)];
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-    const wide = this.size.width - this.margin.side * 2;
-    const high = this.size.height - this.margin.top - this.margin.bottom;
+    const wide = this.size.width - this.clear.side * 2;
+    const high = this.size.height - this.clear.top - this.clear.bottom;
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
       scale: Math.min(
-        wide / ((right - left) / this.perMetre + 3),
-        high / ((bottom - top) / this.perMetre + 1.6),
+        wide / ((right - left) / this.perMetre + (tight ? 1.6 : 3)),
+        high / ((bottom - top) / this.perMetre + (tight ? 0.7 : 1.6)),
       ),
     };
   }
@@ -77,14 +82,20 @@ export class Camera {
     return this.around(points).scale / this.resting;
   }
   /** Bring all of these into the picture, no closer than `close` times the resting size.
-   * `snap` gets most of the way there at once and settles; `roll` tips it, in degrees. */
+   * `snap` gets most of the way there at once and settles; `roll` tips it, in degrees;
+   * `tight` leaves no room round them. */
   frame(
     points: Point[],
     close: number,
     ms: number,
-    { snap = false, roll = 0, creep = 0 }: { snap?: boolean; roll?: number; creep?: number } = {},
+    {
+      snap = false,
+      roll = 0,
+      creep = 0,
+      tight = false,
+    }: { snap?: boolean; roll?: number; creep?: number; tight?: boolean } = {},
   ) {
-    const { x, y, scale } = this.around(points);
+    const { x, y, scale } = this.around(points, tight);
     this.go(
       { x, y, scale: Math.max(this.resting * 0.5, Math.min(this.resting * close, scale)) },
       ms,
@@ -96,7 +107,7 @@ export class Camera {
   private go(to: Look, ms: number, way: (t: number) => number) {
     this.goal = {
       ...to,
-      y: to.y + ((this.margin.bottom - this.margin.top) / 2 / to.scale) * this.perMetre,
+      y: to.y + ((this.clear.bottom - this.clear.top) / 2 / to.scale) * this.perMetre,
     };
     this.held = false;
     this.glide =
@@ -116,7 +127,7 @@ export class Camera {
       y:
         at.y -
         0.9 * this.perMetre +
-        ((this.margin.bottom - this.margin.top) / 2 / scale) * this.perMetre,
+        ((this.clear.bottom - this.clear.top) / 2 / scale) * this.perMetre,
       scale,
     };
     const by = this.calm() ? 1 : 1 - Math.exp(-dt / stiff);
@@ -174,7 +185,11 @@ export class Camera {
       this.scale = from.scale + (this.goal.scale - from.scale) * e;
       if (t >= 1) this.glide = null;
     }
-    if (this.creep) this.goal.scale = this.scale *= 1 + (this.creep * dt) / 1000;
+    if (this.creep) {
+      const by = 1 + (this.creep * dt) / 1000;
+      this.goal.scale *= by;
+      if (!this.glide) this.scale *= by;
+    }
     this.roll += (this.lean - this.roll) * (1 - Math.exp(-dt / 130));
     this.shaking = this.shaking < 0.2 ? 0 : this.shaking * Math.exp(-dt / 95);
     this.punch = Math.abs(this.punch) < 0.002 ? 0 : this.punch * Math.exp(-dt / 110);

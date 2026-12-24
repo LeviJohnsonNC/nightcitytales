@@ -80,6 +80,18 @@ export const COLORS = {
 } as const;
 const FLAME = [0xfff6d8, 0xffc24a, 0xff7a1c, 0xc83410, 0x5a1a10] as const;
 const { SQRT2 } = Math;
+/** How long the light off a blade hangs there. */
+const SWEPT = 210;
+/** A smooth way from `b` to `c`, given where it came from and where it is going. */
+const curve = (a: Point, b: Point, c: Point, d: Point, t: number): Point => {
+  const on = (p: number, q: number, r: number, s: number) =>
+    0.5 *
+    (2 * q +
+      (r - p) * t +
+      (2 * p - 5 * q + 4 * r - s) * t * t +
+      (3 * q - p - 3 * r + s) * t * t * t);
+  return { x: on(a.x, b.x, c.x, d.x), y: on(a.y, b.y, c.y, d.y) };
+};
 
 export class Effects {
   private readonly scraps: Phaser.GameObjects.Graphics;
@@ -320,6 +332,9 @@ export class Effects {
   }
   /** The edge of a blade going past: call it every frame it is moving. */
   slash(a: Spot, b: Spot) {
+    const last = this.blade.at(-1);
+    // Told more often than anybody moves.
+    if (last && Math.hypot(last.b.x - b.x, last.b.y - b.y, last.b.z - b.z) < 0.03) return;
     this.blade.push({ a, b, age: 0 });
   }
   /** What comes off something that has been hit instead of somebody. */
@@ -667,7 +682,7 @@ export class Effects {
     this.stars = older(this.stars);
     this.glows = older(this.glows);
     this.lights = older(this.lights);
-    this.blade = this.blade.filter((b) => (b.age += ms) < 190);
+    this.blade = this.blade.filter((b) => (b.age += ms) < SWEPT);
   }
   private dim(color: number, at: Point) {
     const by = this.shaded(at, 1.3);
@@ -718,21 +733,44 @@ export class Effects {
         );
       }
     }
-    // A blade's edge, brightest where it has just been.
-    for (let i = 1; i < this.blade.length; i++) {
-      const [p, q] = [this.blade[i - 1]!, this.blade[i]!];
-      const fade = (1 - q.age / 190) ** 1.6;
-      const [a, b, c, d] = [this.at(p.a), this.at(p.b), this.at(q.b), this.at(q.a)];
-      bright.fillStyle(0xff3a5c, 0.34 * fade).fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-      bright.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
-      const inner = (u: Point, v: Point) => ({
-        x: u.x + (v.x - u.x) * 0.72,
-        y: u.y + (v.y - u.y) * 0.72,
-      });
-      const [e, f] = [inner(a, b), inner(d, c)];
-      bright.fillStyle(0xffe4ea, 0.8 * fade).fillTriangle(e.x, e.y, b.x, b.y, c.x, c.y);
-      bright.fillTriangle(e.x, e.y, c.x, c.y, f.x, f.y);
-    }
+    // The light a blade leaves: a curve through everywhere its point has been, thin at the
+    // tail and widest where it has just been.
+    const swept = this.blade.map((p) => ({ tip: this.at(p.b), grip: this.at(p.a), age: p.age }));
+    let last: { tip: Point; edge: Point; mid: Point; deep: Point; fade: number } | null = null;
+    for (let i = 1; i < swept.length; i++)
+      for (let k = i > 1 ? 1 : 0; k <= 6; k++) {
+        const t = k / 6;
+        const on = (of: (p: (typeof swept)[number]) => Point) =>
+          curve(
+            of(swept[Math.max(0, i - 2)]!),
+            of(swept[i - 1]!),
+            of(swept[i]!),
+            of(swept[Math.min(swept.length - 1, i + 1)]!),
+            t,
+          );
+        const tip = on((p) => p.tip),
+          grip = on((p) => p.grip);
+        const age = swept[i - 1]!.age + (swept[i]!.age - swept[i - 1]!.age) * t;
+        const fade = Math.max(0, 1 - age / SWEPT);
+        const into = (by: number) => ({
+          x: tip.x + (grip.x - tip.x) * by * fade,
+          y: tip.y + (grip.y - tip.y) * by * fade,
+        });
+        const now = { tip, edge: into(0.07), mid: into(0.24), deep: into(0.62), fade };
+        if (last) {
+          const quad = (p: Point, q: Point, r: Point, s: Point) =>
+            bright
+              .fillTriangle(p.x, p.y, q.x, q.y, r.x, r.y)
+              .fillTriangle(p.x, p.y, r.x, r.y, s.x, s.y);
+          bright.fillStyle(0xff2d55, 0.22 * fade);
+          quad(last.tip, now.tip, now.deep, last.deep);
+          bright.fillStyle(0xff5a78, 0.4 * fade);
+          quad(last.tip, now.tip, now.mid, last.mid);
+          bright.fillStyle(0xfff1f4, 0.95 * fade ** 0.6);
+          quad(last.tip, now.tip, now.edge, last.edge);
+        }
+        last = now;
+      }
     for (const l of this.lines) {
       const t = l.age / l.life;
       const a = this.at(l.a),

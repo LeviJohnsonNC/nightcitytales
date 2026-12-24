@@ -181,13 +181,13 @@
       "gun": "machine_pistol",
       "wants": [4, 12]
     },
-    "handler": { "hp": 36, "armor": 3, "skill": 11, "move": 4, "gun": "riot_gun", "wants": [2, 7] }
+    "handler": { "hp": 30, "armor": 3, "skill": 11, "move": 4, "gun": "riot_gun", "wants": [2, 7] }
   },
   "setups": {
     "standard": { "foes": ["rusher", "gunner", "flanker"], "second": null },
     "bad_night": {
       "foes": ["rusher", "gunner", "flanker"],
-      "second": { "warned": 2, "round": 4, "foes": ["handler", "rusher"] }
+      "second": { "warned": 3, "round": 5, "foes": ["handler", "rusher"] }
     }
   }
 }

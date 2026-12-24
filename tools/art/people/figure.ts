@@ -330,9 +330,9 @@ export function body(spec: Outfit, pose: Pose): Group[] {
   }
   if (woman && open)
     push(
-      0.03,
+      0.045,
       [1, -1].map((s) =>
-        ell(chest, [s * 0.088, deep * 0.72, 0.0], [0.056, 0.062, 0.075], M.top, { fold: 0.002 }),
+        ell(chest, [s * 0.08, deep * 0.6, 0.006], [0.062, 0.052, 0.078], M.top, { fold: 0.002 }),
       ),
     );
   if (top === "bomber" || top === "hoodie") {
@@ -1325,19 +1325,22 @@ export function headOn(spec: Head, pose: Pose): Group[] {
         ]);
       break;
     case "mohawk":
-      push(
-        0.012,
-        [0.07, 0.03, -0.01, -0.05, -0.085].map((y, i) =>
-          limb(
-            at(head, [0, y * 0.8, 0.075 - Math.abs(y) * 0.3]),
-            at(head, [0, y * 1.25 - 0.015, [0.17, 0.2, 0.2, 0.17, 0.11][i]!]),
-            0.026,
-            0.012,
+      // One blade of hair from the brow to the nape, with a torn edge.
+      push(0.02, [
+        ell(head, [0, -0.012, 0.075], [0.017, 0.1, 0.085], H, { fold: 0.004 }),
+        ell(head, [0, -0.085, 0.0], [0.016, 0.05, 0.085], H, { fold: 0.004 }),
+        ...Array.from({ length: 9 }, (_, i) => {
+          const way = 1.02 - i * 0.29;
+          const far = [0.158, 0.19, 0.186, 0.205, 0.19, 0.198, 0.176, 0.172, 0.145][i]!;
+          return limb(
+            at(head, [0, Math.sin(way) * 0.075 - 0.012, Math.cos(way) * 0.075 + 0.01]),
+            at(head, [0, Math.sin(way - 0.16) * far - 0.012, Math.cos(way - 0.16) * far + 0.01]),
+            0.024,
+            0.006,
             H,
-            { fold: 0.004 },
-          ),
-        ),
-      );
+          );
+        }),
+      ]);
       break;
     case "bob":
       push(0.02, [

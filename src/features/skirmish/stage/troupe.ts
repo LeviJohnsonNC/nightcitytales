@@ -165,6 +165,9 @@ export class Troupe {
     const by = this.behind(f.tile, look);
     const low = by?.level === "half";
     if (actor.aiming || f.watching) return { mode: low ? "lowAim" : "aim", face, look };
+    // Nobody keeps their back to a wall with a blade coming at them.
+    if (actor.eye && look && Math.hypot(look.x - actor.body.at.x, look.y - actor.body.at.y) < 3.2)
+      return { mode: "ready", face, look };
     if (f.hunkered) return { mode: "hunker", face, look };
     if (low) return { mode: "low", face, look };
     if (by && look) {

@@ -326,7 +326,10 @@ export class Body {
     if (o[2] < 0.05 && d.speed[2] < 0) {
       if (Math.abs(d.speed[2]) < 1.3) {
         // On its side, and still.
-        const flat = unit([y[0], y[1], 0]);
+        let flat = unit([y[0], y[1], 0]);
+        // Pointing straight away from the glass it looks stood on end, so it never settles so.
+        const away = (flat[0] - flat[1]) * Math.SQRT1_2;
+        if (Math.abs(away) > 0.8) flat = unit([flat[0] + flat[1], flat[1] - flat[0], 0]);
         d.frame = { o: [o[0], o[1], 0.03], ...lay(flat) };
         d.down = true;
         return;

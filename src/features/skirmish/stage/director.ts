@@ -78,6 +78,8 @@ export class Director implements Stage {
   hurried = false;
   /** Which of them is acting, for whoever labels them. */
   acting: string | null = null;
+  /** Whose turn is being told. */
+  theirs = false;
   told: Skirmish;
   private readonly tellers = new Set<() => void>();
   private readonly frames = new Set<() => void>();
@@ -134,6 +136,27 @@ export class Director implements Stage {
   placeOf(id: string, up = 0): Point | null {
     const actor = this.troupe.actors.get(id);
     return actor ? this.camera.toScreen(actor.body.at, up) : null;
+  }
+  /** The box somebody takes up on the screen. */
+  boxOf(id: string) {
+    const actor = this.troupe.actors.get(id);
+    if (!actor) return null;
+    const { at } = actor.body;
+    const [foot, head] = [
+      this.camera.toScreen(at),
+      this.camera.toScreen(
+        actor.body.spot("head", [0, 0, 0.2]),
+        actor.body.spot("head", [0, 0, 0.2]).z,
+      ),
+    ];
+    const tall = foot.y - head.y,
+      width = Math.max(44, this.camera.scale * 1.05);
+    return {
+      x: (foot.x + head.x) / 2 - width / 2,
+      y: head.y - tall * 0.05,
+      width,
+      height: tall * 1.16,
+    };
   }
   tileAt(p: Point): Tile | null {
     const at = this.camera.toFloor(p);
@@ -243,7 +266,16 @@ export class Director implements Stage {
     this.lens?.step(real, size, this.camera.seen);
     this.effects?.draw();
     if (this.floor) {
-      drawPlan(this.floor, this.busy ? null : this.plan, this.told, this.camera.scale, now);
+      const you = this.troupe.get("you"),
+        aimed = this.aimAt && this.troupe.actors.get(this.aimAt);
+      drawPlan(
+        this.floor,
+        this.busy ? null : this.plan,
+        this.told,
+        this.camera.scale,
+        now,
+        aimed ? [this.troupe.muzzle(you), this.troupe.heart(aimed)] : null,
+      );
       if (this.lob) this.drawLob(this.lob, now);
     }
     this.words.place(now);
@@ -313,7 +345,8 @@ export class Director implements Stage {
   private cinema(on: boolean) {
     if (this.cine === on) return;
     this.cine = on;
-    this.layer()?.toggleAttribute("data-cine", on);
+    this.camera.wide = on;
+    this.layer()?.closest(".sk-screen")?.toggleAttribute("data-cine", on);
   }
   private *story(events: SkirmishEvent[], after: Skirmish): Beat {
     for (const [i, event] of events.entries()) {
@@ -412,6 +445,7 @@ export class Director implements Stage {
   }
 
   private *turn(e: { side: "you" | "them"; round: number }): Beat {
+    this.theirs = e.side === "them";
     this.tell(() => {}, { round: e.round });
     if (e.side === "them") {
       this.sound.play("turn_them");
@@ -447,14 +481,12 @@ export class Director implements Stage {
       ...tiles.slice(1, -1).map(centreOf),
       settles ? this.troupe.spot(end) : centreOf(end),
     ];
-    const low = shieldsAt(groundOf(this.arena, this.told.cover), end).some(
-      (s) => s.level === "half",
-    );
+    const covered = shieldsAt(groundOf(this.arena, this.told.cover), end).length > 0;
     const long = way
       .slice(1)
       .reduce((n, p, i) => n + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y), 0);
     if (long < 0.05) return;
-    const slides = settles && low && long > 2.4;
+    const slides = settles && covered && long > 2.4;
     const route = routeOf(way, fast ? RUSH : RUN, slides && !fast);
     const step = strideOf(RUN) / 2;
     actor.busy = true;
@@ -528,7 +560,7 @@ export class Director implements Stage {
     const seat = { ...target.body.at };
     // When the two of them will not fit in one picture up close, it starts on the gun and goes
     // with the bullet.
-    const away = !this.calm() && this.camera.fit([line.from, seat]) < 1.2;
+    const away = !this.calm() && this.camera.fit([line.from, seat]) < 1.7;
     const near = Math.min(1, 3.4 / Math.hypot(seat.x - line.from.x, seat.y - line.from.y));
     const ahead = {
       x: line.from.x + (seat.x - line.from.x) * near,
@@ -537,13 +569,13 @@ export class Director implements Stage {
     const follows = away && !e.reaction;
     // Tipped the way the gun points.
     const roll = this.screenWay(seat.x - line.from.x, seat.y - line.from.y).x > 0 ? -1 : 1;
+    if (!e.reaction) this.cinema(true);
     this.camera.frame(
       !away ? [line.from, seat] : e.reaction ? [seat] : [line.from, ahead],
       mine ? 1.78 : 1.62,
       e.reaction ? 190 : 430,
       { snap: true, roll: roll * (mine ? 2.2 : 1.7), creep: 0.05 },
     );
-    if (!e.reaction) this.cinema(true);
     this.lens?.set({ dark: 0.55, split: 0.006, ...(this.told.boosted && { cold: 0.5 }) });
     if (e.reaction) {
       this.slow(0.5);
@@ -575,11 +607,13 @@ export class Director implements Stage {
     const best = e.impacts.some((i) => i.damage);
     if (!best) this.pop(e.targetId, mine ? "Miss" : "Missed you", "miss");
     if (kills) return;
-    yield then ? 90 : best ? 460 : 380;
+    // Whatever comes of it is told next, without looking away.
+    if (then) return void (yield 90);
+    yield best ? 460 : 380;
     this.relax();
     this.cinema(false);
     this.mood();
-    if (!then) yield 180;
+    yield 180;
     this.chance?.(null);
     if (gun.rounds > 1) yield 60;
   }
@@ -723,6 +757,7 @@ export class Director implements Stage {
     push: V,
     high: number,
     how: { slack?: number; spin?: number; reach?: number },
+    close = actor.id === "you" ? 2.4 : 2.2,
   ) {
     if (actor.down) return;
     actor.down = true;
@@ -733,12 +768,13 @@ export class Director implements Stage {
     this.stare(actor.id);
     this.lens?.hit({ split: 0.11, dark: 1, smear: 0.1 });
     this.lens?.set({ dark: 0.8, split: 0.016 });
-    this.camera.frame([actor.body.at], actor.id === "you" ? 2.1 : 1.95, 520, {
+    this.cinema(true);
+    this.camera.frame([actor.body.at], close, 520, {
       snap: true,
+      tight: true,
       roll: actor.body.at.x % 2 > 1 ? 3.4 : -3.4,
       creep: 0.07,
     });
-    this.cinema(true);
   }
   private voiceOf(actor: Actor, last: boolean) {
     const high = PARTS[actor.role].voice === "high";
@@ -802,7 +838,12 @@ export class Director implements Stage {
     target.eye = striker.id;
     this.cinema(true);
     this.lens?.set({ dark: 0.6 });
-    this.camera.frame([home, target.body.at], 2.05, 420, { snap: true, roll: 2.6, creep: 0.08 });
+    this.camera.frame([home, target.body.at], 2.7, 420, {
+      snap: true,
+      tight: true,
+      roll: 3.2,
+      creep: 0.08,
+    });
     const about = { id: e.targetId, tenths: e.tenths, need: e.impact.need, mine: false };
     this.chance?.({ ...about, roll: null });
     this.sound.play("blade_out", this.pan(e.id));
@@ -869,7 +910,12 @@ export class Director implements Stage {
     target.body.mode = "stagger";
     this.cinema(true);
     this.lens?.set({ dark: 0.85, split: 0.01, ...(this.told.boosted && { cold: 0.5 }) });
-    this.camera.frame([home, target.body.at], 2.35, 640, { snap: true, roll: -3, creep: 0.09 });
+    this.camera.frame([home, target.body.at], 3, 640, {
+      snap: true,
+      tight: true,
+      roll: -3.6,
+      creep: 0.09,
+    });
     const near = Math.max(
       0,
       Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y) - (long ? 1.12 : 0.92),
@@ -901,7 +947,7 @@ export class Director implements Stage {
     this.freeze(140);
     this.tell((f) => (f[target.id]!.hp = 0));
     this.pop(e.targetId, "Finished", "critical");
-    this.collapse(target, [dx * 3.6, dy * 3.6, 0.2], head.z, { slack: 0.1, reach: 0.3 });
+    this.collapse(target, [dx * 3.6, dy * 3.6, 0.2], head.z, { slack: 0.1, reach: 0.3 }, 2.7);
     yield 60;
   }
 
@@ -944,6 +990,8 @@ export class Director implements Stage {
     const { body } = actor;
     const home = { ...body.at };
     actor.busy = true;
+    this.stare(e.id);
+    this.camera.frame([home], 1.9, 420, { snap: true, roll: 2.4, creep: 0.05 });
     body.play(STUMBLE);
     body.mode = "stagger";
     this.sound.play("stagger", this.pan(e.id));
@@ -965,7 +1013,12 @@ export class Director implements Stage {
       if (e.to) f[e.id]!.tile = e.to;
     });
     yield 340;
+    this.chance?.(null);
+    yield 240;
     actor.busy = false;
+    this.relax();
+    this.cinema(false);
+    this.mood();
   }
   private *steady(id: string): Beat {
     const actor = this.troupe.get(id);

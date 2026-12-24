@@ -11,7 +11,8 @@ import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { caught, roomOf, sameTile } from "./skirmishModel";
 import { SkirmishHud, TargetCard } from "./SkirmishHud";
-import { Plates, DieChip } from "./SkirmishPlates";
+import { Mark } from "./SkirmishMark";
+import { DieChip, Plates } from "./SkirmishPlates";
 import { Brief, Report } from "./SkirmishMemo";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { useSkirmish, type Controller } from "./useSkirmish";
@@ -145,6 +146,7 @@ function Fight({
         <div ref={layer} className="sk-over" aria-hidden />
         {ready && started && !over && (
           <>
+            <Mark game={game} />
             <Plates game={game} />
             <DieChip game={game} />
             <Going game={game} />
@@ -181,7 +183,7 @@ function Fight({
 
 /** Whose turn it is, and what is about to come through the door. */
 function Banner({ game: { told, busy, director, no } }: { game: Controller }) {
-  const theirs = busy && director.acting !== null && director.acting !== "you";
+  const theirs = busy && director.theirs;
   const second = setupOf(told.setup).second;
   const coming =
     second && told.round >= second.warned && !told.order.some((id) => id.startsWith("late_"))
@@ -271,7 +273,7 @@ function Board({
   live: boolean;
   children: React.ReactNode;
 }) {
-  const { director, busy, at, look, act, point, aimAt, setMode, state } = game;
+  const { director, busy, at, look, act, point, aimAt, setMode, state, refuse } = game;
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -280,8 +282,12 @@ function Board({
     const box = board.current!.getBoundingClientRect();
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   };
-  const hover = (p: Point) => {
-    const person = director.personAt(p, 14);
+  /** Somebody, or the plate over their head. */
+  const under = (p: Point, e: React.PointerEvent, reach: number) =>
+    (e.target as HTMLElement).closest?.<HTMLElement>(".sk-plate")?.dataset["id"] ??
+    director.personAt(p, reach);
+  const hover = (p: Point, e: React.PointerEvent) => {
+    const person = under(p, e, 14);
     const tile = director.tileAt(p);
     if (at.mode === "aim") return;
     if (at.mode === "throw") return point({ tile, person: null });
@@ -296,6 +302,8 @@ function Board({
       return void act({ kind: "throw", at: tile });
     }
     if (person) {
+      const end = { kind: "takedown", targetId: person } as const;
+      if (!touch && !refuse(end)) return void act(end);
       if (at.mode === "aim" && at.person === person)
         return void act({ kind: "shoot", targetId: person });
       return aimAt(person);
@@ -315,6 +323,7 @@ function Board({
       ref={board}
       className="sk-board"
       data-mode={live && !busy ? at.mode : undefined}
+      data-over={live && !busy && look?.over ? (look.over.does ?? "nothing") : undefined}
       onPointerDown={(e) => {
         if (!live) return;
         const p = spot(e);
@@ -345,7 +354,7 @@ function Board({
             held.moved = true;
           if (held.moved) director.camera.pan(p.x - held.last.x, p.y - held.last.y);
           held.last = p;
-        } else if (!busy && e.pointerType === "mouse") hover(p);
+        } else if (!busy && e.pointerType === "mouse") hover(p, e);
       }}
       onPointerUp={(e) => {
         fingers.current.delete(e.pointerId);
