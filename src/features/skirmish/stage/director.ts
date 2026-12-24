@@ -272,7 +272,7 @@ export class Director implements Stage {
 
   // --- the board ----------------------------------------------------------------------------
   begin(board: StageBoard) {
-    this.effects = new Effects(board, this.map, this.calm);
+    this.effects = new Effects(board, this.map, this.told.arena, this.calm);
     this.lens = new Lens(board.scene, (at, up) => this.camera.toScreen(at, up), this.calm);
     this.troupe.begin(board);
     this.floor = {

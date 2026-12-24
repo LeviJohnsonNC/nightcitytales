@@ -2,10 +2,11 @@
  * bits of the furniture. All of it is in metres, so a casing falls as far as a casing falls,
  * and what lands stays there for the rest of the fight. */
 import type Phaser from "phaser";
-import type { Point } from "@/engine";
+import type { Arena, Point } from "@/engine";
 import type { StageBoard } from "@/features/play/courtyard/boardStage";
 import type { battlefieldProjection } from "@/features/play/battlefieldProjection";
 import { shardsOf } from "./shatter";
+import { layGrime } from "./grime";
 import { CELL, CLOUD, CLOUDS, GLOW, paintStains, STAIN, STAINS } from "./stains";
 
 export type Spot = Point & { z: number };
@@ -133,6 +134,7 @@ export class Effects {
   constructor(
     private readonly board: StageBoard,
     private readonly map: ReturnType<typeof battlefieldProjection>,
+    arena: Arena,
     private readonly calm: () => boolean,
   ) {
     const { scene, depth } = board;
@@ -142,6 +144,13 @@ export class Effects {
       .container(o.x, o.y)
       .setScale((x.x - o.x) * SQRT2, (x.y - o.y) * SQRT2)
       .setDepth(depth.floor - 1);
+    // Not one of the stains: what a fight leaves is counted and cleared away, and this is not.
+    layGrime(
+      scene,
+      arena,
+      (p) => map.project(p),
+      (p) => board.light(p).low,
+    ).setDepth(depth.floor - 2);
     this.scraps = scene.add.graphics().setDepth(depth.floor - 0.5);
     this.over = scene.add.graphics().setDepth(depth.over);
     this.bright = scene.add

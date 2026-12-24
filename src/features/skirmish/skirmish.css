@@ -46,6 +46,8 @@
   display: block;
   width: 100%;
   height: 100%;
+  /* Printed hard: deep blacks, and color only where a light puts it. */
+  filter: contrast(1.16) saturate(0.86);
 }
 .sk-loading {
   position: absolute;
