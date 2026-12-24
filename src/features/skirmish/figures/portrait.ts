@@ -122,7 +122,7 @@ export class Portrait {
     const { width, height } = canvas;
     pen.clearRect(0, 0, width, height);
     // Their whole height, their boots, and a little air.
-    const metre = height / 2.42;
+    const metre = height / 2.52;
     const patch = studio.draw([sitterOf(who, body, true)], metre).get(who)!;
     const k = 1 / studio.scale;
     pen.drawImage(
@@ -132,7 +132,7 @@ export class Portrait {
       patch.width,
       patch.height,
       width * 0.5 - patch.footX * k,
-      height * 0.9 - patch.footY * k,
+      height * 0.92 - patch.footY * k,
       patch.width * k,
       patch.height * k,
     );

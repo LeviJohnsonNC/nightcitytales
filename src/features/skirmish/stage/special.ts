@@ -391,8 +391,8 @@ function* volley(d: Director, e: Of<"volley">): Beat {
   you.lean = null;
   you.body.mode = "aim";
   face(d, you, all[0]!);
-  d.camera.frame([you.body.at, ...all], 1.5, 460, { snap: true, roll: -2.8, creep: 0.06 });
-  d.lens?.set({ dark: 0.75, split: 0.01 });
+  d.camera.frame([you.body.at, ...all], 1.5, 460, { snap: true, roll: -2.8 });
+  d.lens?.set({ dark: 0.35, split: 0.01 });
   d.sound.play("breath");
   d.sound.play("cock", d.pan(e.id));
   d.pop(e.id, "Everybody", "good");
@@ -694,7 +694,8 @@ function* backup(d: Director, e: Of<"backup">, after: Skirmish): Beat {
   d.sound.play("radio", d.pan(e.id));
   yield 760;
   const { street } = d.told;
-  const out: Tile = { col: -1, row: street.row };
+  // In the doorway, not out in the dark beyond it.
+  const out: Tile = { col: -0.62, row: street.row };
   const door = { x: 0.2, y: centreOf(street).y };
   d.camera.frame([centreOf(street)], 1.6, 420, { snap: true, roll: 2.4 });
   d.sound.play("siren", -0.4);

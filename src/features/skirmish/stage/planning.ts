@@ -134,16 +134,18 @@ export function drawPlan(
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
   for (const plan of view.plans) {
     const looked = view.focus === plan.id;
+    const color = state.fighters[plan.id]!.turned ? CYAN : RED;
+    const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;
     if (plan.path.length > 1) {
-      dashes(paint, plan.path.map(centreOf), RED, alpha * 0.9, looked ? 3 : 2, now / 900);
-      ring(paint, centreOf(end), 0.42, RED, alpha, looked ? 3 : 2);
-      ring(paint, centreOf(end), 0.18, RED, alpha, 2);
+      dashes(paint, plan.path.map(centreOf), color, alpha * 0.9, looked ? 3 : 2, now / 900);
+      ring(paint, centreOf(end), 0.42, color, alpha, looked ? 3 : 2);
+      ring(paint, centreOf(end), 0.18, color, alpha, 2);
     }
     if (plan.odds && !view.target && !view.line && (looked || !view.focus)) {
-      const [a, b] = [at(centreOf(end), 1.2), at(centreOf(mine), 1.1)];
-      over.lineStyle((looked ? 2.4 : 1.2) * px, RED, alpha * (0.3 + breath * 0.35));
+      const [a, b] = [at(centreOf(end), 1.2), at(centreOf(after), 1.1)];
+      over.lineStyle((looked ? 2.4 : 1.2) * px, color, alpha * (0.3 + breath * 0.35));
       over.lineBetween(a.x, a.y, b.x, b.y);
     }
   }

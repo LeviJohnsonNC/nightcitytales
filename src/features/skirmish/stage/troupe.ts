@@ -562,7 +562,7 @@ export class Troupe {
         parts: [{ part: `thing-${prop.kind}` as const, colors }],
         bones: prop.kind === "car" ? carBones(spin, steer, tip) : droneBones(spin, high, tip),
         rest: STILL[prop.kind],
-        room: ROOM[prop.kind].map(([x, y, z]): V => [x, y, z + high]),
+        room: ROOM[prop.kind],
         heading,
         size: 1,
       };

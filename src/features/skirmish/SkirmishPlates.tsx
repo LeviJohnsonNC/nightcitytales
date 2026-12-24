@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { Plan } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
-import { INTENT } from "./skirmishWords";
+import { ailing, intentOf } from "./skirmishWords";
 import type { Controller } from "./useSkirmish";
 
 export const INTENT_ICON = {
@@ -34,7 +34,7 @@ export function Plates({ game }: { game: Controller }) {
     const place = () => {
       const put: { x: number; y: number }[] = [];
       for (const [id, node] of plates.current) {
-        const over = director.placeOf(id, id === "you" ? 2.05 : 2.1);
+        const over = director.placeOf(id, told.fighters[id]?.role === "turret" ? 1.15 : 2.08);
         if (!over) continue;
         // Somebody out of the picture is still about to do something, so their plate stays in it.
         const p = id === "you" ? over : director.camera.inside(over, 44);
@@ -50,7 +50,7 @@ export function Plates({ game }: { game: Controller }) {
     };
     place();
     return director.onFrame(place);
-  }, [director]);
+  }, [director, told]);
   const hold = (id: string) => (node: HTMLElement | null) => {
     if (node) plates.current.set(id, node);
     else plates.current.delete(id);
@@ -79,6 +79,7 @@ export function Plates({ game }: { game: Controller }) {
         const aimed = aiming && at.person === id;
         const Icon = plan && INTENT_ICON[plan.kind];
         const open = plan?.odds?.shield === "none" && plan.kind !== "strike";
+        const wrong = ailing(foe);
         return (
           <button
             key={id}
@@ -90,7 +91,7 @@ export function Plates({ game }: { game: Controller }) {
             data-looked={at.person === id || undefined}
             data-dim={(aiming && !aimed) || undefined}
             disabled={busy}
-            aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${INTENT[plan.kind]}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
+            aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
               using ? (aimed ? go() : point({ person: id })) : aimed ? shoot(id) : aimAt(id)
             }
@@ -105,16 +106,17 @@ export function Plates({ game }: { game: Controller }) {
               <span
                 className="sk-intent"
                 data-open={open || undefined}
-                data-off={plan.kind === "reel" || undefined}
+                data-off={plan.kind === "reel" || plan.targetId !== "you" || undefined}
               >
                 <Icon aria-hidden />
                 {plan.odds
                   ? `${plan.odds.tenths * 10}%`
                   : at.person === id
-                    ? INTENT[plan.kind]
+                    ? intentOf(plan, told)
                     : null}
               </span>
             )}
+            {wrong.length > 0 && <span className="sk-ails">{wrong.join(", ")}</span>}
           </button>
         );
       })}

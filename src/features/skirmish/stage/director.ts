@@ -173,7 +173,7 @@ export class Director implements Stage {
   /** Where somebody's feet are, or so high above them, on the screen. */
   placeOf(id: string, up = 0): Point | null {
     const actor = this.troupe.actors.get(id);
-    return actor ? this.camera.toScreen(actor.body.at, up) : null;
+    return actor ? this.camera.toScreen(actor.body.at, up + actor.body.lift) : null;
   }
   /** The box somebody takes up on the screen. */
   boxOf(id: string) {

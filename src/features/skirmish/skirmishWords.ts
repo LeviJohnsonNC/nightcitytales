@@ -1,6 +1,6 @@
 /** What happened, in plain sentences: for anybody listening instead of looking, and for the
  * record behind the "What happened" button, which is the only place the dice are spelled out. */
-import type { Impact, Plan, Skirmish, SkirmishEvent } from "@/engine/skirmish";
+import type { Fighter, Impact, Plan, Skirmish, SkirmishEvent } from "@/engine/skirmish";
 import { gunOf } from "@/engine/skirmish";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
@@ -32,7 +32,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       }
       case "strike":
         return [
-          `${who(e.id)} ${e.impact.damage ? `cuts ${whom(e.targetId)} for ${e.impact.damage}` : `swings at ${whom(e.targetId)} and misses`}. (${e.tenths * 10}%: ${dice([e.impact])})`,
+          `${e.impact.damage ? `${did(e.id, "cut", "cuts")} ${whom(e.targetId)} for ${e.impact.damage}` : `${did(e.id, "swing", "swings")} at ${whom(e.targetId)} and ${e.id === "you" ? "miss" : "misses"}`}. (${e.tenths * 10}%: ${dice([e.impact])})`,
         ];
       case "takedown":
         return [`You finish ${whom(e.targetId)}.`];
@@ -140,7 +140,23 @@ export const thingAt = (state: Skirmish, coverId: string | null) => {
 };
 
 /** What somebody is about to do, in as few words as it takes. */
-export const INTENT: Record<Plan["kind"], string> = {
+export function intentOf(plan: Plan, state: Skirmish): string {
+  if (plan.targetId === "you" || ["reel", "fetch", "wait"].includes(plan.kind))
+    return INTENT[plan.kind];
+  return `${plan.kind === "shoot" ? "Shoots" : "After"} ${nameOf(state.fighters[plan.targetId]!)}`;
+}
+/** Everything the matter with them besides being hurt. */
+export const ailing = (f: Fighter): string[] =>
+  [
+    f.turned && "Yours",
+    f.trouble === "jammed" && "Jammed",
+    f.trouble === "dropped" && "No gun",
+    f.dazed === "blind" && "Blind",
+    f.dazed === "deaf" && "Deaf",
+    f.maimed && "One arm",
+    f.lame && "Lame",
+  ].filter((w): w is string => !!w);
+const INTENT: Record<Plan["kind"], string> = {
   strike: "Katana",
   close: "Coming for you",
   shoot: "Shoots",

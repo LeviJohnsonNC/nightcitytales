@@ -21,6 +21,10 @@ const inView = (state: Skirmish, f: Fighter) =>
   sees(groundOf(state.arena, state.cover), youIn(state).tile, f.tile);
 export const foesInView = (state: Skirmish) =>
   standing(state, "them").filter((f) => inView(state, f));
+const heardBy = (state: Skirmish) =>
+  standing(state, "them").filter(
+    (f) => metresOf(youIn(state).tile, f.tile) <= R.rockerboy.metres,
+  );
 
 /** Every square beside somebody that a lunge would reach, and the way there. */
 function lungeTo(state: Skirmish, foe: Fighter): Tile[] | null {
@@ -202,7 +206,8 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
       }
       return you.hp < you.hpMax ? null : "You're not hurt.";
     case "rockerboy":
-      return foesInView(state).some((f) => metresOf(you.tile, f.tile) <= R.rockerboy.metres)
+      // Walls and furniture do not stop it. That is the point of it.
+      return heardBy(state).length
         ? null
         : "Nobody near enough to hear it.";
     case "media":
@@ -330,9 +335,8 @@ export function doRole(turn: Turn, action: Role) {
 /** Everybody near enough is shoved to where there is nothing between them and the player. */
 function noise(turn: Turn) {
   const { state, you } = turn;
-  const { metres, squares, damage } = R.rockerboy;
-  const heard = foesInView(state).filter((f) => metresOf(you.tile, f.tile) <= metres);
-  const hit = heard.map((f) => {
+  const { squares, damage } = R.rockerboy;
+  const hit = heardBy(state).map((f) => {
     const ground = groundOf(state.arena, state.cover);
     const from = f.tile;
     const to = tilesFor(state.arena)
