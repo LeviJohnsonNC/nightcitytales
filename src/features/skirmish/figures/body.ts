@@ -6,7 +6,7 @@
  * the shoulder that threw it. Feet stay where they were put until they have to step. */
 import type { Point } from "@/engine";
 import type { WeaponKind } from "@/features/play/people/appearance";
-import { BONES, REST, bonesOf, type Bones, type Hems } from "@/features/play/people/bones";
+import { BONES, REST, bonesOf, type Bone, type Bones, type Hems } from "@/features/play/people/bones";
 import {
   add,
   along,
@@ -23,6 +23,7 @@ import { skeleton, type Bent, type Skeleton } from "@/features/play/people/skele
 import { gait, strideOf } from "./gait";
 import { holdIt, stance, type Hold, type Manner, type Mode, type Move } from "./moves";
 import { AT, CHANNELS, poseOf, rowOf, type Channel, type Row } from "./pose";
+import { CUTS, Piece, within, type Limb } from "./gore";
 import { Ragdoll, spotsOf, type RagPoint, type Solid } from "./ragdoll";
 import { spotOn } from "./studio";
 
@@ -113,6 +114,8 @@ export class Body {
   dropped: Loose | null = null;
   bones: Bones;
   readonly rest: Bones;
+  /** What they have not got any more. */
+  readonly gone = new Set<Bone>();
 
   constructor(
     public at: Point,
@@ -335,6 +338,22 @@ export class Body {
       this.dropped.frame = { ...f, o: [f.o[0] - x, f.o[1] - y, f.o[2]] };
     }
     this.bones = rag.bones(this.bones.grip);
+  }
+  /** Some of them comes off, and goes its own way from here. */
+  sever(limb: Limb, speed: V, spin: V, solid: Solid): Piece | null {
+    if (within(limb, this.gone)) return null;
+    const to = turnBy(this.heading);
+    const { x, y } = this.at;
+    const size = this.size;
+    const world = Object.fromEntries(
+      BONES.map((b) => {
+        const f = this.bones[b];
+        const o = mul(to(f.o), size);
+        return [b, { o: [o[0] + x, o[1] + y, o[2]], x: to(f.x), y: to(f.y), z: to(f.z) }];
+      }),
+    ) as Bones;
+    for (const b of CUTS[limb].bones) this.gone.add(b);
+    return new Piece(limb, world, add(speed, this.velocity), spin, solid);
   }
   /** What was in their hand, on its own way down. */
   private fallen(dt: number) {

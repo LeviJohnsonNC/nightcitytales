@@ -418,7 +418,7 @@ export class Troupe {
         parts: [{ part: held, colors: lookOf(actor.role).colors }],
         bones: { ...body.bones, grip: gone.frame },
         rest: body.rest,
-        only: "grip",
+        only: ["grip"],
         heading: SQUARE,
         size: body.size,
         ...lit,

@@ -3,7 +3,7 @@
  * Its own small picture, kept off the page: each person in a patch of it, just big enough.
  * The board takes the patches and stands them on the floor, so the sorting, the fading and
  * the room are still the board's. */
-import { BONES, REST, bonesOf, type Bones } from "@/features/play/people/bones";
+import { BONES, REST, bonesOf, type Bone, type Bones } from "@/features/play/people/bones";
 import { skeleton } from "@/features/play/people/skeleton";
 import { cross, dot, unit, type Frame, type V } from "@/features/play/people/frames";
 import { figureUrl, type FigurePart } from "@/features/play/people/figureParts";
@@ -22,8 +22,10 @@ export type Sitter = {
   bones: Bones;
   /** How they stood when they were made. */
   rest: Bones;
-  /** Only what is in their hand, which has gone its own way. */
-  only?: "grip" | undefined;
+  /** Only this much of them: what was in their hand, or a part of them that has come off. */
+  only?: readonly Bone[] | undefined;
+  /** What they have not got any more. */
+  gone?: ReadonlySet<Bone> | undefined;
   /** The way they face on the floor, as an angle from the floor's own x. */
   heading: number;
   size: number;
@@ -118,6 +120,7 @@ export class Studio {
   private readonly colors = new Map<Colors, Float32Array>();
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly sticks = new Float32Array(SHADES * 8);
+  private readonly off = new Float32Array(BONES.length);
   /** Light off the city, for everybody: two colors, from behind and either side. */
   rims: readonly [Rgb, Rgb] = [
     [1, 0.22, 0.62],
@@ -257,9 +260,15 @@ export class Studio {
         bottom = Math.max(bottom, y + room);
       };
       const b = sitter.bones;
-      see(spotOn(b.grip, [0, 0.78, 0]), 0.06);
-      see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
-      if (sitter.only) return { left, right, top, bottom, to };
+      const { only } = sitter;
+      if (!only || only.includes("grip")) {
+        see(spotOn(b.grip, [0, 0.78, 0]), 0.06);
+        see(spotOn(b.grip, [0, -0.35, 0]), 0.06);
+      }
+      if (only) {
+        for (const name of only) if (name !== "grip") see(b[name].o, 0.24);
+        return { left, right, top, bottom, to };
+      }
       for (const name of BONES)
         if (name !== "grip" || sitter.parts.length > 2) see(b[name].o, 0.17);
       see(spotOn(b.head, [0, 0, 0.12]), 0.2);
@@ -355,7 +364,11 @@ export class Studio {
             (col === 3 ? o[r as 0] : 0);
     });
     gl.uniform4fv(this.where("uBones"), this.bones);
-    STICKS.forEach(([a, p, b, q, thick], i) => {
+    const lost = (name: Bone) =>
+      sitter.gone?.has(name) || (sitter.only && !sitter.only.includes(name));
+    STICKS.forEach(([a, p, b, q, wide], i) => {
+      // What is not there throws no shade.
+      const thick = lost(a) ? 0.0001 : wide;
       this.sticks.set([...spotOn(where[a], p), thick, ...spotOn(where[b], q), thick], i * 8);
     });
     gl.uniform4fv(this.where("uShade"), this.sticks);
@@ -396,6 +409,14 @@ export class Studio {
       this.where("uFlat"),
       ...((flat ? [...flat.color, flat.by] : [0, 0, 0, 0]) as [number, number, number, number]),
     );
+    const { only, gone } = sitter;
+    BONES.forEach((name, i) => {
+      this.off[i] = (only && !only.includes(name)) || gone?.has(name) ? 1 : 0;
+    });
+    // A gun has nothing to come away from.
+    const cut = (only && !only.includes("grip")) || !!gone?.size;
+    gl.uniform1fv(this.where("uOff"), this.off);
+    gl.uniform1f(this.where("uCut"), cut ? 1 : 0);
     const wounds = new Float32Array(WOUNDS * 4);
     sitter.wounds?.slice(-WOUNDS).forEach((w, i) => wounds.set(w, i * 4));
     gl.uniform4fv(this.where("uWound"), wounds);
