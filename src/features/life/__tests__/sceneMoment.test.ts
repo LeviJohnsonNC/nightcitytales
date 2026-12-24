@@ -134,6 +134,81 @@ describe("saved scene illustration", () => {
     ).toBe("Private room");
   });
 
+  it("shows the newly entered area before a confirmed speaker, then shows the speaker on follow-up", () => {
+    const prior = narration({ where: "Dance floor" }, 1, "g6");
+    const notes: GmNotes = {
+      where: "Club Atlantis, Velvet alcove",
+      view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
+    };
+    const arrive = { ...narration(notes, 2, "g6"), summary: "Lenora Winn looks up." };
+    expect(lifeSceneMoment({ ...input(arrive, [prior, arrive]), location: "g6" })).toMatchObject({
+      scene: { title: "Velvet alcove" },
+      portrait: null,
+    });
+    const reply = narration(notes, 3, "g6");
+    expect(
+      lifeSceneMoment({ ...input(reply, [prior, arrive, reply]), location: "g6" }).portrait,
+    ).toMatchObject({
+      name: "Lenora Winn",
+      artwork: { src: "/images/life-wave-two-v1/venue-g6-lenora-primary.webp" },
+    });
+    expect(
+      roomScene("b1", narration({ where: "The Afterlife, the snug" }, 2, "b1")).artwork?.src,
+    ).toBe("/images/life-wave-two-v1/b1-snug.webp");
+  });
+
+  it("uses new paintings only for actual financial and job receipts, and rotates old moment sets", () => {
+    const row = narration({ where: "counter" }, 2);
+    const player = event(1, "player_input", {});
+    for (const [receipt, title, id] of [
+      [event(3, "life_action", { found: 12, day: 1 }), "Cash gained", "cash-gained-1"],
+      [event(3, "downtime_bills", { total: 20 }), "Bills paid", "bills-paid-1"],
+      [
+        event(3, "job_moved", { job: { missionId: "job", day: 1, taken: true } }),
+        "Target recovered",
+        "target-recovered-1",
+      ],
+    ] as const) {
+      const state = input(row, [player, row, receipt]);
+      expect(lifeSceneMoment(state).scene).toMatchObject({
+        title,
+        artwork: { src: `/images/life-wave-two-v1/${id}.webp` },
+      });
+      expect(lifeSceneMoment({ ...state, checking: true }).scene.title).not.toBe(title);
+    }
+    const plan = event(0, "people_remember", {
+      people: {
+        memories: [
+          {
+            id: "plan",
+            who: "friend",
+            name: "Friend",
+            at: "o3",
+            day: 1,
+            kind: "plan",
+            fact: "Meet back here",
+          },
+        ],
+        changes: [],
+        warmer: [],
+      },
+    });
+    const completed = event(3, "people_remember", {
+      people: { memories: [], changes: [{ id: "plan", how: "kept", day: 1 }], warmer: [] },
+    });
+    expect(lifeSceneMoment(input(row, [plan, player, row, completed])).scene).toMatchObject({
+      title: "Plan completed",
+      artwork: { src: "/images/life-wave-two-v1/plan-completed-1.webp" },
+    });
+    expect(lifeSceneMoment(input(row, [plan, player, row])).scene.title).not.toBe("Plan completed");
+    expect(
+      lifeSceneMoment({
+        ...input(row, [player, row, event(3, "life_action", { repaid: 20 })]),
+        day: 2,
+      }).scene.artwork?.src,
+    ).toBe("/images/life-wave-two-v1/debt-repaid-4.webp");
+  });
+
   it("matches a reusable room to known conditions and leaves incompatible rooms on the venue", () => {
     const room = {
       name: "Workroom",
@@ -158,14 +233,16 @@ describe("saved scene illustration", () => {
       2,
       "g6",
     );
-    const scene = { ...input(row), location: "g6" };
+    const earlier = narration({ where: "bar" }, 1, "g6");
+    const scene = { ...input(row, [earlier, row]), location: "g6" };
     expect(lifeSceneMoment(scene).portrait?.name).toBe("Bartender");
     const named = { ...row, summary: "Gio Katz says hello." };
-    const known = { ...scene, narration: named, events: [named] };
+    const known = { ...scene, narration: named, events: [earlier, named] };
     expect(lifeSceneMoment(known).portrait?.name).toBe("Gio Katz");
     const firstName = { ...row, summary: "Gio says hello." };
     expect(
-      lifeSceneMoment({ ...scene, narration: firstName, events: [firstName] }).portrait?.name,
+      lifeSceneMoment({ ...scene, narration: firstName, events: [earlier, firstName] }).portrait
+        ?.name,
     ).toBe("Gio");
 
     expect(lifeSceneMoment(known).portrait?.artwork.src).toBe(

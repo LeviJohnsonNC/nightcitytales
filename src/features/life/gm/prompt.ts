@@ -18,7 +18,7 @@ import { FLAVOR_SUBJECTS } from "@/features/cast/flavorArt";
 import { FACTION_LIST, OBSERVATION_LIST } from "@/features/narration/narratorRules";
 import { CYBERPUNK_STYLE_GUIDE } from "@/lib/prose-style";
 
-export const ONE_GM_VERSION = "one-3.8.1";
+export const ONE_GM_VERSION = "one-3.8.2";
 
 /** Kinds of place they can ask for without naming one. The game picks which. */
 export const GO_KINDS = [
@@ -132,7 +132,7 @@ THE OTHER FIELDS
 - room is what the room they end this scene in is like, when it is one you made up, now or earlier. It is null when they are in place itself or outside. name is short and its own, what people would call it ("Ines's flat", "the card room under the laundry"), and the same every time. The rest is whatever comes nearest to what you wrote. kind: ${roomKindMeanings()}. light: ${roomMeanings("light")}. walls: ${roomMeanings("walls")}. color is what color the walls are: ${roomMeanings("color")}. state: ${roomMeanings("state")}. things is up to ${ROOM_THINGS_MOST} of what you put in it: ${roomThingMeanings()}. Leave out anything you did not write.
 - usualPrices is what a made-up bar, diner or bed charges for ordinary things, and it is never what place sells. Real goods are not for sale in a made-up room: a seller has those.
 - where is where they are now, in a few words, starting with the exact room's name from place or inside when they have rooms, then any further detail. Leave the venue name out of where when you name an area. time is roughly how long it took. warmer is by 1 or -1 for somebody whose feelings about them really changed. Use [] when there is nothing.
-- area is the exact id from place.rooms, when they end the scene in one of those named venue areas. Use "" when there is no such id, they are outside the venue, in a made-up room, leaving, or their position is unclear. Never invent an id.
+- area is the exact id from place.rooms, when they end the scene in one of those named venue or floor-plan areas. Use "" when there is no such id, they are outside the venue, in a made-up room, leaving, or their position is unclear. Never invent an id.
 - met is the id of every contact they really dealt with in this scene, face to face or on a call. call is the id of the contact still on the line when it ends, or "". onTheLine is who was already on it: what the player says goes to them until somebody hangs up.
 - speaker is the exact id from people, contacts hereTonight, or faces of the single person who speaks directly to the player at the end of this scene. Use "" when nobody speaks, several people speak, speech is reported, they are on a call, or it is unclear. Do not invent an id.
 - faces is for walk-ons in the scene whose job is one of these ids: ${FLAVOR_SUBJECTS.join(", ")}. gender is "" unless the scene made it plain. name is "" unless the scene says it. Somebody in people with one of these ids counts. Contacts never do. At most 3.

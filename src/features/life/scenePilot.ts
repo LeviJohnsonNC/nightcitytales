@@ -1,9 +1,10 @@
-/** Presentation-only selectors for the version-one artwork pilot. Asset paths
+/** Presentation-only selectors for the Life artwork catalog. Asset paths
  * and focal points use the existing art manifest. The ledger and authored
  * venue facts continue to decide what is eligible for illustration. */
 import {
   placeKeyOf,
   readJobMoved,
+  readCashFound,
   readPeopleRemember,
   readNarrationPlace,
   type MadeUpRoom,
@@ -37,10 +38,14 @@ export function pilotRoomArt(room: MadeUpRoom) {
 const venuePeople = [
   { at: "t10", id: "olin", name: "Olin Soto", role: "Bartender" },
   { at: "t10", id: "merle", name: "Merle Cade", role: "Bouncer" },
+  { at: "t10", id: "winnie", name: "Winnie Jet", role: "Muses skater" },
+  { at: "t10", id: "zuzu", name: "Zuzu Max", role: "Muses blocker" },
   { at: "g6", id: "gio", name: "Gio Katz", role: "Bartender" },
   { at: "g6", id: "tavi", name: "Tavi Yoo", role: "Dance tech" },
+  { at: "g6", id: "lenora", name: "Lenora Winn", role: "Off-duty Exec" },
   { at: "t9", id: "inez", name: "Inez Solano", role: "Bodega cook" },
   { at: "t9", id: "harlan", name: "Harlan Poe", role: "Bike courier" },
+  { at: "t9", id: "ayu", name: "Ayu Lin", role: "Palms gardener" },
 ] as const;
 
 export function pilotPerson(
@@ -106,6 +111,10 @@ const momentTitles = {
   handoff: "Handoff completed",
   repair: "Armor repaired",
   "promise-kept": "Promise kept",
+  "cash-gained": "Cash gained",
+  "bills-paid": "Bills paid",
+  "target-recovered": "Target recovered",
+  "plan-completed": "Plan completed",
 } as const;
 type MomentKind = keyof typeof momentTitles;
 
@@ -129,8 +138,14 @@ function receiptKind(
     data["quantity"] > 0
   )
     return "handoff";
-  if (event.type === "job_moved" && readJobMoved(event.data)?.ended === "delivered")
-    return "handoff";
+  if (event.type === "job_moved") {
+    const move = readJobMoved(event.data);
+    if (move?.ended === "delivered") return "handoff";
+    if (move?.taken && !move.lost) return "target-recovered";
+  }
+  if (event.type === "life_action" && readCashFound(event.data)) return "cash-gained";
+  if (event.type === "downtime_bills" && typeof data?.["total"] === "number" && data["total"] > 0)
+    return "bills-paid";
   if (
     event.type === "people_remember" &&
     readPeopleRemember(event.data)?.changes.some(
@@ -138,6 +153,13 @@ function receiptKind(
     )
   )
     return "promise-kept";
+  if (
+    event.type === "people_remember" &&
+    readPeopleRemember(event.data)?.changes.some(
+      (change) => change.how === "kept" && memories.get(change.id)?.kind === "plan",
+    )
+  )
+    return "plan-completed";
   return null;
 }
 
@@ -148,8 +170,9 @@ export function pilotOutcome(input: {
   start: CampaignEvent | undefined;
   narration: CampaignEvent;
   scene: SceneArt;
+  day: number;
 }): SceneArt | null {
-  const { events, start, narration, scene } = input;
+  const { events, start, narration, scene, day } = input;
   if (
     start?.type !== "player_input" ||
     narration.seq <= start.seq ||
@@ -174,7 +197,13 @@ export function pilotOutcome(input: {
       const data = event.data as { request_id?: unknown } | null;
       if (data?.request_id !== inventoryRequestOf(start)) continue;
     }
-    if (count < 3) eligible.push({ kind, variant: count + 1 });
+    if (count < 3) {
+      // Keep the first pilot evening familiar, then rotate to the second set
+      // of three on alternate days. Never repeat a picture within one evening.
+      const hasSecondSet = catalogArt(`life.moment.${kind}.4`, "").src !== null;
+      const offset = hasSecondSet && day % 2 === 0 ? 3 : 0;
+      eligible.push({ kind, variant: offset + count + 1 });
+    }
   }
   if (eligible.length !== 1) return null;
   const { kind, variant } = eligible[0]!;
