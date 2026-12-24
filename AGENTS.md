@@ -188,7 +188,9 @@ A new fight is being built beside the old one, at `/test-fight` ([docs/skirmish.
 still runs on. Don't mix the two, and don't move the new one into the game until the owner says it
 is fun. `act` decides a whole turn before a frame is drawn; `stage/director.ts` only tells it. A
 chance is made in `shotOdds` and nowhere else, and an enemy does what `plans` showed. Its people are
-moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the drawn poses above.
+moving figures (`figures/`, cut by `tools/art/people/bakeMesh.ts`), not the drawn poses above. The ten
+characters are data (`characters` in `skirmish.json`); chrome and Role moves are `kit.ts`, their buttons
+`skirmishGear.ts`, their telling `stage/special.ts`. A limb coming off is a picture and never a rule.
 
 An arena is furnished from a library rather than from scratch.
 `battlefieldProps.ts` holds eighty named objects — a sedan, a bus, a bar

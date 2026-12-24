@@ -36,6 +36,8 @@ test("shows the chance and what it is made of, then fires", async ({ page }) => 
   await expect
     .poll(async () => parseInt((await chance.textContent())!.replace(/\D/g, "")))
     .toBeLessThan(before);
+  // Back to the body, which cannot kill outright: a kill gives an action back.
+  await page.getByRole("button", { name: /^Body/ }).click();
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   await page.getByRole("button", { name: /^Fire/ }).click();

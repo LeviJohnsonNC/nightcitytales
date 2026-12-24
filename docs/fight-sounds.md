@@ -1,30 +1,31 @@
 # The test fight's sounds
 
-`public/audio/skirmish/` holds 77 short recordings, about 0.9 MB together, for the
+`public/audio/skirmish/` holds 102 short recordings, about 1.1 MB together, for the
 [test fight](skirmish.md). `src/features/skirmish/sound/skirmishSound.ts` names them and says how
 many takes each has; a test holds the folder to that list.
 
 Most are real recordings, all in the public domain (CC0), so no credit is required. These are the
 people to thank all the same, all on [OpenGameArt](https://opengameart.org). The low thumps, the
-alarm, the heartbeat and the two turn notes are made in the script.
+alarm, the heartbeat, the two turn notes, the amplifier, the drone, the engine, the tires and the siren
+are made in the script.
 
-| Folder     | Source                                                                                                   | By                 | Used for                      |
-| ---------- | -------------------------------------------------------------------------------------------------------- | ------------------ | ----------------------------- |
-| `guns`     | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)         | uploaded by bart   | every gunshot                 |
-| `reload`   | [2 Gun Reloads](https://opengameart.org/content/2-gun-reloads)                                           | StarNinjas         | reloading                     |
-| `dl`       | [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects)                     | BMacZero           | cocking a gun                 |
-| `dl`       | [Muffled Distant Explosion](https://opengameart.org/content/muffled-distant-explosion)                   | NenadSimic         | the grenade                   |
-| `dl`       | [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans)                 | Nocturnal_Vanguard | higher voices                 |
-| `dl`       | [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain)              | thebardofblasphemy | a lower voice                 |
-| `hit5`     | [5 Hit Sounds + Dying](https://opengameart.org/content/5-hit-sounds-dying)                               | TinyWorlds         | lower voices                  |
-| `punches`  | [37 hits/punches](https://opengameart.org/content/37-hitspunches)                                        | Independent.nu     | hits, falls, staggers         |
-| `splat`    | [2 wooden squish splatter sequences](https://opengameart.org/content/2-wooden-squish-splatter-sequences) | Independent.nu     | hits and blades               |
-| `rpg`      | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx)                                         | rubberduck         | blades                        |
-| `ding`     | [4 Metal Dings/Rings](https://opengameart.org/content/4-metal-dingsrings)                                | StarNinjas         | ricochets, a drawn blade      |
-| `breaking` | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx)   | rubberduck         | cover hit and broken, falls   |
-| `cc0a`     | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)                                               | rubberduck         | the door, the grenade, clicks |
-| `cc0b`     | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)                                          | rubberduck         | footsteps, cloth, a swing     |
-| `scifi`    | [50 CC0 Sci-Fi SFX](https://opengameart.org/content/50-cc0-sci-fi-sfx)                                   | rubberduck         | the Sandevistan               |
+| Folder     | Source                                                                                                   | By                 | Used for                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
+| `guns`     | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)         | uploaded by bart   | every gunshot                                     |
+| `reload`   | [2 Gun Reloads](https://opengameart.org/content/2-gun-reloads)                                           | StarNinjas         | reloading                                         |
+| `dl`       | [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects)                     | BMacZero           | cocking a gun                                     |
+| `dl`       | [Muffled Distant Explosion](https://opengameart.org/content/muffled-distant-explosion)                   | NenadSimic         | the grenade                                       |
+| `dl`       | [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans)                 | Nocturnal_Vanguard | higher voices                                     |
+| `dl`       | [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain)              | thebardofblasphemy | a lower voice                                     |
+| `hit5`     | [5 Hit Sounds + Dying](https://opengameart.org/content/5-hit-sounds-dying)                               | TinyWorlds         | lower voices                                      |
+| `punches`  | [37 hits/punches](https://opengameart.org/content/37-hitspunches)                                        | Independent.nu     | hits, falls, staggers                             |
+| `splat`    | [2 wooden squish splatter sequences](https://opengameart.org/content/2-wooden-squish-splatter-sequences) | Independent.nu     | hits and blades                                   |
+| `rpg`      | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx)                                         | rubberduck         | blades                                            |
+| `ding`     | [4 Metal Dings/Rings](https://opengameart.org/content/4-metal-dingsrings)                                | StarNinjas         | ricochets, a drawn blade                          |
+| `breaking` | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx)   | rubberduck         | cover hit and broken, falls                       |
+| `cc0a`     | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)                                               | rubberduck         | the door, the grenade, clicks, the case, the leap |
+| `cc0b`     | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)                                          | rubberduck         | footsteps, cloth, a swing                         |
+| `scifi`    | [50 CC0 Sci-Fi SFX](https://opengameart.org/content/50-cc0-sci-fi-sfx)                                   | rubberduck         | the Sandevistan, the hacks, the turret, the noise |
 
 ## Making them again
 
