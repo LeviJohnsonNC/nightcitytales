@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import waveThree from "../../../../docs/life-screen/wave-three/catalog.json";
 import waveTwo from "../../../../docs/life-screen/wave-two/catalog.json";
 import { plannedSceneAreas, savedPilotArea } from "../sceneArea";
 import { pilotRoomArt, pilotPerson } from "../scenePilot";
@@ -102,5 +103,73 @@ describe("Life wave two artwork", () => {
       "/images/life-wave-two-v1/venue-g6-lenora-alternate.webp",
     );
     expect(pilotPerson("t10", "lenora")).toBeNull();
+  });
+});
+
+describe("Life wave three artwork", () => {
+  it("adds 200 unique illustrations that resolve through the shipping selectors", () => {
+    const previous = [...catalog.images, ...waveTwo.images];
+    expect(waveThree.images).toHaveLength(200);
+    expect(new Set([...previous, ...waveThree.images].map(({ slot }) => slot)).size).toBe(392);
+    expect(new Set(waveThree.images.map(({ masterSha256 }) => masterSha256)).size).toBe(200);
+    for (const [subject, count] of Object.entries({
+      "named-place": 80,
+      "reusable-room": 64,
+      "recurring-person": 56,
+    })) {
+      expect(waveThree.images.filter((entry) => entry.subject === subject)).toHaveLength(count);
+    }
+    let bytes = 0;
+    for (const entry of waveThree.images) {
+      const art = sceneArt(entry.slot, "");
+      expect(art.src).toBe(entry.asset);
+      expect(art.alt).toBe(entry.alt);
+      expect(
+        entry.styleReferences.some(
+          (ref) => ref.startsWith("public/images/") && statSync(resolve(ref)).isFile(),
+        ),
+      ).toBe(true);
+      for (const [width, suffix, limit] of [
+        [1024, "", 350_000],
+        [512, "-512", 150_000],
+      ] as const) {
+        const url = entry.asset.replace(".webp", suffix + ".webp");
+        const size = statSync(resolve(process.cwd(), "public" + url)).size;
+        expect(size).toBe(entry.bytes[width]);
+        expect(size).toBeLessThanOrEqual(limit);
+        expect(art.srcSet).toContain(`${url} ${width}w`);
+        bytes += size;
+      }
+      const allowed = entry.allowed;
+      if (entry.subject === "named-place") {
+        const place = allowed.place!;
+        const area = { id: allowed.area!, name: allowed.name! };
+        expect(plannedSceneAreas(place)).toContainEqual(area);
+        const venue = getPlace(place)!.name;
+        expect(savedPilotArea(place, venue, `${venue}, ${area.name}`)).toEqual(area);
+      } else if (entry.subject === "reusable-room") {
+        const room = { ...allowed, name: "Test room", things: [] } as MadeUpRoom;
+        expect(pilotRoomArt(room)?.src).toBe(entry.asset);
+      } else if (allowed.kind === "cast") {
+        expect(portraitOfCastName(allowed.name!, allowed.variant!)?.artwork.src).toBe(entry.asset);
+      } else {
+        expect(
+          portraitOfKeeper(allowed.vendor!, allowed.name!, allowed.variant!)?.artwork.src,
+        ).toBe(entry.asset);
+      }
+    }
+    expect(bytes).toBe(waveThree.encodedBytes);
+  });
+
+  it("uses additional room conditions only when they match saved descriptions", () => {
+    const workshop: MadeUpRoom = { name: "Workshop", kind: "workshop", things: [] };
+    expect(pilotRoomArt(workshop)?.src).toBe("/images/life-pilot-v1/workshop-lamps-worn.webp");
+    expect(pilotRoomArt({ ...workshop, light: "neon", state: "worn" })?.src).toBe(
+      "/images/life-wave-three-v1/workshop-neon-worn.webp",
+    );
+    expect(pilotRoomArt({ ...workshop, state: "ruined" })?.src).toBe(
+      "/images/life-wave-three-v1/workshop-dark-ruined.webp",
+    );
+    expect(pilotRoomArt({ ...workshop, light: "white", state: "ruined" })).toBeUndefined();
   });
 });

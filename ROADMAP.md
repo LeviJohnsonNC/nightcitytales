@@ -103,12 +103,16 @@ illustrations of saved turning points. Wave two adds 144 more paintings, bringin
 the dedicated Life catalog to 192. It covers 16 additional named venues, all
 remaining reusable room kinds, 18 recurring identities in new framings, and
 eight categories of saved turning points. The first turn in a newly illustrated
-area establishes the view before a speaker can take focus. Player trials remain
-the next step in assessing coverage and pacing.
+area establishes the view before a speaker can take focus. Wave three adds 200
+paintings for 29 more venues, four additional light/condition combinations per
+reusable room kind, and 28 returning cast and keeper identities. The dedicated
+Life catalog now contains 392 illustrations. Player trials remain the next step
+in assessing coverage and pacing.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
 [Phase 3 artwork pilot](docs/life-screen/phase-three.md).
 [Wave two artwork and gallery](docs/life-screen/wave-two.md).
+[Wave three artwork and gallery](docs/life-screen/wave-three.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot

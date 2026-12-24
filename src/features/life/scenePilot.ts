@@ -21,17 +21,22 @@ const roomVariants = [
   { light: "lamps", state: "worn" },
   { light: "white", state: "kept" },
   { light: "dark", state: "worn" },
+  { light: "lamps", state: "kept" },
+  { light: "neon", state: "worn" },
+  { light: "white", state: "worn" },
+  { light: "dark", state: "ruined" },
+  { light: "dark", state: "filthy" },
 ] as const;
 
 /** A specific condition never falls through to a contradictory painting. */
 export function pilotRoomArt(room: MadeUpRoom) {
-  const variant = roomVariants.find(
-    ({ light, state }) =>
-      (!room.light || room.light === light) && (!room.state || room.state === state),
-  );
-  if (!variant) return undefined;
-  const art = catalogArt(`life.room.${room.kind}.${variant.light}.${variant.state}`, room.name);
-  return art.src ? art : undefined;
+  for (const variant of roomVariants) {
+    if (room.light && room.light !== variant.light) continue;
+    if (room.state && room.state !== variant.state) continue;
+    const art = catalogArt(`life.room.${room.kind}.${variant.light}.${variant.state}`, room.name);
+    if (art.src) return art;
+  }
+  return undefined;
 }
 
 // Public names and roles only. Authored venue profiles stay on the server.
