@@ -392,20 +392,33 @@ export async function liveTurn(
   }
   if (atlantis && !turn.options) {
     event("player_input", input, {});
-    if (
-      input === "I walk into the velvet alcove." ||
-      input === "I ask Lenora about the paper fish."
-    ) {
+    if (input === "I step out onto the street.") {
+      event("life_narration", "You step out beneath the streetlights.", {
+        title: "Club Atlantis",
+        at: "g6",
+        ...gmNotesEventData({ where: "on the street outside Club Atlantis", view: { at: "g6" } }),
+      });
+      return;
+    }
+    const entering = input === "I walk into the velvet alcove.";
+    const looking = input === "I look out the window.";
+    if (entering || looking || input === "I ask Lenora about the paper fish.") {
       event(
         "life_narration",
-        input.includes("paper fish")
-          ? "Lenora Winn smiles. “They keep the place company.”"
-          : "You step behind the curtain. Lenora Winn looks up.",
+        entering
+          ? "You step behind the curtain. Lenora Winn looks up."
+          : looking
+            ? "Seafoam flickers across the street. Lenora Winn says, “It does that every night.”"
+            : "Lenora Winn smiles. “They keep the place company.”",
         {
           title: "Club Atlantis",
           at: "g6",
           ...gmNotesEventData({
-            where: "Club Atlantis, Velvet alcove",
+            where: entering
+              ? "Club Atlantis, Velvet alcove"
+              : looking
+                ? "the crescent seat by the window"
+                : "by the crescent seat",
             view: { at: "g6", speaker: { id: "lenora", kind: "person" } },
           }),
         },

@@ -13,8 +13,12 @@ import { nameFor } from "@/features/play/carriedKit";
 import type { CampaignEvent, CampaignNpc } from "@/lib/backend";
 import type { SceneFace } from "./sceneFaceModel";
 import type { SceneArt } from "./sceneArt";
-import { savedPilotArea } from "./sceneArea";
 import { arrivalScene, environmentScene } from "./sceneEnvironment";
+import {
+  lastSceneWhereabouts,
+  reportedWhereabouts,
+  type SceneWhereabouts,
+} from "./sceneWhereabouts";
 import { pilotKnownName, pilotOutcome, pilotPerson, pilotRoomArt } from "./scenePilot";
 import {
   portraitOfCastName,
@@ -42,33 +46,24 @@ const boundaries = new Set([
   "agent_call_ended",
 ]);
 
-/** Room slots are additive entries in the existing art manifest. A missing slot
- * retains the actual venue/district art, with a caption naming the view. */
-export function roomScene(
+/** A missing room illustration falls back to the venue or district view. */
+function sceneAt(
   location: string,
-  event: CampaignEvent | undefined,
-  atHome = false,
-  minute?: number,
+  minute: number | undefined,
+  where: SceneWhereabouts | undefined,
+  fallbackWhere?: string,
 ): SceneArt {
+  if (!where || "outside" in where)
+    return environmentScene(location, minute, where?.outside ?? fallbackWhere);
+
   const base = environmentScene(location, minute);
-  const notes = readGmNotes(event?.data);
-  if (
-    !notes ||
-    !event ||
-    readNarrationPlace(event.data) !== location ||
-    (notes.view && notes.view.at !== location)
-  )
-    return base;
-  const room = notes.room;
-  const savedArea =
-    notes.view?.area ?? (!room ? savedPilotArea(location, base.title, notes.where) : undefined);
-  const area = savedArea?.id === "home-workbench" && !atHome ? undefined : savedArea;
-  if (!room && !area) return environmentScene(location, minute, notes.where);
-  const exactArea = area && (!room || area.id === "home-workbench");
-  const name = exactArea ? area.name[0]!.toUpperCase() + area.name.slice(1) : room!.name;
+  const exactArea = "area" in where;
+  const name = exactArea
+    ? where.area.name[0]!.toUpperCase() + where.area.name.slice(1)
+    : where.room.name;
   const picture = exactArea
-    ? catalogArt(`life.area.${placeKeyOf(location) ?? location}.${area.id}`, name)
-    : (pilotRoomArt(room!) ?? catalogArt(`life.room.${room!.kind}`, name));
+    ? catalogArt(`life.area.${placeKeyOf(location) ?? location}.${where.area.id}`, name)
+    : (pilotRoomArt(where.room) ?? catalogArt(`life.room.${where.room.kind}`, name));
   return {
     ...base,
     title: name,
@@ -86,6 +81,22 @@ export function roomScene(
           fallback: base.fallback,
         }),
   };
+}
+
+function localSceneNotes(location: string, event: CampaignEvent | undefined) {
+  if (!event || readNarrationPlace(event.data) !== location) return null;
+  const notes = readGmNotes(event.data);
+  return notes?.view && notes.view.at !== location ? null : notes;
+}
+
+export function roomScene(
+  location: string,
+  event: CampaignEvent | undefined,
+  atHome = false,
+  minute?: number,
+): SceneArt {
+  const notes = localSceneNotes(location, event);
+  return sceneAt(location, minute, reportedWhereabouts(location, notes, atHome), notes?.where);
 }
 
 function itemMoment(
@@ -147,28 +158,10 @@ function itemMoment(
   return art.src ? { name, role, artwork: { src: art.src, srcSet: art.srcSet ?? "" } } : null;
 }
 
-/** On entry, show the new illustrated area once before a conversational
- * close-up can take over. A follow-up in the same room may feature its speaker. */
-function enteredIllustratedArea(
-  events: readonly CampaignEvent[],
-  current: CampaignEvent,
-  location: string,
-  scene: SceneArt,
-  atHome = false,
-  minute?: number,
-): boolean {
-  if (!scene.artwork || scene.artwork.src === environmentScene(location, minute).artwork?.src)
-    return false;
-  const before = [...events]
-    .reverse()
-    .find(
-      (event) =>
-        event.seq < current.seq && (event.type === "life_narration" || boundaries.has(event.type)),
-    );
-  if (!before || boundaries.has(before.type)) return true;
-  const last = roomScene(location, before, atHome, minute);
-  return last.title !== scene.title || last.artwork?.src !== scene.artwork.src;
-}
+/** A room-focused action can still get an incidental line of dialogue.
+ * Its portrait should yield to what the player is looking at. */
+const looksAround =
+  /^(?:(?:i(?:['’]ll| will)?|let me|can i)\s+)?(?:(?:what (?:can|do) i see)|(?:(?:have|take|get) (?:a |another )?look|look|glance|peer|watch|gaze) (?:around|round|about|out|through)|(?:look at|scan|survey|study|inspect|examine|check|take in) (?:the |this |my )?(?:room|area|space|scene|surroundings|interior|window|alcove|booth|ceiling|walls?|floor|exits?))\b/i;
 
 export function lifeSceneMoment(input: {
   campaignId: string;
@@ -193,8 +186,12 @@ export function lifeSceneMoment(input: {
     (!readNarrationPlace(narration.data) || readNarrationPlace(narration.data) === location)
       ? narration
       : undefined;
-  const notes = readGmNotes(current?.data);
-  const scene = roomScene(location, current, input.atHome, input.minute);
+  const notes = localSceneNotes(location, current);
+  const atHome = input.atHome ?? false;
+  const reported = reportedWhereabouts(location, notes, atHome);
+  const previous = lastSceneWhereabouts(events, location, atHome, current?.seq);
+  const where = reported ?? previous;
+  const scene = sceneAt(location, input.minute, where, notes?.where);
   const plain = { scene, portrait: null, item: null };
   if (blocked) return plain;
   const item = itemMoment(events, location, input.day, current);
@@ -207,12 +204,18 @@ export function lifeSceneMoment(input: {
   if (!current) return arrival ? { ...plain, scene: arrival } : plain;
   const result = pilotOutcome({ events, start, narration: current, scene, day: input.day });
   if (result) return { ...plain, scene: result };
-  if (enteredIllustratedArea(events, current, location, scene, input.atHome, input.minute))
-    return plain;
-  if (arrival && !notes?.view?.speaker && !notes?.room && !notes?.view?.area)
+  // Establish a newly pictured setting before focusing on someone in it.
+  if (reported && scene.artwork) {
+    const prior = sceneAt(location, input.minute, previous);
+    if (prior.title !== scene.title || prior.artwork?.src !== scene.artwork.src) return plain;
+  }
+  if (arrival && !notes?.view?.speaker && (!where || "outside" in where))
     return { ...plain, scene: arrival };
+  if ((start && start.seq > current.seq) || looksAround.test(input.player?.trim() ?? ""))
+    return plain;
 
-  const keepers = notes?.room
+  const inRoom = where && "room" in where;
+  const keepers = inRoom
     ? []
     : shopsAt(location).flatMap((shop) => {
         const keeper = keeperOf(shop, input.dead);
@@ -231,7 +234,7 @@ export function lifeSceneMoment(input: {
     }
     const keeper = speaker.kind === "person" && keepers.find((person) => person.id === speaker.id);
     if (keeper) return { ...plain, portrait: keeper.portrait };
-    if (speaker.kind === "person" && !notes.room) {
+    if (speaker.kind === "person" && !inRoom) {
       const portrait = pilotPerson(
         location,
         speaker.id,

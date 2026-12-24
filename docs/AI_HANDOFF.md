@@ -1,3 +1,10 @@
+# Illustrated Life room continuity · 23 December 2026
+
+- Goal: keep the last confirmed room through ordinary Life dialogue, and return to the room when the player looks around.
+- Branch `codex/life-room-continuity` from GitHub main `42c286a3`. The implementation is in the branch commit `Keep Life room art through dialogue`.
+- Room selection now follows confirmed whereabouts across saved turns. The Life writer carries the room in presentation metadata. Speaker portraits belong to the current exchange.
+- Verified 6,832 tests, typecheck, lint and a production build. The scripted Club Atlantis desktop and mobile fixture passed through entry, dialogue, observation, refresh and departure. Hosted play depends on the merge.
+
 # The same GM on Jobs, one kind first · 23 December 2026
 
 - claude/quirky-thompson-6irlym from main 0349976. The owner chose this together with people who

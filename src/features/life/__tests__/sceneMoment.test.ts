@@ -668,3 +668,126 @@ describe("street, travel and hour illustrations", () => {
     }
   });
 });
+
+describe("room continuity", () => {
+  const alcove = "/images/life-pilot-v1/atlantis-velvet-alcove.webp";
+  const lenora = { id: "lenora", kind: "person" } as const;
+  const arrived = narration({ where: "Club Atlantis, Velvet alcove" }, 1, "g6");
+  const dialogue = (seq: number) => ({
+    ...narration({ where: "by the crescent seat", view: { at: "g6", speaker: lenora } }, seq, "g6"),
+    summary: "Lenora Winn says, “The paper fish keep the place company.”",
+  });
+  const scene = (row: CampaignEvent, events: CampaignEvent[], player?: string) =>
+    lifeSceneMoment({
+      ...input(row, events),
+      location: "g6",
+      minute: 1320,
+      player: player ?? null,
+    });
+
+  it("keeps the alcove under a conversation and restores it for observations even with incidental speech", () => {
+    const ask = event(2, "player_input", {}, "I ask Lenora about the paper fish.");
+    const reply = dialogue(3);
+    const throughReply = [arrived, ask, reply];
+    expect(scene(reply, throughReply, ask.summary ?? "").portrait?.name).toBe("Lenora Winn");
+    expect(scene(reply, throughReply).scene.artwork?.src).toBe(alcove);
+
+    const look = event(4, "player_input", {}, "I look out the window.");
+    const next = narration(
+      { where: "by the window overlooking the alley", view: { at: "g6", speaker: lenora } },
+      5,
+      "g6",
+    );
+    expect(scene(reply, [...throughReply, look])).toMatchObject({
+      scene: { artwork: { src: alcove } },
+      portrait: null,
+    });
+    for (const words of [
+      "I look out the window.",
+      "I take a look around.",
+      "I scan the room.",
+      "What can I see?",
+    ]) {
+      expect(scene(next, [...throughReply, look, next], words)).toMatchObject({
+        scene: { artwork: { src: alcove } },
+        portrait: null,
+      });
+    }
+
+    const noNotes = event(6, "life_narration", { at: "g6" }, "The lights ripple in the glass.");
+    const events = [...throughReply, look, next, noNotes];
+    expect(scene(noNotes, structuredClone(events))).toMatchObject({
+      scene: { artwork: { src: alcove } },
+      portrait: null,
+    });
+    const again = dialogue(8);
+    expect(
+      scene(again, [...events, event(7, "player_input", {}), again], "I ask Lenora to look around.")
+        .portrait?.name,
+    ).toBe("Lenora Winn");
+  });
+
+  it("replaces the room on confirmed area changes and departures, including re-entry to the same venue", () => {
+    const floor = narration(
+      {
+        where: "the edge of the crowd",
+        view: { at: "g6", area: { id: "floor", name: "Dance floor" } },
+      },
+      2,
+      "g6",
+    );
+    const vague = narration({ where: "by the crowd" }, 3, "g6");
+    expect(scene(vague, [arrived, floor, vague]).scene.artwork?.src).toContain(
+      "atlantis-dance-floor",
+    );
+
+    const outside = narration({ where: "on the street outside Club Atlantis" }, 2, "g6");
+    const next = narration({ where: "by a lamppost" }, 3, "g6");
+    expect(scene(next, [arrived, outside, next]).scene.artwork?.src).toContain(
+      "the-glen-street-night",
+    );
+
+    const genericArea = narration(
+      {
+        where: "the entrance",
+        view: { at: "g6", area: { id: "unillustrated-entrance", name: "Entrance" } },
+      },
+      2,
+      "g6",
+    );
+    expect(scene(vague, [arrived, genericArea, vague]).scene).toMatchObject({
+      title: "Entrance",
+      artwork: { src: "/images/places/club-atlantis.webp" },
+    });
+    for (const boundary of [
+      event(2, "travelled", { from: "g6", to: "g11" }),
+      event(2, "moved_house", {}),
+      event(2, "life_fight_settled", { day: 1, marks: { at: "g6", stayed: false } }),
+    ]) {
+      expect(scene(vague, [arrived, boundary, vague]).scene.title).toBe("Club Atlantis");
+    }
+    expect(
+      scene({ ...vague, seq: 4 }, [
+        arrived,
+        event(2, "travelled", { from: "g6", to: "g11" }),
+        event(3, "travelled", { from: "g11", to: "g6" }),
+        { ...vague, seq: 4 },
+      ]).scene.title,
+    ).toBe("Club Atlantis");
+  });
+
+  it("keeps the room through interruptions where the player stayed", () => {
+    for (const interruption of [
+      event(2, "travelled", { from: "g6", to: "g6", minutes: 0 }),
+      event(2, "agent_call_ended", {}),
+      event(2, "day_began", {}),
+      event(2, "rested", {}),
+      event(2, "life_fight_settled", { day: 1, marks: { at: "g6", stayed: true } }),
+    ]) {
+      expect(scene(arrived, [arrived, interruption])).toMatchObject({
+        scene: { artwork: { src: alcove } },
+        portrait: null,
+      });
+    }
+  });
+});
