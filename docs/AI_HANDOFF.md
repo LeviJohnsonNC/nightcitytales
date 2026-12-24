@@ -11,6 +11,14 @@
 - On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
 
+# Illustrated Life art refresh · 24 December 2026
+
+- Goal: replace the twelve priority illustrations flagged in the Life cyberpunk art audit.
+- Branch `codex/life-art-refresh` from GitHub main `5b4f39ec` after #546. Commit subject: “Refresh frequently seen Life artwork.”
+- Generated and reviewed twelve final paintings against the existing Night City Tales art. The same slots serve 24 versioned WebPs from `public/images/life-refresh-v1`. [Scene list and artwork references](life-screen/art-refresh.md).
+- Verified 6,866 tests, typecheck, lint, a production build, and all 24 images in that build. The Life fixture selected every replacement at desktop and mobile widths. The cab fare units were repositioned after inspecting the mobile crop. Standard Life, outdoor artwork and wave-six browser checks also passed with scripted replies.
+- Next: review the pull request and see the artwork in a hosted campaign after merge.
+
 # Illustrated Life outdoor artwork · 23 December 2026
 
 - Goal: keep the illustration on the player’s position when they look outside, and show outdoor locations in the light that belongs there.

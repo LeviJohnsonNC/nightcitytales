@@ -1,5 +1,11 @@
 // Local rendering fixture. Only the capture runner resolves game reads to this module.
-import { AGENT_CALL_ENDED, agentCallEventData, gmNotesEventData, type AgentCall } from "@/engine";
+import {
+  AGENT_CALL_ENDED,
+  ROOM_KINDS,
+  agentCallEventData,
+  gmNotesEventData,
+  type AgentCall,
+} from "@/engine";
 import { currentAgentCall } from "@/features/life/lifeAgentCall";
 import type { Json } from "@/lib/backend";
 import type { CheckRoll, PendingCheck } from "@/features/play/checkPrompt";
@@ -17,17 +23,29 @@ const shortCircuit = params.get("place") === "a11";
 const waveFiveMarket = params.get("place") === "wave-five-market";
 const waveSix = params.get("wave6");
 const outdoorArt = params.get("outdoorArt");
+const refreshArt = params.get("refreshArt");
+const refreshRoom = ROOM_KINDS.find((kind) => kind === refreshArt);
+const refreshTrips: Record<string, { from: string; to: string }> = {
+  "mainland-cab-day-2": { from: "o3", to: "p4" },
+  "southside-cab-day-1": { from: "g6", to: "x3" },
+  "southside-cab-day-3": { from: "o3", to: "x3" },
+};
+const refreshTrip = refreshArt ? refreshTrips[refreshArt] : undefined;
+const refreshAt =
+  refreshTrip?.to ??
+  (refreshRoom ? "p4" : refreshArt === "little-europe-street-day" ? "a1" : undefined);
 const courtyard = outdoorArt?.startsWith("palms-");
 const outdoorsAt = outdoorArt ? (courtyard ? "t9" : "a1") : undefined;
 const fixtureMinute = outdoorArt?.endsWith("-night")
   ? 1320
-  : outdoorArt || waveSix === "day" || waveSix === "street"
+  : refreshArt || outdoorArt || waveSix === "day" || waveSix === "street"
     ? 660
     : 1092;
 const rollFixture = params.get("roll");
 const callFixture = params.get("call");
 const db = freshDb({
   location:
+    refreshAt ??
     outdoorsAt ??
     (waveSix
       ? "a1"
@@ -122,7 +140,20 @@ function event(type: string, summary: string, data: Json, roll: Json | null = nu
     created_at: new Date().toISOString(),
   });
 }
-if (outdoorsAt) {
+if (refreshTrip) {
+  event("travelled", "You arrived by cab.", { ...refreshTrip, minutes: 17, mode: "by cab" });
+} else if (refreshAt) {
+  const where = refreshRoom ? "The " + refreshRoom : "Street outside Camden Court";
+  event("life_narration", "You pause and look around.", {
+    at: refreshAt,
+    title: where,
+    ...gmNotesEventData({
+      where,
+      view: { at: refreshAt },
+      ...(refreshRoom && { room: { kind: refreshRoom, name: where, things: [] } }),
+    }),
+  });
+} else if (outdoorsAt) {
   const viewing = outdoorArt === "lobby";
   event(
     "life_narration",

@@ -223,8 +223,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.flat.lamps.worn": {
-      "src": "/images/life-pilot-v1/flat-lamps-worn.webp",
-      "alt": "Worn flat under warm lamplight",
+      "src": "/images/life-refresh-v1/flat-lamps-worn.webp",
+      "alt": "Worn flat with a retrofitted housing intercom behind the sofa",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.flat.white.kept": {
@@ -238,8 +238,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.diner.lamps.worn": {
-      "src": "/images/life-pilot-v1/diner-lamps-worn.webp",
-      "alt": "Worn diner under warm lamplight",
+      "src": "/images/life-refresh-v1/diner-lamps-worn.webp",
+      "alt": "Lamplit diner with a rebuilt meal service line behind the counter",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.diner.white.kept": {
@@ -253,13 +253,13 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.workshop.lamps.worn": {
-      "src": "/images/life-pilot-v1/workshop-lamps-worn.webp",
-      "alt": "Worn workshop under warm lamplight",
+      "src": "/images/life-refresh-v1/workshop-lamps-worn.webp",
+      "alt": "Lamplit workshop with a built-in diagnostic station and worn tools",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.den.lamps.worn": {
-      "src": "/images/life-pilot-v1/den-lamps-worn.webp",
-      "alt": "Worn den under warm lamplight",
+      "src": "/images/life-refresh-v1/den-lamps-worn.webp",
+      "alt": "Lamplit back room with an old communications junction behind the table",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.den.white.kept": {
@@ -323,8 +323,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.bar.lamps.worn": {
-      "src": "/images/life-wave-two-v1/bar-lamps-worn.webp",
-      "alt": "Worn bar under warm lamplight",
+      "src": "/images/life-refresh-v1/bar-lamps-worn.webp",
+      "alt": "Worn dive bar with a retrofitted drinks manifold under warm lamps",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.bar.white.kept": {
@@ -338,8 +338,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.bedsit.lamps.worn": {
-      "src": "/images/life-wave-two-v1/bedsit-lamps-worn.webp",
-      "alt": "Worn bedsit under warm lamplight",
+      "src": "/images/life-refresh-v1/bedsit-lamps-worn.webp",
+      "alt": "Lamplit bedsit with a reclaimed utility column beside the kitchen",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.bedsit.white.kept": {
@@ -443,8 +443,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.landing.lamps.worn": {
-      "src": "/images/life-wave-two-v1/landing-lamps-worn.webp",
-      "alt": "Worn landing under warm lamplight",
+      "src": "/images/life-refresh-v1/landing-lamps-worn.webp",
+      "alt": "Worn apartment landing with patched wiring and an electronic door reader",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.landing.white.kept": {
@@ -488,8 +488,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.room.shop.lamps.worn": {
-      "src": "/images/life-wave-two-v1/shop-lamps-worn.webp",
-      "alt": "Worn shop under warm lamplight",
+      "src": "/images/life-refresh-v1/shop-lamps-worn.webp",
+      "alt": "Small lamplit shop with a worn inset scanner at the counter",
       "focalPoint": [0.5, 0.45]
     },
     "life.room.shop.white.kept": {
@@ -4113,9 +4113,9 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.travel.mainland.cab.day.2": {
-      "src": "/images/life-wave-six-v1/mainland-cab-day-2.webp",
-      "alt": "Mainland, cab travel, day, view 2",
-      "focalPoint": [0.5, 0.45]
+      "src": "/images/life-refresh-v1/mainland-cab-day-2.webp",
+      "alt": "A daylight Mainland street beyond the worn fare unit of a cab",
+      "focalPoint": [0.57, 0.49]
     },
     "life.travel.mainland.foot.night.2": {
       "src": "/images/life-wave-six-v1/mainland-foot-night-2.webp",
@@ -4178,8 +4178,8 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.outdoor.little_europe.street.day": {
-      "src": "/images/life-wave-six-v1/little-europe-street-day.webp",
-      "alt": "Little Europe street in the day",
+      "src": "/images/life-refresh-v1/little-europe-street-day.webp",
+      "alt": "Little Europe canal street in daylight with retrofitted utilities and raised transit",
       "focalPoint": [0.5, 0.45]
     },
     "life.outdoor.north_heywood.alley.night": {
@@ -4763,9 +4763,9 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.travel.southside.cab.day.1": {
-      "src": "/images/life-wave-six-v1/southside-cab-day-1.webp",
-      "alt": "Southside, cab travel, day, view 1",
-      "focalPoint": [0.5, 0.45]
+      "src": "/images/life-refresh-v1/southside-cab-day-1.webp",
+      "alt": "Daylight Southside road seen over a worn cab fare unit",
+      "focalPoint": [0.57, 0.49]
     },
     "life.venue.d1.day": {
       "src": "/images/life-wave-six-v1/d1-the-ashcroft-hotel-day.webp",
@@ -4943,9 +4943,9 @@
       "focalPoint": [0.5, 0.45]
     },
     "life.travel.southside.cab.day.3": {
-      "src": "/images/life-wave-six-v1/southside-cab-day-3.webp",
-      "alt": "Southside, cab travel, day, view 3",
-      "focalPoint": [0.5, 0.45]
+      "src": "/images/life-refresh-v1/southside-cab-day-3.webp",
+      "alt": "The Southside amusement skyline seen through a cab windshield in daylight",
+      "focalPoint": [0.57, 0.49]
     },
     "life.venue.d1.night": {
       "src": "/images/life-wave-six-v1/d1-the-ashcroft-hotel-night.webp",
