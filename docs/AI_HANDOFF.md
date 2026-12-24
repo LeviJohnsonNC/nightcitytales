@@ -1,3 +1,16 @@
+# The test fight · 24 December 2026
+
+- claude/quirky-thompson-6irlym from main cfa8d6a. The owner said combat "just feels clunky and not
+  fun yet", wants 10 out of 10, and approved a plan: "Build the test fight please".
+- Built: [a new fight at /test-fight](skirmish.md), beside the old one. New rules, enemies, staging,
+  camera, screen, sounds and fight poses. No account, nothing saved, no migration, no paid call.
+- Checked: the suite, types, lint, build; simulated fights for balance; desktop and phone by eye; a
+  whole fight by keyboard in a local browser.
+- NOT checked: whether it is fun, how it sounds (made by measurement, unheard), or how smooth it is
+  on a real graphics card.
+- On hold until the owner says it is fun: steps 2 to 5 (ROADMAP, "First"), other kinds of job.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Here is my feedback on the test fight."
+
 # Illustrated Life outdoor artwork · 23 December 2026
 
 - Goal: keep the illustration on the player’s position when they look outside, and show outdoor locations in the light that belongs there.
@@ -76,41 +89,10 @@
 
 # One GM everywhere in Life · 22 December 2026
 
-- claude/quirky-thompson-6irlym from main 2e08a55. The owner published and played
-  the three places: "I LOVE it. We can make tweaks of course after, but I'm ready
-  to commit to this. Didn't trip over anything obvious, and it always went just
-  far enough."
-- Built: [the same GM for every typed turn in Life](one-gm.md), wherever they stand.
-  Trips, sleep, shops, calls, job offers and arriving trouble included. No migration.
-- Changed on the way: saying yes out loud takes a job, and only if the player's own
-  words say it (PRODUCT.md, "The loop"). The scene before a trip stays on screen
-  above the arrival. Trouble walks in once a day.
-- Checked: full suite, types, lint, build. Live model through the shipping turn on five
-  ordinary practice visits, two of them twice, and `hands`. Only `truth` and `hands` ran
-  on the final prompt. Spend is now $4.48 of $5. Local browser
-  at desktop and phone with SCRIPTED replies, real dice, an in-memory save.
-- NOT checked: a signed-in game on the hosted site, answer speed there, whether it is
-  fun, and Xanadu or Woodland Park live on this prompt (one-2.0.0).
-- Next: owner plays about fifteen minutes in ordinary places. Then fights the GM can
-  start, then delete evening mode. `composeLifeConfrontation` and
-  `start_persisted_scene_encounter` look like enough, with no migration.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/one-gm.md. Here is my feedback
-  on the GM everywhere."
+- Merged as #520 and #521: [the same GM for every typed turn in Life](one-gm.md), with trips, sleep,
+  shops, calls, job offers and arriving trouble. The owner played it: "I LOVE it... it always went
+  just far enough." Saying yes out loud takes a job, only if the player's own words say it.
+- The blind comparison behind it is in [evals/oneGm](../evals/oneGm/RESULTS.md). Paid practice so
+  far: $4.48 of $5. Seen, not fixed: "head home and sleep" once slept and once only travelled.
 
-# One GM in Life, first three places · 22 December 2026
-
-- Merged as #520. [How it works](one-gm.md). The numbers in life-gm.json are guesses. Seen, not
-  fixed: "head home and sleep" slept in one live run and only travelled in the other.
-
-# Three GMs, compared blind · 21 December 2026
-
-- claude/quirky-thompson-6irlym from main 318db9a. Owner approved up to $5.
-  Decided: one GM for all of Life, no separate evening mode, typed plans in
-  fights paused. Personal details may be invented; jobs, money, items and major
-  secrets stay with the game.
-- Built, evals only: `evals/oneGm`. Evenings, ordinary Life and a rough single
-  GM play the same three nights. NOT part of the game.
-- Owner picked blind: single GM 2 nights, Life 1, evenings 0.
-  [Results, lessons and two live Life bugs](../evals/oneGm/RESULTS.md).
-- Next, once the owner says go: the single GM in ordinary Life at the three
-  evening places, no button, no mode. Then everywhere. Milestone 2 waits.
+Earlier work is in the history of this file.

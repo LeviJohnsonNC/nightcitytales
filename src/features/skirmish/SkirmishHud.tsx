@@ -90,7 +90,7 @@ export function SkirmishHud({ game }: { game: Controller }) {
       </div>
 
       <div className="sk-acts">
-        <p className="sk-ap" aria-label={`${state.actions} actions left`}>
+        <p className="sk-ap">
           {Array.from({ length: Math.max(SKIRMISH.actions, state.actions) }, (_, i) => (
             <i key={i} data-left={i < state.actions || undefined} />
           ))}

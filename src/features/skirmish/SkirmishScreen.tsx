@@ -339,7 +339,7 @@ function Board({
           press.current = null;
           return;
         }
-        fingers.current.has(e.pointerId) && fingers.current.set(e.pointerId, p);
+        if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, p);
         const held = press.current;
         if (held && held.id === e.pointerId) {
           if (!held.moved && Math.hypot(p.x - held.from.x, p.y - held.from.y) > 8)

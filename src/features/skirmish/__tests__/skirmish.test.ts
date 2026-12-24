@@ -37,7 +37,8 @@ describe("the files a fight needs", () => {
   });
   it("has the fight drawings for everything people are made of", () => {
     for (const part of FIGHT_PARTS)
-      expect(existsSync(`${FULL_SHEETS}/${part}.fight.webp`), part).toBe(true);
+      for (const file of [`${part}.fight.webp`, `${part}.fight.made.webp`])
+        expect(existsSync(`${FULL_SHEETS}/${file}`), file).toBe(true);
   });
   it("draws nobody out of parts that have no fight drawings", () => {
     const has = new Set<string>(FIGHT_PARTS);

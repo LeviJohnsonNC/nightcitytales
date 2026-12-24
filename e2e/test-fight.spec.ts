@@ -1,0 +1,66 @@
+/** The test fight, played the way anybody would: by pressing things. */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({
+  launchOptions: { args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"] },
+});
+
+async function begin(page: Page) {
+  const wrong: string[] = [];
+  page.on("pageerror", (e) => wrong.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && !r.url().includes("/__l5e/"))
+      wrong.push(`${r.status()} ${new URL(r.url()).pathname}`);
+  });
+  await page.goto("/test-fight?seed=5", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /Three of them/ }).click({ timeout: 60_000 });
+  await expect(page.getByText("Your turn")).toBeVisible({ timeout: 60_000 });
+  return wrong;
+}
+
+test("shows the chance and what it is made of, then fires", async ({ page }) => {
+  test.setTimeout(120_000);
+  const wrong = await begin(page);
+  await expect(page.getByText("2 actions")).toBeVisible();
+  await page.getByRole("button", { name: /^Shoot/ }).click();
+  const chance = page.getByText(/^Why \d+%\?/);
+  await expect(chance).toBeVisible();
+  await chance.click();
+  await expect(page.getByText("Your aim")).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  await page.getByRole("button", { name: /^Fire/ }).click();
+  await expect(page.getByText("1 action left")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /End turn/ })).toBeEnabled({ timeout: 30_000 });
+  expect(wrong).toEqual([]);
+});
+
+test("can be played to its end with the keyboard", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  test.setTimeout(180_000);
+  // A small picture, because a runner draws it without a graphics card.
+  await page.setViewportSize({ width: 820, height: 520 });
+  const wrong = await begin(page);
+  const report = page.getByText("Incident report 77-1140");
+  const end = page.getByRole("button", { name: /End turn/ });
+  // Held, Space hurries whatever is being shown.
+  await page.keyboard.down(" ");
+  const until = Date.now() + 100_000;
+  while (Date.now() < until && !(await report.isVisible())) {
+    if (!(await end.isEnabled().catch(() => false))) {
+      await page.waitForTimeout(150);
+      continue;
+    }
+    await page.keyboard.press("1");
+    const fire = page.getByRole("button", { name: /^Fire/ });
+    if (await fire.isEnabled({ timeout: 400 }).catch(() => false))
+      await page.keyboard.press("Enter");
+    else await page.keyboard.press("Backspace");
+    await page.waitForTimeout(150);
+  }
+  await expect(report).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Again/ }).click();
+  await expect(page.getByText("2 actions")).toBeVisible({ timeout: 60_000 });
+  expect(wrong).toEqual([]);
+});

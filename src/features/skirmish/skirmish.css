@@ -201,8 +201,8 @@
 .sk-plate:focus-visible .sk-name {
   opacity: 1;
 }
-.sk-plate[data-dim] {
-  opacity: 0.4;
+.sk-plate[data-dim] .sk-bar {
+  opacity: 0.45;
 }
 .sk-plate[data-aimed] .sk-bar {
   width: 92px;
@@ -231,6 +231,12 @@
   color: #1a0503;
   background: var(--sk-red);
   border-color: var(--sk-red);
+}
+.sk-plate[data-dim] .sk-intent,
+.sk-plate[data-dim] .sk-intent[data-open] {
+  color: #ff9a92;
+  background: rgb(30 8 12 / 0.92);
+  border-color: rgb(255 90 80 / 0.35);
 }
 .sk-plate .sk-intent[data-off] {
   color: var(--sk-soft);
@@ -784,9 +790,10 @@
   right: 0;
   bottom: 100%;
   font-size: 12px;
+  background: var(--sk-panel);
 }
 .sk-why summary {
-  padding: 4px 10px;
+  padding: 5px 12px;
   text-align: right;
   cursor: pointer;
   list-style: none;
@@ -795,7 +802,6 @@
 .sk-why[open] {
   width: 260px;
   padding-bottom: 8px;
-  background: var(--sk-panel);
   border: 1px solid var(--sk-line);
 }
 .sk-why li {

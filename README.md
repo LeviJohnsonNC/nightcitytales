@@ -48,6 +48,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   and freeform intent stay within reach. Saved actions play in sequence with
   skippable movement and shot feedback; routine exchanges use engine-written
   reports without waiting for generated narration.
+- A [new fight](docs/skirmish.md) is being built beside this one, to replace it once it is fun.
+  It is playable on its own at `/test-fight`, with no account and nothing saved.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private
   radio or bluff the enforcer over the venue's PA. The field report remembers

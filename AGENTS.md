@@ -182,6 +182,13 @@ at, and `engine/standingAt.ts` puts them beside it. The faces in the turn order 
 drawings (`people/faces.ts`). `/scene-review?at=l1&fight=The nurse:fists@the desk&also=An old
 man&crowd=few` draws a whole fight.
 
+A new fight is being built beside the old one, at `/test-fight` ([docs/skirmish.md](docs/skirmish.md)):
+`src/engine/skirmish/` over `skirmish.json` (`houseRule: true`, not the book's rules) and
+`src/features/skirmish/`. Everything else here about fights is the old one, which the whole game
+still runs on. Don't mix the two, and don't move the new one into the game until the owner says it
+is fun. `act` decides a whole turn before a frame is drawn; `stage/director.ts` only tells it. A
+chance is made in `shotOdds` and nowhere else, and an enemy does what `plans` showed.
+
 An arena is furnished from a library rather than from scratch.
 `battlefieldProps.ts` holds eighty named objects — a sedan, a bus, a bar
 counter — and `placeProp` stamps one at a point as ordinary `CoverPiece`s, so
@@ -808,6 +815,7 @@ Public routes:
 - `/style`
 - `/scene-review` — static composition/targeting review; no auth data or campaign writes
 - `/shop-review` — the shop's Counter from fixtures; no auth data or campaign writes
+- `/test-fight` — the new fight on its own (docs/skirmish.md); no auth data or campaign writes
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:
@@ -1218,7 +1226,7 @@ typecheck, tests, and a production build in proportion to the change. Do not use
 formatting commands indiscriminately in a dirty worktree.
 
 `bun run test:browser` runs the pages anybody can open (`/`, `/login`, `/style`,
-`/scene-review`) in a real Chromium: no script error, nothing requested that is
+`/scene-review`, `/shop-review`, `/test-fight`) in a real Chromium: no script error, nothing requested that is
 missing, no sideways scroll at desktop and phone width, and an axe scan against
 WCAG 2 A and AA (`e2e/`, `playwright.config.ts`). It needs `bunx playwright
 install chromium` once, is not part of `bun run test`, and runs in CI only by
