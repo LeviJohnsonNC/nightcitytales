@@ -106,13 +106,18 @@ eight categories of saved turning points. The first turn in a newly illustrated
 area establishes the view before a speaker can take focus. Wave three adds 200
 paintings for 29 more venues, four additional light/condition combinations per
 reusable room kind, and 28 returning cast and keeper identities. The dedicated
-Life catalog now contains 392 illustrations. Player trials remain the next step
+Life catalog contains 392 illustrations after wave three. Wave four adds 200
+paintings, covering every remaining public floor-plan venue with dedicated
+area artwork, completing the standing cast and illustrated shopkeeper alternate
+portrait coverage, and adding 40 more condition-matched interiors. The dedicated
+Life catalog now contains 592 illustrations. Player trials remain the next step
 in assessing coverage and pacing.
 [Phase 1 comparisons and device checks](docs/life-screen/phase-one.md).
 [Phase 2 selection and verification](docs/life-screen/phase-two.md).
 [Phase 3 artwork pilot](docs/life-screen/phase-three.md).
 [Wave two artwork and gallery](docs/life-screen/wave-two.md).
 [Wave three artwork and gallery](docs/life-screen/wave-three.md).
+[Wave four artwork and gallery](docs/life-screen/wave-four.md).
 [Earlier redesign](docs/life-screen/README.md).
 
 ## Campaign opening pilot

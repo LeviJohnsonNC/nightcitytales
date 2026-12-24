@@ -2036,6 +2036,1006 @@
       "src": "/images/life-wave-three-v1/t8-reception.webp",
       "alt": "The front counter at Night City Animal Shelter",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.meeting": {
+      "src": "/images/life-wave-four-v1/b13-meeting.webp",
+      "alt": "The meeting room at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.reception": {
+      "src": "/images/life-wave-four-v1/b13-reception.webp",
+      "alt": "Reception at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.reception": {
+      "src": "/images/life-wave-four-v1/c3-reception.webp",
+      "alt": "Reception at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.service": {
+      "src": "/images/life-wave-four-v1/g10-service.webp",
+      "alt": "The equipment room at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.office": {
+      "src": "/images/life-wave-four-v1/g8-office.webp",
+      "alt": "The private office at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.service": {
+      "src": "/images/life-wave-four-v1/g8-service.webp",
+      "alt": "The records room at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.meeting": {
+      "src": "/images/life-wave-four-v1/m2-meeting.webp",
+      "alt": "The meeting room at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.work": {
+      "src": "/images/life-wave-four-v1/m2-work.webp",
+      "alt": "The open office at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.green": {
+      "src": "/images/life-wave-four-v1/p5-green.webp",
+      "alt": "The green room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.reception": {
+      "src": "/images/life-wave-four-v1/p5-reception.webp",
+      "alt": "Reception at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.dance": {
+      "src": "/images/life-wave-four-v1/q2-dance.webp",
+      "alt": "The dance floor at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.reception": {
+      "src": "/images/life-wave-four-v1/q2-reception.webp",
+      "alt": "The entrance at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.reception": {
+      "src": "/images/life-wave-four-v1/v2-reception.webp",
+      "alt": "The front desk at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.deacon-ferris.2": {
+      "src": "/images/life-wave-four-v1/cast-deacon-ferris-2.webp",
+      "alt": "Deacon Ferris, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.deacon-ferris.3": {
+      "src": "/images/life-wave-four-v1/cast-deacon-ferris-3.webp",
+      "alt": "Deacon Ferris, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.lark-ferreira.3": {
+      "src": "/images/life-wave-four-v1/cast-lark-ferreira-3.webp",
+      "alt": "Lark Ferreira, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.song-ha-eun.2": {
+      "src": "/images/life-wave-four-v1/cast-song-ha-eun-2.webp",
+      "alt": "Song Ha-eun, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-j1.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-j1-2.webp",
+      "alt": "Willy Maze, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-j1.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-j1-3.webp",
+      "alt": "Willy Maze, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-x5.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-x5-2.webp",
+      "alt": "Pilar Ochoa, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-x5.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-x5-3.webp",
+      "alt": "Pilar Ochoa, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.neon.kept": {
+      "src": "/images/life-wave-four-v1/clinic-neon-kept.webp",
+      "alt": "Clinic interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.dark.kept": {
+      "src": "/images/life-wave-four-v1/flat-dark-kept.webp",
+      "alt": "Flat interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/flat-lamps-filthy.webp",
+      "alt": "Flat interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.neon.kept": {
+      "src": "/images/life-wave-four-v1/flat-neon-kept.webp",
+      "alt": "Flat interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/landing-lamps-filthy.webp",
+      "alt": "Landing interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/office-lamps-filthy.webp",
+      "alt": "Office interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.neon.kept": {
+      "src": "/images/life-wave-four-v1/office-neon-kept.webp",
+      "alt": "Office interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/workshop-lamps-filthy.webp",
+      "alt": "Workshop interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.private": {
+      "src": "/images/life-wave-four-v1/b13-private.webp",
+      "alt": "The private office at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.meeting": {
+      "src": "/images/life-wave-four-v1/g10-meeting.webp",
+      "alt": "The meeting room at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.interview": {
+      "src": "/images/life-wave-four-v1/n1-interview.webp",
+      "alt": "The interview room at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.studio": {
+      "src": "/images/life-wave-four-v1/p5-studio.webp",
+      "alt": "The studio floor at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.bar": {
+      "src": "/images/life-wave-four-v1/q2-bar.webp",
+      "alt": "The bar at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.lark-ferreira.2": {
+      "src": "/images/life-wave-four-v1/cast-lark-ferreira-2.webp",
+      "alt": "Lark Ferreira, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-k3.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-k3-3.webp",
+      "alt": "Marrow, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/bedsit-lamps-filthy.webp",
+      "alt": "Bedsit interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.neon.kept": {
+      "src": "/images/life-wave-four-v1/hostel-neon-kept.webp",
+      "alt": "Hostel interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.service": {
+      "src": "/images/life-wave-four-v1/b13-service.webp",
+      "alt": "The equipment room at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.reception": {
+      "src": "/images/life-wave-four-v1/n1-reception.webp",
+      "alt": "The front desk at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.reception": {
+      "src": "/images/life-wave-four-v1/p7-reception.webp",
+      "alt": "The watch room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.performance": {
+      "src": "/images/life-wave-four-v1/q2-performance.webp",
+      "alt": "The stage at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.workshop": {
+      "src": "/images/life-wave-four-v1/u8-workshop.webp",
+      "alt": "The workroom at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.work": {
+      "src": "/images/life-wave-four-v1/v2-work.webp",
+      "alt": "The squad room at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.sunny-okafor.2": {
+      "src": "/images/life-wave-four-v1/cast-sunny-okafor-2.webp",
+      "alt": "Sunny Okafor, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.sunny-okafor.3": {
+      "src": "/images/life-wave-four-v1/cast-sunny-okafor-3.webp",
+      "alt": "Sunny Okafor, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-t2.2": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-t2-2.webp",
+      "alt": "Quartermaster Inés Ruiz, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-t2.2": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-t2-2.webp",
+      "alt": "Sergeant Doyle Haskins, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.dark.kept": {
+      "src": "/images/life-wave-four-v1/bedsit-dark-kept.webp",
+      "alt": "Bedsit interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/den-lamps-filthy.webp",
+      "alt": "Den interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/hostel-lamps-filthy.webp",
+      "alt": "Hostel interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.neon.kept": {
+      "src": "/images/life-wave-four-v1/workshop-neon-kept.webp",
+      "alt": "Workshop interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.work": {
+      "src": "/images/life-wave-four-v1/b13-work.webp",
+      "alt": "The open office at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.hall": {
+      "src": "/images/life-wave-four-v1/c3-hall.webp",
+      "alt": "The corridor at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.work": {
+      "src": "/images/life-wave-four-v1/g10-work.webp",
+      "alt": "The open office at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.hall": {
+      "src": "/images/life-wave-four-v1/n1-hall.webp",
+      "alt": "The corridor at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.service": {
+      "src": "/images/life-wave-four-v1/p5-service.webp",
+      "alt": "The equipment room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.seating": {
+      "src": "/images/life-wave-four-v1/q2-seating.webp",
+      "alt": "The lounge at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.service": {
+      "src": "/images/life-wave-four-v1/q2-service.webp",
+      "alt": "The back room at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.hall": {
+      "src": "/images/life-wave-four-v1/v2-hall.webp",
+      "alt": "The corridor at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.emil-onobrakpeya.2": {
+      "src": "/images/life-wave-four-v1/cast-emil-onobrakpeya-2.webp",
+      "alt": "Emil Onobrakpeya, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.mirela-ionescu.2": {
+      "src": "/images/life-wave-four-v1/cast-mirela-ionescu-2.webp",
+      "alt": "Mirela Ionescu, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-t2.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-t2-3.webp",
+      "alt": "Sergeant Doyle Haskins, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-k3.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-k3-2.webp",
+      "alt": "Marrow, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/clinic-lamps-filthy.webp",
+      "alt": "Clinic interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.den.neon.kept": {
+      "src": "/images/life-wave-four-v1/den-neon-kept.webp",
+      "alt": "Den interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.seating": {
+      "src": "/images/life-wave-four-v1/k1-seating.webp",
+      "alt": "The chapel at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.private": {
+      "src": "/images/life-wave-four-v1/m2-private.webp",
+      "alt": "The private office at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.fitting": {
+      "src": "/images/life-wave-four-v1/q5-fitting.webp",
+      "alt": "The fitting room at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.service": {
+      "src": "/images/life-wave-four-v1/u8-service.webp",
+      "alt": "The stockroom at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.emil-onobrakpeya.3": {
+      "src": "/images/life-wave-four-v1/cast-emil-onobrakpeya-3.webp",
+      "alt": "Emil Onobrakpeya, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-t2.3": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-t2-3.webp",
+      "alt": "Quartermaster Inés Ruiz, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.den.dark.kept": {
+      "src": "/images/life-wave-four-v1/den-dark-kept.webp",
+      "alt": "Den interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.dark.kept": {
+      "src": "/images/life-wave-four-v1/hostel-dark-kept.webp",
+      "alt": "Hostel interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.work": {
+      "src": "/images/life-wave-four-v1/c3-work.webp",
+      "alt": "The open office at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.reception": {
+      "src": "/images/life-wave-four-v1/g10-reception.webp",
+      "alt": "Reception at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.service": {
+      "src": "/images/life-wave-four-v1/n1-service.webp",
+      "alt": "The armoury at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.bay": {
+      "src": "/images/life-wave-four-v1/p7-bay.webp",
+      "alt": "The engine bay at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.interview": {
+      "src": "/images/life-wave-four-v1/v2-interview.webp",
+      "alt": "The interview room at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.service": {
+      "src": "/images/life-wave-four-v1/v2-service.webp",
+      "alt": "The armoury at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.song-ha-eun.3": {
+      "src": "/images/life-wave-four-v1/cast-song-ha-eun-3.webp",
+      "alt": "Song Ha-eun, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-d3.2": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-d3-2.webp",
+      "alt": "Toggle, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-d3.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-d3-3.webp",
+      "alt": "Toggle, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bar.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/bar-lamps-filthy.webp",
+      "alt": "Bar interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.neon.kept": {
+      "src": "/images/life-wave-four-v1/diner-neon-kept.webp",
+      "alt": "Diner interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.neon.kept": {
+      "src": "/images/life-wave-four-v1/hotel-neon-kept.webp",
+      "alt": "Hotel interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.private": {
+      "src": "/images/life-wave-four-v1/c3-private.webp",
+      "alt": "The private office at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.reception": {
+      "src": "/images/life-wave-four-v1/l1-reception.webp",
+      "alt": "Triage at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.control": {
+      "src": "/images/life-wave-four-v1/p5-control.webp",
+      "alt": "The control room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.reception": {
+      "src": "/images/life-wave-four-v1/q5-reception.webp",
+      "alt": "The showroom at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.keeper.gun_shop-i10.3": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-i10-3.webp",
+      "alt": "Cutter, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.hospital.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/hospital-lamps-filthy.webp",
+      "alt": "Hospital interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.neon.kept": {
+      "src": "/images/life-wave-four-v1/landing-neon-kept.webp",
+      "alt": "Landing interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.service": {
+      "src": "/images/life-wave-four-v1/k1-service.webp",
+      "alt": "The furnace room at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.work": {
+      "src": "/images/life-wave-four-v1/n1-work.webp",
+      "alt": "The squad room at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.cells": {
+      "src": "/images/life-wave-four-v1/v2-cells.webp",
+      "alt": "The cells at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hotel.dark.kept": {
+      "src": "/images/life-wave-four-v1/hotel-dark-kept.webp",
+      "alt": "Hotel interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f10.reception": {
+      "src": "/images/life-wave-four-v1/f10-reception.webp",
+      "alt": "The lobby at The Annex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.service": {
+      "src": "/images/life-wave-four-v1/p7-service.webp",
+      "alt": "The kit room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.seating": {
+      "src": "/images/life-wave-four-v1/t6-seating.webp",
+      "alt": "The main room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.mirela-ionescu.3": {
+      "src": "/images/life-wave-four-v1/cast-mirela-ionescu-3.webp",
+      "alt": "Mirela Ionescu, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-c2.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-c2-2.webp",
+      "alt": "Marisol Vega, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.neon.kept": {
+      "src": "/images/life-wave-four-v1/bedsit-neon-kept.webp",
+      "alt": "Bedsit interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.police.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/police-lamps-filthy.webp",
+      "alt": "Police interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f10.seating": {
+      "src": "/images/life-wave-four-v1/f10-seating.webp",
+      "alt": "The lecture theatre at The Annex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.surgery": {
+      "src": "/images/life-wave-four-v1/l1-surgery.webp",
+      "alt": "The operating theatre at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.service": {
+      "src": "/images/life-wave-four-v1/m2-service.webp",
+      "alt": "The equipment room at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.reception": {
+      "src": "/images/life-wave-four-v1/t6-reception.webp",
+      "alt": "The front at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.dance": {
+      "src": "/images/life-wave-four-v1/v6-dance.webp",
+      "alt": "The dance floor at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.kasimir-wolde.2": {
+      "src": "/images/life-wave-four-v1/cast-kasimir-wolde-2.webp",
+      "alt": "Kasimir Wolde, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.nadia-sirko.2": {
+      "src": "/images/life-wave-four-v1/cast-nadia-sirko-2.webp",
+      "alt": "Nadia Sirko, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.tobias-kanu.2": {
+      "src": "/images/life-wave-four-v1/cast-tobias-kanu-2.webp",
+      "alt": "Tobias Kanu, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-c2.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-c2-3.webp",
+      "alt": "Marisol Vega, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-p1.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-p1-3.webp",
+      "alt": "Juno Reyes, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bar.dark.kept": {
+      "src": "/images/life-wave-four-v1/bar-dark-kept.webp",
+      "alt": "Bar interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.dark.kept": {
+      "src": "/images/life-wave-four-v1/diner-dark-kept.webp",
+      "alt": "Diner interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.firehall.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/firehall-lamps-filthy.webp",
+      "alt": "Firehall interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.cold": {
+      "src": "/images/life-wave-four-v1/k1-cold.webp",
+      "alt": "The cold room at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.cells": {
+      "src": "/images/life-wave-four-v1/n1-cells.webp",
+      "alt": "The cells at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.mess": {
+      "src": "/images/life-wave-four-v1/p7-mess.webp",
+      "alt": "The mess at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.performance": {
+      "src": "/images/life-wave-four-v1/v6-performance.webp",
+      "alt": "The stage at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.nadia-sirko.3": {
+      "src": "/images/life-wave-four-v1/cast-nadia-sirko-3.webp",
+      "alt": "Nadia Sirko, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bar.neon.kept": {
+      "src": "/images/life-wave-four-v1/bar-neon-kept.webp",
+      "alt": "Bar interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hospital.neon.kept": {
+      "src": "/images/life-wave-four-v1/hospital-neon-kept.webp",
+      "alt": "Hospital interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.ward": {
+      "src": "/images/life-wave-four-v1/l1-ward.webp",
+      "alt": "The ward at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.bar": {
+      "src": "/images/life-wave-four-v1/p12-bar.webp",
+      "alt": "The bar at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.reception": {
+      "src": "/images/life-wave-four-v1/p12-reception.webp",
+      "alt": "The front at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.service": {
+      "src": "/images/life-wave-four-v1/v6-service.webp",
+      "alt": "The back room at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.kasimir-wolde.3": {
+      "src": "/images/life-wave-four-v1/cast-kasimir-wolde-3.webp",
+      "alt": "Kasimir Wolde, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.gun_shop-i10.2": {
+      "src": "/images/life-wave-four-v1/keeper-gun_shop-i10-2.webp",
+      "alt": "Cutter, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-p1.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-p1-2.webp",
+      "alt": "Juno Reyes, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.chapel.neon.kept": {
+      "src": "/images/life-wave-four-v1/chapel-neon-kept.webp",
+      "alt": "Chapel interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.dark.kept": {
+      "src": "/images/life-wave-four-v1/landing-dark-kept.webp",
+      "alt": "Landing interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.meeting": {
+      "src": "/images/life-wave-four-v1/c3-meeting.webp",
+      "alt": "The meeting room at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.reception": {
+      "src": "/images/life-wave-four-v1/n4-reception.webp",
+      "alt": "Reception at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r2.reception": {
+      "src": "/images/life-wave-four-v1/r2-reception.webp",
+      "alt": "The shop floor at Executive Zone Oasis",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.snug": {
+      "src": "/images/life-wave-four-v1/t6-snug.webp",
+      "alt": "The snug at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.keeper.armorer-m6.3": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-m6-3.webp",
+      "alt": "Sarge Okafor, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.chapel.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/chapel-lamps-filthy.webp",
+      "alt": "Chapel interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.diner.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/diner-lamps-filthy.webp",
+      "alt": "Diner interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.f10.service": {
+      "src": "/images/life-wave-four-v1/f10-service.webp",
+      "alt": "The prep room at The Annex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.k1.reception": {
+      "src": "/images/life-wave-four-v1/k1-reception.webp",
+      "alt": "The front office at Herschel’s Crematorium",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.reception": {
+      "src": "/images/life-wave-four-v1/w8-reception.webp",
+      "alt": "The entrance at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.tobias-kanu.3": {
+      "src": "/images/life-wave-four-v1/cast-tobias-kanu-3.webp",
+      "alt": "Tobias Kanu, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.hotel.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/hotel-lamps-filthy.webp",
+      "alt": "Hotel interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.seating": {
+      "src": "/images/life-wave-four-v1/g4-seating.webp",
+      "alt": "The chamber at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.service": {
+      "src": "/images/life-wave-four-v1/n4-service.webp",
+      "alt": "The equipment room at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.reception": {
+      "src": "/images/life-wave-four-v1/q1-reception.webp",
+      "alt": "The front at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.vero-lindqvist.2": {
+      "src": "/images/life-wave-four-v1/cast-vero-lindqvist-2.webp",
+      "alt": "Vero Lindqvist, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.armorer-m6.2": {
+      "src": "/images/life-wave-four-v1/keeper-armorer-m6-2.webp",
+      "alt": "Sarge Okafor, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.police.neon.kept": {
+      "src": "/images/life-wave-four-v1/police-neon-kept.webp",
+      "alt": "Police interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.neon.kept": {
+      "src": "/images/life-wave-four-v1/shop-neon-kept.webp",
+      "alt": "Shop interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.seating": {
+      "src": "/images/life-wave-four-v1/g8-seating.webp",
+      "alt": "The chamber at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.service": {
+      "src": "/images/life-wave-four-v1/l1-service.webp",
+      "alt": "The dispensary at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.service": {
+      "src": "/images/life-wave-four-v1/q1-service.webp",
+      "alt": "The back room at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t7.reception": {
+      "src": "/images/life-wave-four-v1/t7-reception.webp",
+      "alt": "The shop floor at Nana Meow’s Nursery",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.seating": {
+      "src": "/images/life-wave-four-v1/v6-seating.webp",
+      "alt": "The lounge at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.vero-lindqvist.3": {
+      "src": "/images/life-wave-four-v1/cast-vero-lindqvist-3.webp",
+      "alt": "Vero Lindqvist, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.firehall.neon.kept": {
+      "src": "/images/life-wave-four-v1/firehall-neon-kept.webp",
+      "alt": "Firehall interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.shop.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/shop-lamps-filthy.webp",
+      "alt": "Shop interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.service": {
+      "src": "/images/life-wave-four-v1/g4-service.webp",
+      "alt": "The records room at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.reception": {
+      "src": "/images/life-wave-four-v1/l5-reception.webp",
+      "alt": "The shop, either side of the counter at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.hall": {
+      "src": "/images/life-wave-four-v1/n4-hall.webp",
+      "alt": "The corridor at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.meeting": {
+      "src": "/images/life-wave-four-v1/n4-meeting.webp",
+      "alt": "The meeting room at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.seating": {
+      "src": "/images/life-wave-four-v1/q1-seating.webp",
+      "alt": "The main room at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.u8.reception": {
+      "src": "/images/life-wave-four-v1/u8-reception.webp",
+      "alt": "The shop, either side of the counter at The Tool Crib",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.seating": {
+      "src": "/images/life-wave-four-v1/w8-seating.webp",
+      "alt": "The lounge at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.service": {
+      "src": "/images/life-wave-four-v1/c3-service.webp",
+      "alt": "The equipment room at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p7.bunks": {
+      "src": "/images/life-wave-four-v1/p7-bunks.webp",
+      "alt": "The bunk room at Night City Firestation #1",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.bar": {
+      "src": "/images/life-wave-four-v1/t6-bar.webp",
+      "alt": "The bar at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.reception": {
+      "src": "/images/life-wave-four-v1/g8-reception.webp",
+      "alt": "The lobby at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.service": {
+      "src": "/images/life-wave-four-v1/n12-service.webp",
+      "alt": "The back room at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.snug": {
+      "src": "/images/life-wave-four-v1/p12-snug.webp",
+      "alt": "The snug at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.bar": {
+      "src": "/images/life-wave-four-v1/w8-bar.webp",
+      "alt": "The bar at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.office": {
+      "src": "/images/life-wave-four-v1/g4-office.webp",
+      "alt": "The private office at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.reception": {
+      "src": "/images/life-wave-four-v1/m2-reception.webp",
+      "alt": "Reception at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.seating": {
+      "src": "/images/life-wave-four-v1/n12-seating.webp",
+      "alt": "The main room at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.snug": {
+      "src": "/images/life-wave-four-v1/q1-snug.webp",
+      "alt": "The snug at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t6.service": {
+      "src": "/images/life-wave-four-v1/t6-service.webp",
+      "alt": "The back room at Forlorn Hope",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g4.reception": {
+      "src": "/images/life-wave-four-v1/g4-reception.webp",
+      "alt": "The lobby at City Hall",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.snug": {
+      "src": "/images/life-wave-four-v1/n12-snug.webp",
+      "alt": "The snug at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.bar": {
+      "src": "/images/life-wave-four-v1/v6-bar.webp",
+      "alt": "The bar at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l1.office": {
+      "src": "/images/life-wave-four-v1/l1-office.webp",
+      "alt": "The doctors’ office at From the Ashes",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.service": {
+      "src": "/images/life-wave-four-v1/l5-service.webp",
+      "alt": "The stockroom at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.seating": {
+      "src": "/images/life-wave-four-v1/p12-seating.webp",
+      "alt": "The main room at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t7.service": {
+      "src": "/images/life-wave-four-v1/t7-service.webp",
+      "alt": "The stockroom at Nana Meow’s Nursery",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.reception": {
+      "src": "/images/life-wave-four-v1/n12-reception.webp",
+      "alt": "The front at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q1.bar": {
+      "src": "/images/life-wave-four-v1/q1-bar.webp",
+      "alt": "The bar at Anjelika’s",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.dance": {
+      "src": "/images/life-wave-four-v1/w8-dance.webp",
+      "alt": "The dance floor at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.private": {
+      "src": "/images/life-wave-four-v1/g10-private.webp",
+      "alt": "The private office at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q5.service": {
+      "src": "/images/life-wave-four-v1/q5-service.webp",
+      "alt": "The stockroom at Ascent Outfitters",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.service": {
+      "src": "/images/life-wave-four-v1/w8-service.webp",
+      "alt": "The back room at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p12.service": {
+      "src": "/images/life-wave-four-v1/p12-service.webp",
+      "alt": "The back room at The Studio Audience",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n12.bar": {
+      "src": "/images/life-wave-four-v1/n12-bar.webp",
+      "alt": "The bar at Vargtimmen",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.r2.service": {
+      "src": "/images/life-wave-four-v1/r2-service.webp",
+      "alt": "The stockroom at Executive Zone Oasis",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v6.reception": {
+      "src": "/images/life-wave-four-v1/v6-reception.webp",
+      "alt": "The entrance at MetalStorm",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n4.work": {
+      "src": "/images/life-wave-four-v1/n4-work.webp",
+      "alt": "The open office at Petrochem Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.t7.workshop": {
+      "src": "/images/life-wave-four-v1/t7-workshop.webp",
+      "alt": "The workroom at Nana Meow’s Nursery",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.l5.workshop": {
+      "src": "/images/life-wave-four-v1/l5-workshop.webp",
+      "alt": "The workroom at The Quartermaster",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.w8.performance": {
+      "src": "/images/life-wave-four-v1/w8-performance.webp",
+      "alt": "The stage at The XX (The Twenty)",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {
