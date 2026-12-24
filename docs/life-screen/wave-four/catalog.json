@@ -1,0 +1,973 @@
+{
+  "version": "life-wave-four-v1",
+  "generator": "Built-in image generation; direct house-style reference for each image",
+  "baseRevision": "0e541c3a",
+  "images": [
+    {
+      "id": "b13-meeting",
+      "slot": "life.area.b13.meeting",
+      "subject": "named-place",
+      "alt": "The meeting room at Ziggurat Offices",
+      "allowed": {
+        "place": "b13",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "brief": "Paint the specific area the meeting room at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the meeting room at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/b13-meeting.webp",
+      "sourceMaster": "exec-0b19eb29-bb4d-4be4-8f8e-6ad4a93fa511.png",
+      "masterSha256": "3c61a9d7de0c52c99f69ecafad14da7c6cd34fd62f68b026849e6a6498cd33d4",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 195286,
+        "512": 55092
+      },
+      "styleReferences": ["public/images/places/ziggurat-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b13-private",
+      "slot": "life.area.b13.private",
+      "subject": "named-place",
+      "alt": "The private office at Ziggurat Offices",
+      "allowed": {
+        "place": "b13",
+        "area": "private",
+        "name": "the private office"
+      },
+      "brief": "Paint the specific area the private office at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A desk and a planter.. A separate private office with individual desk, visitor seating and enclosed atmosphere. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the private office at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A desk and a planter.. A separate private office with individual desk, visitor seating and enclosed atmosphere. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/b13-private.webp",
+      "sourceMaster": "exec-4a5f200c-9e05-48c4-97f7-61472d9ab935.png",
+      "masterSha256": "eacefa04ad529842057fb47ba1ee1aeafb6783803ae4cd96903e6f1719e742ca",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 173946,
+        "512": 49510
+      },
+      "styleReferences": ["public/images/places/ziggurat-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "b13-reception",
+      "slot": "life.area.b13.reception",
+      "subject": "named-place",
+      "alt": "Reception at Ziggurat Offices",
+      "allowed": {
+        "place": "b13",
+        "area": "reception",
+        "name": "reception"
+      },
+      "brief": "Paint the specific area reception at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area reception at Ziggurat Offices. Venue context: The headquarters of Ziggurat, the company responsible for building and maintaining Citinets across the continent. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/b13-reception.webp",
+      "sourceMaster": "exec-abde4686-e9ae-4729-9b10-9b95f2ea8be8.png",
+      "masterSha256": "e52078b88946bfcba19740f9f3e01b1d75a17db79e2777970b492255a3b8a63c",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 189334,
+        "512": 56704
+      },
+      "styleReferences": ["public/images/places/ziggurat-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "c3-reception",
+      "slot": "life.area.c3.reception",
+      "subject": "named-place",
+      "alt": "Reception at Cortex Complex",
+      "allowed": {
+        "place": "c3",
+        "area": "reception",
+        "name": "reception"
+      },
+      "brief": "Paint the specific area reception at Cortex Complex. Venue context: An ugly office building that vaguely resembles a human brain. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area reception at Cortex Complex. Venue context: An ugly office building that vaguely resembles a human brain. Confirmed fixtures: A reception desk and waiting seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/c3-reception.webp",
+      "sourceMaster": "exec-6f79ecc2-2d1a-4cd9-8e9c-b3089ca36921.png",
+      "masterSha256": "5735af5349406fff5e597f0f6ec39f8f4afd4e759bd0457ab01be7e075eca7a5",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 185490,
+        "512": 56446
+      },
+      "styleReferences": ["public/images/places/cortex-complex.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g10-meeting",
+      "slot": "life.area.g10.meeting",
+      "subject": "named-place",
+      "alt": "The meeting room at Merrill, Asukaga & Finch Offices",
+      "allowed": {
+        "place": "g10",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "brief": "Paint the specific area the meeting room at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the meeting room at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g10-meeting.webp",
+      "sourceMaster": "exec-7967a846-6636-49ca-8adc-ef675a0d1dad.png",
+      "masterSha256": "69eb04320d10afb5fdf3fc5cc165e14c0e6ba21943c637f86587ea399b2f21bb",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 196332,
+        "512": 55164
+      },
+      "styleReferences": ["public/images/places/merrill-asukaga-and-finch-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g10-service",
+      "slot": "life.area.g10.service",
+      "subject": "named-place",
+      "alt": "The equipment room at Merrill, Asukaga & Finch Offices",
+      "allowed": {
+        "place": "g10",
+        "area": "service",
+        "name": "the equipment room"
+      },
+      "brief": "Paint the specific area the equipment room at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: Server racks.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the equipment room at Merrill, Asukaga & Finch Offices. Venue context: The Night City headquarters of the world’s largest independent financial and investment institution. Confirmed fixtures: Server racks.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g10-service.webp",
+      "sourceMaster": "exec-4a3945f4-4082-458e-86cb-a979c78825a0.png",
+      "masterSha256": "1c17ffe5295383eae745e9052fcd007f10997f37582db76472f9ecb8cdf10935",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 189056,
+        "512": 53520
+      },
+      "styleReferences": ["public/images/places/merrill-asukaga-and-finch-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g8-office",
+      "slot": "life.area.g8.office",
+      "subject": "named-place",
+      "alt": "The private office at Hall of Justice",
+      "allowed": {
+        "place": "g8",
+        "area": "office",
+        "name": "the private office"
+      },
+      "brief": "Paint the specific area the private office at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: A desk and a full bookcase.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the private office at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: A desk and a full bookcase.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g8-office.webp",
+      "sourceMaster": "exec-76ab4c1e-ea69-41d2-a552-960938ac07cd.png",
+      "masterSha256": "06ff222e6ad379ca205ecb6cec0d1a9ae5e893dae88080681af2447e54377b79",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 151038,
+        "512": 46478
+      },
+      "styleReferences": ["public/images/places/hall-of-justice.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "g8-service",
+      "slot": "life.area.g8.service",
+      "subject": "named-place",
+      "alt": "The records room at Hall of Justice",
+      "allowed": {
+        "place": "g8",
+        "area": "service",
+        "name": "the records room"
+      },
+      "brief": "Paint the specific area the records room at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: Loaded shelving, a full bookcase and cabinets.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the records room at Hall of Justice. Venue context: Courthouse and jail all in one. Confirmed fixtures: Loaded shelving, a full bookcase and cabinets.. A noticeably separate utilitarian service or storage area, featuring its exact fixtures, away from the entrance and public room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/g8-service.webp",
+      "sourceMaster": "exec-01e52bcc-a989-4030-9146-97a74d98f2a0.png",
+      "masterSha256": "685941c113e576e00b8986a33bbdb3162d5be206b6c3f95d2b80226ce38153bb",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 188894,
+        "512": 53130
+      },
+      "styleReferences": ["public/images/places/hall-of-justice.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "m2-meeting",
+      "slot": "life.area.m2.meeting",
+      "subject": "named-place",
+      "alt": "The meeting room at Militech Offices",
+      "allowed": {
+        "place": "m2",
+        "area": "meeting",
+        "name": "the meeting room"
+      },
+      "brief": "Paint the specific area the meeting room at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the meeting room at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: A long conference table and a cabinet.. A dedicated meeting space with its own table and chairs, away from reception or open workstations. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/m2-meeting.webp",
+      "sourceMaster": "exec-1d7240b4-24f6-4b1f-ae27-4411930928cf.png",
+      "masterSha256": "cc84751602174a39d55d305ee2f1759531dc32fe33d00ac0147dc45feddf2ec9",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 154856,
+        "512": 44766
+      },
+      "styleReferences": ["public/images/places/militech-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "m2-work",
+      "slot": "life.area.m2.work",
+      "subject": "named-place",
+      "alt": "The open office at Militech Offices",
+      "allowed": {
+        "place": "m2",
+        "area": "work",
+        "name": "the open office"
+      },
+      "brief": "Paint the specific area the open office at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: Rows of desks and a planter.. A distinct working area, with the actual workstations and practical equipment as the main focus. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the open office at Militech Offices. Venue context: Night City headquarters for Militech, a one-stop shop for all your military and security needs. Confirmed fixtures: Rows of desks and a planter.. A distinct working area, with the actual workstations and practical equipment as the main focus. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/m2-work.webp",
+      "sourceMaster": "exec-1e0b75bd-8b5c-4c2c-9cc4-45fb7ef6e366.png",
+      "masterSha256": "39b15280b39a810e009d974b07ad8ee7aca8549244971be50cbf91b5b1ec41d4",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 177838,
+        "512": 52572
+      },
+      "styleReferences": ["public/images/places/militech-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "n1-interview",
+      "slot": "life.area.n1.interview",
+      "subject": "named-place",
+      "alt": "The interview room at City Police Precinct #3",
+      "allowed": {
+        "place": "n1",
+        "area": "interview",
+        "name": "the interview room"
+      },
+      "brief": "Paint the specific area the interview room at City Police Precinct #3. Venue context: A large, well-armed police precinct. Confirmed fixtures: A bare table and chairs and cabinets.. A distinct quiet interview room with its actual furniture, no detainees or interrogation in progress. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the interview room at City Police Precinct #3. Venue context: A large, well-armed police precinct. Confirmed fixtures: A bare table and chairs and cabinets.. A distinct quiet interview room with its actual furniture, no detainees or interrogation in progress. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/n1-interview.webp",
+      "sourceMaster": "exec-0748bab5-bf97-4eea-b488-161d508b5828.png",
+      "masterSha256": "f91c1f9b65f44ae206f91bea6d8cd8c2113bac408f924f35e215c4ff347c69f0",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 151668,
+        "512": 42238
+      },
+      "styleReferences": ["public/images/places/city-police-precinct-3.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p5-green",
+      "slot": "life.area.p5.green",
+      "subject": "named-place",
+      "alt": "The green room at Network 54 Offices",
+      "allowed": {
+        "place": "p5",
+        "area": "green",
+        "name": "the green room"
+      },
+      "brief": "Paint the specific area the green room at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: Sofas round a low table, a counter to eat and drink at and a wardrobe.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the green room at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: Sofas round a low table, a counter to eat and drink at and a wardrobe.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p5-green.webp",
+      "sourceMaster": "exec-c050e0cc-49de-4705-8f73-d1a6efb5a0aa.png",
+      "masterSha256": "f0aa604d39ebbc33a2ef5c2f660e5bd6b764a8b6aebd35fc4b82c08962d08b27",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 196100,
+        "512": 54440
+      },
+      "styleReferences": ["public/images/places/network-54-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p5-reception",
+      "slot": "life.area.p5.reception",
+      "subject": "named-place",
+      "alt": "Reception at Network 54 Offices",
+      "allowed": {
+        "place": "p5",
+        "area": "reception",
+        "name": "reception"
+      },
+      "brief": "Paint the specific area reception at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: A reception counter and a sofa.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area reception at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: A reception counter and a sofa.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p5-reception.webp",
+      "sourceMaster": "exec-5446c0ed-2c88-4695-9f4c-0fbe0f2fc73a.png",
+      "masterSha256": "ef2d9df2425996ef5a873e7f39a704a8935f55ad0c6de09a0d0bed1d23f7618f",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 207640,
+        "512": 58626
+      },
+      "styleReferences": ["public/images/places/network-54-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "p5-studio",
+      "slot": "life.area.p5.studio",
+      "subject": "named-place",
+      "alt": "The studio floor at Network 54 Offices",
+      "allowed": {
+        "place": "p5",
+        "area": "studio",
+        "name": "the studio floor"
+      },
+      "brief": "Paint the specific area the studio floor at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: A raised desk, studio cameras, a sofa and rails of clothes.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the studio floor at Network 54 Offices. Venue context: The Night City headquarters and broadcasting tower for Network 54. Confirmed fixtures: A raised desk, studio cameras, a sofa and rails of clothes.. Show this exact distinct room and its confirmed visible fixtures as the central subject. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/p5-studio.webp",
+      "sourceMaster": "exec-255062cd-029d-483f-8eb5-5ca0add2eb55.png",
+      "masterSha256": "0eafe4100c110b8117eed4d77dd2b660c12ea2c1fdd29909ced8595adac2f453",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 205120,
+        "512": 59458
+      },
+      "styleReferences": ["public/images/places/network-54-offices.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "q2-bar",
+      "slot": "life.area.q2.bar",
+      "subject": "named-place",
+      "alt": "The bar at Bella Mia",
+      "allowed": {
+        "place": "q2",
+        "area": "bar",
+        "name": "the bar"
+      },
+      "brief": "Paint the specific area the bar at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the bar at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: A bar counter with shelves of bottles behind it.. Show the drinks counter itself close at bar-stool eye level, with its counter, shelves, and stools prominent. Do not center dining tables or stage. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q2-bar.webp",
+      "sourceMaster": "exec-ee44945e-0bcd-429a-9b92-338f1e13529f.png",
+      "masterSha256": "22ede5e9cc20070320093094649e5d9c920de96a922a2034591af03e9ca546ed",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 199440,
+        "512": 58680
+      },
+      "styleReferences": ["public/images/places/bella-mia.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "q2-dance",
+      "slot": "life.area.q2.dance",
+      "subject": "named-place",
+      "alt": "The dance floor at Bella Mia",
+      "allowed": {
+        "place": "q2",
+        "area": "dance",
+        "name": "the dance floor"
+      },
+      "brief": "Paint the specific area the dance floor at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: Open floor.. Show the club dance area with the illuminated floor prominently visible; generic fully clothed adult patrons if natural, no intimate behavior. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the dance floor at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: Open floor.. Show the club dance area with the illuminated floor prominently visible; generic fully clothed adult patrons if natural, no intimate behavior. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q2-dance.webp",
+      "sourceMaster": "exec-df326b4f-5fb5-43ca-9738-99830695339c.png",
+      "masterSha256": "6a71f294db6c4503101d66efce0c0d0246514cdcdae97c59b9d0c03182672645",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 195768,
+        "512": 58976
+      },
+      "styleReferences": ["public/images/places/bella-mia.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "q2-reception",
+      "slot": "life.area.q2.reception",
+      "subject": "named-place",
+      "alt": "The entrance at Bella Mia",
+      "allowed": {
+        "place": "q2",
+        "area": "reception",
+        "name": "the entrance"
+      },
+      "brief": "Paint the specific area the entrance at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: An admissions desk.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the entrance at Bella Mia. Venue context: A club where the affluent and most fashionable residents of Night City go to be seen. Confirmed fixtures: An admissions desk.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/q2-reception.webp",
+      "sourceMaster": "exec-13260c86-0cde-40ba-a9fc-3b62134976a3.png",
+      "masterSha256": "21e7105d53644f46bd6ecbd12e60ec3f247c3813be64b6e12ad72fe6129ef96b",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 167042,
+        "512": 51356
+      },
+      "styleReferences": ["public/images/places/bella-mia.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "v2-reception",
+      "slot": "life.area.v2.reception",
+      "subject": "named-place",
+      "alt": "The front desk at City Police Precinct #2",
+      "allowed": {
+        "place": "v2",
+        "area": "reception",
+        "name": "the front desk"
+      },
+      "brief": "Paint the specific area the front desk at City Police Precinct #2. Venue context: Large but overworked, the cops here rely heavily on drones to patrol their beats. Confirmed fixtures: A reception counter and a row of seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Paint the specific area the front desk at City Police Precinct #2. Venue context: Large but overworked, the cops here rely heavily on drones to patrol their beats. Confirmed fixtures: A reception counter and a row of seats.. Show the actual welcome counter or entrance foreground with distinct threshold details, not a wide view of the main room. Use the input painting as exact architectural character and style reference. Keep location-specific materials and palette. If any incidental patrons are shown, they are fully clothed ordinary adults in a neutral everyday context. Avoid invented exits, named people, injuries, collectible items or plot clues.",
+      "asset": "/images/life-wave-four-v1/v2-reception.webp",
+      "sourceMaster": "exec-6960f44d-8a90-4336-ba17-97d38f37b74e.png",
+      "masterSha256": "fb41dafcd130192e17d7a0e539fb6d4874ac8aaff7701c5b883a842e9ed41492",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 190184,
+        "512": 58776
+      },
+      "styleReferences": ["public/images/places/city-police-precinct-2.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "bedsit-lamps-filthy",
+      "slot": "life.room.bedsit.lamps.filthy",
+      "subject": "reusable-room",
+      "alt": "Bedsit interior, lamps light, filthy condition",
+      "allowed": {
+        "kind": "bedsit",
+        "light": "lamps",
+        "state": "filthy"
+      },
+      "brief": "Anonymous adaptable bedsit interior: one small room somebody lives in, with a bed in an alcove and a kitchenette. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable bedsit interior: one small room somebody lives in, with a bed in an alcove and a kitchenette. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/bedsit-lamps-filthy.webp",
+      "sourceMaster": "exec-b5011e76-7c3e-4610-ba7f-d08891114ebf.png",
+      "masterSha256": "69bb5faa1d9a102afb6e945aaa43a1ae6e05dd50742c67e53635751ed91d3567",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 133492,
+        "512": 40620
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/bedsit-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "clinic-neon-kept",
+      "slot": "life.room.clinic.neon.kept",
+      "subject": "reusable-room",
+      "alt": "Clinic interior, neon light, kept condition",
+      "allowed": {
+        "kind": "clinic",
+        "light": "neon",
+        "state": "kept"
+      },
+      "brief": "Anonymous adaptable clinic interior: a back-room surgery: somewhere to wait, a chair, and a store. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable clinic interior: a back-room surgery: somewhere to wait, a chair, and a store. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/clinic-neon-kept.webp",
+      "sourceMaster": "exec-dfb77cd8-1c8c-4527-b60e-c782049ec2e6.png",
+      "masterSha256": "a09bd1c63846242168bc3b02cb23133e71d19a127dd30f93732a65e77e5ebb00",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 159204,
+        "512": 47956
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/clinic-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-dark-kept",
+      "slot": "life.room.flat.dark.kept",
+      "subject": "reusable-room",
+      "alt": "Flat interior, dark light, kept condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "dark",
+        "state": "kept"
+      },
+      "brief": "Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Very dim interior with one faint practical lamp or indirect window glow; clean and intact despite low light. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Very dim interior with one faint practical lamp or indirect window glow; clean and intact despite low light. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/flat-dark-kept.webp",
+      "sourceMaster": "exec-dfcdcd4a-2476-4c97-8fe3-3e092460c8fb.png",
+      "masterSha256": "ec1f0791b25c595381c45dd74fe9f434bef317a241edf065bfa2258938a4a736",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 115992,
+        "512": 33320
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-lamps-filthy",
+      "slot": "life.room.flat.lamps.filthy",
+      "subject": "reusable-room",
+      "alt": "Flat interior, lamps light, filthy condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "lamps",
+        "state": "filthy"
+      },
+      "brief": "Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/flat-lamps-filthy.webp",
+      "sourceMaster": "exec-9fc68a54-1f47-4b2e-a04c-ff7b785cfa03.png",
+      "masterSha256": "340167bbb10b5721dd2e96d703e8e0854c1172b1fed4b8277f91918f4123a8f6",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 142990,
+        "512": 45504
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "flat-neon-kept",
+      "slot": "life.room.flat.neon.kept",
+      "subject": "reusable-room",
+      "alt": "Flat interior, neon light, kept condition",
+      "allowed": {
+        "kind": "flat",
+        "light": "neon",
+        "state": "kept"
+      },
+      "brief": "Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable flat interior: a flat with a hallway, a living room, a bedroom and a kitchen. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/flat-neon-kept.webp",
+      "sourceMaster": "exec-51348539-0cbb-4318-b060-658bd132dd69.png",
+      "masterSha256": "78c07b6ced1336fcda251a0f4e1bf42eb9e5b6fc29969fbf177dc8759c23be92",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 165470,
+        "512": 50814
+      },
+      "styleReferences": ["public/images/life-pilot-v1/flat-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "hostel-neon-kept",
+      "slot": "life.room.hostel.neon.kept",
+      "subject": "reusable-room",
+      "alt": "Hostel interior, neon light, kept condition",
+      "allowed": {
+        "kind": "hostel",
+        "light": "neon",
+        "state": "kept"
+      },
+      "brief": "Anonymous adaptable hostel interior: bunks or sleeping cubes by the night. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable hostel interior: bunks or sleeping cubes by the night. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/hostel-neon-kept.webp",
+      "sourceMaster": "exec-df8ffd57-e8a2-47d6-8b8e-eda79b776ae5.png",
+      "masterSha256": "5578126c526084a8473f61c23d85958533c4b4da53e31d092e76047849d362ea",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 165366,
+        "512": 50338
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/hostel-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "landing-lamps-filthy",
+      "slot": "life.room.landing.lamps.filthy",
+      "subject": "reusable-room",
+      "alt": "Landing interior, lamps light, filthy condition",
+      "allowed": {
+        "kind": "landing",
+        "light": "lamps",
+        "state": "filthy"
+      },
+      "brief": "Anonymous adaptable landing interior: the stairs and the landing outside people’s doors. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable landing interior: the stairs and the landing outside people’s doors. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/landing-lamps-filthy.webp",
+      "sourceMaster": "exec-751c3bbb-ad6c-49ec-b918-1b7ea45da3c1.png",
+      "masterSha256": "ade0d80a447af9d6586857495db9af7f3fd9bdab131414ab55e389f3a43f163c",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 138112,
+        "512": 44334
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/landing-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "office-lamps-filthy",
+      "slot": "life.room.office.lamps.filthy",
+      "subject": "reusable-room",
+      "alt": "Office interior, lamps light, filthy condition",
+      "allowed": {
+        "kind": "office",
+        "light": "lamps",
+        "state": "filthy"
+      },
+      "brief": "Anonymous adaptable office interior: a small office over or behind something, with a room for whoever runs it. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable office interior: a small office over or behind something, with a room for whoever runs it. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/office-lamps-filthy.webp",
+      "sourceMaster": "exec-f6168f3e-291c-46a3-83c1-100161d1f123.png",
+      "masterSha256": "4ecb8ca2494e3f874aec21627d19e47f2a45b679553ccbe4d3f5d1f1346869bf",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 136442,
+        "512": 42460
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/office-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "office-neon-kept",
+      "slot": "life.room.office.neon.kept",
+      "subject": "reusable-room",
+      "alt": "Office interior, neon light, kept condition",
+      "allowed": {
+        "kind": "office",
+        "light": "neon",
+        "state": "kept"
+      },
+      "brief": "Anonymous adaptable office interior: a small office over or behind something, with a room for whoever runs it. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable office interior: a small office over or behind something, with a room for whoever runs it. Condition: Clean, cared for, orderly and in active use; no rubbish or decay. Lighting: Visible neon strips and signs cast colorful reflected practical light; avoid all readable writing. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/office-neon-kept.webp",
+      "sourceMaster": "exec-7cb2bd52-9af5-4a4e-93b6-afa6896723ac.png",
+      "masterSha256": "4d22170b55e97a6cfe7c172c6878f7206fec49d16d09ea78b1a7663d18578173",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 157334,
+        "512": 46960
+      },
+      "styleReferences": ["public/images/life-wave-two-v1/office-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "workshop-lamps-filthy",
+      "slot": "life.room.workshop.lamps.filthy",
+      "subject": "reusable-room",
+      "alt": "Workshop interior, lamps light, filthy condition",
+      "allowed": {
+        "kind": "workshop",
+        "light": "lamps",
+        "state": "filthy"
+      },
+      "brief": "Anonymous adaptable workshop interior: a garage, a lock-up, a workshop or a store. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "focalPoint": [0.5, 0.45],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Anonymous adaptable workshop interior: a garage, a lock-up, a workshop or a store. Condition: The room is clearly neglected and very untidy: scattered paper, rubbish, stains, dust, used surfaces. Furniture remains structurally intact. Lighting: Ordinary warm practical lamps with soft amber shadows. Change the camera angle and arrangement compared with the reference while maintaining the specific room kind, texture and house style. Clearly express both specified conditions. No named people, unique valuables, clues, screens with text, weapons or plot events. Ordinary room-appropriate fixed furnishings only.",
+      "asset": "/images/life-wave-four-v1/workshop-lamps-filthy.webp",
+      "sourceMaster": "exec-0a2c3a21-5842-45ed-95ea-7977b4c47e04.png",
+      "masterSha256": "cf4c8e0048af4157782b82c67c5c51e99c598dd5b45fea420ff39f5422f0d951",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 161560,
+        "512": 49784
+      },
+      "styleReferences": ["public/images/life-pilot-v1/workshop-lamps-worn.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "cast-deacon-ferris-2",
+      "slot": "life.cast.deacon-ferris.2",
+      "subject": "recurring-person",
+      "alt": "Deacon Ferris, conversation portrait 2",
+      "allowed": {
+        "kind": "cast",
+        "id": "deacon-ferris",
+        "name": "Deacon Ferris",
+        "variant": 2
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Deacon Ferris, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Deacon Ferris, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/cast-deacon-ferris-2.webp",
+      "sourceMaster": "exec-0c1b87ec-1715-433c-9d96-84ac5e2bebc8.png",
+      "masterSha256": "b60d8fe3f1803aba27fcce88761d882201ee6eb0d464cb4aabad78778c1190e6",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 113178,
+        "512": 34322
+      },
+      "styleReferences": ["public/images/cast/deacon-ferris.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "cast-deacon-ferris-3",
+      "slot": "life.cast.deacon-ferris.3",
+      "subject": "recurring-person",
+      "alt": "Deacon Ferris, conversation portrait 3",
+      "allowed": {
+        "kind": "cast",
+        "id": "deacon-ferris",
+        "name": "Deacon Ferris",
+        "variant": 3
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Deacon Ferris, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Deacon Ferris, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/cast-deacon-ferris-3.webp",
+      "sourceMaster": "exec-491552b2-6683-41aa-967a-398add2159be.png",
+      "masterSha256": "cacb29e755964c78db5b7f0b2718b02793ab91ac57277f54dee5fd3b9c760bd7",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 98444,
+        "512": 29922
+      },
+      "styleReferences": ["public/images/cast/deacon-ferris.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "cast-lark-ferreira-2",
+      "slot": "life.cast.lark-ferreira.2",
+      "subject": "recurring-person",
+      "alt": "Lark Ferreira, conversation portrait 2",
+      "allowed": {
+        "kind": "cast",
+        "id": "lark-ferreira",
+        "name": "Lark Ferreira",
+        "variant": 2
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Lark Ferreira, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Lark Ferreira, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/cast-lark-ferreira-2.webp",
+      "sourceMaster": "exec-305d0e19-f46c-4af1-bcc9-553e663c5664.png",
+      "masterSha256": "8f6f8aef935b8518ccf5a5c3dcfecdc13bcad9ef9335354c3d3de48932f7fa72",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 134682,
+        "512": 39782
+      },
+      "styleReferences": ["public/images/cast/lark-ferreira.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "cast-lark-ferreira-3",
+      "slot": "life.cast.lark-ferreira.3",
+      "subject": "recurring-person",
+      "alt": "Lark Ferreira, conversation portrait 3",
+      "allowed": {
+        "kind": "cast",
+        "id": "lark-ferreira",
+        "name": "Lark Ferreira",
+        "variant": 3
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Lark Ferreira, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Lark Ferreira, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/cast-lark-ferreira-3.webp",
+      "sourceMaster": "exec-b638f8e6-0a18-4cf0-a08c-00ed21f72126.png",
+      "masterSha256": "c744ae81f8015c21cd03dfc3712b6901600616628aa214bb383e3b985667d1f0",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 116642,
+        "512": 36572
+      },
+      "styleReferences": ["public/images/cast/lark-ferreira.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "cast-song-ha-eun-2",
+      "slot": "life.cast.song-ha-eun.2",
+      "subject": "recurring-person",
+      "alt": "Song Ha-eun, conversation portrait 2",
+      "allowed": {
+        "kind": "cast",
+        "id": "song-ha-eun",
+        "name": "Song Ha-eun",
+        "variant": 2
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Song Ha-eun, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Song Ha-eun, Enemy. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/cast-song-ha-eun-2.webp",
+      "sourceMaster": "exec-130e23fe-a0f3-4932-b1c0-b8c45a0d6644.png",
+      "masterSha256": "7cceb5be51092eb90a38004e0b562cab0ad63710eafaa34e1fecc60028197489",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 112684,
+        "512": 35270
+      },
+      "styleReferences": ["public/images/cast/song-ha-eun.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "keeper-street-j1-2",
+      "slot": "life.keeper.street-j1.2",
+      "subject": "recurring-person",
+      "alt": "Willy Maze, conversation portrait 2",
+      "allowed": {
+        "kind": "keeper",
+        "id": "street-j1",
+        "name": "Willy Maze",
+        "variant": 2,
+        "vendor": "street@j1"
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Willy Maze, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Willy Maze, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/keeper-street-j1-2.webp",
+      "sourceMaster": "exec-436c038c-03fc-4e5b-83f4-9d4978d0f3e1.png",
+      "masterSha256": "f69d890d5d58d1706c4cda3b9685cea86852cb3e8286a043ee99d98abea28bcc",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 122600,
+        "512": 43302
+      },
+      "styleReferences": ["public/images/keepers/street-j1.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "keeper-street-j1-3",
+      "slot": "life.keeper.street-j1.3",
+      "subject": "recurring-person",
+      "alt": "Willy Maze, conversation portrait 3",
+      "allowed": {
+        "kind": "keeper",
+        "id": "street-j1",
+        "name": "Willy Maze",
+        "variant": 3,
+        "vendor": "street@j1"
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Willy Maze, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Willy Maze, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/keeper-street-j1-3.webp",
+      "sourceMaster": "exec-f95a4439-b380-4c86-93ae-d1caffd8fec8.png",
+      "masterSha256": "aaac39985725674f842c65f9a7a09ed4fc2eca1c9ed51d10fd63122a986084e5",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 124876,
+        "512": 44086
+      },
+      "styleReferences": ["public/images/keepers/street-j1.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "keeper-street-k3-3",
+      "slot": "life.keeper.street-k3.3",
+      "subject": "recurring-person",
+      "alt": "Marrow, conversation portrait 3",
+      "allowed": {
+        "kind": "keeper",
+        "id": "street-k3",
+        "name": "Marrow",
+        "variant": 3,
+        "vendor": "street@k3"
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Marrow, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Marrow, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/keeper-street-k3-3.webp",
+      "sourceMaster": "exec-6d4c564b-2c4b-476c-9009-8f1b5f8dc332.png",
+      "masterSha256": "34974b92bebf1489d85fc241af1f4f3c625d5a1ddc878811b7f73cb4379ed268",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 115612,
+        "512": 40652
+      },
+      "styleReferences": ["public/images/keepers/street-k3.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "keeper-street-x5-2",
+      "slot": "life.keeper.street-x5.2",
+      "subject": "recurring-person",
+      "alt": "Pilar Ochoa, conversation portrait 2",
+      "allowed": {
+        "kind": "keeper",
+        "id": "street-x5",
+        "name": "Pilar Ochoa",
+        "variant": 2,
+        "vendor": "street@x5"
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Pilar Ochoa, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Pilar Ochoa, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: medium contextual portrait, standing or seated upright, one hand naturally near a practical table or counter, face clear and forward. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/keeper-street-x5-2.webp",
+      "sourceMaster": "exec-1e9e9c64-5a56-4427-ab4f-37df02890b4b.png",
+      "masterSha256": "766b3fed6aea5a3f2c887a4a1c2804e6601e67b200cec0433cf6afccdf0945b6",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 120538,
+        "512": 41296
+      },
+      "styleReferences": ["public/images/keepers/street-x5.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    },
+    {
+      "id": "keeper-street-x5-3",
+      "slot": "life.keeper.street-x5.3",
+      "subject": "recurring-person",
+      "alt": "Pilar Ochoa, conversation portrait 3",
+      "allowed": {
+        "kind": "keeper",
+        "id": "street-x5",
+        "name": "Pilar Ochoa",
+        "variant": 3,
+        "vendor": "street@x5"
+      },
+      "brief": "Create a new framing of the EXACT SAME established person depicted in the input painting, Pilar Ochoa, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "focalPoint": [0.5, 0.32],
+      "prompt": "Use case: stylized-concept. Asset: one NEW cinematic landscape 3:2 oil painting for the existing Night City Tales solo RPG. Image 1 is a DIRECT existing game-art reference. Match its rough hand-painted oil and chunky impasto brushwork, grainy scumbled shadow, broken-colour strokes, atmospheric practical light flecks, gritty materials and tactile wear. Preserve the reference palette and specific world atmosphere, avoiding smooth glossy digital or photographic rendering. Composition readable in central desktop portrait crop and wide mobile crop. No UI, overlay text, watermark, invented logos or readable signs. Create a new framing of the EXACT SAME established person depicted in the input painting, Pilar Ochoa, Shopkeeper. Preserve their face, apparent age, ethnicity, body type, hair, distinctive styling, clothing, prosthetics and cyberware. Do not invent new identity features. Composition: closer three-quarter conversational portrait, different believable posture and expression, side-lit face clearly visible, no hand against the cheek unless reference requires it. Keep the same environmental character and palette as source; use notably different posture and framing while preserving identity. Only that person, no other identifiable characters.",
+      "asset": "/images/life-wave-four-v1/keeper-street-x5-3.webp",
+      "sourceMaster": "exec-59bc2f1c-b411-4df7-a9b2-546e160ffa9a.png",
+      "masterSha256": "7a58be2e651665a474d46a77c0a7148ac47de00e8d9a1d831d52d21a806ffb17",
+      "ratio": "3:2",
+      "bytes": {
+        "1024": 116844,
+        "512": 40322
+      },
+      "styleReferences": ["public/images/keepers/street-x5.webp"],
+      "referenceRole": "Direct project artwork style reference; identity reference additionally used for recurring person framings",
+      "review": "Accepted after composition and direct-reference visual comparison"
+    }
+  ],
+  "encodedBytes": 7770642
+}

@@ -2036,6 +2036,196 @@
       "src": "/images/life-wave-three-v1/t8-reception.webp",
       "alt": "The front counter at Night City Animal Shelter",
       "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.meeting": {
+      "src": "/images/life-wave-four-v1/b13-meeting.webp",
+      "alt": "The meeting room at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.reception": {
+      "src": "/images/life-wave-four-v1/b13-reception.webp",
+      "alt": "Reception at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.c3.reception": {
+      "src": "/images/life-wave-four-v1/c3-reception.webp",
+      "alt": "Reception at Cortex Complex",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.service": {
+      "src": "/images/life-wave-four-v1/g10-service.webp",
+      "alt": "The equipment room at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.office": {
+      "src": "/images/life-wave-four-v1/g8-office.webp",
+      "alt": "The private office at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g8.service": {
+      "src": "/images/life-wave-four-v1/g8-service.webp",
+      "alt": "The records room at Hall of Justice",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.meeting": {
+      "src": "/images/life-wave-four-v1/m2-meeting.webp",
+      "alt": "The meeting room at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.m2.work": {
+      "src": "/images/life-wave-four-v1/m2-work.webp",
+      "alt": "The open office at Militech Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.green": {
+      "src": "/images/life-wave-four-v1/p5-green.webp",
+      "alt": "The green room at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.reception": {
+      "src": "/images/life-wave-four-v1/p5-reception.webp",
+      "alt": "Reception at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.dance": {
+      "src": "/images/life-wave-four-v1/q2-dance.webp",
+      "alt": "The dance floor at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.reception": {
+      "src": "/images/life-wave-four-v1/q2-reception.webp",
+      "alt": "The entrance at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.v2.reception": {
+      "src": "/images/life-wave-four-v1/v2-reception.webp",
+      "alt": "The front desk at City Police Precinct #2",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.deacon-ferris.2": {
+      "src": "/images/life-wave-four-v1/cast-deacon-ferris-2.webp",
+      "alt": "Deacon Ferris, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.deacon-ferris.3": {
+      "src": "/images/life-wave-four-v1/cast-deacon-ferris-3.webp",
+      "alt": "Deacon Ferris, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.lark-ferreira.3": {
+      "src": "/images/life-wave-four-v1/cast-lark-ferreira-3.webp",
+      "alt": "Lark Ferreira, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.cast.song-ha-eun.2": {
+      "src": "/images/life-wave-four-v1/cast-song-ha-eun-2.webp",
+      "alt": "Song Ha-eun, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-j1.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-j1-2.webp",
+      "alt": "Willy Maze, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-j1.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-j1-3.webp",
+      "alt": "Willy Maze, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-x5.2": {
+      "src": "/images/life-wave-four-v1/keeper-street-x5-2.webp",
+      "alt": "Pilar Ochoa, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-x5.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-x5-3.webp",
+      "alt": "Pilar Ochoa, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.clinic.neon.kept": {
+      "src": "/images/life-wave-four-v1/clinic-neon-kept.webp",
+      "alt": "Clinic interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.dark.kept": {
+      "src": "/images/life-wave-four-v1/flat-dark-kept.webp",
+      "alt": "Flat interior, dark light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/flat-lamps-filthy.webp",
+      "alt": "Flat interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.flat.neon.kept": {
+      "src": "/images/life-wave-four-v1/flat-neon-kept.webp",
+      "alt": "Flat interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.landing.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/landing-lamps-filthy.webp",
+      "alt": "Landing interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/office-lamps-filthy.webp",
+      "alt": "Office interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.office.neon.kept": {
+      "src": "/images/life-wave-four-v1/office-neon-kept.webp",
+      "alt": "Office interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.workshop.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/workshop-lamps-filthy.webp",
+      "alt": "Workshop interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.b13.private": {
+      "src": "/images/life-wave-four-v1/b13-private.webp",
+      "alt": "The private office at Ziggurat Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.g10.meeting": {
+      "src": "/images/life-wave-four-v1/g10-meeting.webp",
+      "alt": "The meeting room at Merrill, Asukaga & Finch Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.n1.interview": {
+      "src": "/images/life-wave-four-v1/n1-interview.webp",
+      "alt": "The interview room at City Police Precinct #3",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.p5.studio": {
+      "src": "/images/life-wave-four-v1/p5-studio.webp",
+      "alt": "The studio floor at Network 54 Offices",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.area.q2.bar": {
+      "src": "/images/life-wave-four-v1/q2-bar.webp",
+      "alt": "The bar at Bella Mia",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.cast.lark-ferreira.2": {
+      "src": "/images/life-wave-four-v1/cast-lark-ferreira-2.webp",
+      "alt": "Lark Ferreira, conversation portrait 2",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.keeper.street-k3.3": {
+      "src": "/images/life-wave-four-v1/keeper-street-k3-3.webp",
+      "alt": "Marrow, conversation portrait 3",
+      "focalPoint": [0.5, 0.32]
+    },
+    "life.room.bedsit.lamps.filthy": {
+      "src": "/images/life-wave-four-v1/bedsit-lamps-filthy.webp",
+      "alt": "Bedsit interior, lamps light, filthy condition",
+      "focalPoint": [0.5, 0.45]
+    },
+    "life.room.hostel.neon.kept": {
+      "src": "/images/life-wave-four-v1/hostel-neon-kept.webp",
+      "alt": "Hostel interior, neon light, kept condition",
+      "focalPoint": [0.5, 0.45]
     }
   },
   "itemArt": {
