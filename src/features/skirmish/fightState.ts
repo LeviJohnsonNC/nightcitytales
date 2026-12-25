@@ -12,6 +12,7 @@ import {
   getWeapon,
   isAmmoStack,
   isNumb,
+  luckRemaining,
   lifeFightId,
   platingSp,
   woundStateFor,
@@ -83,6 +84,8 @@ type Pockets = {
   grenades: (Stock & { kind?: GrenadeId; launcher?: true })[];
   /** The shield they brought, when it is one they could leave behind in pieces. */
   ward?: Stock;
+  /** Points of Luck they had left. */
+  luck?: number;
   injury: Injury | null;
 };
 export type SavedFight = {
@@ -148,6 +151,9 @@ export function pocketsOf(input: {
   const fitted = cyberware.map((c) => c.item_id);
   const level = (id: string) =>
     Math.max(0, ...character.skills.filter((s) => s.skill_id === id).map((s) => s.level));
+  const knows = (stat: string, ...skills: string[]) =>
+    (stats[stat] ?? 0) + Math.max(...skills.map(level));
+  const luck = luckRemaining(vitals.luck_current, stats);
   const blades = [
     ...weapons.map((row) => row.item_id).filter((id) => id in K.blades),
     ...fitted.filter((id) => id in K.blades),
@@ -203,10 +209,16 @@ export function pocketsOf(input: {
         itemId: row.item_id,
         loaded: row.ammo_loaded,
         total: total(row.item_id),
+        burst: knows("ref", "autofire"),
         ...(loads[row.id] && { holds: loads[row.id]! }),
       })),
       blades,
-      brawl: (stats["dex"] ?? 0) + Math.max(level("brawling"), level("martial_arts")),
+      brawl: knows("dex", "brawling", "martial_arts"),
+      evasion: knows("dex", "evasion"),
+      stealth: knows("dex", "stealth"),
+      talk: knows("cool", "persuasion", "interrogation"),
+      luck,
+      ...(character.roleAbility && { rank: character.roleAbility.rank }),
       chrome: fitted,
       spare: roundsOf(rounds),
       grenades: bagOf(grenades),
@@ -226,6 +238,7 @@ export function pocketsOf(input: {
     },
     rounds,
     grenades,
+    luck,
     // One of those would be the one they put up first, and is still there afterwards.
     ...(ward &&
       !fitted.some((id) => known(K.ward.fitted, id)) && {
@@ -286,7 +299,14 @@ export function openFight(input: {
   const actors = Object.values(input.state.combatants);
   const player = actors.find((c) => c.isPlayer)!;
   const on = (c: Combatant) => tileOf(arena, data[c.id]!.position);
-  const { guns: rows, sheet, rounds, grenades, ward } = pocketsOf({ ...input, sp: player.spBody });
+  const {
+    guns: rows,
+    sheet,
+    rounds,
+    grenades,
+    ward,
+    luck,
+  } = pocketsOf({ ...input, sp: player.spBody });
   const { self, guns } = enlist({ ...sheet, tile: on(player) });
   const state = startFight({
     arena,
@@ -314,6 +334,7 @@ export function openFight(input: {
     was: self.guns.map((g) => g.loaded),
     rounds,
     grenades,
+    luck,
     ...(ward && { ward }),
     injury,
   });
@@ -377,7 +398,13 @@ export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): Li
       defeated: f.down,
     };
     data[id] = { ...data[id]!, position: centreOf(f.tile) };
-    if (f.gone) Object.assign(data[id]!, { exitReason: "withdrawn", exitCause: "morale" });
+    if (f.gaveUp)
+      Object.assign(data[id]!, {
+        exitReason: "withdrawn",
+        exitCause: "morale",
+        contactOutcome: "surrendered",
+      });
+    else if (f.gone) Object.assign(data[id]!, { exitReason: "withdrawn", exitCause: "morale" });
     else if (id !== player.id && f.down && f.beyond) data[id]!.exitReason = "dead";
   }
   combatants[player.id] = {
@@ -495,6 +522,8 @@ export function usedUp(from: Pockets, now: Skirmish) {
       .filter((r) => r.now !== r.n)
       .map(({ id, now }) => ({ id, now })),
     injury: now.injury !== from.injury ? now.injury : null,
+    /** What Luck there is, where that is not what there was. */
+    luck: from.luck !== undefined && (now.luck ?? from.luck) !== from.luck ? now.luck! : null,
     /** What is in a gun now, where that is not what was. */
     loads,
   };

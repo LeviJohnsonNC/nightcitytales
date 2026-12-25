@@ -235,12 +235,12 @@ export function ledgerOf(input: {
           i,
         );
       case "takedown": {
-        const hands = you.gun < 0 || !gun;
+        const hands = !!e.quiet || you.gun < 0 || !gun;
         return blow(
           {
             by: e.id,
             to: e.targetId,
-            weapon: hands ? (you.blade ? bladeOf(you.blade).name : "Hands") : gun.name,
+            weapon: hands ? (you.blade ? bladeOf(you.blade).name : "Hands") : gun!.name,
             close: hands,
             hit: true,
             damage: hpOf.get(e.targetId) ?? 0,
@@ -388,6 +388,13 @@ export function ledgerOf(input: {
             autoFail: e.roll === 10,
             survived: !e.died,
           },
+        );
+      case "talk":
+        return push(
+          MORALE_EVENT,
+          `You tell ${called(e.targetId)} to give up. ${e.won ? "They do." : "They will not."}`,
+          { combatant: called(e.targetId), broke: e.won, gaveUp: e.won },
+          { roll: e.roll, need: e.need },
         );
       case "flee":
         // Once: they run for as long as it takes them to get there.

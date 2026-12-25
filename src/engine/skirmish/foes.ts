@@ -16,6 +16,7 @@ import { TACTICS } from "./tactics";
 import type { Fighter, Plan, Skirmish } from "./types";
 import { mannerIn, prey, rank, reachOf, rivals, standing, youIn } from "./who";
 import { flight } from "./nerve";
+import { movedTo, notices, quietly, searchFor } from "./stealth";
 
 export function planFor(state: Skirmish, who: Fighter): Plan {
   const against = rivals(state, who);
@@ -34,7 +35,16 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
   if (who.burning) return { ...stay("douse"), path: outOfIt(state, who) };
   if (who.staggered) return stay("reel");
   if (who.trouble) return stay("fetch");
-  if (!closest) return stay("wait");
+  if (!closest) {
+    if (who.side !== "them" || who.turned || !state.hidden) return stay("wait");
+    return (
+      flight(state, who) ??
+      getClear(state, who, who) ??
+      // Seeing to their own does not wait for anybody to be found.
+      (mannerIn(who) === "medic" ? TACTICS.medic!(state, who, [], who) : null) ??
+      searchFor(state, who)
+    );
+  }
   const runs = flight(state, who);
   if (runs) return runs;
   const out = getClear(state, who, closest);
@@ -124,6 +134,9 @@ export function plans(state: Skirmish): Plan[] {
   const ahead: Skirmish = { ...state, fighters: { ...state.fighters } };
   return standing(state, "them").map((foe) => {
     const plan = planFor(ahead, ahead.fighters[foe.id]!);
+    // Whoever finds the player tells everybody after them.
+    if (ahead.hidden && plan.path.some((tile) => notices(ahead, { ...foe, tile })))
+      ahead.hidden = null;
     ahead.fighters[foe.id] = { ...ahead.fighters[foe.id]!, tile: plan.path.at(-1)! };
     if (plan.lob) ahead.lobs = [...(ahead.lobs ?? []), { id: foe.id, by: foe.id, ...plan.lob }];
     const gone = plan.breaks && state.arena.cover?.find((c) => c.id === plan.breaks);
@@ -147,17 +160,12 @@ export function plans(state: Skirmish): Plan[] {
 export const WRECKS = SKIRMISH.grenade.cover;
 
 /** What the player would be facing from another square. */
-export function plansFrom(state: Skirmish, tile: Tile): Plan[] {
-  const you = youIn(state);
-  return plans({
-    ...state,
-    fighters: { ...state.fighters, you: { ...you, tile, hunkered: false, pinnedBy: null } },
-  });
-}
+export const plansFrom = (state: Skirmish, tile: Tile): Plan[] => plans(movedTo(state, tile));
 
 /** Whether somebody could be finished by hand from where the player stands. */
 export const finishable = (state: Skirmish, foe: Fighter) =>
-  !foe.down &&
-  foe.side === "them" &&
-  beside(youIn(state).tile, foe.tile) &&
-  (foe.staggered || foe.trouble === "dropped" || foe.hp <= foe.hpMax * SKIRMISH.takedown.share);
+  quietly(state, foe) ||
+  (!foe.down &&
+    foe.side === "them" &&
+    beside(youIn(state).tile, foe.tile) &&
+    (foe.staggered || foe.trouble === "dropped" || foe.hp <= foe.hpMax * SKIRMISH.takedown.share));

@@ -36,6 +36,10 @@ export type Fighter = {
   /** The same for each gun they carry, and by hand, when they are not all the one. */
   aims?: number[];
   hand?: number;
+  /** And for each of those guns with the trigger held down. */
+  bursts?: number[];
+  /** What everybody's chance of hitting them is worse by, in tenths. */
+  evade?: number;
   /** Squares one action covers. */
   move: number;
   guns: GunId[];
@@ -77,6 +81,9 @@ export type Fighter = {
   breaches: number;
   /** Not enough left of them to get back up, or they have been got up once already. */
   beyond: boolean;
+  /** Told to give it up already, and what came of it: down, unhurt by it, and still here. */
+  told?: boolean;
+  gaveUp?: boolean;
   /** Put down by hand, and only sleeping it off. */
   dozing?: boolean;
   /** On fire, and whose doing it was. */
@@ -153,6 +160,14 @@ export type Skirmish = {
   lit: number;
   /** What is lying hidden, for the one who knows where. */
   stash: Tile | null;
+  /** They have lost sight of the player, and this is where they last saw them. */
+  hidden?: { at: Tile } | null;
+  /** What the player brought that is neither a gun nor chrome: points of Luck left, how quiet
+   * they are, in steps, how well they talk, and their Rank. */
+  luck?: number;
+  quiet?: number;
+  talk?: number;
+  rank?: number;
   /** What this fight has done to the player for good. */
   injury: Injury | null;
   /** They have had the pain turned off: nothing staggers them, they go on using an arm or a leg
@@ -277,6 +292,8 @@ export type SkirmishEvent =
       targetId: string;
       /** Put out, and not finished off. */
       spares?: boolean;
+      /** From hiding, by hand, and nobody the wiser. */
+      quiet?: boolean;
     }
   /** The player runs at somebody to hit them. */
   | { type: "charge"; id: string; targetId: string; path: Tile[] }
@@ -401,6 +418,20 @@ export type SkirmishEvent =
   | { type: "raise"; id: string; targetId: string; at: Tile; hp: number }
   | { type: "mend"; id: string; targetId: string; healed: number; hp: number }
   | { type: "hunker"; id: string }
+  /** They have lost sight of the player, and somebody has found them again: `by` is nobody
+   * when it was their own doing. */
+  | { type: "hide"; id: string }
+  | { type: "seen"; id: string; by: string | null }
+  /** The player tells one of them it is over. `won`: they agreed. */
+  | {
+      type: "talk";
+      id: string;
+      targetId: string;
+      tenths: number;
+      need: number;
+      roll: number;
+      won: boolean;
+    }
   | { type: "watch"; id: string; shots: number }
   | { type: "reload"; id: string; round?: RoundId }
   /** `blade`: it was what they hit people with that changed. */
@@ -433,8 +464,9 @@ export type Odds = {
 
 export type SkirmishAction =
   | { kind: "move"; to: Tile }
-  | { kind: "shoot"; targetId: string; how?: Way }
-  | { kind: "strike"; targetId: string }
+  /** `luck`: points of it put on the die before it is rolled. */
+  | { kind: "shoot"; targetId: string; how?: Way; luck?: number }
+  | { kind: "strike"; targetId: string; luck?: number }
   | { kind: "takedown"; targetId: string }
   /** `what`: which of them, for somebody with more than one kind. */
   | { kind: "throw"; at: Tile; what?: GrenadeId }
@@ -445,6 +477,10 @@ export type SkirmishAction =
   | { kind: "douse" }
   | { kind: "hunker" }
   | { kind: "watch" }
+  /** Out of sight, where nobody would notice them. */
+  | { kind: "hide" }
+  /** Tell somebody to give it up. */
+  | { kind: "talk"; targetId: string; luck?: number }
   /** `with`: what goes in it, when that is not more of the same. */
   | { kind: "reload"; with?: RoundId }
   /** Send back something lying within reach. */
@@ -493,7 +529,9 @@ export type Plan = {
     | "lob"
     // Out from beside something about to go up, and seeing to themselves.
     | "clear"
-    | "douse";
+    | "douse"
+    // Looking for somebody they have lost sight of.
+    | "search";
   /** The squares they will walk, theirs first. One square when they are staying put. */
   path: Tile[];
   /** The chance they will have from there, when they attack. */
@@ -506,6 +544,8 @@ export type Plan = {
   thing?: string;
   area?: Tile[];
   how?: Breach;
+  /** Looking there, they would see the player. */
+  finds?: true;
   /** What they mean to throw, and where it would land. */
   lob?: { kind: GrenadeId; at: Tile };
 };

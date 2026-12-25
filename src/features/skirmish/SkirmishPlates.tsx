@@ -17,6 +17,7 @@ import {
   Pin,
   Redo2,
   ScanEye,
+  Search,
   Shield,
   Sparkle,
   Swords,
@@ -53,6 +54,7 @@ export const INTENT_ICON = {
   douse: FireExtinguisher,
   torch: Flame,
   lob: Bomb,
+  search: Search,
 } satisfies Record<Plan["kind"], unknown>;
 /** What nobody would guess from a picture of it. */
 const SAID: ReadonlySet<Plan["kind"]> = new Set([
@@ -68,6 +70,7 @@ const SAID: ReadonlySet<Plan["kind"]> = new Set([
   "douse",
   "torch",
   "lob",
+  "search",
 ]);
 
 export function Plates({ game }: { game: Controller }) {

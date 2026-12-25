@@ -23,7 +23,13 @@ export function bite(
   gun: GunId,
   round: RoundId,
   target: Fighter,
+  /** How much harder than usual, for somebody who never saw it coming. */
+  times = 1,
 ): { range: readonly [number, number]; armor: number } {
+  if (times !== 1) {
+    const { range, armor } = bite(gun, round, target);
+    return { range: [Math.round(range[0] * times), Math.round(range[1] * times)], armor };
+  }
   const { damage, does, rails, stream, chrome } = gunOf(gun);
   if (chrome && metal(target)) return { range: chrome, armor: 0 };
   if (rails || does) return { range: damage, armor: 0 };

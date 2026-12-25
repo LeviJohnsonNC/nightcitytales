@@ -20,7 +20,7 @@ import {
 const KINDS = ["shoot", "role", "chrome", "shoot", "role", "chrome"] as const;
 const REST = [
   ...(["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const),
-  ...(["wreck", "topple", "douse", "return"] as const),
+  ...(["wreck", "topple", "douse", "return", "hide", "talk"] as const),
 ];
 /** Only where there is something to hit with, or somewhere to go: the test fights have neither. */
 const ALSO = ["strike", "strike", "leave"] as const;
@@ -32,9 +32,13 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "shoot": {
       const gun = gunIn(you);
       return foes.flatMap((f) =>
-        (gun ? waysOf(gun) : []).map((how) => ({ kind, targetId: f.id, how }) as const),
+        (gun ? waysOf(gun) : []).flatMap((how) => [
+          { kind, targetId: f.id, how } as const,
+          { kind, targetId: f.id, how, luck: 1 } as const,
+        ]),
       );
     }
+    case "talk":
     case "strike":
     case "takedown":
       return foes.map((f) => ({ kind, targetId: f.id }));

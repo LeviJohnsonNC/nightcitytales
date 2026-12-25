@@ -87,7 +87,17 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         ];
       case "takedown":
         return [
-          e.spares ? `You choke ${whom(e.targetId)} out.` : `You finish ${whom(e.targetId)}.`,
+          e.spares
+            ? `You choke ${whom(e.targetId)} out${e.quiet ? ", and nobody notices" : ""}.`
+            : `You finish ${whom(e.targetId)}${e.quiet ? " without a sound" : ""}.`,
+        ];
+      case "hide":
+        return ["You slip out of sight. They only know where you were."];
+      case "seen":
+        return [e.by ? `${who(e.by)} spots you.` : "They know where you are again."];
+      case "talk":
+        return [
+          `You tell ${whom(e.targetId)} to give up. ${e.won ? "They do." : "They will not."} (${e.tenths * 10}%: rolled ${e.roll}, needed ${e.need})`,
         ];
       case "charge":
         return e.path.length > 1 ? [`${did(e.id, "go", "goes")} for ${whom(e.targetId)}.`] : [];
@@ -189,7 +199,7 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "hack":
         return [`You get into ${whom(e.targetId)}'s chrome.`];
       case "deploy":
-        return ["Your turret is up."];
+        return [e.made === "turret_2" ? "Your second turret is up." : "Your turret is up."];
       case "patch":
         return [`You get ${e.healed} Hit Points back.`];
       case "dose":
@@ -201,7 +211,9 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
       case "dark":
         return ["The light goes out."];
       case "backup":
-        return [`Two officers come in by the ${waysIn(after).street}, on your side.`];
+        return [
+          `${COUNT[e.officers.length] ?? e.officers.length} officers come in by the ${waysIn(after).street}, on your side.`,
+        ];
       case "paid":
         return [`${who(e.targetId)} takes the money and leaves.`];
       case "ride":
@@ -297,7 +309,7 @@ export function intentOf(plan: Plan, state: Skirmish): string {
   if (plan.kind === "strike" && blade && plan.targetId === "you") return bladeOf(blade).name;
   if (
     plan.targetId === "you" ||
-    ["reel", "fetch", "wait", "cool", "clear", "douse"].includes(plan.kind)
+    ["reel", "fetch", "wait", "cool", "clear", "douse", "search"].includes(plan.kind)
   )
     return INTENT[plan.kind];
   return `${plan.kind === "shoot" ? "Shoots" : "After"} ${nameOf(state.fighters[plan.targetId]!)}`;
@@ -349,7 +361,9 @@ const INTENT: Record<Plan["kind"], string> = {
   douse: "Putting it out",
   torch: "Burns you out",
   lob: "Throws one at you",
+  search: "Looking for you",
 };
+const COUNT = ["", "One", "Two", "Three", "Four"];
 const BREACH: Record<Breach, string> = {
   eject: "Empties your gun",
   burn: "Burns you",

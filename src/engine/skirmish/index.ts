@@ -19,3 +19,5 @@ export * from "./enlist";
 export * from "./exits";
 export * from "./tactics";
 export * from "./who";
+export * from "./stealth";
+export * from "./talk";
