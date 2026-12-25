@@ -160,7 +160,7 @@ export function doItem(turn: Turn, action: Use, luck = 0) {
       return blast(
         turn,
         action.at!,
-        "tube",
+        "arm",
         GRENADES.find((g) => g === SKIRMISH.items.tube.grenade)!,
       );
     case "grapple": {

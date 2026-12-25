@@ -333,7 +333,7 @@ export type SkirmishEvent =
       cover: Broken[];
       /** Thrown by hand, out of the thing in the stash, out of a launcher of their own, off
        * the floor where it has been lying, or off somebody's back. */
-      by: "hand" | "launcher" | "tube" | "floor" | "tank";
+      by: "hand" | "launcher" | "tube" | "arm" | "floor" | "tank";
       kind: GrenadeId;
       /** Whoever it put to sleep. */
       slept?: string[];

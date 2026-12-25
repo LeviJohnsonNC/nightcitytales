@@ -1638,7 +1638,7 @@ export class Director implements Stage {
     if (e.by === "launcher") return yield* special(this, e, after);
     const blows = e.kind === "frag" || e.kind === "rocket" || e.kind === "tank";
     if (e.by !== "hand") {
-      if (e.by === "tube") yield* fromTheShoulder(this, e);
+      if (e.by === "tube" || e.by === "arm") yield* fromTheShoulder(this, e);
       else if (e.by === "tank") yield* ruptures(this, e.at);
       else yield* runsOut(this, e.at);
       if (blows) yield* this.burst(e, after, centreOf(e.at), e.kind === "rocket" ? 4.2 : 3.2);
