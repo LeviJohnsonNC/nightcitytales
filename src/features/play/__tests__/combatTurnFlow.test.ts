@@ -81,6 +81,8 @@ vi.mock("@/lib/backend", async (importOriginal) => ({
   setCampaignClock: io.clock,
   saveCampaignNpc: io.saveNpc,
   readCampaignScene: vi.fn(async () => null),
+  // Nobody has put anything but the ordinary sort in a gun.
+  listCampaignFlags: vi.fn(async () => []),
   getCampaign: vi.fn(async () => ({
     campaign: { id: "c", role_state: {} },
     vitals: { hp_current: 30, wound_state: "none" },

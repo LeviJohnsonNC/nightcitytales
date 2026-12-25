@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowBigDownDash,
+  Bomb,
   BriefcaseMedical,
   Cpu,
   Crosshair,
@@ -50,6 +51,8 @@ export const INTENT_ICON = {
   topple: ArrowBigDownDash,
   clear: Footprints,
   douse: FireExtinguisher,
+  torch: Flame,
+  lob: Bomb,
 } satisfies Record<Plan["kind"], unknown>;
 /** What nobody would guess from a picture of it. */
 const SAID: ReadonlySet<Plan["kind"]> = new Set([
@@ -63,6 +66,8 @@ const SAID: ReadonlySet<Plan["kind"]> = new Set([
   "topple",
   "clear",
   "douse",
+  "torch",
+  "lob",
 ]);
 
 export function Plates({ game }: { game: Controller }) {

@@ -12,19 +12,22 @@ import {
   gunOf,
   roleOfThreat,
   SKIRMISH,
+  takesOf,
   type BladeId,
   type CharacterId,
   type ChromeId,
   type FoeRole,
   type GunId,
   type Injury,
+  type RoundId,
 } from "./rules";
-import type { Bag, Fighter } from "./types";
+import type { Bag, Fighter, Rounds } from "./types";
 
 const K = SKIRMISH.kit;
 const GUNS = K.guns as Record<string, GunId | undefined>;
 const BLADES = K.blades as Record<string, BladeId | undefined>;
 const CHROME = K.chrome as Record<string, ChromeId | undefined>;
+const HOLDS = K.holds as Record<string, number | undefined>;
 const THIRD = K.third as Record<string, FoeRole | undefined>;
 
 const within = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
@@ -45,7 +48,14 @@ export const plated = (sp: number, under = 0): number => {
 };
 
 /** One gun out of somebody's kit. `id` is theirs, and comes back with whatever is taken. */
-export type Carried = { id: string; itemId: string; loaded: number | null; total: number };
+export type Carried = {
+  id: string;
+  itemId: string;
+  loaded: number | null;
+  total: number;
+  /** What kind of round is in it, when somebody has said. */
+  holds?: RoundId;
+};
 
 export type Sheet = {
   role: string;
@@ -66,8 +76,10 @@ export type Sheet = {
   brawl: number;
   /** Everything fitted, by catalog id. */
   chrome: string[];
-  spare: number;
+  spare: Rounds;
   grenades: Bag;
+  /** Something to fire those out of. */
+  launcher?: { twice?: true };
   injury: Injury | null;
   numb?: boolean;
   /** A shield, carried or built in. */
@@ -76,24 +88,36 @@ export type Sheet = {
   awareness?: { attack: number; spot: number; deflect: number } | null;
 };
 
-/** The player, and which of their guns came along, in the order this fight has them. */
-export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: number }[] } {
+/** The player, and which of their guns came along, in the order this fight has them. `lent` is
+ * how much of what is in one of them they do not own, for something nobody counts the rounds in. */
+export function enlist(sheet: Sheet): {
+  self: Self;
+  guns: { id: string; per: number; lent?: number }[];
+} {
   const { attack = 0, spot = 0, deflect = 0 } = sheet.awareness ?? {};
   const guns = sheet.guns
     .flatMap((g) => {
       const id = GUNS[g.itemId];
       if (!id) return [];
-      const { magazine, damageDice } = weaponProfile(g.itemId);
+      const { magazine: printed, damageDice } = weaponProfile(g.itemId);
+      const magazine = printed ?? HOLDS[g.itemId];
       const holds = gunOf(id).magazine;
       // Something the catalog gives no magazine is never short of what goes in it.
       const per = magazine ? magazine / holds : 0;
       const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
-      return [
-        { row: g.id, id, per, loaded, aim: skilled(g.total) + attack, dice: damageDice ?? 0 },
-      ];
+      const round = takesOf(id).find((r) => r === g.holds) ?? takesOf(id)[0]!;
+      const aim = skilled(g.total) + attack;
+      const strung = !printed && !!per;
+      return [{ row: g.id, id, per, loaded, aim, dice: damageDice ?? 0, holds: round, strung }];
     })
-    // The best of them first, unless it has nothing in it.
-    .sort((a, b) => Number(!a.loaded) - Number(!b.loaded) || b.dice - a.dice || b.aim - a.aim)
+    // The best of them first, unless it has nothing in it, or only works across a table.
+    .sort(
+      (a, b) =>
+        Number(!a.loaded) - Number(!b.loaded) ||
+        Number(!!gunOf(a.id).stream) - Number(!!gunOf(b.id).stream) ||
+        b.dice - a.dice ||
+        b.aim - a.aim,
+    )
     .slice(0, K.most);
   const hands = K.fists[brawlingDamageDice(sheet.body) - 1] as BladeId;
   const arms = [
@@ -106,6 +130,14 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
     .sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)) || b.total - a.total)
     .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
     .map(({ id, total }) => ({ blade: id, hand: skilled(total) + attack }));
+  // What is on a bowstring is one of the arrows they brought, for as long as they have any.
+  const spare = { ...sheet.spare };
+  const lent = guns.map(({ strung, loaded, per, holds }) => {
+    if (!strung) return undefined;
+    const own = Math.min(spare[holds] ?? 0, loaded * per);
+    if (own) spare[holds]! -= own;
+    return loaded * per - own;
+  });
   const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
   return {
     self: {
@@ -116,18 +148,24 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       hpMax: sheet.hpMax,
       armor: plated(sheet.sp, sheet.under),
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
-      guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
+      guns: guns.map(({ id, loaded, aim, per, holds }) => ({ id, loaded, aim, per, holds })),
       ...arms[0]!,
       arms,
-      spare: sheet.spare,
+      spare,
       chrome: fitted,
       grenades: sheet.grenades,
       injury: sheet.injury,
+      ...(sheet.launcher && { launcher: sheet.launcher }),
+      ...(sheet.chrome.some((id) => K.scopes.includes(id)) && { scope: true }),
       ...(sheet.ward && { ward: K.ward.hp }),
       ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
     },
-    guns: guns.map(({ row, per }) => ({ id: row, per })),
+    guns: guns.map(({ row, per }, i) => ({
+      id: row,
+      per,
+      ...(lent[i] !== undefined && { lent: lent[i] }),
+    })),
   };
 }
 

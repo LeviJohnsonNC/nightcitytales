@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Ban, Crosshair, Skull, Swords } from "lucide-react";
 import { nameOf } from "./skirmishCast";
+import { alsoIn } from "./skirmishModel";
 import type { Controller } from "./useSkirmish";
 
 const ICON = { finish: Skull, shoot: Crosshair, strike: Swords } as const;
@@ -26,7 +27,10 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
     return director.onFrame(place);
   }, [director, id]);
   if (!over) return null;
-  const { does, odds, damage, why } = over;
+  const { does, odds, damage, why, besides } = over;
+  const hurts = damage[1] ? `${damage[0]}–${damage[1]} damage` : "";
+  const worth = hurts && besides ? `${hurts}, ${besides.toLowerCase()}` : hurts || besides;
+  const also = does === "shoot" ? alsoIn(state, over.also) : "";
   const Icon = (does && ICON[does]) ?? Ban;
   return (
     <div ref={node} key={over.id} className="sk-mark" data-does={does ?? "nothing"} aria-hidden>
@@ -47,9 +51,10 @@ export function Mark({ game: { director, look, busy, state, at } }: { game: Cont
               : does === "strike"
                 ? `${damage[0]}–${damage[1]} damage, by hand`
                 : does === "shoot"
-                  ? `${damage[0]}–${damage[1]} damage${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
+                  ? `${worth}${odds?.shield === "none" ? ", in the open" : odds?.shield === "full" ? ", behind full cover" : ", behind half cover"}`
                   : why}
           </span>
+          {also && <span>And {also}</span>}
         </div>
       )}
     </div>

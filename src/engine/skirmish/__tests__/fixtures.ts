@@ -4,10 +4,12 @@ import { rollDie } from "../../dice";
 import { tilesFor } from "../../grid";
 import {
   bagged,
+  beside,
   dangersOf,
   gunIn,
   reachOf,
   refusal,
+  ROUNDS,
   standing,
   waysOf,
   youIn,
@@ -18,7 +20,7 @@ import {
 const KINDS = ["shoot", "role", "chrome", "shoot", "role", "chrome"] as const;
 const REST = [
   ...(["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const),
-  ...(["wreck", "topple", "douse"] as const),
+  ...(["wreck", "topple", "douse", "return"] as const),
 ];
 /** Only where there is something to hit with, or somewhere to go: the test fights have neither. */
 const ALSO = ["strike", "strike", "leave"] as const;
@@ -36,10 +38,12 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
     case "strike":
     case "takedown":
       return foes.map((f) => ({ kind, targetId: f.id }));
-    case "move":
-      return [...reachOf(s, you, s.actions).values()]
-        .filter((r) => r.cost)
-        .map((r) => ({ kind, to: r.tile }));
+    case "move": {
+      const to = [...reachOf(s, you, s.actions).values()].filter((r) => r.cost).map((r) => r.tile);
+      // Half the time to somebody, for a good deal can only be done from beside them.
+      const near = to.filter((t) => foes.some((f) => beside(t, f.tile)));
+      return (near.length && s.round % 2 ? near : to).map((at) => ({ kind, to: at }));
+    }
     case "throw":
       return bagged(s.grenades).flatMap(({ id: what }) =>
         tilesFor(s.arena).map((at) => ({ kind, at, what })),
@@ -50,18 +54,28 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
         ...foes.map((f) => ({ kind, piece, targetId: f.id })),
         ...tilesFor(s.arena).map((at) => ({ kind, piece, at })),
       ]);
-    case "role":
+    case "role": {
+      // Rarely on offer, and a case with two uses in it is soon spent on anything else.
+      const dose = foes
+        .map((f) => ({ kind, how: "dose", targetId: f.id }) as const)
+        .filter((a) => !refusal(s, a));
+      if (dose.length) return dose;
       return [
         { kind },
         { kind, how: "patch" },
         ...foes.flatMap((f): SkirmishAction[] => [
           { kind, targetId: f.id },
-          ...(["jam", "blind", "turn", "dose"] as const).map(
+          ...(["jam", "blind", "turn"] as const).map(
             (how) => ({ kind, how, targetId: f.id }) as const,
           ),
         ]),
         ...tilesFor(s.arena).map((at) => ({ kind, at })),
       ];
+    }
+    case "reload":
+      return [{ kind }, ...ROUNDS.map((round) => ({ kind, with: round }))];
+    case "return":
+      return (s.lobs ?? []).map((l) => ({ kind, lob: l.id }));
     case "wreck":
     case "topple":
       return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));

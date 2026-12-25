@@ -26,7 +26,7 @@ import { metresOf, soak } from "./odds";
 import { SKIRMISH } from "./rules";
 import { gunIn, type Turn } from "./turn";
 import type { Fighter, Fuse, Skirmish } from "./types";
-import { flies, reachOf } from "./who";
+import { flies, kindOfFoe, reachOf } from "./who";
 
 const D = SKIRMISH.dangers;
 
@@ -169,7 +169,7 @@ export function singe(turn: Turn, who: Fighter, path: readonly Tile[]) {
   const { fires } = turn.state;
   if (!fires.length || who.down || who.burning || !burnable(who)) return;
   const fire = fires.find((f) => path.some((t) => tileKey(t) === tileKey(f.tile)));
-  if (!fire) return;
+  if (!fire || kindOfFoe(who)?.tank) return;
   who.burning = fire.by;
   turn.say({ type: "alight", id: who.id });
 }

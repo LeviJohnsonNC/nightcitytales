@@ -389,6 +389,96 @@ def current(_):
     )
 
 
+# The odd guns. Nothing of these is recorded, and each keeps its own dice, so that making one
+# of them alone makes the same sound as making them all.
+def noise(seed, long, low, high):
+    return band(np.random.default_rng(seed).standard_normal(int(long * SR)), low, high)
+
+
+def flutter(seed, long, often, deep):
+    """Up and down by no pattern anybody would notice."""
+    n = int(long * often) + 3
+    at = 1 - deep * np.random.default_rng(seed).random(n)
+    return np.interp(np.arange(int(long * SR)) / SR * often, np.arange(n), at)
+
+
+def flames(_):
+    """It catches, and then it goes on coming."""
+    long = 1.5
+    roar = noise(41, long, 70, 900) * flutter(42, long, 19, 0.75)
+    tear = noise(43, long, 900, 5200) * flutter(44, long, 31, 0.9)
+    return mix(
+        (shape(noise(45, 0.2, 1200, 9000), fall=0.07, hold=0.01), 0.5, 0),
+        (shape(drive(roar, 2.4), rise=0.07, fall=0.45), 1, 0.03),
+        (shape(tear, rise=0.09, fall=0.5), 0.42, 0.03),
+        (shape(tone(74, 46, long, 1.2) * flutter(46, long, 12, 0.6), rise=0.05, fall=0.4), 0.8, 0.02),
+    )
+
+
+def rail(_):
+    """Something going a great deal faster than the noise it makes."""
+    ring = sum(tone(f, f * 0.985, 1.1, 0.3 / (1 + i * 0.5)) / (i + 1) for i, f in enumerate((612, 1370, 2290, 3480)))
+    return mix(
+        (shape(noise(51, 0.09, 1500, 15000), fall=0.016, hold=0.002), 1, 0),
+        (drive(tone(2400, 90, 0.22, 0.06, 0.12), 3), 0.7, 0),
+        (drive(tone(130, 30, 0.8, 0.2), 1.8), 1, 0.002),
+        (shape(noise(52, 1.2, 200, 3800), fall=0.24, hold=0.02), 0.34, 0.01),
+        (ring, 0.24, 0.006),
+    )
+
+
+def rail_up(_):
+    long = 0.62
+    return mix(
+        (shape(tone(120, 1500, long, 9, 1.6), rise=0.2, fall=0.03), 0.6, 0),
+        (shape(tone(241, 3020, long, 9, 1.6), rise=0.35, fall=0.03), 0.3, 0),
+        (shape(noise(53, long, 2000, 9000) * flutter(54, long, 60, 1), rise=0.4, fall=0.03), 0.16, 0),
+    )
+
+
+def fry(_):
+    """A dinner nobody would eat."""
+    long = 0.85
+    t = np.arange(int(long * SR)) / SR
+    hum = drive(np.sin(2 * np.pi * 120 * t) + 0.6 * np.sin(2 * np.pi * 361 * t), 3)
+    pops = noise(61, long, 1500, 12000) * (flutter(62, long, 90, 1) < 0.16)
+    return mix(
+        (shape(hum, rise=0.03, fall=0.2), 0.8, 0),
+        (shape(np.sin(2 * np.pi * 2450 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 60 * t)), rise=0.05, fall=0.25), 0.2, 0),
+        (shape(pops, rise=0.05, fall=0.2), 0.7, 0.05),
+    )
+
+
+def shriek(_):
+    """Two notes that hate each other."""
+    long = 0.95
+    wail = drive(tone(3300, 1500, long, 9, 0.7) + tone(3140, 1610, long, 9, 0.8), 2.5)
+    return mix(
+        (shape(band(wail, 900, 7000), rise=0.012, fall=0.4), 0.62, 0),
+        (shape(tone(212, 118, long, 0.5), rise=0.01, fall=0.3), 0.7, 0),
+        (shape(noise(71, long, 2500, 9000) * flutter(72, long, 45, 0.8), rise=0.02, fall=0.4), 0.22, 0),
+    )
+
+
+def bow(_):
+    """The string, and what leaves it."""
+    twang = sum(tone(f, f * 0.93, 0.5, 0.09 / (1 + i * 0.6)) / (i + 1) for i, f in enumerate((142, 285, 431, 700)))
+    return mix(
+        (drive(twang, 2), 0.9, 0),
+        (shape(noise(81, 0.03, 900, 6000), fall=0.01, hold=0), 0.7, 0),
+        (shape(noise(82, 0.24, 1800, 9000), rise=0.03, fall=0.14), 0.34, 0.01),
+    )
+
+
+def spit(_):
+    """Air, and a small hard thing on the end of it."""
+    return mix(
+        (shape(noise(91, 0.16, 700, 7000), rise=0.002, fall=0.05, hold=0.01), 0.9, 0),
+        (tone(260, 110, 0.12, 0.03), 0.8, 0),
+        (shape(noise(92, 0.02, 2500, 12000), fall=0.008, hold=0), 0.5, 0.004),
+    )
+
+
 def sizzle(i):
     long = (0.8, 0.6)[i]
     return mix((shape(hiss(long, 2400, 11000), rise=0.02, fall=0.3, hold=0.12), 1, 0), (shape(flames(long, 21 + i), rise=0.02, fall=0.25), 0.4, 0))
@@ -490,6 +580,13 @@ SOUNDS = {
     "sizzle": (2, -20, sizzle),
     "topple": (1, -8, topple),
     "fire": (1, -26, fire),
+    "flames": (1, -10, flames),
+    "rail": (1, -5, rail),
+    "rail_up": (1, -20, rail_up),
+    "fry": (1, -15, fry),
+    "shriek": (1, -14, shriek),
+    "bow": (1, -15, bow),
+    "spit": (1, -15, spit),
 }  # fmt: skip
 
 os.makedirs(OUT, exist_ok=True)

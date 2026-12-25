@@ -2,7 +2,7 @@
 import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { roundsIn, thrown, type SavedFight } from "./fightState";
+import { looseIn, roundsIn, thrown, type SavedFight } from "./fightState";
 
 export function whatHappened(
   state: Skirmish,
@@ -21,7 +21,7 @@ export function whatHappened(
   const [had, has] = [from, state].map((_, i) =>
     from.guns.reduce(
       (n, g, k) => n + (i ? roundsIn(from, state, k) : g.magazine ? (g.loaded ?? g.magazine) : 0),
-      i ? Math.floor(state.spare?.rounds ?? 0) : from.rounds.reduce((n, r) => n + r.n, 0),
+      i ? looseIn(from, state) : from.rounds.reduce((n, r) => n + r.n, 0),
     ),
   ) as [number, number];
   const { tally } = state;

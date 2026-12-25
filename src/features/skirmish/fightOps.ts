@@ -1,5 +1,6 @@
 /** Keeping one of the new fights: every turn of it written down as soon as it is decided,
  * while it is still being watched, and the player's pockets settled when it is over. */
+import { setLoads } from "@/features/campaign/gunLoads";
 import { setInjury } from "@/features/campaign/injury";
 import {
   EncounterChangedError,
@@ -89,10 +90,11 @@ export class FightKeeper {
   }
   /** What was used up, before the fight is closed, so that it can never close without it. */
   private async settle(now: Skirmish): Promise<void> {
-    const { loaded, left, injury } = usedUp(this.from, now);
+    const { loaded, left, injury, loads } = usedUp(this.from, now);
     await Promise.all([
       ...loaded.map((row) => setInventoryAmmo(row.id, row.now)),
       ...left.map((row) => setInventoryQuantity(row.id, row.now)),
+      setLoads(this.campaignId, loads),
       ...(injury ? [setInjury(this.campaignId, { part: injury, day: this.day })] : []),
     ]);
   }

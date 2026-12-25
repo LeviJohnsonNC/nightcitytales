@@ -12,13 +12,14 @@ export const holdIt = (kind: HeldKind | null): Hold =>
   kind === "sniper" ||
   kind === "shotgun" ||
   kind === "launcher" ||
+  kind === "rail" ||
   kind === "bow"
     ? "long"
     : kind === "smg"
       ? "light"
-      : kind === "pistol" || kind === "heavyPistol"
+      : kind === "pistol" || kind === "heavyPistol" || kind === "zap"
         ? "pistol"
-        : kind === "gatling"
+        : kind === "gatling" || kind === "flame"
           ? "slung"
           : kind
             ? "melee"
@@ -29,7 +30,7 @@ export const grabOf = (kind: HeldKind | null) =>
     ? 0.17
     : kind === "shotgun"
       ? 0.34
-      : kind === "pistol" || kind === "heavyPistol"
+      : kind === "pistol" || kind === "heavyPistol" || kind === "zap"
         ? 0.028
         : 0.31;
 

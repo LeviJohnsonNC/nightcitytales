@@ -166,6 +166,7 @@ describe("pointing at somebody", () => {
         how: null,
         rig: null,
         what: null,
+        round: null,
       }).view.line,
     ).toBeTruthy();
   });

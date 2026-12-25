@@ -1,4 +1,5 @@
 import { findMission, LIFE_FIGHT, type AuthoredScene } from "@/engine";
+import { readLoads } from "@/features/campaign/gunLoads";
 import { readInjury } from "@/features/campaign/injury";
 import type { FullCampaign } from "@/lib/backend";
 
@@ -52,6 +53,10 @@ export function theNewWay(
 ) {
   if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
   return {
-    skirmish: { cyberware: full.cyberware, injury: readInjury(full.flags)?.part ?? null },
+    skirmish: {
+      cyberware: full.cyberware,
+      injury: readInjury(full.flags)?.part ?? null,
+      loads: readLoads(full.flags),
+    },
   };
 }

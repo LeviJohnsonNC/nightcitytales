@@ -28,7 +28,9 @@ import {
 import { gearOf, kindOfGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
   gearAction,
+  inLoad,
   inThrow,
+  loads,
   lookAt,
   sameTile,
   shots,
@@ -66,6 +68,7 @@ const idle = (state: Skirmish): Pointing => ({
   how: null,
   rig: null,
   what: null,
+  round: null,
 });
 
 /** A fight as it is walked in on: how it stands, the dice, and who everybody is drawn as. */
@@ -209,6 +212,7 @@ export function useSkirmish(
         was.thing === now.thing &&
         was.rig === now.rig &&
         was.what === now.what &&
+        was.round === now.round &&
         sameTile(was.tile, now.tile)
         ? was
         : now;
@@ -272,6 +276,11 @@ export function useSkirmish(
         const i = kinds.indexOf(inThrow(state, at));
         return point({ what: kinds[(i + by + kinds.length) % kinds.length]! });
       }
+      if (at.mode === "load") {
+        const kinds = loads(state).flatMap((c) => (c.why ? [] : c.id));
+        const i = kinds.indexOf(inLoad(state, at)!);
+        return point({ round: kinds[(i + by + kinds.length) % kinds.length]! });
+      }
       if (at.mode === "thing") {
         const other = look?.rigs.find((r) => r.how !== look.rig?.how && !r.why);
         return other && point({ rig: other.how });
@@ -287,6 +296,14 @@ export function useSkirmish(
     },
     [at, state, point, gear, choose, look, act_],
   );
+  /** Fill it back up. With more than one kind to fill it with, they are asked which. */
+  const reload = useCallback(() => {
+    if (at.mode === "load") return setMode("move");
+    const kinds = loads(state);
+    if (kinds.length < 2 || kinds.every((c) => c.why)) return void act_({ kind: "reload" });
+    setMode("load");
+    point({ round: null });
+  }, [at.mode, state, setMode, act_, point]);
   /** The chrome or the Role move: done there and then, or got ready to be pointed. */
   const pick = useCallback(
     (id: GearId, person: string | null = null) => {
@@ -385,6 +402,7 @@ export function useSkirmish(
     using,
     things,
     workIt,
+    reload,
     nextThing,
     setRig: (rig: RigWay) => point({ rig }),
     act: act_,

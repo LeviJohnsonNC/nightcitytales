@@ -1,16 +1,20 @@
+# Weapons and ammunition with character · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main 81ffcfd, after #554 merged. Step 2 of the owner's four. "Yes please".
+- Built: [what a gun does](skirmish.md#what-a-gun-does). Eight special rounds, picked when you reload and
+  remembered after the fight; a dozen odd guns with a rule each; enemies who throw grenades you can throw
+  back, and one with a flamethrower and a tank to shoot. `/test-fight` lends any gun. Nothing migrated,
+  no paid call.
+- Checked: the suite, types, lint, build, simulated fights with each gun and round, each one by eye.
+- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, the sounds by ear.
+- Next: the owner plays it, then step 3: Luck, Skills and Rank.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+
 # What you buy works · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main f6113fb, after #553 merged. The owner asked what the fights
-  did not support, got a list and four steps, and said "Yes please" to the first. Steps 2 to 4 wait.
-- Built: [what you own](skirmish.md#what-you-own). Ammunition in tens, nine kinds of grenade, shields,
-  a stun gun that spares, a choice of blade, and implants that count in every fight and on the sheet.
-  What costs more now does more in a fight: heavy armor, plating under a coat, a Pain Editor, EMP and
-  Sleep. The owner wants somebody without gear to feel it. Nothing migrated, no paid call. Ammunition bought before this cannot be topped up.
-- Checked: the suite, types, lint, build, simulated fights with and without each thing, and two whole
-  fights on a local copy of the game with its real database functions and a scripted Game Master.
-- NOT checked: a live Game Master, the hosted site, a real graphics card or phone, whether it is fun.
-- Next: the owner plays it, then step 2, weapons and ammunition with character.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+- Merged as #554: [what you own](skirmish.md#what-you-own). Ammunition in tens, grenades, shields, a stun
+  gun, a choice of blade, implants that count everywhere. The owner wants somebody without gear to feel
+  it. Ammunition bought before this cannot be topped up.
 
 # Places that fight back · 25 December 2026
 
@@ -47,14 +51,8 @@
 # Illustrated Life · December 2026
 
 - Merged #544, #545 and #547 for room continuity and [outdoor](life-screen/outdoor-art.md)
-  and [everyday](life-screen/art-refresh.md) paintings. See the shipped catalogs for provenance.
-
-# Illustrated Life room continuity · 23 December 2026
-
-- Goal: keep the last confirmed room through ordinary Life dialogue, and return to the room when the player looks around.
-- Branch `codex/life-room-continuity` from GitHub main `42c286a3`. The implementation is in the branch commit `Keep Life room art through dialogue`.
-- Room selection now follows confirmed whereabouts across saved turns. The Life writer carries the room in presentation metadata. Speaker portraits belong to the current exchange.
-- Verified 6,832 tests, typecheck, lint and a production build. The scripted Club Atlantis desktop and mobile fixture passed through entry, dialogue, observation, refresh and departure. Hosted play depends on the merge.
+  and [everyday](life-screen/art-refresh.md) paintings. Room art follows confirmed whereabouts and is kept
+  through ordinary dialogue. See the shipped catalogs for provenance.
 
 # The same GM on Jobs, one kind first · 23 December 2026
 

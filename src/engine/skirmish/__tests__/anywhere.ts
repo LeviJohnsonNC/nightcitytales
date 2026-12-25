@@ -20,7 +20,7 @@ export const SHEET: Omit<Sheet, "tile"> = {
   blades: [{ itemId: "light_melee", total: 11 }],
   brawl: 9,
   chrome: ["neural_link", "sandevistan", "wolvers"],
-  spare: 30,
+  spare: { basic: 30 },
   grenades: {},
   injury: null,
 };

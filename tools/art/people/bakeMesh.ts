@@ -110,7 +110,9 @@ for (const name of FIGURE_PARTS) {
                   ? (p) => (p[0] > 0 ? "handR" : "handL")
                   : id === "shield"
                     ? "foreL"
-                    : "grip",
+                    : id === "tank"
+                      ? "chest"
+                      : "grip",
             });
   const data = whole(mesh);
   const packed = packMesh(data);

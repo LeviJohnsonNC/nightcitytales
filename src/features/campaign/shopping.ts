@@ -80,6 +80,7 @@ import {
   type SkillCheckActor,
   type Vendor,
 } from "@/engine";
+import { readLoads, rowsToLoad, setLoads, type GunLoads } from "./gunLoads";
 import {
   addInventoryItem,
   appendCampaignEvent,
@@ -967,19 +968,30 @@ export async function spendVisit(campaignId: string, vendorId: string): Promise<
 
 export type ReloadOutcome = { ok: true; summary: string } | { ok: false; reason: string };
 
-/** Plan the magazine and the exact reserve rows from one inventory snapshot. */
-export function prepareReload(inventory: CampaignInventoryItem[], weapon: CampaignInventoryItem) {
-  const form = ammoFormFor(weapon.item_id);
+/** Plan the magazine and the exact reserve rows from one inventory snapshot. More of what is in
+ * it already comes first, and a different kind only once there is none of that. */
+export function prepareReload(
+  inventory: CampaignInventoryItem[],
+  weapon: CampaignInventoryItem,
+  loads: GunLoads = {},
+) {
+  const { rows, kind, was } = rowsToLoad(
+    weapon,
+    ammoRows(inventory, ammoFormFor(weapon.item_id)),
+    loads,
+  );
   const plan = planReload({
     itemId: weapon.item_id,
     loaded: weapon.ammo_loaded,
-    spareRounds: spareRounds(inventory, form),
+    spareRounds: rows.reduce((n, row) => n + row.quantity, 0),
   });
   if (!plan.possible) return { ok: false as const, reason: plan.reason ?? "Nothing to do." };
 
+  // What is still in it when a different kind goes in turns into that. It is a round or two, and
+  // only ever happens once there is none of the old kind left.
   let owed = plan.rounds;
   const reserves = [];
-  for (const row of ammoRows(inventory, form)) {
+  for (const row of rows) {
     if (owed === 0) break;
     const taken = Math.min(owed, row.quantity);
     reserves.push({
@@ -993,6 +1005,8 @@ export function prepareReload(inventory: CampaignInventoryItem[], weapon: Campai
   return {
     ok: true as const,
     reserves,
+    /** What it is loaded with now, when that is not what it was. */
+    loads: (kind && kind !== was ? { [weapon.id]: kind } : {}) as GunLoads,
     data: { itemId: weapon.item_id, rounds: plan.rounds, loaded: plan.loadedAfter },
     summary: describeReload(weapon.item_id, plan),
   };
@@ -1008,8 +1022,9 @@ export async function reloadWeapon(
   const weapon = full.inventory.find((row) => row.id === weaponRowId);
   if (!weapon) return { ok: false, reason: "That weapon is not in your kit." };
 
-  const reload = prepareReload(full.inventory, weapon);
+  const reload = prepareReload(full.inventory, weapon, readLoads(full.flags));
   if (!reload.ok) return reload;
+  await setLoads(campaignId, reload.loads);
   await setInventoryAmmo(weapon.id, reload.data.loaded);
   for (const row of reload.reserves) await setInventoryQuantity(row.id, row.after);
   await appendCampaignEvent({

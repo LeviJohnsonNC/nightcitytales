@@ -6,6 +6,7 @@ import { groundOf, sees, shieldFrom } from "./ground";
 import { beside, damageRange, metresOf, shotOdds, strikeOdds } from "./odds";
 import { bladeOf, gunOf, SKIRMISH, type Breach } from "./rules";
 import { advance, bestShot, spotsOf, wantsOf } from "./spots";
+import { sprayOf } from "./streams";
 import type { Fighter, Plan, Skirmish } from "./types";
 import { prey, rank, reachOf, youIn } from "./who";
 
@@ -172,6 +173,32 @@ const medic: Tactic = (state, who, against) => {
       })
     : null;
 };
+/** Gets near enough and lets go. Nothing the player is behind makes any difference to it. */
+const burner: Tactic = (state, who, against, closest) => {
+  const gun = who.guns[who.gun]!;
+  const { stream } = gunOf(gun);
+  const near = reachOf(state, who, 1);
+  const ground = groundOf(state.arena, state.cover);
+  let best: { target: Fighter; tile: Tile; area: Tile[]; score: number } | null = null;
+  for (const target of against)
+    for (const { tile, cost } of spotsOf(state, near, who)) {
+      if (metresOf(tile, target.tile) > stream! || !sees(ground, tile, target.tile)) continue;
+      const { tiles, people } = sprayOf(state, tile, target.tile, gun);
+      if (
+        !who.turned &&
+        people.some((id) => id !== who.id && state.fighters[id]!.side === who.side)
+      )
+        continue;
+      const score = -rank(target) * 3 - cost * 0.35 - metresOf(tile, target.tile) * 0.1;
+      if (!best || score > best.score + 1e-9) best = { target, tile, area: tiles, score };
+    }
+  if (!best) return advance(state, who, prey(state, who, closest), "close", wantsOf(who)[0]!);
+  return does(who, best.target, "torch", pathTo(near, best.tile) ?? [who.tile], {
+    odds: shotOdds(state, who, best.target, { from: best.tile }),
+    damage: fires(who, best.target),
+    area: best.area,
+  });
+};
 const flying = (f: Fighter) => f.role === "drone";
 
 export const TACTICS: Partial<Record<Fighter["role"], Tactic>> = {
@@ -181,4 +208,5 @@ export const TACTICS: Partial<Record<Fighter["role"], Tactic>> = {
   heavy,
   netrunner,
   medic,
+  burner,
 };

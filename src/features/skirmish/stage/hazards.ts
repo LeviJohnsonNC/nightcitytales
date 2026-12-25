@@ -94,7 +94,13 @@ function* wreck(d: Director, e: Of<"wreck">, after: Skirmish): Beat {
     d.effects?.tracer(from, hit, mine ? 0x9ff6ff : 0xff9a6a, 80);
     d.effects?.casing(from, { x: way.y, y: -way.x });
     d.sound.play(
-      kind === "gatling" ? "rifle" : kind === "pistol" ? "heavyPistol" : kind,
+      kind === "pistol" || kind === "spit"
+        ? "heavyPistol"
+        : kind === "rail"
+          ? "sniper"
+          : kind === "shotgun" || kind === "smg" || kind === "sniper" || kind === "heavyPistol"
+            ? kind
+            : "rifle",
       d.pan(e.id),
     );
     body.recoil(heavy);

@@ -41,6 +41,10 @@ export type PlanView = {
   } | null;
   /** What is burning and will go up, and whether that is before the player's next turn. */
   fuses: { id: string; pieces: string[]; tiles: Tile[]; now: boolean }[];
+  /** Where fire would go, and everybody besides whoever it is pointed at who would have some of
+   * what comes out. */
+  spray: Tile[];
+  caught: string[];
 };
 /** How far a hatched line drops for each metre along, to come out slanting on the screen. */
 const SLANT = 0.268;
@@ -317,6 +321,11 @@ export function drawPlan(
     const spot = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
     const [m, n] = [spot(t), spot(Math.min(1, t + 0.09))];
     over.lineStyle(3.2 * px, 0xffffff, 0.8 * (1 - t * 0.4)).lineBetween(m.x, m.y, n.x, n.y);
+  }
+  if (view.spray.length) danger(view.spray, FIRE, 0.95);
+  for (const id of view.caught) {
+    const theirs = state.fighters[id]!.side === "them";
+    ring(paint, centreOf(state.fighters[id]!.tile), 0.6, theirs ? AMBER : RED, 1, 3);
   }
   if (view.rig) {
     const { tiles, pieces, people, ok, from, dir } = view.rig;

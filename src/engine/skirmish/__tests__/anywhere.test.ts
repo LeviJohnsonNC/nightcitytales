@@ -7,6 +7,7 @@ import {
   act,
   finishable,
   GRENADES,
+  ROUNDS,
   groundOf,
   leaveBy,
   plans,
@@ -51,7 +52,7 @@ function sound(s: Skirmish, where: string) {
     expect(f.hp, where).toBeLessThanOrEqual(f.hpMax);
     for (const n of f.loaded) expect(n, where).toBeGreaterThanOrEqual(0);
   }
-  if (s.spare) expect(s.spare.rounds, where).toBeGreaterThanOrEqual(0);
+  for (const n of Object.values(s.spare?.rounds ?? {})) expect(n, where).toBeGreaterThanOrEqual(0);
 }
 function play(s: Skirmish, seed: number, turns = 60) {
   const rng = seededRng(seed);
@@ -74,7 +75,10 @@ describe("a fight anywhere", () => {
         fightAt(place, kinds, seededRng(i), {
           ...(i % 3 === 0 && { friend: "pistol" as const }),
           ...(i % 4 === 0 && { deadly: 6 }),
-          sheet: { spare: i % 2 ? 12 : 0, grenades: { [GRENADES[i % GRENADES.length]!]: 2 } },
+          sheet: {
+            spare: i % 2 ? { basic: 12, [ROUNDS[i % ROUNDS.length]!]: 9 } : {},
+            grenades: { [GRENADES[i % GRENADES.length]!]: 2 },
+          },
         }),
         i,
         30,

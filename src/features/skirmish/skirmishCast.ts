@@ -5,6 +5,7 @@
  * at a glance is half of playing well. */
 import {
   bladeOf,
+  grenadeOf,
   gunIn,
   gunOf,
   lateFoe,
@@ -13,6 +14,8 @@ import {
   type BladeId,
   type CharacterId,
   type Fighter,
+  type GrenadeId,
+  type Gun,
   type GunId,
   type PersonId,
   type Skirmish,
@@ -34,7 +37,7 @@ export type Part = {
   voice: "low" | "high";
   manner: Manner;
   look: Look;
-  /** On their other arm the whole time. */
+  /** On their other arm the whole time, or on their back. */
   carries?: FigurePart;
   /** What it is, where it is nobody. */
   thing?: FigurePart;
@@ -537,6 +540,33 @@ export const CAST: Record<CastId, Part> = {
       hair: "#d9f23c",
     }),
   },
+  kiln: {
+    name: "Kiln",
+    does: "Burner. Wants to be close, and there is a tank on their back.",
+    voice: "low",
+    manner: "heavy",
+    carries: "held-tank",
+    look: look(
+      "firefighter",
+      "m",
+      "welder",
+      1.04,
+      {
+        top: "#2a2628",
+        inner: "#6b1a12",
+        bottom: "#1f1c1e",
+        shoes: "#141213",
+        leather: "#7a3b1a",
+        extra: "#e8481c",
+        trim: "#ffb400",
+        glow: "#ff7a1a",
+        metal: "#8a8480",
+        skin: "#a8705a",
+        hair: "#1a1412",
+      },
+      { extra: "#d8c9a8", glow: "#ffb02e" },
+    ),
+  },
   coyote: {
     name: "Coyote",
     does: "Flanker. Goes round your cover.",
@@ -658,7 +688,12 @@ export const isThing = (f: Pick<Fighter, "role">) => f.role === "turret" || f.ro
 /** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
 export const faceOf = (who: CharacterId) =>
   `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
-export const kindOf = (id: GunId): HeldKind => gunOf(id).kind;
+/** What a gun is drawn as, for the ones that are not drawn as what they are. */
+const DRAWN: Partial<Record<Gun["kind"], HeldKind>> = { scream: "zap", spit: "pistol" };
+export const kindOf = (id: GunId): HeldKind => {
+  const { kind } = gunOf(id);
+  return DRAWN[kind] ?? (kind as HeldKind);
+};
 /** What a blade is drawn as. There is nothing to draw in a fist. */
 export const kindOfBlade = (id: BladeId): HeldKind | null => {
   const { kind } = bladeOf(id);
@@ -716,6 +751,11 @@ export function wardrobeOf(state: Skirmish, cast: Casting = partOf): FigurePart[
         ...(f.id === "you" && state.fitted.includes("wolvers") ? (["claws"] as const) : []),
       ]),
     );
-  const shield: FigurePart[] = state.ward === undefined ? [] : ["held-shield"];
-  return [...new Set([...(THINGS[state.who] ?? []), ...shield, ...parts])];
+  const tube =
+    state.launcher || Object.keys(state.grenades).some((k) => grenadeOf(k as GrenadeId).flat);
+  const theirs: FigurePart[] = [
+    ...(state.ward === undefined ? [] : (["held-shield"] as const)),
+    ...(tube ? (["held-launcher"] as const) : []),
+  ];
+  return [...new Set([...(THINGS[state.who] ?? []), ...theirs, ...parts])];
 }

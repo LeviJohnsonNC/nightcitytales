@@ -13,6 +13,7 @@ import type {
   GunId,
   Injury,
   PersonId,
+  RoundId,
   SetupId,
   Way,
 } from "./rules";
@@ -41,6 +42,8 @@ export type Fighter = {
   /** Which of those is out. Under nothing, none of them is. */
   gun: number;
   loaded: number[];
+  /** What each of them is loaded with. Said only once somebody has put something else in. */
+  holds?: RoundId[];
   blade: BladeId | null;
   down: boolean;
   /** Knocked off their stride: they lose their next turn to it. */
@@ -78,11 +81,19 @@ export type Fighter = {
   dozing?: boolean;
   /** On fire, and whose doing it was. */
   burning?: string | null;
+  /** What is working on them from the inside, for so many more turns. */
+  sick?: { kind: RoundId; left: number; by: string } | null;
+  /** What is on their belt, until they have thrown it. */
+  belt?: GrenadeId;
 };
 /** A square that is burning, for so many more rounds. */
 export type Fire = { tile: Tile; left: number; by: string };
 /** What a grenade has left hanging in the air, for so many more rounds. */
 export type Cloud = { kind: CloudKind; tiles: Tile[]; left: number };
+/** One of theirs, lying where it landed until their next turn. */
+export type Lob = { id: string; kind: GrenadeId; at: Tile; by: string };
+/** Loose rounds, by kind. */
+export type Rounds = Partial<Record<RoundId, number>>;
 /** What somebody has to throw, by kind. */
 export type Bag = Partial<Record<GrenadeId, number>>;
 /** Something alight that will go up once the other side has had a turn to get clear of it. */
@@ -106,6 +117,8 @@ export type Skirmish = {
   fires: Fire[];
   fuses: Fuse[];
   clouds: Cloud[];
+  /** Said only once somebody has thrown one. */
+  lobs?: Lob[];
   round: number;
   /** What the player has left this turn. */
   actions: number;
@@ -127,7 +140,13 @@ export type Skirmish = {
   aware: Aware | null;
   /** Loose rounds, and how many of them go into one of these guns for every round it has.
    * Null for somebody who never runs out. */
-  spare: { rounds: number; per: number[] } | null;
+  spare: { rounds: Rounds; per: number[] } | null;
+  /** Something in the eye that a smart round can be steered by. */
+  scope?: true;
+  /** What they have to fire a grenade out of, and whether a second one is as quick as that. */
+  launcher?: { twice?: true };
+  /** They have fired one this turn, and the next is free. */
+  quick?: boolean;
   /** Somebody has locked them out of both, for this turn. */
   locked: boolean;
   /** Turns left of everybody being lit up from above, with nowhere to hide. */
@@ -198,6 +217,8 @@ export type Impact = {
   cover?: { id: string; destroyed: boolean };
   /** It was the player's shield that took it, and this much of that is left. */
   ward?: number;
+  /** It hit, and what it does is not damage. */
+  lands?: true;
 };
 
 /** What a move did to somebody besides knocking them down. */
@@ -220,7 +241,28 @@ export type SkirmishEvent =
       pins?: boolean;
       /** One of several at once. */
       volley?: boolean;
+      /** What it was loaded with, when that was anything out of the ordinary. */
+      round?: RoundId;
+      /** Whoever was behind them, and had it as well. */
+      through?: Hurt[];
     }
+  /** Fire, out of the end of something, over everybody down that way. */
+  | {
+      type: "torch";
+      id: string;
+      targetId: string;
+      gun: GunId;
+      from: Tile;
+      at: Tile;
+      tiles: Tile[];
+      hurt: Hurt[];
+    }
+  /** Something that does no damage did what it does instead. */
+  | { type: "effect"; id: string; does: "fry" | "scream" | "acid"; by: string; armor?: number }
+  /** An arrow that puts people to sleep. */
+  | { type: "slept"; id: string; by: string }
+  /** What is already in them does a little more. */
+  | { type: "sick"; id: string; by: string; kind: RoundId; damage: number; hp: number }
   | {
       type: "strike";
       id: string;
@@ -253,12 +295,17 @@ export type SkirmishEvent =
       at: Tile;
       hurt: Hurt[];
       cover: Broken[];
-      /** Thrown by hand, or out of the thing in the stash. */
-      by: "hand" | "launcher";
+      /** Thrown by hand, out of the thing in the stash, out of a launcher of their own, off
+       * the floor where it has been lying, or off somebody's back. */
+      by: "hand" | "launcher" | "tube" | "floor" | "tank";
       kind: GrenadeId;
       /** Whoever it put to sleep. */
       slept?: string[];
     }
+  /** One of theirs lands, and lies there. */
+  | { type: "lob"; id: string; lob: string; kind: GrenadeId; from: Tile; at: Tile }
+  /** And is sent back. */
+  | { type: "return"; id: string; lob: string; from: Tile; at: Tile }
   /** Something to hang in the air, and it going again. */
   | { type: "cloud"; kind: CloudKind; at: Tile; tiles: Tile[] }
   | { type: "thins"; kind: CloudKind; tiles: Tile[] }
@@ -355,7 +402,7 @@ export type SkirmishEvent =
   | { type: "mend"; id: string; targetId: string; healed: number; hp: number }
   | { type: "hunker"; id: string }
   | { type: "watch"; id: string; shots: number }
-  | { type: "reload"; id: string }
+  | { type: "reload"; id: string; round?: RoundId }
   /** `blade`: it was what they hit people with that changed. */
   | { type: "swap"; id: string; gun: GunId | null; blade?: BladeId }
   | { type: "warning"; at: Tile; count: number }
@@ -398,7 +445,10 @@ export type SkirmishAction =
   | { kind: "douse" }
   | { kind: "hunker" }
   | { kind: "watch" }
-  | { kind: "reload" }
+  /** `with`: what goes in it, when that is not more of the same. */
+  | { kind: "reload"; with?: RoundId }
+  /** Send back something lying within reach. */
+  | { kind: "return"; lob: string }
   /** The next gun round, or `to`: what to hit people with from now on. */
   | { kind: "swap"; to?: BladeId }
   /** `piece`: which of it, for somebody with more than one. */
@@ -438,6 +488,9 @@ export type Plan = {
     // Shooting what somebody is beside, or pushing it over on them.
     | "wreck"
     | "topple"
+    // Fire, over everything one way, and something thrown to go off next turn.
+    | "torch"
+    | "lob"
     // Out from beside something about to go up, and seeing to themselves.
     | "clear"
     | "douse";
@@ -453,4 +506,6 @@ export type Plan = {
   thing?: string;
   area?: Tile[];
   how?: Breach;
+  /** What they mean to throw, and where it would land. */
+  lob?: { kind: GrenadeId; at: Tile };
 };

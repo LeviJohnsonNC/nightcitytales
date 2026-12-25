@@ -27,7 +27,7 @@
     "under": 1
   },
   "ways": {
-    "note": "Where and how a shot is aimed. The book's Aimed Shot costs 8 on a d10 and does the same three things: the head doubles what gets through, an arm drops what it holds, a leg breaks.",
+    "note": "Where and how a shot is aimed. The book's Aimed Shot costs 8 on a d10 and does the same three things: the head doubles what gets through, an arm drops what it holds, a leg breaks. `tank`: what somebody with a flamethrower has on their back, from behind them.",
     "body": {
       "tenths": 0,
       "times": 1
@@ -50,6 +50,10 @@
     },
     "pin": {
       "tenths": 4,
+      "times": 1
+    },
+    "tank": {
+      "tenths": 2,
       "times": 1
     }
   },
@@ -155,7 +159,84 @@
     "ambulance-body",
     "ambulance-rear"
   ],
+  "rounds": {
+    "note": "What can be put in a gun, after what the book says each kind of ammunition does. A magazine is all of one kind, and changing it is a reload. `pierces`: armor does nothing about it, and whatever is being hidden behind comes apart twice as fast. `times`: what it does to somebody, against an ordinary round. `armor`: how many times over their armor counts. `burns`: whoever it properly hits is on fire. `spares`: it puts people on the floor and leaves them breathing. `plain`: it never does more than it ought to, and breaks nothing. `finds`: up to so many tenths of whatever smoke, cover and quick feet take off a shot, back; it needs something in the eye to be told where to go. `dose`: what it does instead of hurting them, there and then and again at the start of each of their next `turns`, armor or no armor. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel. The last three only come as arrows. `fits`: what goes in a gun that does not say otherwise.",
+    "fits": ["basic", "ap", "hollow", "fire", "rubber", "smart"],
+    "kinds": {
+      "basic": {
+        "name": "Basic",
+        "what": "The ordinary kind."
+      },
+      "ap": {
+        "name": "Armor-piercing",
+        "what": "Armor does nothing. Cover breaks twice as fast.",
+        "pierces": true
+      },
+      "hollow": {
+        "name": "Expansive",
+        "what": "Half as much again to bare skin. Armor counts double.",
+        "times": 1.5,
+        "armor": 2
+      },
+      "fire": {
+        "name": "Incendiary",
+        "what": "Sets alight whoever it hits. Does a little less by itself.",
+        "times": 0.9,
+        "burns": true
+      },
+      "rubber": {
+        "name": "Rubber",
+        "what": "Puts people out and leaves them breathing. Does a little less.",
+        "times": 0.8,
+        "spares": true,
+        "plain": true
+      },
+      "smart": {
+        "name": "Smart",
+        "what": "Bends round cover and smoke. Needs a Targeting Scope.",
+        "finds": 3
+      },
+      "poison": {
+        "name": "Poison",
+        "what": "Bites now, and again on each of their next three turns. Armor is no help.",
+        "dose": [5, 7],
+        "turns": 3
+      },
+      "biotoxin": {
+        "name": "Biotoxin",
+        "what": "The same as poison, and most people do not have three turns of it in them.",
+        "dose": [8, 12],
+        "turns": 3,
+        "kills": true
+      },
+      "sleep": {
+        "name": "Sleep",
+        "what": "Puts the wounded to sleep. Anybody else reels.",
+        "times": 0,
+        "sleeps": 0.8
+      }
+    }
+  },
+  "shelf": {
+    "note": "What there is to try in a test fight that nobody in it owns.",
+    "guns": [
+      "shotgun",
+      "assault_rifle",
+      "sniper_rifle",
+      "crossbow",
+      "hurricane",
+      "malorian",
+      "helix",
+      "railgun",
+      "flamethrower",
+      "dartgun",
+      "microwaver",
+      "shrieker",
+      "air_pistol"
+    ]
+  },
   "guns": {
+    "note": "`stream`: it never misses, and it is not one person it hits but everybody within so many metres down a widening line, whatever they are behind. `rails`: neither armor, nor cover, nor a shield does anything about it, and it goes through to whoever is behind them for `through` of the damage; a wall still stops it. `fast`: there is no such thing as a second shot with it. `slow`: a reload is the whole turn. `does`: armor is no help against it, it breaks nothing, and it does this as well as what little damage it does; `fry` stops a machine or chrome, which gets `chrome` instead of `damage`, and jams anybody else's gun, `scream` deafens everybody round whoever it hits and takes their next turn off them, `acid` eats armor. `takes`: what goes in it, when that is not what goes in most of them.",
     "heavy_pistol": {
       "name": "Heavy pistol",
       "kind": "heavyPistol",
@@ -178,12 +259,163 @@
       "magazine": 3,
       "knocks": 6,
       "ways": ["body", "leg"],
+      "takes": ["basic", "ap", "hollow", "fire", "rubber"],
       "bands": [
         [4, 2],
         [7, 0],
         [10, -3],
         [14, -6]
       ]
+    },
+    "hurricane": {
+      "name": "Hurricane",
+      "kind": "shotgun",
+      "damage": [15, 21],
+      "rounds": 1,
+      "burst": 2,
+      "magazine": 8,
+      "knocks": 6,
+      "slow": true,
+      "ways": ["burst", "body", "leg"],
+      "takes": ["basic", "ap", "hollow", "fire", "rubber"],
+      "bands": [
+        [4, 2],
+        [8, 0],
+        [11, -3],
+        [15, -6]
+      ]
+    },
+    "malorian": {
+      "name": "Malorian 3516",
+      "kind": "heavyPistol",
+      "damage": [17, 23],
+      "rounds": 1,
+      "magazine": 4,
+      "knocks": 8,
+      "fast": true,
+      "ways": ["body", "head", "arm", "leg"],
+      "bands": [
+        [5, 1],
+        [16, 0],
+        [24, -1],
+        [40, -3]
+      ]
+    },
+    "helix": {
+      "name": "Tsunami Helix",
+      "kind": "gatling",
+      "damage": [7, 10],
+      "rounds": 1,
+      "burst": 5,
+      "magazine": 10,
+      "chews": 3,
+      "ways": ["burst", "pin"],
+      "bands": [
+        [4, 0],
+        [14, 1],
+        [22, 0],
+        [30, -2]
+      ]
+    },
+    "railgun": {
+      "name": "Railgun",
+      "kind": "rail",
+      "damage": [30, 38],
+      "rounds": 1,
+      "magazine": 4,
+      "rails": true,
+      "through": 0.7,
+      "steady": true,
+      "slow": true,
+      "ways": ["body"],
+      "takes": ["basic"],
+      "bands": [
+        [4, -1],
+        [40, 1]
+      ]
+    },
+    "flamethrower": {
+      "name": "Flamethrower",
+      "kind": "flame",
+      "damage": [9, 13],
+      "rounds": 1,
+      "magazine": 4,
+      "stream": 7.2,
+      "ways": ["body"],
+      "takes": ["fire"],
+      "bands": [[7.2, 0]]
+    },
+    "dartgun": {
+      "name": "Dartgun",
+      "kind": "pistol",
+      "damage": [9, 12],
+      "rounds": 1,
+      "magazine": 4,
+      "ways": ["body", "leg"],
+      "takes": ["poison", "sleep", "biotoxin", "ap", "hollow", "fire", "rubber", "smart"],
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -2],
+        [26, -4]
+      ]
+    },
+    "microwaver": {
+      "name": "Microwaver",
+      "kind": "zap",
+      "damage": [5, 8],
+      "chrome": [15, 19],
+      "rounds": 1,
+      "magazine": 4,
+      "does": "fry",
+      "ways": ["body"],
+      "takes": ["basic"],
+      "bands": [
+        [4, 1],
+        [14, 0],
+        [20, -2]
+      ]
+    },
+    "shrieker": {
+      "name": "Shrieker",
+      "kind": "scream",
+      "damage": [7, 10],
+      "rounds": 1,
+      "magazine": 4,
+      "does": "scream",
+      "ways": ["body"],
+      "takes": ["basic"],
+      "bands": [
+        [6, 1],
+        [12, 0],
+        [18, -3]
+      ]
+    },
+    "air_pistol": {
+      "name": "Air pistol",
+      "kind": "spit",
+      "damage": [0, 0],
+      "rounds": 1,
+      "magazine": 6,
+      "fast": true,
+      "does": "acid",
+      "ways": ["body"],
+      "takes": ["basic"],
+      "bands": [
+        [6, 1],
+        [14, 0],
+        [20, -2]
+      ]
+    },
+    "burner_gun": {
+      "name": "Flamethrower",
+      "kind": "flame",
+      "damage": [6, 9],
+      "rounds": 1,
+      "magazine": 90,
+      "stream": 7.2,
+      "takes": ["fire"],
+      "bands": [[7.2, 0]]
     },
     "assault_rifle": {
       "name": "Assault rifle",
@@ -392,11 +624,12 @@
     },
     "crossbow": {
       "name": "Crossbow",
-      "kind": "rifle",
+      "kind": "bow",
       "damage": [13, 18],
       "rounds": 1,
-      "magazine": 1,
+      "magazine": 2,
       "ways": ["body", "head", "leg"],
+      "takes": ["basic", "ap", "hollow", "fire", "rubber", "smart", "poison", "biotoxin", "sleep"],
       "bands": [
         [4, 0],
         [16, 0],
@@ -526,15 +759,17 @@
     }
   },
   "grenade": {
-    "note": "What is true of all of them. The far side of a blast does this share of the near side, and `cover` is what anything standing in it takes.",
+    "note": "What is true of all of them. `range` is an arm, and `far` a launcher. Whoever is on the player's side of a room gets a turn to be somewhere else when one of theirs lands: it goes off as their next turn begins, `theirs` of them in a fight and one at a time, unless somebody standing within `reach` of it sends it back. The far side of a blast does this share of the near side, and `cover` is what anything standing in it takes.",
     "carried": 2,
     "range": 14,
+    "far": 28,
     "near": 2.1,
     "edge": 0.6,
-    "cover": 100
+    "cover": 100,
+    "theirs": { "most": 2, "metres": 16, "from": 2, "poor": 5, "reach": 2.9 }
   },
   "grenades": {
-    "note": "One of these for each kind of grenade the shops sell, after what the book says each does. `breaks`: takes cover to pieces. `burns`: leaves the floor on fire. `straight`: poison, which armor does nothing about and a machine does not notice; `kills` leaves nobody to be got back up. `blinds`: a poor shot until they have had a turn, and off their stride if it goes off in their face. `cloud`: hangs there for so many rounds; smoke is worth `smoke` tenths off any shot through it, and gas blinds whoever is in it. `chrome`: what it does to a machine or somebody who is mostly chrome, which it also stops, and it jams the gun of anybody else. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel.",
+    "note": "One of these for each kind of grenade the shops sell, after what the book says each does. `breaks`: takes cover to pieces. `burns`: leaves the floor on fire. `straight`: poison, which armor does nothing about and a machine does not notice; `kills` leaves nobody to be got back up. `flat`: it goes where it is pointed, through nothing, up to `range`, and takes `actions` of the turn. `blinds`: a poor shot until they have had a turn, and off their stride if it goes off in their face. `cloud`: hangs there for so many rounds; smoke is worth `smoke` tenths off any shot through it, and gas blinds whoever is in it. `chrome`: what it does to a machine or somebody who is mostly chrome, which it also stops, and it jams the gun of anybody else. `sleeps`: anybody with no more than this share of their Hit Points left goes to sleep, and the rest reel.",
     "smoke": 4,
     "kinds": {
       "frag": {
@@ -550,6 +785,16 @@
         "radius": 3.2,
         "damage": [4, 7],
         "burns": true
+      },
+      "rocket": {
+        "name": "Rocket",
+        "what": "Takes the place apart. Your whole turn, and a clear line.",
+        "radius": 4.6,
+        "damage": [24, 32],
+        "breaks": true,
+        "flat": true,
+        "range": 40,
+        "actions": 2
       },
       "flash": {
         "name": "Flashbang",
@@ -597,6 +842,14 @@
         "damage": [10, 14],
         "straight": true,
         "kills": true
+      },
+      "tank": {
+        "name": "Fuel tank",
+        "what": "Somebody was wearing it.",
+        "radius": 3.2,
+        "damage": [18, 24],
+        "breaks": true,
+        "burns": true
       }
     }
   },
@@ -920,7 +1173,17 @@
       "skill": 9,
       "move": 4,
       "gun": "carbine",
-      "wants": [8, 16]
+      "wants": [8, 16],
+      "throws": "frag"
+    },
+    "burner": {
+      "hp": 34,
+      "armor": 3,
+      "skill": 10,
+      "move": 3,
+      "gun": "burner_gun",
+      "wants": [3, 6],
+      "tank": true
     },
     "flanker": {
       "hp": 19,
@@ -1030,6 +1293,7 @@
       "move": 5,
       "gun": "riot_gun",
       "wants": [2, 7],
+      "throws": "fire",
       "like": "handler",
       "nerve": 0.3
     },
@@ -1057,7 +1321,8 @@
       "skill": 10,
       "move": 5,
       "gun": "service_pistol",
-      "wants": [6, 14]
+      "wants": [6, 14],
+      "throws": "gas"
     },
     "enforcer": {
       "hp": 35,
@@ -1066,6 +1331,7 @@
       "move": 5,
       "gun": "carbine",
       "wants": [8, 16],
+      "throws": "frag",
       "like": "gunner"
     },
     "pro": {
@@ -1075,11 +1341,16 @@
       "move": 6,
       "gun": "hand_cannon",
       "wants": [5, 12],
+      "throws": "emp",
       "like": "flanker"
     }
   },
   "tricks": {
-    "note": "What the six harder ones do that nobody else does. Each is shown on the floor before it happens, and each has something that beats it. A sniper lines somebody up one turn and fires the next, unless the line is broken. A shield stops everything from in front but a shot at the legs. A machine gun takes whatever is being hidden behind to pieces, then has to cool. A netrunner reaches chrome through any wall within `metres`, one thing after another in `order`. A medic gets somebody back up once, with this share of their Hit Points, unless there is not enough left of them.",
+    "stream": { "wide": 0.9, "widens": 0.24, "floor": 2.9, "past": 14, "off": 1.1 },
+    "acid": 5,
+    "scream": 2.9,
+    "tank": { "degrees": 100 },
+    "note": "`stream`: how wide fire is where it starts and how much it widens a metre, how far round where it is pointed the floor catches, and how far past somebody a rail goes and how near its line anybody has to be. `acid`: armor one of those takes off. `scream`: metres round whoever it hits. `tank`: how far round somebody it is before their back is showing. The rest is what the harder ones do that nobody else does. Somebody with a flamethrower never misses and cannot be hidden from, but they are slow, it does not reach far, and what they are carrying it in is on their back. Each is shown on the floor before it happens, and each has something that beats it. A sniper lines somebody up one turn and fires the next, unless the line is broken. A shield stops everything from in front but a shot at the legs. A machine gun takes whatever is being hidden behind to pieces, then has to cool. A netrunner reaches chrome through any wall within `metres`, one thing after another in `order`. A medic gets somebody back up once, with this share of their Hit Points, unless there is not enough left of them.",
     "shield": {
       "degrees": 70
     },
@@ -1109,6 +1380,7 @@
     "vesper": "sniper",
     "ox": "heavy",
     "hound": "rusher",
+    "kiln": "burner",
     "coyote": "flanker",
     "doc": "medic",
     "boyd": "officer",
@@ -1150,7 +1422,7 @@
     },
     "yard_bad": {
       "floor": "yard",
-      "foes": ["vesper", "coyote", "hound"],
+      "foes": ["vesper", "kiln", "hound"],
       "second": {
         "warned": 3,
         "round": 5,
@@ -1183,11 +1455,28 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `launchers`: every round in one of them is a frag grenade here. `grenades`: which of the kinds each one somebody bought is. `without`: what this fight has nothing for; the flamethrower and the three that do no damage.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `rounds`: what each kind of ammunition somebody bought is. `holds`: what goes in something the catalog gives no magazine; it is full when a fight starts. `scopes`: what a smart round needs in the eye. `launchers`: every round in one of them is this kind of grenade here. `far` and `twice`: what a launcher does for every grenade in the bag. `grenades`: which of the kinds each one somebody bought is.",
     "most": 4,
     "crowd": { "skill": 8, "move": 5 },
-    "third": { "guard": "shield", "cop": "shield" },
-    "without": ["flamethrower", "air_pistol", "microwaver", "shrieker"],
+    "third": {
+      "guard": "shield",
+      "cop": "shield",
+      "scavver": "burner",
+      "chromer": "burner"
+    },
+    "rounds": {
+      "basic_ammo": "basic",
+      "ap_ammo": "ap",
+      "expansive_ammo": "hollow",
+      "incendiary_ammo": "fire",
+      "rubber_ammo": "rubber",
+      "smart_ammo": "smart",
+      "poison_ammo": "poison",
+      "biotoxin_ammo": "biotoxin",
+      "sleep_ammo": "sleep"
+    },
+    "holds": { "flamethrower": 4, "bows_crossbows": 2 },
+    "scopes": ["targeting_scope"],
     "skill": {
       "at": 12,
       "share": 0.5,
@@ -1224,12 +1513,16 @@
       "assault_rifle": "assault_rifle",
       "sniper_rifle": "sniper_rifle",
       "bows_crossbows": "crossbow",
-      "hurricane_assault": "shotgun",
-      "dartgun": "medium_pistol",
-      "malorian_3516": "very_heavy_pistol",
-      "rhinemetall_railgun": "sniper_rifle",
+      "hurricane_assault": "hurricane",
+      "dartgun": "dartgun",
+      "malorian_3516": "malorian",
+      "rhinemetall_railgun": "railgun",
       "stun_gun": "stun_gun",
-      "tsunami_helix": "heavy_smg"
+      "tsunami_helix": "helix",
+      "flamethrower": "flamethrower",
+      "microwaver": "microwaver",
+      "shrieker": "shrieker",
+      "air_pistol": "air_pistol"
     },
     "blades": {
       "light_melee": "knife",
@@ -1252,9 +1545,13 @@
       "hp": 10,
       "carried": ["bulletproof_shield"],
       "fitted": ["popup_shield"],
-      "bothHands": ["shotgun", "rifle", "sniper", "gatling"]
+      "bothHands": ["shotgun", "rifle", "sniper", "gatling", "flame", "rail", "bow"]
     },
-    "launchers": ["grenade_launcher", "cowboy_u56", "rocket_launcher"],
+    "launchers": {
+      "grenade_launcher": { "loads": "frag", "far": true },
+      "cowboy_u56": { "loads": "frag", "far": true, "twice": true },
+      "rocket_launcher": { "loads": "rocket" }
+    },
     "grenades": {
       "ap_ammo": "frag",
       "incendiary_ammo": "fire",

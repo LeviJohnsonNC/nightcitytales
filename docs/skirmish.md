@@ -136,9 +136,63 @@ the skin and a Pain Editor did nothing at all.
   motivated to buy gear and augments etc, so I don't mind if they feel weak in combat without this stuff."
   So the fights are not softened for somebody without it; what is bought has to be felt.
 
-Not yet, and planned as steps 2 to 4: special rounds for a gun, a real flamethrower, rocket launcher and
-railgun; Luck, Evasion, Stealth, Persuasion and Rank; one Items button, and the rest of the chrome. INT,
-TECH, COOL, WILL, LUCK and EMP, and every Skill but the eight for attacking, still change nothing here.
+Not yet, and planned as steps 3 and 4: Luck, Evasion, Stealth, Persuasion and Rank; one Items button, and
+the rest of the chrome. INT, TECH, COOL, WILL, LUCK and EMP, and every Skill but the eight for attacking,
+still change nothing here.
+
+## What a gun does
+
+The second step: weapons and ammunition with character.
+
+**What is in it.** A magazine is all of one kind. Press Reload and, with more than one kind in the bag, the
+card asks which; what was in there goes back in the box. The numbers are `rounds` in `skirmish.json`, and
+`rounds.ts` is what is loose, what is loaded and what a reload would be of.
+
+| Round            | What it does                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| Armor-piercing   | armor does nothing, and cover comes apart twice as fast                               |
+| Expansive        | half as much again to bare skin; armor counts double                                  |
+| Incendiary       | sets alight whoever it hits, and does a little less by itself                         |
+| Rubber           | puts people out and leaves them breathing                                             |
+| Smart            | bends round cover and smoke, up to 30 points back; needs a Targeting Scope in the eye |
+| Poison, Biotoxin | works on them for three turns, straight past armor (arrows and darts only)            |
+| Sleep            | the wounded sleep, the rest reel (arrows and darts only)                              |
+
+What each of the player's guns is loaded with outlasts the fight: `gunLoads.ts`, a campaign flag beside
+the number the gun's own row already holds, so no migration. Life and the Counter reload with more of the
+same first.
+
+**The odd ones.** Each has a rule of its own (`guns` in `skirmish.json`, `streams.ts`):
+
+| Gun                | What it does                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| Flamethrower       | never misses: everybody within 7 m down a widening line, whatever they are behind, and the floor |
+| Rocket launcher    | a straight line, any distance, the biggest blast there is; the whole turn                        |
+| Grenade launchers  | throw twice as far; the Cowboy U-56 puts the first one out for nothing                           |
+| Railgun            | armor, cover and shields do nothing about it, and it goes through to whoever is behind; slow     |
+| Malorian Arms 3516 | the hardest hit a hand can hold, and a second shot is as good as the first                       |
+| Hurricane          | a shotgun that fires twice; reloading it is the whole turn                                       |
+| Tsunami Arms Helix | five at a time, and it chews cover up                                                            |
+| Crossbow, dartgun  | the only way to use poison, Biotoxin and sleep from a distance                                   |
+| Microwaver         | cooks a machine or somebody full of chrome, and jams anybody else's gun; armor is no help        |
+| Shrieker           | takes the next turn off whoever it hits, deafens everybody round them; armor is no help          |
+| Air pistol         | acid: takes armor off them for the rest of the fight                                             |
+
+Before the shot the card says what it would do ("Jams it", "Eats armor") and who else would have some of it.
+
+**They have some of it too** (`lobs.ts`, `tactics.ts`):
+
+- A gunner, a scavver, a cop, an enforcer or a pro may have one grenade: frag, fire, teargas or EMP. Two of
+  them in a fight at most, never before the second round, and only when they have no better shot. It is over
+  their head first, with the squares marked. It lands, lies there blinking, and goes off as their next turn
+  begins, so there is always a turn to get clear. **Within a few steps of it, "Throw it back" (T)** sends it
+  to whoever threw it.
+- **The burner** walks up and sets fire to whatever you are behind. They are the one with a tank on their
+  back: from behind, "Tank" is one of the places to aim, and it is the end of them and whoever is beside them.
+  They are at the docks on a bad night.
+
+**To try any of it:** `/test-fight` has a "Try something else" list under the ten people: any gun in the
+city, with every round that fits it and one of every grenade. `?gun=railgun` does the same.
 
 ## In the game
 
@@ -197,22 +251,23 @@ only the picture agreeing with the engine (`keep` in `director.ts`).
 
 ## Where it lives
 
-| What                 | Where                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| Numbers              | `src/data/rules/skirmish.json`, `houseRule: true`. None comes from the book.                      |
-| Rules, dice, enemies | `src/engine/skirmish/`: `act(state, action, rng)` gives the new state and what happened, in order |
-| The room             | `dangers.ts` says what would happen, `room.ts` does it, `schemes.ts` is them using it             |
-| Chrome, Role moves   | `kit.ts`: what stops one (`chromeRefusal`, `roleRefusal`) and what it does                        |
-| What an enemy wants  | `foes.ts` for the ordinary ones, `tactics.ts` for the six above (`tricks` in the numbers)         |
-| The places           | `clubFloor.ts`, `towerFloor.ts`, `yardFloor.ts`, each drawn as a map in text                      |
-| What is said of them | `skirmishPlaces.ts`                                                                               |
-| Telling it           | `src/features/skirmish/stage/`: `director.ts` plays the events, `troupe.ts` has the people        |
-| Telling those        | `stage/special.ts` for yours, `stage/theirs.ts` for the six, `stage/hazards.ts` for the room      |
-| Using the room       | `roomModel.ts` (what is worth pointing at), `SkirmishThings.tsx` (its marks and card)             |
-| Who they are         | `skirmishCast.ts` (looks), `skirmishGear.ts` (words and buttons)                                  |
-| The screen           | `src/features/skirmish/`                                                                          |
-| Sounds               | [fight-sounds.md](fight-sounds.md)                                                                |
-| People               | `src/features/skirmish/figures/`, see below                                                       |
+| What                 | Where                                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Numbers              | `src/data/rules/skirmish.json`, `houseRule: true`. None comes from the book.                                                      |
+| Rules, dice, enemies | `src/engine/skirmish/`: `act(state, action, rng)` gives the new state and what happened, in order                                 |
+| What a gun does      | `rounds.ts` (what is in it), `streams.ts` (a line of fire), `lobs.ts` (theirs, and sending it back)                               |
+| The room             | `dangers.ts` says what would happen, `room.ts` does it, `schemes.ts` is them using it                                             |
+| Chrome, Role moves   | `kit.ts`: what stops one (`chromeRefusal`, `roleRefusal`) and what it does                                                        |
+| What an enemy wants  | `foes.ts` for the ordinary ones, `tactics.ts` for the six above (`tricks` in the numbers)                                         |
+| The places           | `clubFloor.ts`, `towerFloor.ts`, `yardFloor.ts`, each drawn as a map in text                                                      |
+| What is said of them | `skirmishPlaces.ts`                                                                                                               |
+| Telling it           | `src/features/skirmish/stage/`: `director.ts` plays the events, `troupe.ts` has the people                                        |
+| Telling those        | `stage/special.ts` for yours, `stage/theirs.ts` for the six, `stage/hazards.ts` for the room, `stage/arsenal.ts` for the odd guns |
+| Using the room       | `roomModel.ts` (what is worth pointing at), `SkirmishThings.tsx` (its marks and card)                                             |
+| Who they are         | `skirmishCast.ts` (looks), `skirmishGear.ts` (words and buttons)                                                                  |
+| The screen           | `src/features/skirmish/`                                                                                                          |
+| Sounds               | [fight-sounds.md](fight-sounds.md)                                                                                                |
+| People               | `src/features/skirmish/figures/`, see below                                                                                       |
 
 The board, the lighting and the clothes are the game's own. A scene that gives the board a `stage`
 moves its own people and camera.
@@ -306,6 +361,26 @@ who is dead.
   Smoke and teargas are for somebody who thinks two turns ahead, which that player does not. A Fire
   grenade is the one to watch: it may be too good for 100eb.
 
+- Rounds and odd guns, the same way, 83 to 113 fights each. Each gun is the only one they have, but for
+  the air pistol, which goes with a heavy pistol. The player here gets things wrong as often as before,
+  but no longer more often with a gun that has only one way to fire:
+
+  | With                          | Won |     | With                | Won |
+  | ----------------------------- | --- | --- | ------------------- | --- |
+  | **heavy pistol, basic**       | 58% |     | air pistol as well  | 55% |
+  | armor-piercing                | 71% |     | microwaver          | 65% |
+  | smart, with a Targeting Scope | 76% |     | one rocket as well  | 80% |
+  | expansive, incendiary         | 80% |     | shrieker            | 85% |
+  | crossbow, basic               | 66% |     | flamethrower        | 86% |
+  | crossbow, poison or sleep     | 68% |     | dartgun, every dart | 87% |
+  | crossbow, Biotoxin            | 77% |     | Hurricane           | 90% |
+  |                               |     |     | Malorian, railgun   | 95% |
+  |                               |     |     | Tsunami Arms Helix  | 98% |
+
+  Against three chromed boosters the microwaver takes 28% to 50%. The air pistol pays off a turn later,
+  which that player does not think about. On the test page with the grenades and the burner in: club 91%,
+  tower 93%, yard 58%, and on a bad night 43%, 55% and 30% (23 to 42 fights each).
+
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
   injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
@@ -327,6 +402,6 @@ tilted. It is not the game: Mesa draws the same frames whole. Take pictures with
 
 ## Next
 
-The owner plays it in the game. Then steps 2 to 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
+The owner plays it in the game. Then steps 3 and 4 of [what you own](#what-you-own). Then bosses, bigger jobs and a crew; and the jobs still on the old
 board. Typed ideas the fight reacts to are wanted, after the
 first cut.

@@ -26,8 +26,7 @@ describe("a character out of the game", () => {
     const known = new Set([
       ...Object.keys(K.guns),
       ...Object.keys(K.blades),
-      ...K.launchers,
-      ...K.without,
+      ...Object.keys(K.launchers),
     ]);
     for (const w of catalog.weapons) expect(known.has(w.id), w.id).toBe(true);
     for (const id of Object.values(K.guns)) expect(gunOf(id as GunId).magazine).toBeGreaterThan(0);
@@ -57,7 +56,7 @@ describe("a character out of the game", () => {
     expect(set.aware).toEqual({ spot: 2, deflect: 1 });
     expect(me({ awareness: { attack: 0, spot: 0, deflect: 0 } }).aware).toBeNull();
   });
-  it("brings the best guns out first, and an empty one last", () => {
+  it("brings the best guns out first, one that does not reach far after them, and an empty one last", () => {
     expect(me().guns.map((g) => g.id)).toEqual(["assault_rifle", "heavy_pistol"]);
     const empty = enlist({
       ...SHEET,
@@ -68,8 +67,8 @@ describe("a character out of the game", () => {
         { id: "row_burner", itemId: "flamethrower", loaded: null, total: 12 },
       ],
     });
-    expect(empty.guns.map((g) => g.id)).toEqual(["row_pistol", "row_rifle"]);
-    expect(empty.self.guns[1]!.loaded).toBe(0);
+    expect(empty.guns.map((g) => g.id)).toEqual(["row_pistol", "row_burner", "row_rifle"]);
+    expect(empty.self.guns.map((g) => g.loaded > 0)).toEqual([true, true, false]);
   });
   it("hits people with the best thing they have", () => {
     expect(me().blade).toBe("knife");
@@ -93,12 +92,12 @@ describe("a character out of the game", () => {
     }
   });
   it("reloads out of their own pockets, until there is nothing in them", () => {
-    const s = fightAt("g2", ["pistol"], seededRng(1), { sheet: { spare: 6 } });
+    const s = fightAt("g2", ["pistol"], seededRng(1), { sheet: { spare: { basic: 6 } } });
     const you = s.fighters["you"]!;
     you.loaded[0] = 0;
     // Twenty-five rounds go in the real rifle, so six do not fill it.
     expect(refill(s)).toBeLessThan(gunOf(you.guns[0]!).magazine);
-    s.spare!.rounds = 0;
+    s.spare!.rounds = {};
     expect(refill(s)).toBe(0);
     s.spare!.per[0] = 0;
     expect(refill(s)).toBe(gunOf(you.guns[0]!).magazine);

@@ -4,11 +4,46 @@ import data from "@/data/rules/skirmish.json";
 /** Metres up to, and what that far is worth in tenths. Past the last it cannot be shot. */
 export type Band = readonly [metres: number, tenths: number];
 /** Where a shot is aimed, or how it is fired. */
-export type Way = "body" | "head" | "arm" | "leg" | "burst" | "pin";
+export type Way = "body" | "head" | "arm" | "leg" | "burst" | "pin" | "tank";
+export type GunKind =
+  | "pistol"
+  | "heavyPistol"
+  | "smg"
+  | "shotgun"
+  | "rifle"
+  | "sniper"
+  | "gatling"
+  | "flame"
+  | "rail"
+  | "bow"
+  | "zap"
+  | "scream"
+  | "spit";
+/** What can be put in one. */
+export type RoundId = keyof typeof data.rounds.kinds;
+export type Round = {
+  name: string;
+  /** What it is for, in a few words. */
+  what: string;
+  times?: number;
+  /** How many times over somebody's armor counts. */
+  armor?: number;
+  pierces?: boolean;
+  burns?: boolean;
+  spares?: boolean;
+  plain?: boolean;
+  finds?: number;
+  /** What it goes on doing to them, for so many turns, and whether that is the end of them. */
+  dose?: readonly [number, number];
+  turns?: number;
+  kills?: boolean;
+  /** The share of their Hit Points under which it puts them to sleep. */
+  sleeps?: number;
+};
 export type Gun = {
   name: string;
   /** What it is drawn as and sounds like. */
-  kind: "pistol" | "heavyPistol" | "smg" | "shotgun" | "rifle" | "sniper" | "gatling";
+  kind: GunKind;
   damage: readonly [number, number];
   rounds: number;
   /** How many go out of it at once with the trigger held down. */
@@ -22,8 +57,22 @@ export type Gun = {
   steady?: boolean;
   /** It puts people on the floor and leaves them breathing. */
   spares?: boolean;
+  /** Metres of fire, over everybody in the way of it, and it never misses. */
+  stream?: number;
+  /** Nothing but a wall stops it, and whoever is behind them has it too, for this share. */
+  rails?: boolean;
+  through?: number;
+  /** There is no such thing as a second shot with it. */
+  fast?: boolean;
+  /** Loading it is the whole turn. */
+  slow?: boolean;
+  /** This as well as what little damage it does, and armor is no help against it. */
+  does?: "fry" | "scream" | "acid";
+  /** What it does to a machine, or to somebody who is mostly chrome. */
+  chrome?: readonly [number, number];
   /** What the player can do with it, the ordinary one first. */
   ways?: readonly Way[];
+  takes?: readonly RoundId[];
   bands: readonly Band[];
 };
 export type Blade = {
@@ -54,6 +103,10 @@ export type Grenade = {
   rounds?: number;
   chrome?: readonly [number, number];
   sleeps?: number;
+  /** Fired, and not thrown: straight, so far, for so much of a turn. */
+  flat?: boolean;
+  range?: number;
+  actions?: number;
 };
 export type FoeRole = keyof typeof data.foes;
 export type FriendRole = keyof typeof data.friends;
@@ -72,6 +125,10 @@ export type FoeSpec = {
   like?: FoeRole;
   /** The share of their Hit Points they run under. Somebody without one never does. */
   nerve?: number;
+  /** What one of them has on their belt. */
+  throws?: GrenadeId;
+  /** What they are carrying on their back goes up if it is hit, and they do not mind fire. */
+  tank?: boolean;
 };
 /** One of the people there are to fight, or to fight beside. */
 export type PersonId = Exclude<keyof typeof data.people, "note">;
@@ -94,7 +151,7 @@ export type Setup = {
   foes: PersonId[];
   second: { warned: number; round: number; foes: PersonId[] } | null;
 };
-export type GunId = keyof typeof data.guns;
+export type GunId = Exclude<keyof typeof data.guns, "note">;
 export type BladeId = keyof typeof data.blades;
 export type Injury = "arm" | "leg" | "eye";
 
@@ -103,6 +160,18 @@ export const SKIRMISH_IS_HOUSE_RULE: boolean = data.houseRule;
 export const gunOf = (id: GunId) => data.guns[id] as unknown as Gun;
 export const waysOf = (id: GunId): readonly Way[] => gunOf(id).ways ?? ["body"];
 export const wayOf = (way: Way) => data.ways[way];
+/** The ordinary way to fire one. */
+export const plainWay = (id: GunId): Way => (waysOf(id).includes("body") ? "body" : waysOf(id)[0]!);
+export const roundOf = (id: RoundId) => data.rounds.kinds[id] as unknown as Round;
+export const ROUNDS = Object.keys(data.rounds.kinds) as RoundId[];
+/** What goes in one, what it comes with first. */
+/** What there is to try in a test fight. */
+export const SHELF = data.shelf.guns as GunId[];
+export const takesOf = (id: GunId): readonly RoundId[] =>
+  gunOf(id).takes ?? (data.rounds.fits as RoundId[]);
+/** Fired from one hand: a bad arm does not matter to it. */
+export const oneHanded = (id: GunId) =>
+  !data.kit.ward.bothHands.includes(gunOf(id).kind) && gunOf(id).kind !== "smg";
 export const grenadeOf = (id: GrenadeId) => data.grenades.kinds[id] as unknown as Grenade;
 export const GRENADES = Object.keys(data.grenades.kinds) as GrenadeId[];
 export const bladeOf = (id: BladeId) => data.blades[id] as unknown as Blade;

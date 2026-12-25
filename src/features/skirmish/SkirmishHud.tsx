@@ -12,23 +12,29 @@ import {
   Shield,
   ShieldHalf,
   Skull,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import {
   bagged,
   bladeOf,
+  dealt,
   dangersOf,
   grenadeOf,
   gunIn,
   gunOf,
   groundOf,
   inBag,
+  inGun,
   leaveBy,
   metresOf,
   nextGun,
+  roundOf,
   shieldsAt,
   SKIRMISH,
+  spareFor,
   wardOf,
+  takesOf,
   waysAt,
   waysOf,
   youIn,
@@ -49,14 +55,18 @@ import {
   type GearId,
 } from "./skirmishGear";
 import {
+  alsoIn,
   blowAt,
   gearAction,
   gearShot,
+  inLoad,
   inThrow,
+  loads,
   nearlyGone,
   shielded,
   shotAt,
   throwAt,
+  underfoot,
   wayOn,
 } from "./skirmishModel";
 import { NOTHING_NEAR, worthIt } from "./roomModel";
@@ -88,6 +98,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
   const bombs = inBag(state.grenades);
   const ward = wardOf(told);
   const near = nearlyGone(state);
+  const lob = busy ? null : underfoot(state);
+  const kinds = loads(state);
   const sides = shieldsAt(groundOf(told.arena, told.cover), you.tile);
   const cover = sides.some((s) => s.level === "full")
     ? "Full cover"
@@ -229,6 +241,17 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 },
               )
             : null}
+          {lob &&
+            button(
+              "t",
+              "Throw back",
+              Undo2,
+              { kind: "return", lob: lob.id },
+              {
+                tip: "It has not gone off yet. Give it back to whoever it came from.",
+                hot: true,
+              },
+            )}
           {mine.burning && !busy
             ? button(
                 "p",
@@ -285,8 +308,15 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
               RotateCw,
               { kind: "reload" },
               {
-                tip: `Fill the ${inWords(gunOf(inHand).name)} back up.`,
+                on: at.mode === "load",
+                cost: gunOf(mine.guns[mine.gun]!).slow ? "The turn" : "1 action",
+                tip:
+                  kinds.length > 1
+                    ? "Fill it back up, and pick what with."
+                    : `Fill the ${inWords(gunOf(inHand).name)} back up.`,
                 hot: mine.loaded[mine.gun] === 0,
+                why: kinds.some((c) => !c.why) ? null : refuse({ kind: "reload" }),
+                do: game.reload,
               },
             )}
           {(state.setup || bombs > 0) &&
@@ -353,9 +383,13 @@ function InHand({ game: { told, busy, act } }: { game: Controller }) {
   if (!now) return null;
   const rounds = "magazine" in now ? now.magazine : 0;
   const loaded = you.loaded[you.gun] ?? 0;
+  const out = you.guns[you.gun];
+  const round = out ? inGun(you) : null;
+  const odd = out && round && round !== "basic" && takesOf(out).length > 1 && roundOf(round).name;
+  const does = out ? dealt(out, round!) : now.damage;
   // A charge and not a round: there is always more where that came from.
-  const per = told.spare?.per[you.gun] ?? 1;
-  const spare = told.spare && per ? Math.floor(told.spare.rounds / per) : null;
+  const left = round ? spareFor(told, round) : 0;
+  const spare = told.spare && Number.isFinite(left) ? left : null;
   const button = (
     <button
       type="button"
@@ -365,16 +399,23 @@ function InHand({ game: { told, busy, act } }: { game: Controller }) {
     >
       <span>
         {now.name}
-        <small>
-          {now.damage[0]}–{now.damage[1]}
-        </small>
+        {does[1] > 0 && (
+          <small>
+            {does[0]}–{does[1]}
+          </small>
+        )}
       </span>
       {rounds > 0 && (
-        <span className="sk-rounds" aria-label={`${loaded} of ${rounds} loaded`}>
+        <span
+          className="sk-rounds"
+          data-round={round ?? undefined}
+          aria-label={`${loaded} of ${rounds} loaded${odd ? `, ${inWords(odd)}` : ""}`}
+        >
           {Array.from({ length: rounds }, (_, i) => (
             <i key={i} data-left={i < loaded || undefined} />
           ))}
           {spare !== null && <small className="sk-spare">+{spare}</small>}
+          {odd && <small className="sk-loaded">{odd}</small>}
         </span>
       )}
       {next && (
@@ -405,6 +446,7 @@ export function TargetCard({ game }: { game: Controller }) {
   if (at.mode === "aim") return <Aiming game={game} />;
   if (at.mode === "thing") return <Rigging game={game} />;
   if (at.mode === "throw") return <Throwing game={game} />;
+  if (at.mode === "load") return <Loading game={game} />;
   if (using?.needs === "square")
     return (
       <p className="sk-hint">
@@ -412,6 +454,55 @@ export function TargetCard({ game }: { game: Controller }) {
       </p>
     );
   return using ? <Using game={game} gear={using} /> : null;
+}
+
+/** What there is to put in the gun they have out. One click, and it is in. */
+function Loading({ game }: { game: Controller }) {
+  const { at, act, aimAt, point, state } = game;
+  const you = youIn(state);
+  const gun = gunOf(gunIn(you)!);
+  const now = inLoad(state, at);
+  const [in_, left] = [inGun(you), you.loaded[you.gun]!];
+  const kinds = loads(state);
+  const load = (id = now) => id && void act({ kind: "reload", with: id });
+  return (
+    <section className="sk-target" aria-label={`Reloading the ${inWords(gun.name)}`}>
+      <div className="sk-who">
+        <h2>{gun.name}</h2>
+        <p>{left ? `${left} of ${gun.magazine} left, ${inWords(roundOf(in_).name)}` : "Empty"}</p>
+        {gun.slow && <p className="sk-cover">Takes the whole turn</p>}
+      </div>
+      <div
+        className="sk-ways"
+        data-many={kinds.length > 4 || undefined}
+        role="group"
+        aria-label="What to load"
+      >
+        {kinds.map(({ id, n, why }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === now}
+            disabled={!!why}
+            title={why ?? undefined}
+            onPointerEnter={() => !why && point({ round: id })}
+            onFocus={() => point({ round: id })}
+            onClick={() => load(id)}
+          >
+            <span>{roundOf(id).name}</span>
+            <small>{Number.isFinite(n) ? `×${n}` : "Plenty"}</small>
+          </button>
+        ))}
+        {now && <p>{roundOf(now).what}</p>}
+      </div>
+      <button className="sk-fire" disabled={!now} onClick={() => load()}>
+        Load <kbd aria-hidden>Enter</kbd>
+      </button>
+      <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
+        ×
+      </button>
+    </section>
+  );
 }
 
 /** Which of their grenades it is, and what it does. */
@@ -449,7 +540,7 @@ function Throwing({ game }: { game: Controller }) {
         disabled={!at.tile || !!game.refuse(throwAt(state, at, at.tile))}
         onClick={() => at.tile && void act(throwAt(state, at, at.tile))}
       >
-        Throw <kbd aria-hidden>Enter</kbd>
+        {grenadeOf(now).flat ? "Fire" : "Throw"} <kbd aria-hidden>Enter</kbd>
       </button>
       <button className="sk-side" onClick={() => aimAt(null)} aria-label="Never mind">
         ×
@@ -477,6 +568,8 @@ function Aiming({ game }: { game: Controller }) {
   const shot = ways.find((w) => w.how === way) ?? ways[0]!;
   const held = shielded(state, foe);
   const { odds } = shot;
+  const loaded = inGun(you);
+  const also = alsoIn(state, shot.also);
   const empty = you.loaded[you.gun]! < 1;
   return (
     <section className="sk-target" aria-label={`Aiming at ${nameOf(foe)}`}>
@@ -513,12 +606,18 @@ function Aiming({ game }: { game: Controller }) {
               <span>{WAYS[w.how].name}</span>
               <strong>{w.odds ? `${w.odds.tenths * 10}%` : "–"}</strong>
               <small data-kills={(w.odds && w.kills) || undefined}>
-                {w.odds ? `${w.each[0]}–${w.each[1]}` : "Shield"}
+                {w.odds ? (w.each[1] ? `${w.each[0]}–${w.each[1]}` : w.besides) : "Shield"}
                 {w.odds && w.rounds > 1 && ` ×${w.rounds}`}
+                {w.odds && !!w.each[1] && roundOf(loaded).dose && " a turn"}
               </small>
             </button>
           ))}
-          <p>{WAYS[shot.how].does(gun)}</p>
+          <p>
+            {WAYS[shot.how].does(gun)}
+            {loaded !== takesOf(gun)[0] &&
+              ` ${roundOf(loaded).name}: ${inWords(roundOf(loaded).what)}`}
+            {also && <em className="sk-also"> And {also}.</em>}
+          </p>
         </div>
       )}
       <button

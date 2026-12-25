@@ -4,12 +4,13 @@ import type {
   Blade,
   Breach,
   Fighter,
+  GrenadeId,
   Impact,
   Plan,
   Skirmish,
   SkirmishEvent,
 } from "@/engine/skirmish";
-import { bladeOf, grenadeOf, gunOf } from "@/engine/skirmish";
+import { bladeOf, grenadeOf, gunOf, roundOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
@@ -19,7 +20,9 @@ import { placeOf } from "./skirmishPlaces";
 const landed = (i: Impact) =>
   i.damage
     ? `${i.damage}${i.grade === "critical" ? " critical" : i.grade === "graze" ? " graze" : ""}`
-    : "miss";
+    : i.lands
+      ? "hit"
+      : "miss";
 const dice = (all: Impact[]) =>
   all.map((i) => `rolled ${i.roll}, needed ${i.need}: ${landed(i)}`).join("; ");
 
@@ -66,11 +69,16 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [e.side === "you" ? `Round ${e.round}. Your turn.` : "Their turn."];
       case "shot": {
         const hurt = e.impacts.reduce((n, i) => n + i.damage, 0);
-        const verb = hurt
-          ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)}${AT[e.how]} for ${hurt}`
-          : `${e.id === "you" ? "miss" : "misses"} ${whom(e.targetId)}`;
+        const landed = e.impacts.some((i) => i.lands);
+        const verb = landed
+          ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)}${AT[e.how]}`
+          : hurt
+            ? `${e.id === "you" ? "hit" : "hits"} ${whom(e.targetId)}${AT[e.how]} for ${hurt}`
+            : `${e.id === "you" ? "miss" : "misses"} ${whom(e.targetId)}`;
+        const beyond = (e.through ?? []).map((h) => `${whom(h.id)} for ${h.damage}`);
         return [
           `${who(e.id)} ${verb} with the ${inWords(gunOf(e.gun).name)}. (${e.odds.tenths * 10}%: ${dice(e.impacts)})`,
+          ...(beyond.length ? [`It goes on through, and hits ${beyond.join(", ")}.`] : []),
         ];
       }
       case "strike":
@@ -108,10 +116,42 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [e.id === "you" ? "You are pinned." : `${who(e.id)} is pinned.`];
       case "down":
         return [e.id === "you" ? "You are down." : `${who(e.id)} is down.`];
-      case "blast":
+      case "torch":
         return [
-          `${e.by === "launcher" ? "What was in the stash" : `Your ${inWords(grenadeOf(e.kind).name)} grenade`} goes off. ${went(e)}`.trim(),
+          `${did(e.id, "burn", "burns")} everything that way. ${e.hurt.length ? takes(e.hurt) : "Nobody was in it."}`,
         ];
+      case "effect":
+        return [
+          e.does === "acid"
+            ? `The acid eats into ${whom(e.id)}. ${e.armor ? `${e.armor} armor left.` : "No armor left."}`
+            : e.does === "fry"
+              ? `Whatever is electric on ${whom(e.id)} cooks.`
+              : `${who(e.id)} cannot hear a thing.`,
+        ];
+      case "slept":
+        return [`${who(e.id)} is asleep before they hit the floor.`];
+      case "sick":
+        return [`What is in ${whom(e.id)} takes ${e.damage} more.`];
+      case "lob":
+        return [
+          `${did(e.id, "throw", "throws")} ${ONE[e.kind] ?? "one"}. It goes off when their turn comes round.`,
+        ];
+      case "return":
+        return ["You send it back."];
+      case "reload":
+        return e.id === "you" && e.round ? [`You load ${inWords(roundOf(e.round).name)}.`] : [];
+      case "blast": {
+        const kind = inWords(grenadeOf(e.kind).name);
+        const what =
+          e.by === "launcher"
+            ? "What was in the stash"
+            : e.by === "tank"
+              ? "The tank on their back"
+              : e.by === "floor"
+                ? `The ${kind}`
+                : `Your ${kind}`;
+        return [`${what} goes off. ${went(e)}`.trim()];
+      }
       case "cloud":
         return [`${e.kind === "gas" ? "Gas" : "Smoke"} fills the room around it.`];
       case "thins":
@@ -223,6 +263,7 @@ const AT = {
   leg: " in the leg",
   burst: "",
   pin: "",
+  tank: "'s tank",
 } as const;
 const TROUBLE = {
   dropped: "drops their gun",
@@ -249,6 +290,8 @@ export function intentOf(plan: Plan, state: Skirmish): string {
   if (plan.kind === "chew" && plan.breaks && plan.targetId === "you")
     return "Shoots your cover away";
   if (plan.kind === "wreck") return `Shoots the ${thingName(state, plan.thing!)} by ${them()}`;
+  if (plan.kind === "lob") return `Throws ${ONE[plan.lob!.kind] ?? "one"} at ${them()}`;
+  if (plan.kind === "torch" && plan.targetId !== "you") return `Burns ${them()}`;
   if (plan.kind === "topple") return `Pushes the ${thingName(state, plan.thing!)} on ${them()}`;
   const { blade } = state.fighters[plan.id]!;
   if (plan.kind === "strike" && blade && plan.targetId === "you") return bladeOf(blade).name;
@@ -265,6 +308,7 @@ export const inWords = (name: string) => (name === name.toUpperCase() ? name : n
 export const ailing = (f: Fighter): string[] =>
   [
     f.burning && "On fire",
+    f.sick && "Poisoned",
     f.turned && "Yours",
     f.spent && "Too hot",
     f.trouble === "jammed" && "Jammed",
@@ -274,6 +318,12 @@ export const ailing = (f: Fighter): string[] =>
     f.maimed && "One arm",
     f.lame && "Lame",
   ].filter((w): w is string => !!w);
+const ONE: Partial<Record<GrenadeId, string>> = {
+  frag: "a grenade",
+  fire: "a fire bomb",
+  gas: "gas",
+  emp: "an EMP",
+};
 const INTENT: Record<Plan["kind"], string> = {
   strike: "Goes for you",
   close: "Coming for you",
@@ -297,6 +347,8 @@ const INTENT: Record<Plan["kind"], string> = {
   topple: "Uses the room",
   clear: "Getting clear",
   douse: "Putting it out",
+  torch: "Burns you out",
+  lob: "Throws one at you",
 };
 const BREACH: Record<Breach, string> = {
   eject: "Empties your gun",

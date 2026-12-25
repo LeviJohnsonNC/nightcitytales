@@ -267,7 +267,7 @@ describe("one of the new fights", () => {
     await put(fight, (s) => {
       s.fighters["you"]!.loaded[0]!--;
       s.grenades = { frag: 1 };
-      s.spare!.rounds -= 8;
+      s.spare!.rounds.basic! -= 8;
     });
     // Not until it is settled: until then the fight itself knows.
     expect([has("pistol").ammo_loaded, has("rounds").quantity, has("frags").quantity]).toEqual([
@@ -452,7 +452,7 @@ describe("one of the new fights", () => {
       Object.assign(s.fighters[id("Gio Katz")]!, { down: true, gone: true });
       Object.assign(s.fighters["you"]!, { hp: 0, down: true });
       s.fighters["you"]!.loaded[0]!--;
-      s.spare!.rounds -= 8;
+      s.spare!.rounds.basic! -= 8;
       s.outcome = "lost";
     });
     const said = whatHappened(fight.state, fight);
