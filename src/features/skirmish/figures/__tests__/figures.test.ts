@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import { CHARACTERS, SETUPS, startSkirmish } from "@/engine/skirmish";
 import { BONES, REST } from "@/features/play/people/bones";
@@ -92,6 +92,7 @@ describe("something flying", () => {
 });
 
 describe("somebody moving", () => {
+  afterEach(() => vi.restoreAllMocks());
   it("holds together however they stand and whatever they do", () => {
     const { SLIDE, THROW, CUT, FINISH, RELOAD, JACK, SWAP, STUMBLE } = moves;
     const all = { SLIDE, THROW, CUT, JACK, SWAP, STUMBLE, ...FINISH, load: RELOAD.pistol };
@@ -131,6 +132,7 @@ describe("somebody moving", () => {
     }
   });
   it("falls down and stays down, and so does what they were holding", () => {
+    vi.spyOn(Math, "random").mockImplementation(seededRng(21));
     for (const [i, kind] of KINDS.entries())
       for (let turn = 0; turn < 6; turn++) {
         const body = new Body({ x: 3, y: 5 }, turn, Object.values(BUILT)[i]!, MANNERS[i]!, kind);
@@ -149,6 +151,20 @@ describe("somebody moving", () => {
         expect(Math.abs(frame.y[2])).toBeLessThan(0.05);
         expect(Math.abs(frame.y[0] - frame.y[1]) * Math.SQRT1_2).toBeLessThan(0.81);
       }
+  }, 30_000);
+  it("comes to rest, whichever way it falls, and is not still kicking seconds later", () => {
+    for (const seed of [10041, 10048, 10051, 11048, 12042, 12045]) {
+      vi.spyOn(Math, "random").mockImplementation(seededRng(seed));
+      for (const [i, kind] of KINDS.entries())
+        for (let turn = 0; turn < 6; turn++) {
+          const body = new Body({ x: 3, y: 5 }, turn, Object.values(BUILT)[i]!, MANNERS[i]!, kind);
+          body.update(200);
+          body.drop(() => null, [Math.cos(turn) * 5, Math.sin(turn) * 5, 1], [0, 0, 1.3]);
+          body.update(4200);
+          expect(body.rag!.asleep, `${seed} ${kind} ${turn}`).toBe(true);
+          expect(Math.max(...Object.values(body.rag!.at).map((p) => p[2]))).toBeLessThan(0.75);
+        }
+    }
   }, 30_000);
   it("gets back up from however they fell, in one piece, with what they were holding", () => {
     for (const [i, kind] of KINDS.entries())
