@@ -111,7 +111,15 @@ type Blade = { a: Spot; b: Spot; age: number; color: Edge };
 /** What a blade leaves behind it, from the edge of it inwards. */
 type Edge = readonly [number, number, number];
 type Arc = { a: () => Spot; b: () => Spot; color: number; wild: number; age: number; life: number };
-type Ring = { at: Point; far: number; color: number; wide: number; age: number; life: number };
+type Ring = {
+  at: Point;
+  far: number;
+  color: number;
+  wide: number;
+  age: number;
+  life: number;
+  up?: { way: Point; z: number };
+};
 /** A light held on somewhere, for as long as it is asked for. */
 export type Beam = { from: Spot; to: Point; wide: number; color: number; alpha: number };
 export const EDGE = {
@@ -521,6 +529,10 @@ export class Effects {
   /** Something going out along the floor, `far` metres. */
   ring(at: Point, far: number, color: number, life: number, wide = 0.1) {
     this.rings.push({ at, far, color, life, wide, age: 0 });
+  }
+  /** Noise, going `way`: a hoop of it standing across the line. */
+  hoop(at: Spot, way: Point, far: number, color: number, life: number, wide = 0.05) {
+    this.rings.push({ at, far, color, life, wide, age: 0, up: { way, z: at.z } });
   }
   /** Rubber on the floor. */
   skid(a: Point, b: Point, width = 0.24) {
@@ -1255,7 +1267,10 @@ export class Effects {
     const far = (1 - (1 - t) ** 2.2) * r.far;
     const round = Array.from({ length: 49 }, (_, i) => {
       const way = (i / 48) * Math.PI * 2;
-      return this.map.project({ x: r.at.x + Math.cos(way) * far, y: r.at.y + Math.sin(way) * far });
+      const [over, along] = [Math.cos(way) * far, Math.sin(way) * far];
+      if (!r.up) return this.map.project({ x: r.at.x + over, y: r.at.y + along });
+      const { way: going, z } = r.up;
+      return this.at({ x: r.at.x - going.y * over, y: r.at.y + going.x * over, z: z + along });
     });
     for (const [w, alpha] of [
       [3.4, 0.16],

@@ -142,6 +142,44 @@ export function beam(d: Director, from: Spot, at: Spot, past: number, casts = tr
   d.lens?.tint(0.7, 0.92, 1, 0.55);
   return to;
 }
+/** What the guns with no bullet in them send instead: hoops of noise that open as they go, or
+ * something nobody sees that lights up what it touches. Whether there was anything to send. */
+export function wave(d: Director, gun: GunId, from: Spot, to: Spot): boolean {
+  const { kind } = gunOf(gun);
+  if (kind !== "scream" && kind !== "zap") return false;
+  const fx = d.effects;
+  const [x, y] = unit(from, to);
+  const long = Math.hypot(to.x - from.x, to.y - from.y);
+  const on = (k: number): Spot => ({
+    x: from.x + x * long * k,
+    y: from.y + y * long * k,
+    z: from.z + (to.z - from.z) * k,
+  });
+  if (kind === "scream") {
+    const n = Math.max(4, Math.round(long / 0.7));
+    let i = 0;
+    d.script.tween(150, (t) => {
+      for (; i < n && i / n <= t; i++)
+        fx?.hoop(on((i + 0.4) / n), { x, y }, 0.3 + (i / n) * 0.75, 0xfff2a8, 380);
+    });
+    d.lens?.wave(from, from.z, 5, 0.05, 300);
+    return true;
+  }
+  fx?.bolt(from, to, 0xff6ae0, 340, 0.05);
+  // In short lengths, so that it keeps to the line.
+  const n = Math.max(2, Math.round(long / 1.1));
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [on(i / n), on((i + 1) / n)];
+    fx?.arc(
+      () => a,
+      () => b,
+      0xffb0f4,
+      200 + Math.random() * 220,
+      0.1,
+    );
+  }
+  return true;
+}
 /** Whoever was behind them has it too, at the same moment. */
 export function goesThrough(d: Director, e: Of<"shot">, way: Point) {
   for (const h of e.through ?? []) {

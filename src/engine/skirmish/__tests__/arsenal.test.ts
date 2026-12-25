@@ -335,8 +335,8 @@ describe("somebody with a tank on their back", () => {
     expect(state.fighters[back.id]!.down).toBe(true);
   });
   it("comes close, and says where it will burn before it does", () => {
-    let { s, id } = burner({ col: -1, row: 0 });
-    s = but(s, id, { tile: { col: 13, row: 5 } });
+    const { s: placed, id } = burner({ col: -1, row: 0 });
+    let s = but(placed, id, { tile: { col: 13, row: 5 } });
     let burned = 0;
     for (let i = 0; i < 8 && !burned; i++) {
       const plan = plans(s).find((p) => p.id === id)!;

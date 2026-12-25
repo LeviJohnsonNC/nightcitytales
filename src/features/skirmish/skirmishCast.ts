@@ -5,6 +5,7 @@
  * at a glance is half of playing well. */
 import {
   bladeOf,
+  grenadeOf,
   gunIn,
   gunOf,
   lateFoe,
@@ -13,6 +14,7 @@ import {
   type BladeId,
   type CharacterId,
   type Fighter,
+  type GrenadeId,
   type Gun,
   type GunId,
   type PersonId,
@@ -749,6 +751,11 @@ export function wardrobeOf(state: Skirmish, cast: Casting = partOf): FigurePart[
         ...(f.id === "you" && state.fitted.includes("wolvers") ? (["claws"] as const) : []),
       ]),
     );
-  const shield: FigurePart[] = state.ward === undefined ? [] : ["held-shield"];
-  return [...new Set([...(THINGS[state.who] ?? []), ...shield, ...parts])];
+  const tube =
+    state.launcher || Object.keys(state.grenades).some((k) => grenadeOf(k as GrenadeId).flat);
+  const theirs: FigurePart[] = [
+    ...(state.ward === undefined ? [] : (["held-shield"] as const)),
+    ...(tube ? (["held-launcher"] as const) : []),
+  ];
+  return [...new Set([...(THINGS[state.who] ?? []), ...theirs, ...parts])];
 }

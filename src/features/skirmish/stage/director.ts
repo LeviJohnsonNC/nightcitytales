@@ -37,7 +37,7 @@ import { Lens } from "./lens";
 import { drawPlan, type PlanView } from "./planning";
 import { routeOf, SLID } from "./route";
 import { ease, Script, type Beat } from "./script";
-import { arsenal, beam, goesThrough, leaves, runsOut, ruptures } from "./arsenal";
+import { arsenal, beam, goesThrough, leaves, runsOut, ruptures, wave } from "./arsenal";
 import { goesOff } from "./grenades";
 import { hazard } from "./hazards";
 import { done, fromTheShoulder, special } from "./special";
@@ -1041,6 +1041,7 @@ export class Director implements Stage {
     const loose = () => (Math.random() - 0.5) * wide * 2;
     const streak = (to: Spot) => {
       if (rails) return beam(this, muzzle, to, 3.2);
+      if (wave(this, e.gun, muzzle, to)) return;
       // It turns to follow them, the last of the way.
       if (e.round === "smart") return this.homes(muzzle, to, color, flight);
       this.effects?.tracer(muzzle, to, color, flight, out.wide);

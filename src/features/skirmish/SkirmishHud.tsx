@@ -244,7 +244,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
           {lob &&
             button(
               "t",
-              "Throw it back",
+              "Throw back",
               Undo2,
               { kind: "return", lob: lob.id },
               {
