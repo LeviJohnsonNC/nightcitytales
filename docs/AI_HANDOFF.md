@@ -1,9 +1,10 @@
-# Totentanz combat art · 25 December 2026 22:51 UTC
+# Totentanz combat art · 25 December 2026 22:53 UTC
 
-- Goal: [Totentanz lighting rack](totentanz.md). LeviJohnsonNC/nightcitytales, codex/totentanz-lighting from main 0f6caac6.
-- Pushed 6297618c (combat WebPs, place look, courtyard, skirmish). 7,482 tests, typecheck, lint and build passed.
-- Seed 5 shot, seed 12 and missing images checked. Local phone plate spacing follow-up needs validation and PR.
-- Resume: "Read docs/AI_HANDOFF.md and finish the Totentanz fight review."
+- LeviJohnsonNC/nightcitytales · codex/totentanz-lighting from main 0f6caac6 · [PR #560](https://github.com/LeviJohnsonNC/nightcitytales/pull/560) open.
+- Pushed through 997d6a9f. [Lighting rack, playback and captures](totentanz.md) in courtyard, skirmish, place looks and public/images/combat/totentanz.
+- At 997d6a9f typecheck, build, lint (16 warnings) and 7,482 tests passed. Seed 12 desktop and narrow view inspected.
+- Seed 5 shock and missing-image fallback checked at 6297618c. Existing music 404 locally. Signed-in play and physical phone unverified.
+- Resume: "Read docs/AI_HANDOFF.md and docs/totentanz.md. Review #560 on a phone before expanding to other venues."
 
 # Walking at home · 25 December 2026
 
