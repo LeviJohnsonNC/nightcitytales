@@ -107,6 +107,8 @@ export function HomeScreen() {
   );
 }
 
+/** What somebody does to a page with whatever they have. */
+export const press = window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 const useSeen = (stage: HomeStage) => useSyncExternalStore(stage.watch, stage.read);
 
 function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
@@ -147,7 +149,11 @@ function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
     stage.mode("decorate");
   };
   return (
-    <div className="hm-over" data-clear={clear || undefined}>
+    <div
+      className="hm-over"
+      data-clear={clear || undefined}
+      data-decorating={decorating || undefined}
+    >
       {!seen.ready && (
         <p className="hm-loading" role="status">
           Nine floors up. The stairs are the elevator.
@@ -275,8 +281,8 @@ function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
           ) : (
             <p className="hm-help">
               {seen.doing
-                ? "Click the floor to get up."
-                : "Click the floor to walk. Click a thing to use it."}
+                ? `${press} the floor to stop.`
+                : `${press} the floor to walk, or a thing to use it.`}
             </p>
           )}
           <div className="hm-group">
@@ -343,7 +349,7 @@ function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
 function InHand({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const { tool } = seen;
   if (tool.kind === "hand")
-    return <p className="hm-help">Click or drag what is already here to change it.</p>;
+    return <p className="hm-help">{press} or drag what is already here to change it.</p>;
   if (tool.kind === "paint")
     return (
       <div className="hm-inhand">
@@ -415,7 +421,7 @@ function Purse({
           <i style={{ transform: `scaleX(${along})` }} />
         </div>
         {home.mess.length > 0 ? (
-          <p className="hm-wants">There's trash on the floor. Click it to pick it up.</p>
+          <p className="hm-wants">There's trash on the floor. {press} it to pick it up.</p>
         ) : standing.missing.length > 0 ? (
           <p className="hm-wants">
             Wants{" "}
@@ -524,6 +530,16 @@ function Who({ stage, who }: { stage: HomeStage; who: CharacterId }) {
               <img src={faceOf(id)} alt={CAST[id].name} width={56} height={64} />
             </label>
           ))}
+          <button
+            type="button"
+            className="hm-text hm-over-again"
+            onClick={() => {
+              setOpen(false);
+              stage.startOver();
+            }}
+          >
+            Start over with a bare room
+          </button>
         </fieldset>
       )}
     </div>

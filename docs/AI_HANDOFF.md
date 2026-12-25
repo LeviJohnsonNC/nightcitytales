@@ -1,14 +1,18 @@
+# The test home · 25 December 2026
+
+- claude/quirky-thompson-6irlym from main e89528c, after #557 merged. Step 1 of the owner's [home](home.md).
+- Built: `/test-home`, one container to walk about in, furnish and paint with play money. No account,
+  no campaign, no model call; the room is kept in that browser only.
+- Checked: the suite, types, lint, build, and the page in Chromium by mouse and by touch.
+- NOT checked: a real graphics card or phone, and the sounds by ear.
+- Next: the owner plays it. On the owner's word, plan step 2: real money, saving, shops, moving house.
+- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/home.md. Fix what the owner found."
+
 # Items and the rest of the chrome · 25 December 2026
 
-- claude/quirky-thompson-6irlym from main add8961, after #556 merged. The last of the owner's four steps.
-- Built: [what you carry](skirmish.md#what-you-carry). One Items button, three blades that are in nobody's
-  hand, twenty implants and bits of gear that just work, dark places, and a line in the shop and at the
-  ripperdoc on what something does in a fight. Nothing migrated, no paid call.
-- Checked: the suite, types, lint, build, the test fight in Chromium, simulated fights with most of them,
-  and one in a local copy of the game with a SCRIPTED Game Master.
-- NOT checked: a live Game Master, the hosted site, a real graphics card or phone.
-- Next: the owner plays it. Then, on the owner's word, set pieces: bosses, bigger jobs, one or two crew.
-- Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
+- Merged as #557: [what you carry](skirmish.md#what-you-carry). One Items button, three blades that are
+  in nobody's hand, twenty implants and bits of gear that just work, dark places, and a line in the shop
+  on what something does in a fight. Not yet played. Bosses and crew are off until the owner says.
 
 # Skills, Luck and Rank · 25 December 2026
 
@@ -111,13 +115,5 @@
   what a fight did lasts, evening mode is gone. [How](one-gm.md), "When it turns violent".
 - The owner has played two of them and was impressed. Whether the losses in life-fight.json feel
   fair is still open.
-
-# One GM everywhere in Life · 22 December 2026
-
-- Merged as #520 and #521: [the same GM for every typed turn in Life](one-gm.md), with trips, sleep,
-  shops, calls, job offers and arriving trouble. The owner played it: "I LOVE it... it always went
-  just far enough." Saying yes out loud takes a job, only if the player's own words say it.
-- The blind comparison behind it is in [evals/oneGm](../evals/oneGm/RESULTS.md). Paid practice so
-  far: $4.48 of $5. Seen, not fixed: "head home and sleep" once slept and once only travelled.
 
 Earlier work is in the history of this file.

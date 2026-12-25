@@ -25,6 +25,7 @@ const LISTS = new Map(
     GOODS.filter((g) => g.cat === cat).sort((a, b) => a.price - b.price),
   ]),
 );
+const touch = window.matchMedia("(pointer: coarse)").matches;
 const PLAIN: Tinted = { color: 0, second: 0, glow: 0 };
 
 export function HomeCatalog({
@@ -130,7 +131,7 @@ export function HomeCatalog({
           <p>
             {shelf === "wall" || shelf === "floor"
               ? "Pick a finish, then hold it over the room to see it before you pay."
-              : "Pick something and put it down where you like. Hold Shift to place more than one."}
+              : `Pick something and put it down where you like.${touch ? "" : " Hold Shift to place more than one."}`}
           </p>
         )}
       </div>
@@ -146,8 +147,12 @@ function Paints({ stage, tool }: { stage: HomeStage; tool: Extract<Tool, { kind:
     <>
       <p>
         {tool.what === "wall"
-          ? "Click a wall. Shift does one strip at a time."
-          : "Click the floor. Shift does one square at a time."}
+          ? touch
+            ? "Tap a wall to do it."
+            : "Click a wall to do it. Shift does one strip."
+          : touch
+            ? "Tap the floor to do it."
+            : "Click the floor to do it. Shift does one square."}
       </p>
       <div className="hm-colors">
         <div role="group" aria-label={`${s.name}: color`}>

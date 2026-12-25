@@ -32,9 +32,19 @@ work on jobs. [The new fight](docs/skirmish.md):
    ([built](docs/skirmish.md#what-a-gun-does)); ~~Skills, Luck and Rank~~
    ([built](docs/skirmish.md#what-you-know)); ~~items and the rest of the chrome~~
    ([built](docs/skirmish.md#what-you-carry)). Not yet played.
-6. Set pieces: bosses, bigger jobs, one or two crew to command.
+6. Set pieces: bosses, bigger jobs, one or two crew to command. Off until the owner asks again.
 
 Wanted after the first cut: typed ideas the fight reacts to.
+
+## Next to it · Somewhere to live
+
+[A home](docs/home.md) the player walks about in, furnishes and paints: a reason to earn money that
+is not a gun. In order, each on the owner's word:
+
+1. ~~A test home at `/test-home`: one bare container, play money.~~ Built, not yet played.
+2. In the game: real money, saved, moving house, furniture shops, trophies, Role things.
+3. A home that lives: some Humanity back, one preparation before a job, a pet, visitors.
+4. Break-ins, in the player's own room, after a warning. Trophies always survive.
 
 ## Now · One GM for all of Life
 

@@ -1403,10 +1403,17 @@ export class HomeStage {
           const right = over.x + half + w < width - 8;
           x = right ? over.x + half : over.x - half - w;
           y = at(low + good.size[2] / 2).y - h / 2;
+        } else if (this.seen.mode === "decorate") {
+          // On a phone the drawer is where the thumb is, and the room is all there is to see.
+          this.card.style.transform = `translate(${Math.round((width - w) / 2)}px,${Math.round(height - h - 10)}px)`;
+          return this.speak(width);
         }
         this.card.style.transform = `translate(${Math.round(between(x, 8, width - w - 8))}px,${Math.round(between(y, first, last))}px)`;
       }
     }
+    this.speak(width);
+  }
+  private speak(width: number) {
     if (this.label && this.seen.hint) {
       // By the hand, on whichever side of it there is room.
       const w = this.label.offsetWidth;

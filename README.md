@@ -55,6 +55,8 @@ LIFE → HOOK → JOB → AFTERMATH → LIFE
   standing can be talked into giving up. What they carry and what is fitted to them counts, from a
   road flare to a hand on a cable. Jobs with something of their own on the map still use the one above.
   `/test-fight` is the new one by itself, with no account and nothing saved.
+- A [home to walk about in, furnish and paint](docs/home.md) is being tried out at `/test-home`,
+  with play money and no account. It is not in the game yet.
 - In [Last Call](docs/last-call-opposition.md), a lookout watches three workers
   flee and guesses which pickup to cut off. Change their route over private
   radio or bluff the enforcer over the venue's PA. The field report remembers

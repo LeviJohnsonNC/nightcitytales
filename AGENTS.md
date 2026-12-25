@@ -736,6 +736,11 @@ not in the JSON, or the next run will drop them. Re-running it should leave
 - `src/features/cast/` owns NPC directories and the bios the player has earned.
 - `src/features/downtime/` owns the downtime panel and its operations.
 - `src/features/items/` owns the item directory and inline item rendering.
+- `src/features/home/` is the home the player walks about in and decorates ([docs/home.md](docs/home.md)),
+  so far only at `/test-home`. `src/engine/homeRoom/` over `home-goods.json` (`houseRule: true`) owns every
+  price, what fits where and what a room is worth; the feature draws it and never does a sum. It has its own
+  renderer, not the fight board's. A new thing to buy is a row there and a shape under its id in
+  `stage/models/`; a new use is a pose in `stage/acts.ts` and lines in `homeWords.ts`.
 - `src/features/landing/` owns the public landing page's presentation only.
   Its hero is weather over a painting: `HeroRain` draws the opening's storm
   (`opening/descent/rain.ts`, with its own intensity and lightning handed in)
@@ -851,6 +856,7 @@ Public routes:
 - `/shop-review` — the shop's Counter from fixtures; no auth data or campaign writes
 - `/test-fight` — the new fight on its own, or `?at=<place>` with the game's own people and maps
   (docs/skirmish.md); no auth data or campaign writes
+- `/test-home` — the home on its own, with play money (docs/home.md); no auth data or campaign writes
 - `/api/generate-portrait` (server HTTP route)
 
 Routes under `src/routes/_authenticated/` require a Supabase user session:
@@ -1261,7 +1267,7 @@ typecheck, tests, and a production build in proportion to the change. Do not use
 formatting commands indiscriminately in a dirty worktree.
 
 `bun run test:browser` runs the pages anybody can open (`/`, `/login`, `/style`,
-`/scene-review`, `/shop-review`, `/test-fight`) in a real Chromium: no script error, nothing requested that is
+`/scene-review`, `/shop-review`, `/test-fight`, `/test-home`) in a real Chromium: no script error, nothing requested that is
 missing, no sideways scroll at desktop and phone width, and an axe scan against
 WCAG 2 A and AA (`e2e/`, `playwright.config.ts`). It needs `bunx playwright
 install chromium` once, is not part of `bun run test`, and runs in CI only by

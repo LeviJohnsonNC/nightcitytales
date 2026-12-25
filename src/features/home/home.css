@@ -312,6 +312,10 @@
   font-size: 13px;
   font-weight: 600;
 }
+.hm-over-again {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
 .hm-cast label {
   overflow: hidden;
   cursor: pointer;
@@ -546,6 +550,7 @@
   left: 0;
 }
 .hm-card {
+  z-index: 5;
   display: grid;
   gap: 10px;
   width: min(286px, calc(100vw - 16px));
@@ -711,7 +716,15 @@
   opacity: 1;
 }
 
+@media (pointer: coarse) {
+  .hm kbd {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
+  .hm-over[data-decorating] .hm-rank {
+    display: none;
+  }
   .hm-wide {
     display: none;
   }
