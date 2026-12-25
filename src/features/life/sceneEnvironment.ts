@@ -85,6 +85,26 @@ export function environmentScene(
   return picture === base ? (base.fallback ?? base) : { ...picture, precision: "none" };
 }
 
+/** Art and arrival audio use the same proof of a completed journey. */
+export function arrivalMode(location: string, start: CampaignEvent) {
+  if (start.type !== "travelled") return undefined;
+  const data = start.data as Record<string, unknown> | null;
+  if (
+    data?.["to"] !== location ||
+    typeof data["from"] !== "string" ||
+    data["from"] === location ||
+    typeof data["minutes"] !== "number" ||
+    data["minutes"] <= 0
+  )
+    return undefined;
+  // Map trips without an explicit mode are priced using the atlas default.
+  // Owned vehicles have their own labels and need matching art of their own.
+  const recordedMode = data["mode"] ?? modeLabel(DEFAULT_MODE);
+  if (recordedMode === modeLabel("foot")) return { mode: "foot", from: data["from"] } as const;
+  if (recordedMode === modeLabel("cab")) return { mode: "cab", from: data["from"] } as const;
+  return undefined;
+}
+
 /** A confirmed travel receipt is eligible only until the next player action
  * or scene boundary. The arrival region is known, but the route is not. */
 export function arrivalScene(
@@ -94,36 +114,18 @@ export function arrivalScene(
   base: SceneArt,
 ): SceneArt | null {
   if (minute === undefined || start?.type !== "travelled") return null;
-  const data = start.data as Record<string, unknown> | null;
-  if (
-    data?.["to"] !== location ||
-    typeof data["from"] !== "string" ||
-    data["from"] === location ||
-    typeof data["minutes"] !== "number" ||
-    data["minutes"] <= 0
-  )
-    return null;
-  // Map trips without an explicit mode are priced using the atlas default.
-  // Owned vehicles have their own labels and need matching art of their own.
-  const recordedMode = data["mode"] ?? modeLabel(DEFAULT_MODE);
-  const mode =
-    recordedMode === modeLabel("foot")
-      ? "foot"
-      : recordedMode === modeLabel("cab")
-        ? "cab"
-        : undefined;
+  const trip = arrivalMode(location, start);
+  if (!trip) return null;
+  const { mode, from } = trip;
   const position = resolvePosition(location);
   const area = position && areaOf(position.districtKey);
-  if (!mode || !area) return null;
+  if (!area) return null;
 
   // Stable over reloads, varied even when the player repeats the same trip.
   const variant =
     1 +
     ((start.seq +
-      [...`${data["from"]}:${location}`].reduce(
-        (sum, character) => sum + character.charCodeAt(0),
-        0,
-      )) %
+      [...`${from}:${location}`].reduce((sum, character) => sum + character.charCodeAt(0), 0)) %
       3);
   const picture = illustrated(
     base,

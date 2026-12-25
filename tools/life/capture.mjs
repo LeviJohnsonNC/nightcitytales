@@ -151,6 +151,7 @@ const server = createServer(async (req, res) => {
   }
   const file = resolve(publicDir, "." + path);
   if (file.startsWith(publicDir + sep) && (await stat(file).catch(() => null))?.isFile()) {
+    if (extname(file) === ".mp3") res.setHeader("Content-Type", "audio/mpeg");
     if (extname(file) === ".webp") res.setHeader("Content-Type", "image/webp");
     return res.end(await readFile(file));
   }
@@ -163,7 +164,10 @@ try {
   browser = await chromium.launch(
     process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   );
-  if (rollMode) {
+  if (process.argv.includes("--life-sound")) {
+    const { captureSound } = await import("./capture-sound.mjs");
+    await captureSound(browser, url, out);
+  } else if (rollMode) {
     const { captureRoll } = await import("./capture-roll.mjs");
     await captureRoll(browser, url, out);
   } else if (process.argv.includes("--call")) {

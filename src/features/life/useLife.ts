@@ -428,6 +428,7 @@ export function useLife(campaignId: string) {
       push.isPending ||
       travel.isPending ||
       fixedNarration.isPending,
+    awaitingReply: turn.isPending && !!turn.variables.input && !turn.variables.options,
     actionError:
       ((neighborhood.error ??
         turn.error ??
