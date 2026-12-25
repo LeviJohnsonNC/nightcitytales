@@ -42,6 +42,8 @@ export type Actor = {
   side: Fighter["side"];
   /** Who they are drawn as. */
   part: Part;
+  /** One stable palette per Magpie, so the studio can cache its colours. */
+  captured?: Colors;
   /** Nobody: a gun on legs, or one that flies. */
   thing: boolean;
   body: Body;
@@ -114,6 +116,7 @@ export class Troupe {
     /** The fight, as far as it has been told. */
     private readonly told: () => Skirmish,
     private readonly cast: Casting = partOf,
+    private readonly targetOf?: (id: string) => string | undefined,
   ) {}
   private get arena() {
     return this.told().arena;
@@ -157,6 +160,7 @@ export class Troupe {
       id: f.id,
       side: f.side,
       part,
+      ...(f.role === "drone" && { captured: { ...look.colors, trim: "#0ceaf5", glow: "#3affff" } }),
       thing: isThing(f),
       body:
         f.role === "turret"
@@ -222,10 +226,14 @@ export class Troupe {
   /** How somebody waits when nothing is happening to them, and which way they look. */
   waiting(actor: Actor): { mode: Mode; face: number | null; look: Point | null } {
     const f = this.told().fighters[actor.id];
+    // Under a hack, the nearest enemy to this body would be its controller.
+    // Only turn to a target chosen by an engine plan or the shot being played.
+    const captured = actor.body instanceof Flying && f?.turned;
+    const target = captured ? this.targetOf?.(actor.id) : f?.marks;
     const other =
       (actor.eye && this.actors.get(actor.eye)) ||
-      (f?.marks && this.actors.get(f.marks)) ||
-      this.minds(actor);
+      (target && target !== actor.id && this.actors.get(target)) ||
+      (!captured && this.minds(actor));
     const look = other && !other.down ? other.body.at : null;
     const face = look ? angle(actor.body.at, look) : null;
     if (f?.side === "nobody") return { mode: f.hunkered ? "hunker" : "fright", face, look };
@@ -419,7 +427,14 @@ export class Troupe {
   }
   private dressed(actor: Actor): Dressed[] {
     const { look, thing, carries } = actor.part;
-    if (actor.thing) return [{ part: thing ?? "thing-turret", colors: look.colors }];
+    if (actor.thing)
+      return [
+        {
+          part: thing ?? "thing-turret",
+          colors:
+            actor.captured && this.told().fighters[actor.id]?.turned ? actor.captured : look.colors,
+        },
+      ];
     const kind: HeldKind | null = actor.empty || actor.body.dropped ? null : actor.body.kind;
     let worn = this.wears.get(actor.part);
     if (!worn) this.wears.set(actor.part, (worn = new Map()));
@@ -560,6 +575,8 @@ export class Troupe {
         falls,
       } as const;
       const room = body instanceof Flying ? ROOM.hunter : actor.thing ? ROOM.turret : undefined;
+      const only =
+        body instanceof Flying ? body.visor(!!this.told().fighters[actor.id]?.turned) : undefined;
       const lost = body.gone.size ? body.gone : undefined;
       sitters.push({
         id: `${actor.id} shade`,
@@ -569,6 +586,7 @@ export class Troupe {
         heading: body.heading,
         size: body.size,
         room,
+        only,
         gone: lost,
         fine: 0.34,
         ...dark,
@@ -583,6 +601,7 @@ export class Troupe {
         heading: body.heading,
         size: body.size,
         room,
+        only,
         gone: lost,
         ...lit,
         flash,

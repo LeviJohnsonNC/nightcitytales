@@ -124,7 +124,15 @@ export class Director implements Stage {
     this.map = battlefieldProjection(state.arena.extent.width, state.arena.extent.height);
     this.camera = new Camera(this.map, centreOf(state.fighters["you"]!.tile), calm);
     this.words = new Words(layer, this.camera);
-    this.troupe = new Troupe(state.arena, () => this.told, cast);
+    this.troupe = new Troupe(
+      state.arena,
+      () => this.told,
+      cast,
+      (id) => {
+        const plan = !this.busy && this.plan?.plans.find((p) => p.id === id);
+        return plan && plan.kind === "shoot" ? plan.targetId : undefined;
+      },
+    );
     this.gather();
   }
   private gather() {
@@ -419,11 +427,15 @@ export class Director implements Stage {
     const least = Math.min(0.56, 27 / this.camera.resting);
     while (others.length > 1 && this.camera.fit([you, ...others]) < least) others.pop();
     const frame = [you, ...others];
-    // Open on the club entrance beneath the sign. Only include the far wall
+    // Open on the entrance beneath the sign. Only include the far wall
     // while the entire cast still reads at tactical scale.
-    if (this.arena.key === "skirmish:club" && this.told.round === 1) {
-      const wide = [...frame, { x: 2, y: this.arena.extent.height - 2 }];
-      if (this.camera.fit(wide) >= least) this.camera.frame(wide, 1, ms);
+    if (["skirmish:club", "skirmish:tower"].includes(this.arena.key) && this.told.round === 1) {
+      const tower = this.arena.key === "skirmish:tower";
+      const inset = tower ? 0 : 2;
+      const wide = [...frame, { x: inset, y: this.arena.extent.height - inset }];
+      const threshold =
+        tower && this.camera.size.width >= 1100 ? Math.min(least, 24 / this.camera.resting) : least;
+      if (this.camera.fit(wide) >= threshold) this.camera.frame(wide, 1, ms);
       else this.camera.frame(frame, 1, ms);
     } else this.camera.frame(frame, 1, ms);
   }

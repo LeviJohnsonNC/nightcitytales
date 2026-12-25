@@ -1,5 +1,6 @@
 /** A gun that flies. It leans the way it is going, never quite holds still, and there is only
  * one way for it to stop. */
+import { BONES } from "@/features/play/people/bones";
 import type { Point } from "@/engine";
 import { Body, turnBy, wrap } from "./body";
 import { droneBones, FANS, STILL } from "./thing";
@@ -9,11 +10,28 @@ export const HOVER = 1.62;
 const LEANS = 0.42;
 const held = (n: number) => Math.max(-LEANS, Math.min(LEANS, n));
 
+// Two separate sets of emitters on the hunter mesh. Keep the gun and all four fans.
+const VISOR = {
+  red: BONES.filter((b) => b !== "foreL"),
+  dark: BONES.filter((b) => b !== "foreL" && b !== "foreR"),
+  cyan: BONES.filter((b) => b !== "foreR"),
+};
+const RESTART = 460;
+
 export class Flying extends Body {
   override readonly rest = STILL.hunter;
   private spin = Math.random() * 6;
   private tip: [number, number] = [0, 0];
   private back = 0;
+  private restart = 0;
+
+  /** Lose lift and catch it again, without moving off the square. */
+  takeOver() {
+    this.restart = RESTART;
+  }
+  visor(turned: boolean) {
+    return !turned ? VISOR.red : this.restart > RESTART - 90 ? VISOR.dark : VISOR.cyan;
+  }
   private shake = 0;
   private was: Point;
   private time = Math.random() * 4000;
@@ -76,19 +94,24 @@ export class Flying extends Body {
     this.back *= Math.exp(-dt * 17);
     for (const i of [0, 1] as const) this.tip[i] += (want[i]! - this.tip[i]) * by;
     const t = this.time / 1000;
+    this.restart = f ? 0 : Math.max(0, this.restart - ms);
+    const bank = Math.sin((Math.PI * this.restart) / RESTART);
     const loose = this.shake * (1 - f);
     const tip: [number, number] = [
       this.tip[0] * (1 - f) +
         0.34 * f +
+        bank * 0.18 +
         Math.sin(t * 1.7) * 0.022 +
         Math.sin(t * 31) * loose * 0.24,
       this.tip[1] * (1 - f) +
-        0.52 * f +
+        0.52 * f -
+        bank * 0.5 +
         Math.sin(t * 1.3 + 1) * 0.026 +
         Math.cos(t * 27) * loose * 0.3,
     ];
-    this.high = (HOVER + Math.sin(t * 2.1) * 0.035 - loose * 0.2) * (1 - f * f) + 0.27 * f * f;
-    if (f < 1) this.spin += dt * 46 * (1 - f * 0.6);
+    this.high =
+      (HOVER - bank * 0.34 + Math.sin(t * 2.1) * 0.035 - loose * 0.2) * (1 - f * f) + 0.27 * f * f;
+    if (f < 1) this.spin += dt * 46 * (1 - f * 0.6) * (this.restart > RESTART - 155 ? 0.08 : 1);
     this.bones = droneBones(this.spin, this.high, tip, FANS, this.back);
   }
 }

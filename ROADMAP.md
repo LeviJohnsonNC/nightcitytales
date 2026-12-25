@@ -34,9 +34,9 @@ work on jobs. [The new fight](docs/skirmish.md):
    ([built](docs/skirmish.md#what-you-carry)). Not yet played.
 6. Set pieces: bosses, bigger jobs, one or two crew to command. Off until the owner asks again.
 
-The first [combat art pass](docs/totentanz.md) is in Totentanz. The lighting rack cuts the
-moving beams when it breaks. Play that exchange on desktop and phone before taking the
-materials and lighting work to another venue.
+The first [combat art pass](docs/totentanz.md) tested well. The second is
+[Continental Brands](docs/continental.md). Watch the Magpie change hands and turn
+back after its action. Review this fight before the sniper warning at Heywood Docks.
 
 Wanted after the first cut: typed ideas the fight reacts to.
 

@@ -1,6 +1,6 @@
 import { finishStreetProp } from "./propFinish";
 import { finishSlab, furnish } from "./furnitureFinish";
-import { clubFace } from "./totentanz";
+import { venueFace } from "./venueSurfaces";
 import { paintSofa } from "./sofaArt";
 import { fillMaterial, type MaterialSet } from "./surfaceMaterials";
 import {
@@ -204,6 +204,14 @@ export function createInteriorPropTextures(
             v: { x: (v.x - origin.x) / depth, y: (v.y - origin.y) / depth },
           },
         });
+        if (
+          materials.continental &&
+          surface !== "fabric" &&
+          width > 0.38 &&
+          depth > 0.2 &&
+          ["desk", "desk-reverse", "reception", "conference-table", "cabinet"].includes(kind)
+        )
+          venueFace(ctx, materials.continental, "steel", points, origin === A ? 0.8 : 0.44);
         if (width >= 0.38 && depth >= 0.2) finishSlab(ctx, origin, u, v, surface, origin === A);
         // A restrained worn edge gives the small parts thickness at play zoom.
         ctx.strokeStyle = "rgba(203,208,184,.26)";
@@ -864,6 +872,33 @@ export function createInteriorPropTextures(
       }
     }
     if (materials) furnish(ctx, kind, point, rotation, look);
+    if (materials?.continental && kind === "server") {
+      const sheet = materials.continental;
+      venueFace(ctx, sheet, "rack", [
+        point(0.16, 0.23, 1),
+        point(1.84, 0.23, 1),
+        point(1.84, 0.23, 91),
+        point(0.16, 0.23, 91),
+      ]);
+      poly(
+        [point(1.85, 0.25, 0), point(1.85, 1.75, 0), point(1.85, 1.75, 92), point(1.85, 0.25, 92)],
+        "#0e1922da",
+      );
+      poly(
+        [
+          point(0.15, 0.25, 92),
+          point(1.85, 0.25, 92),
+          point(1.85, 1.75, 92),
+          point(0.15, 1.75, 92),
+        ],
+        "#26333cf5",
+      );
+      for (let i = 0; i < 4; i++) {
+        const p = point(0.45, 0.21, 12 + i * 20);
+        ctx.fillStyle = "#64ffe3";
+        ctx.fillRect(p.x, p.y, 5, 2);
+      }
+    }
     if (materials?.totentanz) {
       const panel = (x: number, y: number, w: number, z: number, h: number) => [
         point(x, y, z),
@@ -872,9 +907,9 @@ export function createInteriorPropTextures(
         point(x, y, z + h),
       ];
       if (kind === "speaker")
-        clubFace(ctx, materials.totentanz, "bass", panel(0.27, 0.39, 1.46, 1, 78));
+        venueFace(ctx, materials.totentanz, "bass", panel(0.27, 0.39, 1.46, 1, 78));
       if (kind === "bar")
-        clubFace(ctx, materials.totentanz, "steel", panel(0.056, 0.195, 1.89, 6, 35), 0.92);
+        venueFace(ctx, materials.totentanz, "steel", panel(0.056, 0.195, 1.89, 6, 35), 0.92);
       if (kind === "server") {
         const [a, b, , d] = panel(0.2, 0.23, 1.6, 3, 86);
         ctx.save();

@@ -20,7 +20,7 @@ import {
 import { SurfaceClass } from "./groundReflection";
 import { painter, type Project } from "./composedPainter";
 import { mix, shade, type PlaceLook } from "./placeLook";
-import { clubFloor } from "./totentanz";
+import { towerFloorFinish, venueFloor } from "./venueSurfaces";
 import { floorFor, paintRoomFloor, paintRug, paintWorkFloor } from "./roomFloors";
 
 export function paintComposedGround(
@@ -121,8 +121,12 @@ export function paintComposedGround(
     if (env.interior) {
       if (look && materials) {
         paintRoomFloor(ctx, project, z.rect, floorFor(look, z), look, materials);
+        if (materials.continental) {
+          towerFloorFinish(ctx, project, z.rect, z.kind, materials.continental);
+          continue;
+        }
         if (materials.totentanz && z.kind !== "seating" && z.kind !== "doorway")
-          clubFloor(ctx, project, z.rect, materials.totentanz);
+          venueFloor(ctx, project, z.rect, materials.totentanz);
         if (z.kind === "seating") paintRug(ctx, project, z.rect, look);
         continue;
       }

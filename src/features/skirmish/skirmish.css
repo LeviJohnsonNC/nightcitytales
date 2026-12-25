@@ -435,10 +435,15 @@ button.sk-tag::after {
 .sk-plate > * {
   position: absolute;
   left: 0;
-  transform: translateX(-50%);
+  /* Let a long warning slide inward independently of its anchored health bar. */
+  transform: translateX(
+    clamp(calc(4px - var(--plate-x)), -50%, calc(100vw - var(--plate-x) - 4px - 100%))
+  );
   pointer-events: auto;
   cursor: pointer;
 }
+/* The takeover close-up already carries "Yours for a turn". */
+.sk-screen[data-cine] .sk-plate[data-captured],
 .sk-screen[data-cine] .sk-plate[data-away] {
   visibility: hidden;
 }
@@ -505,6 +510,13 @@ button.sk-tag::after {
   text-shadow:
     0 0 3px #000,
     0 0 5px #000;
+}
+.sk-plate[data-captured] .sk-ails {
+  top: 3px;
+  background: #062428;
+  border: 1px solid var(--sk-cyan);
+  padding: 1px 5px;
+  text-shadow: none;
 }
 .sk-plate[data-looked] .sk-intent,
 .sk-plate:focus-visible .sk-intent {

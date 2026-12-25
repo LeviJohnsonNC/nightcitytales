@@ -100,6 +100,17 @@ export async function loadSceneSources(
         sheets.set(file.key, image);
       });
   }
+  if (look === PLACE_LOOKS["c2"]) {
+    optional("/images/combat/continental/windows.webp", (image) => {
+      signatureArt.windows = image;
+    });
+    optional("/images/combat/continental/sunrise.webp", (image) => {
+      signatureArt.continental = image;
+    });
+    optional("/images/combat/continental/surfaces.webp", (image) => {
+      tiles.continental = image;
+    });
+  }
   if (look === PLACE_LOOKS["d4"]) {
     optional("/images/combat/totentanz/windows.webp", (image) => {
       signatureArt.windows = image;
