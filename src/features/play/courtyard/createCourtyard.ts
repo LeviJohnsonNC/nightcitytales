@@ -611,10 +611,14 @@ export function createCourtyard(
           const auto = !!s && automatic.has(s.id);
           const role = prop.getData("foregroundRole");
           if (layer === "automatic") {
+            // A door stands only while the wall it is set in does: left to itself, a frame 15 cm
+            // wide hid nobody, and stayed up alone to the roof.
+            const setIn = prop.getData("setIn") as Rect[] | undefined;
             const tall =
               auto &&
               !!prop.getData("hasTallSection") &&
-              retainForegroundSection(s!, prop.getData("sectionRect"), points);
+              retainForegroundSection(s!, prop.getData("sectionRect"), points) &&
+              (!setIn?.length || setIn.some((r) => retainForegroundSection(s!, r, points)));
             prop.setVisible(auto && (role === "high" ? tall : !tall));
           } else
             prop.setVisible(

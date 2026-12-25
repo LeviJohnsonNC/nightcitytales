@@ -5,6 +5,7 @@ import {
   foregroundRoute,
   retainForegroundSection,
 } from "../courtyard/foregroundSections";
+import { cutawayWalls } from "../courtyard/cutawayGeometry";
 
 const building: SceneStructure = {
   id: "building",
@@ -59,5 +60,18 @@ it("reads frozen intersection geometry without altering saves, movement or shots
     expect(JSON.stringify(scene)).toBe(before);
     expect(blockedTiles(arena, {})).toEqual(blocked);
     expect(shotObstacles(arena, arena.playerStart, scene.actors[0]!.position, {})).toEqual(shots);
+  }
+});
+it("sets every door and its frame in a stretch of the wall it is a part of", () => {
+  const env = composeScene("intersection", 4).layout.arena.environment!;
+  const doors = env.structures.flatMap((s) =>
+    cutawayWalls(s, env.entrances).filter((p) => p.setIn),
+  );
+  expect(doors.length).toBeGreaterThan(5);
+  for (const { rect, setIn } of doors) {
+    expect(setIn!.length).toBeGreaterThan(0);
+    // Narrow enough to stand clear of everybody by itself, which is why it may not decide alone.
+    for (const wall of setIn!)
+      expect(Math.max(wall.width, wall.height)).toBeGreaterThan(Math.min(rect.width, rect.height));
   }
 });
