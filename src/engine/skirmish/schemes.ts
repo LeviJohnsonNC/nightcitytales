@@ -52,7 +52,7 @@ export function getClear(state: Skirmish, who: Fighter, target: Fighter): Plan |
 }
 
 /** Somebody with nothing much of a shot looks at what the player is hiding beside instead. */
-export function useTheRoom(
+export function withTheRoom(
   state: Skirmish,
   who: Fighter,
   target: Fighter,

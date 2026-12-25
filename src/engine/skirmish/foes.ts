@@ -7,7 +7,7 @@ import { applyCoverDamage } from "../cover";
 import { pathTo, type Tile } from "../grid";
 import { dangersOf, stops } from "./dangers";
 import { outOfIt } from "./room";
-import { getClear, pushItOver, useTheRoom } from "./schemes";
+import { getClear, pushItOver, withTheRoom } from "./schemes";
 import { beside, damageRange, metresOf, shotOdds, strikeOdds } from "./odds";
 import { bladeOf, gunOf, SKIRMISH } from "./rules";
 import { advance, bestShot, wantsOf } from "./spots";
@@ -55,7 +55,7 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
     open: manner === "flanker" ? 9 : 0,
   });
   const after = best?.target ?? prey(state, who, closest);
-  const scheme = useTheRoom(state, who, after, best);
+  const scheme = withTheRoom(state, who, after, best);
   if (scheme) return scheme;
   // A poor shot now is worth less than a clear one next turn.
   if (manner === "flanker" && !who.pinnedBy && (!best || best.odds.tenths <= 3)) {
