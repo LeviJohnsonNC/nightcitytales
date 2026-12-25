@@ -84,6 +84,8 @@ export type Burning = {
   /** How wide it is for its height. */
   wide?: number;
   smoke?: number;
+  /** A road flare: no flames to speak of, and a great deal of red light. */
+  flare?: boolean;
 };
 type Flame = {
   from: Burning["from"];
@@ -94,6 +96,7 @@ type Flame = {
   left: number;
   wide: number;
   smoke: number;
+  flare: boolean;
   lit: Spot;
   next: number;
   glow: Phaser.GameObjects.Image;
@@ -271,16 +274,20 @@ export class Effects {
   lightOn(at: Point): { color: Lamp["color"]; power: number; at: [number, number, number] } | null {
     let best: { color: Lamp["color"]; power: number; at: [number, number, number] } | null = null;
     let most = 0.03;
-    for (const { big, lit } of this.flames.values()) {
+    for (const { big, lit, flare } of this.flames.values()) {
       const far = Math.hypot(lit.x - at.x, lit.y - at.y);
-      if (far > 4.5) continue;
+      if (far > (flare ? 5.2 : 4.5)) continue;
       // Never still, and never the same brightness.
       const flicker = this.calm() ? 0.8 : 0.7 + 0.3 * Math.sin(this.lived * 0.013 + lit.x * 7);
-      const power = 1.5 * big * flicker;
-      const felt = power / (0.9 + far * far);
+      const power = (flare ? 3.4 : 1.5) * big * flicker;
+      const felt = power / (0.9 + far * far * (flare ? 0.25 : 1));
       if (felt <= most) continue;
       most = felt;
-      best = { color: [1, 0.52, 0.2], power, at: [lit.x - at.x, lit.y - at.y, 0.5] };
+      best = {
+        color: flare ? [1, 0.16, 0.12] : [1, 0.52, 0.2],
+        power,
+        at: [lit.x - at.x, lit.y - at.y, 0.5],
+      };
     }
     for (const l of this.lights) {
       const power = l.power * (1 - l.age / l.life) ** 1.4 * (this.calm() ? 0.5 : 1);
@@ -659,7 +666,11 @@ export class Effects {
     this.kindle(`left ${this.lived} ${x} ${y}`, { from: [from], big: big * 0.72 }, ms);
   }
   /** Set something going, or leave it as it is if it already is. */
-  private kindle(key: string, { from, big, wide = 0.95, smoke = 0.3 }: Burning, left = Infinity) {
+  private kindle(
+    key: string,
+    { from, big, wide = 0.95, smoke = 0.3, flare = false }: Burning,
+    left = Infinity,
+  ) {
     const f = this.flames.get(key);
     if (f?.want) return void (f.want = big);
     const { scene } = this.board;
@@ -671,10 +682,14 @@ export class Effects {
       left,
       wide,
       smoke,
+      flare,
       lit: from[0]!(),
       next: 0,
-      glow: scene.add.image(0, 0, GLOW).setBlendMode("ADD").setTint(0xff7a2c),
-      tongues: from.map(() => ({
+      glow: scene.add
+        .image(0, 0, GLOW)
+        .setBlendMode("ADD")
+        .setTint(flare ? 0xff2a24 : 0xff7a2c),
+      tongues: (flare ? [] : from).map(() => ({
         image: scene.add.image(0, 0, FLAMES, "0/0").setOrigin(0.5, 0.95).setVisible(false),
         kind: Math.floor(this.random() * FIRE.kinds),
         at: this.random() * FIRE.frames,
@@ -984,6 +999,12 @@ export class Effects {
   private lick(f: Flame) {
     const { big } = f;
     const at = f.from[Math.floor(this.random() * f.from.length)]!();
+    if (f.flare) {
+      // It spits, and what comes off it is as red as it is.
+      this.chips({ ...at, z: 0.12 }, 0xff8a78, 2, true);
+      this.smoke({ ...at, z: 0.2 }, 1, 1.7, [0xd06a62, 0x7a4044]);
+      return this.glow({ ...at, z: 0.12 }, 0.75, 0xff6a58, 200, 1);
+    }
     if (this.random() < f.smoke)
       this.puff({
         ...at,
@@ -1365,12 +1386,14 @@ export class Effects {
           .setDepth(this.board.depthAt(spots[i]!));
       }
       const on = this.at(f.lit);
+      // As far as what it lights is lit: a flare is for that and nothing else.
+      const wide = f.flare ? 13 : 5.2;
       const flicker = this.calm() ? 0.9 : 0.82 + 0.18 * Math.sin(this.lived * 0.017 + f.lit.x * 5);
       f.glow
         .setPosition(on.x, on.y)
-        .setDisplaySize(5.2 * f.big * m, 5.2 * f.big * m * 0.577)
+        .setDisplaySize(wide * f.big * m, wide * f.big * m * 0.577)
         .setDepth(this.board.depth.floor)
-        .setAlpha(0.42 * flicker);
+        .setAlpha((f.flare ? 0.75 : 0.42) * flicker);
     }
   }
   private fly(m: number) {

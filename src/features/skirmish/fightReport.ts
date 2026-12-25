@@ -2,7 +2,7 @@
 import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { looseIn, roundsIn, thrown, type SavedFight } from "./fightState";
+import { looseIn, roundsIn, spent, thrown, type SavedFight } from "./fightState";
 
 export function whatHappened(
   state: Skirmish,
@@ -27,6 +27,7 @@ export function whatHappened(
   ) as [number, number];
   const { tally } = state;
   const grenades = thrown(from, state);
+  const items = spent(from, state);
   const luck = (from.luck ?? 0) - (state.luck ?? from.luck ?? 0);
   return {
     title: state.died
@@ -49,6 +50,7 @@ export function whatHappened(
       ...(state.outcome === "lost" ? [] : [["You have left", `${you.hp} of ${you.hpMax} HP`]]),
       ...(had - has > 0 ? [["Ammunition spent", `${had - has}`]] : []),
       ...(grenades.length ? [["Grenades used", grenades.join(", ")]] : []),
+      ...(items.length ? [["Used up", items.join(", ")]] : []),
       ...(luck > 0 ? [["Luck spent", `${luck}, with ${state.luck} left`]] : []),
       ...(from.ward && state.ward === 0 ? [["Your shield", "Broken, and gone"]] : []),
       ...(from.sp && tally.struck

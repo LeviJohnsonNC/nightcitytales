@@ -9,6 +9,7 @@ import { holdIt } from "../figures/moves";
 import { Standing } from "../figures/standing";
 import { heldBy, nameOf } from "../skirmishCast";
 import type { Director } from "./director";
+import { bandage } from "./pockets";
 import { unit, type Spot } from "./effects";
 import { ease, type Beat } from "./script";
 import type { Actor } from "./troupe";
@@ -42,7 +43,7 @@ export function* special(d: Director, e: SkirmishEvent, after: Skirmish): Beat {
     case "deploy":
       return yield* deploy(d, e, after);
     case "patch":
-      return yield* patch(d, e);
+      return yield* e.with === "bag" ? bandage(d, e, after) : patch(d, e);
     case "dose":
       return yield* dose(d, e);
     case "noise":

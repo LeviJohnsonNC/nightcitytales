@@ -6,6 +6,7 @@
 import { pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { cloudsIn, smoked } from "./clouds";
 import { stops } from "./dangers";
+import { dimIn, flared } from "./dim";
 import { groundOf, lobs, sees, shieldFrom, shieldsAt } from "./ground";
 import { lungeTo } from "./kit";
 import { metresOf } from "./odds";
@@ -30,7 +31,10 @@ export function notices(state: Skirmish, foe: Fighter, tile: Tile = youIn(state)
   if (flies(foe)) level = level === "full" ? "half" : "none";
   if (smoked(state, foe.tile, tile)) level = "full";
   if (youIn(state).burning) level = "none";
-  return metres <= H.eyes[level][state.quiet ?? 0]!;
+  const eyes = H.eyes[level];
+  const lit = flared(state, tile);
+  const quiet = (state.quiet ?? 0) + Number(!lit && dimIn(state.arena));
+  return metres <= eyes[lit ? 0 : Math.min(quiet, eyes.length - 1)]!;
 }
 /** Whoever would notice them there, the nearest first. */
 export const noticing = (state: Skirmish, tile: Tile = youIn(state).tile): Fighter | null =>

@@ -7,7 +7,8 @@ import { areaOf, burnable, metal } from "./dangers";
 import { groundOf, lobs } from "./ground";
 import { metresOf, soak } from "./odds";
 import { blaze } from "./room";
-import { GRENADES, grenadeOf, roleMoveOf, SKIRMISH, type GrenadeId } from "./rules";
+import { GRENADES, grenadeOf, roleMoveOf, SKIRMISH, type GrenadeId, type TraitId } from "./rules";
+import { isFitted, itemsIn } from "./items";
 import { gunIn, type Turn } from "./turn";
 import type { Bag, Fighter, Skirmish, SkirmishEvent } from "./types";
 
@@ -77,6 +78,7 @@ export function blast(
   const does = (f: Fighter): number => {
     // Nobody walks away from wearing one.
     if (by === "tank" && tileKey(f.tile) === tileKey(at)) return f.hp;
+    if (kind.straight && spared(state, f, "lungs")) return 0;
     if (kind.sleeps && burnable(f) && f.id !== "you" && f.hp <= f.hpMax * kind.sleeps) {
       slept.push(f.id);
       return f.hp;
@@ -119,15 +121,22 @@ export function blast(
     if (f.down || f.side === "nobody") continue;
     if (kind.blinds && burnable(f)) {
       if (near(f) && f.id !== "you") turn.stagger(f, at, false);
-      turn.trouble(f, "blind");
+      // What gets past somebody's eyes may still get them by the ears.
+      const [eyes, ears] = [!spared(state, f, "flash"), !spared(state, f, "ears")];
+      if (eyes || (kind.deafens && ears)) turn.trouble(f, eyes ? "blind" : "deaf");
+      else turn.say({ type: "immune", id: f.id, to: "flash" });
     }
-    if (kind.sleeps && burnable(f)) {
+    if (f.id === "you" && (kind.sleeps || kind.straight) && spared(state, f, "lungs"))
+      turn.say({ type: "immune", id: f.id, to: "gas" });
+    else if (kind.sleeps && burnable(f)) {
       turn.stagger(f, at, false);
       if (f.id === "you") state.actions = 0;
     }
     if (kind.chrome) {
-      if (f.id === "you") state.locked ||= state.fitted.length > 0;
-      else if (metal(f)) turn.stagger(f, at, false);
+      if (f.id === "you") {
+        if (spared(state, f, "shielded")) turn.say({ type: "immune", id: f.id, to: "emp" });
+        else state.locked ||= wired(state);
+      } else if (metal(f)) turn.stagger(f, at, false);
       else if (gunIn(f)) turn.trouble(f, "jammed");
     }
   }
@@ -143,5 +152,13 @@ export function blast(
 /** Whoever is standing in gas can see nothing until they are out of it and have had a turn. */
 export function choke(turn: Turn, who: Fighter) {
   if (who.down || who.dazed === "blind" || !burnable(who)) return;
-  if (cloudsIn(turn.state, "gas").has(tileKey(who.tile))) turn.trouble(who, "blind");
+  if (!cloudsIn(turn.state, "gas").has(tileKey(who.tile))) return;
+  if (spared(turn.state, who, "lungs")) turn.say({ type: "immune", id: who.id, to: "gas" });
+  else turn.trouble(who, "blind");
 }
+/** Whether that is the player, with something that sees to it. */
+const spared = (state: Skirmish, f: Fighter, by: TraitId) =>
+  f.id === "you" && !!state.traits?.includes(by);
+/** Whether there is anything in the player to lock them out of. */
+export const wired = (state: Skirmish) =>
+  state.fitted.length > 0 || itemsIn(state).some(({ id, n }) => n > 0 && isFitted(id));

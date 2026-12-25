@@ -16,9 +16,9 @@ const { chrome: C } = SKIRMISH;
 export const ownMove = <W extends Skirmish["who"]>(state: Skirmish, who: W) =>
   roleMoveOf(who, state.rank);
 const SPENT = "It needs time to cool down.";
-const LOCKED = "They've locked you out of it this turn.";
+export const LOCKED = "They've locked you out of it this turn.";
 
-const foeAt = (state: Skirmish, id: string | undefined): Fighter | null => {
+export const foeAt = (state: Skirmish, id: string | undefined): Fighter | null => {
   const f = id ? state.fighters[id] : undefined;
   return f && !f.down && f.side === "them" ? f : null;
 };
@@ -46,12 +46,12 @@ export function lungeTo(
     .sort((a, b) => a.cost - b.cost)[0];
   return at ? pathTo(field, at.tile) : null;
 }
-/** Where a leap would come down: anywhere open with no wall in the way. */
-const leaps = (state: Skirmish, at: Tile) => {
+/** Whether somebody could come down there: anywhere open with no wall in the way. */
+export const landsOn = (state: Skirmish, at: Tile, metres: number) => {
   const ground = groundOf(state.arena, state.cover);
   const you = youIn(state);
   return (
-    metresOf(you.tile, at) <= C.boosters.metres &&
+    metresOf(you.tile, at) <= metres &&
     !ground.blocked.has(tileKey(at)) &&
     !state.order.some((id) => {
       const f = state.fighters[id]!;
@@ -64,6 +64,7 @@ const leaps = (state: Skirmish, at: Tile) => {
     lobs(ground, you.tile, at)
   );
 };
+const leaps = (state: Skirmish, at: Tile) => landsOn(state, at, C.boosters.metres);
 export const leapSpots = (state: Skirmish) => tilesFor(state.arena).filter((t) => leaps(state, t));
 /** Where a turret can be set down. */
 export const turretSpots = (state: Skirmish) => {
@@ -325,7 +326,9 @@ export function doRole(turn: Turn, action: Role) {
         turn.settleDown(foe, you);
         turn.stagger(foe, you.tile, false);
       } else {
-        const healed = Math.min(ownMove(state, "medtech").patch.heals, you.hpMax - you.hp);
+        const more = state.traits?.includes("heals") ? SKIRMISH.traits.heals : 1;
+        const { heals } = ownMove(state, "medtech").patch;
+        const healed = Math.min(Math.round(heals * more), you.hpMax - you.hp);
         you.hp += healed;
         turn.say({ type: "patch", id: you.id, healed, hp: you.hp });
       }

@@ -98,6 +98,12 @@ const heavy: Tactic = (state, who, against, closest) => {
   });
 };
 
+/** What burning somebody's chrome does to them. */
+export const burnOf = (state: Skirmish, target: Fighter): [number, number] => {
+  const [least, most] = T.breach.burn as [number, number];
+  const less = target.id === "you" && state.traits?.includes("shielded") ? SKIRMISH.traits.burn : 1;
+  return [Math.round(least * less), Math.round(most * less)];
+};
 /** What a netrunner does next. Nothing that would come to nothing. */
 export function nextBreach(state: Skirmish, who: Fighter, target: Fighter): Breach {
   if (target.id !== "you") return "burn";
@@ -106,6 +112,7 @@ export function nextBreach(state: Skirmish, who: Fighter, target: Fighter): Brea
   for (let i = 0; i < order.length; i++) {
     const how = order[(who.breaches + i) % order.length] as Breach;
     if (how === "eject" && !you.loaded[you.gun]) continue;
+    if (how === "lock" && state.traits?.includes("shielded")) continue;
     if (how === "lock" && state.special < 1 && !Object.values(state.chrome).some(Boolean)) continue;
     return how;
   }
@@ -134,7 +141,7 @@ const netrunner: Tactic = (state, who, against, closest) => {
   const how = nextBreach(state, who, target);
   return does(who, target, "breach", pathTo(near, best.tile) ?? [who.tile], {
     how,
-    ...(how === "burn" && { damage: T.breach.burn as [number, number] }),
+    ...(how === "burn" && { damage: burnOf(state, target) }),
   });
 };
 

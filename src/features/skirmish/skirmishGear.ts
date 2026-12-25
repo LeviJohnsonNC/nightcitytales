@@ -4,6 +4,9 @@ import {
   bladeOf,
   chromeOf,
   gunOf,
+  grenadeOf,
+  healsFor,
+  itemOf,
   listens,
   ranksOf,
   refusal,
@@ -18,15 +21,17 @@ import {
   type ChromeId,
   type GunId,
   type Injury,
+  type ItemId,
   type RoleWay,
   type Skirmish,
   type Gun,
   type SkirmishAction,
   type Way,
 } from "@/engine/skirmish";
-import { tilesFor } from "@/engine";
+import { tilesFor, type Tile } from "@/engine";
 
 const C = SKIRMISH.chrome;
+const I = SKIRMISH.items;
 
 /** What the ten of them do, as the rules call it. */
 export const ROLE: Record<CharacterId, string> = {
@@ -89,7 +94,7 @@ export const GUN: Partial<Record<GunId, string>> = {
   air_pistol: "Eats armor off them for the next shot.",
 };
 /** Everything of theirs there is a button for, in the order the buttons come. */
-export const kitOf = (state: Skirmish): GearId[] => [
+export const kitOf = (state: Skirmish): Exclude<GearId, "item">[] => [
   ...(youIn(state).blade ? (["strike"] as const) : []),
   ...state.fitted,
   "role",
@@ -102,8 +107,9 @@ export const INJURY: Record<Injury, { name: string; does: string }> = {
   eye: { name: "Lost eye", does: "Far away is a guess." },
 };
 
-/** A piece of chrome, the Role's own move, whatever they hit people with, or their mouth. */
-export type GearId = ChromeId | "role" | "strike" | "talk";
+/** A piece of chrome, the Role's own move, whatever they hit people with, their mouth, or
+ * something out of their pockets. */
+export type GearId = ChromeId | "role" | "strike" | "talk" | "item";
 /** What it has to be pointed at before it does anything. */
 type Needs = "nothing" | "person" | "square";
 type Words = {
@@ -231,6 +237,8 @@ export function roleWay(how: RoleWay, rank?: number): { name: string; does: stri
 
 export type Gear = Words & {
   id: GearId;
+  /** Which thing out of their pockets. */
+  what?: ItemId;
   /** Its proper name. */
   name: string;
   /** Uses, for what runs out. */
@@ -244,10 +252,13 @@ export type Gear = Words & {
   /** What more of their Role would add to it. */
   next: string | null;
 };
-export type GearAction = Extract<SkirmishAction, { kind: "chrome" | "role" | "strike" | "talk" }>;
+export type GearAction = Extract<
+  SkirmishAction,
+  { kind: "chrome" | "role" | "strike" | "talk" | "item" }
+>;
 export type GearKind = GearAction["kind"];
 export const kindOfGear = (id: GearId): GearKind =>
-  id === "role" || id === "strike" || id === "talk" ? id : "chrome";
+  id === "role" || id === "strike" || id === "talk" || id === "item" ? id : "chrome";
 const WAYS_OF: Partial<Record<CharacterId, RoleWay[]>> = {
   netrunner: ["jam", "blind", "turn"],
   medtech: ["patch", "dose"],
@@ -289,8 +300,91 @@ const TALK: Words = {
   verb: "Say it",
   does: "Tell them it is over. If they believe you, nobody else gets hurt. You get one go at each of them.",
 };
+/** Everything there is under the Items button, as a hand reaching for it would put it. */
+const ITEM: Record<ItemId, (state: Skirmish) => Omit<Words, "label">> = {
+  hypo: (s) => ({
+    needs: "nothing",
+    verb: "Use it",
+    does: `Puts ${healsFor(s, "hypo")} HP back. Once a fight.`,
+  }),
+  bag: (s) => ({
+    needs: "nothing",
+    verb: "Use it",
+    does: `Your whole turn, and it puts ${healsFor(s, "bag")} HP back. Better hands do better.`,
+  }),
+  flare: () => ({
+    needs: "square",
+    verb: "Throw it",
+    hint: "Pick where it lands.",
+    does: `Whoever it lights is ${I.flare.tenths * 10}% easier to hit for ${I.flare.rounds} turns, you included. Nobody hides in it.`,
+  }),
+  grapple: () => ({
+    needs: "square",
+    verb: "Go",
+    hint: "Pick where you come down.",
+    does: "Up a line and down somewhere else, over anything that is not a wall. Nobody gets a shot at you on the way.",
+  }),
+  poison: () => ({
+    needs: "nothing",
+    verb: "Coat it",
+    does: `On whatever you cut people with. The next ${I.poison.hits} you cut go on losing HP.`,
+  }),
+  biotoxin: () => ({
+    needs: "nothing",
+    verb: "Coat it",
+    does: `The same as poison, and a great deal worse. It lasts ${I.biotoxin.hits} cuts.`,
+  }),
+  popgun: () => ({
+    needs: "person",
+    verb: "Fire",
+    does: "Out of your arm, on top of everything else you do. Once a turn.",
+  }),
+  dart: () => ({
+    needs: "person",
+    verb: "Fire",
+    does: "Out of your eye. Nobody hears it, and what is on it does the work.",
+  }),
+  tube: () => ({
+    needs: "square",
+    verb: "Fire",
+    hint: "Pick where it lands.",
+    does: "A grenade out of your arm, and none out of your bag.",
+  }),
+  hand: () => ({
+    needs: "person",
+    verb: "Reel them in",
+    does: "Out from behind whatever they are behind, to right beside you.",
+  }),
+};
+/** One of the things in their pockets, or fitted to them, and where it can go from here. */
+export function itemGear(state: Skirmish, what: ItemId): Gear {
+  const words = ITEM[what](state);
+  const base = { kind: "item", what } as const;
+  const all: GearAction[] =
+    words.needs === "nothing"
+      ? [base]
+      : words.needs === "square"
+        ? tilesFor(state.arena).map((at) => ({ ...base, at }))
+        : standing(state, "them").map((f) => ({ ...base, targetId: f.id }));
+  const can = all.filter((a) => !refusal(state, a));
+  const { name, cost } = itemOf(what);
+  return {
+    ...words,
+    id: "item",
+    what,
+    label: name,
+    name,
+    ways: [],
+    can,
+    left: state.items?.[what] ?? 0,
+    next: null,
+    cost: COSTS[cost]!,
+    why: can.length ? null : ((all[0] && refusal(state, nearest(state, all))) ?? "Not now."),
+  };
+}
+const COSTS = ["Free", "1 action", "Your whole turn"];
 /** Everything they have besides a gun, and where it can go from here. */
-export function gearOf(state: Skirmish, id: GearId): Gear {
+export function gearOf(state: Skirmish, id: Exclude<GearId, "item">): Gear {
   const words =
     id === "role"
       ? roleWords(state.who, state.rank)
@@ -354,5 +448,24 @@ function nearest(state: Skirmish, all: GearAction[]): GearAction {
   return [...all].sort((a, b) => far(a) - far(b))[0]!;
 }
 /** How far round where it lands it reaches, for the one thing of theirs that goes off. */
-export const gearRadius = (state: Skirmish, gear: Pick<Gear, "id">) =>
-  gear.id === "role" && state.who === "fixer" ? roleMoveOf("fixer", state.rank).radius : null;
+export const gearRadius = (state: Skirmish, gear: Pick<Gear, "id" | "what">) =>
+  gear.id === "role" && state.who === "fixer"
+    ? roleMoveOf("fixer", state.rank).radius
+    : gear.what === "flare"
+      ? I.flare.radius
+      : gear.what === "tube"
+        ? grenadeOf("frag").radius
+        : null;
+/** Asking for it, pointed as it is, for whoever says why not. */
+export const askFor = (
+  { id, what }: Pick<Gear, "id" | "what">,
+  { person, tile, how }: { person?: string | null; tile?: Tile | null; how?: RoleWay | null },
+) =>
+  ({
+    kind: kindOfGear(id),
+    ...(kindOfGear(id) === "chrome" && { piece: id }),
+    ...(what && { what }),
+    ...(person && { targetId: person }),
+    ...(tile && { at: tile }),
+    ...(id === "role" && how && { how }),
+  }) as SkirmishAction;

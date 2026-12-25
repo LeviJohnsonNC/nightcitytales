@@ -14,6 +14,7 @@ import {
   refusal,
   shaken,
   shotOdds,
+  SKIRMISH,
   standing,
   youIn,
   type Fighter,
@@ -21,7 +22,7 @@ import {
   type SkirmishAction,
   type SkirmishEvent,
 } from "..";
-import { fightAt } from "./anywhere";
+import { fightAt, SHEET } from "./anywhere";
 import { anything } from "./fixtures";
 
 const PLACES = Object.keys(gameplay.places);
@@ -54,6 +55,8 @@ function sound(s: Skirmish, where: string) {
   }
   for (const n of Object.values(s.spare?.rounds ?? {})) expect(n, where).toBeGreaterThanOrEqual(0);
 }
+const EXTRAS = Object.keys(SKIRMISH.kit.items);
+const ALWAYS = Object.keys(SKIRMISH.kit.traits);
 function play(s: Skirmish, seed: number, turns = 60) {
   const rng = seededRng(seed);
   const events: SkirmishEvent[] = [];
@@ -78,6 +81,10 @@ describe("a fight anywhere", () => {
           sheet: {
             spare: i % 2 ? { basic: 12, [ROUNDS[i % ROUNDS.length]!]: 9 } : {},
             grenades: { [GRENADES[i % GRENADES.length]!]: 2 },
+            ...(i % 2 && {
+              gear: Object.fromEntries([...EXTRAS, ...ALWAYS].map((id) => [id, 1])),
+              chrome: [...SHEET.chrome, ...EXTRAS, ...ALWAYS],
+            }),
           },
         }),
         i,

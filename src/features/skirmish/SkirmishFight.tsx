@@ -302,7 +302,11 @@ function Board({
   const { using, go, shoot, workIt } = game;
   const placing = at.mode === "throw" || using?.needs === "square";
   /** There is a card up about somebody or something, and the pointer is on its way to it. */
-  const picking = at.mode === "aim" || at.mode === "thing" || at.mode === "load";
+  const picking =
+    at.mode === "aim" ||
+    at.mode === "thing" ||
+    at.mode === "load" ||
+    (at.mode === "item" && using?.needs === "nothing");
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -340,7 +344,7 @@ function Board({
       return at.mode === "throw" ? void act(throwAt(state, at, tile)) : go({ tile });
     }
     if (using) {
-      if (!person) return setMode("move");
+      if (!person || using.needs === "nothing") return setMode("move");
       return person === at.person ? go() : point({ person });
     }
     if (person) {
@@ -466,6 +470,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
+      const { items, rummage } = latest.current;
       const { using, pick, go, nextWay, shoot, nextThing, workIt, reload, press } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
@@ -520,6 +525,7 @@ function useKeys(game: Controller, live: boolean) {
         ...Object.fromEntries(
           kitOf(state).map((id) => [keyOf(id, state.fitted), () => pick(id)] as const),
         ),
+        i: () => items.length > 0 && rummage(),
         h: () => void act({ kind: "hide" }),
         u: () => press(e.shiftKey ? -1 : 1),
         l: () => state.exit?.yours && void act({ kind: "leave" }),

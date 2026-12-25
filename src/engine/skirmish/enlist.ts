@@ -10,6 +10,7 @@ import {
   bladeOf,
   CHARACTERS,
   gunOf,
+  itemOf,
   roleOfThreat,
   SKIRMISH,
   takesOf,
@@ -19,6 +20,8 @@ import {
   type FoeRole,
   type GunId,
   type Injury,
+  type ItemId,
+  type TraitId,
   type RoundId,
 } from "./rules";
 import type { Bag, Fighter, Rounds } from "./types";
@@ -27,6 +30,8 @@ const K = SKIRMISH.kit;
 const GUNS = K.guns as Record<string, GunId | undefined>;
 const BLADES = K.blades as Record<string, BladeId | undefined>;
 const CHROME = K.chrome as Record<string, ChromeId | undefined>;
+const ITEM = K.items as Record<string, ItemId | undefined>;
+const TRAITS = K.traits as Record<string, TraitId | undefined>;
 const HOLDS = K.holds as Record<string, number | undefined>;
 const THIRD = K.third as Record<string, FoeRole | undefined>;
 
@@ -79,6 +84,8 @@ export type Sheet = {
   /** Everything fitted, by catalog id. */
   chrome: string[];
   spare: Rounds;
+  /** What they are carrying that is neither, by catalog id, and how many of it. */
+  gear?: Record<string, number>;
   grenades: Bag;
   /** Something to fire those out of. */
   launcher?: { twice?: true };
@@ -93,6 +100,9 @@ export type Sheet = {
   evasion?: number;
   stealth?: number;
   talk?: number;
+  /** REF + Handgun, and the better of TECH + First Aid and TECH + Paramedic. */
+  handgun?: number;
+  care?: number;
   /** Points of it left, and their Rank. */
   luck?: number;
   rank?: number;
@@ -154,6 +164,19 @@ export function enlist(sheet: Sheet): {
     if (own) spare[holds]! -= own;
     return loaded * per - own;
   });
+  const all: [string, number][] = [
+    ...Object.entries(sheet.gear ?? {}).filter(([, n]) => n > 0),
+    ...sheet.chrome.map((id): [string, number] => [id, 1]),
+  ];
+  const items: Partial<Record<ItemId, number>> = {};
+  for (const [itemId, n] of all) {
+    const id = ITEM[itemId];
+    // One of something that is not used up is as good as two of it.
+    if (id) items[id] = itemOf(id).uses ?? (items[id] ?? 0) + n;
+  }
+  const traits = [...new Set(all.flatMap(([id]) => TRAITS[id] ?? []))];
+  const has = (id: TraitId) => traits.includes(id);
+  const { skates, voice, medic } = SKIRMISH.traits;
   const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
   return {
     self: {
@@ -163,7 +186,9 @@ export function enlist(sheet: Sheet): {
       hp: Math.max(1, sheet.hp),
       hpMax: sheet.hpMax,
       armor: plated(sheet.sp, sheet.under),
-      move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
+      move:
+        within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most) +
+        (has("skates") ? skates : 0),
       guns: guns.map(({ id, loaded, aim, burst, per, holds }) => ({
         id,
         loaded,
@@ -185,8 +210,12 @@ export function enlist(sheet: Sheet): {
       aware: spot || deflect ? { spot, deflect } : null,
       evade: steps(sheet.evasion, SKIRMISH.knows.evade),
       quiet: steps(sheet.stealth, SKIRMISH.knows.quiet),
-      talk: skilled(sheet.talk ?? K.skill.least),
+      talk: skilled(sheet.talk ?? K.skill.least) + (has("voice") ? voice : 0),
       luck: Math.max(0, sheet.luck ?? 0),
+      items,
+      traits,
+      handy: skilled(sheet.handgun ?? sheet.brawl) + attack,
+      care: steps(sheet.care, SKIRMISH.knows.care) + (has("medic") ? medic : 0),
       rank: sheet.rank ?? SKIRMISH.knows.rank,
     },
     guns: guns.map(({ row, per }, i) => ({

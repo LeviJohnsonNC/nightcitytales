@@ -1768,6 +1768,100 @@ export const UPPERCUT: Move = {
     [820, { ...SQUARED, yaw: -4 }],
   ],
 };
+/** A knee up, and then the rest of it. */
+export const KICK: Move = {
+  firm: 40,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        hip: [0, -0.04, 0.86],
+        lean: 4,
+        yaw: 18,
+        head: [-12, 4],
+        right: [0.34, 0.14, 1.12],
+        left: [-0.26, 0.3, 1.26],
+        both: 0,
+        aim: [0.3, 0.7, -0.4],
+      },
+    ],
+    [
+      170,
+      {
+        hip: [-0.03, 0.02, 0.9],
+        lean: -4,
+        yaw: 34,
+        rightFoot: [0.12, 0.28, 0.62],
+        rightKnee: [0.2, 1, 0.6],
+        rightToe: [0.1, 0.8, 0.5],
+      },
+    ],
+    [
+      325,
+      {
+        hip: [-0.04, 0.1, 0.88],
+        lean: -20,
+        yaw: -10,
+        head: [6, 14],
+        rightFoot: [0.02, 0.86, 1.06],
+        rightKnee: [0.1, 1, 0.3],
+        rightToe: [0, 0.5, 0.9],
+        right: [0.46, -0.16, 1.0],
+        left: [-0.4, 0.1, 1.2],
+      },
+    ],
+    [430, { rightFoot: [0.06, 0.7, 0.94] }],
+    [640, { rightFoot: [0.16, 0.3, 0.3], lean: 2, yaw: 10 }],
+    [800, { ...BRACED, lean: 6, yaw: 0, right: [0.32, 0.16, 1.02], left: [-0.28, 0.24, 1.08] }],
+  ],
+};
+/** Hold of them with both hands, and in under the jaw. */
+export const BITE: Move = {
+  firm: 34,
+  loose: true,
+  keys: [
+    [
+      0,
+      {
+        ...BRACED,
+        lean: 8,
+        yaw: 0,
+        head: [0, 6],
+        right: [0.42, 0.18, 1.3],
+        left: [-0.42, 0.18, 1.3],
+        both: 0,
+        aim: [0.2, 0.7, 0.2],
+      },
+    ],
+    [200, { hip: [0, -0.08, 0.8], lean: -4, head: [-14, 22], right: [0.5, 0.06, 1.42] }],
+    [
+      380,
+      {
+        hip: [0, 0.16, 0.82],
+        lean: 34,
+        head: [26, -18],
+        roll: 8,
+        right: [0.2, 0.46, 1.36],
+        left: [-0.2, 0.46, 1.3],
+        leftFoot: [-0.13, 0.36, 0.08],
+      },
+    ],
+    [620, { lean: 30, head: [-22, -14], roll: -6 }],
+    [
+      860,
+      {
+        ...BRACED,
+        lean: 4,
+        roll: 0,
+        head: [0, 10],
+        right: [0.3, 0.2, 1.0],
+        left: [-0.3, 0.2, 1.0],
+      },
+    ],
+  ],
+};
 /** In under the ribs with a hand on their shoulder, out, and in again. */
 export const THRUST: Move = {
   firm: 46,

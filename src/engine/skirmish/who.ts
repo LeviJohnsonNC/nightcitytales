@@ -27,9 +27,11 @@ export function wardOf(state: Skirmish): { left: number; away: boolean } | null 
   if (state.ward === undefined) return null;
   const you = youIn(state);
   const gun = you.guns[you.gun];
-  const away = gun
-    ? SKIRMISH.kit.ward.bothHands.includes(gunOf(gun).kind)
-    : !!you.blade && !!bladeOf(you.blade).bothHands;
+  const away =
+    !state.traits?.includes("arms") &&
+    (gun
+      ? SKIRMISH.kit.ward.bothHands.includes(gunOf(gun).kind)
+      : !!you.blade && !!bladeOf(you.blade).bothHands);
   return { left: state.ward, away };
 }
 export const wardUp = (state: Skirmish) => {

@@ -15,19 +15,23 @@ import {
   act,
   bagged,
   gunIn,
+  itemsIn,
   refusal,
   standing,
   waysOf,
   youIn,
+  type ItemId,
   type RoleWay,
   type Skirmish,
   type SkirmishAction,
   type SkirmishEvent,
   type Way,
 } from "@/engine/skirmish";
-import { gearOf, kindOfGear, kitOf, type Gear, type GearId } from "./skirmishGear";
+import { askFor, gearOf, itemGear, kitOf, type Gear, type GearId } from "./skirmishGear";
 import {
   gearAction,
+  gearShot,
+  handy,
   inLoad,
   inThrow,
   loads,
@@ -35,6 +39,7 @@ import {
   luckOn,
   sameTile,
   shots,
+  takesLuck,
   usualWay,
   wayOn,
   type Mode,
@@ -69,6 +74,7 @@ const idle = (state: Skirmish): Pointing => ({
   how: null,
   rig: null,
   what: null,
+  item: null,
   round: null,
   luck: 0,
 });
@@ -177,7 +183,10 @@ export function useSkirmish(
     [state],
   );
   /** Whatever is out and waiting to be pointed at something. */
-  const using = gear.get(at.mode as GearId) ?? null;
+  const items = useMemo(() => itemsIn(state).map(({ id }) => itemGear(state, id)), [state]);
+  const using =
+    (at.mode === "item" ? items.find((i) => i.what === at.item) : gear.get(at.mode as GearId)) ??
+    null;
   const look = useMemo(() => (state.outcome ? null : lookAt(state, at, using)), [state, at, using]);
   const targets = useMemo(() => (state.outcome ? [] : shots(state, at.way)), [state, at.way]);
   /** Everything in the room worth a look from here, the best of it first. */
@@ -217,6 +226,7 @@ export function useSkirmish(
         was.thing === now.thing &&
         was.rig === now.rig &&
         was.what === now.what &&
+        was.item === now.item &&
         was.round === now.round &&
         was.luck === now.luck &&
         sameTile(was.tile, now.tile)
@@ -261,6 +271,22 @@ export function useSkirmish(
     },
     [gear, at.person, point],
   );
+  /** Something out of their pockets: got ready to be pointed, or shown. */
+  const pickItem = useCallback(
+    (what: ItemId) => {
+      const it = items.find((i) => i.what === what);
+      if (!it) return;
+      if (it.why) return say(it.why);
+      const ids = it.can.flatMap((a) => ("targetId" in a && a.targetId) || []);
+      const chance = (id: string) => gearShot(state, state.fighters[id]!, it, null)?.tenths ?? 0;
+      const person = ids.includes(at.person ?? "")
+        ? at.person
+        : ([...ids].sort((a, b) => chance(b) - chance(a))[0] ?? null);
+      const tile = it.needs === "square" ? at.tile : null;
+      point({ mode: "item", item: what, person, tile, thing: null, rig: null, how: null });
+    },
+    [items, state, at.person, at.tile, point, say],
+  );
   /** Another way of doing it: of shooting at whoever is being aimed at, that there are rounds
    * for, or of whatever it is their Role does. */
   const nextWay = useCallback(
@@ -287,6 +313,12 @@ export function useSkirmish(
         const i = kinds.indexOf(inLoad(state, at)!);
         return point({ round: kinds[(i + by + kinds.length) % kinds.length]! });
       }
+      if (at.mode === "item") {
+        const kinds = handy(state, items);
+        const i = kinds.findIndex((k) => k.what === at.item);
+        const next = kinds[(i + by + kinds.length) % kinds.length];
+        return next && pickItem(next.what!);
+      }
       if (at.mode === "thing") {
         const other = look?.rigs.find((r) => r.how !== look.rig?.how && !r.why);
         return other && point({ rig: other.how });
@@ -300,7 +332,7 @@ export function useSkirmish(
       const now = ways.indexOf(wayOn(state, state.fighters[targetId]!, at.way));
       if (ways.length) point({ way: ways[(now + by + ways.length) % ways.length]! });
     },
-    [at, state, point, gear, choose, look, act_],
+    [at, state, point, gear, choose, look, act_, items, pickItem],
   );
   /** Fill it back up. With more than one kind to fill it with, they are asked which. */
   const reload = useCallback(() => {
@@ -328,6 +360,13 @@ export function useSkirmish(
     },
     [gear, at.mode, setMode, say, act_, point],
   );
+  /** What is in their pockets, with the first of it that would do any good. */
+  const rummage = useCallback(() => {
+    if (at.mode === "item") return setMode("move");
+    const [first] = handy(state, items);
+    if (first) pickItem(first.what!);
+    else if (items[0]) say(items[0].why!);
+  }, [at.mode, state, items, setMode, pickItem, say]);
   /** Do what is being pointed. */
   const go = useCallback(
     (where: Partial<Pointing> = {}) => {
@@ -335,18 +374,10 @@ export function useSkirmish(
       const now = { ...at, ...where };
       const action = gearAction(using, now);
       if (action) {
-        const lucky = action.kind === "strike" || action.kind === "talk";
-        return void act_(lucky && now.luck ? { ...action, luck: now.luck } : action);
+        const luck = takesLuck(using) ? now.luck : 0;
+        return void act_(luck ? ({ ...action, luck } as SkirmishAction) : action);
       }
-      say(
-        refusal(current.current, {
-          kind: kindOfGear(using.id),
-          ...(kindOfGear(using.id) === "chrome" && { piece: using.id }),
-          ...(now.person && { targetId: now.person }),
-          ...(now.tile && { at: now.tile }),
-          ...(using.id === "role" && now.how && { how: now.how }),
-        } as SkirmishAction) ?? "Not there.",
-      );
+      say(refusal(current.current, askFor(using, now)) ?? "Not there.");
     },
     [using, at, act_, say],
   );
@@ -423,6 +454,9 @@ export function useSkirmish(
     look,
     targets,
     gear,
+    items,
+    pickItem,
+    rummage,
     using,
     things,
     workIt,

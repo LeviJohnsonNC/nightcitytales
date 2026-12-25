@@ -695,9 +695,11 @@ export const kindOf = (id: GunId): HeldKind => {
   return DRAWN[kind] ?? (kind as HeldKind);
 };
 /** What a blade is drawn as. There is nothing to draw in a fist. */
+/** Edges that are in nobody's hand: in a mouth, in a boot, and wound up inside an arm. */
+const WORN: ReadonlySet<BladeId> = new Set(["vampyres", "talon", "snake"]);
 export const kindOfBlade = (id: BladeId): HeldKind | null => {
   const { kind } = bladeOf(id);
-  return kind === "fists" ? null : kind;
+  return kind === "fists" || WORN.has(id) ? null : kind;
 };
 export const heldBy = (f: Fighter): HeldKind | null => {
   const gun = gunIn(f);

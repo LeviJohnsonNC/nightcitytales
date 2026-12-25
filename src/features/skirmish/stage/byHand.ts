@@ -6,6 +6,7 @@ import { centreOf, type Point, type Tile } from "@/engine";
 import type { HeldKind } from "@/features/play/people/figureParts";
 import {
   BASH,
+  BITE,
   BUTT,
   CHOKE,
   CLUB,
@@ -13,6 +14,7 @@ import {
   FINISH,
   holdIt,
   HOOK,
+  KICK,
   PUNCH,
   RIP,
   THRUST,
@@ -51,6 +53,37 @@ type Swing = {
 const any = <T>(...of: T[]): T => of[Math.floor(Math.random() * of.length)]!;
 function swingOf(blade: BladeId, held: HeldKind | null, kills: boolean): Swing {
   const { kind } = bladeOf(blade);
+  const worn = {
+    /** Out of the arm, over everything between, and back before it has finished cracking. */
+    snake: {
+      move: PUNCH,
+      before: 90,
+      wait: 190,
+      step: 120,
+      apart: 1,
+      drawn: "claws",
+      lands: "slice",
+    },
+    talon: {
+      move: KICK,
+      before: 70,
+      wait: 215,
+      step: 125,
+      apart: 1.05,
+      drawn: "claws",
+      lands: "slice",
+    },
+    vampyres: {
+      move: BITE,
+      before: 80,
+      wait: 230,
+      step: 150,
+      apart: 0.42,
+      drawn: null,
+      lands: "tear",
+    },
+  } as const satisfies Partial<Record<BladeId, Swing>>;
+  if (blade in worn) return worn[blade as keyof typeof worn];
   switch (kind) {
     case "claws":
       return {
@@ -144,11 +177,13 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   const home = { ...body.at };
   const [dx, dy] = unit(home, target.body.at);
   const { kind, spares } = bladeOf(e.blade);
-  const claws = kind === "claws";
+  const whip = e.blade === "snake";
+  const claws = kind === "claws" && !whip;
   const bare = kind === "fists";
+  const worn = !bare && !kindOfBlade(e.blade);
   // Whatever they do it with is in their hand for as long as it takes.
   const was = body.kind;
-  if (!bare) body.kind = kindOfBlade(e.blade);
+  if (!bare && !worn) body.kind = kindOfBlade(e.blade);
   const { move, before, wait, step, apart, drawn, lands, again } = swingOf(e.blade, was, kills);
   striker.busy = true;
   body.face = Math.atan2(dy, dx);
@@ -169,11 +204,17 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   body.play(move);
   yield wait;
   const far = Math.hypot(target.body.at.x - home.x, target.body.at.y - home.y);
-  const reach = Math.max(0, far - apart);
+  // A whip is as long as it needs to be.
+  const reach = whip && far > 2 ? 0 : Math.max(0, far - apart);
   d.script.tween(step - 2, (t) => {
     body.at = { x: home.x + dx * reach * ease.in(t), y: home.y + dy * reach * ease.in(t) };
   });
   // A blade leaves its own light behind it.
+  if (whip) lash(d, striker, target);
+  if (e.blade === "talon")
+    d.script.tween(230, () =>
+      d.effects?.slash(body.spot("shinR"), body.spot("footR", [0, 0.3, 0]), EDGE.claw),
+    );
   if (claws)
     d.script.tween(210, () => d.effects?.slash(...d.troupe.claw(striker, "handR"), EDGE.claw));
   else if (kind === "sword") d.script.tween(330, () => d.effects?.slash(...d.troupe.edge(striker)));
@@ -250,6 +291,30 @@ function* strike(d: Director, e: Of<"strike">, kills: boolean): Beat {
   d.cinema(false);
   d.mood();
   d.chance?.(null);
+}
+/** A length of something with an edge on it, out of the end of somebody's arm. */
+function lash(d: Director, striker: Actor, target: Actor) {
+  const side = Math.random() < 0.5 ? 1 : -1;
+  d.script.tween(300, (t) => {
+    const [a, b] = [striker.body.spot("handR", [0, 0.1, 0]), d.troupe.heart(target)];
+    const [dx, dy] = unit(a, b);
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    // Out to them by a little under half of it, straight as it lands, and back.
+    const out = t < 0.42 ? t / 0.42 : 1 - (t - 0.42) / 0.58;
+    const bow = side * (1 - out) * Math.min(1.6, long * 0.35);
+    let was: typeof a | null = null;
+    for (let i = 0; i <= 10; i++) {
+      const k = i / 10;
+      const off = bow * Math.sin(Math.PI * k) + 0.12 * (1 - out) * Math.sin(k * 14 + t * 30);
+      const p = {
+        x: a.x + dx * long * out * k - dy * off,
+        y: a.y + dy * long * out * k + dx * off,
+        z: a.z + (b.z - a.z) * k * out + 0.3 * (1 - out) * Math.sin(Math.PI * k),
+      };
+      if (was) d.effects?.bolt(was, p, i > 7 ? 0xfdf0ff : 0xb23cff, 46, 0.03 + 0.012 * (i / 10));
+      was = p;
+    }
+  });
 }
 const jaw = (target: Actor) => target.body.spot("head", [0, 0.08, 0.04]);
 /** They were ready for it. */

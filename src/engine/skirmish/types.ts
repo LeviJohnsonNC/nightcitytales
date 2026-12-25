@@ -11,10 +11,12 @@ import type {
   FriendRole,
   GrenadeId,
   GunId,
+  ItemId,
   Injury,
   PersonId,
   RoundId,
   SetupId,
+  TraitId,
   Way,
 } from "./rules";
 
@@ -148,6 +150,19 @@ export type Skirmish = {
   /** Loose rounds, and how many of them go into one of these guns for every round it has.
    * Null for somebody who never runs out. */
   spare: { rounds: Rounds; per: number[] } | null;
+  /** What they have under the Items button, and how many times each is still good for. */
+  items?: Partial<Record<ItemId, number>>;
+  /** What is always working. */
+  traits?: TraitId[];
+  /** How well they shoot with something that is part of them, and look after a wound, in steps. */
+  handy?: number;
+  care?: number;
+  /** What is on their blades, for so many more cuts. */
+  coat?: { round: RoundId; left: number } | null;
+  /** The gun in their arm has had its shot this turn. */
+  popped?: boolean;
+  /** Lit, and lying on the floor, for so many more turns. */
+  flares?: { tile: Tile; left: number }[];
   /** Something in the eye that a smart round can be steered by. */
   scope?: true;
   /** What they have to fire a grenade out of, and whether a second one is as quick as that. */
@@ -258,6 +273,8 @@ export type SkirmishEvent =
       pins?: boolean;
       /** One of several at once. */
       volley?: boolean;
+      /** Out of an arm or an eye, and not what is in their hands. */
+      fitted?: true;
       /** What it was loaded with, when that was anything out of the ordinary. */
       round?: RoundId;
       /** Whoever was behind them, and had it as well. */
@@ -384,11 +401,22 @@ export type SkirmishEvent =
       hp: number;
       other: Hurt | null;
     }
+  // What is under the Items button.
+  /** Something on whatever they cut people with. */
+  | { type: "coat"; id: string; round: RoundId }
+  | { type: "flare"; id: string; from: Tile; at: Tile }
+  | { type: "fades"; tiles: Tile[] }
+  /** Up a line, and down somewhere else. */
+  | { type: "zip"; id: string; from: Tile; to: Tile }
+  /** Somebody brought over by theirs. */
+  | { type: "reel"; id: string; targetId: string; from: Tile; to: Tile }
+  /** Something that would have done something to the player, and did not. */
+  | { type: "immune"; id: string; to: "flash" | "gas" | "emp" }
   // What only one Role can do.
   | { type: "volley"; id: string; targets: string[] }
   | { type: "hack"; id: string; targetId: string; how: "jam" | "blind" | "turn" }
   | { type: "deploy"; id: string; made: string; at: Tile }
-  | { type: "patch"; id: string; healed: number; hp: number }
+  | { type: "patch"; id: string; healed: number; hp: number; with?: "hypo" | "bag" }
   | { type: "dose"; id: string; targetId: string; damage: number; hp: number }
   | { type: "noise"; id: string; hit: (Hurt & { to: Tile | null })[] }
   | { type: "live"; id: string }
@@ -492,6 +520,8 @@ export type SkirmishAction =
   /** `piece`: which of it, for somebody with more than one. */
   | { kind: "chrome"; piece?: ChromeId; targetId?: string; at?: Tile }
   | { kind: "role"; targetId?: string; at?: Tile; how?: RoleWay }
+  /** Something from under the Items button. */
+  | { kind: "item"; what: ItemId; targetId?: string; at?: Tile; luck?: number }
   /** Out of it, by whatever way out there is. */
   | { kind: "leave" }
   | { kind: "end" };

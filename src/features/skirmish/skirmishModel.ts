@@ -28,6 +28,8 @@ import {
   firesIn,
   groundOf,
   inTheWay,
+  itemOdds,
+  itemsIn,
   gunIn,
   metal,
   grenadeOf,
@@ -60,7 +62,9 @@ import {
   youIn,
   type BladeId,
   type Fighter,
+  type GunId,
   type GrenadeId,
+  type ItemId,
   type Odds,
   type Plan,
   type RoleWay,
@@ -70,7 +74,7 @@ import {
   type Way,
 } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { gearRadius, kindOfGear, type Gear, type GearAction, type GearId } from "./skirmishGear";
+import { askFor, gearRadius, type Gear, type GearAction, type GearId } from "./skirmishGear";
 import { burningDown, rigsAt, type Rig, type RigWay } from "./roomModel";
 import { FLOORS, PLACES } from "./skirmishPlaces";
 import { thingAt } from "./skirmishWords";
@@ -109,6 +113,8 @@ export type Pointing = {
   rig: RigWay | null;
   /** Which of their grenades. */
   what: GrenadeId | null;
+  /** Which of the things in their pockets. */
+  item: ItemId | null;
   /** Which of their rounds. */
   round: RoundId | null;
   /** How much of their Luck goes on it. */
@@ -125,6 +131,9 @@ export function inLoad(state: Skirmish, at: Pick<Pointing, "round">): RoundId | 
     (can.find((c) => c.id === at.round) ?? can.find((c) => c.id === usual) ?? can[0])?.id ?? null
   );
 }
+/** Whatever is under the Items button that is of any use just now. */
+export const handy = (state: Skirmish, items: readonly Gear[]) =>
+  itemsIn(state).flatMap(({ id }) => items.find((g) => g.what === id && !g.why) ?? []);
 /** One of theirs, near enough to do something about. */
 export const underfoot = (state: Skirmish) =>
   state.lobs?.find((l) => !returnRefusal(state, l.id)) ?? null;
@@ -306,7 +315,13 @@ export function gearShot(
   gear: Gear,
   how: RoleWay | null,
   luck = 0,
-): { tenths: number; damage: readonly [number, number] | null; odds?: Odds } | null {
+): {
+  tenths: number;
+  damage: readonly [number, number] | null;
+  odds?: Odds;
+  /** It goes on doing that. */
+  lasts?: boolean;
+} | null {
   const { cyberarm } = SKIRMISH.chrome,
     { dose } = roleMoveOf("medtech", state.rank);
   const range = (r: readonly number[], more = 0): readonly [number, number] => [
@@ -326,6 +341,21 @@ export function gearShot(
     )!;
     return { tenths: odds.tenths, damage, odds };
   }
+  if (gear.what === "popgun" || gear.what === "dart") {
+    const odds = itemOdds(state, gear.what, foe, luck);
+    if (!odds) return null;
+    const { gun } = SKIRMISH.items[gear.what];
+    const round = gear.what === "dart" ? "poison" : "basic";
+    const { range, armor } = bite(gun as GunId, round, foe, state.hidden ? SKIRMISH.hide.times : 1);
+    const more = round === "poison" ? 0 : spotting(state);
+    const [least, most] = damageRange(range, armor);
+    return {
+      tenths: odds.tenths,
+      damage: [least + more, most + more],
+      odds,
+      lasts: round === "poison",
+    };
+  }
   if (gear.id === "cyberarm") return { tenths: 10, damage: range(cyberarm.damage, cyberarm.into) };
   if (how === "dose") return { tenths: 10, damage: [dose.damage, dose.damage] as const };
   return null;
@@ -342,6 +372,9 @@ function watched(state: Skirmish, reached: readonly { tile: Tile }[]): Tile[] {
   return tiles;
 }
 
+/** Whatever a die is rolled for. */
+export const takesLuck = ({ id, what }: Pick<Gear, "id" | "what">) =>
+  id === "strike" || id === "talk" || what === "popgun" || what === "dart";
 /** What is being pointed at somebody that Luck could go on, and how much of it would help. */
 export function luckOn(state: Skirmish, at: Pointing, gear: Gear | null) {
   const foe = at.person ? state.fighters[at.person] : null;
@@ -349,8 +382,8 @@ export function luckOn(state: Skirmish, at: Pointing, gear: Gear | null) {
   const with_ = (luck: number) =>
     at.mode === "aim"
       ? (shotAt(state, foe, wayOn(state, foe, at.way), luck)?.odds?.tenths ?? null)
-      : gear?.id === "strike" || gear?.id === "talk"
-        ? gearShot(state, foe, gear, null, luck)!.tenths
+      : gear && takesLuck(gear)
+        ? (gearShot(state, foe, gear, null, luck)?.tenths ?? null)
         : null;
   const plain = with_(0);
   if (plain === null) return null;
@@ -518,8 +551,7 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
   if (!tile) return null;
   const wide = gear && gearRadius(state, gear);
   if (mode === "throw" || wide) {
-    const action: SkirmishAction =
-      mode === "throw" ? throwAt(state, at, tile) : { kind: "role", at: tile };
+    const action = mode === "throw" ? throwAt(state, at, tile) : askFor(gear!, { tile });
     const why = refusal(state, action);
     if (why) return [why];
     const ids = wide
@@ -528,6 +560,11 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
     const on = (side: Fighter["side"]) =>
       ids.filter((id) => id !== "you" && state.fighters[id]!.side === side).length;
     const [them, others] = [on("them"), on("nobody") + on("you")];
+    if (gear?.what === "flare")
+      return [
+        ids.includes("you") ? "Lights you up too" : "",
+        them ? `Lights up ${them}` : "Lights up nobody",
+      ].filter(Boolean);
     return [
       ids.includes("you") ? "Catches you too" : them ? `Catches ${them}` : "",
       others ? `Catches ${others} who ${others > 1 ? "aren’t" : "isn’t"} fighting you` : "",
@@ -537,10 +574,9 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
   }
   if (gear?.needs !== "square") return null;
   const action = gearAction(gear, at);
-  const kind = kindOfGear(gear.id);
-  const asked = { kind, at: tile, ...(kind === "chrome" && { piece: gear.id }) } as SkirmishAction;
-  if (!action) return [refusal(state, asked) ?? "Not there."];
+  if (!action) return [refusal(state, askFor(gear, { tile })) ?? "Not there."];
   const near = standing(state, "them").filter((f) => metresOf(f.tile, tile) < 3).length;
+  if (gear.what === "grapple") return ["Come down here"];
   if (mode === "boosters") return [near ? "Knocks one of them back" : "Come down here"];
   if (state.who === "tech") return ["Set it down here"];
   const lane = ridePath(state, tile) ?? [];

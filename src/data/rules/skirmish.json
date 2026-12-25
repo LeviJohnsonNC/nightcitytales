@@ -24,7 +24,12 @@
     "unsteady": 2,
     "small": 2,
     "marked": 3,
-    "under": 1
+    "under": 1,
+    "dim": {
+      "note": "Somewhere with hardly any light, anybody past `past` metres is this much harder to hit, unless something is lighting them up. Whoever is hiding there is a step quieter.",
+      "past": 8,
+      "tenths": 1
+    }
   },
   "ways": {
     "note": "Where and how a shot is aimed. The book's Aimed Shot costs 8 on a d10 and does the same three things: the head doubles what gets through, an arm drops what it holds, a leg breaks. `tank`: what somebody with a flamethrower has on their back, from behind them.",
@@ -649,6 +654,38 @@
         [22, -1],
         [40, -3]
       ]
+    },
+    "popgun": {
+      "name": "Popup gun",
+      "kind": "heavyPistol",
+      "damage": [10, 14],
+      "rounds": 1,
+      "magazine": 3,
+      "fast": true,
+      "ways": ["body"],
+      "takes": ["basic"],
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [20, -1],
+        [30, -3]
+      ]
+    },
+    "eyedart": {
+      "name": "Eye dart",
+      "kind": "pistol",
+      "damage": [3, 5],
+      "rounds": 1,
+      "magazine": 1,
+      "fast": true,
+      "ways": ["body"],
+      "takes": ["poison"],
+      "bands": [
+        [4, 1],
+        [12, 0],
+        [18, -2],
+        [26, -4]
+      ]
     }
   },
   "blades": {
@@ -756,6 +793,27 @@
       "kind": "claws",
       "damage": [7, 11],
       "tenths": 8
+    },
+    "snake": {
+      "name": "Cybersnake",
+      "kind": "claws",
+      "damage": [13, 17],
+      "tenths": 8,
+      "reach": 3
+    },
+    "vampyres": {
+      "name": "Vampyres",
+      "kind": "knife",
+      "damage": [8, 12],
+      "tenths": 9,
+      "soaks": true
+    },
+    "talon": {
+      "name": "Talon foot",
+      "kind": "knife",
+      "damage": [8, 11],
+      "tenths": 9,
+      "shoves": 1
     }
   },
   "grenade": {
@@ -806,7 +864,8 @@
         "name": "Flashbang",
         "what": "Blinds. Stops anybody beside it.",
         "radius": 5.2,
-        "blinds": true
+        "blinds": true,
+        "deafens": true
       },
       "smoke": {
         "name": "Smoke",
@@ -1593,7 +1652,7 @@
       "move": 5,
       "gun": "service_pistol",
       "wants": [6, 14],
-      "throws": "gas"
+      "throws": ["flash", "gas"]
     },
     "enforcer": {
       "hp": 35,
@@ -1612,7 +1671,7 @@
       "move": 6,
       "gun": "hand_cannon",
       "wants": [5, 12],
-      "throws": "emp",
+      "throws": ["emp", "flash"],
       "like": "flanker"
     }
   },
@@ -1719,7 +1778,7 @@
     "squares": 3
   },
   "knows": {
-    "note": "What the player's own Skills and Rank are worth. `evade`: DEX + Evasion past `from` takes a tenth off everybody's chance of hitting them, by gun or by hand, for every `per` of it. Holding the trigger down is REF + Autofire, and not the gun's own Skill. `quiet`: how DEX + Stealth is counted for `hide`, a step for every `per` past `from`. `rank`: what somebody whose Rank nobody has written down fights at. `test`: what each of the test characters has.",
+    "note": "What the player's own Skills and Rank are worth. `evade`: DEX + Evasion past `from` takes a tenth off everybody's chance of hitting them, by gun or by hand, for every `per` of it. Holding the trigger down is REF + Autofire, and not the gun's own Skill. `quiet`: how DEX + Stealth is counted for `hide`, a step for every `per` past `from`. `rank`: what somebody whose Rank nobody has written down fights at. `test`: what each of the test characters has. `care`: how the better of TECH + First Aid and TECH + Paramedic is counted for what is in a Medtech Bag.",
     "evade": {
       "from": 9,
       "per": 3,
@@ -1735,6 +1794,11 @@
       "luck": 4,
       "quiet": 1,
       "talk": 12
+    },
+    "care": {
+      "from": 9,
+      "per": 3,
+      "most": 3
     }
   },
   "hide": {
@@ -1778,7 +1842,7 @@
     "close_quarters_brawler": "brawler"
   },
   "kit": {
-    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `rounds`: what each kind of ammunition somebody bought is. `holds`: what goes in something the catalog gives no magazine; it is full when a fight starts. `scopes`: what a smart round needs in the eye. `launchers`: every round in one of them is this kind of grenade here. `far` and `twice`: what a launcher does for every grenade in the bag. `grenades`: which of the kinds each one somebody bought is.",
+    "note": "What a character out of the game brings to one of these. Hit Points carry over as they are. Skill is STAT + Skill pulled `share` of the way toward the 12 the chances are worked out from. `aim` is what somebody on the other side is short of that. `armor` is what so much SP over the body is worth, as [SP, taken off a hit]; past what a jacket gives, every step up is a bigger one, because that is where the money and the weight are. What is under the skin as well as over it adds `under` of its own, which the book does not have: a person who has paid for both ought to notice. A magazine holds what the gun here holds, and what is fired out of it comes out of the real one in proportion. `most`: how many guns come along, the best of them. `third`: three of a kind are a squad, and the third of them is one of these. `rounds`: what each kind of ammunition somebody bought is. `holds`: what goes in something the catalog gives no magazine; it is full when a fight starts. `scopes`: what a smart round needs in the eye. `launchers`: every round in one of them is this kind of grenade here. `far` and `twice`: what a launcher does for every grenade in the bag. `grenades`: which of the kinds each one somebody bought is. `items` and `traits`: what each thing they carry or have fitted is under the Items button, or does by itself.",
     "most": 4,
     "crowd": {
       "skill": 8,
@@ -1866,7 +1930,9 @@
       "slice_n_dice": "claws",
       "big_knucks": "heavy_fists",
       "popup_melee": "knife",
-      "vampyres": "knife"
+      "vampyres": "vampyres",
+      "cybersnake": "snake",
+      "talon_foot": "talon"
     },
     "fists": ["fists", "fists", "hard_fists", "heavy_fists", "heavy_fists"],
     "ward": {
@@ -1907,6 +1973,120 @@
       "wolvers": "wolvers",
       "jump_booster": "boosters",
       "cyberarm": "cyberarm"
+    },
+    "items": {
+      "airhypo": "hypo",
+      "medtech_bag": "bag",
+      "road_flare": "flare",
+      "grapple_gun": "grapple",
+      "vial_of_poison": "poison",
+      "vial_of_biotoxin": "biotoxin",
+      "popup_ranged": "popgun",
+      "cybereye_dartgun": "dart",
+      "popup_grenade_launcher": "tube",
+      "grapple_hand": "hand"
+    },
+    "traits": {
+      "targeting_scope": "scope",
+      "teleoptics": "far",
+      "image_enhance": "sharp",
+      "amplified_hearing": "hears",
+      "tactile_boost": "hears",
+      "radar_sonar_implant": "radar",
+      "low_light_infrared_uv": "dark",
+      "anti_dazzle": "flash",
+      "level_damper": "ears",
+      "auto_level_dampening_ear_protectors": "ears",
+      "nasal_filters": "lungs",
+      "independent_air_supply": "lungs",
+      "anti_smog_breathing_mask": "lungs",
+      "hardened_shielding": "shielded",
+      "enhanced_antibodies": "heals",
+      "medscanner": "medic",
+      "cyberarm_medscanner": "medic",
+      "skate_foot": "skates",
+      "artificial_shoulder_mount": "arms",
+      "voice_stress_analyzer": "voice"
     }
+  },
+  "items": {
+    "note": "Everything under the Items button. `uses` is how many times in one fight something that is not used up is any good; the rest go until there are none, and are gone afterwards. `cost` is actions. An Airhypo or a Medtech Bag puts `heals` back; the Bag does `care` more for every step of TECH + First Aid or Paramedic (`knows.care`). A flare lights everybody within `radius` of it for `rounds` turns: `tenths` surer for whoever shoots at them, the player included. A vial goes on whatever they cut people with, for so many `hits`. The four that are fitted: a Popup Gun fires once a turn on top of everything else, a dart out of the eye makes no noise, a Popup Launcher needs nothing out of the bag, and a Grapple Hand brings somebody out from behind whatever they are behind, to right beside the player.",
+    "hypo": {
+      "name": "Airhypo",
+      "uses": 1,
+      "cost": 1,
+      "heals": 10
+    },
+    "bag": {
+      "name": "Medtech bag",
+      "uses": 1,
+      "cost": 2,
+      "heals": 12,
+      "care": 4
+    },
+    "flare": {
+      "name": "Road flare",
+      "cost": 1,
+      "range": 14,
+      "radius": 5.2,
+      "rounds": 3,
+      "tenths": 2
+    },
+    "grapple": {
+      "name": "Grapple gun",
+      "uses": 2,
+      "cost": 1,
+      "metres": 20
+    },
+    "poison": {
+      "name": "Vial of poison",
+      "cost": 1,
+      "round": "poison",
+      "hits": 3
+    },
+    "biotoxin": {
+      "name": "Vial of biotoxin",
+      "cost": 1,
+      "round": "biotoxin",
+      "hits": 3
+    },
+    "popgun": {
+      "name": "Popup gun",
+      "uses": 3,
+      "cost": 0,
+      "gun": "popgun"
+    },
+    "dart": {
+      "name": "Eye dart",
+      "uses": 1,
+      "cost": 1,
+      "gun": "eyedart"
+    },
+    "tube": {
+      "name": "Popup launcher",
+      "uses": 1,
+      "cost": 1,
+      "grenade": "frag"
+    },
+    "hand": {
+      "name": "Grapple hand",
+      "uses": 2,
+      "cost": 1,
+      "metres": 14
+    }
+  },
+  "traits": {
+    "note": "What is always working, and never asks for a button. In tenths unless it says otherwise. `scope`: a shot aimed at one part of somebody. `far`: this much of what a long shot costs comes back. `sharp`: what somebody is behind counts for this much less. `hears`: Overwatch. `radar`: the same and more, and every snap shot at the player is this much worse. `dark`: smoke and darkness do not trouble them. `flash`, `ears`, `lungs`: a flash, a bang and anything in the air do nothing to them. `shielded`: nobody locks them out of their own chrome, and what burns it does `burn` as much. `heals`: everything that heals them does this many times as much. `medic`: a step more care. `skates`: squares. `arms`: a shield stays up whatever they are holding, and a ruined arm is one of four. `voice`: talking somebody down.",
+    "scope": 1,
+    "far": 2,
+    "sharp": 1,
+    "hears": 1,
+    "radar": 2,
+    "evade": 2,
+    "burn": 0.5,
+    "heals": 1.5,
+    "medic": 1,
+    "skates": 2,
+    "voice": 2
   }
 }

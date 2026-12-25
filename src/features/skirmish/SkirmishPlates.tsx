@@ -139,7 +139,13 @@ export function Plates({ game }: { game: Controller }) {
             disabled={busy}
             aria-label={`${nameOf(foe)}, ${foe.hp} of ${foe.hpMax} Hit Points${plan ? `. ${intentOf(plan, told)}${plan.odds ? ` ${plan.odds.tenths * 10} percent` : ""}` : ""}. Aim at them.`}
             onClick={() =>
-              using ? (aimed ? go() : point({ person: id })) : aimed ? shoot(id) : engage(id)
+              using && using.needs !== "nothing"
+                ? aimed
+                  ? go()
+                  : point({ person: id })
+                : aimed
+                  ? shoot(id)
+                  : engage(id)
             }
           >
             <span className="sk-name">{nameOf(foe)}</span>
