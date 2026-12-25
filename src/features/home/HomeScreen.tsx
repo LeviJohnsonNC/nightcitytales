@@ -108,7 +108,7 @@ export function HomeScreen() {
 }
 
 /** What somebody does to a page with whatever they have. */
-export const press = window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
+const press = window.matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 const useSeen = (stage: HomeStage) => useSyncExternalStore(stage.watch, stage.read);
 
 function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
