@@ -6,9 +6,20 @@ import { centreOf, type Tile } from "../grid";
 import type { RNG } from "../types";
 import { smoked } from "./clouds";
 import { groundOf, sees, shieldFrom, type Ground } from "./ground";
-import { bladeOf, gunOf, SKIRMISH, wayOf, waysOf, type GunId, type Way } from "./rules";
+import {
+  bladeOf,
+  gunOf,
+  oneHanded,
+  roundOf,
+  SKIRMISH,
+  wayOf,
+  waysOf,
+  type GunId,
+  type Way,
+} from "./rules";
+import { inGun } from "./rounds";
 import type { Fighter, Grade, Odds, ShieldLevel, Skirmish } from "./types";
-import { flies } from "./who";
+import { flies, kindOfFoe } from "./who";
 
 const O = SKIRMISH.odds;
 export const metresOf = (a: Tile, b: Tile) => metresBetween(centreOf(a), centreOf(b));
@@ -23,16 +34,26 @@ const HELD = Math.cos((SKIRMISH.tricks.shield.degrees * Math.PI) / 180);
 /** Whether somebody has a shield up between them and there. Not while they are reeling, or
  * short of an arm to hold it with. */
 export function behindShield(who: Fighter, from: Tile, at: Tile = who.tile): boolean {
-  const { facing } = who;
-  if (!facing || who.staggered || who.trouble === "dropped") return false;
-  const to = { col: from.col - at.col, row: from.row - at.row };
-  const long = Math.hypot(to.col, to.row) * Math.hypot(facing.col, facing.row);
-  return !long || (to.col * facing.col + to.row * facing.row) / long >= HELD;
+  if (!who.facing || who.staggered || who.trouble === "dropped") return false;
+  return !kindOfFoe(who)?.tank && turnedTo(who, from, at) >= HELD;
 }
+/** How nearly somebody is facing somewhere: 1 is straight at it, -1 has their back to it. */
+function turnedTo({ facing }: Fighter, from: Tile, at: Tile): number {
+  const to = { col: from.col - at.col, row: from.row - at.row };
+  const long = Math.hypot(to.col, to.row) * Math.hypot(facing!.col, facing!.row);
+  return long ? (to.col * facing!.col + to.row * facing!.row) / long : 1;
+}
+const ROUND = Math.cos((SKIRMISH.tricks.tank.degrees * Math.PI) / 180);
+/** Whether what somebody has on their back is showing from there. */
+export const tankShows = (who: Fighter, from: Tile) =>
+  !!who.facing && !!kindOfFoe(who)?.tank && turnedTo(who, from, who.tile) <= ROUND;
 /** The ways a gun can be used on somebody: a machine has no head to go for, and a shield
  * leaves nothing showing but the legs. */
 export const waysAt = (gun: GunId, target: Fighter, from: Tile): readonly Way[] =>
-  waysOf(gun).filter((how) =>
+  [
+    ...waysOf(gun),
+    ...(tankShows(target, from) && !gunOf(gun).does ? (["tank"] as const) : []),
+  ].filter((how) =>
     flies(target)
       ? how !== "head" && how !== "arm" && how !== "leg"
       : how === "leg" || !behindShield(target, from),
@@ -77,25 +98,36 @@ export function shotOdds(
   const metres = metresOf(from, at);
   const band = gunOf(gun).bands.find(([far]) => metres <= far);
   if (!band) return null;
-  const blocked = behindShield(target, from, at);
+  const { rails, stream, fast } = gunOf(gun);
+  if (stream) return sure("Nobody ducks fire", metres);
+  if (as.how === "tank" && !tankShows(target, from)) return null;
+  const blocked = !rails && behindShield(target, from, at);
   if (blocked && as.how !== "leg") return null;
   const you = shooter.id === "you";
   const lit = state.lit > 0 && shooter.side === "you" && target.side === "them";
-  const shield = lit
-    ? ({ level: "none", coverId: null } as const)
-    : shieldOf(ground, [target, at], [shooter, from]);
+  const shield =
+    lit || rails
+      ? ({ level: "none", coverId: null } as const)
+      : shieldOf(ground, [target, at], [shooter, from]);
   const parts = [{ label: you ? "Your aim" : "Their aim", tenths: O.base + skill - O.at }];
-  const add = (label: string, tenths: number) => {
+  /** What a round that can turn a corner would get back. */
+  let dodged = 0;
+  const add = (label: string, tenths: number, findable = false) => {
     if (tenths) parts.push({ label, tenths });
+    if (findable) dodged -= tenths;
   };
   add(band[1] > 0 ? "Close" : "Long range for this gun", band[1]);
   if (shooter.marks === target.id) add("Lined up", O.marked);
-  if (flies(target)) add("Small and quick", -O.small);
-  if (shield.level === "none") add(lit ? "Lit up from above" : "Nothing in the way", O.open);
-  else add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level]);
-  if (smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke);
-  if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered);
-  if (target.dodging) add("Moving like that", -O.dodging);
+  if (flies(target)) add("Small and quick", -O.small, true);
+  if (shield.level !== "none")
+    add(shield.level === "half" ? "Half cover" : "Full cover", -O[shield.level], true);
+  else if (!rails) add(lit ? "Lit up from above" : "Nothing in the way", O.open);
+  if (smoked(state, from, at)) add("Smoke", -SKIRMISH.grenades.smoke, true);
+  if (target.hunkered && shield.level !== "none") add("Head down", -O.hunkered, true);
+  if (target.dodging) add("Moving like that", -O.dodging, true);
+  const index = shooter.guns.indexOf(gun);
+  const { finds = 0 } = index < 0 ? {} : roundOf(inGun(shooter, index));
+  add("Finds its own way", Math.min(finds, dodged));
   if (shooter.pinnedBy) add("Pinned down", -O.pinned);
   if (shooter.dazed) add(shooter.dazed === "blind" ? "Blind" : "Ears ringing", -O[shooter.dazed]);
   if (as.reaction) add("Snap shot", -O.reaction);
@@ -103,11 +135,10 @@ export function shotOdds(
   if (as.how) add(AIMED[as.how], -wayOf(as.how).tenths);
   if (blocked) add("Under the shield", -O.under);
   if (you) {
-    if (state.shots > 0 && !as.reaction && !as.volley) add("Second shot", -O.again);
+    if (state.shots > 0 && !fast && !as.reaction && !as.volley) add("Second shot", -O.again);
     if (state.moved && gunOf(gun).steady) add("Not settled", -O.unsteady);
     const { arm, eye } = SKIRMISH.injury;
-    const pistol = gunOf(gun).kind === "pistol" || gunOf(gun).kind === "heavyPistol";
-    if (state.injury === "arm" && !pistol && !state.numb) add("Ruined arm", -arm.tenths);
+    if (state.injury === "arm" && !oneHanded(gun) && !state.numb) add("Ruined arm", -arm.tenths);
     if (state.injury === "eye") add("One eye", -(metres > eye.past ? eye.far : eye.tenths));
   }
   const tenths = settle(parts.reduce((sum, p) => sum + p.tenths, 0));
@@ -121,6 +152,15 @@ export function shotOdds(
   };
 }
 
+const sure = (label: string, metres: number): Odds => ({
+  tenths: 10,
+  need: 1,
+  shield: "none",
+  coverId: null,
+  metres: Math.round(metres),
+  parts: [{ label, tenths: 10 }],
+});
+
 const AIMED: Record<Way, string> = {
   body: "",
   head: "Going for the head",
@@ -128,6 +168,7 @@ const AIMED: Record<Way, string> = {
   leg: "Going for the leg",
   burst: "Trigger held down",
   pin: "Keeping their head down",
+  tank: "Going for the tank",
 };
 
 export function strikeOdds(striker: Fighter, target: Fighter): Odds | null {

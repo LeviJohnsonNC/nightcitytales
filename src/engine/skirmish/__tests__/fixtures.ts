@@ -8,6 +8,7 @@ import {
   gunIn,
   reachOf,
   refusal,
+  ROUNDS,
   standing,
   waysOf,
   youIn,
@@ -18,7 +19,7 @@ import {
 const KINDS = ["shoot", "role", "chrome", "shoot", "role", "chrome"] as const;
 const REST = [
   ...(["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const),
-  ...(["wreck", "topple", "douse"] as const),
+  ...(["wreck", "topple", "douse", "return"] as const),
 ];
 /** Only where there is something to hit with, or somewhere to go: the test fights have neither. */
 const ALSO = ["strike", "strike", "leave"] as const;
@@ -62,6 +63,10 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
         ]),
         ...tilesFor(s.arena).map((at) => ({ kind, at })),
       ];
+    case "reload":
+      return [{ kind }, ...ROUNDS.map((round) => ({ kind, with: round }))];
+    case "return":
+      return (s.lobs ?? []).map((l) => ({ kind, lob: l.id }));
     case "wreck":
     case "topple":
       return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));

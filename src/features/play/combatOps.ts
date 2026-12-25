@@ -32,8 +32,10 @@ import {
   type CampaignCyberware,
   type CampaignEvent,
   type Json,
+  listCampaignFlags,
 } from "@/lib/backend";
 import { attackEvent, deathSaveEvent } from "@/features/campaign/combatLog";
+import { readLoads, setLoads } from "@/features/campaign/gunLoads";
 import { prepareReload } from "@/features/campaign/shopping";
 import {
   encounterSavePayload,
@@ -392,7 +394,7 @@ export async function commitReload(bundle: CombatBundle, weaponItemId: string, c
   const row = inventory.find((r) => r.slot === "weapon" && r.item_id === weaponItemId);
   const player = currentCombatant(live.state);
   if (!row || !player?.isPlayer) return;
-  const reload = prepareReload(inventory, row);
+  const reload = prepareReload(inventory, row, readLoads(await listCampaignFlags(campaignId)));
   if (!reload.ok) throw new Error(reload.reason);
   const existing = live.data[player.id];
   if (!existing) throw new Error("Missing player combatant data.");
@@ -417,6 +419,7 @@ export async function commitReload(bundle: CombatBundle, weaponItemId: string, c
     },
   });
   if (!outcome) throw new EncounterChangedError();
+  await setLoads(campaignId, reload.loads);
   // A delayed retry can recover its receipt even after another turn or the end of the fight.
   if (!outcome.current) return outcome.summary;
   const saved = { ...next, version: live.version + 1 };

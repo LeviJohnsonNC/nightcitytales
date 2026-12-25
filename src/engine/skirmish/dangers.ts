@@ -9,8 +9,8 @@ import { centreOf, tileKey, tileOf, tilesFor, type ReachField, type Tile } from 
 import { cloudsIn } from "./clouds";
 import { groundOf, lobs, step } from "./ground";
 import { metresOf, soak } from "./odds";
-import { SKIRMISH } from "./rules";
-import type { Fighter, Fire, Fuse, Skirmish } from "./types";
+import { grenadeOf, SKIRMISH } from "./rules";
+import type { Fighter, Fire, Fuse, Lob, Skirmish } from "./types";
 import { flies } from "./who";
 
 const D = SKIRMISH.dangers;
@@ -266,14 +266,22 @@ export function firesIn(state: Pick<Skirmish, "fires">): Set<string> {
   if (!tiles) hot.set(state.fires, (tiles = new Set(state.fires.map((f) => tileKey(f.tile)))));
   return tiles;
 }
-const doomed = new WeakMap<readonly Fuse[], Set<string>>();
-/** Every square something is about to go up on. */
-export function aboutToGo(state: Pick<Skirmish, "arena" | "fuses">): Set<string> {
-  let tiles = doomed.get(state.fuses);
-  if (!tiles) {
-    tiles = new Set(state.fuses.flatMap((f) => [...fuseArea(state.arena, f).keys()]));
-    doomed.set(state.fuses, tiles);
-  }
+const doomed = new WeakMap<
+  readonly Fuse[],
+  { lobs: readonly Lob[] | undefined; tiles: Set<string> }
+>();
+/** Every square something is about to go up on, one of theirs that was thrown included. */
+export function aboutToGo(state: Pick<Skirmish, "arena" | "fuses" | "lobs">): Set<string> {
+  const { arena, fuses, lobs } = state;
+  const known = doomed.get(fuses);
+  if (known && known.lobs === lobs) return known.tiles;
+  const tiles = new Set([
+    ...fuses.flatMap((f) => [...fuseArea(arena, f).keys()]),
+    ...(lobs ?? []).flatMap((l) => [
+      ...areaOf(arena, [{ id: "", tile: l.at }], grenadeOf(l.kind).radius).keys(),
+    ]),
+  ]);
+  doomed.set(fuses, { lobs, tiles });
   return tiles;
 }
 export const fuseArea = (arena: Arena, fuse: Fuse) =>
@@ -286,7 +294,8 @@ export const unsafeIn = (state: Skirmish, tile: Tile, who?: Fighter) =>
 /** The squares worth stopping on, or all of them when none is. */
 export function stops(state: Skirmish, who: Fighter, field: ReachField) {
   const all = [...field.values()];
-  if (!state.fires.length && !state.fuses.length && !state.clouds.length) return all;
+  if (!state.fires.length && !state.fuses.length && !state.clouds.length && !state.lobs?.length)
+    return all;
   const good = all.filter((r) => !unsafeIn(state, r.tile, who));
   return good.length ? good : all;
 }

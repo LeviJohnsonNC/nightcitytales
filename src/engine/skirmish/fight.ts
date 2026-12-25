@@ -10,7 +10,9 @@ import type { RNG } from "../types";
 import { FLOORS } from "./floors";
 import { finishable } from "./foes";
 import { dangerAt, dangersOf, firesIn, toppleFrom } from "./dangers";
-import { blast, thrown } from "./grenades";
+import { blast, costOfThrow, rangeOf, thrown } from "./grenades";
+import { belts, returnRefusal, sendBack } from "./lobs";
+import { inGun, load, nextRound, refill, wastedOn } from "./rounds";
 import { groundOf, lobs, sees, seesThing, shieldFrom } from "./ground";
 import { chromeRefusal, doChrome, doRole, lungeTo, roleRefusal } from "./kit";
 import { isOut } from "./nerve";
@@ -20,12 +22,16 @@ import {
   bladeOf,
   characterOf,
   chromeOf,
+  grenadeOf,
   gunOf,
+  plainWay,
   roleMoveOf,
   roleOf,
+  roundOf,
   setupOf,
   SKIRMISH,
   specOf,
+  takesOf,
   waysOf,
   type BladeId,
   type CharacterId,
@@ -33,6 +39,7 @@ import {
   type FoeRole,
   type GunId,
   type Injury,
+  type RoundId,
   type SetupId,
   type Way,
 } from "./rules";
@@ -42,6 +49,7 @@ import type {
   Aware,
   Bag,
   Fighter,
+  Rounds,
   Skirmish,
   SkirmishAction,
   SkirmishEvent,
@@ -66,6 +74,7 @@ function opened(
     Partial<Skirmish> & { people: Fighter[] },
 ): Skirmish {
   const { people, ...rest } = state;
+  belts(people);
   return {
     setup: null,
     cover: {},
@@ -145,14 +154,18 @@ export type Self = {
   hpMax: number;
   armor: number;
   move: number;
-  guns: { id: GunId; loaded: number; aim: number; per: number }[];
+  guns: { id: GunId; loaded: number; aim: number; per: number; holds?: RoundId }[];
   /** What they hit people with, and how well. */
   blade: BladeId;
   hand: number;
   /** Loose rounds in their pockets. */
-  spare: number;
+  spare: Rounds;
+  /** Something in the eye a smart round can be steered by. */
+  scope?: boolean;
   chrome: ChromeId[];
   grenades: Bag;
+  /** Something to fire those out of. */
+  launcher?: { twice?: true };
   injury: Injury | null;
   numb?: true;
   ward?: number;
@@ -194,6 +207,7 @@ export function startFight(
     hp: self.hp,
     guns: self.guns.map((g) => g.id),
     loaded: self.guns.map((g) => g.loaded),
+    holds: self.guns.map((g) => g.holds ?? takesOf(g.id)[0]!),
     aims: self.guns.map((g) => g.aim),
     hand: self.hand,
     blade: self.blade,
@@ -233,6 +247,8 @@ export function startFight(
   });
   if (self.numb) state.numb = true;
   if (self.ward) state.ward = self.ward;
+  if (self.scope) state.scope = true;
+  if (self.launcher) state.launcher = self.launcher;
   state.arms = self.arms;
   if (self.who === "fixer") state.stash = hidden(state, rng);
   return state;
@@ -283,16 +299,11 @@ export function leaveBy(state: Skirmish): { path: Tile[]; actions: number } | nu
   const actions = Math.max(1, Math.ceil(best.cost / you.move));
   return { path: pathTo(field, best.tile)!, actions };
 }
-/** Rounds a reload would put in the gun in hand, out of what is left to put in it. */
-export function refill(state: Skirmish): number {
-  const you = youIn(state);
-  const gun = gunIn(you);
-  if (!gun) return 0;
-  const want = gunOf(gun).magazine - you.loaded[you.gun]!;
-  const per = state.spare?.per[you.gun];
-  // Nothing counts what some of them take.
-  return per ? Math.min(want, Math.max(0, Math.ceil(state.spare!.rounds / per - 1e-6))) : want;
-}
+/** The actions a reload takes. */
+export const loadCost = (state: Skirmish): number => {
+  const gun = gunIn(youIn(state));
+  return gun && gunOf(gun).slow ? 2 : 1;
+};
 /** Whatever is in the player's other hand, or on their back: the next one round. */
 export function nextGun(f: Fighter): number {
   const hands = f.blade ? -1 : 0;
@@ -320,6 +331,8 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
     case "leave":
       if (!state.exit?.yours) return "There is no way out of this one.";
       return leaveBy(state) ? null : "Too far to get out from here.";
+    case "throw":
+      return throwRefusal(state, action);
   }
   if (state.actions < 1) return "No actions left.";
   switch (action.kind) {
@@ -330,15 +343,19 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
     case "shoot": {
       const target = state.fighters[action.targetId];
       if (!target || target.down || target.side !== "them") return "Nobody there.";
-      const how = action.how ?? "body";
       if (!gun) return you.guns.length ? "Get a gun out first." : "You have no gun.";
-      if (!waysOf(gun).includes(how)) return "Not with this.";
+      const how = action.how ?? plainWay(gun);
+      if (how !== "tank" && !waysOf(gun).includes(how)) return "Not with this.";
       const left = you.loaded[you.gun]!;
       if (left < 1) return "Empty. Reload first.";
       if (left < roundsOf(state, how)) return "Not enough rounds left for that.";
       if (flies(target) && !waysAt(gun, target, you.tile).includes(how))
         return "There's nothing like that on it to aim at.";
+      const wasted = wastedOn(gun, inGun(you), target);
+      if (wasted) return wasted;
       if (shotOdds(state, you, target, { how })) return null;
+      if (!hitsAt(gun, you.tile, target.tile)) return "Too far for this.";
+      if (how === "tank") return "Get round behind them for that.";
       if (!behindShield(target, you.tile) || !shotOdds(state, you, target, { how: "leg" }))
         return "No line to them from here.";
       return waysOf(gun).includes("leg")
@@ -356,18 +373,13 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       const target = state.fighters[action.targetId];
       return target && finishable(state, target) ? null : "Not close enough, or not hurt enough.";
     }
-    case "throw": {
-      const what = thrown(state, action.what);
-      if (!what || !state.grenades[what]) return "None left.";
-      if (metresOf(you.tile, action.at) > SKIRMISH.grenade.range) return "Too far to throw.";
-      return lobs(groundOf(state.arena, state.cover), you.tile, action.at)
-        ? null
-        : "There's a wall in the way.";
-    }
+    case "return":
+      return returnRefusal(state, action.lob);
     case "wreck": {
       const danger = dangerAt(state, action.coverId);
       if (!danger?.kind) return "Shooting that would do nothing.";
       if (!gun) return you.guns.length ? "Get a gun out first." : "You have no gun.";
+      if (gunOf(gun).does) return "That does nothing to a thing.";
       if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
       const { tile } = danger.pieces.find((p) => p.id === danger.id)!;
       if (!seesThing(groundOf(state.arena, state.cover), you.tile, tile))
@@ -387,16 +399,45 @@ export function refusal(state: Skirmish, action: SkirmishAction): string | null 
       return firesIn(state).has(tileKey(you.tile))
         ? "You are standing in it. Get out first."
         : null;
-    case "reload":
+    case "reload": {
       if (!gun) return "There is nothing to reload.";
-      if (you.loaded[you.gun]! >= gunOf(gun).magazine) return "Already full.";
-      return refill(state) > 0 ? null : "You have no more rounds.";
+      const now = inGun(you);
+      const kind = action.with ?? nextRound(state);
+      const full = you.loaded[you.gun]! >= gunOf(gun).magazine;
+      if (full && (!action.with || action.with === now)) return "Already full.";
+      if (!kind) return "You have no more rounds.";
+      if (!takesOf(gun).includes(kind)) return "Those don't go in this.";
+      if (roundOf(kind).finds && !state.scope) return "You need a Targeting Scope to steer those.";
+      if (refill(state, kind) < 1) return "You have no more of those.";
+      return state.actions < loadCost(state) ? "Loading that takes your whole turn." : null;
+    }
     case "watch":
       if (!gun) return "Get a gun out first.";
       return you.loaded[you.gun]! < 1 ? "Empty. Reload first." : null;
     case "hunker":
       return null;
   }
+}
+
+function throwRefusal(
+  state: Skirmish,
+  action: Extract<SkirmishAction, { kind: "throw" }>,
+): string | null {
+  const you = youIn(state);
+  const what = thrown(state, action.what);
+  const cost = what ? costOfThrow(state, what) : 1;
+  if (!state.actions && cost) return "No actions left.";
+  if (!what || !state.grenades[what]) return "None left.";
+  if (state.actions < cost) return "That takes your whole turn.";
+  const { flat, radius } = grenadeOf(what);
+  const metres = metresOf(you.tile, action.at);
+  if (metres > rangeOf(state, what)) return flat ? "Too far." : "Too far to throw.";
+  const ground = groundOf(state.arena, state.cover);
+  if (!flat) return lobs(ground, you.tile, action.at) ? null : "There's a wall in the way.";
+  if (metres <= radius) return "That close, it would take you with it.";
+  return sees(ground, you.tile, action.at) || seesThing(ground, you.tile, action.at)
+    ? null
+    : "It goes in a straight line, and there isn't one.";
 }
 
 /** Do one thing. Throws on something that cannot be done: ask `refusal` first. */
@@ -421,7 +462,7 @@ export function act(
     }
     case "shoot":
       turn.spend(1);
-      turn.fire(you, state.fighters[action.targetId]!, { how: action.how ?? "body" });
+      turn.fire(you, state.fighters[action.targetId]!, action.how ? { how: action.how } : {});
       state.shots++;
       break;
     case "strike": {
@@ -458,11 +499,18 @@ export function act(
     }
     case "throw": {
       const what = thrown(state, action.what)!;
-      turn.spend(1);
+      const cost = costOfThrow(state, what);
+      turn.spend(cost);
+      if (!cost) state.quick = true;
       state.grenades = { ...state.grenades, [what]: state.grenades[what]! - 1 };
-      blast(turn, action.at, "hand", what);
+      const tube = state.launcher || grenadeOf(what).flat;
+      blast(turn, action.at, tube ? "tube" : "hand", what);
       break;
     }
+    case "return":
+      turn.spend(1);
+      sendBack(turn, action.lob);
+      break;
     case "wreck":
       turn.spend(1);
       you.loaded[you.gun]!--;
@@ -488,11 +536,13 @@ export function act(
       state.actions = 0;
       turn.say({ type: "watch", id: you.id, shots: you.watching });
       break;
-    case "reload":
-      turn.spend(1);
-      reload(state, you);
-      turn.say({ type: "reload", id: you.id });
+    case "reload": {
+      const kind = action.with ?? nextRound(state)!;
+      turn.spend(loadCost(state));
+      load(state, kind);
+      turn.say({ type: "reload", id: you.id, ...(kind !== "basic" && { round: kind }) });
       break;
+    }
     case "swap": {
       const arm = action.to && state.arms!.find((a) => a.blade === action.to)!;
       if (arm) Object.assign(you, arm);
@@ -521,14 +571,6 @@ export function act(
   fallout(turn);
   if (state.outcome) turn.say({ type: "over", won: state.outcome !== "lost" });
   return { state, events: turn.events };
-}
-function reload(state: Skirmish, you: Fighter) {
-  const got = refill(state);
-  you.loaded[you.gun]! += got;
-  if (state.spare) {
-    const rounds = Math.max(0, state.spare.rounds - got * state.spare.per[you.gun]!);
-    state.spare = { ...state.spare, rounds };
-  }
 }
 
 /** What standing somewhere is worth: who could shoot the player there, and past what. */

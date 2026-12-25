@@ -1,7 +1,7 @@
 import type { WeaponKind } from "./appearance";
 
 /** What a moving figure can have in its hands: anything a drawn one can, and a few more. */
-export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling";
+export type HeldKind = WeaponKind | "sniper" | "claws" | "gatling" | "flame" | "rail" | "zap";
 /** Every outfit, head and weapon there is a moving figure of, and what is not a person. */
 export const FIGURE_PARTS = [
   "body-runner-w",

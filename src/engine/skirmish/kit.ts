@@ -4,7 +4,7 @@ import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
 import { singe } from "./room";
-import { chromeOf, roleCostOf, SKIRMISH, type ChromeId } from "./rules";
+import { chromeOf, gunOf, roleCostOf, SKIRMISH, type ChromeId } from "./rules";
 import { away, gunIn, made, person, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
 import { flies, reachOf, standing, walkTo, youIn } from "./who";
@@ -195,6 +195,7 @@ export function roleRefusal(state: Skirmish, action: Role): string | null {
   switch (state.who) {
     case "solo":
       if (!gunIn(you)) return "Get a gun out first.";
+      if (gunOf(gunIn(you)!).stream || gunOf(gunIn(you)!).does) return "Not with this.";
       if (you.loaded[you.gun]! < 1) return "Empty. Reload first.";
       return foesInView(state).some((f) => shotOdds(state, you, f)) ? null : "Nobody in sight.";
     case "netrunner": {

@@ -9,7 +9,7 @@ import { metresOf, soak } from "./odds";
 import { blaze } from "./room";
 import { GRENADES, grenadeOf, SKIRMISH, type GrenadeId } from "./rules";
 import { gunIn, type Turn } from "./turn";
-import type { Bag, Fighter, Skirmish } from "./types";
+import type { Bag, Fighter, Skirmish, SkirmishEvent } from "./types";
 
 const G = SKIRMISH.grenade;
 
@@ -17,6 +17,13 @@ const G = SKIRMISH.grenade;
 export const bagged = (bag: Bag) =>
   GRENADES.flatMap((id) => ((bag[id] ?? 0) > 0 ? [{ id, n: bag[id]! }] : []));
 export const inBag = (bag: Bag) => bagged(bag).reduce((n, g) => n + g.n, 0);
+/** How far one of them goes from here, and how much of a turn it takes: out of a hand, out of a
+ * launcher, or straight out of a tube. */
+export const rangeOf = (state: Pick<Skirmish, "launcher">, id: GrenadeId) =>
+  grenadeOf(id).range ?? (state.launcher ? G.far : G.range);
+/** One that holds more than one puts the first of them out for nothing, once a turn. */
+export const costOfThrow = (state: Pick<Skirmish, "launcher" | "quick">, id: GrenadeId) =>
+  grenadeOf(id).actions ?? (state.launcher?.twice && !state.quick ? 0 : 1);
 /** Which of them a throw is of: the one asked for, or the first there is. */
 export const thrown = (state: Pick<Skirmish, "grenades">, what?: GrenadeId): GrenadeId | null =>
   what ?? bagged(state.grenades)[0]?.id ?? null;
@@ -51,16 +58,25 @@ export const caughtBy = (state: Skirmish, at: Tile, id: GrenadeId) => {
   );
 };
 
-export function blast(turn: Turn, at: Tile, by: "hand" | "launcher", id: GrenadeId) {
-  const { state, you } = turn;
+/** Something goes off there. `who`: whoever's doing it was. */
+export function blast(
+  turn: Turn,
+  at: Tile,
+  by: Extract<SkirmishEvent, { type: "blast" }>["by"],
+  id: GrenadeId,
+  who: Fighter = turn.you,
+) {
+  const { state } = turn;
   const kind = grenadeOf(id);
-  const { damage, radius } = by === "hand" ? kind : SKIRMISH.roleMoves.fixer;
+  const { damage, radius } = by === "launcher" ? SKIRMISH.roleMoves.fixer : kind;
   const caught = blastArea(state, at, radius, !!kind.breaks);
-  const people = caught.people.map((who) => state.fighters[who]!);
+  const people = caught.people.map((id) => state.fighters[id]!);
   const near = (f: Fighter) => metresOf(f.tile, at) <= G.near;
   const slept: string[] = [];
   /** What it does to somebody, before anybody falls over. */
   const does = (f: Fighter): number => {
+    // Nobody walks away from wearing one.
+    if (by === "tank" && tileKey(f.tile) === tileKey(at)) return f.hp;
     if (kind.sleeps && burnable(f) && f.id !== "you" && f.hp <= f.hpMax * kind.sleeps) {
       slept.push(f.id);
       return f.hp;
@@ -74,14 +90,14 @@ export function blast(turn: Turn, at: Tile, by: "hand" | "launcher", id: Grenade
   const hurt = people.flatMap((f) => {
     const done = does(f);
     if (!done) return [];
-    turn.hurt(f, done, you);
+    turn.hurt(f, done, who);
     return [{ id: f.id, damage: done, hp: f.hp }];
   });
-  const cover = caught.cover.flatMap((c) => turn.breakCover(c.id, G.cover, you) ?? []);
+  const cover = caught.cover.flatMap((c) => turn.breakCover(c.id, G.cover, who) ?? []);
   turn.say({
     type: "blast",
-    id: you.id,
-    from: you.tile,
+    id: who.id,
+    from: who.tile,
     at,
     hurt,
     cover,
@@ -90,10 +106,12 @@ export function blast(turn: Turn, at: Tile, by: "hand" | "launcher", id: Grenade
     ...(slept.length && { slept }),
   });
   const gently = !kind.kills && (kind.straight || kind.chrome || kind.sleeps);
-  for (const { id: who, damage: done } of hurt) {
-    const f = state.fighters[who]!;
-    turn.settleDown(f, you, gently ? { whole: true } : {});
-    if (slept.includes(who)) f.dozing = true;
+  // Theirs, going off in their own time, is nobody's to be quick about.
+  const reaction = by === "floor" && who.side === "them";
+  for (const { id, damage: done } of hurt) {
+    const f = state.fighters[id]!;
+    turn.settleDown(f, who, { reaction, ...(gently && { whole: true }) });
+    if (slept.includes(id)) f.dozing = true;
     else if (f.side === "them" && !kind.straight && done >= f.hpMax * SKIRMISH.stagger.share)
       turn.stagger(f, at, tileKey(f.tile) !== tileKey(at));
   }
@@ -114,7 +132,7 @@ export function blast(turn: Turn, at: Tile, by: "hand" | "launcher", id: Grenade
     }
   }
   const area = () => [...areaOf(state.arena, [{ id: "", tile: at }], radius).values()];
-  if (kind.burns) blaze(turn, area(), at, you);
+  if (kind.burns) blaze(turn, area(), at, who);
   if (kind.cloud) {
     const tiles = area().filter((t) => turn.floor(t));
     state.clouds = [...state.clouds, { kind: kind.cloud, tiles, left: kind.rounds! }];

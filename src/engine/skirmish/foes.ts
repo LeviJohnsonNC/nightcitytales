@@ -7,6 +7,7 @@ import { applyCoverDamage } from "../cover";
 import { pathTo, type Tile } from "../grid";
 import { dangersOf, stops } from "./dangers";
 import { outOfIt } from "./room";
+import { lobAt } from "./lobs";
 import { getClear, pushItOver, withTheRoom } from "./schemes";
 import { beside, damageRange, metresOf, shotOdds, strikeOdds } from "./odds";
 import { bladeOf, gunOf, SKIRMISH } from "./rules";
@@ -55,6 +56,8 @@ export function planFor(state: Skirmish, who: Fighter): Plan {
     open: manner === "flanker" ? 9 : 0,
   });
   const after = best?.target ?? prey(state, who, closest);
+  const lob = lobAt(state, who, after, best);
+  if (lob) return lob;
   const scheme = withTheRoom(state, who, after, best);
   if (scheme) return scheme;
   // A poor shot now is worth less than a clear one next turn.
@@ -122,6 +125,7 @@ export function plans(state: Skirmish): Plan[] {
   return standing(state, "them").map((foe) => {
     const plan = planFor(ahead, ahead.fighters[foe.id]!);
     ahead.fighters[foe.id] = { ...ahead.fighters[foe.id]!, tile: plan.path.at(-1)! };
+    if (plan.lob) ahead.lobs = [...(ahead.lobs ?? []), { id: foe.id, by: foe.id, ...plan.lob }];
     const gone = plan.breaks && state.arena.cover?.find((c) => c.id === plan.breaks);
     if (gone) ahead.cover = applyCoverDamage(gone, ahead.cover, WRECKS).damageMap;
     // Nobody after them bothers with something that is already on its way up.

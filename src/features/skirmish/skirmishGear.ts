@@ -18,6 +18,7 @@ import {
   type Injury,
   type RoleWay,
   type Skirmish,
+  type Gun,
   type SkirmishAction,
   type Way,
 } from "@/engine/skirmish";
@@ -39,12 +40,22 @@ export const ROLE: Record<CharacterId, string> = {
   fixer: "Fixer",
   nomad: "Nomad",
 };
+const DOES: Record<NonNullable<Gun["does"]>, string> = {
+  fry: "Burns out chrome and machines. Jams the gun of anybody else.",
+  scream: "Leaves them reeling, and everybody beside them deaf.",
+  acid: "Eats their armor. A good one takes their eyes as well.",
+};
 /** The ways to shoot at somebody, and what each is for. */
 export const WAYS: Record<Way, { name: string; does: (gun: GunId) => string }> = {
   body: {
     name: "Body",
-    does: (gun) =>
-      gunOf(gun).spares ? "Puts them out, and leaves them breathing." : "The easy shot.",
+    does: (gun) => {
+      const { does, spares, rails, stream } = gunOf(gun);
+      if (does) return DOES[does];
+      if (stream) return "Everybody that way burns, whatever they are behind.";
+      if (rails) return "Through cover, armor, them, and whoever is behind them.";
+      return spares ? "Puts them out, and leaves them breathing." : "The easy shot.";
+    },
   },
   head: { name: "Head", does: () => "Twice the damage." },
   arm: { name: "Arm", does: () => "Half damage. They drop what they are holding." },
@@ -53,6 +64,7 @@ export const WAYS: Record<Way, { name: string; does: (gun: GunId) => string }> =
     name: "Burst",
     does: (gun) => `${gunOf(gun).burst} rounds, each with its own chance.`,
   },
+  tank: { name: "Tank", does: () => "It goes up, and takes everybody near it along." },
   pin: {
     name: "Pin",
     does: (gun) => `${gunOf(gun).burst} rounds. Hit or miss, they stay put and shoot badly.`,
@@ -65,6 +77,15 @@ export const GUN: Partial<Record<GunId, string>> = {
   assault_rifle: "Three at once, or keep somebody pinned.",
   smg: "Sprays. Best across a table.",
   sniper_rifle: "Stand still and nobody is far enough away.",
+  hurricane: "Two shells at once. It takes your whole turn to fill.",
+  malorian: "The second shot is as good as the first.",
+  helix: "Five at a time, and the furniture goes first.",
+  railgun: "Nothing stops it. Not armor, not a wall of steel.",
+  flamethrower: "Never misses, and does not reach far.",
+  dartgun: "Quiet, and what is on the end does the work.",
+  microwaver: "Cooks chrome. Jams guns.",
+  shrieker: "Nobody near it can hear, or think.",
+  air_pistol: "Eats armor off them for the next shot.",
 };
 /** Everything of theirs there is a button for, in the order the buttons come. */
 export const kitOf = (state: Skirmish): GearId[] => [

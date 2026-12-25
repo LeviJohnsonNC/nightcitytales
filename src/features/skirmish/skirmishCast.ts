@@ -13,6 +13,7 @@ import {
   type BladeId,
   type CharacterId,
   type Fighter,
+  type Gun,
   type GunId,
   type PersonId,
   type Skirmish,
@@ -658,7 +659,12 @@ export const isThing = (f: Pick<Fighter, "role">) => f.role === "turret" || f.ro
 /** The small picture of each of the ten, out of `tools/scenes/skirmish-faces.mjs`. */
 export const faceOf = (who: CharacterId) =>
   `${import.meta.env.BASE_URL}images/people/skirmish/${who}.webp`;
-export const kindOf = (id: GunId): HeldKind => gunOf(id).kind;
+/** What a gun is drawn as, for the ones that are not drawn as what they are. */
+const DRAWN: Partial<Record<Gun["kind"], HeldKind>> = { scream: "zap", spit: "pistol" };
+export const kindOf = (id: GunId): HeldKind => {
+  const { kind } = gunOf(id);
+  return DRAWN[kind] ?? (kind as HeldKind);
+};
 /** What a blade is drawn as. There is nothing to draw in a fist. */
 export const kindOfBlade = (id: BladeId): HeldKind | null => {
   const { kind } = bladeOf(id);

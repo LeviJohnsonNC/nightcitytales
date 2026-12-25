@@ -11,6 +11,8 @@ import {
 import {
   aboutToGo,
   behindShield,
+  bite,
+  inGun,
   spotting,
   bladeOf,
   blastArea,
@@ -136,13 +138,16 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
   if (!id) return null;
   const gun = gunOf(id);
   const { times } = wayOf(how);
-  const [least, most] = damageRange(gun.damage, foe.armor);
-  const each = [
-    Math.max(1, Math.round(least * times)),
-    Math.max(1, Math.round(most * times)),
-  ] as const;
-  const rounds = how === "burst" || how === "pin" ? (gun.burst ?? gun.rounds) : gun.rounds;
-  const more = spotting(state);
+  const { range, armor } = bite(id, inGun(you), foe);
+  const none = how === "tank" || !range[1];
+  const [least, most] = damageRange(range, armor);
+  const each = none
+    ? ([0, 0] as const)
+    : ([Math.max(1, Math.round(least * times)), Math.max(1, Math.round(most * times))] as const);
+  const usual = how === "burst" || how === "pin" ? (gun.burst ?? gun.rounds) : gun.rounds;
+  // The last few of a magazine are all there is of a burst.
+  const rounds = Math.max(1, Math.min(usual, you.loaded[you.gun]! || usual));
+  const more = none ? 0 : spotting(state);
   const damage = [each[0] * rounds + more, each[1] * rounds + more] as const;
   return {
     foe,
@@ -151,7 +156,7 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
     each,
     rounds,
     damage,
-    kills: damage[0] >= foe.hp,
+    kills: how === "tank" || damage[0] >= foe.hp,
   };
 }
 /** Everybody standing, and the chance of hitting each from here with what is in hand. */
