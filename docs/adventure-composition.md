@@ -13,8 +13,9 @@ tactics. The original office results describe the earlier version.
 ## What reaches the board
 
 - Location type chooses one of the seven existing recipes. If omitted, known
-  arena keys map to a recipe. Unsupported arenas such as rooftops keep their
-  original authored layout; they are not relabeled as another location.
+  arena keys map to a recipe. A rooftop or open ground is drawn by `composeOutdoors`, as in
+  Life. An arena neither knows, such as the handwritten jobs' own, keeps its original
+  authored layout; it is not relabeled as another location.
 - Named enemies keep their actual keys, names and engine threat profiles. Recipe
   demonstration actors are removed. Additional named people are neutral and
   unarmed. Crowd none/sparse/busy adds zero/two/five generic tactical bystanders.

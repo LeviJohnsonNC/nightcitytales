@@ -37,6 +37,7 @@ const CYAN = 0x5ff0ff,
   RED = 0xff4d4d,
   VENOM = 0xff5df5,
   GREEN = 0x5dffa0,
+  STEEL = 0xa9b4c4,
   INK = 0x04090d;
 
 export function drawPlan(
@@ -155,7 +156,7 @@ export function drawPlan(
   const mine = view.going ? view.going.path.at(-1)! : you.tile;
   for (const plan of view.plans) {
     const looked = view.focus === plan.id;
-    const color = state.fighters[plan.id]!.turned ? CYAN : RED;
+    const color = plan.kind === "flee" ? STEEL : state.fighters[plan.id]!.turned ? CYAN : RED;
     const after = plan.targetId === "you" ? mine : state.fighters[plan.targetId]!.tile;
     const alpha = (looked ? 1 : view.focus ? 0.18 : 0.5) * (view.quiet && !looked ? 0.4 : 1);
     const end = plan.path.at(-1)!;
@@ -230,7 +231,7 @@ export function drawPlan(
     const foe = state.fighters[view.target.id]!;
     ring(paint, centreOf(foe.tile), 0.62, view.target.clear ? AMBER : CYAN, 1, 3);
     ring(paint, centreOf(foe.tile), 0.5 + breath * 0.18, view.target.clear ? AMBER : CYAN, 0.5, 2);
-    for (const s of view.target.shields) shield(foe.tile, s, 0xa9b4c4, 0.85);
+    for (const s of view.target.shields) shield(foe.tile, s, STEEL, 0.85);
   }
   if (view.line) {
     const { from, to } = view.line;

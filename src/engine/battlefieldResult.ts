@@ -391,6 +391,8 @@ export function battlefieldResultText(result: {
     if (result.leftBy && actor.side === "hostile" && disposition === "present")
       return [name + " was still standing when you left."];
     if (disposition === "dead") return [`${name} is dead.`];
+    // Nobody asks after a stranger who was not touched.
+    if (entityId.startsWith("crowd_") && woundState === "none") return [];
     if (disposition === "withdrawn") return [`${name} has withdrawn.`];
     if (disposition === "out_of_fight") return [`${name} is out of the fight.`];
     if (
@@ -408,8 +410,6 @@ export function battlefieldResultText(result: {
       (garage === "escaped" && entityId === GARAGE_MECHANIC)
     )
       return [];
-    // Nobody asks after a stranger who was not touched.
-    if (entityId.startsWith("crowd_") && woundState === "none") return [];
     return [
       `${name} remains here at ${hp} HP${woundState === "mortal" ? ", mortally wounded" : ""}.`,
     ];

@@ -128,8 +128,9 @@ export class Director implements Stage {
         actor.alpha = 0;
         continue;
       }
-      const way = f.tile.col * 2.4 + f.tile.row;
-      const push: V = [Math.cos(way) * 1.6, Math.sin(way) * 1.6, 0];
+      // Away from whoever is watching, so that nobody ends up under the near wall.
+      const way = Math.PI * (0.5 + ((f.tile.col * 7 + f.tile.row * 3) % 10) / 20);
+      const push: V = [Math.cos(way) * 1.1, Math.sin(way) * 1.1, 0];
       actor.body.drop(this.troupe.solid, push, [0, 0, 1.2], { slack: 0.6 });
       actor.body.update(2800);
     }

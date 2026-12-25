@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "@/engine";
 import {
   act,
+  blastArea,
   CHARACTERS,
   plans,
   refusal,
@@ -71,6 +72,31 @@ describe("who the player can be", () => {
         s = act(s, anything(s, rng), rng).state;
       }
     }
+  });
+});
+
+describe("what a grenade would catch", () => {
+  it("says so when somebody in it has no part in the fight", () => {
+    const s = begin("solo");
+    const you = youIn(s).tile;
+    const [first, second, third] = standing(s, "them");
+    const near = (col: number) => ({ col: you.col + col, row: you.row });
+    const spots = [2, 3, -2, -3].map(near).filter((tile) => {
+      const caught = blastArea(s, tile).people;
+      return !caught.length && !refusal(s, { kind: "throw", at: tile });
+    });
+    const at = spots[0]!;
+    const over = (who: typeof first, side: "them" | "nobody") => {
+      Object.assign(who!, { side, tile: at });
+    };
+    const says = () => wouldDo(s, { ...nowhere, mode: "throw", tile: at }, null);
+    expect(says()).toEqual(["Catches nobody"]);
+    over(first, "them");
+    expect(says()).toEqual(["Catches 1"]);
+    over(second, "nobody");
+    expect(says()).toEqual(["Catches 1", "Catches 1 who isn’t fighting you"]);
+    over(third, "nobody");
+    expect(says()).toEqual(["Catches 1", "Catches 2 who aren’t fighting you"]);
   });
 });
 

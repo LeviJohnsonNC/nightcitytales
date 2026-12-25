@@ -128,6 +128,8 @@ it("resumes a Job with the saved goal and beat, refusing the same scene after th
     missions: [progress],
     vitals: { hp_current: 20 },
     inventory: [],
+    cyberware: [],
+    flags: [],
   });
   await enterSceneCombat("c", "scene", 0);
   expect(io.begin).toHaveBeenCalledWith(

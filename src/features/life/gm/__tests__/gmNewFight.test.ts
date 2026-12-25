@@ -81,7 +81,8 @@ const { settleLifeFight, startLifeFight } = await import("../gmFightOps");
 const { loadLiveEncounter } = await import("@/features/campaign/encounterState");
 const { mendInjury, readInjury } = await import("@/features/campaign/injury");
 const { FightKeeper } = await import("@/features/skirmish/fightOps");
-const { resume, savedFight } = await import("@/features/skirmish/fightState");
+const { resume, savedFight, writtenOn } = await import("@/features/skirmish/fightState");
+const { whatHappened } = await import("@/features/skirmish/fightReport");
 
 const said = (over: Partial<GmTurn> = {}): GmTurn => ({
   speaker: "",
@@ -349,6 +350,40 @@ describe("one of the new fights", () => {
     await settleLifeFight(CAMPAIGN_ID);
     expect(db.vitals).toMatchObject({ hp_current: 1, eurobucks: 350 });
     expect(String(packets.at(-1)!["happened"])).toContain("The player lost.");
+  });
+
+  it("says at the end what it came to, and on a job what losing meant", async () => {
+    const fight = await begin();
+    const id = (name: string) =>
+      Object.values(fight.state.fighters).find((f) => f.name === name)!.id;
+    await put(fight, (s) => {
+      Object.assign(s.fighters[id("The bouncer")]!, { hp: 0, down: true });
+      Object.assign(s.fighters[id("The second bouncer")]!, { hp: 0, down: true, beyond: true });
+      Object.assign(s.fighters[id("Gio Katz")]!, { down: true, gone: true });
+      Object.assign(s.fighters["you"]!, { hp: 0, down: true });
+      s.fighters["you"]!.loaded[0]!--;
+      s.spare!.rounds -= 8;
+      s.outcome = "lost";
+    });
+    const said = whatHappened(fight.state, fight);
+    expect(said.title).toBe("You went down");
+    expect(said.people).toEqual([
+      "Dead: the second bouncer.",
+      "Down: the bouncer.",
+      "Ran: Gio Katz.",
+    ]);
+    expect(Object.fromEntries(said.tally)["Ammunition spent"]).toMatch(/^(9|10)$/);
+    // Life's Game Master says what comes next. A job has nobody to, so the card does, and the
+    // player is left with the one Hit Point it promises.
+    expect(said.after).toBeNull();
+    const origin = JSON.parse(JSON.stringify(fight.live.origin).replace(/life-fight:/g, "job:"));
+    const job = { ...fight.live, origin } as typeof fight.live;
+    expect(whatHappened(fight.state, { ...fight, live: job }).after).toContain("1 HP");
+    const hp = (live: typeof job) =>
+      Object.values(writtenOn(live, fight.state, fight.saved.from).state.combatants).find(
+        (c) => c.isPlayer,
+      )!.hp;
+    expect([hp(fight.live), hp(job)]).toEqual([0, 1]);
   });
 
   it("kills them only when somebody meant to, and the die says so", async () => {

@@ -50,7 +50,13 @@ vi.mock("@/lib/backend/chatInventory", () => ({ listSceneItems: async () => [] }
 vi.mock("../../lifeTurn.server", () => ({ lifeTurnFn: vi.fn() }));
 /** What only the old board does is asked of the old board; the rest is true of either. */
 let board: "old" | "new" = "new";
-vi.mock("@/features/skirmish/newFights", () => ({ newFights: () => board === "new" }));
+vi.mock("@/features/skirmish/newFights", async (original) => {
+  const { theNewWay } = await original<typeof import("@/features/skirmish/newFights")>();
+  return {
+    newFights: () => board === "new",
+    theNewWay: (...on: Parameters<typeof theNewWay>) => (board === "new" ? theNewWay(...on) : {}),
+  };
+});
 vi.mock("../gmTurn.server", async () => {
   const { answerGm } = await import("../answer.server");
   const { askSchema } = await import("../schema");

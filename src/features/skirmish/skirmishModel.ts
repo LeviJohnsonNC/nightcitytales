@@ -329,8 +329,15 @@ export function wouldDo(state: Skirmish, at: Pointing, gear: Gear | null): strin
     if (why) return [why];
     const radius = wide || undefined;
     const ids = blastArea(state, tile, radius).people;
-    const them = ids.filter((id) => state.fighters[id]!.side === "them").length;
-    return [ids.includes("you") ? "Catches you too" : them ? `Catches ${them}` : "Catches nobody"];
+    const on = (side: Fighter["side"]) =>
+      ids.filter((id) => id !== "you" && state.fighters[id]!.side === side).length;
+    const [them, others] = [on("them"), on("nobody") + on("you")];
+    return [
+      ids.includes("you") ? "Catches you too" : them ? `Catches ${them}` : "",
+      others ? `Catches ${others} who ${others > 1 ? "aren’t" : "isn’t"} fighting you` : "",
+    ]
+      .filter(Boolean)
+      .concat(ids.length ? [] : "Catches nobody");
   }
   if (gear?.needs !== "square") return null;
   const action = gearAction(gear, at);

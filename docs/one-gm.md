@@ -154,6 +154,8 @@ alone.
    the roof, or in the park, market, camp or dock it was in, with the light, the weather and
    the clutter the GM described, picked from closed lists. It is the same spot next time.
    [How](place-looks.md), "Outside" and "Open ground".
+   **It is played on the [new board](skirmish.md#in-the-game),** two actions a turn, with the
+   character's own guns, armor and chrome.
 5. **Everybody else looks after themselves** (`engine/bystanders.ts`). Five in ten run for
    the nearest door, three get down where nobody armed can see them, two freeze for a round
    and then run. Who does which is decided by who they are, so it is the same if the fight
@@ -171,7 +173,8 @@ alone.
 
 Losing: unless somebody there means to kill, it is over the moment the player is down, so
 nobody rolls a Death Save over a bar brawl. The Fight card says which it is. If they do mean
-it, death comes from failed Death Saves, in the fight. Going down and living costs what the
+it, going down is one roll of a d10 against BODY, and failing it is the end. A bad hit may also leave
+an injury that lasts: the GM is told about it until a ripperdoc has seen to it. Going down and living costs what the
 people who did it were after, in `src/data/rules/life-fight.json` (`houseRule: true`, not
 playtested): thrown out, robbed, arrested, or a clinic bed and a bill.
 
