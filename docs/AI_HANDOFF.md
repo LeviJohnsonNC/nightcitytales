@@ -1,14 +1,16 @@
-# Life sound · 25 December 2026 UTC
+# Life sound · 25 December 2026 04:36 UTC
 
 - Goal: opt-in non-combat room ambience and cues in Life. Branch `codex/life-sound` from
   GitHub main `be6812b4` after #551. [Cue list and review steps](life-sound.md).
-- Local changes in `src/features/life/sound`, NCAmp, the Life fixture and `public/audio/life-v1`
+- Implementation `1e97fb81` in `src/features/life/sound`, NCAmp, the Life fixture and `public/audio/life-v1`
   add six continuous backgrounds and ten effects. Club Atlantis and Xanadu keep a continuous
-  source between areas. Checkpoint subject: “Give Life its own city ambience and saved-event sounds”.
-- First pass: 38 targeted tests passed. Desktop and phone Chromium fixtures confirmed continuity,
+  source between areas. Local commit ready for the sound PR against main.
+- All 7,032 tests, typecheck, lint (15 existing warnings) and production build passed.
+  Desktop and phone Chromium fixtures confirmed continuity,
   filtering, credits, Agent hang-up, reload, mute, persistence and 16 browser decodes.
-- Next: run the full suite and verify the PR gates. Listening by ear and physical-phone mix checks
-  still need player review.
+- Next: review GitHub checks and listen on headphones and a physical phone. Playback and file
+  levels were checked programmatically. A listening pass and hosted play are outstanding.
+- Fresh prompt: “Read docs/AI_HANDOFF.md and docs/life-sound.md. Tune Life sound from my listening notes.”
 
 # The new fight, in the game · 25 December 2026
 
