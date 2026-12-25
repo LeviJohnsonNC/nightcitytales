@@ -30,6 +30,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -171,7 +172,10 @@ const TRANSPORT: { glyph: Glyph; label: string; run: () => void }[] = [
   { glyph: "next", label: "Next (B)", run: next },
 ];
 
-export function NCAmp({ compact = false }: { compact?: boolean } = {}) {
+export function NCAmp({
+  compact = false,
+  children,
+}: { compact?: boolean; children?: ReactNode } = {}) {
   const state = useSyncExternalStore(subscribePlayer, getPlayerState, getPlayerState);
   const [ui, setUi] = useUi();
 
@@ -300,6 +304,7 @@ export function NCAmp({ compact = false }: { compact?: boolean } = {}) {
                 setUi={setUi}
                 onVis={() => setUi({ vis: nextVis() })}
               />
+              {children}
               {ui.eq && <EqWindow state={state} onClose={() => setUi({ eq: false })} />}
               {ui.pl && <PlaylistWindow state={state} onClose={() => setUi({ pl: false })} />}
             </div>

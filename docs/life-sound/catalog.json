@@ -1,0 +1,134 @@
+{
+  "source": "Sound / built-in audio generation, unscored location recordings and isolated effects",
+  "encoding": "Web Audio. Edited mono 32 kHz MP3, 64 kbps loops and 96 kbps one-shots",
+  "sounds": [
+    {
+      "asset": "home.mp3",
+      "type": "Ambience",
+      "seconds": 64.0,
+      "bytes": 512684,
+      "prompt": "A continuous, seamless room tone from a tiny lived-in cargo apartment in a retrofitted near-future city. Inside at a seated reader's ear level. Very soft, slightly uneven refrigerator fan, a low patched electrical transformer resonance in a wall and soft distant traffic filtered by a small window, very faint building breath. Small midrange texture like hand-repaired machinery. Subtle, natural, comforting and detailed. Quiet and steady all the way across, matching opening and closing, suitable for long dialogue. No isolated foreground activity, no voices, no intelligible speech, no music, no pitched melody, no dramatic rises, no alarm.",
+      "referenceSha256": "d6aa40d6c5817b126f5f57ad3c4187d498e5e90fb0cb8d126b6e04a818bb20c6"
+    },
+    {
+      "asset": "street-day.mp3",
+      "type": "Ambience",
+      "seconds": 66.0,
+      "bytes": 528812,
+      "prompt": "Long seamless daytime street ambience, one consistent sidewalk perspective in a dense, working-class rebuilt cyberpunk city. Soft rolling tires, distant airy ventilation and passing electric delivery vehicles with a faint ragged traction motor. At a distance an elevated train glides behind the buildings. Continuous rich, natural urban midrange with breathing space, low intensity, slightly gritty. Match the opening and ending density. No music, no talking or distinct human voices, horns, sirens, rain or jarring events.",
+      "referenceSha256": "9cf1c429da369d8ab83c565dcb265af79f5225f408a948acd43cfe97719d42e5"
+    },
+    {
+      "asset": "street-night.mp3",
+      "type": "Ambience",
+      "seconds": 69.0,
+      "bytes": 552716,
+      "prompt": "Long clean and quiet stereo location ambience suitable for looping. Listen from a sidewalk at night in a rebuilt industrial coastal megacity. Relaxed open spaces between cars, soft traffic wash behind buildings, a slightly resonant power inverter under a shop awning, occasional soft rolling tires and subdued whir of electric motors in the distance. A little breeze through the steel. Sleepy, ordinary and imperfect. Absolutely no music or beat, no voices, emergency sirens, rain or striking isolated events. Very similar sound at both ends, steady through the last moment.",
+      "referenceSha256": "bd1c0f96e3bd07c1fd24a109f178153ecba3ae2dd7df7f64885cef73dc701804"
+    },
+    {
+      "asset": "bodega.mp3",
+      "type": "Ambience",
+      "seconds": 69.0,
+      "bytes": 552716,
+      "prompt": "An immersive uninterrupted field recording from inside a small late-shift corner store in a dense retrofitted city block. Listener at a worn counter in the shop. A tired refrigeration fan and very gentle continuous food fryer hiss at middle distance. Occasional faint vibration of a patched electrical housing. Farther away, soft traffic filters through a screen door. Understated intimate, warm room tone for quiet reading, interesting on small speakers. Steady level with similar beginning and ending for a loop. No speech, no distinct footsteps, music, ringing bells, or sudden foreground events.",
+      "referenceSha256": "8dc4ca00e1fcee105a5fd17882d8cd0ea5812ccfb109ff29099a446ba294bb5e"
+    },
+    {
+      "asset": "incoming.mp3",
+      "type": "Effect",
+      "seconds": 0.697,
+      "bytes": 9548,
+      "prompt": "From a worn handheld communicator placed on a wooden shelf, two short irregular closely spaced vibration motor buzzes and a tiny metallic contact after the second, felt through the casing. Soft low-mid dry physical buzz with a brief rasp and very quick stop, then natural silence. Fictional incoming call. Start promptly. No voice, tune or generic phone ringtone.",
+      "referenceSha256": "ecf689133ed78b424fa2e0c151ea9b5c074d41f111687273b721a63abdad6bdd"
+    },
+    {
+      "asset": "connect.mp3",
+      "type": "Effect",
+      "seconds": 0.451,
+      "bytes": 6524,
+      "prompt": "A single dry, isolated outgoing call connection sound on an old pocket communicator. A tiny contact closes, a quick rising miniature autofocus motor catches and a trace of radio hiss gates shut. A light worn mechanical quality, tactile and close. Complete by 0.6s with a short quiet tail, no voice or music.",
+      "referenceSha256": "0c7e075610aeb29fc001fc373ca3a08f704c3db784a3ac6055b07bbf85317198"
+    },
+    {
+      "asset": "hangup.mp3",
+      "type": "Effect",
+      "seconds": 0.361,
+      "bytes": 5660,
+      "prompt": "Isolated one-shot, a worn portable communicator disconnects. A brief soft band of static cuts mechanically to silence with a small spring-return click and short hollow plastic resonance. Dry close perspective. Keep the main event in the first half second. No music, speech, melody or alarm.",
+      "referenceSha256": "64b45401d2430c3e5d8af947fe282150e43f5f77e3e30e25d240feebe686d176"
+    },
+    {
+      "asset": "reply.mp3",
+      "type": "Effect",
+      "seconds": 0.222,
+      "bytes": 3932,
+      "prompt": "Single tiny soft haptic tick from a futuristic handheld terminal, onset immediately, one short muted mechanical micro latch with fine high-mid detail, soft miniature plastic resonance and quick decay into quiet. Tactile, restorative, dry and subtle on a phone speaker. No other actions, notes, background, voices, beeps, melody or music.",
+      "referenceSha256": "c3d7369f753bd5ee8a58cd3b4e5bdeeb34f7c663b69e6085c952b0ea5558f187"
+    },
+    {
+      "asset": "debit.mp3",
+      "type": "Effect",
+      "seconds": 0.453,
+      "bytes": 6524,
+      "prompt": "One isolated worn card reader accepting a payment. A tiny inward motion of a weighty metal contact, a soft gear snick and a single low dry electrical clack as the relay catches. Exact tactile, close-up clean foley. Start immediately and finish within half a second with a natural decay into quiet. No background, words, coins, bells, melody, music or long beep.",
+      "referenceSha256": "e54af0244a0a53bc8d96f6b8fac653d7b560a778c63e3059c2acb6e860ff1e47"
+    },
+    {
+      "asset": "credit.mp3",
+      "type": "Effect",
+      "seconds": 0.5,
+      "bytes": 6956,
+      "prompt": "One isolated payment reader disbursing credit. A small bright reversed mechanical spring clasp flicks outwards and a fine short higher electrical chirrup dies softly in the metal slot. Upward lighter timbre. Start immediately and finish in half a second, then brief silence. Clean dry close perspective. No words or music, coins, bells or triumphal melody.",
+      "referenceSha256": "d1aeb38d2812d717d00dc61957bc0463ce18afe558eaf6f5d56396e34f15d770"
+    },
+    {
+      "asset": "cab.mp3",
+      "type": "Effect",
+      "seconds": 1.695,
+      "bytes": 21644,
+      "prompt": "One isolated audio effect of arriving in an old retrofitted electric taxi, from inside the back seat. A little electric motor rolls to a soft stop and the small fare relay unlatches. Then the passenger door opens with a pneumatic rubber seal hiss and a brief rush of air from outside, then fades. Compact real physical sound in under two seconds with a short natural tail. No voices, music, beeps or horns.",
+      "referenceSha256": "975108ecd7b61701478d980d4fde7693fae54a466fc79462c5897e97b4af77fa"
+    },
+    {
+      "asset": "foot.mp3",
+      "type": "Effect",
+      "seconds": 1.27,
+      "bytes": 16460,
+      "prompt": "One isolated walking arrival sound. Exactly two slightly uneven footsteps in worn heavy boots come to a natural stop on cracked city pavement, one gritty weight shift, boot leather flexes softly. Foot-level, close and dry with a short natural open-air tail. Start promptly and finish in about one second. No speech, music, beeps, background activity or further steps.",
+      "referenceSha256": "b53d2fe2b6f8b257ba18047fc408775866084cc92926528d24b5d66d32e36cb2"
+    },
+    {
+      "asset": "atlantis.mp3",
+      "type": "Ambience",
+      "seconds": 60.0,
+      "bytes": 480716,
+      "prompt": "Continuous stereo location ambience of the interior of a cavernous futuristic nightclub with the music feed completely turned off. Low and diffuse resonance through the flexing floor, a soft collective shuffle of feet on metal, hush of many moving bodies against fabric, tiny stage servomotors quietly turning high above the listener and distant intermittent mechanical clinks. Wide dim industrial room air, convincing reflected sound with a slightly hollow ceiling, restrained, level and organic throughout for a crossfaded loop. Entirely nonmusical, no distinct rhythm or beat, no intelligible words, no individual voices and no cheering or sudden actions.",
+      "referenceSha256": "e240a51930bb59bbdb3b3127476c4a9e9c7202be3248889d16b2c9a0f35d35e5"
+    },
+    {
+      "asset": "xanadu.mp3",
+      "type": "Ambience",
+      "seconds": 59.0,
+      "bytes": 472652,
+      "prompt": "Indoor roller skating rink, heard from a worn padded rail beside the track. Continuous spatial field recording. Small clusters of hard urethane wheels glide around the bend over varnished boards, each with a breath of ball bearing whine, wheels sweeping gently out into a deep resonant hall. Very occasional soft low contact against padded rail. Worn ventilation and patched machinery in the distance, warm and relaxed level throughout, quiet enough for reading, matching room tone at both ends for looping. Keep free of speech, human voices, whistles, alarms, musical sounds, instrumental underscoring or clear repeated rhythm.",
+      "referenceSha256": "38a2f186234b5f8ccc53d0ec3c62d0c036ee9120ae9e9db8a5ce317442036c29"
+    },
+    {
+      "asset": "repair.mp3",
+      "type": "Effect",
+      "seconds": 1.108,
+      "bytes": 14300,
+      "prompt": "A repair completed at a worn electronics bench. One solid locking metal work clamp releases pressure then the quiet fine geared actuator winds down. Short brushed metallic tail, close dry detailed tactile foley, starts promptly, calm and conclusive in under one second. No music, people or background sound.",
+      "referenceSha256": "a1f7941bbaacb31767bd89f2d31efb01ef34f75ebbbd9dc28a9b351e243cf055"
+    },
+    {
+      "asset": "handoff.mp3",
+      "type": "Effect",
+      "seconds": 0.698,
+      "bytes": 9548,
+      "prompt": "Single, very clear, close field recording of a hard plastic briefcase being snapped shut. One heavy lid clunk followed by a distinct bright metal clasp locking. Tight dry studio foley with two clearly audible sharp transients, solid chesty impact about a third of a second in and a metal snap around the middle, resonance dies out naturally by the end. Balanced level, realistic detail. No persistent background or hiss, no voices, no music.",
+      "referenceSha256": "e5177e2cf56b467f06e4b1e95bcce5b119f215e29deb4a8d72c2d8d75ee3000e"
+    }
+  ]
+}

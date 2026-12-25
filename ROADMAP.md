@@ -471,6 +471,8 @@ The plan, in phases:
    venue sits behind their questions, and the meet, the reveal and each
    Lifepath chapter have backdrops. Every file is named in `docs/soundtrack.md`
    or `docs/art-style.md`, and a slot with no file keeps the plain look.
+   [Life sound](docs/life-sound.md) adds optional room and street ambience, effects
+   for confirmed actions, and a separate quiet reply cue in the Life radio.
 6. **Polish — partly shipped.** Rolled STATs now count: the first roll stands
    and each character carries one reroll (`chargen-house-rules.json`, a house
    rule; the creator used to allow unlimited rerolls, which made the dice

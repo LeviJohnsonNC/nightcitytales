@@ -15,6 +15,20 @@
 - Next: the owner plays it. Then set pieces: bosses, bigger jobs, one or two crew.
 - Fresh prompt: "Read docs/AI_HANDOFF.md and docs/skirmish.md. Fix what the owner found."
 
+# Life sound · 25 December 2026 04:36 UTC
+
+- Goal: opt-in non-combat room ambience and cues in Life. Branch `codex/life-sound` from
+  GitHub main `be6812b4` after #551. [Cue list and review steps](life-sound.md).
+- Implementation `1e97fb81` in `src/features/life/sound`, NCAmp, the Life fixture and `public/audio/life-v1`
+  add six continuous backgrounds and ten effects. Club Atlantis and Xanadu keep a continuous
+  source between areas. Local commit ready for the sound PR against main.
+- All 7,032 tests, typecheck, lint (15 existing warnings) and production build passed.
+  Desktop and phone Chromium fixtures confirmed continuity,
+  filtering, credits, Agent hang-up, reload, mute, persistence and 16 browser decodes.
+- Next: review GitHub checks and listen on headphones and a physical phone. Playback and file
+  levels were checked programmatically. A listening pass and hosted play are outstanding.
+- Fresh prompt: “Read docs/AI_HANDOFF.md and docs/life-sound.md. Tune Life sound from my listening notes.”
+
 # The new fight, in the game · 25 December 2026
 
 - Merged as #551: [every fight in Life and the ordinary ones on jobs](skirmish.md#in-the-game) on the
@@ -28,22 +42,10 @@
   chrome and Role moves, aimed shots, injuries, and limbs that come off; six harder enemies in an
   office tower and a container yard.
 
-# Illustrated Life art refresh · 24 December 2026
+# Illustrated Life · December 2026
 
-- Goal: replace the twelve priority illustrations flagged in the Life cyberpunk art audit.
-- Branch `codex/life-art-refresh` from GitHub main `5b4f39ec` after #546. Commit subject: “Refresh frequently seen Life artwork.”
-- Generated and reviewed twelve final paintings against the existing Night City Tales art. The same slots serve 24 versioned WebPs from `public/images/life-refresh-v1`. [Scene list and artwork references](life-screen/art-refresh.md).
-- Verified 6,866 tests, typecheck, lint, a production build, and all 24 images in that build. The Life fixture selected every replacement at desktop and mobile widths. The cab fare units were repositioned after inspecting the mobile crop. Standard Life, outdoor artwork and wave-six browser checks also passed with scripted replies.
-- Next: review the pull request and see the artwork in a hosted campaign after merge.
-
-# Illustrated Life outdoor artwork · 23 December 2026
-
-- Goal: keep the illustration on the player’s position when they look outside, and show outdoor locations in the light that belongs there.
-- Branch `codex/life-outdoor-art` from GitHub main `f25313a9` after #544. Commit subject: “Match Life outdoor art to location and time of day.”
-- Location continuity and art selection share a conservative outdoor-position reader. The resolver supports day and night variants of named areas and reusable illustrations of confirmed outdoor ground.
-- Reviewed all 21 new paintings in pairs. Daylight views carry visible Night City infrastructure, and the night views preserve the corresponding locations. [Selection and artwork references](life-screen/outdoor-art.md).
-- Verified 6,837 tests, typecheck, lint, a production build, and 42 responsive image files in that build. Both the outdoor artwork and standard Life browser fixtures passed on desktop and mobile with scripted replies.
-- Next: review the pull request and try the updated outdoor art with a live GM after merge.
+- Merged #544, #545 and #547 for room continuity and [outdoor](life-screen/outdoor-art.md)
+  and [everyday](life-screen/art-refresh.md) paintings. See the shipped catalogs for provenance.
 
 # Illustrated Life room continuity · 23 December 2026
 
@@ -78,15 +80,9 @@
 
 # Step 4, outdoors · 23 December 2026
 
-- claude/quirky-thompson-6irlym-outdoors from main 18cc67f. Asked for by the owner while away.
-- Built: seven kinds of [open ground](place-looks.md), the 42 named places with no roof on them,
-  fourteen more pieces of cover, and looks for the last six named places. Prompt one-3.5.0 (only
-  its closed lists grew). No migration, no paid call.
-- Checked: the suite, types, lint and build; the smallest and fullest fight on every ground through
-  a real Postgres; every ground and the named places by eye; browser specs, SCRIPTED replies only.
-- NOT checked: a live GM choosing one of the new grounds, or a signed-in hosted game.
+- Merged as #532: seven kinds of [open ground](place-looks.md), the 42 named places with no roof on
+  them, and looks for the last six named places. Prompt one-3.5.0. NOT checked with a live GM.
 - `combat-acting.spec.ts` fails 5 of 12, and fails the same 5 on main: typed plans, paused.
-- Next: the owner plays an alley, a roof and a park. Then ROADMAP "Now", item 8.
 
 # People, and fixes from the owner's playtest · 23 December 2026
 
