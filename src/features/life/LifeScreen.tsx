@@ -5,6 +5,7 @@ import { neighborhoodContext } from "./neighborhoodOps";
 import { clinicDescription, CLINIC_PLACE } from "@/engine/neighborhood";
 import { LifeStatus } from "./LifeStatus";
 import { lifeExchange, playerWords } from "./lifeExchange";
+import { useLifeSound } from "./sound/useLifeSound";
 import { lifeSceneMoment } from "./sceneMoment";
 import { LifeSceneContent } from "./LifeSceneContent";
 import { AgentCallStrip } from "./AgentCallStrip";
@@ -813,6 +814,7 @@ function CampaignLife({
   sceneControls?: ReactNode;
 }) {
   const life = useLife(campaignId);
+  const soundControls = useLifeSound(life);
   const bundle = life.bundle;
   const lucyHook = life.hook?.missionId === NIGHT_AT_THE_OPERA.id ? life.hook : null;
   const [draft, setDraft] = useState("");
@@ -1451,7 +1453,7 @@ function CampaignLife({
                 placeHere={placeHere}
                 clinicOpen={!!bundle.neighborhood.lease}
               />
-              <NCAmp compact />
+              <NCAmp compact>{soundControls}</NCAmp>
               {illustrated && (
                 <nav className="life-header-nav" aria-label="Campaign">
                   <RecordSheet bundle={bundle} journal={journal} />

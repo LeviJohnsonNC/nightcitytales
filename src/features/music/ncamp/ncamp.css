@@ -1235,3 +1235,44 @@
     width: 11px;
   }
 }
+
+/* Optional Life channels in the open player, using each skin's surface and ink. */
+.ncamp .ncamp-life {
+  padding: 3px 10px;
+  font: 500 10px/1.3 var(--font-mono);
+  border-block: 1px solid var(--frame-hi);
+}
+.ncamp .ncamp-life :is(button, label) {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text, var(--label));
+}
+.ncamp .ncamp-life button {
+  cursor: pointer;
+  justify-content: space-between;
+}
+.ncamp .ncamp-life button span {
+  color: var(--label);
+  text-transform: uppercase;
+}
+.ncamp .ncamp-life button[aria-checked="true"] span {
+  color: var(--btn-on);
+}
+.ncamp .ncamp-life input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  cursor: pointer;
+  accent-color: var(--btn-on);
+}
+.ncamp .ncamp-life label span {
+  min-width: 3.5em;
+  text-align: right;
+}
+.ncamp .ncamp-life :focus-visible {
+  outline: 1px solid var(--btn-on);
+  outline-offset: 1px;
+}
