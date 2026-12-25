@@ -13,6 +13,7 @@ import { bladeOf, gunOf } from "@/engine/skirmish";
 import { crowdLine } from "@/engine/bystanders";
 import { nameOf } from "./skirmishCast";
 import { INJURY } from "./skirmishGear";
+import { thingName } from "./roomModel";
 import { placeOf } from "./skirmishPlaces";
 
 const landed = (i: Impact) =>
@@ -47,6 +48,8 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
   const whom = (id: string) => (id === "you" ? "you" : who(id));
   const did = (id: string, you: string, they: string) =>
     id === "you" ? `You ${you}` : `${who(id)} ${they}`;
+  const takes = (hurt: readonly { id: string; damage: number }[]) =>
+    `${hurt.length ? hurt.map((h) => `${did(h.id, "take", "takes")} ${h.damage}`).join(", ") : "It catches nobody"}.`;
   return events.flatMap((e): string[] => {
     switch (e.type) {
       case "turn":
@@ -168,6 +171,24 @@ export function wordsFor(events: SkirmishEvent[], after: Skirmish): string[] {
         return [`${who(e.id)} gets ${whom(e.targetId)} back up, with ${e.hp} HP.`];
       case "mend":
         return [`${who(e.id)} puts ${e.healed} HP back in ${whom(e.targetId)}.`];
+      case "wreck":
+        return [`${did(e.id, "shoot", "shoots")} the ${thingName(after, e.coverId)}.`];
+      case "fuse":
+        return [`The ${thingName(after, e.coverId)} is burning. It will go up.`];
+      case "boom":
+        return [`The ${thingName(after, e.coverId)} blows up. ${takes(e.hurt)}`];
+      case "spark":
+        return [`The ${thingName(after, e.coverId)} arcs. ${takes(e.hurt)}`];
+      case "topple":
+        return [
+          `${did(e.id, "push", "pushes")} the ${thingName(after, e.coverId)} over. ${takes(e.hurt)}`,
+        ];
+      case "alight":
+        return [`${did(e.id, "are", "is")} on fire.`];
+      case "burn":
+        return [`${did(e.id, "burn", "burns")} for ${e.damage}.`];
+      case "douse":
+        return [`${did(e.id, "put yourself", "puts it")} out.`];
       case "over":
         return after.outcome === "left"
           ? []
@@ -196,44 +217,28 @@ const TROUBLE = {
   maimed: "loses an arm",
 } as const;
 
-/** What a thing standing about is called, by how it is drawn. */
-const THING: Record<string, string> = {
-  speaker: "speaker",
-  arcade: "arcade machine",
-  backbar: "back bar",
-  server: "server rack",
-  shelf: "shelf",
-  cabinet: "cabinet",
-  vending: "vending machine",
-  tv: "wall screen",
-  seat: "sofa",
-  desk: "desk",
-  "desk-reverse": "desk",
-  reception: "front desk",
-  planter: "planter",
-  "container-a": "container",
-  "container-b": "container",
-  "container-c": "container",
-  cargo: "stack of crates",
-  drums: "row of oil drums",
-};
 export const thingAt = (state: Skirmish, coverId: string | null) => {
-  const art = state.arena.environment?.props.find((p) => p.coverId === coverId)?.art;
-  return `The ${coverId ? (THING[art ?? ""] ?? "furniture") : "wall"} is in the way`;
+  const name = coverId ? thingName(state, coverId) : "wall";
+  return `The ${name} ${name.endsWith("s") ? "are" : "is"} in the way`;
 };
 
 /** What somebody is about to do, in as few words as it takes. */
 export function intentOf(plan: Plan, state: Skirmish): string {
-  const them = () => nameOf(state.fighters[plan.targetId]!);
+  const them = () => (plan.targetId === "you" ? "you" : nameOf(state.fighters[plan.targetId]!));
   if (plan.kind === "raise") return `Gets ${them()} up`;
   if (plan.kind === "mend") return `Patches ${them()} up`;
   if (plan.kind === "mark" && plan.targetId !== "you") return `Lines ${them()} up`;
   if (plan.kind === "breach" && plan.how) return BREACH[plan.how];
   if (plan.kind === "chew" && plan.breaks && plan.targetId === "you")
     return "Shoots your cover away";
+  if (plan.kind === "wreck") return `Shoots the ${thingName(state, plan.thing!)} by ${them()}`;
+  if (plan.kind === "topple") return `Pushes the ${thingName(state, plan.thing!)} on ${them()}`;
   const { blade } = state.fighters[plan.id]!;
   if (plan.kind === "strike" && blade && plan.targetId === "you") return bladeOf(blade).name;
-  if (plan.targetId === "you" || ["reel", "fetch", "wait", "cool"].includes(plan.kind))
+  if (
+    plan.targetId === "you" ||
+    ["reel", "fetch", "wait", "cool", "clear", "douse"].includes(plan.kind)
+  )
     return INTENT[plan.kind];
   return `${plan.kind === "shoot" ? "Shoots" : "After"} ${nameOf(state.fighters[plan.targetId]!)}`;
 }
@@ -242,6 +247,7 @@ export const inWords = (name: string) => (name === name.toUpperCase() ? name : n
 /** Everything the matter with them besides being hurt. */
 export const ailing = (f: Fighter): string[] =>
   [
+    f.burning && "On fire",
     f.turned && "Yours",
     f.spent && "Too hot",
     f.trouble === "jammed" && "Jammed",
@@ -270,6 +276,10 @@ const INTENT: Record<Plan["kind"], string> = {
   raise: "Gets them up",
   mend: "Patches them up",
   flee: "Running for it",
+  wreck: "Uses the room",
+  topple: "Uses the room",
+  clear: "Getting clear",
+  douse: "Putting it out",
 };
 const BREACH: Record<Breach, string> = {
   eject: "Empties your gun",

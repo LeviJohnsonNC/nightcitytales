@@ -201,6 +201,59 @@
   line-height: 1.25;
   color: var(--sk-soft);
 }
+/* What is in the room, for anybody who means to use it */
+.sk-tagged {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.sk-tag {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sk-amber);
+  background: var(--sk-panel);
+  border: 1px solid var(--sk-amber);
+  transform: translateX(-50%);
+}
+button.sk-tag {
+  pointer-events: auto;
+  cursor: pointer;
+}
+button.sk-tag::after {
+  position: absolute;
+  inset: -9px;
+  content: "";
+}
+.sk-tag svg {
+  width: 15px;
+  height: 15px;
+}
+.sk-tag[data-fuse] {
+  color: #14090a;
+  background: var(--sk-amber);
+}
+.sk-tag[data-fuse="now"] {
+  color: #fff;
+  background: #c8252b;
+  border-color: #ff8d88;
+}
+.sk-self,
+.sk-state .sk-alight {
+  font-style: normal;
+  color: #ff8d88;
+}
 @keyframes sk-offered {
   from {
     opacity: 0;

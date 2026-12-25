@@ -6,6 +6,8 @@ import {
   Crosshair,
   DoorOpen,
   Eye,
+  FireExtinguisher,
+  Flame,
   RotateCw,
   ShieldHalf,
   Skull,
@@ -13,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   bladeOf,
+  dangersOf,
   gunIn,
   gunOf,
   groundOf,
@@ -32,6 +35,8 @@ import { BLADE_ICON, CHROME_ICON, ROLE_ICON } from "./skirmishIcons";
 import { inWords } from "./skirmishWords";
 import { INJURY, kitOf, ROLE_WAY, usesOf, WAYS, type Gear, type GearId } from "./skirmishGear";
 import { gearAction, gearShot, nearlyGone, shielded, shotAt, wayOn } from "./skirmishModel";
+import { worthIt } from "./roomModel";
+import { Rigging } from "./SkirmishThings";
 import { Tip } from "./SkirmishTip";
 import type { Controller } from "./useSkirmish";
 
@@ -52,6 +57,7 @@ export const keyOf = (id: GearId, fitted: readonly GearId[]) =>
 export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode }) {
   const { told, state, busy, at, act, setMode, nextTarget, refuse, targets, aimAt, gear, pick } =
     game;
+  const { things, nextThing } = game;
   const you = youIn(told);
   const mine = youIn(state);
   const inHand = gunIn(you);
@@ -118,7 +124,8 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
         ? BLADE_ICON[bladeOf(mine.blade ?? "fists").kind]
         : CHROME_ICON[id];
   // As many as there could be, so that the strip does not jump about when one comes or goes.
-  const most = 6 + kitOf(state).length + (state.exit?.yours ? 1 : 0);
+  const rooms = dangersOf(state.arena).size > 0;
+  const most = 6 + kitOf(state).length + (state.exit?.yours ? 1 : 0) + (rooms ? 1 : 0);
   const oneLine = useMinWidth(Math.max(1181, 540 + most * 72));
   const anyShot = targets.some((t) => t.odds) && mine.loaded[mine.gun]! > 0;
   const out = leaveBy(state);
@@ -139,6 +146,7 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
             <i className="sk-bar-now" style={{ width: `${(you.hp / you.hpMax) * 100}%` }} />
           </span>
           <p className="sk-state">
+            {you.burning && <em className="sk-alight">On fire</em>}
             {you.pinnedBy && <em>Pinned</em>}
             {how.join(" · ")}
             {told.injury && <em className="sk-hurt">{INJURY[told.injury].name}</em>}
@@ -164,6 +172,18 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 { kind: "takedown", targetId: near.id },
                 {
                   tip: `End it for ${nameOf(near)}, up close. It cannot miss.`,
+                  hot: true,
+                },
+              )
+            : null}
+          {mine.burning && !busy
+            ? button(
+                "p",
+                "Put it out",
+                FireExtinguisher,
+                { kind: "douse" },
+                {
+                  tip: `You are on fire. It takes ${SKIRMISH.dangers.fire.burn.join(" to ")} off you every turn, armor or not.`,
                   hot: true,
                 },
               )
@@ -225,6 +245,14 @@ export function SkirmishHud({ game, face }: { game: Controller; face?: ReactNode
                 state.grenades
                   ? setMode(at.mode === "throw" ? "move" : "throw")
                   : game.say("None left."),
+            })}
+          {rooms &&
+            button("r", "Room", Flame, null, {
+              on: at.mode === "thing",
+              tip: "Shoot something that blows up or shorts out, or push something heavy over on them. Or just click on it.",
+              why: things.length ? null : "Nothing in here would help from where you stand.",
+              hot: things.some((r) => worthIt(state, r)),
+              do: () => (at.mode === "thing" ? setMode("move") : nextThing(1)),
             })}
           {state.fitted.map((id) => special(gear.get(id)!))}
           {special(gear.get("role")!)}
@@ -322,6 +350,7 @@ export function TargetCard({ game }: { game: Controller }) {
   const { at, busy, using, aimAt } = game;
   if (busy) return null;
   if (at.mode === "aim") return <Aiming game={game} />;
+  if (at.mode === "thing") return <Rigging game={game} />;
   if (at.mode === "throw" || using?.needs === "square")
     return (
       <p className="sk-hint">

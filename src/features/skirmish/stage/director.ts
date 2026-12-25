@@ -8,6 +8,8 @@
 import { centreOf, tileOf, type CoverPiece, type Point, type Tile } from "@/engine";
 import {
   bladeOf,
+  dangerAt,
+  dangersOf,
   groundOf,
   gunIn,
   gunOf,
@@ -243,6 +245,41 @@ export class Director implements Stage {
       if (dx > half || dy > 0) continue;
       const far = Math.hypot(p.x - foot.x, p.y - (foot.y + head.y) / 2);
       if (!best || far < best.far) best = { id, far };
+    }
+    return best?.id ?? null;
+  }
+  /** The outline of something standing about, on the screen: its footprint, stood up. */
+  private hullOf(id: string): Point[] | null {
+    const rect = this.arena.cover?.find((c) => c.id === id)?.rect;
+    if (!rect) return null;
+    const { x, y, width: w, height: h } = rect;
+    const { tall } = groundOf(this.arena, this.told.cover);
+    const up = tall.some((t) => t.id === id) ? 1.9 : 1.05;
+    const on = (dx: number, dy: number, z = 0) => this.camera.toScreen({ x: x + dx, y: y + dy }, z);
+    // Round it from the near corner: the right, over the top of the back, and the left.
+    return [on(w, 0), on(w, h), on(w, h, up), on(0, h, up), on(0, 0, up), on(0, 0)];
+  }
+  boxOfThing(id: string) {
+    const hull = this.hullOf(id);
+    if (!hull) return null;
+    const [xs, ys] = [hull.map((p) => p.x), hull.map((p) => p.y)];
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
+  /** Whatever is under a pixel that would do something, the nearest of them first. */
+  thingAt(p: Point): string | null {
+    let best: { id: string; low: number } | null = null;
+    for (const id of dangersOf(this.arena).keys()) {
+      if (!dangerAt(this.told, id)) continue;
+      const hull = this.hullOf(id)!;
+      const inside = hull.reduce((was, a, i) => {
+        const b = hull.at(i - 1)!;
+        const crosses =
+          a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x;
+        return crosses ? !was : was;
+      }, false);
+      const low = Math.max(...hull.map((q) => q.y));
+      if (inside && (!best || low > best.low)) best = { id, low };
     }
     return best?.id ?? null;
   }

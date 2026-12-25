@@ -152,7 +152,15 @@ describe("pointing at somebody", () => {
     expect(offer).toMatchObject({ does: "shoot", why: null });
     expect(offer.odds).toEqual(shotOdds(s, youIn(s), s.fighters[id]!));
     expect(
-      lookAt(s, { mode: "move", tile: null, person: id, way: "body", how: null }).view.line,
+      lookAt(s, {
+        mode: "move",
+        tile: null,
+        person: id,
+        thing: null,
+        way: "body",
+        how: null,
+        rig: null,
+      }).view.line,
     ).toBeTruthy();
   });
   it("says what is in the way when there is no shot", () => {

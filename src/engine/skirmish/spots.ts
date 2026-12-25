@@ -1,5 +1,6 @@
 /** Where somebody would rather be standing. */
 import { pathTo, tileKey, type ReachField, type Tile } from "../grid";
+import { riskAt, stops } from "./dangers";
 import { groundOf, shieldFrom } from "./ground";
 import { metresOf, shotOdds } from "./odds";
 import type { Fighter, Odds, Plan, Skirmish } from "./types";
@@ -7,8 +8,8 @@ import { flies, kindOfFoe, rank, reachOf, walkTo } from "./who";
 
 export const wantsOf = (who: Fighter) => kindOfFoe(who)?.wants ?? [2, 16];
 /** Squares they could be on after one action. Somebody being shot at keeps still. */
-export const spotsOf = (near: ReachField, who: Fighter) =>
-  who.pinnedBy ? [near.get(tileKey(who.tile))!] : [...near.values()];
+export const spotsOf = (state: Skirmish, near: ReachField, who: Fighter) =>
+  who.pinnedBy ? [near.get(tileKey(who.tile))!] : stops(state, who, near);
 
 export type Shot = { target: Fighter; path: Tile[]; odds: Odds; score: number };
 /** The best place within one action to shoot at one of these from. `hides` is how much more
@@ -24,7 +25,7 @@ export function bestShot(
   const ground = groundOf(state.arena, state.cover);
   let best: Shot | null = null;
   for (const target of against)
-    for (const { tile, cost } of spotsOf(near, who)) {
+    for (const { tile, cost } of spotsOf(state, near, who)) {
       const odds = shotOdds(state, who, target, { from: tile });
       if (!odds) continue;
       const theirs = target.guns[0];
@@ -39,6 +40,7 @@ export function bestShot(
         (back?.tenths ?? 0) * 1.1 -
         off * 0.9 -
         cost * 0.35 -
+        riskAt(state, tile) -
         rank(target) * 3;
       if (!best || score > best.score + 1e-9)
         best = { target, path: pathTo(near, tile) ?? [who.tile], odds, score };
@@ -59,7 +61,7 @@ export function advance(
   const left = walkTo(state, target.tile, flies(who));
   const ground = groundOf(state.arena, state.cover);
   let best = { tile: who.tile, score: Infinity };
-  for (const { tile, cost } of far.values()) {
+  for (const { tile, cost } of stops(state, who, far)) {
     const togo = left.get(tileKey(tile))?.cost;
     if (togo === undefined) continue;
     const hidden = shieldFrom(ground, tile, target.tile).level;

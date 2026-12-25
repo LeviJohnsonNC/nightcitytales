@@ -28,6 +28,19 @@ export type PlanView = {
   spots: Tile[];
   spot: Tile | null;
   lane: Tile[] | null;
+  /** What would come of using something: where, on whom, and what else it would take. */
+  rig: {
+    tiles: Tile[];
+    pieces: string[];
+    people: string[];
+    ok: boolean;
+    /** Where it would be shot from. */
+    from: Tile | null;
+    /** Pushed over, rather than shot. */
+    dir: boolean;
+  } | null;
+  /** What is burning and will go up, and whether that is before the player's next turn. */
+  fuses: { id: string; pieces: string[]; tiles: Tile[]; now: boolean }[];
 };
 type Pen = Phaser.GameObjects.Graphics;
 export type PlanFloor = { paint: Pen; over: Pen; map: ReturnType<typeof battlefieldProjection> };
@@ -120,6 +133,40 @@ export function drawPlan(
 
   const loud = view.quiet ? 0.35 : 1;
   const breath = 0.5 + 0.5 * Math.sin(now / 420);
+  /** The four corners of something standing about, and the middle of it. */
+  const foot = (id: string) => {
+    const piece = state.arena.cover?.find((c) => c.id === id);
+    if (!piece) return null;
+    const { x, y, width, height } = piece.rect;
+    return [
+      { x, y },
+      { x: x + width, y },
+      { x: x + width, y: y + height },
+      { x, y: y + height },
+    ].map((p) => at(p));
+  };
+  const middleOf = (id: string) => {
+    const rect = state.arena.cover?.find((c) => c.id === id)?.rect;
+    return rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  };
+  /** Squares nobody should be on: hatched, with a hard edge round all of them together. */
+  const danger = (tiles: readonly Tile[], color: number, alpha: number) => {
+    for (const t of tiles) {
+      shape(paint, square(t, 0), color, (0.1 + breath * 0.07) * alpha, 0);
+      const [x, y] = [t.col * 2, t.row * 2];
+      paint.lineStyle(1.2 * px, color, 0.34 * alpha);
+      for (const k of [0.5, 1.5]) {
+        const [a, b] = [at({ x: x + k, y }), at({ x, y: y + k })];
+        const [c, d] = [at({ x: x + 2, y: y + k }), at({ x: x + k, y: y + 2 })];
+        paint.lineBetween(a.x, a.y, b.x, b.y).lineBetween(c.x, c.y, d.x, d.y);
+      }
+    }
+    for (const [a, b] of squaresOutline([...tiles])) {
+      const [p, q] = [at(a), at(b)];
+      paint.lineStyle(2.2 * px, color, (0.65 + breath * 0.35) * alpha);
+      paint.lineBetween(p.x, p.y, q.x, q.y);
+    }
+  };
   for (const [tiles, color, fill, line] of [
     [view.far, AMBER, 0.035, 0.4],
     [view.near, CYAN, 0.075, 0.75],
@@ -131,6 +178,8 @@ export function drawPlan(
       paint.lineStyle(1.6 * px, color, line * loud).lineBetween(p.x, p.y, q.x, q.y);
     }
   }
+
+  for (const fuse of view.fuses) danger(fuse.tiles, fuse.now ? RED : AMBER, 0.9);
 
   // The side of somebody that nothing gets through, for as long as they hold it up.
   for (const f of Object.values(state.fighters)) {
@@ -165,17 +214,18 @@ export function drawPlan(
       ring(paint, centreOf(end), 0.42, color, alpha, looked ? 3 : 2);
       ring(paint, centreOf(end), 0.18, color, alpha, 2);
     }
+    if (plan.area) {
+      // Everywhere what they mean to use would reach.
+      danger(plan.area, RED, alpha);
+      if (plan.kind === "wreck") {
+        const [a, b] = [centreOf(end), middleOf(plan.thing!)];
+        if (b) dashes(over, [a, b], RED, alpha * 0.9, looked ? 2.6 : 1.8, now / 420);
+      }
+    }
     if (plan.breaks) {
       // This will not be here to hide behind.
-      const piece = state.arena.cover?.find((c) => c.id === plan.breaks);
-      if (piece) {
-        const { x, y, width, height } = piece.rect;
-        const corners = [
-          { x, y },
-          { x: x + width, y },
-          { x: x + width, y: y + height },
-          { x, y: y + height },
-        ].map((p) => at(p));
+      const corners = foot(plan.breaks);
+      if (corners) {
         shape(paint, corners, RED, 0.2 + breath * 0.16, 0.9 * alpha + 0.1, 2.4);
         const [p, q, r, s] = corners as [Point, Point, Point, Point];
         over.lineStyle(2.2 * px, RED, (0.4 + breath * 0.4) * alpha + 0.15);
@@ -248,6 +298,29 @@ export function drawPlan(
     const spot = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
     const [m, n] = [spot(t), spot(Math.min(1, t + 0.09))];
     over.lineStyle(3.2 * px, 0xffffff, 0.8 * (1 - t * 0.4)).lineBetween(m.x, m.y, n.x, n.y);
+  }
+  if (view.rig) {
+    const { tiles, pieces, people, ok, from, dir } = view.rig;
+    const color = ok ? AMBER : STEEL;
+    danger(tiles, color, ok ? 1 : 0.5);
+    for (const id of pieces) {
+      const corners = foot(id);
+      if (corners) shape(paint, corners, color, 0.26 + breath * 0.12, 1, 2.6);
+    }
+    for (const id of people) {
+      const mine = id === "you" || state.fighters[id]!.side !== "them";
+      ring(paint, centreOf(state.fighters[id]!.tile), 0.6, mine ? RED : color, 1, 3);
+    }
+    const to = middleOf(pieces[0]!);
+    if (ok && to && from) {
+      const [a, b] = [at(centreOf(from), 1.3), at(to, 0.7)];
+      over.lineStyle(5 * px, INK, 0.35).lineBetween(a.x, a.y, b.x, b.y);
+      over.lineStyle(1.8 * px, AMBER, 0.7).lineBetween(a.x, a.y, b.x, b.y);
+    } else if (ok && dir && to)
+      for (const [i, id] of pieces.slice(0, tiles.length).entries()) {
+        const [a, b] = [middleOf(id), centreOf(tiles[i]!)];
+        if (a) dashes(over, [a, b], AMBER, 1, 3, now / 260);
+      }
   }
   if (view.stash) {
     const c = centreOf(view.stash);

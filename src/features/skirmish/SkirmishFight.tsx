@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import type { Point } from "@/engine";
-import { gunIn, setupOf, youIn, type Skirmish } from "@/engine/skirmish";
+import { dangerOn, gunIn, moveCost, setupOf, youIn, type Skirmish } from "@/engine/skirmish";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { holdMusic, releaseMusic } from "@/features/music/musicDirector";
 import { CourtyardLayer } from "@/features/play/courtyard/CourtyardLayer";
@@ -20,6 +20,7 @@ import { gearAction, nearlyGone, roomOf, sameTile, wouldDo } from "./skirmishMod
 import { keyOf, SkirmishHud, TargetCard } from "./SkirmishHud";
 import { Mark } from "./SkirmishMark";
 import { DieChip, Plates } from "./SkirmishPlates";
+import { Things } from "./SkirmishThings";
 import { SkirmishSound } from "./sound/skirmishSound";
 import { useSkirmish, type Controller, type Opening, type Turned } from "./useSkirmish";
 import "./skirmish.css";
@@ -147,6 +148,7 @@ export function SkirmishFight({
         {ready && started && !over && (
           <>
             <Mark game={game} />
+            <Things game={game} />
             <Plates game={game} />
             <DieChip game={game} />
             <Going game={game} />
@@ -228,6 +230,7 @@ function Going({ game }: { game: Controller }) {
     return director.onFrame(place);
   }, [director, tile]);
   if (!tile || !look) return null;
+  const { burns, doomed } = look.going ?? {};
   const lines =
     at.mode !== "move"
       ? wouldDo(state, at, using)
@@ -249,12 +252,20 @@ function Going({ game }: { game: Controller }) {
     <div
       ref={node}
       className="sk-going"
-      data-open={look.going?.cover === "none" || !!look.view.going?.open.length || undefined}
+      data-open={
+        look.going?.cover === "none" ||
+        !!look.view.going?.open.length ||
+        burns ||
+        doomed ||
+        undefined
+      }
     >
       <div>
         {lines.map((line) => (
           <span key={line}>{line}</span>
         ))}
+        {burns && <span className="sk-bad">Through the fire</span>}
+        {doomed && <span className="sk-bad">About to blow up</span>}
         {!!look.view.going?.open.length && (
           <span className="sk-bad">Open to {look.view.going.open.length}</span>
         )}
@@ -278,7 +289,7 @@ function Board({
   children: React.ReactNode;
 }) {
   const { director, busy, at, look, act, point, engage, setMode, state, refuse } = game;
-  const { using, go, shoot } = game;
+  const { using, go, shoot, useThing } = game;
   const placing = at.mode === "throw" || using?.needs === "square";
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; from: Point; last: Point; moved: boolean } | null>(null);
@@ -292,14 +303,23 @@ function Board({
   const under = (p: Point, e: React.PointerEvent, reach: number) =>
     (e.target as HTMLElement).closest?.<HTMLElement>(".sk-plate")?.dataset["id"] ??
     director.personAt(p, reach);
+  /** Something that would do something, or the tag over it: never in front of a square that
+   * could be walked to. */
+  const thingAt = (p: Point, e: React.PointerEvent) => {
+    const tag = (e.target as HTMLElement).closest?.<HTMLElement>(".sk-tag")?.dataset["thing"];
+    if (tag) return tag;
+    const tile = director.tileAt(p);
+    return tile && moveCost(state, tile) !== null ? null : director.thingAt(p);
+  };
   const hover = (p: Point, e: React.PointerEvent) => {
     const person = under(p, e, 14);
     const tile = director.tileAt(p);
-    if (at.mode === "aim" || using?.needs === "person") return;
+    if (at.mode === "aim" || at.mode === "thing" || using?.needs === "person") return;
     if (placing) return point({ tile, person: null });
-    point({ person, tile: person ? null : tile });
+    const thing = person ? null : thingAt(p, e);
+    point({ person, thing, tile: person || thing ? null : tile });
   };
-  const choose = (p: Point, touch: boolean) => {
+  const choose = (p: Point, touch: boolean, e: React.PointerEvent) => {
     const person = director.personAt(p, touch ? 24 : 14);
     if (placing) {
       const tile = director.tileAt(p);
@@ -317,7 +337,9 @@ function Board({
       if (at.mode === "aim" && at.person === person) return shoot(person);
       return engage(person);
     }
-    if (at.mode === "aim") return setMode("move");
+    const thing = thingAt(p, e);
+    if (thing) return useThing(thing);
+    if (at.mode === "aim" || at.mode === "thing") return setMode("move");
     const tile = director.tileAt(p);
     if (!tile) return;
     // A finger cannot hover, so the first tap shows and the second goes.
@@ -332,7 +354,17 @@ function Board({
       ref={board}
       className="sk-board"
       data-mode={live && !busy ? (at.mode === "move" ? "move" : "aim") : undefined}
-      data-over={live && !busy && look?.over ? (look.over.does ?? "nothing") : undefined}
+      data-over={
+        live && !busy
+          ? look?.over
+            ? (look.over.does ?? "nothing")
+            : look?.rig
+              ? look.rig.why
+                ? "nothing"
+                : "shoot"
+              : undefined
+          : undefined
+      }
       onPointerDown={(e) => {
         if (!live) return;
         const p = spot(e);
@@ -371,7 +403,7 @@ function Board({
         const held = press.current;
         press.current = null;
         if (!held || held.moved || busy || !live) return;
-        choose(spot(e), e.pointerType !== "mouse");
+        choose(spot(e), e.pointerType !== "mouse", e);
       }}
       onPointerCancel={(e) => {
         fingers.current.delete(e.pointerId);
@@ -379,8 +411,11 @@ function Board({
         press.current = null;
       }}
       onPointerLeave={(e) => {
-        if (!press.current && e.pointerType === "mouse" && at.mode !== "aim")
-          point(using?.needs === "person" ? { tile: null } : { tile: null, person: null });
+        if (press.current || e.pointerType !== "mouse") return;
+        if (at.mode === "aim" || at.mode === "thing") return;
+        point(
+          using?.needs === "person" ? { tile: null } : { tile: null, person: null, thing: null },
+        );
       }}
     >
       {children}
@@ -419,7 +454,7 @@ function useKeys(game: Controller, live: boolean) {
     const down = (e: KeyboardEvent) => {
       const { busy, at, state, act, aimAt, nextTarget, setMode, point, director, look } =
         latest.current;
-      const { using, pick, go, nextWay, shoot } = latest.current;
+      const { using, pick, go, nextWay, shoot, nextThing, useThing } = latest.current;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (busy) {
         if (e.key === " ") {
@@ -446,13 +481,22 @@ function useKeys(game: Controller, live: boolean) {
           row: Math.max(0, Math.min(height / 2 - 1, from.row + move[key][1])),
         };
         const placing = at.mode === "throw" || using?.needs === "square";
-        return point({ mode: placing ? at.mode : "move", tile, person: null });
+        return point({
+          mode: placing ? at.mode : "move",
+          tile,
+          person: null,
+          thing:
+            placing || moveCost(state, tile) !== null ? null : (dangerOn(state, tile)?.id ?? null),
+          rig: null,
+        });
       }
       const near = nearlyGone(state);
       const does: Record<string, () => void> = {
         "1": () => (gunIn(youIn(state)) ? nextTarget(1) : void act({ kind: "swap" })),
-        q: () => nextTarget(-1),
-        e: () => nextTarget(1),
+        q: () => (at.mode === "thing" ? nextThing(-1) : nextTarget(-1)),
+        e: () => (at.mode === "thing" ? nextThing(1) : nextTarget(1)),
+        r: () => nextThing(1),
+        p: () => youIn(state).burning && void act({ kind: "douse" }),
         "2": () => void act({ kind: "watch" }),
         "3": () => void act({ kind: "hunker" }),
         "4": () => void act({ kind: "reload" }),
@@ -470,6 +514,7 @@ function useKeys(game: Controller, live: boolean) {
         enter: () => {
           if (using) go();
           else if (at.mode === "aim" && at.person) shoot(at.person);
+          else if (at.thing) useThing(at.thing);
           else if (at.mode === "throw" && at.tile) void act({ kind: "throw", at: at.tile });
           else if (look?.going) void act({ kind: "move", to: look.going.tile });
         },

@@ -57,6 +57,8 @@ export function reach(
   allowance: number,
   others: readonly Tile[] = [],
   flying = false,
+  /** Squares that cost so much more to go through. */
+  slow?: { tiles: ReadonlySet<string>; cost: number },
 ): ReachField {
   const floor = floorOf(ground);
   const { cols, rows, keys } = floor;
@@ -96,7 +98,10 @@ export function reach(
         if (!open(col + dc, row + dr) || done[next]) continue;
         const slant = dc !== 0 && dr !== 0;
         if (slant && !(open(col + dc, row) && open(col, row + dr))) continue;
-        const far = cost[here]! + (slant ? DIAGONAL_COST : ORTHOGONAL_COST);
+        const far =
+          cost[here]! +
+          (slant ? DIAGONAL_COST : ORTHOGONAL_COST) +
+          (slow?.tiles.has(keys[next]!) ? slow.cost : 0);
         const heap = Math.round(far / UNIT);
         if (heap > most || cost[next]! <= far) continue;
         cost[next] = far;

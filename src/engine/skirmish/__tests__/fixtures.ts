@@ -3,6 +3,7 @@ import type { RNG } from "../../types";
 import { rollDie } from "../../dice";
 import { tilesFor } from "../../grid";
 import {
+  dangersOf,
   gunIn,
   reachOf,
   refusal,
@@ -16,6 +17,7 @@ import {
 const KINDS = ["shoot", "role", "chrome", "shoot", "role", "chrome"] as const;
 const REST = [
   ...(["move", "throw", "takedown", "reload", "swap", "hunker", "watch", "end"] as const),
+  ...(["wreck", "topple", "douse"] as const),
 ];
 /** Only where there is something to hit with, or somewhere to go: the test fights have neither. */
 const ALSO = ["strike", "strike", "leave"] as const;
@@ -57,6 +59,9 @@ function every(s: Skirmish, kind: SkirmishAction["kind"]): SkirmishAction[] {
         ]),
         ...tilesFor(s.arena).map((at) => ({ kind, at })),
       ];
+    case "wreck":
+    case "topple":
+      return [...dangersOf(s.arena).keys()].map((coverId) => ({ kind, coverId }));
     default:
       return [{ kind }];
   }

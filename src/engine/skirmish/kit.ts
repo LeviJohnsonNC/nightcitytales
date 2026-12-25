@@ -3,6 +3,7 @@ import type { CoverPiece } from "../battlefield";
 import { centreOf, pathTo, tileKey, tilesFor, type Tile } from "../grid";
 import { groundOf, lobs, sees, shieldFrom } from "./ground";
 import { beside, metresOf, shotOdds, soak } from "./odds";
+import { singe } from "./room";
 import { chromeOf, roleCostOf, SKIRMISH, type ChromeId } from "./rules";
 import { away, gunIn, made, person, type Turn } from "./turn";
 import type { Fighter, Skirmish, SkirmishAction } from "./types";
@@ -116,6 +117,7 @@ export function doChrome(turn: Turn, action: Chrome) {
       you.tile = path.at(-1)!;
       if (path.length > 1) state.moved = true;
       turn.say({ type: "lunge", id: you.id, targetId: foe.id, path });
+      singe(turn, you, path.slice(1));
       turn.strike(you, foe, "wolvers");
       break;
     }
@@ -150,7 +152,7 @@ function hurl(turn: Turn, foe: Fighter) {
     else if (turn.floor(next)) path.push(next);
     else {
       const piece = turn.piece(next);
-      const broken = piece && turn.breakCover(piece.id, SKIRMISH.grenade.cover);
+      const broken = piece && turn.breakCover(piece.id, SKIRMISH.grenade.cover, you);
       into = broken ? "cover" : "wall";
       if (broken) cover.push(broken);
       // Through it, and down on the far side of where it was.
@@ -386,7 +388,7 @@ function ride(turn: Turn, at: Tile) {
   const path = ridePath(state, at)!;
   const cover = path.flatMap((t) => {
     const piece = turn.piece(t);
-    return (piece && turn.breakCover(piece.id, 999)) ?? [];
+    return (piece && turn.breakCover(piece.id, 999, you)) ?? [];
   });
   const under = path.flatMap((t) => turn.at(t) ?? []);
   const hit = under.map((f) => {
