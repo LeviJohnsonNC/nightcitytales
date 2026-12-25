@@ -343,7 +343,7 @@ function Over({ stage, sound }: { stage: HomeStage; sound: HomeSound }) {
 function InHand({ stage, seen }: { stage: HomeStage; seen: Seen }) {
   const { tool } = seen;
   if (tool.kind === "hand")
-    return <p className="hm-help">Pick something below, or drag what is already here.</p>;
+    return <p className="hm-help">Click or drag what is already here to change it.</p>;
   if (tool.kind === "paint")
     return (
       <div className="hm-inhand">
@@ -373,9 +373,6 @@ function InHand({ stage, seen }: { stage: HomeStage; seen: Seen }) {
       <button type="button" className="hm-text" onClick={() => stage.drop()}>
         {tool.kind === "place" ? "Put it back" : "Leave it"} <kbd>Esc</kbd>
       </button>
-      {tool.kind === "place" && (
-        <p className="hm-help hm-wide">Hold Shift to place more than one.</p>
-      )}
     </div>
   );
 }

@@ -1051,26 +1051,29 @@ export class Painter {
   }
 
   /** Whose thing is at this spot on the page, in its own pixels. */
-  pickAt(camera: Camera, x: number, y: number): number {
+  /** What is there, or the nearest thing to there within so many of the page's pixels. */
+  pickAt(camera: Camera, x: number, y: number, near = 0): number {
     const shot = this.front;
     if (!shot) return 0;
     const u = (camera.x + (x - this.width / 2) / camera.zoom - shot.mid.x) / shot.w + 0.5,
       v = (camera.y - (y - this.height / 2) / camera.zoom - shot.mid.y) / shot.h + 0.5;
-    if (u < 0 || v < 0 || u >= 1 || v >= 1) return 0;
     const { gl } = this;
-    const got = new Uint8Array(4);
+    const by = Math.min(24, Math.ceil((near / camera.zoom / shot.w) * shot.px));
+    const wide = by * 2 + 1;
+    const [px, py] = [Math.floor(u * shot.px), Math.floor(v * shot.py)];
+    if (px < by || py < by || px + by >= shot.px || py + by >= shot.py) return 0;
+    const got = new Uint8Array(4 * wide * wide);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shot.ids);
-    gl.readPixels(
-      Math.floor(u * shot.px),
-      Math.floor(v * shot.py),
-      1,
-      1,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      got,
-    );
+    gl.readPixels(px - by, py - by, wide, wide, gl.RGBA, gl.UNSIGNED_BYTE, got);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return shot.whose[got[0]!] ?? 0;
+    let [best, far] = [0, Infinity];
+    for (let j = 0; j < wide; j++)
+      for (let i = 0; i < wide; i++) {
+        const id = got[4 * (j * wide + i)]!;
+        const d = (i - by) ** 2 + (j - by) ** 2;
+        if (id && d < far) [best, far] = [id, d];
+      }
+    return shot.whose[best] ?? 0;
   }
 
   /** One of everything in the shop, on its own, for its card. */
@@ -1082,10 +1085,10 @@ export class Painter {
       this.pictured = this.pictures.version;
     }
     const good = goodOf(look.good)!;
-    const view = viewFrom(good.on === "wall" ? 0.42 : 0.1);
+    const view = viewFrom(good.on === "wall" ? -0.5 : 0.1);
     let [l, r, b, t] = [1e9, -1e9, 1e9, -1e9];
     const f = new Float32Array(mesh.data);
-    const hang = good.on === "ceiling" ? 1.5 : 0;
+    const hang = good.on === "ceiling" ? 1.5 : -9;
     for (let i = 0; i < mesh.corners; i++) {
       const p: V3 = [f[i * 8]!, f[i * 8 + 1]!, f[i * 8 + 2]!];
       if (p[2] < hang) continue;

@@ -10,7 +10,9 @@ import {
   fitOf,
   flip,
   goodOf,
+  holds,
   HOME_TALL,
+  itemBox,
   move,
   moveIn,
   paint,
@@ -795,7 +797,7 @@ export class HomeStage {
     }
     this.hand = { ...p, over: true };
     const { tool, mode } = this.seen;
-    const item = this.under(p);
+    const item = this.under(p, e.pointerType === "mouse" ? 7 : 14);
     this.over = item;
     const holding = tool.kind === "place" || tool.kind === "move" || tool.kind === "paint";
     this.drag = {
@@ -904,8 +906,22 @@ export class HomeStage {
   private isItem(id: number) {
     return this.home.items.some((i) => i.id === id);
   }
-  private under(p: { x: number; y: number }) {
-    return this.painter?.pickAt(this.camera, p.x, p.y) ?? 0;
+  /** What a click here is about. Somebody aiming at a chair leg means the chair, and somebody
+   * aiming at a rug means to walk on it, unless they are decorating. */
+  private under(p: { x: number; y: number }, near = 7) {
+    if (!this.painter) return 0;
+    const { mode } = this.seen;
+    const good = (id: number) => goodOf(this.home.items.find((i) => i.id === id)?.good ?? "");
+    const walked = (id: number) => mode === "live" && good(id)?.on === "rug";
+    const id = this.painter.pickAt(this.camera, p.x, p.y);
+    if (id && good(id)?.on !== "rug") return id;
+    const by = this.painter.pickAt(this.camera, p.x, p.y, near);
+    if (by && by !== id && !walked(by)) return by;
+    const [x, y] = this.floorAt(p);
+    const on = this.home.items.find(
+      (i) => !i.z && goodOf(i.good)!.on === "floor" && holds(itemBox(i), { x, y }),
+    );
+    return on?.id ?? (walked(id) ? 0 : id);
   }
   /** A click with nothing in the hand. */
   private tap(id: number, p: { x: number; y: number }) {

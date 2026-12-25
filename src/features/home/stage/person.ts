@@ -171,8 +171,8 @@ const PROPS: Record<string, () => Mesh> = {
   },
   blanket: () => {
     const b = new Builder();
-    b.cushion(0, 0.3, 0.0, 0.84, 1.28, 0.27, cloth("#5b6456"), 3);
-    b.cushion(0, -0.31, 0.085, 0.8, 0.18, 0.15, cloth(shaded("#5b6456", 1.4)), 3);
+    b.cushion(0, 0.27, 0.0, 0.88, 1.42, 0.37, cloth("#5b6456"), 3);
+    b.cushion(0, -0.4, 0.12, 0.84, 0.2, 0.17, cloth(shaded("#5b6456", 1.4)), 3);
     return b.done();
   },
   zed: () => {

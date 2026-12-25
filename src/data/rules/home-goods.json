@@ -665,7 +665,7 @@
     },
     {
       "id": "counter",
-      "name": "Kitchen counter",
+      "name": "Counter",
       "cat": "kitchen",
       "price": 50,
       "size": [1, 0.75, 0.9],
@@ -812,7 +812,7 @@
     },
     {
       "id": "dome",
-      "name": "Enamel pendant",
+      "name": "Tin pendant",
       "cat": "light",
       "price": 50,
       "size": [0.5, 0.5, 0.6],
@@ -953,7 +953,7 @@
     },
     {
       "id": "sign_ramen",
-      "name": "Neon ramen bowl",
+      "name": "Neon ramen",
       "cat": "light",
       "price": 100,
       "size": [1, 0.1, 0.9],

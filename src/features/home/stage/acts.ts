@@ -122,8 +122,8 @@ const lying = (t: number, z: number): Stand => {
     leftElbow: [-1, 0, 0],
     rightFoot: [0.14, 0.8, z + 0.09],
     leftFoot: [-0.12, 0.72, z + 0.1],
-    rightToe: [0.5, 0.35, 1],
-    leftToe: [-0.6, 0.35, 1],
+    rightToe: [1, 0.35, 0.35],
+    leftToe: [-1, 0.35, 0.35],
     rightKnee: [0.4, 0, 1],
     leftKnee: [-0.7, 0, 1],
   };

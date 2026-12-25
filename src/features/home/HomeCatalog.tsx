@@ -11,7 +11,7 @@ import {
 } from "@/engine/homeRoom";
 import { colorName } from "./homeWords";
 import { Colors } from "./HomeCard";
-import type { HomeStage, Seen, Tinted } from "./stage/stage";
+import type { HomeStage, Seen, Tinted, Tool } from "./stage/stage";
 
 export type Shelf = Category | "wall" | "floor";
 const SHELVES: readonly (readonly [Shelf, string])[] = [
@@ -87,23 +87,9 @@ export function HomeCatalog({
                     <Swatch stage={stage} what={shelf} text={text} />
                     <span>{s.name}</span>
                     <b data-poor={s.price > home.eurobucks || undefined}>
-                      {s.price ? `${s.price}eb / m` : "Free"}
+                      {s.price ? `${s.price}eb / m${shelf === "floor" ? "²" : ""}` : "Free"}
                     </b>
                   </button>
-                  <div className="hm-tints" role="group" aria-label={`${s.name}: color`}>
-                    {s.colors.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        className="hm-dot"
-                        style={{ "--dot": hex } as React.CSSProperties}
-                        aria-label={colorName(hex)}
-                        title={colorName(hex)}
-                        aria-pressed={on && tool.finish === `${id}/${hex}`}
-                        onClick={() => stage.brushWith(shelf, `${id}/${hex}`)}
-                      />
-                    ))}
-                  </div>
                 </div>
               );
             })
@@ -132,13 +118,55 @@ export function HomeCatalog({
               );
             })}
       </div>
-      {held && tool.kind === "place" && (
-        <div className="hm-held">
-          <p>{held.line}</p>
-          <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
-        </div>
-      )}
+      <div className="hm-held">
+        {held && tool.kind === "place" ? (
+          <>
+            <p>{held.line}</p>
+            <Colors good={held} now={tool} onPick={(c) => stage.tint(c)} />
+          </>
+        ) : tool.kind === "paint" ? (
+          <Paints stage={stage} tool={tool} />
+        ) : (
+          <p>
+            {shelf === "wall" || shelf === "floor"
+              ? "Pick a finish, then hold it over the room to see it before you pay."
+              : "Pick something and put it down where you like. Hold Shift to place more than one."}
+          </p>
+        )}
+      </div>
     </section>
+  );
+}
+
+function Paints({ stage, tool }: { stage: HomeStage; tool: Extract<Tool, { kind: "paint" }> }) {
+  const [id, now] = tool.finish.split("/") as [string, string];
+  const s = (tool.what === "wall" ? WALL_SURFACES : FLOOR_SURFACES)[id];
+  if (!s) return null;
+  return (
+    <>
+      <p>
+        {tool.what === "wall"
+          ? "Click a wall. Shift does one strip at a time."
+          : "Click the floor. Shift does one square at a time."}
+      </p>
+      <div className="hm-colors">
+        <div role="group" aria-label={`${s.name}: color`}>
+          <span aria-hidden>Color</span>
+          {s.colors.map((hex) => (
+            <button
+              key={hex}
+              type="button"
+              className="hm-dot"
+              style={{ "--dot": hex } as React.CSSProperties}
+              aria-label={colorName(hex)}
+              title={colorName(hex)}
+              aria-pressed={now === hex}
+              onClick={() => stage.brushWith(tool.what, `${id}/${hex}`)}
+            />
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 
