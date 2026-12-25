@@ -9,9 +9,11 @@ import {
   coverDamageFrom,
   getWeapon,
   isAmmoStack,
+  lifeFightId,
   woundStateFor,
   type Arena,
   type Combatant,
+  type CombatantRoleEffects,
   type CoverPiece,
   type EncounterState,
   type ThreatProfile,
@@ -76,6 +78,8 @@ export function pocketsOf(input: {
   /** What they are wearing over the body. */
   sp: number;
   injury: Injury | null;
+  /** What a Solo's Role Ability is set to, as the old fights read it. */
+  roleEffects?: CombatantRoleEffects | null;
 }) {
   const { character, vitals, cyberware, injury } = input;
   const inventory = liveInventory(input.inventory, character);
@@ -145,6 +149,13 @@ export function pocketsOf(input: {
       spare: sum(rounds),
       grenades: sum(grenades),
       injury,
+      awareness: input.roleEffects
+        ? {
+            attack: input.roleEffects.attack ?? 0,
+            spot: input.roleEffects.spotWeakness ?? 0,
+            deflect: input.roleEffects.damageDeflection ?? 0,
+          }
+        : null,
     },
     rounds,
     grenades,
@@ -158,6 +169,7 @@ export function openFight(input: {
   inventory: CampaignInventoryItem[];
   cyberware: Pick<CampaignCyberware, "item_id">[];
   injury: Injury | null;
+  roleEffects?: CombatantRoleEffects | null;
   arena: Arena;
   state: EncounterState;
   data: Record<string, CombatantData>;
@@ -263,6 +275,15 @@ export function writtenOn(live: LiveEncounter, now: Skirmish, from: Pockets): Li
     spBody: Math.max(0, from.sp - now.tally.struck),
   };
   if (now.died) data[player.id]!.exitReason = "dead";
+  // Life says for itself what losing costs, and when they come round. On a job nothing else
+  // would: whoever did it has gone, and they get up with one Hit Point and the job still to do.
+  else if (now.outcome === "lost" && !lifeFightId(live.origin)) {
+    const { hpMax, seriouslyWoundedThreshold } = combatants[player.id]!;
+    Object.assign(combatants[player.id]!, {
+      hp: 1,
+      woundState: woundStateFor(1, hpMax, seriouslyWoundedThreshold),
+    });
+  }
   data[player.id]!.skirmish = savedOf(now, ground, from) as unknown as Json;
   return {
     ...live,

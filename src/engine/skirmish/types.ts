@@ -97,6 +97,9 @@ export type Skirmish = {
   chrome: Partial<Record<ChromeId, number>>;
   /** Uses left of what only their Role can do. */
   special: number;
+  /** What a Solo has set themselves to notice: more on the first hit they land in a round,
+   * and less off the first they take. */
+  aware: Aware | null;
   /** Loose rounds, and how many of them go into one of these guns for every round it has.
    * Null for somebody who never runs out. */
   spare: { rounds: number; per: number[] } | null;
@@ -124,6 +127,8 @@ export type Skirmish = {
   street: Tile;
   tally: Tally;
 };
+
+export type Aware = { spot: number; deflect: number; spotted?: boolean; deflected?: boolean };
 
 export type Tally = {
   fired: number;

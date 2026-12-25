@@ -19,6 +19,7 @@ import {
   shotOdds,
   standing,
   startSkirmish,
+  spotting,
   youIn,
   type CharacterId,
   type Fighter,
@@ -77,6 +78,29 @@ describe("who the player can be", () => {
           [...told].map(([k, r]) => [k, r.cost]).sort(),
         );
       }
+  });
+});
+
+describe("a Solo's Combat Awareness", () => {
+  const s: Skirmish = { ...face("solo"), aware: { spot: 3, deflect: 2 }, actions: 9 };
+  const hit = (from: Skirmish) => act(from, { kind: "shoot", targetId: "foe_2" }, dice(9, 6, 9, 6));
+  it("puts more on the first hit of a round, and says so before the shot", () => {
+    const [plain, first] = [hit({ ...s, aware: null }), hit(s)].map(
+      ({ events }) => did(events, "shot")[0]!.impacts[0]!.damage,
+    );
+    expect(first).toBe(plain! + 3);
+    expect(spotting(s)).toBe(3);
+    expect(spotting(hit(s).state)).toBe(0);
+  });
+  it("takes something off the first to land on them, and starts over with the round", () => {
+    let now: Skirmish = { ...s, aware: { spot: 3, deflect: 2 } };
+    now = but(but(now, "foe_1", { down: true }), "you", { hp: 900, hpMax: 900 });
+    const [bare, ready] = [{ ...now, aware: null }, now].map(
+      (from) => act(from, { kind: "end" }, seededRng(3)).state,
+    );
+    expect(youIn(bare!).hp).toBeLessThan(900);
+    expect(youIn(ready!).hp).toBe(youIn(bare!).hp + 2);
+    expect(ready!.aware).toEqual({ spot: 3, deflect: 2 });
   });
 });
 

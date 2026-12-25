@@ -35,7 +35,7 @@ import {
   type Way,
 } from "./rules";
 import { away, faceTo, fresh, gunIn, person, Turn } from "./turn";
-import type { Fighter, Skirmish, SkirmishAction, SkirmishEvent, Tally } from "./types";
+import type { Aware, Fighter, Skirmish, SkirmishAction, SkirmishEvent, Tally } from "./types";
 import { flies, reachOf, standing, youIn } from "./who";
 
 const NOTHING: Tally = {
@@ -66,6 +66,7 @@ function opened(
     moved: false,
     chrome: Object.fromEntries(state.fitted.map((id) => [id, chromeOf(id).uses])),
     special: roleMoveOf(state.who).uses,
+    aware: null,
     spare: null,
     locked: false,
     lit: 0,
@@ -139,6 +140,7 @@ export type Self = {
   chrome: ChromeId[];
   grenades: number;
   injury: Injury | null;
+  aware: Aware | null;
 };
 /** Anybody else there. */
 export type Other = {
@@ -204,6 +206,7 @@ export function startFight(
     fitted: self.chrome,
     grenades: self.grenades,
     injury: self.injury,
+    aware: self.aware,
     spare: { rounds: self.spare, per: self.guns.map((g) => g.per) },
     people: [you, ...others],
     exit: exit.tiles.length ? exit : null,

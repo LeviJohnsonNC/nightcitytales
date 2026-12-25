@@ -227,6 +227,7 @@ export async function beginEncounter(input: {
   if (input.skirmish)
     data[player.combatant.id]!.skirmish = openFight({
       ...input.skirmish,
+      roleEffects: input.roleEffects ?? null,
       character: input.character,
       vitals: input.vitals,
       inventory: input.inventory ?? [],

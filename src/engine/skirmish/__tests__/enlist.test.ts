@@ -45,6 +45,13 @@ describe("a character out of the game", () => {
       me({ guns: [{ id: "g", itemId: "heavy_pistol", loaded: 8, total }] }).guns[0]!.aim;
     expect([4, 8, 12, 16, 20].map(aim)).toEqual([9, 10, 12, 14, 15]);
   });
+  it("shoots and hits as well as a Solo has set themselves to", () => {
+    const set = me({ awareness: { attack: 1, spot: 2, deflect: 1 } });
+    expect(set.guns[0]!.aim).toBe(me().guns[0]!.aim + 1);
+    expect(set.hand).toBe(me().hand + 1);
+    expect(set.aware).toEqual({ spot: 2, deflect: 1 });
+    expect(me({ awareness: { attack: 0, spot: 0, deflect: 0 } }).aware).toBeNull();
+  });
   it("brings the best guns out first, and an empty one last", () => {
     expect(me().guns.map((g) => g.id)).toEqual(["assault_rifle", "heavy_pistol"]);
     const empty = enlist({

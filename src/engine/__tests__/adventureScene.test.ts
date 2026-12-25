@@ -86,7 +86,10 @@ describe("adventure scene composition", () => {
     ).toThrow("cannot fit");
   });
   it("retains unsupported authored arenas and chooses coherent defaults for known ones", () => {
-    expect(composeAdventureScene({ ...base, arena: "rooftop" })).toBeNull();
+    expect(composeAdventureScene({ ...base, arena: "night_shift_grid" })).toBeNull();
+    const roof = composeAdventureScene({ ...base, arena: "rooftop" })!;
+    expect(roof.layout.arena.environment!.outdoors!.ground).toBe("rooftop");
+    expect(roof.actors.filter((a) => a.side === "hostile")).toHaveLength(base.enemies.length);
     expect(
       composeAdventureScene({ ...base, arena: "club_interior" })!.layout.arena.environment!.recipe,
     ).toBe("nightclub");

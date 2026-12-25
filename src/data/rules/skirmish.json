@@ -59,8 +59,9 @@
     "least": 2
   },
   "injury": {
-    "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
+    "note": "A critical worth this share of your Hit Points that leaves you standing leaves something behind, this many times in ten and once a fight. After the book's Critical Injuries: Broken Arm, Broken Leg, Lost Eye.",
     "share": 0.24,
+    "chance": 3,
     "mending": { "note": "What a ripperdoc asks to put it right, in eurobucks, and how long it takes, in hours.", "cost": 500, "hours": 4 },
     "arm": {
       "name": "Ruined arm",

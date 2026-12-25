@@ -1,3 +1,7 @@
+import { findMission, LIFE_FIGHT, type AuthoredScene } from "@/engine";
+import { readInjury } from "@/features/campaign/injury";
+import type { FullCampaign } from "@/lib/backend";
+
 /** Which way the game's fights are fought.
  *
  * The old board, its rules and its tests are all still here, and a fight that was started on
@@ -16,4 +20,38 @@ export function newFights(): boolean {
   } catch {
     return NEW_FIGHTS;
   }
+}
+
+/** Whether there is nothing to a fight but the people in it. A job with something of its own
+ * on the map (a van to mend, a file to take, somebody to walk out) is still played on the old
+ * board, which is the one that knows about those. */
+export function isPlainFight(scene: AuthoredScene, missionId: string | null = null): boolean {
+  if (scene.template === LIFE_FIGHT) return true;
+  const mission = findMission(missionId);
+  const { context, layout } = scene;
+  const on = layout.arena.environment;
+  return !!(
+    scene.template === "adventure-composition" &&
+    on &&
+    !on.manifest &&
+    !on.garageHoldout &&
+    !on.extraction &&
+    !context?.evidence &&
+    !context?.evacuation &&
+    !mission?.retrieval &&
+    !mission?.extraction &&
+    !mission?.investigation
+  );
+}
+
+/** What starts one of them the new way: the player's own body, chrome and all. Nothing, when
+ * this is one for the old board. */
+export function theNewWay(
+  scene: AuthoredScene,
+  full: Pick<FullCampaign, "cyberware" | "flags" | "campaign">,
+) {
+  if (!newFights() || !isPlainFight(scene, full.campaign.current_mission_id)) return {};
+  return {
+    skirmish: { cyberware: full.cyberware, injury: readInjury(full.flags)?.part ?? null },
+  };
 }

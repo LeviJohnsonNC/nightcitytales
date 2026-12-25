@@ -10,6 +10,7 @@ import {
 } from "@/engine";
 import {
   behindShield,
+  spotting,
   bladeOf,
   blastArea,
   finishable,
@@ -123,7 +124,8 @@ export function shotAt(state: Skirmish, foe: Fighter, how: Way): Shot | null {
     Math.max(1, Math.round(most * times)),
   ] as const;
   const rounds = how === "burst" || how === "pin" ? (gun.burst ?? gun.rounds) : gun.rounds;
-  const damage = [each[0] * rounds, each[1] * rounds] as const;
+  const more = spotting(state);
+  const damage = [each[0] * rounds + more, each[1] * rounds + more] as const;
   return {
     foe,
     how,
@@ -145,7 +147,8 @@ export function blowAt(state: Skirmish, foe: Fighter, blade: BladeId | null = yo
   if (!blade) return null;
   const odds = strikeOdds({ ...youIn(state), blade }, foe)!;
   const [least, most] = bladeOf(blade).damage;
-  return { odds, damage: [soak(least, foe.armor), soak(most, foe.armor)] as const };
+  const more = spotting(state);
+  return { odds, damage: [soak(least, foe.armor) + more, soak(most, foe.armor) + more] as const };
 }
 /** Whoever is near enough gone to be finished from here. */
 export const nearlyGone = (state: Skirmish): Fighter | null =>

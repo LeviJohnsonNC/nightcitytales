@@ -62,10 +62,13 @@ export type Sheet = {
   spare: number;
   grenades: number;
   injury: Injury | null;
+  /** How a Solo has divided their attention: Combat Awareness, as the book has it. */
+  awareness?: { attack: number; spot: number; deflect: number } | null;
 };
 
 /** The player, and which of their guns came along, in the order this fight has them. */
 export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: number }[] } {
+  const { attack = 0, spot = 0, deflect = 0 } = sheet.awareness ?? {};
   const guns = sheet.guns
     .flatMap((g) => {
       const id = GUNS[g.itemId];
@@ -75,7 +78,9 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       // Something the catalog gives no magazine is never short of what goes in it.
       const per = magazine ? magazine / holds : 0;
       const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
-      return [{ row: g.id, id, per, loaded, aim: skilled(g.total), dice: damageDice ?? 0 }];
+      return [
+        { row: g.id, id, per, loaded, aim: skilled(g.total) + attack, dice: damageDice ?? 0 },
+      ];
     })
     // The best of them first, unless it has nothing in it.
     .sort((a, b) => Number(!a.loaded) - Number(!b.loaded) || b.dice - a.dice || b.aim - a.aim)
@@ -100,11 +105,12 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       move: within(Math.round(sheet.move * K.move.share + K.move.plus), K.move.least, K.move.most),
       guns: guns.map(({ id, loaded, aim, per }) => ({ id, loaded, aim, per })),
       blade: blade!.id,
-      hand: skilled(blade!.total),
+      hand: skilled(blade!.total) + attack,
       spare: sheet.spare,
       chrome: fitted,
       grenades: sheet.grenades,
       injury: sheet.injury,
+      aware: spot || deflect ? { spot, deflect } : null,
     },
     guns: guns.map(({ row, per }) => ({ id: row, per })),
   };
