@@ -43,7 +43,7 @@ const put = (home: HomeRoom, good: string, x: number, y: number, turn: Turn = 0)
 };
 const why = (o: { ok: boolean; reason?: string }) => (o.ok ? "ok" : o.reason);
 /** Nothing in it, but its walls. */
-const empty = () => ({ ...rich(), items: [] });
+const empty = (): HomeRoom => ({ ...rich(), items: [] });
 
 describe("what can be bought", () => {
   it("is a house rule, on the book's price steps", () => {
