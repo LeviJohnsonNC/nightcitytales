@@ -71,6 +71,8 @@ type Pockets = {
     per: number;
     /** What was in it, where one written down since there was more than one kind says. */
     holds?: RoundId;
+    /** How much of what was on the string was nobody's, for something with no magazine. */
+    lent?: number;
   }[];
   /** What each gun held when it started, as this fight counts it. */
   was: number[];
@@ -245,6 +247,24 @@ const bagOf = (list: Pockets["grenades"]): Bag => {
   return bag;
 };
 
+/** The guns that came along, with what the real ones had in them. */
+export const gunsOf = (
+  rows: readonly Pick<CampaignInventoryItem, "id" | "item_id" | "ammo_loaded">[],
+  { self, guns }: ReturnType<typeof enlist>,
+): Pockets["guns"] =>
+  guns.map((gun, i) => {
+    const row = rows.find((r) => r.id === gun.id)!;
+    const { name, magazine } = weaponProfile(row.item_id);
+    const { holds } = self.guns[i]!;
+    return {
+      ...gun,
+      name,
+      loaded: row.ammo_loaded,
+      magazine: magazine ?? 0,
+      ...(holds && { holds }),
+    };
+  });
+
 /** The start of one, on the map of the place, with whoever was there. */
 export function openFight(input: {
   character: FullCharacter;
@@ -290,19 +310,7 @@ export function openFight(input: {
   });
   return savedOf(state, arena, {
     sp: player.spBody,
-    guns: guns.map(({ id, per }, i) => {
-      const row = rows.find((r) => r.id === id)!;
-      const { name, magazine } = weaponProfile(row.item_id);
-      const { holds } = self.guns[i]!;
-      return {
-        id,
-        name,
-        loaded: row.ammo_loaded,
-        magazine: magazine ?? 0,
-        per,
-        ...(holds && { holds }),
-      };
-    }),
+    guns: gunsOf(rows, { self, guns }),
     was: self.guns.map((g) => g.loaded),
     rounds,
     grenades,
@@ -427,14 +435,17 @@ export const roundsIn = (from: Pockets, now: Pick<Skirmish, "fighters">, i: numb
   return Math.min(gun.magazine, unload(before, you.loaded[i]!, was, gun.per));
 };
 /** What is loose now, of each kind. Nothing says what is on the string of a bow, so an arrow that
- * came out of a box is back in it. */
+ * came out of a box is back in it, and one that was never theirs is not. */
 function looseNow(from: Pockets, now: Pick<Skirmish, "spare" | "fighters">): Rounds {
   const has: Rounds = { ...(now.spare?.rounds ?? roundsOf(from.rounds)) };
   const you = now.fighters["you"]!;
-  for (const [i, { magazine, per }] of from.guns.entries()) {
+  for (const [i, { magazine, per, lent, holds }] of from.guns.entries()) {
+    if (magazine || !per) continue;
     const kind = inGun(you, i);
-    if (!magazine && per && kind !== takesOf(you.guns[i]!)[0])
+    // One written down before this was counted lent them everything it started with.
+    if (lent !== undefined || kind !== takesOf(you.guns[i]!)[0])
       has[kind] = (has[kind] ?? 0) + you.loaded[i]! * per;
+    if (lent && holds) has[holds] = Math.max(0, (has[holds] ?? 0) - lent);
   }
   return has;
 }

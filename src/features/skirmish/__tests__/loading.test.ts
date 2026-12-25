@@ -20,9 +20,8 @@ import {
 } from "@/engine/skirmish";
 import { fightAt } from "@/engine/skirmish/__tests__/anywhere";
 import { anything } from "@/engine/skirmish/__tests__/fixtures";
-import { weaponProfile } from "@/engine/weaponProfile";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
-import { pocketsOf, resume, savedOf, usedUp, type SavedFight } from "../fightState";
+import { gunsOf, pocketsOf, resume, savedOf, usedUp, type SavedFight } from "../fightState";
 import { wardrobeOf } from "../skirmishCast";
 import { alsoIn, inLoad, loads, shotAt, underfoot } from "../skirmishModel";
 import { wordsFor } from "../skirmishWords";
@@ -76,8 +75,9 @@ describe("the card for a shot", () => {
   it("says what some of them do besides", () => {
     expect(at("air_pistol").shot).toMatchObject({ besides: "Eats armor", damage: [0, 0] });
     expect(at("shrieker").shot.besides).toBe("Deafens");
-    expect(at("microwaver").shot.besides).toBe("Jams it");
+    expect(at("microwaver", { guns: ["smg"] }).shot.besides).toBe("Jams it");
     expect(at("microwaver", { role: "chromer" }).shot.besides).toBe("Stops it");
+    expect(at("microwaver", { guns: [] }).shot).toMatchObject({ besides: null, why: null });
     expect(at("assault_rifle").shot.besides).toBeNull();
   });
   it("says who else would have some of it", () => {
@@ -191,14 +191,7 @@ function owned(rounds: Record<string, number>, holds?: "ap" | "fire", weapon = "
   const { self, guns } = enlist({ ...sheet, tile: s.fighters["you"]!.tile });
   const from: SavedFight["from"] = {
     sp: 0,
-    guns: guns.map(({ id, per }, i) => ({
-      id,
-      name: rows[i]!.item_id,
-      loaded: rows[i]!.ammo_loaded,
-      magazine: weaponProfile(rows[i]!.item_id).magazine ?? 0,
-      per,
-      ...(self.guns[i]!.holds && { holds: self.guns[i]!.holds! }),
-    })),
+    guns: gunsOf(rows, { self, guns }),
     was: self.guns.map((g) => g.loaded),
     injury: null,
     ...rest,
@@ -236,6 +229,19 @@ describe("the rounds the player owns", () => {
     const near = but(drawn, "you", { tile: { col: foe!.tile.col - 1, row: foe!.tile.row } });
     const { state } = act(near, { kind: "shoot", targetId: foe!.id }, seededRng(2));
     expect(usedUp(from, state).left).toEqual([{ id: "row_biotoxin_ammo", now: 2 }]);
+  });
+  it("starts with their own arrows on the string, and lends some to whoever has none", () => {
+    const { s, from } = owned({ basic_ammo: 10, poison_ammo: 4 }, undefined, "bows_crossbows");
+    expect(s.spare!.rounds).toEqual({ basic: 8, poison: 4 });
+    expect(usedUp(from, s).left).toEqual([]);
+    // Taken off again for something nastier, they are the same ten they always were.
+    expect(usedUp(from, reload(s, "poison")).left).toEqual([]);
+    const spent = but(s, "you", { loaded: [1] });
+    expect(usedUp(from, spent).left).toEqual([{ id: "row_basic_ammo", now: 9 }]);
+    const none = owned({ basic_ammo: 0, poison_ammo: 4 }, undefined, "bows_crossbows");
+    expect(youIn(none.s).loaded).toEqual([2]);
+    for (const now of [none.s, reload(none.s, "poison")])
+      expect(usedUp(none.from, now).left).toEqual([]);
   });
   it("are nobody's to make more of: what is in the gun and out of it always adds up", () => {
     const { s, from } = owned({ basic_ammo: 20, ap_ammo: 10, incendiary_ammo: 5 });

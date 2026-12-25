@@ -88,8 +88,12 @@ export type Sheet = {
   awareness?: { attack: number; spot: number; deflect: number } | null;
 };
 
-/** The player, and which of their guns came along, in the order this fight has them. */
-export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: number }[] } {
+/** The player, and which of their guns came along, in the order this fight has them. `lent` is
+ * how much of what is in one of them they do not own, for something nobody counts the rounds in. */
+export function enlist(sheet: Sheet): {
+  self: Self;
+  guns: { id: string; per: number; lent?: number }[];
+} {
   const { attack = 0, spot = 0, deflect = 0 } = sheet.awareness ?? {};
   const guns = sheet.guns
     .flatMap((g) => {
@@ -103,7 +107,8 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       const loaded = per ? Math.ceil(Math.min(magazine!, g.loaded ?? magazine!) / per) : holds;
       const round = takesOf(id).find((r) => r === g.holds) ?? takesOf(id)[0]!;
       const aim = skilled(g.total) + attack;
-      return [{ row: g.id, id, per, loaded, aim, dice: damageDice ?? 0, holds: round }];
+      const strung = !printed && !!per;
+      return [{ row: g.id, id, per, loaded, aim, dice: damageDice ?? 0, holds: round, strung }];
     })
     // The best of them first, unless it has nothing in it, or only works across a table.
     .sort(
@@ -125,6 +130,14 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
     .sort((a, b) => mean(bladeOf(b.id)) - mean(bladeOf(a.id)) || b.total - a.total)
     .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
     .map(({ id, total }) => ({ blade: id, hand: skilled(total) + attack }));
+  // What is on a bowstring is one of the arrows they brought, for as long as they have any.
+  const spare = { ...sheet.spare };
+  const lent = guns.map(({ strung, loaded, per, holds }) => {
+    if (!strung) return undefined;
+    const own = Math.min(spare[holds] ?? 0, loaded * per);
+    if (own) spare[holds]! -= own;
+    return loaded * per - own;
+  });
   const fitted = [...new Set(sheet.chrome.flatMap((id) => CHROME[id] ?? []))];
   return {
     self: {
@@ -138,7 +151,7 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       guns: guns.map(({ id, loaded, aim, per, holds }) => ({ id, loaded, aim, per, holds })),
       ...arms[0]!,
       arms,
-      spare: sheet.spare,
+      spare,
       chrome: fitted,
       grenades: sheet.grenades,
       injury: sheet.injury,
@@ -148,7 +161,11 @@ export function enlist(sheet: Sheet): { self: Self; guns: { id: string; per: num
       ...(sheet.numb && { numb: true as const }),
       aware: spot || deflect ? { spot, deflect } : null,
     },
-    guns: guns.map(({ row, per }) => ({ id: row, per })),
+    guns: guns.map(({ row, per }, i) => ({
+      id: row,
+      per,
+      ...(lent[i] !== undefined && { lent: lent[i] }),
+    })),
   };
 }
 

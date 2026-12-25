@@ -36,8 +36,6 @@ export function wastedOn(gun: GunId, round: RoundId, target: Fighter): string | 
   const { does } = gunOf(gun);
   if (does === "acid" && !target.armor) return "They have nothing on to eat through.";
   if (does === "scream" && !burnable(target)) return "It has no ears.";
-  if (does === "fry" && !metal(target) && !target.guns.length)
-    return "There's nothing on them to fry.";
   if (roundOf(round).sleeps && !burnable(target)) return "It doesn't sleep.";
   if (roundOf(round).dose && !burnable(target)) return "There's no blood in it to poison.";
   return null;

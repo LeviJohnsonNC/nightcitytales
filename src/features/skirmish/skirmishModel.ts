@@ -150,7 +150,7 @@ function besidesThat(state: Skirmish, foe: Fighter, how: Way): string | null {
   if (how === "tank") return "Blows up";
   if (does === "acid") return "Eats armor";
   if (does === "scream") return "Deafens";
-  if (does === "fry") return metal(foe) ? "Stops it" : "Jams it";
+  if (does === "fry") return metal(foe) ? "Stops it" : gunIn(foe) ? "Jams it" : null;
   return sleeps ? (foe.hp <= foe.hpMax * sleeps ? "Sleeps" : "Reels") : null;
 }
 

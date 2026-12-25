@@ -85,6 +85,9 @@ describe("what is written down", () => {
           .reduce((n, b) => n + ((b.hpBefore ?? 0) - (b.hpAfter ?? 0)), 0);
         if (!healed) expect(said, `${action.kind} on ${f.id}`).toBe(lost);
       }
+      // And what it has done to the player's armor is the same in both places.
+      const mine = blows.filter((b) => b.target === "you" && b.hit).at(-1);
+      if (mine) expect(mine.spAfter).toBe(Math.max(0, 11 - now.tally.struck));
       s = now;
     }
   });

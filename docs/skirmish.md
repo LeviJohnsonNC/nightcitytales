@@ -361,6 +361,26 @@ who is dead.
   Smoke and teargas are for somebody who thinks two turns ahead, which that player does not. A Fire
   grenade is the one to watch: it may be too good for 100eb.
 
+- Rounds and odd guns, the same way, 83 to 113 fights each. Each gun is the only one they have, but for
+  the air pistol, which goes with a heavy pistol. The player here gets things wrong as often as before,
+  but no longer more often with a gun that has only one way to fire:
+
+  | With                          | Won |     | With                | Won |
+  | ----------------------------- | --- | --- | ------------------- | --- |
+  | **heavy pistol, basic**       | 58% |     | air pistol as well  | 55% |
+  | armor-piercing                | 71% |     | microwaver          | 65% |
+  | smart, with a Targeting Scope | 76% |     | one rocket as well  | 80% |
+  | expansive, incendiary         | 80% |     | shrieker            | 85% |
+  | crossbow, basic               | 66% |     | flamethrower        | 86% |
+  | crossbow, poison or sleep     | 68% |     | dartgun, every dart | 87% |
+  | crossbow, Biotoxin            | 77% |     | Hurricane           | 90% |
+  |                               |     |     | Malorian, railgun   | 95% |
+  |                               |     |     | Tsunami Arms Helix  | 98% |
+
+  Against three chromed boosters the microwaver takes 28% to 50%. The air pistol pays off a turn later,
+  which that player does not think about. On the test page with the grenades and the burner in: club 91%,
+  tower 93%, yard 58%, and on a bad night 43%, 55% and 30% (23 to 42 fights each).
+
 - On a local copy of the whole game, with its real database functions and a scripted Game Master:
   won, lost, killed, walked out of, reloaded halfway, with saves refused and with replies lost; an
   injury mended; a job fight won and paid for, and one lost and carried on from; a car set alight, the
