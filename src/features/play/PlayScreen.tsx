@@ -93,6 +93,7 @@ import {
   SETTLEMENT_EVENT,
   wasShorted,
 } from "./settlementReport";
+import { injuryName } from "@/features/campaign/injury";
 import { climbNews } from "@/features/campaign/climbNews";
 import { NpcText } from "@/features/cast/NpcText";
 import { WalkOnStrip } from "@/features/cast/WalkOnStrip";
@@ -360,6 +361,9 @@ function CharacterPanel({
         <div>
           <Label>Wound</Label>
           <p className="text-sm font-semibold capitalize">{vitals.wound_state}</p>
+          {bundle.injury && (
+            <p className="text-xs font-semibold text-destructive">{injuryName(bundle.injury)}</p>
+          )}
         </div>
         <div>
           <Label>Humanity</Label>
@@ -947,6 +951,7 @@ export function PlayScreen({ campaignId }: { campaignId: string }) {
   const chips = [
     { label: "HP", value: `${bundle.vitals.hp_current}/${bundle.vitals.hp_max}` },
     { label: "Wound", value: bundle.vitals.wound_state },
+    ...(bundle.injury ? [{ label: "Injury", value: injuryName(bundle.injury) }] : []),
     { label: "eb", value: `${bundle.vitals.eurobucks}` },
     ...(play.luck.max > 0
       ? [{ label: "Luck", value: `${play.luck.remaining}/${play.luck.max}` }]

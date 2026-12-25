@@ -72,6 +72,8 @@ export type Fighter = {
   breaches: number;
   /** Not enough left of them to get back up, or they have been got up once already. */
   beyond: boolean;
+  /** Put down by hand, and only sleeping it off. */
+  dozing?: boolean;
 };
 
 export type Skirmish = {

@@ -1633,6 +1633,13 @@
   object-fit: cover;
   object-position: 50% 12%;
 }
+b.sk-own {
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: #bff8ff;
+}
 .sk-hint {
   max-width: min(340px, 62vw);
   padding: 8px 12px;

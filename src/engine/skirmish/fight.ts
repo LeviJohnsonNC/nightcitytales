@@ -393,6 +393,7 @@ export function act(
       state.tally.dealt += target.hp;
       target.hp = 0;
       turn.settleDown(target, you, { whole: spares });
+      if (spares) target.dozing = true;
       break;
     }
     case "leave": {

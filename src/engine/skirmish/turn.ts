@@ -434,8 +434,9 @@ export class Turn {
         hp: target.hp,
       },
     });
-    this.settleDown(target, striker, { whole: !!bladeOf(blade).spares });
-    if (target.down) return;
+    const { spares } = bladeOf(blade);
+    this.settleDown(target, striker, { whole: !!spares });
+    if (target.down) return void (spares && (target.dozing = true));
     // Swinging at somebody who is ready for it and missing leaves you wide open.
     if (target.hunkered && !damage) {
       // Once a turn: by then they are out of their stance.
@@ -606,7 +607,7 @@ export class Turn {
     target.beyond = true;
     target.hp = Math.ceil(target.hpMax * SKIRMISH.tricks.medic.raises);
     target.trouble = target.dazed = target.pinnedBy = null;
-    target.turned = target.spent = false;
+    target.turned = target.spent = target.dozing = false;
     target.marks = null;
     if (this.at(target.tile)?.id !== target.id) target.tile = this.near(target.tile)[0]!;
     target.staggered = true;

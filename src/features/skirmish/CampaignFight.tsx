@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { counted } from "@/engine";
+import { counted, lifeFightId } from "@/engine";
 import { youIn, type Skirmish } from "@/engine/skirmish";
 import { portraitArt, portraitById } from "@/features/chargen/art";
 import { usePortraitUrl } from "@/features/chargen/usePortraitUrl";
+import { initialsOf } from "@/features/cast/faceInitials";
 import { FightKeeper, loadFight, type CampaignFightData, type Keeping } from "./fightOps";
 import { resume, roundsIn, type SavedFight } from "./fightState";
 import { lifeCast } from "./lifeCast";
@@ -110,7 +111,13 @@ function Kept({
         room={live}
         sound={sound}
         loading={where}
-        {...(picture && { face: <img src={picture} alt="" className="sk-own" /> })}
+        face={
+          picture ? (
+            <img src={picture} alt="" className="sk-own" />
+          ) : (
+            <b className="sk-own">{initialsOf(youIn(saved.state).name ?? "")}</b>
+          )
+        }
         notice={
           <>
             {trouble}
@@ -220,6 +227,11 @@ export function whatHappened(
         : []),
     ] as [string, string][],
     injury: state.injury !== from.injury ? state.injury : null,
+    // In Life the Game Master says where they come round, and what it cost them.
+    after:
+      state.outcome === "lost" && !state.died && !lifeFightId(live.origin)
+        ? "You come round where you fell, on 1 HP. Whoever put you there has gone, and the job is still yours to finish."
+        : null,
   };
 }
 
@@ -240,7 +252,7 @@ export function Aftermath({
 }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
-  const { title, people, tally, injury } = whatHappened(state, fight);
+  const { title, people, tally, injury, after } = whatHappened(state, fight);
   return (
     <div className="sk-memo-wrap sk-memo-late">
       <article className="sk-memo" data-lost={state.outcome === "lost" || undefined}>
@@ -253,6 +265,7 @@ export function Aftermath({
             {line}
           </p>
         ))}
+        {after && <p className="sk-memo-line">{after}</p>}
         <dl className="sk-memo-tally">
           {tally.map(([name, much]) => (
             <div key={name}>

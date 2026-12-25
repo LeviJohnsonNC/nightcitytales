@@ -21,6 +21,8 @@ export type GmCharacterSummary = {
   hp: number;
   hpMax: number;
   woundState: string;
+  /** Something a fight did that stays with them, in words. */
+  injury?: string;
   humanity?: number;
   humanityMax?: number;
   eurobucks?: number;
@@ -429,6 +431,7 @@ export function renderGmUserPrompt(context: GmContext, playerInput: string): str
     vitals.push(`Humanity ${character.humanity}/${character.humanityMax}`);
   }
   if (character.eurobucks !== undefined) vitals.push(`${character.eurobucks}eb`);
+  if (character.injury) vitals.push(character.injury);
   parts.push(line("Vitals", vitals.join(", ")));
   parts.push(
     line(

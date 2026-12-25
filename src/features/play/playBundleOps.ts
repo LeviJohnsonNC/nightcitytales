@@ -31,6 +31,7 @@ import {
 } from "@/engine";
 import type { LiveEncounter } from "@/features/campaign/encounterState";
 import { progressToRuntime } from "@/features/campaign/missionState";
+import { readInjury, type LastingInjury } from "@/features/campaign/injury";
 import { secretComplicationFor, type ComplicationMemory } from "@/features/campaign/oracles";
 import {
   notableFrom,
@@ -59,6 +60,8 @@ export type PlayBundle = {
   neighborhood: Neighborhood;
   campaign: Campaign;
   vitals: CampaignVitals;
+  /** What a fight did to them that a night's rest will not mend. */
+  injury?: LastingInjury | null;
   character: FullCharacter;
   mission: Mission | null;
   runtime: MissionRuntime | null;
@@ -167,6 +170,7 @@ export async function loadPlay(campaignId: string): Promise<PlayBundle> {
     truthDays: truths.rows.map((row) => row.discovered_day),
     truthsAvailable: truths.available,
     vitals: full.vitals,
+    injury: readInjury(full.flags),
     character,
     mission,
     runtime,

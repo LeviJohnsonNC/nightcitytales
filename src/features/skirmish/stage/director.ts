@@ -314,6 +314,11 @@ export class Director implements Stage {
       over: board.scene.add.graphics().setDepth(board.depth.over - 1),
       map: this.map,
     };
+    // Whoever went down before anybody was looking has been bleeding since.
+    for (const { id, down, body } of this.troupe.actors.values()) {
+      const f = this.told.fighters[id];
+      if (down && body.rag && f && !f.gone && !f.dozing) this.effects.pool(body.spot("chest"), 1.7);
+    }
     this.last = performance.now();
     this.camera.scale = this.camera.resting * 0.8;
     this.rest(1400);
